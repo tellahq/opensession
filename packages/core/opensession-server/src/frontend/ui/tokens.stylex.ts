@@ -585,6 +585,9 @@ export const geometry = stylex.defineConsts({
   /** A file chip: at most 240px wide, led by a 34px type badge. */
   fileChipMaxWidth: "240px",
   /** The composer's draft grows to this, then scrolls. */
+  /** A usage meter's track: 4px tall, 32px wide inline. */
+  meterTrack: "4px",
+  meterInline: "32px",
   composerFieldMax: "320px",
   composerFieldMaxPhone: "240px",
   /** The composer's own left padding, which its "+" menu aligns to. */

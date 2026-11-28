@@ -3,8 +3,60 @@ import type { ProviderAccountOption } from "../../lib/api";
 import { providerAccountLabel } from "../../lib/provider-account";
 import { limitTone } from "../../lib/usage-format";
 import { limitFill, type LimitRow } from "../../lib/usage-summary";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { sx } from "../../ui/sx";
+import {
+  color,
+  geometry,
+  media,
+  motion,
+  radius,
+  space,
+} from "../../ui/tokens.stylex";
 import { BrandMark } from "../BrandTile";
+
+const styles = stylex.create({
+  track: {
+    display: "block",
+    height: geometry.meterTrack,
+    flex: "none",
+    overflow: "hidden",
+    borderRadius: radius.pill,
+    backgroundColor: color.active,
+  },
+  inline: {
+    width: geometry.meterInline,
+    display: { default: "block", [media.phone]: "none" },
+  },
+  wide: { width: "100%" },
+  fill: {
+    display: "block",
+    height: "100%",
+    borderRadius: radius.pill,
+    transitionProperty: "width",
+    transitionDuration: motion.long,
+    transitionTimingFunction: motion.ease,
+  },
+  name: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.fg,
+  },
+  auto: { flex: "none", color: color.faint },
+  rows: { display: "flex", flexDirection: "column", gap: space.s8 },
+  row: { display: "flex", flexDirection: "column", gap: space.s4 },
+  head: {
+    display: "flex",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: space.s16,
+  },
+  dim: { color: color.dim },
+  used: { fontVariantNumeric: "tabular-nums", color: color.fg },
+  faint: { color: color.faint },
+});
 
 /** A thin fill track: the usage bar's inline one, or full width in a popup. */
 export function Track({
@@ -18,17 +70,11 @@ export function Track({
 }) {
   return (
     <span
-      className={cn(
-        "block h-1 flex-none overflow-hidden rounded-full bg-active",
-        wide ? "w-full" : "w-8 phone:hidden",
-      )}
+      {...stylex.props(styles.track, wide ? styles.wide : styles.inline)}
       aria-hidden
     >
       <span
-        className={cn(
-          "block h-full rounded-full transition-[width] duration-long",
-          className,
-        )}
+        {...sx(styles.fill, className)}
         style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
       />
     </span>
@@ -50,10 +96,10 @@ export function AccountValue({
         size={14}
         className="flex-none text-fg"
       />
-      <span className="min-w-0 truncate text-fg">
+      <span {...stylex.props(styles.name)}>
         {providerAccountLabel(account)}
       </span>
-      {auto && <span className="flex-none text-faint">Auto</span>}
+      {auto && <span {...stylex.props(styles.auto)}>Auto</span>}
     </>
   );
 }
@@ -66,19 +112,14 @@ export const ACCOUNT_TITLE = {
 /** Each limit with its track and how long until it frees up. */
 export function LimitRows({ rows }: { rows: LimitRow[] }) {
   return (
-    <div className="space-y-2">
+    <div {...stylex.props(styles.rows)}>
       {rows.map((row) => {
         const reset = resetsIn(row.limit.resetsAt);
         return (
-          <div key={row.name} className="space-y-1">
-            <div className="flex items-baseline justify-between gap-4">
-              <span className="text-dim">{row.long}</span>
-              <span
-                className={cn(
-                  "tabular-nums text-fg",
-                  limitTone(row.limit.used),
-                )}
-              >
+          <div key={row.name} {...stylex.props(styles.row)}>
+            <div {...stylex.props(styles.head)}>
+              <span {...stylex.props(styles.dim)}>{row.long}</span>
+              <span {...sx(styles.used, limitTone(row.limit.used))}>
                 {row.limit.used}% used
               </span>
             </div>
@@ -88,7 +129,7 @@ export function LimitRows({ rows }: { rows: LimitRow[] }) {
               wide
             />
             {reset && (
-              <div className="text-faint">
+              <div {...stylex.props(styles.faint)}>
                 {reset === "now" ? "Resets now" : `Resets in ${reset}`}
               </div>
             )}

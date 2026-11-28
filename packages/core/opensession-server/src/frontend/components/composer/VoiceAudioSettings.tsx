@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { useVoiceAudioDevices } from "../../hooks/useVoiceAudioDevices";
 import type { VoiceAudioDevice } from "../../lib/os1-shell";
@@ -10,10 +11,11 @@ import {
   writeVoiceAudioSettings,
   type VoiceAudioSettings,
 } from "../../lib/voice-audio-settings";
-import { cn } from "../../ui/cn";
+import { Button } from "../../ui/button";
 import { Menu } from "../../ui/menu";
+import { color, leading, space, text, weight } from "../../ui/tokens.stylex";
 import { Tooltip } from "../../ui/tooltip";
-import { IconChevronDown, IconChevronRight } from "../icons";
+import { IconChevronDown } from "../icons";
 
 /**
  * Audio routing on the Mac desktop shell: which microphone (and, for a
@@ -37,10 +39,41 @@ const DUCKING_REQUIREMENT = "Requires macOS 14 or later.";
 const SAVE_FAILED = "Couldn't save. Applies in this window only.";
 const SHARED_HINT = "Shared by dictation and calls. Applies next time.";
 
-/** A small round chevron. It only exists while dictation or a call is live,
- *  so it sits beside the controls that end them rather than on the idle mic. */
-const triggerClasses =
-  "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-dim transition-colors hover:bg-hover hover:text-fg data-[popup-open]:bg-hover data-[popup-open]:text-fg disabled:cursor-default disabled:opacity-50 phone:size-11";
+const styles = stylex.create({
+  /** The toolbar squeezes its children; this circle keeps its size. */
+  trigger: { flexShrink: 0 },
+  /** A line of guidance between rows, aligned with their labels. */
+  note: {
+    margin: 0,
+    paddingInline: space.s8,
+    paddingBlock: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.dim,
+  },
+  warn: { color: color.yellow },
+  /** A device row: its name, and a note under it when there is one. */
+  device: {
+    display: "flex",
+    flexGrow: 1,
+    minWidth: 0,
+    flexDirection: "column",
+  },
+  deviceNote: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  /** The picked output, trailing the submenu row's label. */
+  value: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.dim,
+  },
+});
 
 function MenuNote({
   tone = "dim",
@@ -50,12 +83,7 @@ function MenuNote({
   children: ReactNode;
 }) {
   return (
-    <p
-      className={cn(
-        "m-0 px-2 py-1 text-supporting leading-snug",
-        tone === "warn" ? "text-yellow" : "text-dim",
-      )}
-    >
+    <p {...stylex.props(styles.note, tone === "warn" && styles.warn)}>
       {children}
     </p>
   );
@@ -78,16 +106,11 @@ function DeviceRadioGroup({
       onValueChange={(next) => onChange(String(next))}
     >
       {voiceAudioDeviceRows(value, devices, kind).map((row) => (
-        <Menu.RadioItem
-          key={row.id}
-          value={row.id}
-          disabled={row.disabled}
-          className="justify-between gap-3"
-        >
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate">{row.label}</span>
+        <Menu.RadioItem key={row.id} value={row.id} disabled={row.disabled}>
+          <span {...stylex.props(styles.device)}>
+            <Menu.Label>{row.label}</Menu.Label>
             {row.note && (
-              <span className="text-supporting text-dim">{row.note}</span>
+              <span {...stylex.props(styles.deviceNote)}>{row.note}</span>
             )}
           </span>
           <Menu.Check on={row.id === value} />
@@ -144,20 +167,18 @@ function VoiceAudioMenuContent({
           <Menu.Separator />
           {compact ? (
             <Menu.SubmenuRoot>
-              <Menu.SubmenuTrigger className="justify-between gap-3">
-                <span>Output</span>
-                <span className="flex min-w-0 items-center gap-1 text-dim">
-                  <span className="truncate">
-                    {
-                      resolveVoiceAudioDevice(
-                        settings.outputDeviceId,
-                        list?.outputs ?? null,
-                        "output",
-                      ).label
-                    }
-                  </span>
-                  <IconChevronRight className="shrink-0 text-faint" size={20} />
+              <Menu.SubmenuTrigger>
+                <Menu.Label>Output</Menu.Label>
+                <span {...stylex.props(styles.value)}>
+                  {
+                    resolveVoiceAudioDevice(
+                      settings.outputDeviceId,
+                      list?.outputs ?? null,
+                      "output",
+                    ).label
+                  }
                 </span>
+                <Menu.SubmenuArrow />
               </Menu.SubmenuTrigger>
               <Menu.Popup>{output}</Menu.Popup>
             </Menu.SubmenuRoot>
@@ -174,11 +195,8 @@ function VoiceAudioMenuContent({
         checked={duckingSupported && settings.ducking}
         disabled={!duckingSupported}
         onCheckedChange={(ducking) => update({ ...settings, ducking })}
-        className="justify-between gap-3"
       >
-        {/* Wraps rather than truncates: the row is 280px wide in a
-            narrow window and the label is the whole row's meaning. */}
-        <span className="min-w-0">{DUCKING_LABEL}</span>
+        <Menu.Label>{DUCKING_LABEL}</Menu.Label>
         <Menu.Check on={duckingSupported && settings.ducking} />
       </Menu.CheckboxItem>
       <MenuNote>
@@ -213,10 +231,8 @@ function VoiceAudioMenuContent({
  */
 export function VoiceAudioOptions({
   mode,
-  className,
 }: {
   mode: "dictation" | "conversation";
-  className?: string;
 }) {
   if (!voiceAudioBridge()) return null;
   const label =
@@ -224,18 +240,25 @@ export function VoiceAudioOptions({
   return (
     <Menu.Root modal={false}>
       <Tooltip label={label}>
+        {/* It only exists while dictation or a call is live, so it sits
+            beside the controls that end them rather than on the idle mic. */}
         <Menu.Trigger
-          className={cn(triggerClasses, className)}
+          render={
+            <Button
+              variant="ghost"
+              size="md"
+              icon={<IconChevronDown size={20} />}
+              xstyle={styles.trigger}
+            />
+          }
           aria-label={label}
           // The composer toolbar cancels pointerdown at phone width so a tap
           // does not blur the textarea, which also suppresses the mousedown
           // Base UI opens this menu on. Keep this press out of that guard.
           onPointerDown={(event) => event.stopPropagation()}
-        >
-          <IconChevronDown size={20} />
-        </Menu.Trigger>
+        />
       </Tooltip>
-      <Menu.Popup align="end" className="w-[280px]">
+      <Menu.Popup align="end">
         <VoiceAudioMenuContent mode={mode} />
       </Menu.Popup>
     </Menu.Root>
