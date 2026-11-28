@@ -54,24 +54,6 @@ export const composerBoxExpanded =
 export const composerBoxMinimized =
   "mx-3.5 flex items-center gap-1 rounded-capsule p-1 [--composer-inset-left:5px]";
 
-/* ── The draft field ──────────────────────────────────────────────
-   `.composer-textarea` stays on the markup as a hook too: it is read as a
-   class NAME by the sidebar swipe guard (lib/sidebar-swipe.ts) and by
-   SessionViewer's keyboard handlers, which skip global shortcuts while the
-   caret is in the composer.
-
-   The mirror div that paints code tints behind the field (`.composer-hl`)
-   shares these metrics exactly — any difference in font, padding or wrap
-   desyncs the caret from the painted glyphs — so both read the same strings. */
-/** The draft field and the code/mention mirror behind it both take this, which
- *  is what keeps them glyph-identical. */
-export const composerTextarea =
-  "block max-h-[320px] min-h-0 w-full resize-none border-none bg-transparent text-body leading-body outline-none phone:max-h-[240px] phone:text-input-phone";
-export const composerTextareaPadding = "px-0 pt-0.5 pb-1";
-/** In the resting pill the field is one row inside a 4px-inset box, so it
- *  carries the horizontal breathing room and no vertical padding at all. */
-export const composerTextareaPaddingMinimized = "px-1 py-0";
-
 /* ── The toolbar row ──────────────────────────────────────────────
    The row under the draft: "+", the mode marker, a spacer, the model pill,
    the mic and the send disc.
@@ -83,48 +65,6 @@ export const composerTextareaPaddingMinimized = "px-1 py-0";
    on the children themselves rather than as `[&>*]:shrink-0`: a descendant
    utility and a child's own `shrink` are the same specificity, so the pill's
    opt-back-in would have depended on the compiled sheet's order. */
-export const composerToolbar =
-  "relative mt-2.5 flex items-center gap-2 phone:mt-1.5 phone:gap-1.5";
-/** The seam a scrolling draft earns.
- *
- *  Past the field's cap the draft scrolls inside the composer, and the last
- *  visible line is cut mid-glyph a few pixels above the toolbar — text and
- *  controls read as one run, with the cut looking like a rendering fault. The
- *  hairline says the two are different regions and that the text continues
- *  under it. It is the same rule the palette draws over its footer
- *  (NewSession) and the app draws under its top bars (SCROLL_EDGE_DIVIDER),
- *  earned on the same terms: only while content actually sits beyond the edge,
- *  so a draft that fits keeps an undivided box.
- *
- *  A pseudo-element rather than a `border-t`, because a border that appears
- *  would push the toolbar down a pixel each time you scrolled past the fold.
- *  It bleeds past the composer's own padding to the box's inner edges — inset
- *  to the text column it reads as a rule under a paragraph rather than as the
- *  floor of the scrolling region.
- *
- *  It is hung at the FIELD's bottom edge (the toolbar's whole top margin,
- *  negated) rather than at the toolbar's own top, so it lands on the floor of
- *  the scrolling text and hands the entire gap to the controls below it. Sat
- *  at the toolbar's edge instead, the gap was split: the line stood off the
- *  text it belongs to and pressed against the send disc, whose fill reaches
- *  much closer than the hairline glyphs beside it do. Where it is now the
- *  toolbar keeps equal air above and below — the composer's own bottom padding
- *  is the same 10px (9px on phones) — so the row reads as its own strip.
- *
- *  `data-scroll-under` is written imperatively by the composer's scroll
- *  handler, for the reason the fade at the other edge is: a state round-trip
- *  lands the line a frame late, which during momentum scroll reads as a
- *  flicker. */
-export const composerToolbarScrollDivider =
-  "before:pointer-events-none before:absolute before:-inset-x-3.5 before:-top-2.5 " +
-  "before:h-px before:bg-divider before:opacity-0 before:transition-opacity " +
-  "before:content-[''] data-[scroll-under]:before:opacity-100 " +
-  "phone:before:-inset-x-3 phone:before:-top-1.5";
-/** Resting phone pill: `display: contents` lifts the toolbar's buttons into
- *  the composer's own flex row, so the textarea can sit between the "+" and
- *  the mic/send and `order` can sequence them. Combine through `cn()` —
- *  tailwind-merge is what drops the `flex` above. */
-export const composerToolbarMinimized = "contents";
 /** The one flexible item in the row, and the wrapper it has to be granted to:
  *  the model pill sits inside a Motion layout box, and pinning the shrink on
  *  the pill itself left the WRAPPER rigid — the row stayed wider than the
@@ -139,23 +79,6 @@ export const composerToolbarSelect = "inline-flex min-w-0 shrink";
  *  name while the row still had room to spare. */
 export const composerToolbarPill =
   "shrink min-w-[34px] max-w-none phone:px-[9px]";
-
-/* ── Toolbar popover menus ─────────────────────────────────────────
-   The popup surface for the "+" add menu and the send-later menu, and the
-   rows that go in them. */
-/** Where the "+" and send-later menus float: above their trigger, over the
- *  page chrome. Their surface and rows are the shared menu's (ui/popup-styles
- *  `surface`, `scroll`, `item` + `plainItem`, `itemIcon`); they are hand-built
- *  only because a Base UI menu would take focus and drop the phone keyboard. */
-export const composerMenuPlacement =
-  "absolute bottom-[calc(100%+6px)] z-chrome";
-/** Default anchoring: the menu hangs off the right edge of its trigger. */
-export const composerMenuAnchorRight = "right-0";
-/** The "+" sits at the LEFT of the toolbar, so its menu grows rightward from
- *  the composer's outer left edge (not the button's — the toolbar lives inside
- *  the composer's padding, which left the menu inset and off-axis). */
-export const composerMenuAnchorLeft =
-  "left-[calc(-1*var(--composer-inset-left,17px))]";
 
 /* ── Flap edges ───────────────────────────────────────────────────
    Shared by both flaps that tuck under the composer (the queue flap below and

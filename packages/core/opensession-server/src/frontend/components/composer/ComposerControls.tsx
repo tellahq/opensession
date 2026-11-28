@@ -14,10 +14,7 @@ import {
   type SetStateAction,
 } from "react";
 import { motion } from "motion/react";
-import {
-  composerMenuAnchorLeft,
-  composerMenuPlacement,
-} from "../../lib/composer-classes";
+import { composer } from "../../ui/composer-styles";
 import { noAutofill } from "../../lib/composer-autofill";
 import { cn } from "../../ui/cn";
 import { Button } from "../../ui/button";
@@ -243,9 +240,11 @@ export function ComposerAddMenu({
       </Tooltip>
       {menu === "add" && (
         <div
-          {...sx(
-            [popup.surface, popup.scroll],
-            cn(composerMenuPlacement, composerMenuAnchorLeft),
+          {...stylex.props(
+            popup.surface,
+            popup.scroll,
+            composer.menu,
+            composer.menuLeft,
           )}
         >
           {canAttach && (

@@ -584,6 +584,11 @@ export const geometry = stylex.defineConsts({
   toastMaxWidth: "min(480px, calc(100vw - 32px))",
   /** A file chip: at most 240px wide, led by a 34px type badge. */
   fileChipMaxWidth: "240px",
+  /** The composer's draft grows to this, then scrolls. */
+  composerFieldMax: "320px",
+  composerFieldMaxPhone: "240px",
+  /** The composer's own left padding, which its "+" menu aligns to. */
+  composerInsetLeft: "var(--composer-inset-left, 17px)",
   fileChipBadge: "34px",
   toastMaxWidthPhone: "calc(100vw - 24px)",
   toastFrontHeight: "var(--toast-frontmost-height)",

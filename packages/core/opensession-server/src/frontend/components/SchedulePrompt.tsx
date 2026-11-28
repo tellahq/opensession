@@ -11,10 +11,7 @@ import {
 } from "../lib/api";
 import { getCurrentUser } from "./UserPicker";
 import { IconChevronDown, IconClock, IconX } from "./icons";
-import {
-  composerMenuAnchorRight,
-  composerMenuPlacement,
-} from "../lib/composer-classes";
+import { composer } from "../ui/composer-styles";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { errorMessage } from "../lib/error-message";
@@ -251,9 +248,11 @@ export function SchedulePromptButton({
         // stylesheet (equal specificity, later wins), so the menu has always
         // been 172px.
         <div
-          {...sx(
-            [popup.surface, popup.scroll],
-            cn(composerMenuPlacement, composerMenuAnchorRight),
+          {...stylex.props(
+            popup.surface,
+            popup.scroll,
+            composer.menu,
+            composer.menuRight,
           )}
           role="menu"
         >

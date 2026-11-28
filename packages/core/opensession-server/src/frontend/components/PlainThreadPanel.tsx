@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type {
   PlainEntryAttachment,
@@ -29,15 +30,10 @@ import { useCurrentUser } from "./UserPicker";
 import { cn } from "../ui/cn";
 import { sx } from "../ui/sx";
 import { sendDisc } from "../ui/send-disc";
+import { composer } from "../ui/composer-styles";
 import { PLAIN_WORKSPACE_ID, PRODUCT_NAME } from "../lib/brand";
 import { PlainStatusBadge } from "./PlainStatusBadge";
-import {
-  composerBox,
-  composerBoxExpanded,
-  composerTextarea,
-  composerTextareaPadding,
-  composerToolbar,
-} from "../lib/composer-classes";
+import { composerBox, composerBoxExpanded } from "../lib/composer-classes";
 import { noAutofill } from "../lib/composer-autofill";
 import { noteSurface } from "../lib/tinted-surface";
 import { paletteIconBtn, palettePill } from "../lib/palette-classes";
@@ -792,10 +788,9 @@ export function PlainReplyBox({
         ref={textareaRef}
         rows={1}
         {...noAutofill}
-        className={cn(
-          "composer-textarea min-h-12 text-fg placeholder:text-faint",
-          composerTextarea,
-          composerTextareaPadding,
+        {...sx(
+          composer.field,
+          "composer-textarea text-fg placeholder:text-faint",
         )}
         placeholder={
           kind === "note"
@@ -817,7 +812,7 @@ export function PlainReplyBox({
           {error}
         </div>
       )}
-      <div className={composerToolbar}>
+      <div {...stylex.props(composer.toolbar)}>
         <Tooltip label="Add attachments">
           <button
             type="button"

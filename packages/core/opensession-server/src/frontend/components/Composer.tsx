@@ -77,12 +77,6 @@ import {
   composerBox,
   composerBoxExpanded,
   composerBoxMinimized,
-  composerTextarea,
-  composerTextareaPadding,
-  composerTextareaPaddingMinimized,
-  composerToolbar,
-  composerToolbarMinimized,
-  composerToolbarScrollDivider,
 } from "../lib/composer-classes";
 import { noAutofill } from "../lib/composer-autofill";
 import {
@@ -97,6 +91,7 @@ import { noteSurface } from "../lib/tinted-surface";
 import { cn } from "../ui/cn";
 import { sx } from "../ui/sx";
 import { sendDisc } from "../ui/send-disc";
+import { composer } from "../ui/composer-styles";
 import { Tooltip } from "../ui/tooltip";
 import { Button } from "../ui/button";
 import { ContextMenu, Menu, MENU_ICON, MenuLabel } from "../ui/menu";
@@ -1022,7 +1017,7 @@ export function Composer({
   //
   // The BOTTOM does have chrome: the toolbar row sits right under the fold. A
   // fade there would dim the last line of a draft you are still writing, so it
-  // takes a hairline instead (composerToolbarScrollDivider), which says the
+  // takes a hairline instead (composer.toolbarDivider), which says the
   // text continues under the controls without touching the text itself. It is
   // drawn while content sits below the fold and stands down at the end of the
   // draft, so a field that fits keeps an undivided box.
@@ -1676,27 +1671,28 @@ export function Composer({
             // `.cmp-code` / `.cmp-fence` rules can only be reached through it.
             <div
               ref={hlRef}
-              className={cn(
-                "composer-hl",
-                composerTextarea,
-                composerTextareaPadding,
-                "pointer-events-none absolute inset-0 z-0 overflow-hidden text-fg break-words whitespace-pre-wrap select-none",
-                // A pill's wash reaches past its own box (base.css), so one at
-                // either end of a line would be cut off by this box. The
-                // padding pushes the clip edge out; the matching negative
-                // margin takes it back out of the content origin, so every
-                // glyph still lands exactly where the textarea puts it.
-                //
-                // The width is the third of those three and it was missing.
-                // `inset-0` sizes this box from its container, and a negative
-                // margin does not grow an over-constrained absolute box — so
-                // the padding came out of the CONTENT, leaving the mirror 12px
-                // narrower than the field (measured 672 against 684). It wraps
-                // a word early at that width, which put the painted text on a
-                // different line from the caret and the selection under it on
-                // any draft long enough to wrap. Asking for the 12px back
-                // makes the two agree glyph for glyph again.
-                "-mx-[6px] w-[calc(100%+12px)] px-[6px]",
+              {...sx(
+                composer.field,
+                cn(
+                  "composer-hl",
+                  "pointer-events-none absolute inset-0 z-0 overflow-hidden text-fg break-words whitespace-pre-wrap select-none",
+                  // A pill's wash reaches past its own box (base.css), so one at
+                  // either end of a line would be cut off by this box. The
+                  // padding pushes the clip edge out; the matching negative
+                  // margin takes it back out of the content origin, so every
+                  // glyph still lands exactly where the textarea puts it.
+                  //
+                  // The width is the third of those three and it was missing.
+                  // `inset-0` sizes this box from its container, and a negative
+                  // margin does not grow an over-constrained absolute box — so
+                  // the padding came out of the CONTENT, leaving the mirror 12px
+                  // narrower than the field (measured 672 against 684). It wraps
+                  // a word early at that width, which put the painted text on a
+                  // different line from the caret and the selection under it on
+                  // any draft long enough to wrap. Asking for the 12px back
+                  // makes the two agree glyph for glyph again.
+                  "-mx-[6px] w-[calc(100%+12px)] px-[6px]",
+                ),
               )}
               aria-hidden="true"
               dangerouslySetInnerHTML={{ __html: hlHtml }}
@@ -1708,11 +1704,12 @@ export function Composer({
             // exactly where the caret is and wraps where the field would.
             <div
               ref={ghostRef}
-              className={cn(
-                composerTextarea,
-                composerTextareaPadding,
-                "pointer-events-none absolute inset-0 z-0 overflow-hidden break-words whitespace-pre-wrap select-none",
-                "-mx-[6px] w-[calc(100%+12px)] px-[6px]",
+              {...sx(
+                composer.field,
+                cn(
+                  "pointer-events-none absolute inset-0 z-0 overflow-hidden break-words whitespace-pre-wrap select-none",
+                  "-mx-[6px] w-[calc(100%+12px)] px-[6px]",
+                ),
               )}
               aria-hidden="true"
             >
@@ -1734,11 +1731,12 @@ export function Composer({
             // on desktop say what the guess is; taking it types it all in.
             <div
               ref={predictionRef}
-              className={cn(
-                composerTextarea,
-                composerTextareaPadding,
-                "pointer-events-none absolute inset-x-0 top-0 z-0 break-words text-faint select-none",
-                "line-clamp-3 phone:line-clamp-2",
+              {...sx(
+                composer.field,
+                cn(
+                  "pointer-events-none absolute inset-x-0 top-0 z-0 break-words text-faint select-none",
+                  "line-clamp-3 phone:line-clamp-2",
+                ),
               )}
               aria-hidden="true"
             >
@@ -1759,24 +1757,23 @@ export function Composer({
             // `composer-textarea` stays as a class NAME hook: the sidebar swipe
             // guard (lib/sidebar-swipe.ts) and SessionViewer's global keys both
             // ask whether the caret is in a composer by looking for it.
-            className={cn(
-              "composer-textarea",
-              composerTextarea,
-              minimized
-                ? composerTextareaPaddingMinimized
-                : composerTextareaPadding,
-              // A neutral grey placeholder on a tinted surface reads cool and
-              // dirty against it, and it loses contrast on the note fill too.
-              // Warming the ink toward the surface fixes both; LIGHTENING it,
-              // the intuitive move, makes it dimmer as well as still cool.
-              noteMode
-                ? "placeholder:text-[color-mix(in_srgb,var(--text-faint)_84%,var(--yellow))]"
-                : "placeholder:text-faint",
-              // With the mirror painting the styled draft, the field's own
-              // glyphs go transparent and only the caret stays visible.
-              hlActive
-                ? "relative z-1 break-words text-transparent caret-fg"
-                : "text-fg",
+            {...sx(
+              [composer.field, minimized && composer.fieldMinimized],
+              cn(
+                "composer-textarea",
+                // A neutral grey placeholder on a tinted surface reads cool and
+                // dirty against it, and it loses contrast on the note fill too.
+                // Warming the ink toward the surface fixes both; LIGHTENING it,
+                // the intuitive move, makes it dimmer as well as still cool.
+                noteMode
+                  ? "placeholder:text-[color-mix(in_srgb,var(--text-faint)_84%,var(--yellow))]"
+                  : "placeholder:text-faint",
+                // With the mirror painting the styled draft, the field's own
+                // glyphs go transparent and only the caret stays visible.
+                hlActive
+                  ? "relative z-1 break-words text-transparent caret-fg"
+                  : "text-fg",
+              ),
             )}
             // In the resting pill the full prompt would clip, so show a short
             // "Ask <model>" (ChatGPT-style) that fits the single row; the
@@ -1887,10 +1884,10 @@ export function Composer({
           </Menu.Root>
         </motion.div>
         <div
-          className={cn(
-            composerToolbar,
-            composerToolbarScrollDivider,
-            minimized && composerToolbarMinimized,
+          {...stylex.props(
+            composer.toolbar,
+            composer.toolbarDivider,
+            minimized && composer.toolbarMinimized,
           )}
           ref={toolbarRef}
           // Phones: a toolbar tap must not blur the textarea — the blur would
