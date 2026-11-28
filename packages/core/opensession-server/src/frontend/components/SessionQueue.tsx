@@ -11,32 +11,123 @@ import type { OptimisticPendingPrompt } from "../lib/pending-reconcile";
 import type { PromptOutboxItem } from "../lib/prompt-outbox";
 import { queueDeleteLabel, type QueueReceipt } from "../lib/session-queue";
 import { personKey } from "../lib/review-queue";
-import {
-  composerQueue,
-  composerQueueBody,
-  composerQueueBodyTone,
-  composerQueueContent,
-  composerQueueFrom,
-  composerQueuePasted,
-  composerQueueImage,
-  composerQueueImageCount,
-  composerQueueImageThumb,
-  composerQueueItem,
-  composerQueueItemDraggable,
-  composerQueueItemSeparated,
-  composerQueueList,
-  composerQueueSendingShimmer,
-  composerQueueSendingStatus,
-} from "../lib/composer-classes";
+import { composerQueue } from "../lib/composer-classes";
 import { Button } from "../ui/button";
 import { section } from "../ui/section";
-import { media, space } from "../ui/tokens.stylex";
-import { cn } from "../ui/cn";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  leading,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { sx } from "../ui/sx";
 import { TextShimmer } from "../ui/text-shimmer";
 import { Tooltip } from "../ui/tooltip";
 import { IconArrowUp, IconPencil, IconPullRequest, IconTrash } from "./icons";
 
+/** The label carries its own motion instead of standing next to a spinner:
+ *  a highlight crosses the word, which reads as "not settled yet" without a
+ *  second moving thing in the row. Settled states ("Queued") do not take it. */
+const sendingShimmer =
+  "text-faint [--text-shimmer-highlight:var(--text-dim)] " +
+  "[--text-shimmer-duration:1.8s] [--text-shimmer-easing:linear]";
+
 const styles = stylex.create({
+  list: { display: "flex", flexDirection: "column", gap: space.s8 },
+  /** One queued row. Centred: the body is a single truncated line, so the
+   *  tallest thing in it is the attachment preview, if any. */
+  item: {
+    position: "relative",
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  /** The hairline above every row but the flap's first. */
+  separated: {
+    borderTopWidth: geometry.hairline,
+    borderTopStyle: "solid",
+    borderTopColor: color.line,
+    paddingTop: space.s8,
+  },
+  /** Drag to reorder: the whole row is the grab surface. The action buttons
+   *  still take clicks, since a drag only starts once the pointer moves. */
+  draggable: {
+    cursor: { default: "grab", ":active": "grabbing" },
+    touchAction: "none",
+  },
+  failed: { flexDirection: "column", alignItems: "stretch", gap: space.s6 },
+  failedRow: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  failedText: {
+    minWidth: 0,
+    flex: 1,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.red,
+  },
+  /** An optimistic send: a readout, not a control, so it has no border. */
+  status: {
+    display: "inline-flex",
+    height: controlHeight.md,
+    flexShrink: 0,
+    alignItems: "center",
+    paddingInline: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
+  content: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  /** The first image, at a file chip's badge size; the row centres on it. */
+  thumb: {
+    display: "block",
+    width: geometry.fileChipBadge,
+    height: geometry.fileChipBadge,
+    flexShrink: 0,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: geometry.hairline,
+    borderStyle: "solid",
+    borderColor: color.line,
+    objectFit: "cover",
+  },
+  glyph: { flexShrink: 0, color: color.faint },
+  /** The message itself, one line with an ellipsis. */
+  body: {
+    minWidth: 0,
+    flex: 1,
+    cursor: "text",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    lineHeight: leading.body,
+    color: color.fg,
+  },
+  bodyDim: { color: color.dim },
+  /** Whose message it is: a teammate's name, or "GitHub". */
+  from: {
+    marginRight: space.s6,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  /** What rides with the text: "· 3 images · Pasted text 60 lines". */
+  note: { whiteSpace: "nowrap", color: color.faint },
   /** A row's controls, at its trailing edge (written first, painted last).
    *  The negative block margins keep the cluster from setting the height of
    *  a one-line row. */
@@ -78,7 +169,8 @@ interface QueueContentProps {
   classified: TranscriptEntry;
   currentUser: string;
   github?: boolean;
-  tone?: keyof typeof composerQueueBodyTone;
+  /** GitHub and in-flight rows read dim. */
+  dim?: boolean;
 }
 
 function QueueContent({
@@ -86,10 +178,10 @@ function QueueContent({
   classified,
   currentUser,
   github = false,
-  tone = "default",
+  dim = false,
 }: QueueContentProps) {
   const firstImage = item.images?.[0];
-  const extraImages = Math.max(0, (item.images?.length ?? 0) - 1);
+  const imageCount = item.images?.length ?? 0;
   // A paste rides beside the text, so a queued row names it rather than
   // reading as if the message lost it.
   const pasted = item.pastedTexts?.length ? item.pastedTexts : undefined;
@@ -98,6 +190,10 @@ function QueueContent({
       ? `Pasted text ${pastedTextLineLabel(pasted[0]!)}`
       : `${pasted.length} pasted texts`
     : null;
+  const notes = [
+    imageCount > 1 ? `${imageCount} images` : null,
+    pastedLabel,
+  ].filter(Boolean);
   const isReview = classified.notice?.kind === "review-handoff";
   const from = isReview ? null : queueAttribution(classified, currentUser);
   const body = isReview
@@ -105,28 +201,25 @@ function QueueContent({
     : classified.content;
 
   return (
-    <div className={composerQueueContent}>
+    <div {...stylex.props(styles.content)}>
       {isReview && (
-        <IconPullRequest size={20} className="flex-none text-faint" />
+        <IconPullRequest size={20} {...stylex.props(styles.glyph)} />
       )}
       {firstImage && (
-        <div className={composerQueueImage}>
-          <img className={composerQueueImageThumb} src={firstImage} alt="" />
-          {extraImages > 0 && (
-            <span className={composerQueueImageCount}>+{extraImages}</span>
-          )}
-        </div>
+        <img {...stylex.props(styles.thumb)} src={firstImage} alt="" />
       )}
-      <div className={cn(composerQueueBody, composerQueueBodyTone[tone])}>
-        {from && <span className={composerQueueFrom}>{from}</span>}
+      {/* Genuine user content: `.selectable` opts it back in from the app
+          chrome's global selection block. */}
+      <div {...sx([styles.body, dim && styles.bodyDim], "selectable")}>
+        {from && <span {...stylex.props(styles.from)}>{from}</span>}
         {github && !isReview && (
-          <span className={composerQueueFrom}>GitHub</span>
+          <span {...stylex.props(styles.from)}>GitHub</span>
         )}
         {body}
-        {pastedLabel && (
-          <span className={composerQueuePasted}>
+        {notes.length > 0 && (
+          <span {...stylex.props(styles.note)}>
             {" · "}
-            {pastedLabel}
+            {notes.join(" · ")}
           </span>
         )}
       </div>
@@ -160,7 +253,7 @@ export function SessionQueue({
         axis="y"
         values={shownQueued}
         onReorder={onReorder}
-        className={composerQueueList}
+        {...stylex.props(styles.list)}
       >
         {shownQueued.map((item, index) => {
           const classified = queuedClassified[index]!;
@@ -188,10 +281,10 @@ export function SessionQueue({
               onDragStart={onReorderStart}
               onDragEnd={onReorderEnd}
               whileDrag={{ scale: 1.01, zIndex: 2 }}
-              className={cn(
-                composerQueueItem,
-                index > 0 && composerQueueItemSeparated,
-                canReorder && composerQueueItemDraggable,
+              {...stylex.props(
+                styles.item,
+                index > 0 && styles.separated,
+                canReorder && styles.draggable,
               )}
             >
               <div {...stylex.props(styles.actions)}>
@@ -239,9 +332,7 @@ export function SessionQueue({
                 classified={classified}
                 currentUser={currentUser}
                 github={github}
-                tone={
-                  github ? "github" : classified.senderVia ? "human" : "default"
-                }
+                dim={github}
               />
             </Reorder.Item>
           );
@@ -251,19 +342,17 @@ export function SessionQueue({
       {pendingQueue.map((item, index) => (
         <div
           key={item.id}
-          className={cn(
-            composerQueueItem,
-            index > 0 && composerQueueItemSeparated,
+          {...stylex.props(
+            styles.item,
+            (index > 0 || shownQueued.length > 0) && styles.separated,
           )}
         >
           <div {...stylex.props(styles.actions)}>
-            <span className={composerQueueSendingStatus} role="status">
+            <span {...stylex.props(styles.status)} role="status">
               {settingUpWorkspace ? (
                 "Queued"
               ) : (
-                <TextShimmer className={composerQueueSendingShimmer}>
-                  Queueing
-                </TextShimmer>
+                <TextShimmer className={sendingShimmer}>Queueing</TextShimmer>
               )}
             </span>
           </div>
@@ -271,7 +360,7 @@ export function SessionQueue({
             item={item}
             classified={classifyQueuedContent(item.content, item.user)}
             currentUser={currentUser}
-            tone="sending"
+            dim
           />
         </div>
       ))}
@@ -279,17 +368,17 @@ export function SessionQueue({
       {durableOutbox.map((item, index) => (
         <div
           key={item.clientId}
-          className={cn(
-            composerQueueItem,
-            item.state === "failed" && "flex-col items-stretch gap-1.5",
-            (index > 0 || pendingQueue.length > 0) &&
-              composerQueueItemSeparated,
+          {...stylex.props(
+            styles.item,
+            item.state === "failed" && styles.failed,
+            (index > 0 || shownQueued.length > 0 || pendingQueue.length > 0) &&
+              styles.separated,
           )}
         >
           {item.state !== "failed" && (
             <div {...stylex.props(styles.actions)}>
-              <span className={composerQueueSendingStatus} role="status">
-                <TextShimmer className={composerQueueSendingShimmer}>
+              <span {...stylex.props(styles.status)} role="status">
+                <TextShimmer className={sendingShimmer}>
                   {item.state === "sending" ? "Sending" : "Waiting to send"}
                 </TextShimmer>
               </span>
@@ -299,11 +388,11 @@ export function SessionQueue({
             item={item}
             classified={classifyQueuedContent(item.content, item.user)}
             currentUser={currentUser}
-            tone="sending"
+            dim
           />
           {item.state === "failed" && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="min-w-0 flex-1 text-meta text-red" role="alert">
+            <div {...stylex.props(styles.failedRow)}>
+              <span {...stylex.props(styles.failedText)} role="alert">
                 {item.error || "This message could not be delivered."}
               </span>
               <Button
