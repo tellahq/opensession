@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import type { SessionSpeed } from "@tellahq/opensession-protocol/session";
 import { GoalModal } from "./composer/ComposerControls";
 import React, {
@@ -140,6 +141,7 @@ import { NewSessionPrPicker } from "./NewSessionPrPicker";
 import { askSurface } from "../lib/tinted-surface";
 import { toast } from "../ui/toast";
 import { cn } from "../ui/cn";
+import { sendDisc } from "../ui/send-disc";
 import { PhoneTopBar, PhoneTopBarAction } from "../ui/top-bar";
 import { paletteIconBtnOn } from "../lib/palette-classes";
 import {
@@ -161,7 +163,6 @@ import {
   MOBILE_TRIGGER,
   MODEL_PILL,
   MULTI_MODIFIER,
-  PHONE_SEND,
   TRIGGER_STRONG,
   type CreateStatus,
 } from "../lib/new-session-classes";
@@ -1516,7 +1517,8 @@ export function NewSession({
         {phoneBar && (
           <button
             type="button"
-            className={PHONE_SEND}
+            // The composer's own send disc, at this bar's 44px target.
+            {...stylex.props(sendDisc.disc, sendDisc.send, sendDisc.touch)}
             onClick={createOrSendDictation}
             disabled={!canCreate}
             aria-label="Create"

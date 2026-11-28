@@ -157,28 +157,6 @@ export const composerMenuAnchorRight = "right-0";
 export const composerMenuAnchorLeft =
   "left-[calc(-1*var(--composer-inset-left,17px))]";
 
-/* ── The send disc ────────────────────────────────────────────────
-   The one filled control in the toolbar and the one place a circle is right:
-   it is the only control whose whole job is "commit this", and roundness is
-   what keeps a full-strength fill from feeling heavy.
-
-   Geometry only — each state below brings its own fill, ink and edge. The
-   40px phone size is what the last of the three (!) competing phone blocks in
-   legacy.css resolved to. */
-export const composerSend =
-  "inline-flex size-8 shrink-0 items-center justify-center rounded-full leading-none transition-[background-color,border-color,color,filter,scale] enabled:active:scale-press disabled:cursor-default disabled:opacity-35 phone:size-10";
-/** Ordinary send: the accent plate. Hover takes `--accent-hover` rather than
- *  brightening — brightening a wash read as a disabled state. */
-export const composerSendDefault =
-  "bg-accent text-on-accent enabled:hover:bg-accent-hover";
-/** Stop: the only full-strength red plate. */
-export const composerSendStop =
-  "bg-red text-white enabled:hover:brightness-[1.12]";
-/** Inside the 50px resting pill a 40px disc is a blob against the hairline
- *  glyphs beside it. Keep the target, shrink the fill: padding plus
- *  background-clip paints a 32px disc without moving the hit area. */
-export const composerSendMinimizedFill = "phone:bg-clip-content phone:p-1";
-
 /* ── Flap edges ───────────────────────────────────────────────────
    Shared by both flaps that tuck under the composer (the queue flap below and
    the run-status flap in components/ComposerAgents.tsx). */

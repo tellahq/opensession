@@ -77,10 +77,6 @@ import {
   composerBox,
   composerBoxExpanded,
   composerBoxMinimized,
-  composerSend,
-  composerSendDefault,
-  composerSendMinimizedFill,
-  composerSendStop,
   composerTextarea,
   composerTextareaPadding,
   composerTextareaPaddingMinimized,
@@ -99,6 +95,8 @@ import { useComposerAutocomplete } from "../hooks/useComposerAutocomplete";
 import { paletteIconBtn } from "../lib/palette-classes";
 import { noteSurface } from "../lib/tinted-surface";
 import { cn } from "../ui/cn";
+import { sx } from "../ui/sx";
+import { sendDisc } from "../ui/send-disc";
 import { Tooltip } from "../ui/tooltip";
 import { Button } from "../ui/button";
 import { ContextMenu, Menu, MENU_ICON, MenuLabel } from "../ui/menu";
@@ -2041,10 +2039,10 @@ export function Composer({
               >
                 <ComposerPressButton
                   type="button"
-                  className={cn(
-                    composerSend,
-                    composerSendStop,
-                    minimized && composerSendMinimizedFill,
+                  {...stylex.props(
+                    sendDisc.disc,
+                    sendDisc.stop,
+                    minimized && sendDisc.inset,
                   )}
                   onPress={() => onToggleCall?.()}
                   aria-label="End call"
@@ -2069,17 +2067,18 @@ export function Composer({
             >
               <ComposerPressButton
                 type="button"
-                className={cn(
-                  composerSend,
-                  composerSendStop,
-                  // Without an order the stop button defaults to 0 and jumps to
-                  // the far left of the resting row; seat it just before send.
-                  minimized && "order-4",
-                  minimized && composerSendMinimizedFill,
-                  // Acknowledged: the press registered, the engine is winding
-                  // down. Not `disabled` — pressing again re-sends the cancel.
-                  stopping && "opacity-60",
-                  escArmed && "ring-2 ring-red/40",
+                {...sx(
+                  [sendDisc.disc, sendDisc.stop, minimized && sendDisc.inset],
+                  cn(
+                    // Without an order the stop button defaults to 0 and jumps
+                    // to the far left of the resting row; seat it before send.
+                    minimized && "order-4",
+                    // Acknowledged: the press registered, the engine is
+                    // winding down. Not `disabled`: pressing again re-sends
+                    // the cancel.
+                    stopping && "opacity-60",
+                    escArmed && "ring-2 ring-red/40",
+                  ),
                 )}
                 onPress={onStop}
                 disabled={disabled}
@@ -2110,10 +2109,10 @@ export function Composer({
               <Tooltip label="Start voice chat">
                 <ComposerPressButton
                   type="button"
-                  className={cn(
-                    composerSend,
-                    composerSendDefault,
-                    minimized && composerSendMinimizedFill,
+                  {...stylex.props(
+                    sendDisc.disc,
+                    sendDisc.send,
+                    minimized && sendDisc.inset,
                   )}
                   onPress={() => onToggleCall?.()}
                   disabled={disabled}
@@ -2161,12 +2160,10 @@ export function Composer({
                     longPressDelay={800}
                     render={
                       <ComposerPressButton
-                        className={cn(
-                          composerSend,
-                          // Send, queue and steer share one plate; the glyph
-                          // says which.
-                          composerSendDefault,
-                          minimized && composerSendMinimizedFill,
+                        {...stylex.props(
+                          sendDisc.disc,
+                          sendDisc.send,
+                          minimized && sendDisc.inset,
                         )}
                         onPress={() => {
                           // While dictating, send stops the clip and sends

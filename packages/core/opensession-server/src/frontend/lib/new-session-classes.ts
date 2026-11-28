@@ -1,8 +1,4 @@
-import {
-  composerBox,
-  composerSend,
-  composerSendDefault,
-} from "./composer-classes";
+import { composerBox } from "./composer-classes";
 import { paletteIconBtn, palettePill } from "./palette-classes";
 import { isApple } from "./platform";
 import { cn } from "../ui/cn";
@@ -69,15 +65,6 @@ export const MOBILE_PICKER =
  *  plus the label's own truncation buy. */
 export const MOBILE_TRIGGER =
   "phone:min-h-11 phone:gap-1 phone:rounded-capsule phone:px-2.5 phone:py-1.5 phone:text-label phone:font-medium phone:[&_svg:first-child]:size-4";
-/** The composer's own send disc, so the gesture that commits a prompt looks the
- *  same in the palette as it does in a session. Sized up to the 44px target the
- *  rest of this bar keeps. */
-export const PHONE_SEND = cn(
-  composerSend,
-  composerSendDefault,
-  "phone:size-11",
-);
-
 /* (The prompt's own surface — the scroller and the field — moved to
    NewSessionPrompt, with the draft state it belongs to.) */
 export const ERROR =

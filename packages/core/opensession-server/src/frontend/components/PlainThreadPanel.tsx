@@ -27,13 +27,13 @@ import { MarkdownBody } from "./MarkdownBody";
 import { loadDraft, saveDraft, clearDraft } from "../lib/drafts";
 import { useCurrentUser } from "./UserPicker";
 import { cn } from "../ui/cn";
+import { sx } from "../ui/sx";
+import { sendDisc } from "../ui/send-disc";
 import { PLAIN_WORKSPACE_ID, PRODUCT_NAME } from "../lib/brand";
 import { PlainStatusBadge } from "./PlainStatusBadge";
 import {
   composerBox,
   composerBoxExpanded,
-  composerSend,
-  composerSendDefault,
   composerTextarea,
   composerTextareaPadding,
   composerToolbar,
@@ -901,7 +901,7 @@ export function PlainReplyBox({
         )}
         <button
           type="button"
-          className={cn("ml-auto", composerSend, composerSendDefault)}
+          {...sx([sendDisc.disc, sendDisc.send], "ml-auto")}
           onClick={handleSend}
           disabled={sending || (!text.trim() && attachments.length === 0)}
           title="Send (⌘↵)"
