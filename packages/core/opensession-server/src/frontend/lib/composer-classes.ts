@@ -191,18 +191,9 @@ export const composerSendMinimizedFill = "phone:bg-clip-content phone:p-1";
 export const composerFlapBorder = "pwa-composer-edge border-composer-line";
 
 /* ── The queue flap ───────────────────────────────────────────────
-   The flap that folds out from behind the composer: a dimmer panel flush with
-   the composer's edges, rounded-xs only on top, its bottom tucked under the
-   composer box. The negative bottom margin is what does the tucking — the
-   composer is a later positioned sibling, so it paints over the seam.
-
-   Its top corner reads `--composer-radius` rather than a `rounded-*` step,
-   so the flap keeps matching the box it is flush with when that token moves.
-
-   `border-x border-t` rather than `border` + `border-b-0`: the bottom edge has
-   to be `border-bottom-style: none`, not a zero-width solid, because the
-   composer's own hairline continues it. `border-b-0` leaves the style behind. */
+   The flaps under the composer use `composerFlap` from ui/composer-flap.
+   This string copy of it remains for the usage bar until that file moves. */
 export const composerQueue =
   "relative -mb-3.5 flex flex-col gap-2 rounded-t-composer border-x border-t " +
   composerFlapBorder +
-  " bg-[var(--composer-flap-surface)] px-3.5 pt-2.5 pb-[26px]";
+  " bg-[var(--composer-flap-surface)] px-3.5 pt-2.5 pb-6";

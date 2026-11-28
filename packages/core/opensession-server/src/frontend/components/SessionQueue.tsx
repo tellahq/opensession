@@ -11,7 +11,7 @@ import type { OptimisticPendingPrompt } from "../lib/pending-reconcile";
 import type { PromptOutboxItem } from "../lib/prompt-outbox";
 import { queueDeleteLabel, type QueueReceipt } from "../lib/session-queue";
 import { personKey } from "../lib/review-queue";
-import { composerQueue } from "../lib/composer-classes";
+import { composerFlap } from "../ui/composer-flap";
 import { Button } from "../ui/button";
 import { section } from "../ui/section";
 import {
@@ -246,7 +246,7 @@ export function SessionQueue({
   onDiscardOutbox,
 }: Props) {
   return (
-    <div className={composerQueue} aria-label="Queued messages">
+    <div {...stylex.props(composerFlap.flap)} aria-label="Queued messages">
       <div {...stylex.props(section.label)}>{queueTitle}</div>
       <Reorder.Group
         as="div"

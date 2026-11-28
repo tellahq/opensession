@@ -28,6 +28,10 @@ export const color = stylex.defineConsts({
   /** The popup surface held up to the light: translucent where the platform
    *  can blur behind it, solid where it cannot. */
   popupGlass: "var(--popup-glass)",
+  /** The panels that tuck under the composer: a step dimmer than the box. */
+  composerFlap: "var(--composer-flap-surface)",
+  /** The composer's quiet edge: its border token at 35%. */
+  composerLine: "color-mix(in srgb, var(--composer-border) 35%, transparent)",
   popupRing: "var(--popup-ring)",
   // Interaction washes: translucent ink, so one value reads on any surface.
   hover: "var(--hover)",

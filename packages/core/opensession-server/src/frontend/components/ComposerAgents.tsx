@@ -6,7 +6,10 @@ import {
   planDoneCount,
   type PlanItem,
 } from "@tellahq/opensession-protocol/todo-plan";
-import { composerFlapBorder } from "../lib/composer-classes";
+import * as stylex from "@stylexjs/stylex";
+import { composerFlap } from "../ui/composer-flap";
+import { section } from "../ui/section";
+import { sx } from "../ui/sx";
 import { cn } from "../ui/cn";
 import { IconChevronDown, IconChevronRight } from "./icons";
 import { PlanChecklist } from "./PlanChecklist";
@@ -54,10 +57,15 @@ interface GlanceAgent {
 // ends, so without this someone watching a long plan re-expands every turn.
 const OPEN_KEY = "opensession-composer-status-open";
 
-/** Section caption inside the expanded card (the workflow's name, "Plan · 2/5").
- *  text-meta rather than the stylesheet's off-scale 12px: it is secondary
- *  metadata above the list it labels. */
-const sectionName = "truncate text-meta font-semibold text-dim";
+/** Section captions inside the expanded card (the workflow's name,
+ *  "Plan · 2/5") are the app's one section label, kept to a line. */
+const styles = stylex.create({
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+});
 
 /** The live dot. The keyframes stay in the stylesheet (see the report — they
  *  belong in base.css now that no class of ours carries them), and the
@@ -208,10 +216,7 @@ export function ComposerAgents({ runs, subagents, plan, onOpenPanel }: Props) {
     // Rendered last it sits the same distance above the composer in both
     // states: open and close are the same click, in the same place.
     <div
-      className={cn(
-        "relative -mb-3.5 flex w-full flex-col gap-2.5 rounded-t-composer border-x border-t bg-[var(--composer-flap-surface)] px-3.5 pt-2.5 pb-[22px] text-label font-medium text-fg",
-        composerFlapBorder,
-      )}
+      {...sx(composerFlap.flap, "w-full text-label font-medium text-fg")}
       data-open={open ? "" : undefined}
     >
       {open && (
@@ -223,7 +228,7 @@ export function ComposerAgents({ runs, subagents, plan, onOpenPanel }: Props) {
 							    only earns its line when there's an agents section under
 							    it to be told apart from. */}
               {total > 0 && (
-                <div className={sectionName}>
+                <div {...stylex.props(section.label, styles.truncate)}>
                   Plan · {planDone}/{planTotal}
                 </div>
               )}
@@ -240,7 +245,7 @@ export function ComposerAgents({ runs, subagents, plan, onOpenPanel }: Props) {
                 planTotal > 0 && "border-t border-line pt-2.5",
               )}
             >
-              <div className={sectionName}>
+              <div {...stylex.props(section.label, styles.truncate)}>
                 {single
                   ? single.name
                   : runs.length > 0

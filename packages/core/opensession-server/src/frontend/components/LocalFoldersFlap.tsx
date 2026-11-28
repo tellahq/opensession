@@ -8,7 +8,7 @@ import {
 } from "react";
 import { BASE_PATH } from "../lib/base";
 import { errorMessage } from "../lib/error-message";
-import { composerQueue } from "../lib/composer-classes";
+import { composerFlap } from "../ui/composer-flap";
 import {
   connectLocalFolder,
   disconnectLocalFolder,
@@ -138,7 +138,7 @@ interface FlapProps {
 function LocalFoldersFlap({ sessionId, folders, grants, waiting }: FlapProps) {
   const deviceId = useDeviceId();
   return (
-    <div className={composerQueue}>
+    <div {...stylex.props(composerFlap.flap)}>
       <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 -mx-1.5">
         {waiting.map((grant) => (
           <Button

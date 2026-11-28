@@ -13,7 +13,8 @@ import {
   type BuildGroup,
   type RolloutApp,
 } from "../lib/session-builds";
-import { composerQueue } from "../lib/composer-classes";
+import * as stylex from "@stylexjs/stylex";
+import { composerFlap } from "../ui/composer-flap";
 import { elapsedSince, formatDuration } from "../lib/time";
 import { useSessionSocket } from "../hooks/useSessionSocket";
 import { Button } from "../ui/button";
@@ -139,9 +140,7 @@ function BuildsFlap({
 }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   return (
-    // The run status flap's metrics (ComposerAgents), so the two read as one
-    // family when they stack: same row height and bottom inset.
-    <div className={cn(composerQueue, "gap-2.5 pb-[22px]")}>
+    <div {...stylex.props(composerFlap.flap)}>
       {groups.map((group, i) => (
         <BuildGroupFlap
           key={group.key}

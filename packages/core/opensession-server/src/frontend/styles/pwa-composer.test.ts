@@ -14,14 +14,17 @@ const MODEL_ROW = new URL(
   "../components/composer/ModelRow.tsx",
   import.meta.url,
 );
+const COMPOSER_FLAP = new URL("../ui/composer-flap.ts", import.meta.url);
 const VOICE_CONTROL = new URL(
   "../components/composer/VoiceControl.tsx",
   import.meta.url,
 );
 
-test("phone composers use the same quiet edge as the desktop ring", () => {
+test("phone composers use the same quiet edge as the desktop ring", async () => {
   expect(composerBox).toContain("border-composer-line");
   expect(composerFlapBorder).toContain("border-composer-line");
+  const flap = await Bun.file(COMPOSER_FLAP).text();
+  expect(flap).toContain("borderColor: color.composerLine");
 });
 
 test("team note mode stays compact at rest and names itself when expanded", async () => {
