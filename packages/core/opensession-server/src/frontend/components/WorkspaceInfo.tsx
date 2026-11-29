@@ -34,6 +34,7 @@ import { useSessionPendingCreation } from "../hooks/useSessionPendingCreation";
 import { getCurrentUser, TEAM, useCurrentUser } from "./UserPicker";
 import { personNameForKey, usePeople, useReviewTeams } from "../lib/people";
 import { UserAvatar } from "./UserAvatar";
+import { Button } from "../ui/button";
 import { Menu } from "../ui/menu";
 import { Popover } from "../ui/popover";
 import { cn } from "../ui/cn";
@@ -772,12 +773,17 @@ function AgentReviewCard({
         {actionable && (
           <Menu.Root>
             <Menu.Trigger
-              className="-mr-1 ml-auto grid size-6.5 shrink-0 place-items-center rounded-md text-faint transition-[color,background-color] hover:bg-hover hover:text-fg disabled:opacity-50"
               disabled={busy !== null}
               aria-label={`${AGENT_NAME} actions`}
-            >
-              <IconChevronDown size={20} />
-            </Menu.Trigger>
+              render={
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  className="-mr-1 ml-auto"
+                  icon={<IconChevronDown size={20} />}
+                />
+              }
+            />
             <Menu.Popup align="end" sideOffset={6} className="min-w-menu-wide">
               <Menu.Group>
                 <Menu.GroupLabel>{AGENT_NAME} actions</Menu.GroupLabel>
@@ -1207,24 +1213,29 @@ function ReviewerChip({
           </button>
         )}
         <Menu.Root>
-          <Menu.Trigger
-            className={
-              reviewNow
-                ? "-mr-1 ml-1 grid size-6.5 shrink-0 place-items-center rounded-md text-faint transition-[color,background-color] hover:bg-hover hover:text-fg"
-                : gitActionClass(rowTone, true)
-            }
-            aria-label="Review options"
-            title={rowTitle}
-          >
-            {reviewNow ? (
-              <IconChevronDown size={20} />
-            ) : (
-              <>
-                {req || githubTarget ? "Change" : "Request"}
-                <IconChevronDown size={20} className={GIT_ACTION_CARET} />
-              </>
-            )}
-          </Menu.Trigger>
+          {reviewNow ? (
+            <Menu.Trigger
+              aria-label="Review options"
+              title={rowTitle}
+              render={
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  className="-mr-1 ml-1"
+                  icon={<IconChevronDown size={20} />}
+                />
+              }
+            />
+          ) : (
+            <Menu.Trigger
+              className={gitActionClass(rowTone, true)}
+              aria-label="Review options"
+              title={rowTitle}
+            >
+              {req || githubTarget ? "Change" : "Request"}
+              <IconChevronDown size={20} className={GIT_ACTION_CARET} />
+            </Menu.Trigger>
+          )}
           <Menu.Popup align="start" sideOffset={6}>
             {req &&
               (accepted ? (

@@ -259,13 +259,18 @@ export function SessionHeader({
             they are owned by that automation. */}
         {session.automation ? (
           <Tooltip label={`Automation · ${session.automation}`} side="bottom">
-            <a
-              href={`${BASE_PATH}/automations/${encodeURIComponent(session.automationId || session.automation)}`}
-              className="-ml-1 inline-flex size-6 shrink-0 items-center justify-center rounded-control text-faint transition-colors duration-micro ease-standard hover:bg-hover hover:text-fg"
+            <Button
+              variant="quiet"
+              size="sm"
+              className="-ml-1"
               aria-label={`Open ${session.automation} automation settings`}
-            >
-              <IconRobot size={20} />
-            </a>
+              icon={<IconRobot size={20} />}
+              render={
+                <a
+                  href={`${BASE_PATH}/automations/${encodeURIComponent(session.automationId || session.automation)}`}
+                />
+              }
+            />
           </Tooltip>
         ) : sessionWasAgentStarted(session) ? (
           <span

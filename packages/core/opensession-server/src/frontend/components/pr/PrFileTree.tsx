@@ -503,12 +503,9 @@ export function PrFileTree({
                         }
                       >
                         <Button
-                          variant="ghost"
+                          variant="quiet"
                           size="sm"
-                          className={cn(
-                            "size-7 shrink-0 phone:size-11",
-                            done ? "text-green" : "text-faint",
-                          )}
+                          className={cn("shrink-0", done && "text-green")}
                           aria-label={
                             done
                               ? `Mark ${group.title} as not reviewed`

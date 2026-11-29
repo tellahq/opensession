@@ -150,15 +150,13 @@ function CommitRow({
         <CopyTextButton text={commit.oid} label="Copy full sha" />
         {href && (
           <Tooltip label={`Open on ${provider.name}`}>
-            <a
-              className="grid size-6.5 place-items-center rounded-sm text-faint no-underline hover:bg-hover hover:text-fg"
-              href={href}
-              target="_blank"
-              rel="noopener"
+            <Button
+              variant="quiet"
+              size="sm"
               aria-label={`Open commit ${commit.oid.slice(0, 7)} on ${provider.name}`}
-            >
-              <IconArrowUpRight dense size={16} aria-hidden />
-            </a>
+              icon={<IconArrowUpRight size={20} />}
+              render={<a href={href} target="_blank" rel="noopener" />}
+            />
           </Tooltip>
         )}
       </div>

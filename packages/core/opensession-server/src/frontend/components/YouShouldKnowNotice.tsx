@@ -105,8 +105,8 @@ export function YouShouldKnowNotice({
       <div className={msgSystemRow} data-eid={entry.id}>
         <Button
           size="sm"
-          variant="ghost"
-          className="flex w-full max-w-card justify-start self-start font-normal text-faint"
+          variant="quiet"
+          className="flex w-full max-w-card justify-start self-start font-normal"
           icon={<IconCheck />}
           trailing={use === "asked" ? "Asked" : "Known"}
           onClick={() => setUnfolded(true)}

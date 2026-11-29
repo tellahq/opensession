@@ -1,3 +1,4 @@
+import { Button } from "../../ui/button";
 import { useState } from "react";
 import { copyToClipboard } from "../../lib/share-link";
 import { CopyCheck } from "../../ui/copy";
@@ -16,19 +17,18 @@ export function CopyTextButton({
   const [copied, setCopied] = useState(false);
   return (
     <Tooltip label={copied ? "Copied" : label}>
-      <button
-        type="button"
+      <Button
+        variant="quiet"
+        size="sm"
         aria-label={label}
-        className="focus-ring grid size-6.5 shrink-0 place-items-center rounded-sm border-0 bg-transparent p-0 text-faint hover:bg-hover hover:text-fg"
+        icon={<CopyCheck copied={copied} idle={<IconCopy size={20} />} />}
         onClick={() =>
           copyToClipboard(text, () => {
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1200);
           })
         }
-      >
-        <CopyCheck copied={copied} idle={<IconCopy />} />
-      </button>
+      />
     </Tooltip>
   );
 }

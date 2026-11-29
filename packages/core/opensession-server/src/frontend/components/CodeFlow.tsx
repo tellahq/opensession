@@ -41,9 +41,9 @@ function FlowNode({
     node.status !== "same" &&
     onOpenLocation && (
       <Button
-        variant="ghost"
+        variant="quiet"
         size="md"
-        className="ml-auto max-w-52 shrink-0 truncate px-1.5 font-sans text-meta text-faint hover:text-link phone:max-w-32"
+        className="ml-auto max-w-52 shrink-0 truncate px-1.5 font-sans text-meta phone:max-w-32"
         onClick={() => onOpenLocation?.(node.file!)}
         title={`Open ${node.file} in the file diff`}
       >

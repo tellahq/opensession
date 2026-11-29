@@ -250,9 +250,9 @@ function DeskBody({
           </span>
         )}
         <Button
-          variant="ghost"
+          variant="quiet"
           size="sm"
-          className="shrink-0 text-faint"
+          className="shrink-0"
           onClick={clearSession}
           title="Clear the session here. The full transcript stays in the expanded session."
         >
@@ -260,9 +260,9 @@ function DeskBody({
         </Button>
         {sessionId && (
           <Button
-            variant="ghost"
+            variant="quiet"
             size="sm"
-            className="shrink-0 text-faint"
+            className="shrink-0"
             icon={<IconExpand size={20} />}
             onClick={() => {
               onClose();
@@ -273,9 +273,9 @@ function DeskBody({
           />
         )}
         <Button
-          variant="ghost"
+          variant="quiet"
           size="sm"
-          className="shrink-0 text-faint"
+          className="shrink-0"
           icon={<IconMinus size={20} />}
           onClick={onClose}
           title="Minimise Desk"

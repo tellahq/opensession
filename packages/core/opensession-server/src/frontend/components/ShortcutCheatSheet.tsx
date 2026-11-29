@@ -80,10 +80,15 @@ function CheatSheet({
           )}
           <Modal.Close
             aria-label="Close"
-            className="focus-ring relative -mr-1.5 flex size-8 shrink-0 items-center justify-center rounded-control p-0 text-faint transition-colors after:absolute after:-inset-1 after:content-[''] hover:bg-hover hover:text-fg"
-          >
-            <IconX size={20} />
-          </Modal.Close>
+            render={
+              <Button
+                variant="quiet"
+                size="md"
+                className="-mr-1.5"
+                icon={<IconX size={20} />}
+              />
+            }
+          />
         </div>
         <div
           ref={listRef}

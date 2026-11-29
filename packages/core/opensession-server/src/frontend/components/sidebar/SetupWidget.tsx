@@ -199,17 +199,17 @@ export function SetupWidget({
           </span>
         </div>
         <Tooltip label="Dismiss">
-          <button
-            type="button"
+          <Button
+            variant="quiet"
+            size="xl"
+            className="shrink-0"
             aria-label="Dismiss setup checklist"
-            className="focus-ring flex size-10 shrink-0 items-center justify-center rounded-control text-faint transition-[color,background-color,scale] duration-micro hover:bg-hover hover:text-fg active:scale-press phone:size-11"
+            icon={<IconX size={20} />}
             onClick={() => {
               dismissSetupWidget();
               setDismissed(true);
             }}
-          >
-            <IconX size={20} />
-          </button>
+          />
         </Tooltip>
       </div>
 
