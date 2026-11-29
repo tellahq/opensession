@@ -60,8 +60,12 @@ export interface MessageReaction {
 
 export interface MessageFile {
   name: string;
-  /** Root-relative API path of an image's preview. */
+  /** Root-relative API path of an image's preview, or a video's poster. */
   thumb?: string;
+  /** Root-relative API path of a video, streamed. */
+  video?: string;
+  /** A video's length, in ms. */
+  durationMs?: number;
   width?: number;
   height?: number;
   permalink?: string;

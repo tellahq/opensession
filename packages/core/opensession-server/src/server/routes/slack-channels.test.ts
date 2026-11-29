@@ -59,6 +59,15 @@ describe("Slack files in the Channels place", () => {
       },
       { title: "notes.pdf", mimetype: "application/pdf" },
       { mode: "tombstone" },
+      {
+        name: "clip.mp4",
+        mimetype: "video/mp4",
+        mp4: "https://files.slack.com/t/clip.mp4",
+        thumb_video: "https://files.slack.com/t/clip_thumb_video.jpg",
+        thumb_video_w: 1080,
+        thumb_video_h: 1920,
+        duration_ms: 68068,
+      },
     ]);
     expect(files).toEqual([
       {
@@ -69,7 +78,58 @@ describe("Slack files in the Channels place", () => {
         permalink: "https://acme.slack.com/files/1",
       },
       { name: "notes.pdf" },
+      {
+        name: "clip.mp4",
+        video: `/api/slack/file?url=${encodeURIComponent("https://files.slack.com/t/clip.mp4")}`,
+        thumb: `/api/slack/file?url=${encodeURIComponent("https://files.slack.com/t/clip_thumb_video.jpg")}`,
+        width: 1080,
+        height: 1920,
+        durationMs: 68068,
+      },
     ]);
+  });
+});
+
+describe("streaming a Slack video", () => {
+  test("passes the browser's range to Slack and the partial answer back", async () => {
+    const { handleSlackChannelRoutes } = await import("./slack-channels");
+    const realFetch = globalThis.fetch;
+    const realToken = process.env.SLACK_BOT_TOKEN;
+    process.env.SLACK_BOT_TOKEN = "xoxb-test";
+    const sentRanges: (string | null)[] = [];
+    globalThis.fetch = (async (_input: unknown, init?: RequestInit) => {
+      sentRanges.push(new Headers(init?.headers).get("range"));
+      return new Response("0123456789", {
+        status: 206,
+        headers: {
+          "content-type": "video/mp4",
+          "content-range": "bytes 0-9/5000",
+          "content-length": "10",
+          "accept-ranges": "bytes",
+        },
+      });
+    }) as typeof fetch;
+    const target = "https://files.slack.com/files-tmb/T1-F1/clip.mp4";
+    const url = new URL(
+      `https://os.example.test/api/slack/file?url=${encodeURIComponent(target)}`,
+    );
+    const res = await handleSlackChannelRoutes({
+      req: new Request(url, { headers: { range: "bytes=0-9" } }),
+      url,
+      path: "/api/slack/file",
+      publicPrefix: "/opensession",
+      authUser: { login: "someone-without-a-grant", name: "Someone" },
+    }).finally(() => {
+      globalThis.fetch = realFetch;
+      if (realToken === undefined) delete process.env.SLACK_BOT_TOKEN;
+      else process.env.SLACK_BOT_TOKEN = realToken;
+    });
+    expect(sentRanges).toEqual(["bytes=0-9"]);
+    expect(res?.status).toBe(206);
+    expect(res?.headers.get("content-type")).toBe("video/mp4");
+    expect(res?.headers.get("content-range")).toBe("bytes 0-9/5000");
+    expect(res?.headers.get("accept-ranges")).toBe("bytes");
+    expect(await res?.text()).toBe("0123456789");
   });
 });
 
