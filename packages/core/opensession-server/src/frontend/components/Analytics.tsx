@@ -1909,7 +1909,7 @@ export function Analytics() {
                     {data.prs.length > 12 && (
                       <Button
                         size="sm"
-                        className="mt-2 text-control-label"
+                        className="mt-2"
                         onClick={() => setShowAllPrs((v) => !v)}
                       >
                         {showAllPrs

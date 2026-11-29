@@ -47,7 +47,7 @@ export function DownloadAppsDialog({
                   variant="ghost"
                   size="sm"
                   icon={<IconChevronLeft size={20} />}
-                  className="-ml-1 size-7 shrink-0"
+                  className="-ml-1 shrink-0"
                   onClick={() => setShowInstallHelp(false)}
                   aria-label="Back to apps"
                 />

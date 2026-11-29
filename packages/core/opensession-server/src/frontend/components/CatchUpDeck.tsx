@@ -612,7 +612,7 @@ function CaughtUp({ total, onExit }: { total: number; onExit: () => void }) {
           ? `You went through ${total} workspace${total === 1 ? "" : "s"}.`
           : "Nothing unread right now."}
       </div>
-      <Button size="lg" className="mt-2 text-sm" onClick={onExit}>
+      <Button size="lg" className="mt-2" onClick={onExit}>
         Done
       </Button>
     </div>

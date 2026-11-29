@@ -979,7 +979,6 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
                 size="lg"
                 onClick={goForward}
                 disabled={finishing}
-                className="px-4"
               >
                 {nextLabel ?? `Enter ${PRODUCT_NAME}`}
               </Button>
