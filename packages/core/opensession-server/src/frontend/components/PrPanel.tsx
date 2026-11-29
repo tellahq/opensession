@@ -2024,7 +2024,6 @@ export function PrPanel({
         <PrStackChip
           pr={pr}
           tone={statusMark.tone}
-          size="bar"
           headline={statusMark.label}
           repo={active?.repo}
           onOpenPr={onOpenPr}

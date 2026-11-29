@@ -438,13 +438,10 @@ function PrCopyItems({ pr }: { pr: PrDetails }) {
 function PrNumberChip({
   pr,
   tone,
-  size,
   onOpenPrTab,
 }: {
   pr: PrDetails;
   tone: PrHeadline["tone"];
-  /** The strip and the session header size the pair differently. */
-  size: "bar" | "head";
   onOpenPrTab?: () => void;
 }) {
   const provider = providerFromUrl(pr.url);
@@ -457,7 +454,7 @@ function PrNumberChip({
           render={
             <button
               type="button"
-              className={`${prChipClass(tone, size)} ${PR_CHIP_SEAM}`}
+              className={`${prChipClass(tone, "primary")} ${PR_CHIP_SEAM}`}
               onClick={onOpenPrTab}
               title={`Review #${pr.number}: ${pr.title}`}
             />
@@ -481,7 +478,7 @@ function PrNumberChip({
         }
       >
         <a
-          className={`${prChipExternalClass(tone, size)} ${PR_CHIP_SEAM}`}
+          className={`${prChipExternalClass(tone)} ${PR_CHIP_SEAM}`}
           href={pr.url}
           target="_blank"
           rel="noopener"
@@ -1677,7 +1674,6 @@ export function PrStatusBar({
           <PrStackChip
             pr={pr}
             tone={headline.tone}
-            size="head"
             headline={headlineLabel}
             repo={primaryRepoId}
             onOpenPr={(r, branch) => onOpenPrTab?.({ repo: r, branch })}
@@ -1687,7 +1683,6 @@ export function PrStatusBar({
           <PrNumberChip
             pr={pr}
             tone={headline.tone}
-            size="head"
             onOpenPrTab={() => onOpenPrTab?.()}
           />
         )}
@@ -1732,7 +1727,6 @@ export function PrStatusBar({
         <PrStackChip
           pr={pr}
           tone={headlineTone}
-          size="bar"
           headline={headlineLabel}
           repo={primaryRepoId}
           onOpenPr={(r, branch) => onOpenPrTab?.({ repo: r, branch })}
@@ -1742,7 +1736,6 @@ export function PrStatusBar({
         <PrNumberChip
           pr={pr}
           tone={headlineTone}
-          size="bar"
           onOpenPrTab={() => onOpenPrTab?.()}
         />
       )}

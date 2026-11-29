@@ -97,15 +97,12 @@ function StackRow({
 export function PrStackChip({
   pr,
   tone,
-  size,
   headline,
   repo,
   onOpenPr,
 }: {
   pr: PrDetails;
   tone: PrTone;
-  /** Which strip the chip rides in — it sizes to that strip's other chips. */
-  size: "bar" | "head";
   /** The strip's own headline, repeated as the popup's title so the popup
    *  says what merging the stack would mean, not just what is in it. */
   headline: string;
@@ -127,7 +124,7 @@ export function PrStackChip({
         render={
           <button
             type="button"
-            className={prStackChipClass(tone, size)}
+            className={prStackChipClass(tone)}
             aria-label={`Stack #${stack.number}: layer ${stack.position} of ${stack.size}`}
           />
         }

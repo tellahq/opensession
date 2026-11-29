@@ -224,26 +224,26 @@ export const PR_HEAD =
  *  has a title to leave room for. */
 export const PR_HEAD_ERROR = "max-w-[120px] truncate text-meta text-red";
 /** Sized to the header chip so the pair reads as one control. */
-export const PR_HEAD_BTN = "min-h-[32px] px-3.5";
+export const PR_HEAD_BTN = "min-h-8 px-3.5";
 
-/** Where a PR chip is rendered. `bar`/`head` are the primary chip (half of the
- *  split button, hence the squared end); `sib` is a sibling chip in the header,
- *  `row` a sibling chip inside a series row, `card` the one a hover card ends
- *  on. */
-type ChipSize = "bar" | "head" | "sib" | "row" | "card";
+/** Where a PR chip is rendered. `primary` is the strip's and the header's
+ *  chip (half of the split button, hence the squared end), at the default
+ *  32px control height in both; `sib` is a sibling chip in the header, `row`
+ *  a sibling chip inside a series row, `card` the one a hover card ends on. */
+type ChipSize = "primary" | "sib" | "row" | "card";
 
 const CHIP_BASE =
   "inline-flex items-center gap-0.5 whitespace-nowrap border font-semibold tabular-nums no-underline transition-[background-color]";
 
 const CHIP_SIZE: Record<ChipSize, string> = {
-  bar: "min-h-[30px] cursor-pointer rounded-s-control rounded-e-none px-2.5 text-label",
-  head: "min-h-[32px] cursor-pointer rounded-s-control rounded-e-none px-[11px] text-label",
+  primary:
+    "min-h-8 cursor-pointer rounded-s-control rounded-e-none px-2.5 text-label",
   // A sibling chip in the header was authored as a smaller pill, but the
   // header's own `.pr-head .pr-num-chip` override sat later in the stylesheet
   // and won the tie, so what ships is the primary chip's size minus its
   // shadow. Kept as it ships; making it genuinely smaller is a visual change,
   // not a migration.
-  sib: "min-h-[32px] cursor-pointer rounded-control px-[11px] text-label",
+  sib: "min-h-8 cursor-pointer rounded-control px-2.5 text-label",
   // Inert markup inside the row button — the whole row is the target.
   row: "min-h-[22px] cursor-[inherit] rounded-md px-[7px] text-label",
   // A hover card's footer. Sized and rounded-xs to the action that can sit
@@ -286,7 +286,7 @@ export function prChipClass(tone: PrTone, size: ChipSize): string {
   // Only the neutral chip keeps the control shadow: a toned pill is already
   // separated from the strip by its fill, and a sibling chip is too small to
   // carry one.
-  const shadow = tone === "muted" && (size === "bar" || size === "head");
+  const shadow = tone === "muted" && size === "primary";
   // Unlike a row's chip, a card's is the link itself, so it answers the
   // pointer. Mixed from its own ink so a green chip washes green.
   const hover =
@@ -296,10 +296,7 @@ export function prChipClass(tone: PrTone, size: ChipSize): string {
 
 /** The outbound half of the split button: same tone, square inner corner, and
  *  it presses rather than washes. */
-export function prChipExternalClass(
-  tone: PrTone,
-  size: "bar" | "head",
-): string {
+export function prChipExternalClass(tone: PrTone): string {
   const geometry =
     // -ml-px collapses the shared seam to a single hairline.
     "-ml-px inline-flex items-center justify-center rounded-e-control rounded-s-none border no-underline transition-[background-color,scale] active:scale-press";
@@ -309,19 +306,15 @@ export function prChipExternalClass(
         // the link colour, and the hover wash mixes from it.
         "border-line bg-control smooth-shadow-sm hover:bg-current/10"
       : CHIP_TONE[tone];
-  return `${geometry} ${size === "head" ? "size-[32px]" : "size-[30px]"} ${colour}`;
+  return `${geometry} size-8 ${colour}`;
 }
 
 /** The stack chip — `position/size` with the layers glyph, sitting left of the
  *  PR chip. A pill rather than half of a split button: it opens one popup, so
- *  both of its ends are its own. Sized to whichever strip it rides in, and it
+ *  both of its ends are its own. The PR chip's height, and it
  *  runs tighter than a PR chip because the glyph already fills its left. */
-export function prStackChipClass(tone: PrTone, size: "bar" | "head"): string {
-  const box =
-    size === "head"
-      ? "min-h-[32px] pr-[9px] pl-[5px]"
-      : "min-h-[30px] pr-2 pl-1";
-  return `${CHIP_BASE} ${box} cursor-pointer rounded-control text-label ${CHIP_TONE[tone]}`;
+export function prStackChipClass(tone: PrTone): string {
+  return `${CHIP_BASE} min-h-8 pr-2 pl-1 cursor-pointer rounded-control text-label ${CHIP_TONE[tone]}`;
 }
 
 /** The split button's two halves lift over each other on hover/focus so the
