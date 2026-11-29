@@ -20,6 +20,7 @@ import {
 } from "../../lib/review-groups";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
+import { ListRow } from "../../ui/list-row";
 import { Menu } from "../../ui/menu";
 import { Tooltip } from "../../ui/tooltip";
 import {
@@ -297,15 +298,10 @@ export function PrFileTree({
       changedFiles,
     );
     return (
-      <Button
+      <ListRow
         key={file.path}
-        type="button"
-        variant="ghost"
         aria-current={activeFile === file.path ? "location" : undefined}
-        className={cn(
-          "group flex min-h-8 min-w-0 items-center justify-start gap-2 rounded-control px-2 text-left text-label text-dim phone:min-h-11",
-          activeFile === file.path && "bg-pressed text-fg",
-        )}
+        className="min-h-8 items-center gap-2 text-label text-dim"
         title={file.path}
         onClick={() => onOpenFile(file.path)}
       >
@@ -332,7 +328,7 @@ export function PrFileTree({
             )}
           </span>
         )}
-      </Button>
+      </ListRow>
     );
   };
 

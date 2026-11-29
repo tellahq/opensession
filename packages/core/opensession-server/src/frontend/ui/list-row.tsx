@@ -25,7 +25,9 @@ const styles = stylex.create({
     backgroundColor: {
       default: null,
       ":hover": { default: null, [media.hover]: color.hover },
+      ":is([aria-current])": color.selected,
     },
+    color: { default: null, ":is([aria-current])": color.fg },
     transitionProperty:
       "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
     transitionDuration: motion.micro,
@@ -57,6 +59,9 @@ const styles = stylex.create({
  *
  * `variant="card"` is the same row standing on its own fill, for a row that
  * sits in running text rather than in a list (a thread card in a transcript).
+ *
+ * `aria-current` marks the row that is open, in the selected fill the file
+ * trees use, so a list and a tree of the same files agree on it.
  */
 /** The row's look, for a row that has to be a link rather than a button. */
 export function listRowClass(variant: "plain" | "card" = "plain") {
