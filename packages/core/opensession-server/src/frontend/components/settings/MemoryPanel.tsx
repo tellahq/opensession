@@ -372,7 +372,7 @@ function MemoryRow({
                 ref={editRef}
                 rows={3}
                 maxLength={400}
-                className="min-h-[6em] resize-none overflow-hidden text-supporting leading-relaxed phone:text-input-phone"
+                className="min-h-[6em] resize-none overflow-hidden text-supporting leading-relaxed"
                 value={draft}
                 autoFocus
                 onChange={(event) => setDraft(event.target.value)}
@@ -703,7 +703,6 @@ function AddMemoryDialog({
         {scopes.length > 1 && (
           <Field label={category.targetLabel}>
             <Select
-              className="phone:min-h-11 phone:text-input-phone"
               value={scopeKey}
               onChange={(event) => setScopeKey(event.target.value)}
             >
@@ -722,7 +721,7 @@ function AddMemoryDialog({
             value={draft}
             autoFocus
             placeholder="A durable, self-contained fact…"
-            className="phone:text-input-phone"
+
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && (event.metaKey || event.ctrlKey))
@@ -733,7 +732,6 @@ function AddMemoryDialog({
         <div className="mt-3 grid grid-cols-2 gap-3 phone:grid-cols-1">
           <Field label="Kind">
             <Select
-              className="phone:min-h-11 phone:text-input-phone"
               value={kind}
               onChange={(event) =>
                 setKind(memoryRecordKind(event.target.value))
@@ -749,7 +747,6 @@ function AddMemoryDialog({
           {kind === "status" && (
             <Field label="Expires">
               <Input
-                className="phone:min-h-11 phone:text-input-phone"
                 type="datetime-local"
                 value={expiresAt}
                 onChange={(event) => setExpiresAt(event.target.value)}
@@ -842,7 +839,6 @@ function MergeMemoryDialog({
         />
         <Field label="Summary">
           <Textarea
-            className="phone:text-input-phone"
             rows={4}
             maxLength={400}
             value={summary}
@@ -853,7 +849,6 @@ function MergeMemoryDialog({
         <div className="mt-3 grid grid-cols-2 gap-3 phone:grid-cols-1">
           <Field label="Kind">
             <Select
-              className="phone:min-h-11 phone:text-input-phone"
               value={kind}
               onChange={(event) =>
                 setKind(memoryRecordKind(event.target.value))
@@ -869,7 +864,6 @@ function MergeMemoryDialog({
           {kind === "status" && (
             <Field label="Expires">
               <Input
-                className="phone:min-h-11 phone:text-input-phone"
                 type="datetime-local"
                 value={expiresAt}
                 onChange={(event) => setExpiresAt(event.target.value)}
@@ -1069,7 +1063,7 @@ function CategoryPage({
                   className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint"
                 />
                 <Input
-                  className="pl-9 phone:min-h-11 phone:text-input-phone"
+                  className="pl-9"
                   type="search"
                   value={query}
                   placeholder="Search memories"

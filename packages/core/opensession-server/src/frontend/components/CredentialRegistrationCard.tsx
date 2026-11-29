@@ -299,7 +299,6 @@ function RequestCard({
               value={secret}
               disabled={busy}
               onChange={(event) => setSecret(event.target.value)}
-              className="phone:min-h-11"
             />
           )}
           {error && (

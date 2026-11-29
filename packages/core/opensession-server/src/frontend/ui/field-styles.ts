@@ -24,7 +24,9 @@ const INPUT = ":where(input)";
  * instead of growing a ring, and Button's heights step for step.
  */
 // At phone width every field is the 44px touch height, the same height
-// every Button takes there, so a field and its button sit level in a row.
+// every Button takes there, so a field and its button sit level in a row,
+// and its text is the phone input size, which keeps iOS from zooming in
+// on focus.
 export const field = stylex.create({
   base: {
     width: "100%",
@@ -60,7 +62,7 @@ export const field = stylex.create({
       },
     },
     paddingInline: space.s8,
-    fontSize: text.label,
+    fontSize: { default: text.label, [media.phone]: text.inputPhone },
     lineHeight: { default: leading.small, [INPUT]: leading.none },
   },
   md: {
@@ -76,7 +78,7 @@ export const field = stylex.create({
       },
     },
     paddingInline: space.s10,
-    fontSize: text.label,
+    fontSize: { default: text.label, [media.phone]: text.inputPhone },
     lineHeight: { default: leading.label, [INPUT]: leading.none },
   },
   lg: {
@@ -92,7 +94,7 @@ export const field = stylex.create({
       },
     },
     paddingInline: space.s12,
-    fontSize: text.body,
+    fontSize: { default: text.body, [media.phone]: text.inputPhone },
     lineHeight: { default: leading.body, [INPUT]: leading.none },
   },
   /** Multi-line entry, padded like a paragraph. */

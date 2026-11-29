@@ -150,7 +150,7 @@ export function NewRepoForm({
       )}
       {location === OTHER_GITHUB_OWNER && (
         <Input
-          className="mt-2.5 w-full font-mono phone:min-h-11 phone:text-input-phone"
+          className="mt-2.5 w-full font-mono"
           value={customOwner}
           onChange={(event) => setCustomOwner(event.target.value)}
           placeholder="GitHub username or organization"
@@ -164,7 +164,7 @@ export function NewRepoForm({
       <div className="mt-2.5 flex items-center gap-2 phone:flex-col phone:items-stretch">
         <Input
           ref={inputRef}
-          className="min-w-0 flex-1 font-mono phone:min-h-11 phone:text-input-phone"
+          className="min-w-0 flex-1 font-mono"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="my-project"

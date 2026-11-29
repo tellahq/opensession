@@ -115,6 +115,8 @@ describe("PrFileTree", () => {
     expect(html).not.toContain("max-width:");
     expect(html).toContain("h-full w-full");
     expect(html).toContain("No files to review");
-    expect(html).toContain("phone:min-h-11");
+    // The search is the field primitive, which takes the 44px touch height
+    // at phone width itself.
+    expect(html).toContain("field-styles__field.base");
   });
 });

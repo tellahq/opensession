@@ -93,7 +93,7 @@ export function LinkPrControl({
           <Field label="Pull request URL">
             <Input
               autoFocus
-              className="phone:min-h-11 phone:text-input-phone"
+
               placeholder="https://github.com/org/repo/pull/123"
               value={val}
               onChange={(event) => setVal(event.target.value)}

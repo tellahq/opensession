@@ -57,7 +57,7 @@ export function GithubAppFields({
         <Field label="App slug">
           <Input
             type="text"
-            className="font-mono phone:min-h-11 phone:text-input-phone"
+            className="font-mono"
             value={appSlug}
             onChange={(event) => onAppSlugChange(event.target.value)}
             placeholder="open-session-example"
@@ -75,7 +75,7 @@ export function GithubAppFields({
           <Field label="Installation owner">
             <Input
               type="text"
-              className="font-mono phone:min-h-11 phone:text-input-phone"
+              className="font-mono"
               value={installationOwner}
               onChange={(event) =>
                 onInstallationOwnerChange(event.target.value)

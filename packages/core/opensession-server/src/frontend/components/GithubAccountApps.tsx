@@ -441,7 +441,7 @@ export function GithubAccountApps({
             onChange={(event) => setOrganization(event.target.value)}
             placeholder="my-organization"
             aria-label="Organization ID"
-            className="phone:min-h-11 phone:text-input-phone"
+
             disabled={starting}
             autoCapitalize="none"
             autoComplete="off"

@@ -91,7 +91,6 @@ export function WorkspaceSettingsDialog({
           value={name}
           maxLength={120}
           onChange={(event) => setName(event.target.value)}
-          className="phone:min-h-11 phone:text-input-phone"
         />
       </Field>
       <Field label="Goal">
@@ -99,7 +98,7 @@ export function WorkspaceSettingsDialog({
           value={goal}
           maxLength={2000}
           placeholder="What the work is for. In coordinator mode the agent keeps its threads pointed at it."
-          className="min-h-20 phone:text-input-phone"
+          className="min-h-20"
           onChange={(event) => setGoal(event.target.value)}
         />
       </Field>

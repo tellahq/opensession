@@ -302,7 +302,7 @@ export function GithubManifestSetup({
                 }))
               }
               placeholder="my-organization"
-              className="phone:min-h-11 phone:text-input-phone"
+
               disabled={starting}
               autoCapitalize="none"
               autoComplete="off"

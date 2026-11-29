@@ -170,7 +170,7 @@ export function RepoPage({
             <form className="flex items-center gap-2" onSubmit={saveBranch}>
               <Input
                 aria-label="Default branch"
-                className="w-40 font-mono phone:min-h-11 phone:text-input-phone"
+                className="w-40 font-mono"
                 value={branch}
                 onChange={(event) => setBranch(event.target.value)}
                 autoCapitalize="none"

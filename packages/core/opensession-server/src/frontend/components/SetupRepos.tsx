@@ -545,7 +545,7 @@ function RepoActionsMenu({
             <Field label="Branch">
               <Input
                 ref={branchInputRef}
-                className="font-mono phone:min-h-11 phone:text-input-phone"
+                className="font-mono"
                 value={branch}
                 onChange={(event) => {
                   setBranch(event.target.value);

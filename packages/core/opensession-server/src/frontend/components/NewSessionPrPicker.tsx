@@ -145,7 +145,7 @@ export function NewSessionPrPicker({
                 spellCheck={false}
                 autoCapitalize="off"
                 autoCorrect="off"
-                className="pl-9 phone:min-h-11 phone:text-input-phone"
+                className="pl-9"
               />
             </div>
           </div>

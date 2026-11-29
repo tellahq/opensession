@@ -271,7 +271,6 @@ function RemoteSection({
             value={url}
             placeholder="git@github.com:acme/memory-team.git"
             onChange={(event) => setUrl(event.target.value)}
-            className="phone:text-input-phone"
           />
         </Field>
         <Button

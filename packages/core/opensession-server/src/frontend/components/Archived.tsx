@@ -444,7 +444,7 @@ export function Archived({
   // the list, as on Feed, while Search floats at the thumb edge below it.
   const searchAction = (
     <Input
-      className="w-[200px] min-w-[90px] shrink-[100] phone:min-h-11 phone:w-full phone:px-3.5 phone:text-input-phone"
+      className="w-[200px] min-w-[90px] shrink-[100] phone:w-full phone:px-3.5"
       type="search"
       aria-label="Search archived sessions"
       placeholder="Search archived…"
