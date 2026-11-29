@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { BrowseChannel } from "../../../shared/slack-browse";
 import type { RichAttachment, RichBlock } from "../../../shared/slack-rich";
 import { BASE_PATH } from "../base";
 import { BASE, request } from "./request";
@@ -34,6 +35,8 @@ export interface ConversationInfo {
   avatarUrl?: string;
   topic: string;
   memberCount?: number;
+  /** A channel: whether the person is in it. */
+  isMember?: boolean;
 }
 
 export interface MessageReaction {
@@ -205,6 +208,27 @@ export function deleteMessage(
   return request(`${channelPath(id)}/messages?ts=${encodeURIComponent(ts)}`, {
     method: "DELETE",
     label: "Couldn't delete the message",
+  });
+}
+
+export type { BrowseChannel } from "../../../shared/slack-browse";
+
+/** Every public channel in the workspace (Browse channels). */
+export function fetchBrowseChannels(): Promise<{
+  channels: BrowseChannel[];
+}> {
+  return request("/slack/browse", { label: "Couldn't load the channel list" });
+}
+
+/** Join or leave a channel as the person. */
+export function setMembership(
+  id: string,
+  join: boolean,
+): Promise<{ ok: boolean }> {
+  return request(`${channelPath(id)}/membership`, {
+    method: "POST",
+    body: { join },
+    label: join ? "Couldn't join the channel" : "Couldn't leave the channel",
   });
 }
 

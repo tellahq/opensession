@@ -18,6 +18,7 @@ import {
 import { needsOlder, takeJump } from "../../lib/channel-jump";
 import { lastEditable, layoutMessages } from "../../lib/channel-messages";
 import { docTitle } from "../../lib/brand";
+import { changeMembership } from "../../lib/channel-membership";
 import {
   rememberChannel,
   useSlackConversations,
@@ -27,13 +28,21 @@ import { cn } from "../../ui/cn";
 import { useConfirm } from "../../ui/confirm";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { toast } from "../../ui/toast";
+import { Menu } from "../../ui/menu";
 import { Tooltip } from "../../ui/tooltip";
-import { IconHash, IconPeople, IconX } from "../icons";
+import {
+  IconDotsVertical,
+  IconHash,
+  IconLogOut,
+  IconPeople,
+  IconX,
+} from "../icons";
 import { ChannelCallButton } from "./ChannelCallButton";
 import { ChannelComposer, type ComposerHandle } from "./ChannelComposer";
 import { ChannelMessageRow } from "./ChannelMessageRow";
 import { ConversationGlyph, ConversationList } from "./ConversationList";
 import { ActivityPage } from "./ActivityPage";
+import { BrowseChannelsPage } from "./BrowseChannelsPage";
 import { DraftsPage } from "./DraftsPage";
 import { SearchPage } from "./SearchPage";
 import { FileDropZone } from "./FileDropZone";
@@ -49,6 +58,7 @@ function displayName(info: { name: string; kind: Conversation["kind"] }) {
 }
 
 const NO_GRANT_HINT = "Connect Slack in Settings, Account to post";
+const MORE_GLYPH = <IconDotsVertical size={22} />;
 
 function MessageList({
   state,
@@ -444,6 +454,8 @@ export function ChannelsPage({
     );
 
   if (route.page === "activity") return <ActivityPage navigate={navigate} />;
+  if (route.page === "browse")
+    return <BrowseChannelsPage navigate={navigate} />;
   if (route.page === "threads") return <ThreadsPage navigate={navigate} />;
   if (route.page === "drafts") return <DraftsPage navigate={navigate} />;
   if (route.page === "search")
@@ -522,6 +534,29 @@ function ConversationView({
 
   const head = info ?? listed;
   const label = head ? displayName(head) : "";
+  const isChannel = info?.kind === "channel" || info?.kind === "private";
+  const [joining, setJoining] = useState(false);
+  const [confirmLeave, leaveDialog] = useConfirm();
+  async function setMember(join: boolean) {
+    setJoining(true);
+    const ok = await changeMembership(channelId, label, join);
+    setJoining(false);
+    if (!ok) return;
+    // The member count is stale either way: ask Slack again.
+    void fetchConversationInfo(channelId)
+      .then(setInfo)
+      .catch(() => {});
+  }
+  const leave = () =>
+    info?.kind === "private"
+      ? confirmLeave({
+          title: `Leave ${label}?`,
+          description: "It's private, so you'll need an invite to come back.",
+          confirmLabel: "Leave",
+          destructive: true,
+          onConfirm: () => void setMember(false),
+        })
+      : void setMember(false);
   useEffect(() => {
     if (label) document.title = docTitle(label);
   }, [label]);
@@ -573,6 +608,28 @@ function ConversationView({
               {label && (
                 <ChannelCallButton channelId={channelId} label={label} />
               )}
+              {isChannel && info?.isMember && main.asUser && (
+                <Menu.Root>
+                  <Tooltip label="Channel options">
+                    <Menu.Trigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="md"
+                          icon={MORE_GLYPH}
+                          aria-label="Channel options"
+                        />
+                      }
+                    />
+                  </Tooltip>
+                  <Menu.Popup align="end">
+                    <Menu.Item onClick={leave} tone="danger">
+                      <IconLogOut size={20} />
+                      <Menu.Label>Leave channel</Menu.Label>
+                    </Menu.Item>
+                  </Menu.Popup>
+                </Menu.Root>
+              )}
             </div>
           </header>
           <MessageList
@@ -583,21 +640,43 @@ function ConversationView({
             onOpenThread={(ts) => openThread(ts)}
           />
           <div className="shrink-0 px-5 pt-1 pb-[max(16px,env(safe-area-inset-bottom))] phone:px-3">
-            <ChannelComposer
-              key={channelId}
-              draftOf={{ channelId }}
-              placeholder={label ? `Message ${label}` : "Message"}
-              disabled={!main.asUser}
-              disabledHint={NO_GRANT_HINT}
-              onSend={(text, _broadcast, files) =>
-                main.send(text, false, files)
-              }
-              onEditLast={() => editLast(main)}
-              acceptFiles
-              ref={composer}
-              autoFocus={!phone && !thread}
-            />
+            {isChannel && info?.isMember === false ? (
+              // Slack's preview of a channel you are not in: read it, then join.
+              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-panel px-4 py-3">
+                <div className="flex min-w-0 flex-1 basis-60 flex-col">
+                  <span className="truncate text-item-title font-semibold text-fg">
+                    You're not in {label}
+                  </span>
+                  <span className="text-meta text-dim">
+                    Join to post, react and get its messages in your sidebar.
+                  </span>
+                </div>
+                <Button
+                  variant="primary"
+                  disabled={joining || !main.asUser}
+                  onClick={() => void setMember(true)}
+                >
+                  Join channel
+                </Button>
+              </div>
+            ) : (
+              <ChannelComposer
+                key={channelId}
+                draftOf={{ channelId }}
+                placeholder={label ? `Message ${label}` : "Message"}
+                disabled={!main.asUser}
+                disabledHint={NO_GRANT_HINT}
+                onSend={(text, _broadcast, files) =>
+                  main.send(text, false, files)
+                }
+                onEditLast={() => editLast(main)}
+                acceptFiles
+                ref={composer}
+                autoFocus={!phone && !thread}
+              />
+            )}
           </div>
+          {leaveDialog}
         </section>
       </FileDropZone>
       {thread && (

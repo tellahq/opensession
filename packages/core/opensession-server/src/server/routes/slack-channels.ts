@@ -9,6 +9,7 @@
  * point); without a grant the route 403s with a pointer to the Account page.
  */
 import { z } from "zod";
+import type { BrowseChannel } from "../../shared/slack-browse";
 import { embedFor } from "../../shared/slack-embed";
 import type { RouteContext } from "./context";
 import {
@@ -86,6 +87,9 @@ const SharedFile = z.object({
 });
 
 /** A post: text, files reserved through /uploads, or both. */
+/** Join or leave a channel. */
+export const MembershipBody = z.object({ join: z.boolean() });
+
 export const PostMessageBody = z
   .object({
     text: z.string().trim().default(""),
@@ -150,6 +154,22 @@ async function searchResultViews(
   return results;
 }
 
+/** Slack's refusal of a join or a leave, as one short sentence. */
+export function membershipError(join: boolean, error?: string): string {
+  if (error === "missing_scope")
+    return join
+      ? "Reconnect Slack in Settings, Account to join channels from here"
+      : "Reconnect Slack in Settings, Account to leave this channel from here";
+  if (error === "cant_leave_general")
+    return "Everyone stays in the workspace's general channel";
+  if (error === "is_archived") return "This channel is archived";
+  if (error === "method_not_supported_for_channel_type")
+    return join
+      ? "A private channel needs an invite to join"
+      : "Leave this one in Slack";
+  return join ? "Couldn't join the channel" : "Couldn't leave the channel";
+}
+
 /** Slack's refusals of an edit or a delete, as one short sentence. */
 export function messageChangeError(
   error: string | undefined,
@@ -188,19 +208,50 @@ export function slackFileUrl(raw: string | null): string | undefined {
 }
 
 /** The demo instance's Slack sidebar: a few channels and people. */
+/** Demo channels joined (true) or left (false) since the demo started. */
+const demoMembership = new Map<string, boolean>();
+
+/** The demo workspace's public channels: the first five are the reader's. */
+function demoBrowse(): BrowseChannel[] {
+  const channels: Array<[string, number, string]> = [
+    ["design", 12, "Critique, mocks and the design system"],
+    ["engineering", 24, "Builds, reviews and releases"],
+    ["general", 58, "Company-wide news"],
+    ["launches", 31, "What shipped and what is next"],
+    ["support", 9, "Customer questions that need an engineer"],
+    ["random", 52, "Anything goes"],
+    ["research", 7, "Papers, notes and experiments"],
+    ["hiring", 6, "Open roles and interview loops"],
+    ["design-crit", 5, "Weekly crit, bring a work in progress"],
+    ["marketing", 14, ""],
+  ];
+  return channels.map(([name, memberCount, purpose], index) => {
+    const id = `CDEMO${String(index + 1).padStart(4, "0")}`;
+    const own = index < 5;
+    const member = demoMembership.get(id) ?? own;
+    return {
+      id,
+      name,
+      purpose,
+      memberCount: memberCount + (member === own ? 0 : member ? 1 : -1),
+      member,
+    };
+  });
+}
+
 function demoConversations() {
   const now = Date.now() / 1000;
   return {
     directMessages: true,
     conversations: [
-      ...["design", "engineering", "general", "launches", "support"].map(
-        (name, index) => ({
-          id: `CDEMO${String(index + 1).padStart(4, "0")}`,
-          name,
+      ...demoBrowse()
+        .filter((channel) => channel.member)
+        .map((channel) => ({
+          id: channel.id,
+          name: channel.name,
           kind: "channel" as const,
-          unread: name === "engineering" || name === "launches",
-        }),
-      ),
+          unread: channel.name === "engineering" || channel.name === "launches",
+        })),
       {
         id: "DDEMO0001",
         name: "Ada Lovelace",
@@ -577,6 +628,88 @@ export async function handleSlackChannelRoutes(
     }
   }
 
+  // Browse channels: every public channel, to find and join one.
+  if (path === "/api/slack/browse" && req.method === "GET") {
+    if (process.env.OPENSESSION_DEMO === "1")
+      return Response.json({ channels: demoBrowse() });
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    try {
+      const { browseChannels } =
+        await import("../../agents/slack/browse-channels");
+      return Response.json({
+        channels: await browseChannels(caller, grantToken),
+      });
+    } catch (e: any) {
+      return Response.json(
+        {
+          error:
+            e?.message === "missing_scope"
+              ? "Reconnect Slack in Settings, Account to browse channels"
+              : "Couldn't load the channel list",
+        },
+        { status: e?.message === "missing_scope" ? 403 : 502 },
+      );
+    }
+  }
+
+  // Join or leave a channel as the person.
+  const membershipMatch = path.match(
+    /^\/api\/slack\/channels\/([^/]+)\/membership$/,
+  );
+  if (membershipMatch && req.method === "POST") {
+    const channelId = decodeURIComponent(membershipMatch[1]!);
+    const parsed = MembershipBody.safeParse(await req.json().catch(() => null));
+    if (!parsed.success)
+      return Response.json({ error: "join required" }, { status: 400 });
+    const { join } = parsed.data;
+    if (process.env.OPENSESSION_DEMO === "1") {
+      if (!demoBrowse().some((c) => c.id === channelId))
+        return Response.json({ error: "channel_not_found" }, { status: 404 });
+      demoMembership.set(channelId, join);
+      return Response.json({ ok: true });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall } = await import("../../agents/slack/slack-api");
+    const res = await slackApiCall(
+      join ? "conversations.join" : "conversations.leave",
+      { channel: channelId },
+      grantToken,
+    ).catch(() => null);
+    if (!res?.ok)
+      return Response.json(
+        { error: membershipError(join, res?.error) },
+        { status: res?.error === "missing_scope" ? 403 : 502 },
+      );
+    const { markBrowseMembership } =
+      await import("../../agents/slack/browse-channels");
+    const { forgetConversationList } =
+      await import("../../agents/slack/conversations");
+    const { forgetSlackChannelsForUser } =
+      await import("../../agents/slack/channel-directory");
+    markBrowseMembership(caller, channelId, join);
+    forgetConversationList(caller);
+    forgetSlackChannelsForUser(caller);
+    return Response.json({ ok: true });
+  }
+
   // A message's link in Slack, for Copy link and Open in Slack.
   const linkMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/permalink$/);
   if (linkMatch && req.method === "GET") {
@@ -613,8 +746,18 @@ export async function handleSlackChannelRoutes(
       const demo = demoConversations().conversations.find(
         (c) => c.id === channelId,
       );
-      return demo
-        ? Response.json({ ...demo, topic: "", memberCount: 8 })
+      if (demo && demo.kind !== "channel")
+        return Response.json({ ...demo, topic: "", memberCount: 8 });
+      const channel = demoBrowse().find((c) => c.id === channelId);
+      return channel
+        ? Response.json({
+            id: channel.id,
+            name: channel.name,
+            kind: "channel",
+            topic: channel.purpose,
+            memberCount: channel.memberCount,
+            isMember: channel.member,
+          })
         : Response.json({ error: "channel_not_found" }, { status: 404 });
     }
     const caller = callerOf(ctx);
@@ -653,6 +796,10 @@ export async function handleSlackChannelRoutes(
       topic: String(channel.topic?.value || channel.purpose?.value || ""),
       ...(typeof channel.num_members === "number"
         ? { memberCount: channel.num_members }
+        : {}),
+      ...((kind === "channel" || kind === "private") &&
+      typeof channel.is_member === "boolean"
+        ? { isMember: channel.is_member }
         : {}),
     });
   }
