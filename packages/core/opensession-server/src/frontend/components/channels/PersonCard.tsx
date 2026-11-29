@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigation } from "../../hooks/useNavigation";
 import { fetchPerson, type SlackPerson } from "../../lib/api/slack-channels";
+import { startConversation } from "../../lib/channel-open";
 import { errorMessage } from "../../lib/error-message";
 import { localTime, timeDifference, viewerOffset } from "../../lib/person-time";
 import { useSlackConversations } from "../../lib/slack-conversations";
@@ -164,11 +165,19 @@ function PersonCardBody({
               </span>
             </span>
           )}
-          {dm && (
+          {!person.isBot && !person.deleted && (
             <Button
               variant="default"
               icon={MESSAGE_GLYPH}
-              onClick={() => navigation.openChannels(dm.id)}
+              onClick={() => {
+                if (dm) {
+                  navigation.openChannels(dm.id);
+                  return;
+                }
+                void startConversation([person.id]).then(
+                  (id) => id && navigation.openChannels(id),
+                );
+              }}
             >
               Message
             </Button>

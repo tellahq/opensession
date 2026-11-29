@@ -96,6 +96,14 @@ const SharedFile = z.object({
 /** Join or leave a channel. */
 export const MembershipBody = z.object({ join: z.boolean() });
 
+/** Open a direct message (one person) or a group message (up to eight). */
+export const OpenConversationBody = z.object({
+  users: z
+    .array(z.string().regex(/^[UW][A-Z0-9]+$/))
+    .min(1)
+    .max(8),
+});
+
 export const PostMessageBody = z
   .object({
     text: z.string().trim().default(""),
@@ -158,6 +166,17 @@ async function searchResultViews(
     });
   }
   return results;
+}
+
+/** Slack's refusal to open a conversation, in one sentence. */
+export function openConversationError(error?: string): string {
+  if (error === "missing_scope")
+    return "Reconnect Slack in Settings, Account to start new conversations here";
+  if (error === "user_not_found" || error === "user_disabled")
+    return "Someone in that list isn't in the workspace any more";
+  if (error === "too_many_users")
+    return "A group message takes up to eight people";
+  return "Couldn't start the conversation";
 }
 
 /** Slack's refusal of a topic or description change, in one sentence. */
@@ -281,6 +300,41 @@ function demoPerson(userId: string): SlackPerson | undefined {
   return people[userId];
 }
 
+/** Demo conversations started since the demo began. */
+const demoOpened: Array<{
+  id: string;
+  name: string;
+  kind: "dm" | "group";
+  userId?: string;
+  users: string;
+}> = [];
+
+/** The demo's answer to opening a conversation with `users`. */
+async function demoOpen(users: string[]): Promise<string> {
+  const key = [...users].sort().join(",");
+  const existing =
+    key === "UDEMOADA"
+      ? "DDEMO0001"
+      : key === "UDEMOGRACE"
+        ? "DDEMO0002"
+        : demoOpened.find((c) => c.users === key)?.id;
+  if (existing) return existing;
+  const { demoSlackMentionUsers } =
+    await import("../../agents/slack/user-directory");
+  const roster = new Map(demoSlackMentionUsers().map((u) => [u.id, u.name]));
+  const names = users.map((id) => roster.get(id) ?? id);
+  const one = users.length === 1;
+  const opened = {
+    id: `${one ? "D" : "G"}DEMO${String(demoOpened.length + 10).padStart(4, "0")}`,
+    name: names.join(", "),
+    kind: one ? ("dm" as const) : ("group" as const),
+    ...(one ? { userId: users[0] } : {}),
+    users: key,
+  };
+  demoOpened.push(opened);
+  return opened.id;
+}
+
 /** Demo topics and descriptions changed since the demo started. */
 const demoText = new Map<string, string>();
 
@@ -366,6 +420,10 @@ function demoConversations() {
         unreadCount: 2,
         latestTs: String(now - 120),
       },
+      ...demoOpened.map(({ users: _users, ...conversation }) => ({
+        ...conversation,
+        latestTs: String(now - 30),
+      })),
       {
         id: "DDEMO0002",
         name: "Grace Hopper",
@@ -886,6 +944,47 @@ export async function handleSlackChannelRoutes(
       await import("../../agents/slack/channel-details");
     forgetChannelDetails(caller, channelId);
     return Response.json({ ok: true });
+  }
+
+  // Start a direct or group message with people, or find the one you have.
+  if (path === "/api/slack/conversations/open" && req.method === "POST") {
+    const parsed = OpenConversationBody.safeParse(
+      await req.json().catch(() => null),
+    );
+    if (!parsed.success)
+      return Response.json(
+        { error: "Pick one to eight people" },
+        { status: 400 },
+      );
+    const users = [...new Set(parsed.data.users)];
+    if (process.env.OPENSESSION_DEMO === "1")
+      return Response.json({ id: await demoOpen(users) });
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall } = await import("../../agents/slack/slack-api");
+    const res = await slackApiCall(
+      "conversations.open",
+      { users: users.join(","), return_im: true },
+      grantToken,
+    ).catch(() => null);
+    const id = res?.channel?.id;
+    if (!res?.ok || typeof id !== "string")
+      return Response.json(
+        { error: openConversationError(res?.error) },
+        { status: res?.error === "missing_scope" ? 403 : 502 },
+      );
+    const { forgetConversationList } =
+      await import("../../agents/slack/conversations");
+    forgetConversationList(caller);
+    return Response.json({ id });
   }
 
   // Browse channels: every public channel, to find and join one.

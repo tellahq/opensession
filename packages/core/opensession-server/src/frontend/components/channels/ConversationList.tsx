@@ -47,6 +47,7 @@ import {
   IconX,
 } from "../icons";
 import { RenameDialog } from "../RenameDialog";
+import { NewMessageDialog } from "./NewMessageDialog";
 import {
   SidebarToolRowBody,
   sidebarToolRowClass,
@@ -287,6 +288,7 @@ function ConversationRow({
 function Group({
   group,
   people,
+  onNewMessage,
   index,
   sectionCount,
   sections,
@@ -300,6 +302,7 @@ function Group({
   group: SidebarGroup;
   /** The people in direct messages: presence and status emoji. */
   people: ReadonlyMap<string, SlackPersonStatus>;
+  onNewMessage: () => void;
   index: number;
   sectionCount: number;
   sections: readonly ChannelSection[];
@@ -316,8 +319,14 @@ function Group({
   const ids = group.rows.map((row) => row.id);
   // A built-in group with nothing left in it has nothing to say; an empty
   // section of your own stays, so you can see where to move things.
-  // Channels stays for its "Add channels" row.
-  if (!group.rows.length && !section && group.key !== "channels") return null;
+  // Channels and Direct messages stay for their "Add" rows.
+  if (
+    !group.rows.length &&
+    !section &&
+    group.key !== "channels" &&
+    group.key !== "direct"
+  )
+    return null;
   return (
     <div className="mt-3 first:mt-1">
       <ContextMenu.Root>
@@ -437,6 +446,22 @@ function Group({
               />
             </ListRow>
           )}
+          {group.key === "direct" && (
+            // Slack's "New message": a direct or group message with anyone.
+            <ListRow
+              onClick={onNewMessage}
+              className={cn(
+                sidebarToolRowClass(false),
+                "text-dim hover:bg-transparent hover:text-fg",
+              )}
+            >
+              <SidebarToolRowBody
+                icon={PLUS_GLYPH}
+                label="New message"
+                active={false}
+              />
+            </ListRow>
+          )}
           {section && !group.rows.length && (
             <p className="px-[calc(var(--sidebar-icon-left,16px)-var(--sidebar-nav-x,10px))] py-1 text-meta text-faint">
               Right-click a channel to move it here
@@ -474,6 +499,7 @@ export function ConversationList({
   const hidden = useHiddenChannels();
   const [naming, setNaming] = useState<Naming | null>(null);
   const [confirm, confirmDialog] = useConfirm();
+  const [newMessage, setNewMessage] = useState(false);
   // Hidden direct messages are not worth a Slack call each.
   const people = usePeopleStatus(
     conversations.flatMap((c) =>
@@ -512,6 +538,7 @@ export function ConversationList({
           key={group.key}
           group={group}
           people={people}
+          onNewMessage={() => setNewMessage(true)}
           index={index}
           sectionCount={sections.length}
           sections={sections}
@@ -536,6 +563,11 @@ export function ConversationList({
           }
         />
       ))}
+      <NewMessageDialog
+        open={newMessage}
+        onClose={() => setNewMessage(false)}
+        onOpened={onOpen}
+      />
       <RenameDialog
         title={naming?.mode === "rename" ? "Rename section" : "New section"}
         submitLabel={naming?.mode === "rename" ? "Rename" : "Create"}
