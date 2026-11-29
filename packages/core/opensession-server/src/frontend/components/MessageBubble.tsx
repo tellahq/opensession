@@ -531,8 +531,6 @@ function TeammateAvatar({ name }: { name: string }) {
 const bubbleReveal =
   "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:transition-opacity [@media(hover:hover)]:group-hover/bubble:opacity-100 [@media(hover:hover)]:group-focus-within/bubble:opacity-100";
 
-const bubbleActionClass = `flex size-6.5 flex-none phone:size-11 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-faint select-none hover:bg-hover hover:text-dim ${bubbleReveal}`;
-
 /** Put a message you already sent back into the composer, so a typo is a fix
  * and a re-send rather than a re-type.
  *
@@ -546,21 +544,17 @@ const bubbleActionClass = `flex size-6.5 flex-none phone:size-11 cursor-pointer 
 function EditAgainButton({ onClick }: { onClick: () => void }) {
   return (
     <Tooltip label="Edit and send again">
-      <button
-        type="button"
+      <Button
+        variant="quiet"
+        size="sm"
         onClick={onClick}
         aria-label="Edit and send again"
-        className={bubbleActionClass}
-      >
-        <IconPencil size={20} />
-      </button>
+        className={bubbleReveal}
+        icon={<IconPencil size={20} />}
+      />
     </Tooltip>
   );
 }
-
-/** `rounded-md`, not Button's pill: these sit in the same row of bare icons
- * as copy and link, so they share one hover shape. */
-const pendingActionClass = "rounded-md text-faint";
 
 /** Change or delete a message the conversation accepted but no run has read
  * yet. Edit takes it back into the composer, so it is never sent twice.
@@ -578,22 +572,20 @@ function PendingMessageActions({
       {onEdit && (
         <Tooltip label="Edit unsent message">
           <Button
-            variant="ghost"
+            variant="quiet"
             size="sm"
             onClick={onEdit}
             aria-label="Edit unsent message"
-            className={pendingActionClass}
             icon={<IconPencil size={20} />}
           />
         </Tooltip>
       )}
       <Tooltip label="Delete unsent message">
         <Button
-          variant="ghost"
+          variant="quiet"
           size="sm"
           onClick={onDelete}
           aria-label="Delete unsent message"
-          className={pendingActionClass}
           icon={<IconTrash size={20} />}
         />
       </Tooltip>
@@ -639,14 +631,14 @@ function CopyMessageButton({
   };
   return (
     <Tooltip label={copied ? "Copied" : "Copy message"}>
-      <button
-        type="button"
+      <Button
+        variant="quiet"
+        size="sm"
         onClick={onClick}
         aria-label={copied ? "Copied" : "Copy message"}
-        className={bubbleActionClass}
-      >
-        <CopyCheck copied={copied} idle={<IconCopy size={20} />} />
-      </button>
+        className={bubbleReveal}
+        icon={<CopyCheck copied={copied} idle={<IconCopy size={20} />} />}
+      />
     </Tooltip>
   );
 }
@@ -658,14 +650,14 @@ function CopyMessageLinkButton({ entryId }: { entryId: string }) {
   if (!linkTo) return null;
   return (
     <Tooltip label={copied ? "Copied" : "Copy link"}>
-      <button
-        type="button"
+      <Button
+        variant="quiet"
+        size="sm"
         onClick={() => copy(linkTo(entryId))}
         aria-label={copied ? "Copied" : "Copy link"}
-        className={bubbleActionClass}
-      >
-        <CopyCheck copied={copied} idle={<IconLink size={20} />} />
-      </button>
+        className={bubbleReveal}
+        icon={<CopyCheck copied={copied} idle={<IconLink size={20} />} />}
+      />
     </Tooltip>
   );
 }

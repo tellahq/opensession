@@ -116,9 +116,9 @@ function TaskRow({
       </div>
       {!done && (
         <Button
-          variant="ghost"
+          variant="quiet"
           size="md"
-          className="shrink-0 text-faint"
+          className="shrink-0"
           onClick={() => onDrop(task)}
           aria-label={`Drop ${task.text}`}
           title="Drop task"

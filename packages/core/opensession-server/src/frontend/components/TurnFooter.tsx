@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import type { TranscriptEntry } from "../lib/types";
+import { Button } from "../ui/button";
 import { Menu } from "../ui/menu";
 import { Popover } from "../ui/popover";
 import {
@@ -138,18 +139,19 @@ export const TurnFooter = function TurnFooter({
         ))}
         <div className={ACTIONS}>
           <Tooltip label={copied ? "Copied" : "Copy message"}>
-            <button
-              type="button"
+            <Button
+              variant="quiet"
+              size="sm"
               onClick={doCopy}
-              className={BTN}
               aria-label={copied ? "Copied" : "Copy message"}
-            >
-              {copied ? (
-                <IconCheck size={20} className="text-green" />
-              ) : (
-                <IconCopy size={20} />
-              )}
-            </button>
+              icon={
+                copied ? (
+                  <IconCheck size={20} className="text-green" />
+                ) : (
+                  <IconCopy size={20} />
+                )
+              }
+            />
           </Tooltip>
           <MessageActionButtons
             message={{
@@ -160,13 +162,15 @@ export const TurnFooter = function TurnFooter({
           />
           <Menu.Root>
             <Menu.Trigger
-              className={
-                BTN + " data-[popup-open]:bg-hover data-[popup-open]:text-dim"
-              }
               aria-label="More message actions"
-            >
-              <IconDotsHorizontal size={20} />
-            </Menu.Trigger>
+              render={
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  icon={<IconDotsHorizontal size={20} />}
+                />
+              }
+            />
             <Menu.Popup
               side="bottom"
               align="start"
@@ -306,9 +310,6 @@ function turnFooterPropsEqual(prev: Props, next: Props): boolean {
   }
   return true;
 }
-
-const BTN =
-  "flex size-6.5 flex-shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-faint hover:bg-hover hover:text-dim phone:size-11";
 
 /** The whole row is always on the page, and muted rather than hidden: an
  * action you can see is one you know exists, and `text-faint` on a transparent

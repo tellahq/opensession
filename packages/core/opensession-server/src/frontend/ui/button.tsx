@@ -68,6 +68,7 @@ type Variant =
   | "primary"
   | "soft"
   | "ghost"
+  | "quiet"
   | "overlay"
   | "success"
   | "danger"
@@ -225,6 +226,9 @@ const styles = stylex.create({
   //   button sitting ON a panel or card. A grey plate, no edge.
   // - `ghost`: a control that is mostly reporting state (a filter, an icon
   //   in a row). Quiet until you reach for it.
+  // - `quiet`: a ghost in the faint ink, for actions that are always on the
+  //   page beside content (a message's copy, react, comment and more) and
+  //   should read past until reached for.
   // - `overlay`: an inverse ghost floating over a dark media scrim.
   // - the tones: `danger`, `success` and `warning` are tinted plates that
   //   propose; `danger-strong` and `success-strong` are solid ones that
@@ -289,6 +293,19 @@ const styles = stylex.create({
       default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
       ":is([data-popup-open])": color.fg,
+    },
+  },
+  quiet: {
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+      ":is([data-popup-open])": color.hover,
+    },
+    borderColor: color.transparent,
+    color: {
+      default: color.faint,
+      ":hover": { default: null, [media.hover]: color.dim },
+      ":is([data-popup-open])": color.dim,
     },
   },
   overlay: {
@@ -395,6 +412,7 @@ const variantStyle = {
   primary: styles.primary,
   soft: styles.soft,
   ghost: styles.ghost,
+  quiet: styles.quiet,
   overlay: styles.overlay,
   success: styles.success,
   danger: styles.danger,

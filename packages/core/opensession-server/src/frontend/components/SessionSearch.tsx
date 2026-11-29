@@ -1031,9 +1031,9 @@ export function SessionSearch({
           {hasSessionFilter && (
             <Button
               type="button"
-              variant="ghost"
+              variant="quiet"
               size="sm"
-              className="ml-auto text-faint"
+              className="ml-auto"
               data-session-filter-clear
               onClick={() => {
                 setPerson("all");

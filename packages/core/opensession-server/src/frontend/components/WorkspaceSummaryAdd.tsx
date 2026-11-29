@@ -32,10 +32,10 @@ export function WorkspaceSummaryAdd({
           disabled={disabled}
           render={
             <Button
-              variant="ghost"
+              variant="quiet"
               size="sm"
               aria-label={label}
-              className="-mr-1.5 ml-auto size-6 min-h-0 p-0 text-faint hover:text-fg phone:size-11"
+              className="-mr-1.5 ml-auto"
               icon={<IconPlus size={20} />}
             />
           }

@@ -56,8 +56,9 @@ function toggle(sessionId: string, entryId: string, emoji: string) {
     );
 }
 
-/** The hover pair: add a reaction, comment. `className` carries the host
- *  row's reveal (hover on pointers, always on touch). */
+/** The hover pair: add a reaction, comment. Like every action in a message's
+ *  row they are quiet icon Buttons. `className` carries the host row's reveal
+ *  (hover on pointers, always on touch). */
 export function MessageActionButtons({
   message,
   className,
@@ -73,13 +74,15 @@ export function MessageActionButtons({
         <Tooltip label="Add reaction">
           <Menu.Trigger
             aria-label="Add reaction"
-            className={cn(
-              "flex size-6.5 flex-none items-center justify-center rounded-md phone:size-11 text-faint hover:bg-hover hover:text-dim data-[popup-open]:bg-hover data-[popup-open]:text-dim data-[popup-open]:opacity-100",
-              className,
-            )}
-          >
-            <IconReactionAdd size={20} />
-          </Menu.Trigger>
+            render={
+              <Button
+                variant="quiet"
+                size="sm"
+                icon={<IconReactionAdd size={20} />}
+                className={cn(className, "data-[popup-open]:opacity-100")}
+              />
+            }
+          />
         </Tooltip>
         <Menu.Popup side="top" align="start" className="min-w-0">
           <div className="flex gap-0.5 p-0.5" role="group" aria-label="React">
@@ -96,15 +99,13 @@ export function MessageActionButtons({
           </div>
         </Menu.Popup>
       </Menu.Root>
-      {/* `rounded-md`, not Button's pill: it sits in a row of bare icon
-          buttons (copy, react, more) that all share this corner. */}
       <Tooltip label="Comment">
         <Button
-          variant="ghost"
+          variant="quiet"
           size="sm"
           aria-label="Comment"
           icon={<IconMessage size={20} />}
-          className={cn("rounded-md text-faint", className)}
+          className={className}
           onClick={() => openCommentsFor(sessionId, message)}
         />
       </Tooltip>
