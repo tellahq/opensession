@@ -366,7 +366,7 @@ export function ChannelMessageRow({
         {onOpenThread && replies > 0 && (
           <ListRow
             onClick={onOpenThread}
-            className="group/replies mt-1 -ml-1 min-h-0 w-full max-w-[600px] items-center gap-2 rounded-md border border-transparent px-1 py-1 text-label hover:border-line hover:bg-panel"
+            className="group/replies mt-1 -ml-1 w-full max-w-[600px] items-center gap-2 rounded-md border border-transparent px-1 py-1 text-label hover:border-line hover:bg-panel"
           >
             {!!message.replyUsers?.length && (
               <span className="flex gap-1" aria-hidden>
