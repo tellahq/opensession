@@ -77,7 +77,7 @@ export const REPORTS_COLUMN_COUNT =
 /**
  * The heading itself, set the way the app sets every other title in a bar:
  * `text-item-title` semibold, which is what DETAIL_TOPBAR_TITLE gives a page
- * and what VIEWER_BRANCH gives the chat beside it. It was the 22px page-title
+ * and what the header name (ui/header-title) gives the chat beside it. It was the 22px page-title
  * step, the right name for what this is and the wrong size for where it sits.
  * A whole workspace is named at 14px in the bar above a chat, so a 300px
  * column announcing itself half again as large read as a poster.

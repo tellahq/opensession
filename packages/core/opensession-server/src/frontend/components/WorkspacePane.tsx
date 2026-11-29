@@ -63,6 +63,11 @@ import { SidePanelToggle } from "./session/SidePanelToggle";
 import { OverflowFadeText } from "../ui/overflow-fade-text";
 import { cn } from "../ui/cn";
 import {
+  HEADER_NAME,
+  HEADER_NAME_EDITABLE,
+  headerTitle,
+} from "../ui/header-title";
+import {
   PhoneTopBarAction,
   TopBar,
   TopBarActions,
@@ -77,9 +82,6 @@ import {
 } from "../lib/session-panel-classes";
 import {
   HIDDEN_BESIDE_TABS,
-  VIEWER_BRANCH,
-  VIEWER_BRANCH_EDITABLE,
-  VIEWER_BRANCH_RENAME,
   VIEWER_HEADER,
   VIEWER_HEADER_ACTIONS,
   VIEWER_TITLE,
@@ -816,7 +818,7 @@ export function WorkspacePane({
         )}
         {renameDraft !== null ? (
           <input
-            className={VIEWER_BRANCH_RENAME}
+            {...stylex.props(headerTitle.rename)}
             value={renameDraft}
             autoFocus
             onChange={(event) => setRenameDraft(event.target.value)}
@@ -831,8 +833,7 @@ export function WorkspacePane({
         ) : (
           <OverflowFadeText
             className={cn(
-              VIEWER_BRANCH,
-              onRenameWorkspace && VIEWER_BRANCH_EDITABLE,
+              onRenameWorkspace ? HEADER_NAME_EDITABLE : HEADER_NAME,
               HIDDEN_BESIDE_TABS,
             )}
             title={

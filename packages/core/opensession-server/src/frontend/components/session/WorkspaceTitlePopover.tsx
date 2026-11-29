@@ -4,11 +4,7 @@ import { useIsPhone } from "../../hooks/useIsPhone";
 import { useNavigation } from "../../hooks/useNavigation";
 import { relativeTime } from "../../lib/api";
 import { cachedRepos } from "../../lib/repo-cache";
-import {
-  HIDDEN_BESIDE_TABS,
-  VIEWER_BRANCH,
-  VIEWER_BRANCH_EDITABLE,
-} from "../../lib/session-viewer-classes";
+import { HIDDEN_BESIDE_TABS } from "../../lib/session-viewer-classes";
 import { useSessionRecords } from "../../lib/session-records";
 import { startedSessions } from "../../lib/session-threads";
 import { openThreadTab } from "../../lib/thread-tabs";
@@ -16,6 +12,7 @@ import { fullTime } from "../../lib/time";
 import type { SessionUsage, UnifiedSession } from "../../lib/types";
 import { fmtTokens, fmtUsd, totalTokens } from "../../lib/usage-format";
 import { cn } from "../../ui/cn";
+import { HEADER_NAME_EDITABLE } from "../../ui/header-title";
 import { ListRow } from "../../ui/list-row";
 import { OverflowFadeText } from "../../ui/overflow-fade-text";
 import { Popover } from "../../ui/popover";
@@ -85,8 +82,7 @@ export function WorkspaceTitlePopover({
     >
       <Popover.Trigger
         className={cn(
-          VIEWER_BRANCH,
-          VIEWER_BRANCH_EDITABLE,
+          HEADER_NAME_EDITABLE,
           "flex cursor-pointer items-center gap-2 text-left",
           "data-[popup-open]:bg-hover",
           // Beside the tab strip the glyph alone opens the card; with no

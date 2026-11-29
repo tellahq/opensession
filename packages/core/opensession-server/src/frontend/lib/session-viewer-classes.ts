@@ -97,43 +97,6 @@ export const VIEWER_TITLE =
   "flex min-w-0 items-center gap-2.5 font-medium phone:hidden";
 
 /**
- * The workspace name. Capped so a long one clips instead of eating the whole
- * bar; OverflowFadeText softens that clipped edge. The shell makes the
- * surrounding header a native window drag region, so this opts out — its text
- * stays selectable and copyable.
- */
-export const VIEWER_BRANCH =
-  "min-w-0 max-w-[420px] select-text overflow-hidden whitespace-nowrap text-item-title " +
-  "[-webkit-touch-callout:default] " +
-  "[html.wco_&]:[-webkit-app-region:no-drag] [html.wco_&]:[app-region:no-drag] " +
-  "[html.desktop-shell_&]:[-webkit-app-region:no-drag] [html.desktop-shell_&]:[app-region:no-drag]";
-
-/**
- * A crumb BEFORE the session's own name: the session a worker was spawned from.
- * It reads as the level above (dim, like the repo before it) and lights up on
- * hover because clicking it is the way back up. Narrower than the name it
- * precedes, since the name is what the bar is about.
- */
-export const VIEWER_CRUMB_UP =
-  "-mx-1.5 -my-[5px] h-7 max-w-[240px] shrink cursor-pointer overflow-hidden text-ellipsis rounded-md px-1.5 py-px leading-6.5 " +
-  "text-label font-medium text-dim transition-colors duration-micro ease-standard " +
-  "hover:bg-hover hover:text-fg";
-
-/**
- * Double-clickable to rename, hinted on hover without shifting the row. The
- * hover box matches the header's repo icon button (28px tall, same radius) so
- * the two read as a pair. The line box is centred in it, so the cap height
- * lines up with the icon's middle; lifting the text a pixel left it high.
- */
-export const VIEWER_BRANCH_EDITABLE =
-  "-mx-1.5 -my-[5px] h-7 cursor-text rounded-md px-1.5 py-px leading-6.5 hover:bg-hover";
-
-/** Inline rename input, sized to sit in place of the name. */
-export const VIEWER_BRANCH_RENAME =
-  "my-[-2px] min-w-0 max-w-[280px] rounded-md border border-accent bg-surface " +
-  "px-1 py-px font-[inherit] text-item-title text-[inherit] outline-none";
-
-/**
  * The trailing controls. Icon buttons sit in a tight cluster so they read as
  * one group; the labelled items in the row (the Linear/Plain links, the
  * presence facepile, the PR chip) space themselves.

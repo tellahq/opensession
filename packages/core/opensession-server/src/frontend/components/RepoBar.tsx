@@ -264,7 +264,7 @@ export function RepoBar({
     ) : (
       // Desktop header: the repo is just its icon in front of the title. The
       // name lives in the tooltip and the menu, so no "repo ›" crumb. Its hover
-      // box is the title's (VIEWER_BRANCH_EDITABLE): 28px tall, same radius,
+      // box is the title's (ui/header-title `box`): 28px tall, same radius,
       // and the trailing -mr-0.5 leaves a 2px seam between the two boxes.
       <Menu.Trigger
         className="-my-[5px] -ml-[5px] -mr-0.5 flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border-0 bg-transparent px-[5px] text-fg transition-colors duration-micro ease-standard hover:bg-hover data-[popup-open]:bg-hover"

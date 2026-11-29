@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import type { TabStripPlacement } from "../../lib/split-tabs";
 import type { ReactNode, Ref } from "react";
 import { createPortal } from "react-dom";
@@ -10,15 +11,13 @@ import { sessionWasAgentStarted } from "../../lib/sidebar-placement";
 import { SOURCE_CHIP, sourceChipTone } from "../../lib/source-chip-classes";
 import type { UnifiedSession } from "../../lib/types";
 import {
-  VIEWER_BRANCH,
-  VIEWER_BRANCH_RENAME,
-  VIEWER_CRUMB_UP,
   VIEWER_HEADER,
   VIEWER_HEADER_ACTIONS,
   VIEWER_TITLE,
 } from "../../lib/session-viewer-classes";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
+import { headerTitle } from "../../ui/header-title";
 import { Tooltip } from "../../ui/tooltip";
 import { TopBar, TopBarActions, TopBarLeading } from "../../ui/top-bar";
 import { BrandMark } from "../BrandMark";
@@ -166,7 +165,11 @@ export function SessionHeader({
           <>
             <button
               type="button"
-              className={cn(VIEWER_BRANCH, VIEWER_CRUMB_UP)}
+              {...stylex.props(
+                headerTitle.name,
+                headerTitle.box,
+                headerTitle.crumbUp,
+              )}
               onClick={() => openSession(parentSession.id)}
               title={`Back to ${workspaceName || parentSession.title}`}
             >
@@ -183,7 +186,7 @@ export function SessionHeader({
           <>
             {!parentSession && repoGlyph}
             <input
-              className={VIEWER_BRANCH_RENAME}
+              {...stylex.props(headerTitle.rename)}
               value={renameDraft}
               autoFocus
               onChange={(event) => onRenameDraftChange(event.target.value)}

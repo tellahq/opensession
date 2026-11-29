@@ -585,6 +585,15 @@ export const geometry = stylex.defineConsts({
   /** A file chip: at most 240px wide, led by a 34px type badge. */
   fileChipMaxWidth: "240px",
   /** The composer's draft grows to this, then scrolls. */
+  /** The header title's hover box: 28px, hung 5px past its 18px line so
+   *  it never sets the row's height. Names are capped at 420px, crumbs and
+   *  the rename field at 240 and 280. */
+  titleBox: "28px",
+  titleBoxBleed: "5px",
+  titleLine: "26px",
+  titleMaxWidth: "420px",
+  titleCrumbMaxWidth: "240px",
+  titleRenameMaxWidth: "280px",
   /** A usage meter's track: 4px tall, 32px wide inline. */
   meterTrack: "4px",
   meterInline: "32px",
