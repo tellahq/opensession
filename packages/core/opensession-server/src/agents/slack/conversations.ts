@@ -322,6 +322,12 @@ export async function slackConversationsForUser(
   };
 }
 
+/** The person joined or left a conversation: list it again on the next ask. */
+export function forgetConversationList(caller: string): void {
+  const directory = directories.get(caller);
+  if (directory) directory.at = 0;
+}
+
 /** The person read `channelId` up to `ts`: clear its dot without a refetch. */
 export function markConversationRead(
   caller: string,

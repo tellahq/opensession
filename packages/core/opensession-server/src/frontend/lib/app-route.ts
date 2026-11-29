@@ -47,14 +47,20 @@ export type Route =
     };
 
 /** The Channels place's own pages, which sit above its conversations. */
-export type ChannelsPageName = "threads" | "drafts" | "search" | "activity";
+export type ChannelsPageName =
+  | "threads"
+  | "drafts"
+  | "search"
+  | "activity"
+  | "browse";
 
 export function isChannelsPage(value: string): value is ChannelsPageName {
   return (
     value === "threads" ||
     value === "drafts" ||
     value === "search" ||
-    value === "activity"
+    value === "activity" ||
+    value === "browse"
   );
 }
 

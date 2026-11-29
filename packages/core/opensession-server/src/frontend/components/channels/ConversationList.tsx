@@ -35,6 +35,7 @@ import {
   IconMessages,
   IconPencil,
   IconBell,
+  IconPlus,
   IconSearch,
   IconSend,
   type IconSize,
@@ -83,6 +84,8 @@ export function ConversationGlyph({
   const Glyph = conversation.kind === "private" ? IconLock : IconHash;
   return <Glyph size={size} className="shrink-0 text-faint" />;
 }
+
+const PLUS_GLYPH = <IconPlus />;
 
 const PAGES = [
   { id: "search", label: "Search", icon: <IconSearch /> },
@@ -272,7 +275,8 @@ function Group({
   const ids = group.rows.map((row) => row.id);
   // A built-in group with nothing left in it has nothing to say; an empty
   // section of your own stays, so you can see where to move things.
-  if (!group.rows.length && !section) return null;
+  // Channels stays for its "Add channels" row.
+  if (!group.rows.length && !section && group.key !== "channels") return null;
   return (
     <div className="mt-3 first:mt-1">
       <ContextMenu.Root>
@@ -367,6 +371,26 @@ function Group({
               onNewSection={onNewSection}
             />
           ))}
+          {group.key === "channels" && (
+            // Slack's "Add channels" under its channels: browse and join.
+            <ListRow
+              onClick={() => onOpen("browse")}
+              aria-current={activeId === "browse" ? "page" : undefined}
+              className={cn(
+                sidebarToolRowClass(activeId === "browse"),
+                "text-dim hover:text-fg",
+                activeId === "browse"
+                  ? "hover:bg-selected"
+                  : "hover:bg-transparent",
+              )}
+            >
+              <SidebarToolRowBody
+                icon={PLUS_GLYPH}
+                label="Add channels"
+                active={activeId === "browse"}
+              />
+            </ListRow>
+          )}
           {section && !group.rows.length && (
             <p className="px-[calc(var(--sidebar-icon-left,16px)-var(--sidebar-nav-x,10px))] py-1 text-meta text-faint">
               Right-click a channel to move it here

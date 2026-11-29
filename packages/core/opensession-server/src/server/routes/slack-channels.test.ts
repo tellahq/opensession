@@ -143,3 +143,13 @@ test("Activity asks Slack for mentions of you by others", async () => {
   const { mentionsQuery } = await import("./slack-channels");
   expect(mentionsQuery("U123")).toBe("<@U123> -from:<@U123>");
 });
+
+test("join and leave refusals read as one plain sentence", async () => {
+  const { membershipError, MembershipBody } = await import("./slack-channels");
+  expect(membershipError(false, "cant_leave_general")).toBe(
+    "Everyone stays in the workspace's general channel",
+  );
+  expect(membershipError(true, "missing_scope")).toContain("Reconnect Slack");
+  expect(membershipError(true, "weird")).toBe("Couldn't join the channel");
+  expect(MembershipBody.safeParse({ join: "yes" }).success).toBe(false);
+});
