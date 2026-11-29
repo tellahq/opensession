@@ -40,8 +40,6 @@ const SAVE_FAILED = "Couldn't save. Applies in this window only.";
 const SHARED_HINT = "Shared by dictation and calls. Applies next time.";
 
 const styles = stylex.create({
-  /** The toolbar squeezes its children; this circle keeps its size. */
-  trigger: { flexShrink: 0 },
   /** A line of guidance between rows, aligned with their labels. */
   note: {
     margin: 0,
@@ -248,7 +246,6 @@ export function VoiceAudioOptions({
               variant="ghost"
               size="md"
               icon={<IconChevronDown size={20} />}
-              xstyle={styles.trigger}
             />
           }
           aria-label={label}

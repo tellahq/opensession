@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { composerQueue } from "../../lib/composer-classes";
+import * as stylex from "@stylexjs/stylex";
 import { setUsageBarPref } from "../../lib/usage-bar-pref";
 import { fmtTokens, fmtUsd, limitTone } from "../../lib/usage-format";
 import {
@@ -10,11 +10,18 @@ import {
 import type { SessionUsage } from "../../lib/types";
 import { cn } from "../../ui/cn";
 import { ContextMenu, MENU_ICON } from "../../ui/menu";
+import { composerFlap } from "../../ui/composer-flap";
 import { Popover } from "../../ui/popover";
+import { space } from "../../ui/tokens.stylex";
 import { IconEyeOff } from "../icons";
 import { UsageDetails } from "../UsageMeter";
 import { useCurrentUser } from "../UserPicker";
 import { ACCOUNT_TITLE, AccountValue, LimitRows, Track } from "./UsageParts";
+
+const styles = stylex.create({
+  /** The cells carry their own padding, so the flap's top inset is less. */
+  flap: { paddingTop: space.s6 },
+});
 
 // Each cell sits in a slot that owns the divider, so a cell's rounded-xs hover
 // wash never bends the line beside it. Cells are padded the same and the row
@@ -48,7 +55,12 @@ export function UsageBar(props: UsageSummaryInput) {
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger
-        render={<div className={cn(composerQueue, "pt-1.5")} data-usage-bar />}
+        render={
+          <div
+            {...stylex.props(composerFlap.flap, styles.flap)}
+            data-usage-bar
+          />
+        }
       >
         <div className="-mx-2.5 flex items-stretch phone:grid phone:grid-cols-2">
           <DetailsCell

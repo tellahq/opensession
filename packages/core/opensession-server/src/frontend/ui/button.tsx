@@ -189,20 +189,25 @@ const styles = stylex.create({
   caretTrail_md: { paddingInlineEnd: space.s10 },
   caretTrail_lg: { paddingInlineEnd: space.s12 },
   caretTrail_xl: { paddingInlineEnd: space.s12 },
-  // Icon-only: a square hit target, symmetric.
+  // Icon-only: a square hit target, symmetric. It never shrinks: a row
+  // short of room squeezed a circle into an oval.
   iconOnly_sm: {
+    flexShrink: 0,
     width: { default: controlHeight.sm, [media.phone]: controlHeight.touch },
     paddingInline: space.s0,
   },
   iconOnly_md: {
+    flexShrink: 0,
     width: { default: controlHeight.md, [media.phone]: controlHeight.touch },
     paddingInline: space.s0,
   },
   iconOnly_lg: {
+    flexShrink: 0,
     width: { default: controlHeight.lg, [media.phone]: controlHeight.touch },
     paddingInline: space.s0,
   },
   iconOnly_xl: {
+    flexShrink: 0,
     width: { default: controlHeight.xl, [media.phone]: controlHeight.touch },
     paddingInline: space.s0,
   },

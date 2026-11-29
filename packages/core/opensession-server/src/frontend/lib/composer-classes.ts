@@ -1,20 +1,15 @@
 /**
- * Shared Tailwind class maps for the composer family (the `composer-*` block
- * that used to live in styles/legacy.css).
+ * The composer box, the one part of the composer family still written as
+ * Tailwind strings. Everything else moved to StyleX: the field, toolbar and
+ * menu placement (ui/composer-styles), the flaps (ui/composer-flap), the
+ * send disc (ui/send-disc) and the file chips (ui/file-chip).
  *
- * Two rules shaped how these are written, and breaking either one fails
- * silently — no build error, just the wrong pixels:
- *
- * 1. **Every class is spelled out in full, literal text.** Tailwind scans
- *    source as text, so an interpolated class (`` `text-${tone}` ``) or one
- *    assembled from a constant is never generated. Add a variant by adding a
- *    literal entry here, never by building the string.
- * 2. **A base string carries geometry only; colour lives in the variant.** Two
- *    competing colour utilities on one element do not compose — the browser
- *    takes whichever Tailwind happened to emit last, not the one written last.
- *    Same for any pair that sets the same property (which is why the card's
- *    right padding is separate from the card itself: the composer needs room
- *    for a remove button, a transcript chip does not).
+ * The box stays here for now because three surfaces (the session composer,
+ * the Plain reply panel and the new-session card) compose it through `cn()`
+ * with Tailwind-only extras: `before:` note washes, `[&>*]` stacking and the
+ * card's own radius. Its desktop edge is the `smooth-shadow-ring-soft`
+ * utility, and Motion animates its radius between the two shapes below.
+ * Every class is spelled out in full: Tailwind scans source as text.
  */
 
 /* ── The composer box ──────────────────────────────────────────────
@@ -53,48 +48,3 @@ export const composerBoxExpanded =
  *  curve to `round` in base.css, while keeping this same capsule geometry. */
 export const composerBoxMinimized =
   "mx-3.5 flex items-center gap-1 rounded-capsule p-1 [--composer-inset-left:5px]";
-
-/* ── The toolbar row ──────────────────────────────────────────────
-   The row under the draft: "+", the mode marker, a spacer, the model pill,
-   the mic and the send disc.
-
-   The stylesheet pinned every DIRECT child at `flex-shrink: 0` from here, so
-   that when the row ran out of room the model/effort pill gave way (its label
-   ellipsizes) and never the icon buttons or the send button, which would
-   otherwise be pushed past the composer's edge on phones. That is now written
-   on the children themselves rather than as `[&>*]:shrink-0`: a descendant
-   utility and a child's own `shrink` are the same specificity, so the pill's
-   opt-back-in would have depended on the compiled sheet's order. */
-/** The one flexible item in the row, and the wrapper it has to be granted to:
- *  the model pill sits inside a Motion layout box, and pinning the shrink on
- *  the pill itself left the WRAPPER rigid — the row stayed wider than the
- *  composer and pushed the send button off its right edge on phones. It
- *  follows the "+" in source order, on every width. */
-export const composerToolbarSelect = "inline-flex min-w-0 shrink";
-/** The pill's toolbar-only metrics: it may shrink to a 34px stub here (the
- *  new-session footer lets it go to 0 instead), and phones tighten its
- *  padding. No width cap: the toolbar pins every other child at
- *  flex-shrink 0, so the pill already gives way exactly when the row would
- *  otherwise clip the send. A fixed cap on top of that truncated the model
- *  name while the row still had room to spare. */
-export const composerToolbarPill =
-  "shrink min-w-[34px] max-w-none phone:px-[9px]";
-
-/* ── Flap edges ───────────────────────────────────────────────────
-   Shared by both flaps that tuck under the composer (the queue flap below and
-   the run-status flap in components/ComposerAgents.tsx). */
-/** The hairline a flap draws, matched to the edge the composer actually paints.
- *
- *  The composer carries the border token at 35% strength: through a smooth
- *  ring on desktop and a solid hairline on phone. Drawing the flap at full
- *  strength made the panel behind it about three times darker than the input
- *  in front. Use the same mix everywhere so the two layers keep one edge. */
-export const composerFlapBorder = "pwa-composer-edge border-composer-line";
-
-/* ── The queue flap ───────────────────────────────────────────────
-   The flaps under the composer use `composerFlap` from ui/composer-flap.
-   This string copy of it remains for the usage bar until that file moves. */
-export const composerQueue =
-  "relative -mb-3.5 flex flex-col gap-2 rounded-t-composer border-x border-t " +
-  composerFlapBorder +
-  " bg-[var(--composer-flap-surface)] px-3.5 pt-2.5 pb-6";

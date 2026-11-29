@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { composerBox, composerFlapBorder } from "../lib/composer-classes";
+import { composerBox } from "../lib/composer-classes";
 import { readBaseCss } from "./base-css-test-support";
 const SHIPPED = new URL(
   "../components/ShippedChangeComposer.tsx",
@@ -22,7 +22,6 @@ const VOICE_CONTROL = new URL(
 
 test("phone composers use the same quiet edge as the desktop ring", async () => {
   expect(composerBox).toContain("border-composer-line");
-  expect(composerFlapBorder).toContain("border-composer-line");
   const flap = await Bun.file(COMPOSER_FLAP).text();
   expect(flap).toContain("borderColor: color.composerLine");
 });
@@ -55,7 +54,6 @@ test("the installed phone composer restores model selection when expanded", asyn
 
   expect(standalonePhone).toContain(".app .composer");
   expect(standalonePhone).toContain(".app .pwa-composer-edge");
-  expect(composerFlapBorder).toContain("pwa-composer-edge");
   expect(shipped).toContain("pwa-composer-edge");
   expect(standalonePhone).toContain(
     "border-color: color-mix(in srgb, var(--composer-border) 35%, transparent)",
@@ -65,7 +63,7 @@ test("the installed phone composer restores model selection when expanded", asyn
   expect(voiceControl.match(/pwa-composer-dictation/g)).toHaveLength(1);
   expect(composer).not.toContain("pwa-composer-auxiliary");
   expect(composer).not.toContain("pwa-note-option");
-  expect(modelRow).toContain("className={composerToolbarSelect}");
+  expect(modelRow).toContain("{...stylex.props(styles.select)}");
   expect(modelRow).toContain("{!minimized && (");
   expect(composerControls).toContain(
     '"composer-pop-wrap relative inline-flex shrink-0"',
