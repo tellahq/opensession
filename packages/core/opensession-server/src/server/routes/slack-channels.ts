@@ -11,6 +11,11 @@
 import { z } from "zod";
 import type { BrowseChannel } from "../../shared/slack-browse";
 import type { SlackPerson } from "../../shared/slack-person";
+import {
+  sortMembers,
+  type ChannelDetails,
+  type ChannelMember,
+} from "../../shared/slack-channel-details";
 import { embedFor } from "../../shared/slack-embed";
 import type { RouteContext } from "./context";
 import {
@@ -155,6 +160,22 @@ async function searchResultViews(
   return results;
 }
 
+/** Slack's refusal of a topic or description change, in one sentence. */
+export function channelTextError(
+  field: "topic" | "purpose",
+  error?: string,
+): string {
+  const what = field === "topic" ? "topic" : "description";
+  if (error === "missing_scope")
+    return `Reconnect Slack in Settings, Account to change the ${what} here`;
+  if (error === "not_in_channel")
+    return `Join the channel to change its ${what}`;
+  if (error === "is_archived") return "This channel is archived";
+  if (error === "restricted_action" || error === "cant_update_topic")
+    return `Only some people can change this channel's ${what}`;
+  return `Couldn't change the ${what}`;
+}
+
 /** Slack's refusal of a join or a leave, as one short sentence. */
 export function membershipError(join: boolean, error?: string): string {
   if (error === "missing_scope")
@@ -258,6 +279,38 @@ function demoPerson(userId: string): SlackPerson | undefined {
     },
   };
   return people[userId];
+}
+
+/** Demo topics and descriptions changed since the demo started. */
+const demoText = new Map<string, string>();
+
+/** A demo channel's details panel. */
+function demoDetails(channelId: string): ChannelDetails | undefined {
+  const channel = demoBrowse().find((c) => c.id === channelId);
+  if (!channel) return undefined;
+  const members: ChannelMember[] = [
+    { id: "UDEMOYOU", name: "You" },
+    { id: "UDEMOADA", name: "Ada Lovelace" },
+    { id: "UDEMOALAN", name: "Alan Turing" },
+    { id: "UDEMOGRACE", name: "Grace Hopper" },
+    { id: "UDEMO0001", name: "Alex Kim" },
+    { id: "UDEMO0002", name: "Jamie Rivera" },
+    { id: "UDEMO0003", name: "Morgan Lee" },
+    { id: "UDEMO0004", name: "Sam Patel" },
+  ];
+  return {
+    topic:
+      demoText.get(`${channelId}:topic`) ??
+      (channel.name === "design" ? "Crit is Thursday at 2" : ""),
+    purpose: demoText.get(`${channelId}:purpose`) ?? channel.purpose,
+    created: Math.floor(Date.now() / 1000) - 400 * 86400,
+    members: sortMembers(
+      channel.member ? members : members.slice(1),
+      "UDEMOYOU",
+    ),
+    memberCount: channel.memberCount,
+    truncated: false,
+  };
 }
 
 /** Demo channels joined (true) or left (false) since the demo started. */
@@ -744,6 +797,97 @@ export async function handleSlackChannelRoutes(
     }
   }
 
+  // A channel's details: topic, description and members.
+  const detailsMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/details$/);
+  if (detailsMatch && req.method === "GET") {
+    const channelId = decodeURIComponent(detailsMatch[1]!);
+    if (process.env.OPENSESSION_DEMO === "1") {
+      const details = demoDetails(channelId);
+      return details
+        ? Response.json(details)
+        : Response.json({ error: "channel_not_found" }, { status: 404 });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    try {
+      const { slackChannelDetails } =
+        await import("../../agents/slack/channel-details");
+      const { slackSelfId } = await import("../../agents/slack/conversations");
+      const self = await slackSelfId(caller, grantToken).catch(() => undefined);
+      return Response.json(
+        await slackChannelDetails(
+          caller,
+          grantToken,
+          channelId,
+          self ?? undefined,
+        ),
+      );
+    } catch (e: any) {
+      return Response.json(
+        { error: "Couldn't load this channel's details" },
+        { status: e?.message === "channel_not_found" ? 404 : 502 },
+      );
+    }
+  }
+
+  // Set a channel's topic or description as the person.
+  const textMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/text$/);
+  if (textMatch && req.method === "POST") {
+    const channelId = decodeURIComponent(textMatch[1]!);
+    const { ChannelTextBody } =
+      await import("../../shared/slack-channel-details");
+    const parsed = ChannelTextBody.safeParse(
+      await req.json().catch(() => null),
+    );
+    if (!parsed.success)
+      return Response.json(
+        { error: "Keep it under 250 characters" },
+        { status: 400 },
+      );
+    const { field, value } = parsed.data;
+    if (process.env.OPENSESSION_DEMO === "1") {
+      if (!demoBrowse().some((c) => c.id === channelId))
+        return Response.json({ error: "channel_not_found" }, { status: 404 });
+      demoText.set(`${channelId}:${field}`, value.trim());
+      return Response.json({ ok: true });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall } = await import("../../agents/slack/slack-api");
+    const res = await slackApiCall(
+      field === "topic" ? "conversations.setTopic" : "conversations.setPurpose",
+      field === "topic"
+        ? { channel: channelId, topic: value.trim() }
+        : { channel: channelId, purpose: value.trim() },
+      grantToken,
+    ).catch(() => null);
+    if (!res?.ok)
+      return Response.json(
+        { error: channelTextError(field, res?.error) },
+        { status: res?.error === "missing_scope" ? 403 : 502 },
+      );
+    const { forgetChannelDetails } =
+      await import("../../agents/slack/channel-details");
+    forgetChannelDetails(caller, channelId);
+    return Response.json({ ok: true });
+  }
+
   // Browse channels: every public channel, to find and join one.
   if (path === "/api/slack/browse" && req.method === "GET") {
     if (process.env.OPENSESSION_DEMO === "1")
@@ -870,7 +1014,10 @@ export async function handleSlackChannelRoutes(
             id: channel.id,
             name: channel.name,
             kind: "channel",
-            topic: channel.purpose,
+            topic:
+              demoText.get(`${channel.id}:topic`) ||
+              demoText.get(`${channel.id}:purpose`) ||
+              channel.purpose,
             memberCount: channel.memberCount,
             isMember: channel.member,
           })
