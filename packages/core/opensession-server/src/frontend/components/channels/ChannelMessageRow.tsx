@@ -12,6 +12,7 @@ import { copyToClipboard } from "../../lib/share-link";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
+import { ReactionChip } from "../../ui/reaction-chip";
 import { MENU_ICON, Menu } from "../../ui/menu";
 import { toast } from "../../ui/toast";
 import { Tooltip } from "../../ui/tooltip";
@@ -49,29 +50,26 @@ function Reactions({
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-1">
       {reactions.map((r) => (
-        <ListRow
+        <ReactionChip
           key={r.name}
           title={`:${r.name}:`}
-          aria-pressed={!!r.mine}
+          aria-label={`:${r.name}: ${r.count}`}
+          mine={!!r.mine}
           disabled={!onToggle}
           onClick={() => onToggle?.(r)}
-          className={cn(
-            "inline-flex h-6 min-h-0 w-auto items-center gap-1 rounded-full border px-2 py-0 text-meta leading-none",
-            r.mine
-              ? "border-accent bg-accent-soft text-accent-ink"
-              : "border-transparent bg-hover text-dim hover:border-line-strong",
-          )}
-        >
-          {r.url ? (
-            <img src={r.url} alt={r.name} className="size-4" />
-          ) : (
-            <span className="text-label">{r.emoji || `:${r.name}:`}</span>
-          )}
-          <span className="font-medium tabular-nums">{r.count}</span>
-        </ListRow>
+          count={r.count}
+          glyph={
+            r.url ? (
+              <img src={r.url} alt="" className="size-4" />
+            ) : (
+              r.emoji || `:${r.name}:`
+            )
+          }
+        />
       ))}
       {onAdd && (
-        // Slack's trailing pill: one more reaction without the hover bar.
+        // Slack's trailing pill: one more reaction without the hover bar,
+        // as tall as the ReactionChips beside it.
         <EmojiPicker
           side="bottom"
           align="start"
@@ -79,7 +77,7 @@ function Reactions({
           trigger={
             <ListRow
               aria-label="Add reaction"
-              className="inline-flex h-6 min-h-0 w-auto items-center rounded-full border border-transparent bg-hover px-2 py-0 text-dim opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 hover:border-line-strong [@media(hover:none)]:opacity-100"
+              className="inline-flex h-6 min-h-0 w-auto items-center rounded-full border border-transparent bg-hover px-2 py-0 text-dim phone:h-8 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 hover:border-line-strong [@media(hover:none)]:opacity-100"
             >
               <IconReactionAdd size={20} />
             </ListRow>
