@@ -138,10 +138,10 @@ export function YouShouldKnowNotice({
                 render={
                   <Button
                     size="sm"
-                    variant="ghost"
+                    variant="quiet"
                     icon={<IconDotsHorizontal size={20} />}
                     aria-label={`${tag} options`}
-                    className="-my-1 -me-2 rounded-full text-faint"
+                    className="-my-1 -me-2"
                   />
                 }
               />
@@ -164,12 +164,7 @@ export function YouShouldKnowNotice({
         )}
         <div className="mt-3 flex flex-wrap items-center gap-1.5 phone:gap-0.5">
           {sessionId && (
-            <Button
-              size="sm"
-              variant="soft"
-              className="rounded-full"
-              onClick={ask}
-            >
+            <Button size="sm" variant="soft" onClick={ask}>
               Ask about this
             </Button>
           )}
@@ -177,7 +172,7 @@ export function YouShouldKnowNotice({
             <Button
               size="sm"
               variant="ghost"
-              className="rounded-full phone:px-2"
+              className="phone:px-2"
               aria-expanded={open}
               trailing={
                 <IconChevronDown
@@ -197,7 +192,7 @@ export function YouShouldKnowNotice({
             <Button
               size="sm"
               variant="ghost"
-              className="rounded-full phone:px-2"
+              className="phone:px-2"
               onClick={() => void remember()}
             >
               I knew this
@@ -207,7 +202,7 @@ export function YouShouldKnowNotice({
             <Button
               size="sm"
               variant="ghost"
-              className="rounded-full phone:px-2"
+              className="phone:px-2"
               onClick={() => setUnfolded(false)}
             >
               Fold

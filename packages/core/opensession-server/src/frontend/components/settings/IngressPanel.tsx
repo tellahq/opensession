@@ -74,7 +74,7 @@ function CodeBlock({ children }: { children: string }) {
         icon={
           <CopyCheck copied={copied} size={15} idle={<IconCopy size={20} />} />
         }
-        className="shrink-0 phone:size-10 phone:justify-center phone:p-0"
+        className="shrink-0"
         onClick={() => copy(children, { toast: "Copied" })}
       />
     </div>
@@ -94,7 +94,7 @@ function ConfigCodeBlock({ code }: { code: string }) {
         icon={
           <CopyCheck copied={copied} size={15} idle={<IconCopy size={20} />} />
         }
-        className="absolute top-1 right-1 shrink-0 phone:size-10 phone:justify-center phone:p-0"
+        className="absolute top-1 right-1"
         onClick={() => copy(code, { toast: "Copied" })}
       />
       <pre className="m-0 overflow-x-auto font-mono text-meta whitespace-pre-wrap [overflow-wrap:anywhere]">
@@ -445,7 +445,7 @@ function PrivateAppSetup({
           <Button
             variant="soft"
             disabled={busy || !savedDomain}
-            className="phone:w-full phone:justify-center"
+            className="phone:w-full"
             onClick={onVerify}
           >
             {action === "verify" ? "Checking…" : "Verify address"}
@@ -459,7 +459,7 @@ function PrivateAppSetup({
               !settings.custom.caddyInstalled ||
               !settings.app.domain.legoInstalled
             }
-            className="phone:w-full phone:justify-center"
+            className="phone:w-full"
             onClick={onSetup}
           >
             {action === "setup"
@@ -544,7 +544,7 @@ function PrivateAppSetup({
                   !dnsRecord ||
                   !settings.custom.caddyInstalled
                 }
-                className="phone:w-full phone:justify-center"
+                className="phone:w-full"
                 onClick={onSaveManual}
               >
                 {action === "save" ? "Saving…" : "Save app domain"}
@@ -902,9 +902,9 @@ export function IngressPanel({
                     </div>
                     <Button
                       variant="ghost"
+                      size="xl"
                       aria-label="Close"
                       icon={<IconX size={20} />}
-                      className="size-10 shrink-0 justify-center p-0 phone:size-11"
                       onClick={dismiss}
                     />
                   </header>
@@ -1338,7 +1338,7 @@ export function IngressPanel({
                                 settings.exposure !== method ||
                                 !settings.publicBaseUrl
                               }
-                              className="phone:w-full phone:justify-center"
+                              className="phone:w-full"
                               onClick={() =>
                                 void run("test", testPublicIngress, (next) =>
                                   next.health === "ready"
@@ -1356,7 +1356,7 @@ export function IngressPanel({
                             <Button
                               variant="primary"
                               disabled={!!busy || !!missingTool || invalidInput}
-                              className="phone:w-full phone:justify-center"
+                              className="phone:w-full"
                               onClick={() => void applyMethod()}
                             >
                               {busy === "apply"

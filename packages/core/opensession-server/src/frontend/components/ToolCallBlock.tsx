@@ -47,6 +47,7 @@ import {
   unwrapMcpDispatcher,
 } from "@tellahq/opensession-protocol/tool-presentation";
 import { formatDuration, fullTime } from "../lib/time";
+import { Button } from "../ui/button";
 import { Tooltip } from "../ui/tooltip";
 import { Fold } from "../ui/fold";
 import { ExtBadge, fileExt } from "./lang-marks";
@@ -1007,16 +1008,17 @@ function DetailDisclosure({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      size="sm"
+      variant="quiet"
       aria-expanded={expanded}
-      className="mt-1 rounded-control border-0 bg-transparent px-1.5 py-1 font-sans text-meta font-medium text-faint hover:bg-hover/40 hover:text-fg"
+      className="mt-1 self-start"
       onClick={onClick}
     >
       {expanded
         ? "Show preview"
         : `Show full detail · ${Math.round(length / 1024)} KB`}
-    </button>
+    </Button>
   );
 }
 

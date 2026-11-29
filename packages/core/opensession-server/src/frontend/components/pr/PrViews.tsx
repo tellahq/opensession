@@ -89,7 +89,6 @@ function PrDescriptionCard({ descriptionHtml }: { descriptionHtml: string }) {
         <div className="px-4 pb-3 phone:px-0">
           <Button
             variant="ghost"
-            className="min-h-11"
             aria-controls={bodyId}
             aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}
@@ -164,7 +163,7 @@ export function ConversationView({
               /* A grid item's automatic minimum size is its min-content
                  width, so a wide comment (a deploy table, a long path) would
                  otherwise stretch the track past the viewport. */
-              className="group min-w-0 rounded-xl border border-line/60 bg-surface smooth-shadow-sm new-layout:rounded-none new-layout:border-0 new-layout:border-t new-layout:border-divider new-layout:bg-transparent new-layout:shadow-none"
+              className="min-w-0 rounded-xl border border-line/60 bg-surface smooth-shadow-sm new-layout:rounded-none new-layout:border-0 new-layout:border-t new-layout:border-divider new-layout:bg-transparent new-layout:shadow-none"
               key={`${comment.url || comment.createdAt || index}`}
             >
               <div className="flex items-center gap-2 border-b border-divider px-4 py-3 new-layout:border-0 new-layout:px-0 new-layout:pb-0 new-layout:pt-4">
@@ -187,14 +186,15 @@ export function ConversationView({
                   )}
                 </div>
                 {onAddToInput && pr && (
-                  <button
-                    className="rounded-md border-0 bg-transparent px-1.5 py-1 text-meta text-faint opacity-0 transition-opacity hover:bg-hover hover:text-fg focus-visible:opacity-100 group-hover:opacity-100"
+                  <Button
+                    size="sm"
+                    variant="quiet"
                     onClick={() =>
                       onAddToInput(formatPrCommentPrompt(comment, pr))
                     }
                   >
                     Add to session
-                  </button>
+                  </Button>
                 )}
                 {comment.url && (
                   <a
