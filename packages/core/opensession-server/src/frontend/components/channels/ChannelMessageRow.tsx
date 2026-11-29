@@ -31,6 +31,7 @@ import {
 import { UserAvatar } from "../UserAvatar";
 import { ChannelComposer } from "./ChannelComposer";
 import { EmojiPicker } from "./EmojiPicker";
+import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
 import { SlackText } from "./SlackText";
 
@@ -240,6 +241,11 @@ export function ChannelMessageRow({
   className?: string;
 }) {
   const replies = message.replyCount ?? 0;
+  // A person (not an app) opens their profile card from their name or face.
+  const person =
+    !message.isBot && message.userId && /^[UW][A-Z0-9]+$/.test(message.userId)
+      ? message.userId
+      : undefined;
   const copyLink = () =>
     void withPermalink(channelId, message.ts, (url) =>
       copyToClipboard(url, () => toast("Link copied")),
@@ -259,7 +265,23 @@ export function ChannelMessageRow({
       )}
     >
       <div className="w-9 shrink-0">
-        {head ? (
+        {head && person ? (
+          <PersonPopover
+            userId={person}
+            name={message.userName}
+            avatarUrl={message.avatarUrl}
+            trigger={
+              <ListRow className="mt-0.5 min-h-0 w-auto rounded-md p-0 hover:opacity-90" />
+            }
+          >
+            <UserAvatar
+              name={message.userName}
+              image={message.avatarUrl}
+              size={36}
+              className="rounded-md"
+            />
+          </PersonPopover>
+        ) : head ? (
           <UserAvatar
             name={message.userName}
             image={message.avatarUrl}
@@ -275,9 +297,22 @@ export function ChannelMessageRow({
       <div className="min-w-0 flex-1">
         {head && (
           <div className="flex items-baseline gap-2">
-            <span className="select-text text-body leading-body font-bold text-fg">
-              {message.userName}
-            </span>
+            {person ? (
+              <PersonPopover
+                userId={person}
+                name={message.userName}
+                avatarUrl={message.avatarUrl}
+                trigger={
+                  <ListRow className="min-h-0 w-auto p-0 text-body leading-body font-bold text-fg hover:underline" />
+                }
+              >
+                {message.userName}
+              </PersonPopover>
+            ) : (
+              <span className="select-text text-body leading-body font-bold text-fg">
+                {message.userName}
+              </span>
+            )}
             {message.isBot && (
               <span className="rounded-sm bg-hover px-1 text-meta font-medium text-dim">
                 App

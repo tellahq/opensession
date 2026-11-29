@@ -10,6 +10,7 @@
  */
 import { z } from "zod";
 import type { BrowseChannel } from "../../shared/slack-browse";
+import type { SlackPerson } from "../../shared/slack-person";
 import { embedFor } from "../../shared/slack-embed";
 import type { RouteContext } from "./context";
 import {
@@ -208,6 +209,57 @@ export function slackFileUrl(raw: string | null): string | undefined {
 }
 
 /** The demo instance's Slack sidebar: a few channels and people. */
+/** The demo's people, for their profile cards. */
+function demoPerson(userId: string): SlackPerson | undefined {
+  const people: Record<string, SlackPerson> = {
+    UDEMOADA: {
+      id: "UDEMOADA",
+      name: "Ada Lovelace",
+      displayName: "ada",
+      title: "Staff engineer",
+      tz: "Europe/London",
+      tzOffset: 0,
+      statusText: "Heads down on the release",
+      statusEmoji: "🎧",
+      presence: "active",
+      isBot: false,
+      deleted: false,
+    },
+    UDEMOGRACE: {
+      id: "UDEMOGRACE",
+      name: "Grace Hopper",
+      title: "Engineering manager",
+      tz: "America/New_York",
+      tzOffset: -18000,
+      presence: "away",
+      isBot: false,
+      deleted: false,
+    },
+    UDEMOALAN: {
+      id: "UDEMOALAN",
+      name: "Alan Turing",
+      title: "Research engineer",
+      tz: "Asia/Tokyo",
+      tzOffset: 32400,
+      statusText: "Travelling",
+      statusEmoji: "✈️",
+      presence: "away",
+      isBot: false,
+      deleted: false,
+    },
+    UDEMOYOU: {
+      id: "UDEMOYOU",
+      name: "You",
+      tz: "Europe/Amsterdam",
+      tzOffset: 3600,
+      presence: "active",
+      isBot: false,
+      deleted: false,
+    },
+  };
+  return people[userId];
+}
+
 /** Demo channels joined (true) or left (false) since the demo started. */
 const demoMembership = new Map<string, boolean>();
 
@@ -256,6 +308,7 @@ function demoConversations() {
         id: "DDEMO0001",
         name: "Ada Lovelace",
         kind: "dm" as const,
+        userId: "UDEMOADA",
         unread: true,
         unreadCount: 2,
         latestTs: String(now - 120),
@@ -264,6 +317,7 @@ function demoConversations() {
         id: "DDEMO0002",
         name: "Grace Hopper",
         kind: "dm" as const,
+        userId: "UDEMOGRACE",
         latestTs: String(now - 7200),
       },
     ],
@@ -624,6 +678,44 @@ export async function handleSlackChannelRoutes(
               : "Couldn't load your mentions",
         },
         { status: e?.message === "missing_scope" ? 403 : 502 },
+      );
+    }
+  }
+
+  // A person's profile card: who they are, their local time and status.
+  const personMatch = path.match(
+    /^\/api\/slack\/people\/(U[A-Z0-9]+|W[A-Z0-9]+)$/,
+  );
+  if (personMatch && req.method === "GET") {
+    const userId = personMatch[1]!;
+    if (process.env.OPENSESSION_DEMO === "1") {
+      const person = demoPerson(userId);
+      return person
+        ? Response.json(person)
+        : Response.json({ error: "user_not_found" }, { status: 404 });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    try {
+      const { slackPerson } = await import("../../agents/slack/people");
+      return Response.json(await slackPerson(caller, grantToken, userId));
+    } catch (e: any) {
+      return Response.json(
+        {
+          error:
+            e?.message === "user_not_found"
+              ? "Slack doesn't know this person"
+              : "Couldn't load this profile",
+        },
+        { status: e?.message === "user_not_found" ? 404 : 502 },
       );
     }
   }
