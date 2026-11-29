@@ -161,3 +161,12 @@ test("topic refusals read as one plain sentence", async () => {
   );
   expect(channelTextError("topic", "nope")).toBe("Couldn't change the topic");
 });
+
+test("starting a conversation takes one to eight Slack people", async () => {
+  const { OpenConversationBody, openConversationError } =
+    await import("./slack-channels");
+  expect(OpenConversationBody.safeParse({ users: ["U1"] }).success).toBe(true);
+  expect(OpenConversationBody.safeParse({ users: [] }).success).toBe(false);
+  expect(OpenConversationBody.safeParse({ users: ["C1"] }).success).toBe(false);
+  expect(openConversationError("missing_scope")).toContain("Reconnect Slack");
+});

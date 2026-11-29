@@ -397,3 +397,15 @@ export function setChannelText(
         : "Couldn't change the description",
   });
 }
+
+/** Open a direct message (one person) or a group message, or find the one
+ *  you already have. */
+export function openConversation(users: readonly string[]): Promise<{
+  id: string;
+}> {
+  return request("/slack/conversations/open", {
+    method: "POST",
+    body: { users },
+    label: "Couldn't start the conversation",
+  });
+}
