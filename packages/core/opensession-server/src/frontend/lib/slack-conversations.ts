@@ -91,6 +91,11 @@ export function useSlackConversations(focus = false): ConversationsSnapshot {
   return useSyncExternalStore(subscribe, read, read);
 }
 
+/** The conversations as last loaded, without subscribing to the poll. */
+export function peekConversations(): readonly Conversation[] | null {
+  return snapshot.payload?.connected ? snapshot.payload.conversations : null;
+}
+
 /** Clear a conversation's dot right away, ahead of the next poll. */
 export function markConversationSeen(id: string): void {
   const payload = snapshot.payload;
