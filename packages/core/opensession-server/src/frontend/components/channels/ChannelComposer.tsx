@@ -29,6 +29,7 @@ import { pickFiles } from "../../lib/file-picker";
 import { isApple } from "../../lib/platform";
 import { effectiveSendKey, isSendCombo } from "../../lib/send-key";
 import { Button } from "../../ui/button";
+import { SendButton } from "../../ui/send-button";
 import { Checkbox } from "../../ui/checkbox";
 import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
@@ -47,7 +48,6 @@ import {
   IconListOrdered,
   IconPaperclip,
   IconQuote,
-  IconSend,
   IconSmile,
   IconStrikethrough,
 } from "../icons";
@@ -577,7 +577,7 @@ export function ChannelComposer({
                 Cancel
               </Button>
               <Button
-                variant="success-strong"
+                variant="primary"
                 size="sm"
                 disabled={!canSend}
                 onClick={() => void send()}
@@ -587,10 +587,8 @@ export function ChannelComposer({
             </div>
           ) : (
             <Tooltip label="Send now" shortcut={["↵"]}>
-              <Button
-                variant={canSend ? "success-strong" : "ghost"}
-                size="md"
-                icon={<IconSend size={22} />}
+              <SendButton
+                touch
                 aria-label="Send message"
                 disabled={!canSend}
                 onClick={() => void send()}

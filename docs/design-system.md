@@ -218,7 +218,10 @@ parts); and the async states (`ui/state.tsx`: `EmptyState`, `LoadingState`,
 `InlineAlert` and the skeletons, whose bars take a `width` and a `line`
 rather than width utilities); `Toast`; `OverlayAction` (its preview spreads
 `OVERLAY_ACTION_HOST`, a StyleX marker, instead of `group/overlay-action`);
-the swipe decks' `SwipeCard` and `DeckDone`; and `DateRangePicker`. The
+the swipe decks' `SwipeCard` and `DeckDone`; `DateRangePicker`;
+`ReactionChip`; and `SendButton` (`ui/send-button.tsx`), the accent send
+disc every composer commits with (the session composer's own discs keep
+their press wrapper and spread `sendDisc` directly). The
 class-string helpers (`fieldClasses`,
 `selectTriggerClasses`, `popupSurfaceClasses`, `collapsiblePanelClasses`,
 `listRowClass`, `SETTING_ROW`, `rowMenuTriggerClasses` and friends) now

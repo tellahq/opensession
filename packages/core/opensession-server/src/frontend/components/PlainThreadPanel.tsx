@@ -29,7 +29,7 @@ import { loadDraft, saveDraft, clearDraft } from "../lib/drafts";
 import { useCurrentUser } from "./UserPicker";
 import { cn } from "../ui/cn";
 import { sx } from "../ui/sx";
-import { sendDisc } from "../ui/send-disc";
+import { SendButton } from "../ui/send-button";
 import { composer } from "../ui/composer-styles";
 import { PLAIN_WORKSPACE_ID, PRODUCT_NAME } from "../lib/brand";
 import { PlainStatusBadge } from "./PlainStatusBadge";
@@ -893,16 +893,15 @@ export function PlainReplyBox({
             Sent ✓
           </span>
         )}
-        <button
-          type="button"
-          {...sx([sendDisc.disc, sendDisc.send], "ml-auto")}
+        <SendButton
+          className="ml-auto"
           onClick={handleSend}
           disabled={sending || (!text.trim() && attachments.length === 0)}
           title="Send (⌘↵)"
           aria-label={kind === "note" ? "Add internal note" : "Send reply"}
         >
           <IconArrowUp size={24} />
-        </button>
+        </SendButton>
       </div>
     </div>
   );

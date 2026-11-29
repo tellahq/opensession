@@ -6,7 +6,6 @@ import React, {
   useState,
 } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import * as stylex from "@stylexjs/stylex";
 import {
   canUseNativeIOSShare,
   nativeShareWasCancelled,
@@ -27,8 +26,7 @@ import {
 import { useIsPhone } from "../hooks/useIsPhone";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
-import { focusStyles } from "../ui/focus-styles";
-import { sendDisc } from "../ui/send-disc";
+import { SendButton } from "../ui/send-button";
 import { toast } from "../ui/toast";
 import { Menu, MENU_ICON } from "../ui/menu";
 import { Tooltip } from "../ui/tooltip";
@@ -60,7 +58,6 @@ import {
 import { MediaLightboxViewer } from "./MediaLightboxViewer";
 import {
   IconDownload,
-  IconArrowUp,
   IconArrowUpRight,
   IconCheck,
   IconChevronLeft,
@@ -1233,19 +1230,12 @@ export function MediaLightboxGallery({
               disabled={sendingComment}
               aria-label="Cancel comment"
             />
-            <button
+            <SendButton
               type="submit"
-              {...stylex.props(
-                sendDisc.disc,
-                sendDisc.send,
-                sendDisc.touch,
-                focusStyles.ring,
-              )}
+              touch
               disabled={!commentText.trim() || sendingComment}
               aria-label={sendingComment ? "Sending comment" : "Send comment"}
-            >
-              <IconArrowUp size={20} />
-            </button>
+            />
           </div>
           {commentError && (
             <div className="px-2.5 pb-1 text-label text-red" role="alert">

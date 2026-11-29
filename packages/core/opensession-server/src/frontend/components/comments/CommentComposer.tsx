@@ -3,13 +3,10 @@ import type { FileMention } from "../../lib/api";
 import { AGENT_NAME } from "../../lib/brand";
 import { noAutofill } from "../../lib/composer-autofill";
 import { isTouchPrimary } from "../../lib/platform";
-import * as stylex from "@stylexjs/stylex";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
-import { focusStyles } from "../../ui/focus-styles";
-import { sendDisc } from "../../ui/send-disc";
+import { SendButton } from "../../ui/send-button";
 import { Tooltip } from "../../ui/tooltip";
-import { IconArrowUp } from "../icons";
 import { useFileMentions } from "../useFileMentions";
 
 /** The agent as an "@" row: tagging it asks for an answer in the thread. */
@@ -162,18 +159,14 @@ export function CommentComposer({
           <Tooltip label={submitLabel}>
             {/* The session composer's send disc, so a comment commits the
                 way a message does. */}
-            <button
-              type="button"
+            <SendButton
               aria-label={submitLabel}
-              {...stylex.props(sendDisc.disc, sendDisc.send, focusStyles.ring)}
               // Keep focus in the box: a press that blurs it would collapse a
               // compact reply box before the click lands.
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => void submit()}
               disabled={busy || !value.trim()}
-            >
-              <IconArrowUp size={20} />
-            </button>
+            />
           </Tooltip>
         </div>
       )}
