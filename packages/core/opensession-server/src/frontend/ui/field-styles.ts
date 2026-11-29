@@ -23,6 +23,8 @@ const INPUT = ":where(input)";
  * capsule), the page's own surface, a hairline that turns accent on focus
  * instead of growing a ring, and Button's heights step for step.
  */
+// At phone width every field is the 44px touch height, the same height
+// every Button takes there, so a field and its button sit level in a row.
 export const field = stylex.create({
   base: {
     width: "100%",
@@ -46,22 +48,49 @@ export const field = stylex.create({
     paddingBlock: { default: null, [INPUT]: space.s0 },
   },
   sm: {
-    minHeight: controlHeight.sm,
-    height: { default: null, [INPUT]: controlHeight.sm },
+    minHeight: {
+      default: controlHeight.sm,
+      [media.phone]: controlHeight.touch,
+    },
+    height: {
+      default: null,
+      [INPUT]: {
+        default: controlHeight.sm,
+        [media.phone]: controlHeight.touch,
+      },
+    },
     paddingInline: space.s8,
     fontSize: text.label,
     lineHeight: { default: leading.small, [INPUT]: leading.none },
   },
   md: {
-    minHeight: controlHeight.md,
-    height: { default: null, [INPUT]: controlHeight.md },
+    minHeight: {
+      default: controlHeight.md,
+      [media.phone]: controlHeight.touch,
+    },
+    height: {
+      default: null,
+      [INPUT]: {
+        default: controlHeight.md,
+        [media.phone]: controlHeight.touch,
+      },
+    },
     paddingInline: space.s10,
     fontSize: text.label,
     lineHeight: { default: leading.label, [INPUT]: leading.none },
   },
   lg: {
-    minHeight: controlHeight.lg,
-    height: { default: null, [INPUT]: controlHeight.lg },
+    minHeight: {
+      default: controlHeight.lg,
+      [media.phone]: controlHeight.touch,
+    },
+    height: {
+      default: null,
+      [INPUT]: {
+        default: controlHeight.lg,
+        [media.phone]: controlHeight.touch,
+      },
+    },
     paddingInline: space.s12,
     fontSize: text.body,
     lineHeight: { default: leading.body, [INPUT]: leading.none },

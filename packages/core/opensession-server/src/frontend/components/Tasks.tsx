@@ -6,7 +6,7 @@ import type { TodoItem, WSServerMessage } from "../lib/types";
 import { Button } from "../ui/button";
 import { Card, CardList } from "../ui/card";
 import { cn } from "../ui/cn";
-import { PageDescription, PageHeader, PageTitle } from "../ui/page-header";
+import { PageLayout } from "../ui/page";
 import { EmptyState, InlineAlert } from "../ui/state";
 import { getCurrentUser } from "./UserPicker";
 import { IconCheck, IconListCircles, IconPlus, IconX } from "./icons";
@@ -234,111 +234,101 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
   const done = (tasks || []).filter((task) => task.status === "done");
 
   return (
-    <div
-      data-page-scroll
-      className="h-full overflow-y-auto px-4 py-5 sm:px-7 sm:py-7"
+    <PageLayout
+      title="Tasks"
+      description={`${open.length} open task${open.length === 1 ? "" : "s"}`}
+      contentWidth="narrow"
     >
-      <div className="mx-auto max-w-page-narrow">
-        <PageHeader>
-          <div>
-            <PageTitle>Tasks</PageTitle>
-            <PageDescription>
-              {open.length} open task{open.length === 1 ? "" : "s"}
-            </PageDescription>
-          </div>
-        </PageHeader>
-
-        <form
-          className="mb-5 flex gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void addTask();
-          }}
+      <form
+        className="mb-5 flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void addTask();
+        }}
+      >
+        <Input
+          size="lg"
+          className="min-w-0 flex-1"
+          value={draft}
+          placeholder="Add a task"
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <Button
+          type="submit"
+          size="lg"
+          variant="primary"
+          icon={<IconPlus size={20} />}
+          disabled={!draft.trim() || adding}
         >
-          <Input
-            size="lg"
-            className="min-w-0 flex-1"
-            value={draft}
-            placeholder="Add a task"
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          <Button
-            type="submit"
-            size="lg"
-            variant="primary"
-            icon={<IconPlus size={20} />}
-            disabled={!draft.trim() || adding}
-          >
-            {adding ? "Adding…" : "Add task"}
-          </Button>
-        </form>
+          {adding ? "Adding…" : "Add task"}
+        </Button>
+      </form>
 
-        {error && (
-          <InlineAlert appearance="plain" className="mb-3">
-            {error}
-          </InlineAlert>
-        )}
+      {error && (
+        <InlineAlert appearance="plain" className="mb-3">
+          {error}
+        </InlineAlert>
+      )}
 
-        {tasks === null ? (
-          <Card>
-            <div className="px-4 py-8 text-center text-body text-dim">
-              Loading…
-            </div>
-          </Card>
-        ) : open.length ? (
-          <CardList as="ul">
-            {open.map((task) => (
-              <TaskRow
-                key={task.id}
-                task={task}
-                onToggle={toggle}
-                onDrop={drop}
-                onOpenSession={onOpenSession}
-              />
-            ))}
-          </CardList>
-        ) : (
-          <div
-            // Empty reads as a soft, borderless well rather than a card with
-            // nothing in it: rounder, one step lighter, no outline.
-            className="overflow-hidden rounded-xl bg-raised px-4"
-          >
-            <EmptyState
-              icon={<IconListCircles size={22} />}
-              title="Nothing on your list"
-            >
-              Add a task when something needs your attention.
-            </EmptyState>
+      {tasks === null ? (
+        <Card>
+          <div className="px-4 py-8 text-center text-body text-dim">
+            Loading…
           </div>
-        )}
+        </Card>
+      ) : open.length ? (
+        <CardList as="ul">
+          {open.map((task) => (
+            <TaskRow
+              key={task.id}
+              task={task}
+              onToggle={toggle}
+              onDrop={drop}
+              onOpenSession={onOpenSession}
+            />
+          ))}
+        </CardList>
+      ) : (
+        <div
+          // Empty reads as a soft, borderless well rather than a card with
+          // nothing in it: rounder, one step lighter, no outline.
+          className="overflow-hidden rounded-xl bg-raised px-4"
+        >
+          <EmptyState
+            icon={<IconListCircles size={22} />}
+            title="Nothing on your list"
+          >
+            Add a task when something needs your attention.
+          </EmptyState>
+        </div>
+      )}
 
-        {done.length > 0 && (
-          <div className="mt-5">
-            <button
-              type="button"
-              className="mb-2 flex min-h-10 items-center gap-2 text-control-label font-medium text-dim hover:text-fg"
-              onClick={() => setShowDone((current) => !current)}
-              aria-expanded={showDone}
-            >
-              <span>{showDone ? "Hide" : "Show"} completed</span>
-              <span className="text-faint">{done.length}</span>
-            </button>
-            {showDone && (
-              <CardList as="ul">
-                {done.map((task) => (
-                  <TaskRow
-                    key={task.id}
-                    task={task}
-                    onToggle={toggle}
-                    onDrop={drop}
-                    onOpenSession={onOpenSession}
-                  />
-                ))}
-              </CardList>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+      {done.length > 0 && (
+        <div className="mt-5">
+          <button
+            type="button"
+            className="mb-2 flex min-h-10 items-center gap-2 text-control-label font-medium text-dim hover:text-fg"
+            onClick={() => setShowDone((current) => !current)}
+            aria-expanded={showDone}
+          >
+            <span>{showDone ? "Hide" : "Show"} completed</span>
+            <span className="text-faint">{done.length}</span>
+          </button>
+          {showDone && (
+            <CardList as="ul">
+              {done.map((task) => (
+                <TaskRow
+                  key={task.id}
+                  task={task}
+                  onToggle={toggle}
+                  onDrop={drop}
+                  onOpenSession={onOpenSession}
+                />
+              ))}
+            </CardList>
+          )}
+        </div>
+      )}
+    </PageLayout>
   );
 }
