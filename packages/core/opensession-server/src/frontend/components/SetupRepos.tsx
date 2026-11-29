@@ -74,44 +74,6 @@ import { errorMessage } from "../lib/error-message";
 // and a project that exists nowhere yet starts as a new repository here.
 // The New session palette offers that same start from its Project picker.
 
-/** The add-repository picker as a dialog of its own, for a surface that has
- *  no ReposSection to open it from (the Settings nav). Closes once the repo
- *  is added. */
-export function AddRepositoryDialog({
-  open,
-  onOpenChange,
-  onAdded,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onAdded?: () => void | Promise<void>;
-}) {
-  const [pendingRepo, setPendingRepo] = useState<PendingRepo | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const input = useRef<HTMLInputElement>(null);
-  return (
-    <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content widthClassName="max-w-lg" initialFocus={input}>
-        <Modal.Header
-          title="Add repository"
-          description="Clone one, register a checkout on the server, or start a new one."
-        />
-        <AddRepoPicker
-          inputRef={input}
-          onAdded={async () => {
-            await onAdded?.();
-            onOpenChange(false);
-          }}
-          pendingRepo={pendingRepo}
-          onPendingChange={setPendingRepo}
-          error={error}
-          setError={setError}
-        />
-      </Modal.Content>
-    </Modal.Root>
-  );
-}
-
 export function ReposSection({
   repos,
   onChanged,

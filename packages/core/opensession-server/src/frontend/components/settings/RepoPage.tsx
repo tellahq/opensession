@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useContext, useEffect, useState, type FormEvent } from "react";
 import { useSetupStatus } from "../../hooks/useSetupStatus";
 import { fetchRepos, notifyReposChanged, type RepoInfo } from "../../lib/api";
 import { errorMessage } from "../../lib/error-message";
@@ -11,11 +11,14 @@ import {
   SettingCardSkeleton,
   SettingsGroupLabel,
   SettingsHeader,
+  SettingsInSheet,
   SettingsPanel,
 } from "../../ui/settings";
 import { EmptyState, InlineAlert } from "../../ui/state";
 import { Switch } from "../../ui/switch";
 import { toast } from "../../ui/toast";
+import { IconChevronLeft } from "../icons";
+import { RepoTile } from "../RepoTile";
 import { RepoTileButton } from "../SetupRepos";
 import { StateChip, repoLifecycleState, setupRequest } from "../setup-shared";
 import { DependencyCacheSection } from "./DependencyCacheSection";
@@ -29,9 +32,12 @@ import { SettingRow } from "./shared";
  */
 export function RepoPage({
   repoId,
+  onBack,
   onRemoved,
 }: {
   repoId: string;
+  /** Back to the list of repositories. */
+  onBack: () => void;
   onRemoved: () => void;
 }) {
   const { status, failed, applyRepo, refetch } = useSetupStatus();
@@ -60,10 +66,26 @@ export function RepoPage({
     "branch" | "worktrees" | "remove" | null
   >(null);
   const [confirm, confirmDialog] = useConfirm();
+  // The phone sheet titles the page "Repositories" and hides the page's own
+  // title, so the repository's name goes above its path there.
+  const inSheet = useContext(SettingsInSheet);
+  const back = (
+    <div className="mb-2 px-2">
+      <Button
+        size="sm"
+        variant="ghost"
+        icon={<IconChevronLeft size={20} />}
+        onClick={onBack}
+      >
+        Repositories
+      </Button>
+    </div>
+  );
 
   if (!status)
     return (
       <SettingsPanel>
+        {back}
         {failed ? (
           <InlineAlert>Couldn&rsquo;t load this repository.</InlineAlert>
         ) : (
@@ -74,6 +96,7 @@ export function RepoPage({
   if (!repo)
     return (
       <SettingsPanel>
+        {back}
         <EmptyState placement="card">
           This repository is no longer registered.
         </EmptyState>
@@ -142,6 +165,7 @@ export function RepoPage({
 
   return (
     <SettingsPanel>
+      {back}
       <SettingsHeader
         title={
           <span className="flex min-w-0 items-center gap-3">
@@ -154,9 +178,17 @@ export function RepoPage({
           </span>
         }
         description={
-          <span className="block truncate font-mono text-meta">
-            {repo.path}
-          </span>
+          <>
+            {inSheet && (
+              <span className="mb-1 flex min-w-0 items-center gap-2 text-item-title font-medium text-fg">
+                <RepoTile name={repo.id} size={20} />
+                <span className="min-w-0 truncate">{label}</span>
+              </span>
+            )}
+            <span className="block truncate font-mono text-meta">
+              {repo.path}
+            </span>
+          </>
         }
         actions={<StateChip tone={lifecycle.tone} label={lifecycle.label} />}
       />
