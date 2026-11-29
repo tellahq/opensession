@@ -611,15 +611,16 @@ export function Prs({
         )}
 
         {/* Archived is a rarely-flipped switch, so it lives behind the overflow
-          menu rather than spending a slot of its own. It keeps its own colour
-          when on, so the row still says the list is narrowed. */}
+          menu rather than spending a slot of its own. Its trigger stays lit
+          while it is on, so the row still says the list is narrowed. */}
         <Menu.Root>
           <Tooltip label="More filters">
             <Menu.Trigger
               render={
                 <Button
                   variant="ghost"
-                  className={showArchived ? "shrink-0 text-fg" : "shrink-0"}
+                  className="shrink-0"
+                  data-on={showArchived || undefined}
                   aria-label="More filters"
                   icon={<IconDotsHorizontal size={20} />}
                 />

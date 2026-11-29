@@ -577,7 +577,8 @@ export function Archived({
               size="sm"
               icon={<IconFilter size={20} />}
               aria-label={`Reason, ${REASON_LABEL[reason]}`}
-              className={cn("shrink-0", reason !== "all" && "text-fg")}
+              className="shrink-0"
+              data-on={reason !== "all" || undefined}
             />
           }
         />
