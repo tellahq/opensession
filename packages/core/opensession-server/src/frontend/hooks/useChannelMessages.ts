@@ -11,6 +11,7 @@ import {
 } from "../lib/api/slack-channels";
 import {
   firstUnread,
+  sameMessages,
   toggledReactions,
   tsBefore,
 } from "../lib/channel-messages";
@@ -112,7 +113,10 @@ export function useChannelMessages(
             const older = oldest
               ? previous.filter((m) => Number(m.ts) < Number(oldest))
               : [];
-            return [...older, ...page.messages];
+            const next = [...older, ...page.messages];
+            // Nothing new: keep the same list, so the conversation does not
+            // re-render every message on each poll.
+            return sameMessages(previous, next) ? previous : next;
           });
           setError(null);
           markNewest(page.messages, page.asUser);
