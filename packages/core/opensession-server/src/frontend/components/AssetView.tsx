@@ -76,12 +76,9 @@ type AssetNavigation = {
 function AssetPager({
   navigation,
   arrows = false,
-  onDark = false,
 }: {
   navigation: AssetNavigation;
   arrows?: boolean;
-  /** Desktop overlays sit directly on the dimmed backdrop, like the media lightbox. */
-  onDark?: boolean;
 }) {
   const { index, count, onPrevious, onNext, onSelect } = navigation;
   const positionLabel = `Asset ${index + 1} of ${count}`;
@@ -93,14 +90,10 @@ function AssetPager({
       {arrows && (
         <Tooltip label="Previous asset (Left arrow)">
           <Button
-            variant="ghost"
-            size="sm"
+            variant="overlay"
+            size="lg"
             icon={<IconChevronLeft size={20} />}
             aria-label="Previous asset"
-            className={cn(
-              "size-9",
-              onDark && "text-white/60 hover:bg-white/15 hover:text-white",
-            )}
             onClick={onPrevious}
           />
         </Tooltip>
@@ -124,12 +117,8 @@ function AssetPager({
                 className={cn(
                   "block size-1.5 rounded-full transition-colors",
                   dot === index
-                    ? onDark
-                      ? "bg-white"
-                      : "bg-fg"
-                    : onDark
-                      ? "bg-white/35 group-hover:bg-white/70"
-                      : "bg-line-strong group-hover:bg-dim",
+                    ? "bg-white"
+                    : "bg-white/35 group-hover:bg-white/70",
                 )}
               />
             </button>
@@ -137,10 +126,7 @@ function AssetPager({
         ) : (
           <span
             role="status"
-            className={cn(
-              "px-1 text-meta tabular-nums",
-              onDark ? "text-white/60" : "text-faint",
-            )}
+            className="px-1 text-meta text-white/60 tabular-nums"
           >
             {index + 1} / {count}
           </span>
@@ -149,14 +135,10 @@ function AssetPager({
       {arrows && (
         <Tooltip label="Next asset (Right arrow)">
           <Button
-            variant="ghost"
-            size="sm"
+            variant="overlay"
+            size="lg"
             icon={<IconChevronRight size={20} />}
             aria-label="Next asset"
-            className={cn(
-              "size-9",
-              onDark && "text-white/60 hover:bg-white/15 hover:text-white",
-            )}
             onClick={onNext}
           />
         </Tooltip>
@@ -178,17 +160,17 @@ function AssetSideButton({
     <Tooltip label={`${label} (${previous ? "Left" : "Right"} arrow)`}>
       <Button
         variant="default"
-        size="lg"
+        size="xl"
         icon={
           previous ? (
-            <IconChevronLeft size={22} />
+            <IconChevronLeft size={20} />
           ) : (
-            <IconChevronRight size={22} />
+            <IconChevronRight size={20} />
           )
         }
         aria-label={label}
         className={cn(
-          "absolute top-1/2 z-float size-10 -translate-y-1/2 rounded-full bg-raised smooth-shadow-sm",
+          "absolute top-1/2 z-float -translate-y-1/2 bg-raised smooth-shadow-sm",
           previous ? "right-full mr-3" : "left-full ml-3",
         )}
         onClick={onClick}
@@ -202,7 +184,6 @@ function AssetMenu({
   file,
   refresh,
   onClose,
-  phone = false,
   deleteOnly = false,
   bar = false,
 }: {
@@ -210,7 +191,6 @@ function AssetMenu({
   file: SessionAssetFile;
   refresh?: () => void;
   onClose?: () => void;
-  phone?: boolean;
   /** The overlay exposes its safe actions directly and keeps only Delete here. */
   deleteOnly?: boolean;
   /** Match the overlay's centered action-bar controls. */
@@ -255,24 +235,17 @@ function AssetMenu({
     <Menu.Root>
       <Menu.Trigger
         aria-label={deleteOnly ? "More asset actions" : "Asset actions"}
-        className={cn(
-          "flex shrink-0 items-center justify-center border-0",
-          bar
-            ? cn(
-                "size-10 rounded-full bg-transparent transition-[transform,background-color,color] active:scale-press phone:size-11",
-                phone
-                  ? "text-white/55 hover:bg-white/10 hover:text-white/80 data-[popup-open]:bg-white/10 data-[popup-open]:text-white/80"
-                  : "text-white/60 hover:bg-white/15 hover:text-white data-[popup-open]:bg-white/15 data-[popup-open]:text-white",
-              )
-            : phone
-              ? "size-11 rounded-full bg-panel text-dim active:bg-pressed data-[popup-open]:bg-pressed data-[popup-open]:text-fg"
-              : // A small icon Button's pill, so it sits in AssetActions' row
-                // as one of its buttons.
-                "size-6.5 rounded-full bg-transparent text-dim hover:bg-hover hover:text-fg data-[popup-open]:bg-hover data-[popup-open]:text-fg phone:size-11",
-        )}
-      >
-        <IconDotsHorizontal size={phone ? 24 : 20} />
-      </Menu.Trigger>
+        render={
+          // One of the row's buttons: the overlay bar's size on the backdrop,
+          // a small ghost icon in the tab's toolbar.
+          <Button
+            variant={bar ? "overlay" : "ghost"}
+            size={bar ? "md" : "sm"}
+            icon={<IconDotsHorizontal size={20} />}
+            className="shrink-0"
+          />
+        }
+      />
       <Menu.Popup align="end">
         {!deleteOnly && (
           <>
@@ -358,11 +331,9 @@ function AssetOverlayActionBar({
   const downloadUrl = sessionAssetDownloadUrl(sessionId, file);
   const nativeShare = canUseNativeIOSShare();
   const name = file.path.split("/").pop() || "asset";
-  const actionClass = cn(
-    "shrink-0 cursor-pointer",
-    phone &&
-      "size-11 rounded-full px-0 text-xs text-white/55 hover:bg-white/10 hover:text-white/80",
-  );
+  // The overlay variant is the viewer's one control style, and at phone width
+  // every Button is already a 44px touch target.
+  const actionClass = "shrink-0";
   const actionSize: "sm" | "md" = phone ? "sm" : "md";
   const actionLabel = (label: string) => (phone ? null : label);
 
@@ -396,11 +367,8 @@ function AssetOverlayActionBar({
         <Button
           variant="overlay"
           size={actionSize}
-          icon={<IconMessage size={phone ? 24 : 20} />}
-          className={cn(
-            actionClass,
-            annotating && (phone ? "bg-white/20 text-white" : "bg-white/20"),
-          )}
+          icon={<IconMessage size={20} />}
+          className={cn(actionClass, annotating && "bg-white/20 text-white")}
           aria-label={phone ? "Annotate" : undefined}
           aria-pressed={annotating}
           onClick={() => onAnnotate(!annotating)}
@@ -412,7 +380,7 @@ function AssetOverlayActionBar({
         <Button
           variant="overlay"
           size={actionSize}
-          icon={<IconArrowDown size={phone ? 24 : 20} />}
+          icon={<IconArrowDown size={20} />}
           className={actionClass}
           aria-label={phone ? "Download" : undefined}
           onClick={download}
@@ -423,7 +391,7 @@ function AssetOverlayActionBar({
         <Button
           variant="overlay"
           size={actionSize}
-          icon={<IconArrowDown size={phone ? 24 : 20} />}
+          icon={<IconArrowDown size={20} />}
           className={actionClass}
           aria-label={phone ? "Download" : undefined}
           render={<a href={downloadUrl} />}
@@ -434,7 +402,7 @@ function AssetOverlayActionBar({
       <Button
         variant="overlay"
         size={actionSize}
-        icon={<IconLink size={phone ? 24 : 20} />}
+        icon={<IconLink size={20} />}
         className={actionClass}
         aria-label={phone ? "Copy link" : undefined}
         onClick={() =>
@@ -447,7 +415,7 @@ function AssetOverlayActionBar({
         <Button
           variant="overlay"
           size={actionSize}
-          icon={<IconArrowUpRight size={phone ? 24 : 20} />}
+          icon={<IconArrowUpRight size={20} />}
           className={actionClass}
           aria-label={phone ? "Open" : undefined}
           onClick={onOpenAsTab}
@@ -458,7 +426,7 @@ function AssetOverlayActionBar({
         <Button
           variant="overlay"
           size={actionSize}
-          icon={<IconArrowUpRight size={phone ? 24 : 20} />}
+          icon={<IconArrowUpRight size={20} />}
           className={actionClass}
           aria-label={phone ? "Open or share" : undefined}
           onClick={open}
@@ -469,7 +437,7 @@ function AssetOverlayActionBar({
         <Button
           variant="overlay"
           size={actionSize}
-          icon={<IconArrowUpRight size={phone ? 24 : 20} />}
+          icon={<IconArrowUpRight size={20} />}
           className={actionClass}
           aria-label={phone ? "Open" : undefined}
           render={<a href={rawUrl} target="_blank" rel="noreferrer" />}
@@ -482,7 +450,6 @@ function AssetOverlayActionBar({
         file={file}
         refresh={refresh}
         onClose={onClose}
-        phone={phone}
         deleteOnly
         bar
       />
@@ -545,9 +512,7 @@ function AssetOverlayFooter({
         )}
       </div>
       <div className="flex max-w-full items-center justify-center gap-2">
-        {navigation && (
-          <AssetPager navigation={navigation} arrows={phone} onDark />
-        )}
+        {navigation && <AssetPager navigation={navigation} arrows={phone} />}
       </div>
     </div>
   );
@@ -670,12 +635,7 @@ export function AssetActions({
             : { render: <a href={rawUrl} target="_blank" rel="noreferrer" /> })}
         />
       </Tooltip>
-      <AssetMenu
-        sessionId={sessionId}
-        file={file}
-        refresh={refresh}
-        phone={false}
-      />
+      <AssetMenu sessionId={sessionId} file={file} refresh={refresh} />
     </div>
   );
 }

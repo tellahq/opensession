@@ -295,11 +295,13 @@ const styles = stylex.create({
     backgroundColor: {
       default: color.transparent,
       ":hover": { default: null, [media.hover]: ink(color.onScrim, 15) },
+      ":is([data-popup-open])": ink(color.onScrim, 15),
     },
     borderColor: color.transparent,
     color: {
       default: ink(color.onScrim, 60),
       ":hover": { default: null, [media.hover]: color.onScrim },
+      ":is([data-popup-open])": color.onScrim,
     },
   },
   // The tones: a tinted plate that PROPOSES, a solid one that COMMITS. The
