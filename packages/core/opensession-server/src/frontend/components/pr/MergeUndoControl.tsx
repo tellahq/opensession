@@ -66,11 +66,7 @@ export function MergeUndoControl({
         onClick={onUndo}
         icon={<IconUndo size={20} />}
         iconTone="full"
-        className={cn(
-          "shrink-0 text-dim",
-          seconds != null && "pr-2",
-          className,
-        )}
+        className={cn("shrink-0", seconds != null && "pr-2", className)}
       >
         {seconds != null && (
           <span

@@ -78,7 +78,6 @@ export function ShipActions({
         key={button.id}
         variant={button.primary ? "primary" : "default"}
         size="sm"
-        className="phone:px-3.5 phone:text-sm"
         icon={
           button.primary ? (
             info.mode === "direct" ? (

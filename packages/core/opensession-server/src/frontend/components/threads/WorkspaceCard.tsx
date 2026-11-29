@@ -80,7 +80,7 @@ export function WorkspaceCard({
               variant="ghost"
               icon={<IconGear size={20} />}
               aria-label="Workspace settings"
-              className="flex-none rounded-control text-dim"
+              className="flex-none"
               onClick={() => setEditing(true)}
             />
           </Tooltip>

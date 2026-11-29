@@ -135,7 +135,6 @@ export function GoalModal({
           <div className="flex-1" />
           <Button
             variant="primary"
-            className="px-5"
             onClick={() => onSubmit(text.trim() || null)}
             disabled={text.trim() === initial.trim()}
           >

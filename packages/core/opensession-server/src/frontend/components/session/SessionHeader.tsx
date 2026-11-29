@@ -307,7 +307,7 @@ export function SessionHeader({
             <Button
               variant="ghost"
               size="md"
-              className="shrink-0 text-dim"
+              className="shrink-0"
               icon={<IconArchive size={20} aria-hidden />}
               disabled={archiving}
               onClick={onArchive}

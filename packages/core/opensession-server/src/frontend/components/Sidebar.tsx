@@ -1655,7 +1655,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                         <Button
                           variant="soft"
                           size="md"
-                          className="rounded-full px-4"
                           onClick={navigation.openNewWorkspace}
                         >
                           New session

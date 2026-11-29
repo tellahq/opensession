@@ -78,7 +78,7 @@ export function ThreadPanelView({
           size="sm"
           variant="ghost"
           icon={<IconChevronLeft size={20} />}
-          className="shrink-0 text-dim"
+          className="shrink-0"
           onClick={onBack}
         >
           Threads
@@ -107,7 +107,7 @@ export function ThreadPanelView({
             variant="ghost"
             aria-label="Open in a tab"
             icon={<IconExpand size={20} />}
-            className="shrink-0 text-dim"
+            className="shrink-0"
             onClick={onOpenTab}
           />
         </Tooltip>
