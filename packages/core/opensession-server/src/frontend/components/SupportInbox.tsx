@@ -260,7 +260,8 @@ export function SupportInbox({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className={cn("ml-auto min-w-0", label && "text-accent")}
+                      className="ml-auto min-w-0"
+                      data-on={label ? true : undefined}
                       icon={<IconTag size={20} />}
                       iconTone={label ? "full" : "muted"}
                       caret

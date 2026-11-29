@@ -17,7 +17,6 @@ import {
 import { PlainEntryRow, plainThreadUrl } from "./PlainThreadPanel";
 import { useCurrentUser } from "./UserPicker";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { DeckDone, SwipeCard } from "../ui/swipe-deck";
 import { dismissToast, toast, type ToastOptions } from "../ui/toast";
 import { UNDO_MS, ageLabel, ageTone, shuffle } from "../lib/swipe-deck";
@@ -65,8 +64,6 @@ const PRIORITY = new Map([
 
 /** The deck's action row keeps a 44px touch target: it is the phone's only
  * path through the queue, and `lg` alone is 36px. */
-const DECK_ACTION = "min-h-11";
-
 export function SupportTinder({ onExit, onOpenSession }: Props) {
   const currentUser = useCurrentUser();
 
@@ -433,8 +430,7 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
         <div className="flex w-full max-w-[640px] items-stretch gap-2.5 px-4 pb-[max(16px,env(safe-area-inset-bottom))]">
           <Button
             variant="danger"
-            size="lg"
-            className={DECK_ACTION}
+            size="xl"
             onClick={spam}
             disabled={busy}
             title="Mark customer as spam, closes the thread (← or s). Undo available."
@@ -442,8 +438,8 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
             Spam
           </Button>
           <Button
-            size="lg"
-            className={cn(DECK_ACTION, "flex-1 hover:text-green")}
+            size="xl"
+            className="flex-1"
             onClick={markDone}
             disabled={busy}
             title="Mark this thread Done (d). Undo available."
@@ -451,8 +447,8 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
             Done
           </Button>
           <Button
-            size="lg"
-            className={cn(DECK_ACTION, "flex-1")}
+            size="xl"
+            className="flex-1"
             onClick={openSession}
             disabled={opening}
             title="Open the ticket's opensession session, starting triage if none exists (e)"
@@ -460,8 +456,8 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
             {opening ? "Opening…" : "Session"}
           </Button>
           <Button
-            size="lg"
-            className={cn(DECK_ACTION, "flex-1")}
+            size="xl"
+            className="flex-1"
             onClick={() =>
               card && window.open(plainThreadUrl(card.id), "_blank", "noopener")
             }
@@ -471,8 +467,8 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
           </Button>
           <Button
             variant="success-strong"
-            size="lg"
-            className={cn(DECK_ACTION, "flex-1")}
+            size="xl"
+            className="flex-1"
             onClick={skip}
             title="Skip, leaving the ticket as-is (→ or k)"
           >
