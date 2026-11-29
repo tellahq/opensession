@@ -637,7 +637,7 @@ function ConversationView({
               <ListRow
                 onClick={() => setDetailsTab("about")}
                 aria-label={`${label} details`}
-                className="-ml-1.5 min-h-0 w-auto shrink items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-hover phone:min-h-11"
+                className="-ml-1.5 w-auto shrink items-center gap-2 rounded-lg px-1.5 py-1"
               >
                 <ConversationGlyph conversation={head} size={22} />
                 <h1 className="m-0 min-w-0 truncate text-dialog-title font-bold text-fg">
@@ -662,7 +662,7 @@ function ConversationView({
                 (info.kind === "channel" || info.kind === "private") && (
                   <ListRow
                     onClick={() => setDetailsTab("members")}
-                    className="min-h-0 w-auto items-center gap-1 rounded-lg px-1.5 py-1 text-body text-dim tabular-nums hover:bg-hover hover:text-fg phone:min-h-11"
+                    className="w-auto items-center gap-1 rounded-lg px-1.5 py-1 text-body text-dim tabular-nums hover:text-fg"
                     aria-label={`${info.memberCount} ${info.memberCount === 1 ? "member" : "members"}`}
                   >
                     <IconPeople size={20} />

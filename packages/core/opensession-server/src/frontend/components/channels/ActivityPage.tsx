@@ -79,7 +79,7 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
               >
                 <ListRow
                   onClick={() => open(item)}
-                  className="min-h-0 w-auto items-center gap-2 self-start px-1.5 py-1 hover:bg-hover phone:min-h-11"
+                  className="w-auto items-center gap-2 self-start px-1.5 py-1"
                 >
                   <ConversationGlyph conversation={conversation} size={20} />
                   <span className="truncate text-item-title font-semibold text-fg">

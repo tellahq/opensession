@@ -175,7 +175,7 @@ export function SearchPage({
                   onClick={() =>
                     navigate({ view: "channels", id: group.channelId })
                   }
-                  className="min-h-0 w-auto items-center gap-2 self-start px-1.5 py-1 text-item-title font-semibold text-fg hover:bg-hover"
+                  className="w-auto items-center gap-2 self-start px-1.5 py-1 text-item-title font-semibold text-fg"
                 >
                   <ConversationGlyph conversation={conversation} size={20} />
                   <span className="truncate">{label}</span>
