@@ -737,8 +737,10 @@ export const sidebarStyles = stylex.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.pill,
+    // Dim, like the window row's other icon buttons (Back, Forward, the
+    // bell), so the row reads as one set.
     color: {
-      default: color.faint,
+      default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
     },
     backgroundColor: {

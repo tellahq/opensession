@@ -1,3 +1,5 @@
+import { WINDOW_ROW_BUTTON } from "./window-row-classes";
+
 /**
  * The notification inbox: the bell's popover on desktop and the Inbox page at
  * both widths (components/notifications/). Rows follow the Archived list
@@ -95,8 +97,4 @@ export const INBOX_ROW_TIME =
 export const INBOX_BADGE_PHONE = "phone:top-0.5 phone:right-1.5";
 
 /** The desktop bell, sized with its chrome-row neighbours. */
-export const INBOX_BELL =
-  "focus-ring relative inline-flex size-[30px] cursor-pointer items-center justify-center rounded-full " +
-  "border-none bg-transparent p-0 text-dim hover:bg-hover hover:text-fg " +
-  "data-[popup-open]:bg-hover data-[popup-open]:text-fg " +
-  "[-webkit-app-region:no-drag] [app-region:no-drag]";
+export const INBOX_BELL = `${WINDOW_ROW_BUTTON} relative data-[popup-open]:bg-hover data-[popup-open]:text-fg`;

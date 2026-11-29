@@ -210,7 +210,7 @@ Ported so far: `Button`, `Badge`, `Card`, `Spinner`, `Switch`,
 family (`Modal` in all three variants, `ResponsiveDialog` and the sheet
 parts, `Confirm`, sharing `ui/dialog-styles.ts`); and the leaves
 (`PulseDot`, `WorkingPill`, `ListRow`, the page layout and header,
-`FloatingStatus`, `OverflowFadeText`, the collapsible panel, `Disclosure`,
+`OverflowFadeText`, the collapsible panel, `Disclosure`,
 `Fold`, `CopyCheck`, `DeviceCode`, `TextShimmer`, the setting rows,
 `HoldToConfirmButton`'s fill, `DataGrid`); the settings primitives
 (`ui/settings.tsx`: the header, group label, plate, rows, hint and form

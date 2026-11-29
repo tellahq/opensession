@@ -3,6 +3,7 @@ import { IconChevronLeft, IconChevronRight, IconSearch } from "./icons";
 import { Tooltip } from "../ui/tooltip";
 import { useShortcutKeys } from "../hooks/useShortcutBindings";
 import { matchesShortcut } from "../lib/shortcuts";
+import { WINDOW_ROW_BUTTON } from "../lib/window-row-classes";
 
 /**
  * Back/forward cluster for Window Controls Overlay mode.
@@ -58,7 +59,7 @@ export function TitleBar({
     >
       <Tooltip label="Back" side="bottom" shortcut={backKeys ?? undefined}>
         <button
-          className="focus-ring inline-flex size-[30px] cursor-pointer items-center justify-center rounded-full border-none bg-transparent p-0 text-dim hover:bg-hover hover:text-fg [-webkit-app-region:no-drag] [app-region:no-drag]"
+          className={WINDOW_ROW_BUTTON}
           onClick={() => history.back()}
           aria-label="Back"
         >
@@ -71,7 +72,7 @@ export function TitleBar({
         shortcut={forwardKeys ?? undefined}
       >
         <button
-          className="focus-ring inline-flex size-[30px] cursor-pointer items-center justify-center rounded-full border-none bg-transparent p-0 text-dim hover:bg-hover hover:text-fg [-webkit-app-region:no-drag] [app-region:no-drag]"
+          className={WINDOW_ROW_BUTTON}
           onClick={() => history.forward()}
           aria-label="Forward"
         >
@@ -85,7 +86,7 @@ export function TitleBar({
           shortcut={commandMenuKeys ?? undefined}
         >
           <button
-            className="focus-ring inline-flex size-[30px] cursor-pointer items-center justify-center rounded-full border-none bg-transparent p-0 text-dim hover:bg-hover hover:text-fg [-webkit-app-region:no-drag] [app-region:no-drag]"
+            className={WINDOW_ROW_BUTTON}
             onClick={onSearch}
             aria-label="Open command menu"
           >
