@@ -46,11 +46,10 @@ export function HuddleButton({
     return (
       <Tooltip label="Leave huddle">
         <Button
-          size="sm"
+          size={compact ? "md" : "sm"}
           variant="success"
           icon={<IconHeadphones size={20} />}
           aria-label="Leave huddle"
-          className={cn(compact && "size-8 px-0")}
           onClick={leaveHuddle}
         >
           {compact ? undefined : "In huddle"}

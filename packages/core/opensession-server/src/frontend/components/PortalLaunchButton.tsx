@@ -94,9 +94,10 @@ export function PortalLaunchButton({
 
   const busy = launching != null;
   const icon = busy ? <Spinner size="md" /> : <IconPlayOutline size={20} />;
+  // Green while a Portal runs; hover still lands on the full ink like
+  // every ghost Button.
   const className = cn(
-    "text-dim hover:bg-hover hover:text-fg",
-    portals.some((portal) => portal.target) && "text-green",
+    portals.some((portal) => portal.target) && "text-green hover:text-fg",
   );
   const label = busy
     ? `Starting ${pending?.recipe.name ?? "Portal"}`

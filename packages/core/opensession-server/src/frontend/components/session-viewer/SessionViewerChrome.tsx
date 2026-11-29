@@ -60,7 +60,7 @@ import { SandboxBadge } from "../SandboxBadge";
 import { canMoveToSandbox, MoveToSandboxMenu } from "../MoveToSandboxMenu";
 import { SessionReportsPanel } from "../SessionReportsPanel";
 import { SessionDatabasesPanel } from "../SessionDatabasesPanel";
-import { SpinOffMenu } from "../SpinOffMenu";
+import { SpinOffDialog, SpinOffMenu, type SpinOffFlavor } from "../SpinOffMenu";
 import { StagingLink } from "../StagingLink";
 import { UsageMeter } from "../UsageMeter";
 import { UserAvatar } from "../UserAvatar";
@@ -591,8 +591,23 @@ export function SessionViewerChrome({
   /** The goal/loop strip under the header; the Workspace summary card hangs
    *  below it instead of over it. */
   const [bannerHeight, setBannerHeight] = useState(0);
+  /** The spin-off form, opened from the session menu but owned here so the
+   *  menu can close underneath it. Scoped to the session it was opened on. */
+  const [spinOff, setSpinOff] = useState<{
+    flavor: SpinOffFlavor;
+    sessionId: string;
+  } | null>(null);
   return (
     <>
+      <SpinOffDialog
+        key={session.id}
+        flavor={spinOff?.sessionId === session.id ? spinOff.flavor : null}
+        onClose={() => setSpinOff(null)}
+        session={session}
+        entries={entries}
+        send={send}
+        connected={connected}
+      />
       {!hideHeader &&
         (() => {
           const workspaceScopedMenu = Boolean(session.workspaceId);
@@ -881,8 +896,10 @@ export function SessionViewerChrome({
             <SpinOffMenu
               session={session}
               entries={entries}
-              send={send}
-              connected={connected}
+              onPick={(flavor) => {
+                setOverflowOpen(false);
+                setSpinOff({ flavor, sessionId: session.id });
+              }}
               onOpenNewSession={navigation.openPrefilledSession}
             />
           );
