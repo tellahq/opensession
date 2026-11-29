@@ -674,6 +674,7 @@ const styles = stylex.create({
     // ui/button balances a leading icon. Phones get the tap box the options
     // beside it take.
     paddingBlock: { default: space.s4, [media.phone]: space.s8 },
+    minHeight: { default: null, [media.phone]: controlHeight.xl },
     paddingInlineEnd: { default: space.s10, [media.phone]: space.s12 },
     paddingInlineStart: { default: space.s6, [media.phone]: space.s10 },
     fontSize: { default: text.label, [media.phone]: text.itemTitle },

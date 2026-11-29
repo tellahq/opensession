@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { Button } from "../../ui/button";
 import {
   fetchLibrary,
   type LibraryEntry,
@@ -201,12 +202,6 @@ function EntryIcon({
   );
 }
 
-/** A card's action: a raised pill, the Button primitive's `default` recipe at
- *  `sm`. It is an anchor rather than a button because every install path is a
- *  place (the automation form, Setup), and a link is what a place takes. */
-const installLinkClass =
-  "inline-flex min-h-[26px] shrink-0 items-center rounded-control border border-line bg-button px-2.5 text-xs font-medium text-dim no-underline smooth-shadow-xs transition-colors hover:border-line-strong hover:text-fg";
-
 function entryHref(entry: LibraryEntry): string {
   return /^https?:\/\//.test(entry.href)
     ? entry.href
@@ -222,13 +217,19 @@ function EntryControl({ entry }: { entry: LibraryEntry }) {
     );
 
   return (
-    <a className={installLinkClass} href={entryHref(entry)}>
+    // A link, because every install path is a place (the automation form,
+    // Setup), drawn as the default sm Button.
+    <Button
+      size="sm"
+      className="shrink-0"
+      render={<a href={entryHref(entry)} />}
+    >
       {entry.install === "guided"
         ? "Set up"
         : entry.install === "draft"
           ? "Use"
           : "Add"}
-    </a>
+    </Button>
   );
 }
 
