@@ -27,7 +27,7 @@ import {
   PhoneTopBarAction,
   PhoneTopBarTitle,
 } from "../ui/top-bar";
-import { IconChevronLeft, IconPlus } from "./icons";
+import { IconArchive, IconChevronLeft, IconPlus } from "./icons";
 import { errorMessage } from "../lib/error-message";
 
 /**
@@ -35,8 +35,8 @@ import { errorMessage } from "../lib/error-message";
  * card is one of your unread workspaces: you can read the full conversation and
  * reply inline, then act to advance:
  *   swipe left  / Archive      → archive the workspace, next
- *   swipe right / Mark as Read → mark it read, next
- *   tap up      / Keep Unread  → skip without changing state, next
+ *   swipe right / Mark as read → mark it read, next
+ *   tap up      / Keep unread  → skip without changing state, next
  *   reply                      → sends the message, marks read, next
  * The queue is snapshotted once (frozen) so marking-read / archiving / live
  * activity doesn't reshuffle the cards out from under you as you go.
@@ -263,7 +263,7 @@ export function CatchUpDeck({
 
 			    It owns a fill and sits above the card stack: a dragged card tilts
 			    up to 9°, which lifts its top corner well past its own box (65px on
-			    a desktop-width card), and the up-fling of Keep Unread crosses the
+			    a desktop-width card), and the up-fling of Keep unread crosses the
 			    whole row. Cards pass UNDER the bar instead of over it, so the
 			    counter stays readable through every swipe. */}
       <PhoneTopBar className="relative z-sticky w-full bg-surface px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))] phone:h-auto">
@@ -358,48 +358,37 @@ export function CatchUpDeck({
       {!done && (
         <div className="relative z-sticky flex w-full max-w-page shrink-0 items-stretch gap-2.5 bg-surface px-4 pb-[max(16px,env(safe-area-inset-bottom))]">
           <Button
-            size="lg"
-            className="flex-1 py-3 text-sm"
+            size="xl"
+            className="flex-1"
             onClick={() => act("keep")}
             title="Keep unread (↑)"
           >
-            Keep Unread
+            Keep unread
           </Button>
           <Button
             variant="danger"
-            size="lg"
+            size="xl"
             /* The soft fill is always on here rather than only on hover:
 						   this is a standing choice in a triage deck, not a
 						   warning you hover into. */
-            className="bg-red-soft py-3 text-sm"
+            className="bg-red-soft"
             onClick={() => act("archive")}
             title="Archive (←)"
             aria-label="Archive"
           >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.4"
-            >
-              <rect x="2.25" y="2.75" width="11.5" height="3" rx="0.6" />
-              <path d="M3.25 5.75v6.5a1 1 0 0 0 1 1h7.5a1 1 0 0 0 1-1v-6.5" />
-              <path d="M6.5 8.5h3" strokeLinecap="round" />
-            </svg>
+            <IconArchive size={20} />
           </Button>
           <Button
             /* Strong green, not `primary` — this is the affirmative half of
 						   the pair, not the app's accent CTA, and it commits rather
 						   than proposes, because it's the deck's dominant action. */
             variant="success-strong"
-            size="lg"
-            className="flex-1 py-3 text-sm"
+            size="xl"
+            className="flex-1"
             onClick={() => act("read")}
             title="Mark as read (→)"
           >
-            Mark as Read
+            Mark as read
           </Button>
         </div>
       )}

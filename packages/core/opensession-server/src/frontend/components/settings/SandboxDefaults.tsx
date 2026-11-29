@@ -160,8 +160,7 @@ function SandboxDefaultRow({ scope }: { scope: Scope }) {
                 <span>
                   <Button
                     size="sm"
-                    variant="ghost"
-                    className="h-auto px-0 py-0 text-meta font-medium text-dim hover:bg-transparent hover:text-fg"
+                    variant="quiet"
                     onClick={() => setShowOverrides((open) => !open)}
                   >
                     Overridden by {overrides.length}{" "}

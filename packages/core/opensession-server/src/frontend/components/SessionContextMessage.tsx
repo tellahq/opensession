@@ -130,10 +130,9 @@ export function SessionContextMessage({
           <span className={msgSystemInline}>
             <Button
               size="sm"
-              variant="ghost"
+              variant="quiet"
               aria-expanded={open}
               onClick={toggle}
-              className="h-auto min-h-0 cursor-pointer bg-transparent p-0 [font-family:inherit] text-inherit hover:bg-transparent"
             >
               {title} ·{" "}
               <span className="font-medium text-dim">

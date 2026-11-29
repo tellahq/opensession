@@ -330,7 +330,6 @@ function BrowserToolbar({
       <Button
         variant="ghost"
         size="md"
-        className="rounded-control"
         icon={<IconChevronLeft size={20} />}
         onClick={() => step(-1)}
         disabled={!canStep(-1)}
@@ -340,7 +339,6 @@ function BrowserToolbar({
       <Button
         variant="ghost"
         size="md"
-        className="rounded-control"
         icon={<IconChevronRight size={20} />}
         onClick={() => step(1)}
         disabled={!canStep(1)}
@@ -350,7 +348,6 @@ function BrowserToolbar({
       <Button
         variant="ghost"
         size="md"
-        className="rounded-control"
         icon={<IconRestore size={20} />}
         onClick={() => onLoad(address)}
         aria-label={`Reload ${name}`}
@@ -388,10 +385,7 @@ function BrowserToolbar({
           size="md"
           // On reads as a light wash, not the soft plate: the toolbar already
           // sits on a grey strip, where the soft fill went heavy.
-          className={cn(
-            "rounded-control",
-            annotating && "bg-hover text-fg hover:bg-pressed",
-          )}
+          className={cn(annotating && "bg-hover text-fg hover:bg-pressed")}
           icon={<IconMessage size={20} />}
           onClick={() => onAnnotate?.(!annotating)}
           aria-pressed={annotating}
@@ -404,7 +398,6 @@ function BrowserToolbar({
       <Button
         variant="ghost"
         size="md"
-        className="rounded-control"
         icon={<IconArrowUpRight size={20} />}
         onClick={() => window.open(address, openWindowName, "noopener")}
         aria-label={`Open ${name} in a new browser tab`}
