@@ -140,7 +140,7 @@ export function AutomationDataFlowEditor({
                   />
                   <Button
                     size="sm"
-                    className="shrink-0 text-dim hover:text-red"
+                    variant="quiet"
                     onClick={() =>
                       onInputsChange(inputs.filter((_, at) => at !== index))
                     }
@@ -384,7 +384,7 @@ export function AutomationDataFlowEditor({
                 )}
                 <Button
                   size="sm"
-                  className="shrink-0 text-dim hover:text-red"
+                  variant="quiet"
                   onClick={() =>
                     onOutputsChange(outputs.filter((_, at) => at !== index))
                   }

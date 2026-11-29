@@ -161,8 +161,7 @@ export function MessageThreadSummary({
       {thread && (
         <Button
           size="sm"
-          variant="ghost"
-          className="min-h-6 gap-1.5 px-1.5 text-link phone:min-h-9"
+          variant="quiet"
           onClick={() => openCommentsFor(sessionId, message)}
         >
           <span className="flex items-center" aria-hidden="true">

@@ -43,6 +43,7 @@ import {
   IconPlayOutline,
   IconPlug,
   IconPlus,
+  IconX,
 } from "./icons";
 import {
   AGENT_NAME,
@@ -321,7 +322,6 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
               variant="primary"
               size="lg"
               icon={<IconPlus size={20} />}
-              className="text-control-label font-medium"
               onClick={() => setShowModal(true)}
             >
               New automation
@@ -503,29 +503,21 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
                 </Button>
                 <Button
                   size="sm"
-                  variant="soft"
-                  className="hover:bg-red-soft hover:text-red"
+                  variant="danger"
                   onClick={() => handleDelete(sel)}
                 >
                   Delete
                 </Button>
               </div>
             )}
-            <button
-              className="flex size-6.5 shrink-0 items-center justify-center rounded-md text-dim hover:bg-hover hover:text-fg max-[900px]:hidden"
+            <Button
+              variant="quiet"
+              className="max-[900px]:hidden"
               onClick={() => onSelect("")}
               title="Close"
-            >
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 16 16"
-                fill="currentColor"
-                aria-hidden
-              >
-                <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 1 1 1.06 1.06L9.06 8l3.22 3.22a.749.749 0 1 1-1.06 1.06L8 9.06l-3.22 3.22a.749.749 0 0 1-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z" />
-              </svg>
-            </button>
+              aria-label="Close"
+              icon={<IconX size={20} />}
+            />
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-4.5 pb-10">
             {editMode ? (
