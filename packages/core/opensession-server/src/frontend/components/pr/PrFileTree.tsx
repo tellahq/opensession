@@ -457,10 +457,9 @@ export function PrFileTree({
               return (
                 <section key={group.title} className="flex flex-col gap-0.5">
                   <div className="flex min-h-8 items-center gap-1 pr-1 phone:min-h-11">
-                    <button
-                      type="button"
+                    <ListRow
                       aria-expanded={!collapsed}
-                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 border-none bg-transparent px-1.5 py-1 text-left font-sans text-label font-semibold text-dim hover:text-fg"
+                      className="min-h-8 min-w-0 flex-1 items-center gap-1.5 text-label font-semibold text-dim"
                       onClick={() =>
                         setCollapsedGroups((prev) => {
                           const next = new Set(prev);
@@ -478,7 +477,7 @@ export function PrFileTree({
                         )}
                       />
                       <span className="min-w-0 truncate">{group.title}</span>
-                    </button>
+                    </ListRow>
                     {reviewedFiles && (
                       <span
                         className={cn(

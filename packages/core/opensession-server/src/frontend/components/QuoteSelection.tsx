@@ -17,7 +17,7 @@ import {
   type OfferPlacement,
 } from "../lib/quote-offer";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
+import { useIsPhone } from "../hooks/useIsPhone";
 import { duration, ease } from "../ui/motion";
 import { matchesShortcut } from "../lib/shortcuts";
 import { IconBrowserTab, IconCursor, IconMessage } from "./icons";
@@ -92,6 +92,7 @@ export function QuoteSelection({
   const stagedRef = useRef<Range | null>(null);
   const offerRangeRef = useRef<Range | null>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
+  const isPhone = useIsPhone();
   const [offer, setOffer] = useState<Offer | null>(null);
   const [placement, setPlacement] = useState<OfferPlacement | null>(null);
 
@@ -398,6 +399,9 @@ export function QuoteSelection({
     };
   }, [quote, clear, containerRef, onInputIntent]);
 
+  // Three labelled actions with their glyphs run past a 390px screen, so a
+  // phone keeps the words and drops the glyphs.
+  const glyphs = !isPhone;
   if (!offer) return null;
 
   return createPortal(
@@ -408,7 +412,7 @@ export function QuoteSelection({
       initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ type: "tween", duration: duration.micro, ease }}
-      className="fixed z-inline-float inline-flex min-h-8 items-stretch overflow-hidden whitespace-nowrap rounded-capsule bg-popup text-label font-semibold text-fg [--smooth-ring-color:var(--popup-ring)] smooth-shadow-ring-sm"
+      className="fixed z-inline-float inline-flex items-center gap-0.5 whitespace-nowrap rounded-full bg-popup p-0.5 [--smooth-ring-color:var(--popup-ring)] smooth-shadow-ring-sm"
       style={{
         left: placement?.left ?? 0,
         top: placement?.top ?? 0,
@@ -424,9 +428,8 @@ export function QuoteSelection({
         <Button
           variant="ghost"
           size="md"
-          icon={<IconCursor size={20} />}
+          icon={glyphs ? <IconCursor size={20} /> : undefined}
           onClick={add}
-          className="rounded-none text-fg hover:text-fg focus-visible:z-1"
         >
           Add to chat
         </Button>
@@ -435,12 +438,8 @@ export function QuoteSelection({
         <Button
           variant="ghost"
           size="md"
-          icon={<IconMessage size={20} />}
+          icon={glyphs ? <IconMessage size={20} /> : undefined}
           onClick={comment}
-          className={cn(
-            "rounded-none text-fg hover:text-fg focus-visible:z-1",
-            quoting && "border-l-line-strong",
-          )}
         >
           Comment
         </Button>
@@ -449,9 +448,8 @@ export function QuoteSelection({
         <Button
           variant="ghost"
           size="md"
-          icon={<IconBrowserTab size={20} />}
+          icon={glyphs ? <IconBrowserTab size={20} /> : undefined}
           onClick={startNewChat}
-          className="rounded-none border-l-line-strong text-fg hover:text-fg focus-visible:z-1"
         >
           Start new chat
         </Button>
