@@ -25,7 +25,7 @@ import { docTitle, DEFAULT_DOC_TITLE } from "../lib/brand";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { CheckStatusIcon } from "./CheckStatusIcon";
-import { IconPlus, IconTarget } from "./icons";
+import { IconChevronLeft, IconPlus, IconTarget, IconX } from "./icons";
 import { SOURCE_CHIP } from "../lib/source-chip-classes";
 import { Field, FieldGrid, Input, Textarea } from "../ui/input";
 import { OptionSelect } from "../ui/select";
@@ -306,30 +306,23 @@ export function Goals({ onOpenSession, selectedId, onSelect }: Props) {
 
       {sel && (
         <aside className="flex min-h-0 min-w-0 flex-auto flex-col border-l border-line bg-panel max-[900px]:border-l-0">
-          <div className="flex shrink-0 items-center gap-2.5 border-b border-divider px-4 py-3">
-            {/* Phones get Back instead of Close: there the drawer is the page. */}
-            <button
-              className="-my-1 -ml-0.5 hidden shrink-0 items-center gap-1.75 px-1.5 py-1 text-item-title font-medium text-fg max-[900px]:inline-flex"
+          <div className="flex shrink-0 items-center gap-2.5 border-b border-divider px-4 py-3 phone:flex-wrap">
+            {/* Phones get Back instead of Close: there the drawer is the page.
+                On a phone the actions take their own row, so the name is not
+                cut to a couple of letters beside them. */}
+            <Button
+              variant="ghost"
+              className="-mx-2 hidden shrink-0 max-[900px]:inline-flex"
+              icon={<IconChevronLeft size={20} />}
               onClick={() => onSelect("")}
               title="Back to goals"
-            >
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 16 16"
-                fill="currentColor"
-                className="text-dim"
-                aria-hidden
-              >
-                <path d="M9.78 12.78a.75.75 0 0 1-1.06 0L4.47 8.53a.75.75 0 0 1 0-1.06l4.25-4.25a.749.749 0 1 1 1.06 1.06L6.06 8l3.72 3.72a.75.75 0 0 1 0 1.06Z" />
-              </svg>
-              Goals
-            </button>
-            <span className="min-w-0 truncate text-label font-semibold">
+              aria-label="Back to goals"
+            />
+            <span className="min-w-0 truncate text-label font-semibold phone:flex-1">
               {editMode ? `Edit ${sel.name}` : sel.name}
             </span>
             {!editMode && (
-              <div className="ml-auto flex shrink-0 gap-1.5">
+              <div className="ml-auto flex shrink-0 gap-1.5 phone:ml-0 phone:w-full">
                 {sel.status === "active" && (
                   <Button
                     size="sm"
@@ -373,21 +366,14 @@ export function Goals({ onOpenSession, selectedId, onSelect }: Props) {
                 </Button>
               </div>
             )}
-            <button
-              className="flex size-6.5 shrink-0 items-center justify-center rounded-md text-dim hover:bg-hover hover:text-fg max-[900px]:hidden"
+            <Button
+              variant="quiet"
+              className="-my-1 max-[900px]:hidden"
               onClick={() => onSelect("")}
               title="Close"
-            >
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 16 16"
-                fill="currentColor"
-                aria-hidden
-              >
-                <path d="M3.72 3.72a.75.75 0 0 1 1.06 0L8 6.94l3.22-3.22a.749.749 0 1 1 1.06 1.06L9.06 8l3.22 3.22a.749.749 0 1 1-1.06 1.06L8 9.06l-3.22 3.22a.749.749 0 0 1-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 0 1 0-1.06Z" />
-              </svg>
-            </button>
+              aria-label="Close"
+              icon={<IconX size={20} />}
+            />
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-4.5 pb-10">
             {editMode ? (

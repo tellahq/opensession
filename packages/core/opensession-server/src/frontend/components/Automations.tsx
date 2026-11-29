@@ -464,30 +464,23 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
 
       {sel && (
         <aside className="flex min-h-0 min-w-0 flex-auto flex-col border-l border-line bg-panel max-[900px]:border-l-0">
-          <div className="flex shrink-0 items-center gap-2.5 border-b border-divider px-4 py-3">
-            {/* Phones get Back instead of Close: there the drawer is the page. */}
-            <button
-              className="-my-1 -ml-0.5 hidden shrink-0 items-center gap-1.75 px-1.5 py-1 text-item-title font-medium text-fg max-[900px]:inline-flex"
+          <div className="flex shrink-0 items-center gap-2.5 border-b border-divider px-4 py-3 phone:flex-wrap">
+            {/* Phones get Back instead of Close: there the drawer is the page.
+                On a phone the actions take their own row, so the name is not
+                cut to a couple of letters beside them. */}
+            <Button
+              variant="ghost"
+              className="-mx-2 hidden shrink-0 max-[900px]:inline-flex"
+              icon={<IconChevronLeft size={20} />}
               onClick={() => onSelect("")}
               title="Back to automations"
-            >
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 16 16"
-                fill="currentColor"
-                className="text-dim"
-                aria-hidden
-              >
-                <path d="M9.78 12.78a.75.75 0 0 1-1.06 0L4.47 8.53a.75.75 0 0 1 0-1.06l4.25-4.25a.749.749 0 1 1 1.06 1.06L6.06 8l3.72 3.72a.75.75 0 0 1 0 1.06Z" />
-              </svg>
-              Automations
-            </button>
-            <span className="min-w-0 truncate text-label font-semibold">
+              aria-label="Back to automations"
+            />
+            <span className="min-w-0 truncate text-label font-semibold phone:flex-1">
               {editMode ? `Edit ${sel.name}` : sel.name}
             </span>
             {!editMode && (
-              <div className="ml-auto flex shrink-0 gap-1.5">
+              <div className="ml-auto flex shrink-0 gap-1.5 phone:ml-0 phone:w-full">
                 <Button
                   size="sm"
                   variant="soft"
@@ -514,7 +507,7 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
             )}
             <Button
               variant="quiet"
-              className="max-[900px]:hidden"
+              className="-my-1 max-[900px]:hidden"
               onClick={() => onSelect("")}
               title="Close"
               aria-label="Close"

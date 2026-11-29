@@ -82,6 +82,8 @@ test("button-restyle counts look-changing utilities, not placement", () => {
   const src = `
     <Button className="ml-auto shrink-0 w-full phone:min-h-11 text-faint" />
     <Button variant="ghost" className={cn("self-start", open && "bg-pressed")}>x</Button>
+    <Button className="hidden max-[900px]:inline-flex phone:flex desktop:hidden" />
+    <Button className="flex" />
   `;
-  expect(countButtonRestyles(src)).toBe(3);
+  expect(countButtonRestyles(src)).toBe(4);
 });
