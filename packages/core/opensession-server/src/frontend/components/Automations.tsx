@@ -56,12 +56,12 @@ import { Checkbox } from "../ui/checkbox";
 import { cn } from "../ui/cn";
 import { Input, Select, Textarea } from "../ui/input";
 import { Modal, useEnterOnMount } from "../ui/modal";
-import { PageDescription, PageHeader, PageTitle } from "../ui/page-header";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { WorkingPill } from "../ui/status";
 import { Switch } from "../ui/switch";
 import { formatDuration } from "../lib/time";
 import { errorMessage } from "../lib/error-message";
+import { SettingsHeader, SettingsPanel } from "../ui/settings";
 import {
   FIELD_LABEL,
   FORM_ROW,
@@ -300,33 +300,36 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
         on phones it steps aside entirely — Back returns to it. */}
       <div
         className={cn(
-          "min-w-0 overflow-y-auto",
+          "flex min-w-0 justify-center overflow-y-auto",
           sel
-            ? "flex-[0_0_340px] border-r border-line px-3.5 pt-4 pb-10 max-[900px]:hidden"
-            : "flex-1 px-6 pt-7 pb-15 max-[560px]:px-4 max-[560px]:pt-5 max-[560px]:pb-12",
+            ? "flex-[0_0_340px] border-r border-line px-2.5 pt-4 pb-10 max-[900px]:hidden"
+            : "flex-1 px-8 pt-11 pb-22 phone:px-4 phone:pt-5 phone:pb-12",
         )}
       >
-        <div className={cn("mx-auto", !sel && "max-w-page")}>
-          <PageHeader
-            className={`max-[560px]:mb-5 max-[560px]:flex-col max-[560px]:items-start max-[560px]:gap-3.5 ${sel ? "mb-3.5 items-center" : ""}`}
-          >
-            <div>
-              <PageTitle className={sel ? "text-base" : undefined}>
-                Automations
-              </PageTitle>
-              <PageDescription className={sel ? "hidden" : undefined}>
-                Scheduled {AGENT_NAME} sessions. Cron runs in UTC (server time).
-              </PageDescription>
-            </div>
-            <Button
-              variant="primary"
-              size="lg"
-              icon={<IconPlus size={20} />}
-              onClick={() => setShowModal(true)}
-            >
-              New automation
-            </Button>
-          </PageHeader>
+        {/* The Library page shape Goals and Security use: the settings
+            reading column with a SettingsHeader on top. */}
+        <SettingsPanel className={cn("self-start", sel && "max-w-none")}>
+          <SettingsHeader
+            title="Automations"
+            description={
+              sel
+                ? undefined
+                : `Scheduled ${AGENT_NAME} sessions. Cron runs in UTC (server time).`
+            }
+            className={cn(
+              "phone:flex-col phone:items-start phone:gap-3",
+              sel && "mb-3 px-2 [&_h1]:text-item-title",
+            )}
+            actions={
+              <Button
+                variant="primary"
+                icon={<IconPlus size={20} />}
+                onClick={() => setShowModal(true)}
+              >
+                New automation
+              </Button>
+            }
+          />
 
           {error && (
             <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
@@ -457,7 +460,7 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
               })}
             </div>
           )}
-        </div>
+        </SettingsPanel>
       </div>
 
       {sel && (
