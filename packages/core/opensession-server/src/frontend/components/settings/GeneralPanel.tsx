@@ -14,7 +14,7 @@ import { REPO_TILE_INK, repoColor, repoIconFill } from "../../lib/repo-colors";
 import { errorMessage } from "../../lib/error-message";
 import { cn } from "../../ui/cn";
 import { OVERLAY_ACTION_HOST, OverlayAction } from "../../ui/overlay-action";
-import { Field } from "../../ui/input";
+import { Field, Input } from "../../ui/input";
 import {
   SettingCard,
   SettingCardSkeleton,
@@ -27,7 +27,6 @@ import {
   SettingsHeader,
   SettingsHint,
   SettingsPanel,
-  settingsInputClass,
 } from "../../ui/settings";
 import { toast } from "../../ui/toast";
 import { InlineAlert } from "../../ui/state";
@@ -40,7 +39,7 @@ import { setupRequest, type SetupGithub } from "../setup-shared";
 import { SetupRestart } from "../SetupRestart";
 import { DefaultRepoRow, SharedCheckoutSetting } from "./ReposPanel";
 
-const NAME_INPUT_CLASS = cn(settingsInputClass, "w-[220px] max-w-full");
+const NAME_INPUT_CLASS = "w-[220px] max-w-full";
 
 /**
  * The organization's name and mark.
@@ -253,7 +252,7 @@ export function OrganizationProfileSection({
     </div>
   );
   const organizationNameInput = (
-    <input
+    <Input
       className={cn(
         NAME_INPUT_CLASS,
         onboarding && "h-12! min-h-12! w-full! px-3.5! text-base!",

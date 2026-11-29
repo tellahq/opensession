@@ -7,20 +7,19 @@ import {
 import { AGENT_NAME, PRODUCT_NAME } from "../lib/brand";
 import { errorMessage } from "../lib/error-message";
 import { cn } from "../ui/cn";
-import { Field } from "../ui/input";
+import { Field, Input } from "../ui/input";
 import {
   SettingRow,
   SettingRowDescription,
   SettingRowText,
   SettingRowTitle,
-  settingsInputClass,
 } from "../ui/settings";
 import { toast } from "../ui/toast";
 
 // What this instance and its agent are called. These rows sit inside the
 // organization card, so Setup and Workspace > General both show one section.
 
-const IDENTITY_INPUT_CLASS = cn(settingsInputClass, "w-[140px] max-w-full");
+const IDENTITY_INPUT_CLASS = "w-[140px] max-w-full";
 
 /** One identity field: saves on blur or Enter, reverts on Escape or failure. */
 function IdentityInput({
@@ -57,7 +56,7 @@ function IdentityInput({
     setSaving(false);
   };
   return (
-    <input
+    <Input
       className={cn(IDENTITY_INPUT_CLASS, className)}
       // data-setup-field: FirstMile's onboarding wrapper widens these fields
       // past their settings-page width; settings ignores the attribute.

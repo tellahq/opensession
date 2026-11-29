@@ -2,7 +2,6 @@ import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import { cn } from "./cn";
 import { SELECTABLE } from "./dialog-styles";
-import { fieldClasses } from "./input";
 import { markTileClass } from "../lib/mark-tile";
 import { Skeleton, SkeletonBar } from "./state";
 import { section } from "./section";
@@ -440,21 +439,6 @@ export function SettingsHint({
   );
 }
 
-/**
- * Settings fields are the app's fields — `ui/input`'s recipe, not a local one.
- * These aliases stay because ~20 call sites pass a class rather than render a
- * component (native selects with their own appearance resets, mostly); the
- * shape behind them is now shared with every other field and, through it, with
- * every button.
- *
- * They go through `fieldClasses("md")` rather than re-spelling the field with
- * their own padding, which is what had settings rendering 35px fields beside
- * the primitive's 32px ones — two field heights visible on one page, e.g.
- * /settings/connections. Reaching for the size step instead of re-spelling it
- * is the whole point of having one.
- */
-export const settingsSelectClass = fieldClasses("md", "cursor-pointer");
-
 export function SettingsForm({
   className,
   style,
@@ -498,12 +482,6 @@ export function SettingsField({
 }: React.ComponentPropsWithoutRef<"label">) {
   return <label {...props} {...sx(styles.field, className, style)} />;
 }
-
-export const settingsInputClass = fieldClasses("md");
-
-/** Multi-line text entry inside settings — memory entries, the personal
- *  prompt. One class so every editor in settings reads the same. */
-export const settingsTextareaClass = fieldClasses("md", "resize-y py-2");
 
 export function SettingsFormActions({
   className,

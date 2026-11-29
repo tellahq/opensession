@@ -4,7 +4,7 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { CopyCheck, useCopy } from "../ui/copy";
-import { fieldClasses } from "../ui/input";
+import { Input } from "../ui/input";
 import { IconCopy } from "./icons";
 import { z } from "zod";
 
@@ -452,12 +452,12 @@ export function SecretField({
       {description && (
         <div className="text-supporting text-faint">{description}</div>
       )}
-      <input
+      <Input
         type={type}
         // Mono for the value you paste, but not for the placeholder: every
         // placeholder here is a sentence, and a sentence set in mono reads
         // as a literal string to type rather than as a hint.
-        className={fieldClasses("md", "mt-0.5 font-mono placeholder:font-sans")}
+        className="mt-0.5 font-mono placeholder:font-sans"
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
