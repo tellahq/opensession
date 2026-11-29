@@ -266,10 +266,9 @@ export function PortalsPage({
                         </button>
                         {target && onPinPortal ? (
                           <Button
-                            variant="ghost"
+                            variant="quiet"
                             icon={<IconPin size={20} />}
                             onClick={() => onPinPortal(target)}
-                            className="size-11 shrink-0 text-faint hover:text-fg"
                             aria-label={`Pin ${service.name} beside the conversation`}
                             title="Pin beside conversation"
                           />

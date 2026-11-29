@@ -87,9 +87,8 @@ export function PhoneDiffCommentComposer({
         <div className="flex shrink-0 items-center justify-between gap-2 px-4 py-2">
           <Modal.Title className="text-body font-semibold">Comment</Modal.Title>
           <Button
-            variant="ghost"
+            variant="quiet"
             aria-label="Close comment"
-            className="size-11"
             icon={<IconX size={20} />}
             onClick={dismiss}
             disabled={sending}
@@ -172,7 +171,6 @@ export function PhoneDiffCommentComposer({
         <div className="flex shrink-0 justify-end px-4 py-3">
           <Button
             variant="primary"
-            className="min-h-11"
             disabled={disabled || sending || !text.trim()}
             onClick={() => void submit()}
           >

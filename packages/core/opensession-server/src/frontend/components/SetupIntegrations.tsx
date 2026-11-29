@@ -128,11 +128,7 @@ function IntegrationCard({
               aria-label={`${integration.enabled ? "Disable" : "Enable"} ${integration.label}${integration.id === "github" ? " automation" : ""}`}
             />
           )}
-          <Button
-            size="sm"
-            className="max-sm:min-h-10"
-            onClick={() => setSetupOpen(true)}
-          >
+          <Button size="sm" onClick={() => setSetupOpen(true)}>
             {hasCredentials || integration.enabled ? "Configure" : "Set up"}
           </Button>
         </div>

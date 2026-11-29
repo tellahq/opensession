@@ -706,12 +706,6 @@ export function WorkspacePane({
               icon={<IconDotsHorizontal size={22} />}
             />
           }
-          className={cn(
-            "rounded-control",
-            isPhone &&
-              "size-11 min-h-11 rounded-control border-transparent text-dim shadow-none [corner-shape:squircle]",
-            overflowOpen && "bg-hover text-fg",
-          )}
           title="More actions"
           aria-label="More actions"
         />

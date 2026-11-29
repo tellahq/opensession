@@ -136,15 +136,12 @@ function ServerHealthPopover() {
           <Popover.Close
             render={
               <Button
-                variant="ghost"
-                size="sm"
+                variant="quiet"
                 aria-label="Close server health"
-                className="size-11 p-0"
+                icon={<IconX size={20} />}
               />
             }
-          >
-            <IconX size={20} />
-          </Popover.Close>
+          />
         </div>
         <div className="space-y-4">
           {RESOURCE_METRICS.map(({ key, label }) => {
