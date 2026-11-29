@@ -19,7 +19,6 @@ import {
   SettingsGroupLabel,
   SettingsHint,
   rowMenuTriggerClasses,
-  settingsInputClass,
 } from "../ui/settings";
 import { toast } from "../ui/toast";
 import { useConfirm } from "../ui/confirm";
@@ -1102,9 +1101,9 @@ function AddRepoPicker({
               Use a Git checkout on the server with a working origin remote.
             </div>
             <div className="mt-2.5 flex items-center gap-2 phone:flex-col phone:items-stretch">
-              <input
+              <Input
                 ref={inputRef}
-                className={cn(settingsInputClass, "min-w-0 flex-1 font-mono")}
+                className="min-w-0 flex-1 font-mono"
                 value={localPath}
                 onChange={(e) => setLocalPath(e.target.value)}
                 placeholder="/srv/repos/repository"
@@ -1307,9 +1306,8 @@ function RemoteRepoPicker({
               {browse.unavailableInstallations?.join(", ")}.
             </InlineAlert>
           )}
-          <input
+          <Input
             ref={inputRef}
-            className={settingsInputClass}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder={`Filter ${totalListed || browse.repos.length} ${
@@ -1393,9 +1391,9 @@ function RemoteRepoPicker({
             <InlineAlert className="mt-2">{switchError}</InlineAlert>
           )}
           <div className="mt-2.5 flex items-center gap-2">
-            <input
+            <Input
               ref={inputRef}
-              className={cn(settingsInputClass, "flex-1 font-mono")}
+              className="flex-1 font-mono"
               value={manual}
               onChange={(e) => setManual(e.target.value)}
               placeholder="owner/name or GitHub URL"

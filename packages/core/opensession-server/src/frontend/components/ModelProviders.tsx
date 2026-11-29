@@ -18,9 +18,8 @@ import {
   SettingsGroupLabel,
   SettingsHint,
   rowMenuTriggerClasses,
-  settingsInputClass,
 } from "../ui/settings";
-import { Textarea } from "../ui/input";
+import { Input, Textarea } from "../ui/input";
 import { Menu } from "../ui/menu";
 import { Checkbox } from "../ui/checkbox";
 import { IconTile } from "./BrandTile";
@@ -394,8 +393,7 @@ function GeminiKeyForm({
       <SettingsFormRow className="grid-cols-1">
         <SettingsField className="mb-0">
           API key
-          <input
-            className={settingsInputClass}
+          <Input
             type="password"
             autoComplete="off"
             value={apiKey}
@@ -583,8 +581,7 @@ function VertexForm({
       <SettingsFormRow>
         <SettingsField className="mb-0">
           Project
-          <input
-            className={settingsInputClass}
+          <Input
             value={project}
             onChange={(e) => setProject(e.target.value)}
             placeholder={provider?.billedProject ?? "From the key file"}
@@ -592,8 +589,7 @@ function VertexForm({
         </SettingsField>
         <SettingsField className="mb-0">
           Location
-          <input
-            className={settingsInputClass}
+          <Input
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="global"
@@ -603,8 +599,7 @@ function VertexForm({
       <SettingsFormRow className="grid-cols-1">
         <SettingsField className="mb-0">
           Picker models
-          <input
-            className={settingsInputClass}
+          <Input
             value={models}
             onChange={(e) => setModels(e.target.value)}
             placeholder="gemini-3.8-flash, gemini-3.1-pro-preview"
@@ -791,8 +786,7 @@ function AddProviderForm({
       <SettingsFormRow>
         <SettingsField>
           Provider id
-          <input
-            className={settingsInputClass}
+          <Input
             value={id}
             onChange={(e) => setId(e.target.value)}
             placeholder="xai"
@@ -806,8 +800,7 @@ function AddProviderForm({
         </SettingsField>
         <SettingsField>
           API key
-          <input
-            className={settingsInputClass}
+          <Input
             type="password"
             value={apiKey}
             onChange={(e) => setApiKey(e.target.value)}
@@ -818,8 +811,7 @@ function AddProviderForm({
       <SettingsFormRow>
         <SettingsField>
           Base URL (optional)
-          <input
-            className={settingsInputClass}
+          <Input
             value={baseURL}
             onChange={(e) => setBaseURL(e.target.value)}
             placeholder="https://api.x.ai/v1"
@@ -827,8 +819,7 @@ function AddProviderForm({
         </SettingsField>
         <SettingsField>
           Model ids (optional, comma or space separated)
-          <input
-            className={settingsInputClass}
+          <Input
             value={models}
             onChange={(e) => setModels(e.target.value)}
             placeholder={
@@ -841,8 +832,7 @@ function AddProviderForm({
       <SettingsFormRow>
         <SettingsField>
           Display name (optional)
-          <input
-            className={settingsInputClass}
+          <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="My gateway"

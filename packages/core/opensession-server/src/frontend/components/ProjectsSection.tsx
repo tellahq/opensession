@@ -11,7 +11,7 @@ import { IconPlus, IconTrash } from "./icons";
 import { SectionHeading } from "./Connections";
 import { SettingCard, rowMenuTriggerClasses } from "../ui/settings";
 import type { FeedDescriptor } from "../lib/types";
-import { fieldClasses } from "../ui/input";
+import { Input } from "../ui/input";
 import { errorMessage } from "../lib/error-message";
 
 /**
@@ -121,7 +121,6 @@ function suggestMap(sample: JsonObject) {
 
 // ── component ────────────────────────────────────────────────────────────────
 
-const inputCls = fieldClasses("md");
 const labelCls = "mb-1 mt-3 block text-meta font-semibold text-faint";
 
 function parseArgs(text: string): JsonObject {
@@ -415,8 +414,7 @@ function NewProjectModal({
         />
         <div className="max-h-[60vh] overflow-y-auto px-1">
           <label className={labelCls}>Name</label>
-          <input
-            className={inputCls}
+          <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Videos, Tickets, Posts…"
@@ -455,8 +453,7 @@ function NewProjectModal({
 
           <label className={labelCls}>Tool args (JSON)</label>
           <div className="flex gap-2">
-            <input
-              className={inputCls}
+            <Input
               value={argsText}
               onChange={(e) => setArgsText(e.target.value)}
             />
@@ -490,8 +487,7 @@ function NewProjectModal({
                   {k}
                   {k === "id" || k === "title" ? " *" : ""}
                 </label>
-                <input
-                  className={inputCls}
+                <Input
                   value={map[k]}
                   onChange={(e) =>
                     setMap((m) => ({ ...m, [k]: e.target.value }))
@@ -506,28 +502,24 @@ function NewProjectModal({
             Panel (optional): tab label and {"{id}"}-templated embed URL
           </label>
           <div className="grid grid-cols-[1fr_2fr] gap-3">
-            <input
-              className={inputCls}
+            <Input
               value={panelLabel}
               onChange={(e) => setPanelLabel(e.target.value)}
               placeholder="Video"
             />
-            <input
-              className={inputCls}
+            <Input
               value={panelEmbed}
               onChange={(e) => setPanelEmbed(e.target.value)}
               placeholder="https://…/{id}/embed"
             />
           </div>
           <div className="mt-2 grid grid-cols-[1fr_2fr] gap-3">
-            <input
-              className={inputCls}
+            <Input
               value={panelLinkLabel}
               onChange={(e) => setPanelLinkLabel(e.target.value)}
               placeholder="Open"
             />
-            <input
-              className={inputCls}
+            <Input
               value={panelLinkHref}
               onChange={(e) => setPanelLinkHref(e.target.value)}
               placeholder="https://…/{id}"
@@ -535,11 +527,7 @@ function NewProjectModal({
           </div>
 
           <label className={labelCls}>Tile color</label>
-          <input
-            className={inputCls}
-            value={tileBg}
-            onChange={(e) => setTileBg(e.target.value)}
-          />
+          <Input value={tileBg} onChange={(e) => setTileBg(e.target.value)} />
 
           {error && <InlineAlert className="mt-3">{error}</InlineAlert>}
           {busy && <div className="mt-3 text-label text-faint">{busy}</div>}

@@ -1,3 +1,4 @@
+import { Input, Textarea } from "../ui/input";
 import { useEffect, useState } from "react";
 import {
   connectCodeStorage,
@@ -13,7 +14,6 @@ import {
   SettingsFormRow,
   SettingsSection,
   StatusChip,
-  settingsInputClass,
 } from "../ui/settings";
 import { InlineAlert, LoadingState } from "../ui/state";
 
@@ -180,8 +180,7 @@ export function CodeStorageConfiguration({
           <SettingsFormRow>
             <SettingsField>
               Organization
-              <input
-                className={settingsInputClass}
+              <Input
                 value={org}
                 onChange={(event) => setOrg(event.target.value)}
                 placeholder="acme"
@@ -193,8 +192,8 @@ export function CodeStorageConfiguration({
           </SettingsFormRow>
           <SettingsField>
             Private key
-            <textarea
-              className={cn(settingsInputClass, "resize-y font-mono")}
+            <Textarea
+              className="resize-y font-mono"
               value={pem}
               onChange={(event) => setPem(event.target.value)}
               rows={5}

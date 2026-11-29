@@ -1,3 +1,4 @@
+import { Input, Textarea } from "../ui/input";
 import { useEffect, useState } from "react";
 import { displayName } from "../brand-logos";
 import { request } from "../lib/api/request";
@@ -5,7 +6,6 @@ import { errorMessage } from "../lib/error-message";
 import { parseMcpEnvironment } from "../lib/mcp-form";
 import { TOKEN_CONNECT_URLS, type McpConnection } from "../lib/mcp-connections";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { Modal } from "../ui/modal";
 import { OptionSelect } from "../ui/select";
 import { Segmented, SegmentedOption } from "../ui/segmented";
@@ -16,7 +16,6 @@ import {
   SettingsFormActions,
   SettingsFormRow,
   SettingsFormTitle,
-  settingsInputClass,
 } from "../ui/settings";
 
 /**
@@ -110,9 +109,9 @@ export function ConnectTokenDialog({
               <SegmentedOption value="me">My account</SegmentedOption>
             </Segmented>
           </div>
-          <input
+          <Input
             type="password"
-            className={cn(settingsInputClass, "font-mono")}
+            className="font-mono"
             value={token}
             onChange={(e) => setToken(e.target.value)}
             placeholder="Paste API token"
@@ -198,8 +197,7 @@ export function AddMcpForm({
       <SettingsFormRow>
         <SettingsField>
           Name
-          <input
-            className={settingsInputClass}
+          <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="github"
@@ -224,8 +222,7 @@ export function AddMcpForm({
       {transport === "http" ? (
         <SettingsField>
           URL
-          <input
-            className={settingsInputClass}
+          <Input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://api.example.com/mcp"
@@ -236,8 +233,7 @@ export function AddMcpForm({
           <SettingsFormRow>
             <SettingsField>
               Command
-              <input
-                className={settingsInputClass}
+              <Input
                 value={command}
                 onChange={(e) => setCommand(e.target.value)}
                 placeholder="~/bin/my-mcp"
@@ -245,8 +241,7 @@ export function AddMcpForm({
             </SettingsField>
             <SettingsField>
               Args (space-separated)
-              <input
-                className={settingsInputClass}
+              <Input
                 value={args}
                 onChange={(e) => setArgs(e.target.value)}
                 placeholder="run /path/to/server.ts"
@@ -255,8 +250,8 @@ export function AddMcpForm({
           </SettingsFormRow>
           <SettingsField>
             Env (KEY=VALUE, one per line, stored in mcp-config.json)
-            <textarea
-              className={cn(settingsInputClass, "resize-y font-mono")}
+            <Textarea
+              className="resize-y font-mono"
               value={env}
               onChange={(e) => setEnv(e.target.value)}
               rows={2}
@@ -268,8 +263,7 @@ export function AddMcpForm({
 
       <SettingsField>
         Allowed users (optional, comma-separated, blank for everyone)
-        <input
-          className={settingsInputClass}
+        <Input
           value={allowedUsers}
           onChange={(e) => setAllowedUsers(e.target.value)}
           placeholder="Alice, Bob"

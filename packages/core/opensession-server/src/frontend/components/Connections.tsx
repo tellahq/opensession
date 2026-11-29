@@ -1,3 +1,4 @@
+import { Input } from "../ui/input";
 import { IntegrationsSection } from "./settings/IntegrationsSection";
 import { GITHUB_APP_GRANT_PERMISSIONS } from "../../shared/github-app-permissions";
 import React, {
@@ -29,7 +30,6 @@ import {
   SettingsPanel,
   StatusChip,
   rowMenuTriggerClasses,
-  settingsInputClass,
 } from "../ui/settings";
 import {
   IconArrowUpRight,
@@ -805,9 +805,9 @@ function GithubAppWizard({
               </Segmented>
               {appOwner === "org" && (
                 <>
-                  <input
+                  <Input
                     type="text"
-                    className={cn(settingsInputClass, "font-mono")}
+                    className="font-mono"
                     value={appOrg}
                     onChange={(e) => setAppOrg(e.target.value)}
                     placeholder="my-org"
@@ -900,10 +900,10 @@ function GithubAppWizard({
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1">
                 <label className="text-supporting text-fg">Client ID</label>
-                <input
+                <Input
                   ref={setStepFocus}
                   type="text"
-                  className={cn(settingsInputClass, "font-mono")}
+                  className="font-mono"
                   value={clientId}
                   onChange={(e) => setClientId(e.target.value)}
                   placeholder="Iv23…"
@@ -920,9 +920,9 @@ function GithubAppWizard({
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-supporting text-fg">App slug</label>
-                <input
+                <Input
                   type="text"
-                  className={cn(settingsInputClass, "font-mono")}
+                  className="font-mono"
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
                   placeholder={previewSlug}
@@ -941,9 +941,9 @@ function GithubAppWizard({
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-supporting text-fg">Client secret</label>
-                <input
+                <Input
                   type="password"
-                  className={cn(settingsInputClass, "font-mono")}
+                  className="font-mono"
                   value={secret}
                   onChange={(e) => setSecret(e.target.value)}
                   placeholder="Client secret"

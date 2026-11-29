@@ -1,11 +1,11 @@
+import { Textarea } from "../ui/input";
 import { useEffect, useState } from "react";
 import { modelCatalogPath } from "../lib/api/automations";
 import { BASE_PATH } from "../lib/base";
 import { errorMessage } from "../lib/error-message";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { OptionSelect } from "../ui/select";
-import { SettingsSection, settingsInputClass } from "../ui/settings";
+import { SettingsSection } from "../ui/settings";
 import { InlineAlert, LoadingState } from "../ui/state";
 
 interface ModelInfo {
@@ -134,13 +134,13 @@ export function PlainRouterConfiguration() {
           onChange={(basicModel) => void save({ basicModel })}
         />
       </div>
-      <textarea
+      <Textarea
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         rows={12}
         spellCheck={false}
         aria-label="Routing prompt"
-        className={cn(settingsInputClass, "mt-3 resize-y text-body")}
+        className="mt-3 resize-y text-body"
       />
       <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2.5 text-meta text-faint">
         <Button

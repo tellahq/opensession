@@ -1,3 +1,4 @@
+import { Input } from "../ui/input";
 import { useEffect, useState } from "react";
 import {
   fetchAppleMobileSetup,
@@ -7,11 +8,7 @@ import {
 } from "../lib/api/apple-mobile";
 import { Button } from "../ui/button";
 import { Modal } from "../ui/modal";
-import {
-  SettingsField,
-  SettingsSection,
-  settingsInputClass,
-} from "../ui/settings";
+import { SettingsField, SettingsSection } from "../ui/settings";
 import { InlineAlert, LoadingState } from "../ui/state";
 import { Switch } from "../ui/switch";
 import { toast } from "../ui/toast";
@@ -179,8 +176,7 @@ function AppleMobileSetupDialog({
               <div className="grid grid-cols-2 gap-3 phone:grid-cols-1">
                 <SettingsField>
                   Apple Developer Team ID
-                  <input
-                    className={settingsInputClass}
+                  <Input
                     value={teamId}
                     onChange={(event) => setTeamId(event.target.value)}
                     placeholder="TEAM123456"
@@ -190,8 +186,7 @@ function AppleMobileSetupDialog({
                 </SettingsField>
                 <SettingsField>
                   App Store Connect key ID
-                  <input
-                    className={settingsInputClass}
+                  <Input
                     value={keyId}
                     onChange={(event) => setKeyId(event.target.value)}
                     placeholder={keyPlaceholder}
@@ -201,8 +196,7 @@ function AppleMobileSetupDialog({
                 </SettingsField>
                 <SettingsField>
                   App Store Connect issuer ID
-                  <input
-                    className={settingsInputClass}
+                  <Input
                     value={issuerId}
                     onChange={(event) => setIssuerId(event.target.value)}
                     placeholder={issuerPlaceholder}
@@ -212,8 +206,7 @@ function AppleMobileSetupDialog({
                 </SettingsField>
                 <SettingsField>
                   Private key path
-                  <input
-                    className={settingsInputClass}
+                  <Input
                     value={privateKeyPath}
                     onChange={(event) => setPrivateKeyPath(event.target.value)}
                     placeholder={privateKeyPlaceholder}
@@ -223,8 +216,7 @@ function AppleMobileSetupDialog({
                 </SettingsField>
                 <SettingsField className="col-span-2 phone:col-span-1">
                   People allowed to release
-                  <input
-                    className={settingsInputClass}
+                  <Input
                     value={allowedUsers}
                     onChange={(event) => setAllowedUsers(event.target.value)}
                     placeholder={
