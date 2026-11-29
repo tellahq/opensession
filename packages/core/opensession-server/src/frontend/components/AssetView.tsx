@@ -368,7 +368,7 @@ function AssetOverlayActionBar({
           variant="overlay"
           size={actionSize}
           icon={<IconMessage size={20} />}
-          className={cn(actionClass, annotating && "bg-white/20 text-white")}
+          className={actionClass}
           aria-label={phone ? "Annotate" : undefined}
           aria-pressed={annotating}
           onClick={() => onAnnotate(!annotating)}
@@ -607,10 +607,7 @@ export function AssetActions({
             variant="ghost"
             size="sm"
             icon={<IconMessage size={20} />}
-            className={cn(
-              "shrink-0",
-              annotating && "bg-hover text-fg hover:bg-pressed",
-            )}
+            className="shrink-0"
             aria-pressed={annotating}
             aria-label={annotating ? "Stop annotating" : "Annotate"}
             onClick={() => onAnnotate?.(!annotating)}

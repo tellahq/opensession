@@ -27,7 +27,6 @@ import {
 import { useFrameFocus } from "../hooks/useFrameFocus";
 import { useFrameLocation } from "../hooks/useFrameLocation";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { Input } from "../ui/input";
 import { PageLoader } from "../ui/page-loader";
 import { BrowserAnnotationLayer } from "./BrowserAnnotationLayer";
@@ -383,9 +382,6 @@ function BrowserToolbar({
         <Button
           variant="ghost"
           size="md"
-          // On reads as a light wash, not the soft plate: the toolbar already
-          // sits on a grey strip, where the soft fill went heavy.
-          className={cn(annotating && "bg-hover text-fg hover:bg-pressed")}
           icon={<IconMessage size={20} />}
           onClick={() => onAnnotate?.(!annotating)}
           aria-pressed={annotating}

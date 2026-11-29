@@ -388,7 +388,7 @@ export function PrFileTree({
         />
         <div className="flex items-center gap-1">
           <Button
-            variant={unreviewedOnly ? "soft" : "ghost"}
+            variant="ghost"
             size="sm"
             disabled={reviewedFiles === undefined}
             aria-pressed={unreviewedOnly}

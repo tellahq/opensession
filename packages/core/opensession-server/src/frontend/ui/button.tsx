@@ -235,8 +235,9 @@ const styles = stylex.create({
   //   commit.
   //
   // Hover rules sit behind `(hover: hover)` so a tap on a phone does not
-  // leave a stuck wash; `:is([data-popup-open])` is Base UI's open state, so a
-  // menu trigger stays lit while its menu is open.
+  // leave a stuck wash. The lit state, the hover wash held on, is shared by
+  // Base UI's open state (`data-popup-open`, a menu trigger whose menu is
+  // open) and a toggle that is on (`aria-pressed`), so neither repaints.
 
   // Paper in light, graphite in dark: the hairline and the cast shadow are
   // what say "raised", so the fill does not have to.
@@ -273,52 +274,52 @@ const styles = stylex.create({
     backgroundColor: {
       default: ink(color.fg, 8),
       ":hover": { default: null, [media.hover]: ink(color.fg, 13) },
-      ":is([data-popup-open])": ink(color.fg, 13),
+      ":is([data-popup-open], [aria-pressed=true])": ink(color.fg, 13),
     },
     borderColor: color.transparent,
     color: {
       default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
-      ":is([data-popup-open])": color.fg,
+      ":is([data-popup-open], [aria-pressed=true])": color.fg,
     },
   },
   ghost: {
     backgroundColor: {
       default: null,
       ":hover": { default: null, [media.hover]: color.hover },
-      ":is([data-popup-open])": color.hover,
+      ":is([data-popup-open], [aria-pressed=true])": color.hover,
     },
     borderColor: color.transparent,
     color: {
       default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
-      ":is([data-popup-open])": color.fg,
+      ":is([data-popup-open], [aria-pressed=true])": color.fg,
     },
   },
   quiet: {
     backgroundColor: {
       default: null,
       ":hover": { default: null, [media.hover]: color.hover },
-      ":is([data-popup-open])": color.hover,
+      ":is([data-popup-open], [aria-pressed=true])": color.hover,
     },
     borderColor: color.transparent,
     color: {
       default: color.faint,
       ":hover": { default: null, [media.hover]: color.dim },
-      ":is([data-popup-open])": color.dim,
+      ":is([data-popup-open], [aria-pressed=true])": color.dim,
     },
   },
   overlay: {
     backgroundColor: {
       default: color.transparent,
       ":hover": { default: null, [media.hover]: ink(color.onScrim, 15) },
-      ":is([data-popup-open])": ink(color.onScrim, 15),
+      ":is([data-popup-open], [aria-pressed=true])": ink(color.onScrim, 15),
     },
     borderColor: color.transparent,
     color: {
       default: ink(color.onScrim, 60),
       ":hover": { default: null, [media.hover]: color.onScrim },
-      ":is([data-popup-open])": color.onScrim,
+      ":is([data-popup-open], [aria-pressed=true])": color.onScrim,
     },
   },
   // The tones: a tinted plate that PROPOSES, a solid one that COMMITS. The

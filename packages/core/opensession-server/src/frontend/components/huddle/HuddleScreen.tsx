@@ -95,7 +95,7 @@ export function HuddleScreen({
             <Button
               key={m.peerId}
               size="sm"
-              variant={m.peerId === shown.peerId ? "soft" : "ghost"}
+              variant="ghost"
               aria-pressed={m.peerId === shown.peerId}
               onClick={() => setPicked(m.peerId)}
             >

@@ -83,7 +83,6 @@ export function InlineAssetCard({
               variant="ghost"
               size="sm"
               icon={<IconMessage size={20} />}
-              className={cn(annotating && "bg-hover text-fg hover:bg-pressed")}
               aria-pressed={annotating}
               aria-label={
                 annotating ? `Stop annotating ${name}` : `Annotate ${name}`
