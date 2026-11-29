@@ -1,5 +1,6 @@
 import React, { use, useCallback, useEffect, useState } from "react";
 import { NavigationContext } from "../hooks/useNavigation";
+import { ListRow } from "../ui/list-row";
 import { Popover } from "../ui/popover";
 import { cn } from "../ui/cn";
 import {
@@ -30,8 +31,10 @@ type RunnerRef = {
   lastLifecycleError?: string;
 };
 
+/** The popover's actions are popup rows, so they are ListRows: the label
+ *  centred, dimmed while another action runs. */
 const actionClass =
-  "flex min-h-10 w-full items-center rounded-md px-2.5 text-left text-xs font-semibold text-dim outline-none transition-[color,background-color,scale] hover:bg-hover hover:text-fg focus-visible:bg-hover focus-visible:text-fg active:scale-press disabled:pointer-events-none disabled:opacity-45";
+  "items-center text-label disabled:pointer-events-none disabled:opacity-45";
 
 /** Live sandbox status + lifecycle controls. The compact trigger remains the
  * old provider badge; opening it resolves provider state without polling every
@@ -308,53 +311,53 @@ export function SandboxBadge({
           ) : null}
         </div>
         {lifecycle === "awake" && status?.canDesktop ? (
-          <button
+          <ListRow
             className={actionClass}
             disabled={Boolean(working)}
             onClick={() => void openDesktop()}
           >
             {working === "desktop" ? "Opening desktop…" : "Open desktop"}
-          </button>
+          </ListRow>
         ) : null}
         {lifecycle === "awake" && status?.canPause ? (
-          <button
+          <ListRow
             className={actionClass}
             disabled={Boolean(working || status.busy)}
             onClick={() => void act("pause")}
           >
             {working === "pause" ? "Sleeping…" : "Sleep sandbox"}
-          </button>
+          </ListRow>
         ) : null}
         {(lifecycle === "sleeping" || lifecycle === "needs_attention") &&
         status?.canResume ? (
-          <button
+          <ListRow
             className={actionClass}
             disabled={Boolean(working)}
             onClick={() => void act("resume")}
           >
             {working === "resume" ? "Waking…" : "Wake sandbox"}
-          </button>
+          </ListRow>
         ) : null}
         {lifecycle === "awake" ? (
-          <button
+          <ListRow
             className={actionClass}
             disabled={Boolean(working || status?.busy)}
             onClick={() => void act("checkpoint")}
           >
             {working === "checkpoint" ? "Saving…" : "Save checkpoint now"}
-          </button>
+          </ListRow>
         ) : null}
         {status?.materialized !== false || state !== "gone" ? (
-          <button
+          <ListRow
             className={cn(
               actionClass,
-              status?.checkpoint ? undefined : "text-red hover:text-red",
+              status?.checkpoint ? undefined : "text-red",
             )}
             disabled={Boolean(working || status?.busy)}
             onClick={() => void act("recreate")}
           >
             {working === "recreate" ? "Rebuilding…" : "Rebuild sandbox"}
-          </button>
+          </ListRow>
         ) : null}
         {status?.logs?.setup || status?.logs?.resume ? (
           <details className="mt-1 rounded-md bg-surface px-2.5 py-2 text-meta text-dim">

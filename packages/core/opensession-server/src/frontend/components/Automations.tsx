@@ -1029,8 +1029,10 @@ function RunLedger({
             <AgentName sessionId={r.sessionId} />
           </a>
           {r.status !== "running" && (
-            <button
-              className={cn(LINK, "shrink-0 text-label")}
+            <Button
+              variant="quiet"
+              size="sm"
+              className="-my-1 shrink-0"
               title={
                 r.trigger === "event" || r.trigger === "webhook"
                   ? "Start a fresh run replaying this run's triggering event"
@@ -1038,8 +1040,8 @@ function RunLedger({
               }
               onClick={() => onRetrigger(r.sessionId)}
             >
-              retrigger
-            </button>
+              Retrigger
+            </Button>
           )}
         </div>
       ))}
