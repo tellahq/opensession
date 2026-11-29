@@ -454,7 +454,7 @@ function NewProjectModal({
             />
             <Button
               variant="primary"
-              className="flex-shrink-0 text-control-label"
+              className="shrink-0"
               onClick={fetchSample}
               disabled={!server || !tool || !!busy}
             >
@@ -532,7 +532,6 @@ function NewProjectModal({
           <Modal.Close render={<Button variant="ghost">Cancel</Button>} />
           <Button
             variant="primary"
-            className="px-5"
             onClick={save}
             disabled={!canSave || !!busy}
           >

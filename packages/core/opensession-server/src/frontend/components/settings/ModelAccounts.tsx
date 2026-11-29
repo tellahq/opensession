@@ -1685,10 +1685,6 @@ export function ProviderAccountsSection({
                   <Button
                     size={onboarding ? "md" : "sm"}
                     variant={onboarding ? "primary" : "default"}
-                    className={cn(
-                      "",
-                      onboarding && "bg-fg text-bg hover:bg-fg/85",
-                    )}
                     icon={<IconPlus size={20} />}
                     caret={!onboarding}
                   >

@@ -14,11 +14,9 @@ import type { LinkedPrEntry } from "../PrPanel";
  */
 export function LinkPrControl({
   sessionId,
-  variant,
   onLinked,
 }: {
   sessionId: string;
-  variant: "tab" | "action";
   onLinked: (all: LinkedPrEntry[], linked: LinkedPrEntry) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -46,8 +44,6 @@ export function LinkPrControl({
       });
   }
 
-  const tab = variant === "tab";
-
   return (
     <Popover.Root
       open={open}
@@ -58,13 +54,12 @@ export function LinkPrControl({
       <Popover.Trigger
         render={
           <Button
-            variant={tab ? "ghost" : "soft"}
+            variant="soft"
             size="sm"
-            className={tab ? "px-2.5 text-xs text-faint" : ""}
-            icon={tab ? undefined : <IconLink size={20} />}
+            icon={<IconLink size={20} />}
             title="Link another PR to this session"
           >
-            {tab ? "+" : "Link PR…"}
+            Link PR…
           </Button>
         }
       />

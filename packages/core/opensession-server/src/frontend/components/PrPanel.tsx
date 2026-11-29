@@ -1336,11 +1336,7 @@ export function PrPanel({
         </div>
         {linkable && (
           <div className="mt-1.5 border-t border-divider-soft px-1 pt-1.5">
-            <LinkPrControl
-              sessionId={sessionId}
-              variant="action"
-              onLinked={handleLinked}
-            />
+            <LinkPrControl sessionId={sessionId} onLinked={handleLinked} />
           </div>
         )}
       </Popover.Popup>
@@ -1422,11 +1418,7 @@ export function PrPanel({
               />
             )}
             {linkable && (
-              <LinkPrControl
-                sessionId={sessionId}
-                variant="action"
-                onLinked={handleLinked}
-              />
+              <LinkPrControl sessionId={sessionId} onLinked={handleLinked} />
             )}
             {showWorktreeDiff && (
               <div

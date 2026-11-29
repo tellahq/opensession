@@ -1358,9 +1358,8 @@ export function GithubAccounts({
       <div className="flex flex-wrap items-center gap-2.5">
         <DeviceCode code={flow.userCode} className="h-9" />
         <Button
-          size="md"
+          size="lg"
           variant="primary"
-          className="h-9 bg-fg text-bg hover:bg-fg/85"
           icon={<IconArrowUpRight size={20} />}
           render={
             <a href={flow.verificationUri} target="_blank" rel="noreferrer" />
