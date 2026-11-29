@@ -388,13 +388,13 @@ export function countStylexRawValues(source: string): number {
 }
 
 /**
- * Utilities a caller may still put on a `<Button>`: where it sits, not how it
- * looks. Everything else on a Button's className restyles the primitive
+ * Utilities a caller may still put on a `<Button>`: where it sits, and whether
+ * it shows at a width, not how it looks. Everything else on a Button's className restyles the primitive
  * locally (a patched height, a recoloured label, a squared corner) and is
  * what `xstyle`'s type now refuses.
  */
 const BUTTON_LAYOUT_UTILITY =
-  /^-?(?:m[trblxyse]?-|ml-auto|mr-auto|mx-auto|flex-(?:1|auto|none|initial)$|shrink|grow|basis-|self-|justify-self-|order-|col-|row-|w-|min-w-|max-w-|hidden$|absolute$|relative$|sticky$|fixed$|static$|inset-|top-|right-|bottom-|left-|z-|group(?:\/|$)|peer(?:\/|$)|phone:hidden$|desktop:hidden$|sr-only$|pointer-events-|cursor-|touch-|select-|animate-|transition|duration-|ease-|delay-)/;
+  /^-?(?:m[trblxyse]?-|ml-auto|mr-auto|mx-auto|flex-(?:1|auto|none|initial)$|shrink|grow|basis-|self-|justify-self-|order-|col-|row-|w-|min-w-|max-w-|hidden$|absolute$|relative$|sticky$|fixed$|static$|inset-|top-|right-|bottom-|left-|z-|group(?:\/|$)|peer(?:\/|$)|(?:phone:|desktop:|max-\[\d+px\]:)(?:hidden|inline-flex|flex)$|sr-only$|pointer-events-|cursor-|touch-|select-|animate-|transition|duration-|ease-|delay-)/;
 
 /** Visual utilities passed to `<Button className=…>` outside ui/. */
 export function countButtonRestyles(source: string): number {

@@ -1,11 +1,11 @@
 {
-  "raw-button": 269,
+  "raw-button": 266,
   "raw-form-control": 43,
   "arbitrary-text-size": 16,
   "off-scale-motion": 7,
   "off-scale-tint": 12,
   "arbitrary-size": 291,
-  "off-scale-spacing": 273,
+  "off-scale-spacing": 271,
   "arbitrary-shadow": 17,
   "solid-hover": 5,
   "hand-rolled-error": 1,
@@ -20,7 +20,7 @@
   "stock-palette-color": 0,
   "stock-shadow": 0,
   "stylex-raw-value": 0,
-  "button-restyle": 100,
+  "button-restyle": 97,
   "button-skin": 0,
   "raw-hex-color": 3
 }
