@@ -682,6 +682,30 @@ export async function handleSlackChannelRoutes(
     }
   }
 
+  // The sidebar's direct messages: who is around, and their status emoji.
+  if (path === "/api/slack/people" && req.method === "GET") {
+    const { parseStatusIds, statusOf } =
+      await import("../../shared/slack-person");
+    const ids = parseStatusIds(url.searchParams.get("ids"));
+    if (process.env.OPENSESSION_DEMO === "1")
+      return Response.json({
+        people: ids.flatMap((id) => {
+          const person = demoPerson(id);
+          return person ? [statusOf(person)] : [];
+        }),
+      });
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken) return Response.json({ people: [] });
+    const { slackPeopleStatus } = await import("../../agents/slack/people");
+    return Response.json({
+      people: await slackPeopleStatus(caller, grantToken, ids),
+    });
+  }
+
   // A person's profile card: who they are, their local time and status.
   const personMatch = path.match(
     /^\/api\/slack\/people\/(U[A-Z0-9]+|W[A-Z0-9]+)$/,

@@ -1,6 +1,9 @@
 import { z } from "zod";
 import type { BrowseChannel } from "../../../shared/slack-browse";
-import type { SlackPerson } from "../../../shared/slack-person";
+import type {
+  SlackPerson,
+  SlackPersonStatus,
+} from "../../../shared/slack-person";
 import type { RichAttachment, RichBlock } from "../../../shared/slack-rich";
 import { BASE_PATH } from "../base";
 import { BASE, request } from "./request";
@@ -213,7 +216,10 @@ export function deleteMessage(
 }
 
 export type { BrowseChannel } from "../../../shared/slack-browse";
-export type { SlackPerson } from "../../../shared/slack-person";
+export type {
+  SlackPerson,
+  SlackPersonStatus,
+} from "../../../shared/slack-person";
 
 /** Every public channel in the workspace (Browse channels). */
 export function fetchBrowseChannels(): Promise<{
@@ -351,4 +357,13 @@ export function fetchPerson(id: string): Promise<SlackPerson> {
     pending.catch(() => people.delete(id));
   }
   return pending;
+}
+
+/** Presence and status emoji for the people in your direct messages. */
+export function fetchPeopleStatus(
+  ids: readonly string[],
+): Promise<{ people: SlackPersonStatus[] }> {
+  return request(`/slack/people?ids=${ids.map(encodeURIComponent).join(",")}`, {
+    label: "Couldn't load who is around",
+  });
 }
