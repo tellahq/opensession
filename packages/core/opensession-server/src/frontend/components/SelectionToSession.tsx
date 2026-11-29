@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentUser } from "./UserPicker";
 import { Button } from "../ui/button";
+import { IconMessage } from "./icons";
+import { cn } from "../ui/cn";
+import { popupSurfaceClasses } from "../ui/popup-classes";
 import { noAutofill } from "../lib/composer-autofill";
 import type { WSClientMessage } from "../lib/types";
 
@@ -15,8 +18,21 @@ interface Props {
 
 interface Selection {
   text: string;
+  /** The popover's centre, kept inside the window. */
   x: number;
+  /** Its top edge below the selection, or, when the selection sits too low
+   *  for the composer to fit underneath, its bottom edge's distance from the
+   *  window's foot, so it grows upward from just above the selection. */
   y: number;
+  above: boolean;
+}
+
+/** Room the open composer needs under a selection before it flips above. */
+const ROOM_BELOW = 220;
+/** Half the popover's widest size (340px, or 90vw) plus an 8px margin. */
+function clampX(x: number): number {
+  const half = Math.min(170, window.innerWidth * 0.45) + 8;
+  return Math.min(Math.max(x, half), window.innerWidth - half);
 }
 
 /**
@@ -59,7 +75,14 @@ export function SelectionToSession({
         return;
       if (popRef.current && anchor && popRef.current.contains(anchor)) return;
       const rect = s.getRangeAt(0).getBoundingClientRect();
-      setSel({ text, x: rect.left + rect.width / 2, y: rect.bottom });
+      const below = window.innerHeight - rect.bottom;
+      const above = below < ROOM_BELOW && rect.top > below;
+      setSel({
+        text,
+        x: clampX(rect.left + rect.width / 2),
+        y: above ? window.innerHeight - rect.top + 6 : rect.bottom + 6,
+        above,
+      });
       setComposing(false);
       setMessage("");
       setSent(false);
@@ -111,8 +134,16 @@ export function SelectionToSession({
       {sel && send && (
         <div
           ref={popRef}
-          className="fixed z-inline-float max-w-[min(340px,90vw)] -translate-x-1/2 rounded-md border border-accent bg-popup-glass [backdrop-filter:var(--popup-blur)] font-sans smooth-shadow-md"
-          style={{ left: sel.x, top: sel.y + 6 }}
+          // The menus' surface, so a selection's popover reads as one of them.
+          className={cn(
+            popupSurfaceClasses,
+            "fixed z-inline-float max-w-[min(340px,90vw)] min-w-0 -translate-x-1/2 font-sans",
+          )}
+          style={
+            sel.above
+              ? { left: sel.x, bottom: sel.y }
+              : { left: sel.x, top: sel.y }
+          }
           onMouseDown={(e) => e.stopPropagation()}
         >
           {sent ? (
@@ -140,31 +171,25 @@ export function SelectionToSession({
                 }}
               />
               <div className="flex justify-end gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="min-h-0 px-3 py-[5px] text-label font-normal"
-                  onClick={dismiss}
-                >
+                <Button variant="ghost" size="sm" onClick={dismiss}>
                   Cancel
                 </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  className="min-h-0 px-[14px] py-[6px] text-supporting font-medium shadow-none"
-                  onClick={doSend}
-                >
+                <Button variant="primary" size="sm" onClick={doSend}>
                   Send to session
                 </Button>
               </div>
             </div>
           ) : (
-            <button
-              className="block cursor-pointer rounded-md border-none bg-transparent px-3 py-[7px] font-sans text-label whitespace-nowrap text-fg hover:bg-hover"
-              onClick={() => setComposing(true)}
-            >
-              💬 Send to session
-            </button>
+            <div className="p-1">
+              <Button
+                variant="ghost"
+                size="md"
+                icon={<IconMessage size={20} />}
+                onClick={() => setComposing(true)}
+              >
+                Send to session
+              </Button>
+            </div>
           )}
         </div>
       )}
