@@ -1944,6 +1944,7 @@ export function AppContent({
               onSelectSession={(id) => navigate({ view: "session", id })}
               onSelectPr={(pr) => void openPrReview(pr)}
               onOpenWithMcp={(server) => openPalette(undefined, [server])}
+              onOpenConversation={(id) => navigate({ view: "channels", id })}
             />
 
             {/* New-session palette overlays every view. */}

@@ -8,12 +8,22 @@ import {
 } from "../lib/api";
 import { ARCHIVED_QUERY } from "../lib/session-list-state";
 import type { UnifiedSession } from "../lib/types";
+import type { Conversation } from "../lib/api/slack-channels";
+import { switcherEntries } from "../lib/channel-switcher";
+import {
+  peekConversations,
+  refreshConversations,
+} from "../lib/slack-conversations";
 import { IconTile } from "./BrandTile";
+import { IconHash, IconMessage } from "./icons";
 import {
   SessionSearch,
   type ArchivedStatus,
   type CommandPaletteAction,
 } from "./SessionSearch";
+
+const HASH_GLYPH = <IconHash size={20} />;
+const MESSAGE_GLYPH = <IconMessage size={20} />;
 
 export interface CommandMenuHandle {
   open: () => void;
@@ -28,6 +38,8 @@ interface Props {
   onSelectSession: (id: string) => void;
   onSelectPr: (pr: OpenPr) => void;
   onOpenWithMcp: (server: string) => void;
+  /** A Slack conversation from the quick switcher. */
+  onOpenConversation: (id: string) => void;
 }
 
 /**
@@ -45,7 +57,14 @@ export function mergeSessionPools(
 
 export const CommandMenuHost = React.forwardRef<CommandMenuHandle, Props>(
   function CommandMenuHost(
-    { sessions, actions, onSelectSession, onSelectPr, onOpenWithMcp },
+    {
+      sessions,
+      actions,
+      onSelectSession,
+      onSelectPr,
+      onOpenWithMcp,
+      onOpenConversation,
+    },
     ref,
   ) {
     const [open, setOpen] = useState(false);
@@ -66,6 +85,25 @@ export const CommandMenuHost = React.forwardRef<CommandMenuHandle, Props>(
       useState<ArchivedStatus>("loading");
     const archivedEtag = useRef<string | null>(null);
     const archivedInFlight = useRef(false);
+
+    // Slack conversations, as the Channels sidebar last loaded them; asked
+    // for once if nothing has loaded them yet.
+    const [conversations, setConversations] = useState<
+      readonly Conversation[] | null
+    >(null);
+    useEffect(() => {
+      if (!open) return;
+      let live = true;
+      const known = peekConversations();
+      setConversations(known);
+      if (!known)
+        void refreshConversations().then(() => {
+          if (live) setConversations(peekConversations());
+        });
+      return () => {
+        live = false;
+      };
+    }, [open]);
 
     useImperativeHandle(ref, () => ({
       open: () => setOpen(true),
@@ -146,13 +184,25 @@ export const CommandMenuHost = React.forwardRef<CommandMenuHandle, Props>(
         };
       });
 
+    const slackActions: CommandPaletteAction[] = switcherEntries(
+      conversations ?? [],
+    ).map((entry) => ({
+      id: `slack-${entry.id}`,
+      label: entry.label,
+      description: entry.description,
+      category: "Navigate",
+      keywords: entry.keywords,
+      icon: entry.label.startsWith("#") ? HASH_GLYPH : MESSAGE_GLYPH,
+      run: () => onOpenConversation(entry.id),
+    }));
+
     return (
       <SessionSearch
         sessions={mergeSessionPools(
           mergeSessionPools(sessions, everyone),
           archived,
         )}
-        actions={[...actions, ...mcpActions]}
+        actions={[...actions, ...mcpActions, ...slackActions]}
         archivedStatus={archivedStatus}
         onSelectSession={onSelectSession}
         onSelectPr={onSelectPr}

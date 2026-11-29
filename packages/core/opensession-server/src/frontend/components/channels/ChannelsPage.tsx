@@ -16,6 +16,12 @@ import {
   type ConversationInfo,
 } from "../../lib/api/slack-channels";
 import { needsOlder, takeJump } from "../../lib/channel-jump";
+import { sidebarGroups } from "../../lib/channel-section-model";
+import {
+  useChannelSections,
+  useHiddenChannels,
+} from "../../lib/channel-sections";
+import { stepConversation } from "../../lib/channel-switcher";
 import { lastEditable, layoutMessages } from "../../lib/channel-messages";
 import { docTitle } from "../../lib/brand";
 import { changeMembership } from "../../lib/channel-membership";
@@ -423,6 +429,36 @@ export function ChannelsPage({
   const phone = useIsPhone();
   const { payload, error } = useSlackConversations(!route.id || phone);
   const navigation = useNavigation();
+
+  // Option+Up and Down step through the sidebar's conversations, as in
+  // Slack, skipping the Hidden group.
+  const sections = useChannelSections();
+  const hidden = useHiddenChannels();
+  const order = sidebarGroups(
+    payload?.conversations ?? [],
+    sections,
+    hidden,
+    route.id,
+  )
+    .filter((group) => group.key !== "hidden")
+    .flatMap((group) => group.rows.map((row) => row.id));
+  const onStep = useEffectEvent((event: KeyboardEvent) => {
+    if (!event.altKey || event.metaKey || event.ctrlKey || event.shiftKey)
+      return;
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    const next = stepConversation(
+      order,
+      route.id,
+      event.key === "ArrowDown" ? 1 : -1,
+    );
+    if (!next || next === route.id) return;
+    event.preventDefault();
+    navigate({ view: "channels", id: next });
+  });
+  useEffect(() => {
+    window.addEventListener("keydown", onStep);
+    return () => window.removeEventListener("keydown", onStep);
+  }, []);
 
   // Desktop with nothing chosen: open the first channel, as Slack does.
   const first = payload?.conversations[0]?.id;
