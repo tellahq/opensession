@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import * as stylex from "@stylexjs/stylex";
 import {
   canUseNativeIOSShare,
   nativeShareWasCancelled,
@@ -26,6 +27,8 @@ import {
 import { useIsPhone } from "../hooks/useIsPhone";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
+import { focusStyles } from "../ui/focus-styles";
+import { sendDisc } from "../ui/send-disc";
 import { toast } from "../ui/toast";
 import { Menu, MENU_ICON } from "../ui/menu";
 import { Tooltip } from "../ui/tooltip";
@@ -640,9 +643,6 @@ export function MediaLightboxGallery({
   // upward. Preserve the same fitted size, but share that clearance between the
   // top and bottom so the image's center stays at the viewport's center.
   const phoneStagePadding = (68 + phoneBottomHeight) / 2;
-  const phoneAction =
-    "grid size-11 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-fg transition-[transform,background-color,opacity] duration-micro ease-standard active:scale-press disabled:opacity-[0.35]";
-
   const canCopyImage = item.kind !== "video";
   const canCopyLink = !item.src.startsWith("data:");
   const copiedAny = copied || copiedImage;
@@ -1089,58 +1089,59 @@ export function MediaLightboxGallery({
 
           {many && filmstrip}
 
-          <div className="grid grid-cols-3 items-center px-5">
+          {/* The comment hint floats over this row and replaces it, as the
+              desktop toolbar does, so the row steps out of sight and focus. */}
+          <div
+            className={cn(
+              "grid grid-cols-3 items-center px-5",
+              commentHint && "invisible",
+            )}
+          >
             <div className="justify-self-start">
               {nativeShare ? (
-                <button
-                  type="button"
-                  className={phoneAction}
+                <Button
+                  variant="ghost"
+                  icon={<IconShare size={20} />}
                   onClick={saveItem}
                   disabled={saving}
                   aria-label={saving ? "Preparing image" : "Share image"}
-                >
-                  <IconShare size={22} />
-                </button>
+                />
               ) : (
-                <a
-                  href={mediaDownloadHref(item)}
-                  download={downloadName}
-                  className={phoneAction}
+                <Button
+                  variant="ghost"
+                  icon={<IconDownload size={20} />}
                   aria-label="Download"
-                >
-                  <IconDownload size={22} />
-                </a>
+                  render={
+                    <a href={mediaDownloadHref(item)} download={downloadName} />
+                  }
+                />
               )}
             </div>
 
             {commentable && (
-              <button
-                type="button"
-                className={cn(
-                  phoneAction,
-                  "justify-self-center",
-                  commenting && "bg-fg/10",
-                )}
+              <Button
+                variant="ghost"
+                className="justify-self-center"
+                icon={<IconMessage size={20} />}
                 onClick={toggleComment}
                 aria-pressed={commenting}
                 aria-keyshortcuts="C"
                 aria-label={
                   commenting ? "Cancel image comment" : "Comment on image"
                 }
-              >
-                <IconMessage size={22} />
-              </button>
+              />
             )}
 
-            <button
-              type="button"
-              className={cn(phoneAction, "col-start-3 justify-self-end")}
+            <Button
+              variant="ghost"
+              className="col-start-3 justify-self-end"
+              icon={
+                copiedImage ? <IconCheck size={20} /> : <IconCopy size={20} />
+              }
               onClick={copyImage}
               disabled={item.kind === "video"}
               aria-label={copiedImage ? "Image copied" : "Copy image"}
-            >
-              {copiedImage ? <IconCheck size={22} /> : <IconCopy size={22} />}
-            </button>
+            />
           </div>
         </div>
       )}
@@ -1224,20 +1225,22 @@ export function MediaLightboxGallery({
               className="block w-full flex-1 resize-none appearance-none border-0 bg-transparent px-2.5 py-2 text-body leading-snug text-white outline-none [scrollbar-width:none] placeholder:text-white/45 phone:text-input-phone [&::-webkit-scrollbar]:hidden"
               disabled={sendingComment}
             />
-            <button
-              type="button"
-              className="grid size-9 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-white/60 hover:bg-white/10 hover:text-white phone:size-11"
+            <Button
+              variant="overlay"
+              className="shrink-0"
+              icon={<IconX size={20} />}
               onClick={resetComment}
               disabled={sendingComment}
               aria-label="Cancel comment"
-            >
-              <IconX size={20} />
-            </button>
+            />
             <button
               type="submit"
-              // The filled circle a message is sent with, in the app's own
-              // accent rather than a plain white chip.
-              className="grid size-9 shrink-0 place-items-center rounded-full border-0 bg-accent p-0 text-white transition-transform active:scale-press disabled:bg-white/15 disabled:text-white/40 phone:size-11"
+              {...stylex.props(
+                sendDisc.disc,
+                sendDisc.send,
+                sendDisc.touch,
+                focusStyles.ring,
+              )}
               disabled={!commentText.trim() || sendingComment}
               aria-label={sendingComment ? "Sending comment" : "Send comment"}
             >
