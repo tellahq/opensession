@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { BrowseChannel } from "../../../shared/slack-browse";
+import type { SlackPerson } from "../../../shared/slack-person";
 import type { RichAttachment, RichBlock } from "../../../shared/slack-rich";
 import { BASE_PATH } from "../base";
 import { BASE, request } from "./request";
@@ -212,6 +213,7 @@ export function deleteMessage(
 }
 
 export type { BrowseChannel } from "../../../shared/slack-browse";
+export type { SlackPerson } from "../../../shared/slack-person";
 
 /** Every public channel in the workspace (Browse channels). */
 export function fetchBrowseChannels(): Promise<{
@@ -333,4 +335,20 @@ export function searchMessages(
 /** Messages that mention you, newest first (Activity). */
 export function fetchActivity(): Promise<{ items: SearchResult[] }> {
   return request("/slack/activity", { label: "Couldn't load your mentions" });
+}
+
+const people = new Map<string, Promise<SlackPerson>>();
+
+/** A person's profile card, fetched once per page load (the server keeps
+ *  presence fresh for a minute; the card asks again after an error). */
+export function fetchPerson(id: string): Promise<SlackPerson> {
+  let pending = people.get(id);
+  if (!pending) {
+    pending = request<SlackPerson>(`/slack/people/${encodeURIComponent(id)}`, {
+      label: "Couldn't load this profile",
+    });
+    people.set(id, pending);
+    pending.catch(() => people.delete(id));
+  }
+  return pending;
 }
