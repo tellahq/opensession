@@ -7,6 +7,7 @@ import { cn } from "../ui/cn";
 import { MOBILE_CONTROL_GLASS } from "../lib/app-header-classes";
 import { RepoTile } from "./RepoTile";
 import { Button } from "../ui/button";
+import { ListRow } from "../ui/list-row";
 import { Popover } from "../ui/popover";
 import { IconArrowRight, IconX } from "./icons";
 
@@ -31,10 +32,9 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
   // The width cap sits on the pill, not the button inside it: a percentage cap
   // on the button left the pill sized to the whole untruncated title, so a
   // long name drew a wide empty capsule around truncated text.
-  const surface = cn(
-    "min-w-0 max-w-full justify-start text-left",
-    phone && "h-11 min-h-11 px-3.5",
-  );
+  // The press scale stays off: the button would shrink inside a glass that
+  // does not.
+  const surface = "min-w-0 max-w-full active:scale-100";
   const glass = (control: React.ReactNode) => (
     <span
       className={cn(
@@ -101,7 +101,7 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
         aria-disabled="true"
         variant="ghost"
         size={phone ? "lg" : "md"}
-        className={cn(surface, "active:scale-100")}
+        className={surface}
         onPointerLeave={() => setHeld(null)}
         onBlur={() => setHeld(null)}
         onClick={() => setHeld(null)}
@@ -145,7 +145,7 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
             trailing={arrow}
           />
         }
-        className={cn(surface, "active:scale-100")}
+        className={surface}
         aria-label={`Next unread: ${nextLabel}`}
         aria-description={
           phone
@@ -244,7 +244,6 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
           {phone ? (
             <Button
               variant="ghost"
-              className="size-11 min-h-11"
               aria-label="Close unread sessions"
               icon={<IconX size={20} />}
               onClick={close}
@@ -283,12 +282,10 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
           }}
         >
           {chats.map((chat) => (
-            <Button
-              size="lg"
+            <ListRow
               key={chat.id}
               data-unread-destination
-              variant="ghost"
-              className="w-full justify-start gap-2 whitespace-normal px-2.5 py-2 text-left text-sm"
+              className="items-start gap-2 text-label"
               onClick={() => choose(chat.id)}
               aria-label={`Open unread session: ${chat.title}`}
             >
@@ -303,7 +300,7 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
                   </span>
                 )}
               </span>
-            </Button>
+            </ListRow>
           ))}
         </div>
       </Popover.Popup>
