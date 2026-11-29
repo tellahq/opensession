@@ -387,8 +387,7 @@ export function PrFilesPage({
             <div className="flex items-center justify-between px-3 pt-2">
               <h2 className="text-item-title font-medium">Changed files</h2>
               <Button
-                variant="ghost"
-                className="size-11"
+                variant="quiet"
                 aria-label="Close files"
                 icon={<IconX size={20} />}
                 onClick={() => setFilesOpen(false)}
@@ -404,7 +403,6 @@ export function PrFilesPage({
                 <>
                   <Button
                     variant="ghost"
-                    className="size-11"
                     aria-label="Previous file"
                     disabled={!previous}
                     onClick={() => navigate(previous)}
@@ -412,7 +410,6 @@ export function PrFilesPage({
                   />
                   <Button
                     variant="ghost"
-                    className="size-11"
                     aria-label="Next file"
                     disabled={!next}
                     onClick={() => navigate(next)}
@@ -720,7 +717,6 @@ export function PrFilesPage({
             <div className={PHONE_REVIEW_PILL}>
               <Button
                 variant="ghost"
-                className="min-h-11 rounded-capsule px-3"
                 aria-label={
                   reviewedFiles
                     ? `Files, ${reviewedCount} of ${files.length} reviewed`
@@ -736,11 +732,7 @@ export function PrFilesPage({
                 </span>
               </Button>
               {reviewProvider && (
-                <Button
-                  variant="primary"
-                  className="min-h-11 rounded-capsule px-4"
-                  onClick={onFinishReview}
-                >
+                <Button variant="primary" onClick={onFinishReview}>
                   Finish review{pendingCount > 0 ? ` (${pendingCount})` : ""}
                 </Button>
               )}

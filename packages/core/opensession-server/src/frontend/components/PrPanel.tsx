@@ -1730,11 +1730,7 @@ export function PrPanel({
               className="flex items-center gap-2"
             />
             {handEdited.length > 0 && send && (
-              <Button
-                variant="soft"
-                className="min-h-11"
-                onClick={tellAgentAboutEdits}
-              >
+              <Button variant="soft" onClick={tellAgentAboutEdits}>
                 Tell {AGENT_NAME} about edits
               </Button>
             )}
@@ -2298,7 +2294,7 @@ export function PrPanel({
           {/* Merge and Ready for review live in the overview's status card. */}
           <Button
             variant="soft"
-            className="min-h-11 flex-1"
+            className="flex-1"
             onClick={() => setPage("files")}
           >
             View {files.length} files
@@ -2306,7 +2302,7 @@ export function PrPanel({
           {canCommentOnReview(pr.state, caps.reviewComments) && (
             <Button
               variant="primary"
-              className="min-h-11 flex-1"
+              className="flex-1"
               onClick={() => setReviewOpen(true)}
             >
               Finish review{pending.length ? ` (${pending.length})` : ""}

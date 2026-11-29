@@ -3,8 +3,11 @@ import type { FileMention } from "../../lib/api";
 import { AGENT_NAME } from "../../lib/brand";
 import { noAutofill } from "../../lib/composer-autofill";
 import { isTouchPrimary } from "../../lib/platform";
+import * as stylex from "@stylexjs/stylex";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
+import { focusStyles } from "../../ui/focus-styles";
+import { sendDisc } from "../../ui/send-disc";
 import { Tooltip } from "../../ui/tooltip";
 import { IconArrowUp } from "../icons";
 import { useFileMentions } from "../useFileMentions";
@@ -152,26 +155,25 @@ export function CommentComposer({
               variant="ghost"
               onClick={onCancel}
               disabled={busy}
-              className="phone:min-h-10"
             >
               Cancel
             </Button>
           )}
           <Tooltip label={submitLabel}>
-            <Button
-              size="sm"
-              variant="primary"
+            {/* The session composer's send disc, so a comment commits the
+                way a message does. */}
+            <button
+              type="button"
               aria-label={submitLabel}
-              icon={<IconArrowUp size={20} />}
+              {...stylex.props(sendDisc.disc, sendDisc.send, focusStyles.ring)}
               // Keep focus in the box: a press that blurs it would collapse a
               // compact reply box before the click lands.
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => void submit()}
               disabled={busy || !value.trim()}
-              // The session composer's send disc, at comment size. Until
-              // there is text it is a quiet grey disc, not a washed accent.
-              className="size-7 rounded-full disabled:bg-pressed disabled:text-faint disabled:opacity-100 disabled:shadow-none phone:size-10"
-            />
+            >
+              <IconArrowUp size={20} />
+            </button>
           </Tooltip>
         </div>
       )}

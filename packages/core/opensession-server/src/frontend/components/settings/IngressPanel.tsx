@@ -901,8 +901,7 @@ export function IngressPanel({
                       </p>
                     </div>
                     <Button
-                      variant="ghost"
-                      size="xl"
+                      variant="quiet"
                       aria-label="Close"
                       icon={<IconX size={20} />}
                       onClick={dismiss}

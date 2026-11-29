@@ -24,7 +24,6 @@ import { ListRow } from "../../ui/list-row";
 import { Menu } from "../../ui/menu";
 import { Tooltip } from "../../ui/tooltip";
 import {
-  popupItemClasses,
   popupScrollClasses,
   popupSurfaceClasses,
 } from "../../ui/popup-classes";
@@ -539,13 +538,9 @@ export function PrFileTree({
                         aria-label={`Review ${item.name}`}
                       >
                         <div className={popupScrollClasses}>
-                          <button
-                            type="button"
+                          <ListRow
                             role="menuitem"
-                            className={cn(
-                              popupItemClasses,
-                              "border-none bg-transparent hover:bg-hover",
-                            )}
+                            className="items-center"
                             disabled={!targets.length}
                             onClick={() => {
                               onSetReviewed!(targets, !allReviewed);
@@ -555,7 +550,7 @@ export function PrFileTree({
                             {allReviewed
                               ? `Mark ${noun} as not reviewed`
                               : `Mark ${noun} as reviewed`}
-                          </button>
+                          </ListRow>
                         </div>
                       </div>
                     );

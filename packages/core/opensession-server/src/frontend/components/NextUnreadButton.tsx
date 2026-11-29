@@ -243,7 +243,7 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
           <span>Unread sessions · {chats.length}</span>
           {phone ? (
             <Button
-              variant="ghost"
+              variant="quiet"
               aria-label="Close unread sessions"
               icon={<IconX size={20} />}
               onClick={close}
