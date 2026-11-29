@@ -538,7 +538,7 @@ export function DiffPanel({
         <Button
           variant="default"
           size="sm"
-          className="ml-2 min-h-0 px-2 py-0.5 text-meta"
+          className="ml-2"
           onClick={tellAgentAboutEdits}
           title="Sends a note listing your hand-edits so they get reviewed and committed"
         >

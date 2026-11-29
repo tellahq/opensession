@@ -11,7 +11,7 @@ import type {
   WSClientMessage,
 } from "../lib/types";
 import { getCurrentUser } from "./UserPicker";
-import { Field, fieldClasses } from "../ui/input";
+import { Field, Input, Textarea } from "../ui/input";
 import { noAutofill } from "../lib/composer-autofill";
 import { composerSessionRef } from "../lib/share-link";
 import type { NewSessionPrefill } from "../lib/new-session-link";
@@ -80,9 +80,8 @@ export function SpinOffMenu({
     onOpenNewSession(prefill);
   }
 
-  // Two-line rows in a flush-edged popup (no inner padding, divider between rows).
-  const itemCls =
-    "flex-col items-start gap-0.5 rounded-none border-b border-line px-3.5 py-2.5 last:border-b-0";
+  // Ordinary menu rows that carry a line of description under the label.
+  const itemCls = "flex-col items-start gap-0.5";
 
   return (
     <Menu.SubmenuRoot open={menuOpen} onOpenChange={setMenuOpen}>
@@ -94,14 +93,14 @@ export function SpinOffMenu({
         <MenuLabel>Spin off</MenuLabel>
         <MenuSubmenuArrow />
       </Menu.SubmenuTrigger>
-      <Menu.Popup className="w-80 overflow-hidden p-0">
+      <Menu.Popup className="w-80">
         {isAsk && (
           <Menu.Item
             closeOnClick={false}
             onClick={() => pick("build")}
             className={itemCls}
           >
-            <span className="text-label font-semibold text-fg">Build this</span>
+            <span className="text-label font-medium text-fg">Build this</span>
             <span className="text-supporting leading-snug text-faint">
               Start a coding session with this conversation as context
             </span>
@@ -112,7 +111,7 @@ export function SpinOffMenu({
           onClick={() => pick("learnings")}
           className={itemCls}
         >
-          <span className="text-label font-semibold text-fg">
+          <span className="text-label font-medium text-fg">
             Capture learnings → docs PR
           </span>
           <span className="text-supporting leading-snug text-faint">
@@ -125,7 +124,7 @@ export function SpinOffMenu({
           onClick={() => pick("analyze")}
           className={itemCls}
         >
-          <span className="text-label font-semibold text-fg">
+          <span className="text-label font-medium text-fg">
             Analyze session
           </span>
           <span className="text-supporting leading-snug text-faint">
@@ -135,7 +134,7 @@ export function SpinOffMenu({
         {/* Closes the whole menu rather than opening the form above: there is
               nothing to fill in here, the composer IS the form. */}
         <Menu.Item onClick={openLinkedSession} className={itemCls}>
-          <span className="text-label font-semibold text-fg">
+          <span className="text-label font-medium text-fg">
             Reference this session
           </span>
           <span className="text-supporting leading-snug text-faint">
@@ -253,13 +252,6 @@ export function SpinOffDialog({
   const needsBranch = flavor === "build" || flavor === "learnings";
   const canStart = connected && !starting && (!needsBranch || branch.trim());
 
-  // The menu's own field look — the primitive's corner/fill/focus, plus the
-  // accent halo this surface authored.
-  const fieldCls = fieldClasses(
-    "lg",
-    "border-line-strong text-sm focus:shadow-halo-accent",
-  );
-
   const flavorMeta: Record<Flavor, { title: string; description: string }> = {
     build: {
       title: "Build this",
@@ -298,9 +290,8 @@ export function SpinOffDialog({
 
         {needsBranch && (
           <Field label="Branch">
-            <input
+            <Input
               ref={branchRef}
-              className={`${fieldCls} h-10`}
               value={branch}
               onChange={(e) => setBranch(e.target.value)}
               disabled={starting}
@@ -312,8 +303,7 @@ export function SpinOffDialog({
           <Field
             label={flavor === "build" ? "Task" : "Extra guidance (optional)"}
           >
-            <textarea
-              className={`${fieldCls} resize-y py-2 leading-relaxed`}
+            <Textarea
               value={task}
               onChange={(e) => setTask(e.target.value)}
               rows={3}

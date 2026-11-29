@@ -1,6 +1,6 @@
 {
   "raw-button": 278,
-  "raw-form-control": 88,
+  "raw-form-control": 86,
   "arbitrary-text-size": 16,
   "off-scale-motion": 7,
   "off-scale-tint": 12,
@@ -20,7 +20,7 @@
   "stock-palette-color": 0,
   "stock-shadow": 0,
   "stylex-raw-value": 0,
-  "button-restyle": 170,
+  "button-restyle": 166,
   "button-skin": 0,
   "raw-hex-color": 3
 }
