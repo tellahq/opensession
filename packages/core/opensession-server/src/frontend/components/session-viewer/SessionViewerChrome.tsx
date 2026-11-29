@@ -661,7 +661,6 @@ export function SessionViewerChrome({
                     size={22}
                   />
                 }
-                className="rounded-control"
                 onClick={handleShare}
                 title="Copy a link to this session"
                 aria-label="Share"
@@ -1094,10 +1093,6 @@ export function SessionViewerChrome({
                     )
                   }
                   className={cn(
-                    !menuInTab &&
-                      !infoPageOpen &&
-                      !isPhone &&
-                      "rounded-control",
                     !menuInTab && overflowOpen && "bg-hover text-fg",
                   )}
                   title="More actions"

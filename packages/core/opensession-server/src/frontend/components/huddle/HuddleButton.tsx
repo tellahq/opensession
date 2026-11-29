@@ -86,7 +86,7 @@ export function HuddleButton({
         variant="ghost"
         aria-label="Start huddle"
         icon={<IconHeadphones size={20} />}
-        className="flex-none rounded-control"
+        className="flex-none"
         onClick={() => void joinHuddle(target)}
       />
     </Tooltip>

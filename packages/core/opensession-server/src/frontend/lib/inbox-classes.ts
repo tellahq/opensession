@@ -96,7 +96,7 @@ export const INBOX_BADGE_PHONE = "phone:top-0.5 phone:right-1.5";
 
 /** The desktop bell, sized with its chrome-row neighbours. */
 export const INBOX_BELL =
-  "focus-ring relative inline-flex size-[30px] cursor-pointer items-center justify-center rounded-md " +
+  "focus-ring relative inline-flex size-[30px] cursor-pointer items-center justify-center rounded-full " +
   "border-none bg-transparent p-0 text-dim hover:bg-hover hover:text-fg " +
   "data-[popup-open]:bg-hover data-[popup-open]:text-fg " +
   "[-webkit-app-region:no-drag] [app-region:no-drag]";

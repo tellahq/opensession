@@ -736,8 +736,7 @@ export const sidebarStyles = stylex.create({
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.control,
-    ["cornerShape"]: corner.squircle,
+    borderRadius: radius.pill,
     color: {
       default: color.faint,
       ":hover": { default: null, [media.hover]: color.fg },
