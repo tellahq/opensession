@@ -153,3 +153,11 @@ test("join and leave refusals read as one plain sentence", async () => {
   expect(membershipError(true, "weird")).toBe("Couldn't join the channel");
   expect(MembershipBody.safeParse({ join: "yes" }).success).toBe(false);
 });
+
+test("topic refusals read as one plain sentence", async () => {
+  const { channelTextError } = await import("./slack-channels");
+  expect(channelTextError("purpose", "not_in_channel")).toBe(
+    "Join the channel to change its description",
+  );
+  expect(channelTextError("topic", "nope")).toBe("Couldn't change the topic");
+});

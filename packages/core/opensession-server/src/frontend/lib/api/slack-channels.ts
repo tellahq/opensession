@@ -1,6 +1,10 @@
 import { z } from "zod";
 import type { BrowseChannel } from "../../../shared/slack-browse";
 import type {
+  ChannelDetails,
+  ChannelTextBody,
+} from "../../../shared/slack-channel-details";
+import type {
   SlackPerson,
   SlackPersonStatus,
 } from "../../../shared/slack-person";
@@ -217,6 +221,10 @@ export function deleteMessage(
 
 export type { BrowseChannel } from "../../../shared/slack-browse";
 export type {
+  ChannelDetails,
+  ChannelMember,
+} from "../../../shared/slack-channel-details";
+export type {
   SlackPerson,
   SlackPersonStatus,
 } from "../../../shared/slack-person";
@@ -365,5 +373,27 @@ export function fetchPeopleStatus(
 ): Promise<{ people: SlackPersonStatus[] }> {
   return request(`/slack/people?ids=${ids.map(encodeURIComponent).join(",")}`, {
     label: "Couldn't load who is around",
+  });
+}
+
+/** A channel's topic, description and members. */
+export function fetchChannelDetails(id: string): Promise<ChannelDetails> {
+  return request(`${channelPath(id)}/details`, {
+    label: "Couldn't load this channel's details",
+  });
+}
+
+/** Change a channel's topic or description as the person. */
+export function setChannelText(
+  id: string,
+  body: ChannelTextBody,
+): Promise<{ ok: boolean }> {
+  return request(`${channelPath(id)}/text`, {
+    method: "POST",
+    body,
+    label:
+      body.field === "topic"
+        ? "Couldn't change the topic"
+        : "Couldn't change the description",
   });
 }

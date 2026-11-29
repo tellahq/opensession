@@ -28,6 +28,7 @@ import { cn } from "../../ui/cn";
 import { useConfirm } from "../../ui/confirm";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { toast } from "../../ui/toast";
+import { ListRow } from "../../ui/list-row";
 import { Menu } from "../../ui/menu";
 import { Tooltip } from "../../ui/tooltip";
 import {
@@ -38,6 +39,7 @@ import {
   IconX,
 } from "../icons";
 import { ChannelCallButton } from "./ChannelCallButton";
+import { ChannelDetailsDialog, type DetailsTab } from "./ChannelDetailsDialog";
 import { ChannelComposer, type ComposerHandle } from "./ChannelComposer";
 import { ChannelMessageRow } from "./ChannelMessageRow";
 import { ConversationGlyph, ConversationList } from "./ConversationList";
@@ -536,6 +538,15 @@ function ConversationView({
   const label = head ? displayName(head) : "";
   const isChannel = info?.kind === "channel" || info?.kind === "private";
   const [joining, setJoining] = useState(false);
+  // Which details tab is open, for this channel only (it closes when you
+  // switch channels).
+  const [detailsOf, setDetailsOf] = useState<{
+    id: string;
+    tab: DetailsTab;
+  } | null>(null);
+  const detailsTab = detailsOf?.id === channelId ? detailsOf.tab : null;
+  const setDetailsTab = (tab: DetailsTab | null) =>
+    setDetailsOf(tab ? { id: channelId, tab } : null);
   const [confirmLeave, leaveDialog] = useConfirm();
   async function setMember(join: boolean) {
     setJoining(true);
@@ -585,10 +596,26 @@ function ConversationView({
           className="flex min-h-0 min-w-0 flex-1 flex-col"
         >
           <header className="flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5">
-            {head && <ConversationGlyph conversation={head} size={22} />}
-            <h1 className="min-w-0 truncate text-dialog-title font-bold text-fg">
-              {head?.name ?? ""}
-            </h1>
+            {isChannel && head ? (
+              // Slack opens a channel's details from its name.
+              <ListRow
+                onClick={() => setDetailsTab("about")}
+                aria-label={`${label} details`}
+                className="-ml-1.5 min-h-0 w-auto shrink items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-hover phone:min-h-11"
+              >
+                <ConversationGlyph conversation={head} size={22} />
+                <h1 className="m-0 min-w-0 truncate text-dialog-title font-bold text-fg">
+                  {head.name}
+                </h1>
+              </ListRow>
+            ) : (
+              <>
+                {head && <ConversationGlyph conversation={head} size={22} />}
+                <h1 className="min-w-0 truncate text-dialog-title font-bold text-fg">
+                  {head?.name ?? ""}
+                </h1>
+              </>
+            )}
             {info?.topic && (
               <span className="ml-3 min-w-0 flex-1 truncate text-body text-dim phone:hidden">
                 {info.topic}
@@ -597,13 +624,14 @@ function ConversationView({
             <div className="ml-auto flex shrink-0 items-center gap-1">
               {info?.memberCount !== undefined &&
                 (info.kind === "channel" || info.kind === "private") && (
-                  <span
-                    className="flex items-center gap-1 px-1.5 text-body text-dim tabular-nums"
+                  <ListRow
+                    onClick={() => setDetailsTab("members")}
+                    className="min-h-0 w-auto items-center gap-1 rounded-lg px-1.5 py-1 text-body text-dim tabular-nums hover:bg-hover hover:text-fg phone:min-h-11"
                     aria-label={`${info.memberCount} ${info.memberCount === 1 ? "member" : "members"}`}
                   >
                     <IconPeople size={20} />
                     {info.memberCount}
-                  </span>
+                  </ListRow>
                 )}
               {label && (
                 <ChannelCallButton channelId={channelId} label={label} />
@@ -677,6 +705,21 @@ function ConversationView({
             )}
           </div>
           {leaveDialog}
+          {isChannel && info && (
+            <ChannelDetailsDialog
+              channelId={channelId}
+              conversation={info}
+              tab={detailsTab}
+              onTab={setDetailsTab}
+              onClose={() => setDetailsTab(null)}
+              canEdit={main.asUser && info.isMember !== false}
+              onChanged={() =>
+                void fetchConversationInfo(channelId)
+                  .then(setInfo)
+                  .catch(() => {})
+              }
+            />
+          )}
         </section>
       </FileDropZone>
       {thread && (
