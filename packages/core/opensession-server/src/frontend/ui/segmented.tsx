@@ -6,6 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 import { sx } from "./sx";
 import {
   color,
+  controlHeight,
   corner,
   focus,
   media,
@@ -87,6 +88,9 @@ const styles = stylex.create({
     borderWidth: 0,
     backgroundColor: color.transparent,
     textAlign: "center",
+    // At phone width the track is the 44px touch height every Button and
+    // field takes there: a 40px option inside the track's 2px padding.
+    minHeight: { default: null, [media.phone]: controlHeight.xl },
     fontSize: { default: text.label, [media.phone]: text.itemTitle },
     fontWeight: weight.medium,
     whiteSpace: "nowrap",

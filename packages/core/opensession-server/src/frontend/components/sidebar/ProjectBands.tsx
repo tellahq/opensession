@@ -232,12 +232,14 @@ export function ProjectBands({
                     button. The 28px target's wash is inset by 2px because filling
                     its whole height reads as a slab. The proportion matches the
                     shared palette icon button, and corner-shape is restated on
-                    the pseudo-element because it does not inherit. */}
+                    the pseudo-element because it does not inherit. At phone
+                    width it is the 44px touch target, with negative margins so
+                    the row keeps its height. */}
                 {!borrowedLens && (
                   <span
                     role="button"
                     tabIndex={0}
-                    className="focus-ring-inset relative ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-faint opacity-100 transition-[opacity,color] duration-micro hover:text-fg focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100 before:absolute before:inset-0.5 before:z-0 before:rounded-sm before:[corner-shape:var(--cs)] before:transition-[background] before:content-[''] hover:before:bg-hover [&>*]:relative [&>*]:z-1"
+                    className="focus-ring-inset relative ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-faint opacity-100 transition-[opacity,color] duration-micro hover:text-fg focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100 before:absolute before:inset-0.5 before:z-0 before:rounded-sm before:[corner-shape:var(--cs)] before:transition-[background] before:content-[''] hover:before:bg-hover phone:-my-2 phone:-mr-2 phone:size-11 [&>*]:relative [&>*]:z-1"
                     title={
                       project.repo === askBand
                         ? "New Ask session, no repo"
