@@ -19,3 +19,38 @@ export interface SlackPerson {
   /** Deactivated in the workspace. */
   deleted: boolean;
 }
+
+/** What a sidebar row shows of a person: whether they are around and their
+ *  status emoji. */
+export interface SlackPersonStatus {
+  id: string;
+  presence?: "active" | "away";
+  statusEmoji?: string;
+  statusText?: string;
+}
+
+/** The most people one status request may ask about. */
+export const MAX_STATUS_IDS = 40;
+
+/** `ids=U1,U2` as a clean, capped list of Slack user ids. */
+export function parseStatusIds(raw: string | null): string[] {
+  const ids = (raw ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter((id) => /^[UW][A-Z0-9]+$/.test(id));
+  return [...new Set(ids)].slice(0, MAX_STATUS_IDS);
+}
+
+/** A card's person cut down to a row's status. */
+export function statusOf(person: {
+  id: string;
+  presence?: "active" | "away";
+  statusEmoji?: string;
+  statusText?: string;
+}): SlackPersonStatus {
+  const status: SlackPersonStatus = { id: person.id };
+  if (person.presence) status.presence = person.presence;
+  if (person.statusEmoji) status.statusEmoji = person.statusEmoji;
+  if (person.statusText) status.statusText = person.statusText;
+  return status;
+}

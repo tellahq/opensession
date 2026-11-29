@@ -2,7 +2,11 @@ import { useChannelActivity } from "../../hooks/useChannelActivity";
 import { useActivitySeen } from "../../lib/channel-activity";
 import { unseenCount } from "../../lib/channel-activity-model";
 import { useState } from "react";
-import type { Conversation } from "../../lib/api/slack-channels";
+import { usePeopleStatus } from "../../hooks/usePeopleStatus";
+import type {
+  Conversation,
+  SlackPersonStatus,
+} from "../../lib/api/slack-channels";
 import {
   createSection,
   deleteSection,
@@ -53,14 +57,17 @@ import { UserAvatar } from "../UserAvatar";
 export function ConversationGlyph({
   conversation,
   size = 22,
+  presence,
 }: {
   conversation: Pick<Conversation, "kind" | "name" | "avatarUrl">;
   size?: IconSize;
+  /** A direct message: whether the person is around, as Slack's dot. */
+  presence?: "active" | "away";
 }) {
   if (conversation.kind === "dm")
     return (
       <span
-        className="inline-flex shrink-0 items-center justify-center"
+        className="relative inline-flex shrink-0 items-center justify-center"
         style={{ width: size, height: size }}
       >
         <UserAvatar
@@ -69,6 +76,17 @@ export function ConversationGlyph({
           size={size - 2}
           className="rounded-sm"
         />
+        {presence && (
+          <span
+            aria-label={presence === "active" ? "Active" : "Away"}
+            className={cn(
+              "absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-sidebar",
+              presence === "active"
+                ? "bg-green"
+                : "border-2 border-faint bg-sidebar",
+            )}
+          />
+        )}
       </span>
     );
   if (conversation.kind === "group")
@@ -150,6 +168,7 @@ const SUB_ARROW = <IconChevronRight size={20} className="text-faint" />;
 
 function ConversationRow({
   conversation,
+  status,
   active,
   sections,
   inSection,
@@ -158,6 +177,8 @@ function ConversationRow({
   onNewSection,
 }: {
   conversation: Conversation;
+  /** A direct message: the person's presence and status emoji. */
+  status?: SlackPersonStatus;
   active: boolean;
   /** It sits under Hidden. */
   hidden: boolean;
@@ -184,8 +205,25 @@ function ConversationRow({
           />
         }
       >
-        <ConversationGlyph conversation={conversation} />
-        <span className="min-w-0 flex-1 truncate">{conversation.name}</span>
+        <ConversationGlyph
+          conversation={conversation}
+          presence={status?.presence}
+        />
+        <span className="min-w-0 truncate">{conversation.name}</span>
+        {status?.statusEmoji && (
+          <span
+            title={status.statusText}
+            aria-label={status.statusText || "Status"}
+            className="shrink-0"
+          >
+            {status.statusEmoji.startsWith("http") ? (
+              <img src={status.statusEmoji} alt="" className="size-4" />
+            ) : (
+              status.statusEmoji
+            )}
+          </span>
+        )}
+        <span className="flex-1" />
         {!!conversation.unreadCount && (
           <span
             className="ml-auto rounded-full bg-accent px-1.5 text-meta leading-4.5 font-semibold text-on-accent tabular-nums"
@@ -248,6 +286,7 @@ function ConversationRow({
 
 function Group({
   group,
+  people,
   index,
   sectionCount,
   sections,
@@ -259,6 +298,8 @@ function Group({
   onDelete,
 }: {
   group: SidebarGroup;
+  /** The people in direct messages: presence and status emoji. */
+  people: ReadonlyMap<string, SlackPersonStatus>;
   index: number;
   sectionCount: number;
   sections: readonly ChannelSection[];
@@ -363,6 +404,11 @@ function Group({
             <ConversationRow
               key={conversation.id}
               conversation={conversation}
+              status={
+                conversation.userId
+                  ? people.get(conversation.userId)
+                  : undefined
+              }
               active={conversation.id === activeId}
               sections={sections}
               inSection={section?.id}
@@ -428,6 +474,12 @@ export function ConversationList({
   const hidden = useHiddenChannels();
   const [naming, setNaming] = useState<Naming | null>(null);
   const [confirm, confirmDialog] = useConfirm();
+  // Hidden direct messages are not worth a Slack call each.
+  const people = usePeopleStatus(
+    conversations.flatMap((c) =>
+      c.kind === "dm" && c.userId && !hidden.has(c.id) ? [c.userId] : [],
+    ),
+  );
 
   if (loading)
     return (
@@ -459,6 +511,7 @@ export function ConversationList({
         <Group
           key={group.key}
           group={group}
+          people={people}
           index={index}
           sectionCount={sections.length}
           sections={sections}

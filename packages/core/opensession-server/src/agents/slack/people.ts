@@ -5,7 +5,11 @@
  * profile is cached for five minutes and presence for one, and concurrent asks
  * share a call.
  */
-import type { SlackPerson } from "../../shared/slack-person";
+import {
+  statusOf,
+  type SlackPerson,
+  type SlackPersonStatus,
+} from "../../shared/slack-person";
 import { slackApiGet } from "./slack-api";
 
 const PROFILE_TTL_MS = 5 * 60 * 1000;
@@ -125,4 +129,30 @@ export async function slackPerson(
   const now = await presence.catch(() => undefined);
   if (now && !person.isBot) person.presence = now;
   return person;
+}
+
+const STATUS_CONCURRENCY = 4;
+
+/** Presence and status for the people in the caller's direct messages, a few
+ *  at a time over the same caches the profile card uses. Someone Slack will
+ *  not describe is left out. */
+export async function slackPeopleStatus(
+  caller: string,
+  token: string,
+  ids: readonly string[],
+): Promise<SlackPersonStatus[]> {
+  const out: SlackPersonStatus[] = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < ids.length) {
+      const id = ids[next++]!;
+      const person = await slackPerson(caller, token, id).catch(() => null);
+      if (person && !person.isBot && !person.deleted)
+        out.push(statusOf(person));
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(STATUS_CONCURRENCY, ids.length) }, worker),
+  );
+  return out;
 }
