@@ -88,11 +88,54 @@ function Reactions({
   );
 }
 
+/**
+ * A video in a message, played here whole with the browser's own controls
+ * (seek, full screen, picture in picture). Only the poster loads before
+ * play; without one, just enough to show the first frame. The box takes the
+ * video's own shape, at most 560 wide and 420 tall, so a phone-shot video
+ * stands upright.
+ */
+function MessageVideo({
+  file,
+  video,
+}: {
+  file: NonNullable<ChannelMessage["files"]>[number];
+  video: string;
+}) {
+  const [ratio, setRatio] = useState(
+    file.width && file.height ? file.width / file.height : 16 / 9,
+  );
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="truncate text-meta text-faint">{file.name}</span>
+      <video
+        src={fileSrc(video)}
+        poster={file.thumb ? fileSrc(file.thumb) : undefined}
+        controls
+        playsInline
+        preload={file.thumb ? "none" : "metadata"}
+        aria-label={file.name}
+        onLoadedMetadata={(event) => {
+          const { videoWidth, videoHeight } = event.currentTarget;
+          if (videoWidth && videoHeight) setRatio(videoWidth / videoHeight);
+        }}
+        style={{
+          aspectRatio: String(ratio),
+          width: `min(100%, 560px, ${Math.round(420 * ratio)}px)`,
+        }}
+        className="block h-auto rounded-lg border border-line bg-bg object-contain"
+      />
+    </div>
+  );
+}
+
 function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
   return (
     <div className="mt-1 flex flex-col gap-1">
       {files.map((file, index) =>
-        file.thumb ? (
+        file.video ? (
+          <MessageVideo key={index} file={file} video={file.video} />
+        ) : file.thumb ? (
           <div key={index} className="flex flex-col gap-1">
             <span className="truncate text-meta text-faint">{file.name}</span>
             <a

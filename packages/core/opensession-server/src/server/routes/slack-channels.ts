@@ -541,9 +541,11 @@ export async function handleSlackChannelRoutes(
     }
   }
 
-  // A Slack file (an image in a message) fetched with the caller's grant:
-  // Slack serves private files only with a token, so the browser cannot load
-  // them itself. Only Slack's own file host is fetched.
+  // A Slack file (an image or a video in a message) fetched with the
+  // caller's grant: Slack serves private files only with a token, so the
+  // browser cannot load them itself. Only Slack's own file host is fetched.
+  // A video streams: the browser's Range goes through and Slack's partial
+  // answer comes back as it is, so playback starts at once and can seek.
   if (path === "/api/slack/file" && req.method === "GET") {
     const caller = callerOf(ctx);
     if (!caller) return new Response("Sign in first", { status: 401 });
@@ -554,20 +556,30 @@ export async function handleSlackChannelRoutes(
       mcpUserGrantToken("slack", caller),
       process.env.SLACK_BOT_TOKEN,
     ].filter((token): token is string => !!token);
+    const range = req.headers.get("range");
     for (const token of tokens) {
-      const res = await fetch(target, {
-        headers: { Authorization: `Bearer ${token}` },
-        redirect: "manual",
-      }).catch(() => null);
+      const headers: Record<string, string> = {
+        Authorization: `Bearer ${token}`,
+      };
+      if (range) headers.Range = range;
+      const res = await fetch(target, { headers, redirect: "manual" }).catch(
+        () => null,
+      );
       // Slack answers a token without access with its login page, not 403.
       const type = res?.headers.get("content-type") || "";
-      if (!res?.ok || !type.startsWith("image/")) continue;
-      return new Response(res.body, {
-        headers: {
-          "Content-Type": type,
-          "Cache-Control": "private, max-age=86400",
-        },
+      if (!res?.ok || !/^(image|video)\//.test(type)) {
+        await res?.body?.cancel().catch(() => {});
+        continue;
+      }
+      const out = new Headers({
+        "Content-Type": type,
+        "Cache-Control": "private, max-age=86400",
       });
+      for (const name of ["content-length", "content-range", "accept-ranges"]) {
+        const value = res.headers.get(name);
+        if (value) out.set(name, value);
+      }
+      return new Response(res.body, { status: res.status, headers: out });
     }
     return new Response("Not found", { status: 404 });
   }
@@ -1754,6 +1766,9 @@ async function demoChannelMessages(
         name: shared.title,
         ...(file?.type.startsWith("image/")
           ? { thumb: `/api/slack/demo-files/${shared.id}` }
+          : {}),
+        ...(file?.type.startsWith("video/")
+          ? { video: `/api/slack/demo-files/${shared.id}` }
           : {}),
       };
     });

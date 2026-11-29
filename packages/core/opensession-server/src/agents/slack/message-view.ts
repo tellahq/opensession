@@ -19,28 +19,59 @@ export const SHOWN_SUBTYPES = new Set([
 
 export interface SlackMessageFile {
   name: string;
-  /** Proxied through /api/slack/file, for an image. */
+  /** Proxied through /api/slack/file, for an image, or a video's poster. */
   thumb?: string;
+  /** Proxied through /api/slack/file, for a video Slack can stream. */
+  video?: string;
+  /** A video's length, in ms. */
+  durationMs?: number;
   width?: number;
   height?: number;
   /** Opens the file in Slack. */
   permalink?: string;
 }
 
-/** What a channel shows of a message's files: images inline, the rest as a
- *  named link to Slack. */
+const proxied = (url: string) =>
+  `/api/slack/file?url=${encodeURIComponent(url)}`;
+
+/** A video Slack transcoded to MP4: played inline, through the proxy, with
+ *  its first frame as the poster. */
+function videoFile(f: any): SlackMessageFile | null {
+  if (!String(f.mimetype || "").startsWith("video/")) return null;
+  const source = f.mp4 || f.url_private;
+  if (typeof source !== "string") return null;
+  const file: SlackMessageFile = {
+    name: String(f.title || f.name || "video"),
+    video: proxied(source),
+  };
+  if (typeof f.thumb_video === "string") file.thumb = proxied(f.thumb_video);
+  const width = Number(f.thumb_video_w || f.original_w);
+  const height = Number(f.thumb_video_h || f.original_h);
+  if (width > 0 && height > 0) {
+    file.width = width;
+    file.height = height;
+  }
+  if (Number(f.duration_ms) > 0) file.durationMs = Number(f.duration_ms);
+  if (typeof f.permalink === "string") file.permalink = f.permalink;
+  return file;
+}
+
+/** What a channel shows of a message's files: images and videos inline, the
+ *  rest as a named link to Slack. */
 export function messageFiles(files: unknown): SlackMessageFile[] {
   if (!Array.isArray(files)) return [];
   return files
     .filter((f: any) => f && typeof f === "object" && f.mode !== "tombstone")
     .map((f: any) => {
+      const video = videoFile(f);
+      if (video) return video;
       const thumb = f.thumb_720 || f.thumb_480 || f.thumb_360;
       const isImage = String(f.mimetype || "").startsWith("image/");
       return {
         name: String(f.title || f.name || "file"),
         ...(isImage && typeof thumb === "string"
           ? {
-              thumb: `/api/slack/file?url=${encodeURIComponent(thumb)}`,
+              thumb: proxied(thumb),
               ...(f.thumb_720_w || f.original_w
                 ? { width: Number(f.thumb_720_w || f.original_w) }
                 : {}),

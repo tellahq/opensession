@@ -44,21 +44,7 @@ import { SETTINGS_PLATE, SettingsInSheet } from "../ui/settings";
 import { PhonePage, SheetIconButton } from "../ui/sheet";
 import { PhoneTopBar, PhoneTopBarTitle } from "../ui/top-bar";
 import { Connections } from "./Connections";
-import {
-  IconChevronLeft,
-  IconChevronRight,
-  IconPlus,
-  IconSearch,
-  IconX,
-} from "./icons";
-import {
-  fetchRepos,
-  notifyReposChanged,
-  REPOS_CHANGED_EVENT,
-  type RepoInfo,
-} from "../lib/api";
-import { RepoTile } from "./RepoTile";
-import { AddRepositoryDialog } from "./SetupRepos";
+import { IconChevronLeft, IconChevronRight, IconSearch, IconX } from "./icons";
 import { KeychainPanel } from "./settings/KeychainPanel";
 import { RepoPage } from "./settings/RepoPage";
 import { MyAccountsPanel } from "./MyAccounts";
@@ -296,7 +282,12 @@ function SectionPanel({
       {section === "general" && <GeneralPanel />}
       {section === "repos" &&
         (repo ? (
-          <RepoPage key={repo} repoId={repo} onRemoved={() => onOpenRepo()} />
+          <RepoPage
+            key={repo}
+            repoId={repo}
+            onBack={() => onOpenRepo()}
+            onRemoved={() => onOpenRepo()}
+          />
         ) : (
           <ReposPanel onOpenRepo={onOpenRepo} />
         ))}
@@ -316,26 +307,6 @@ function SectionPanel({
       {section === "deploys" && <DeploysPanel />}
     </>
   );
-}
-
-/** The registered repositories, for the nav's own group, kept fresh when one
- *  is added or removed anywhere in the app. */
-function useRepoList(): RepoInfo[] {
-  const [repos, setRepos] = useState<RepoInfo[]>([]);
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      void fetchRepos()
-        .then((list) => alive && setRepos(list))
-        .catch(() => {});
-    load();
-    window.addEventListener(REPOS_CHANGED_EVENT, load);
-    return () => {
-      alive = false;
-      window.removeEventListener(REPOS_CHANGED_EVENT, load);
-    };
-  }, []);
-  return repos;
 }
 
 export function Settings({
@@ -370,8 +341,6 @@ export function Settings({
   const offered = SECTIONS.filter(
     (entry) => !(toolPages && TOOL_SECTIONS.has(entry.key)),
   );
-  const repos = useRepoList();
-  const [addingRepo, setAddingRepo] = useState(false);
 
   const [query, setQuery] = useState("");
   // The search field is a sibling above the section list, not its parent, so
@@ -428,51 +397,13 @@ export function Settings({
   // A bare /settings lands on Account, the first personal section, on desktop.
   // Keep the section out of the URL so phones can stay at the nav root.
   const active = section ?? "myAccounts";
-  // One sidebar, captioned the way Conductor's is: Personal, Organization,
-  // each repository under its own caption, then Server. The repos section is
-  // the Repositories group itself, not a row of its own.
+  // One sidebar: Personal, Organization, Server. Repositories is one row; each
+  // repository's own page opens from its list.
   const shown = filterGroups(
-    groupSections(
-      offered.filter((entry) => entry.key !== "repos"),
-      (entry) => entry.group ?? scopeLabel(entry.scope),
-    ),
+    groupSections(offered, (entry) => entry.group ?? scopeLabel(entry.scope)),
     query,
   );
-  const q = query.trim().toLowerCase();
-  const repoHits = repos.filter(
-    (entry) =>
-      !q ||
-      (entry.label || entry.id).toLowerCase().includes(q) ||
-      "repositories".includes(q),
-  );
   const firstHit = shown[0]?.hits[0]?.item;
-  const repoGroup = (repoHits.length > 0 || !q) && (
-    <div className={SETTINGS_NAV_GROUP} key="Repositories">
-      <div className={SETTINGS_NAV_CAPTION}>Repositories</div>
-      {repoHits.map((entry) => (
-        <NavRow
-          key={entry.id}
-          icon={<RepoTile name={entry.id} size={18} />}
-          active={active === "repos" && repo === entry.id}
-          onClick={() => onSelectRepo(entry.id)}
-        >
-          <span className="min-w-0 flex-1 truncate">
-            {entry.label || entry.id}
-          </span>
-        </NavRow>
-      ))}
-      {!q && (
-        <NavRow
-          icon={<IconPlus size={20} />}
-          onClick={() => setAddingRepo(true)}
-        >
-          Add repository
-        </NavRow>
-      )}
-    </div>
-  );
-  // Repositories sit after Organization, the scope they belong to.
-  const organizationAt = shown.findIndex((g) => g.group === "Organization");
   const renderGroup = (g: FilteredGroup, index: number) => (
     <div className={SETTINGS_NAV_GROUP} key={g.group ?? index}>
       {g.group && <div className={SETTINGS_NAV_CAPTION}>{g.group}</div>}
@@ -480,7 +411,7 @@ export function Settings({
         <NavRow
           key={s.key}
           icon={s.icon}
-          active={active === s.key && !repo}
+          active={active === s.key}
           onClick={() => onSelect(s.key)}
         >
           <span className="min-w-0 flex-1">
@@ -527,18 +458,8 @@ export function Settings({
             />
             {/* The attribute is what useScrollEdge finds the scrollport by. */}
             <div data-settings-nav-scroll className={SETTINGS_NAV_LIST}>
-              {shown.map((g, index) =>
-                index === organizationAt ? (
-                  <React.Fragment key={g.group}>
-                    {renderGroup(g, index)}
-                    {repoGroup}
-                  </React.Fragment>
-                ) : (
-                  renderGroup(g, index)
-                ),
-              )}
-              {organizationAt < 0 && repoGroup}
-              {shown.length === 0 && repoHits.length === 0 && (
+              {shown.map(renderGroup)}
+              {shown.length === 0 && (
                 <div className="px-2.5 py-3 text-meta text-faint">
                   Nothing matches “{query}”.
                 </div>
@@ -573,11 +494,6 @@ export function Settings({
           </div>
         </div>
       </div>
-      <AddRepositoryDialog
-        open={addingRepo}
-        onOpenChange={setAddingRepo}
-        onAdded={() => notifyReposChanged()}
-      />
     </div>
   );
 }
