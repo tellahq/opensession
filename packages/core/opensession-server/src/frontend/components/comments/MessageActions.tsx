@@ -13,6 +13,7 @@ import {
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
 import { Menu } from "../../ui/menu";
+import { ReactionChip } from "../../ui/reaction-chip";
 import { toast } from "../../ui/toast";
 import { Tooltip } from "../../ui/tooltip";
 import { IconMessage, IconReactionAdd } from "../icons";
@@ -147,20 +148,13 @@ export function MessageThreadSummary({
         const mine = who.some((name) => name.trim().toLowerCase() === me);
         return (
           <Tooltip key={glyph} label={who.join(", ")}>
-            <Button
-              size="sm"
-              variant={mine ? "soft" : "ghost"}
-              aria-pressed={mine}
+            <ReactionChip
+              glyph={glyph}
+              count={who.length}
+              mine={mine}
               aria-label={`${glyph} ${who.length}, ${who.join(", ")}`}
-              className={cn(
-                "min-h-6 gap-1 px-1.5 tabular-nums phone:min-h-9",
-                mine && "text-fg",
-              )}
               onClick={() => toggle(sessionId, message.entryId, glyph)}
-            >
-              <span aria-hidden="true">{glyph}</span>
-              <span aria-hidden="true">{who.length}</span>
-            </Button>
+            />
           </Tooltip>
         );
       })}
