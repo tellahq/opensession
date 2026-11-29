@@ -273,19 +273,20 @@ export function SchedulePromptButton({
                   <span className="truncate text-dim" title={p.prompt}>
                     {p.prompt}
                   </span>
-                  <button
-                    type="button"
-                    className="ml-auto shrink-0 text-meta text-faint hover:text-red"
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    className="ml-auto"
                     title="Cancel this scheduled message"
+                    aria-label="Cancel this scheduled message"
+                    icon={<IconX size={20} />}
                     onClick={async () => {
                       await (async () => {
                         await deleteScheduledPromptApi(p.id);
                         load();
                       })().catch(async () => {});
                     }}
-                  >
-                    ✕
-                  </button>
+                  />
                 </div>
               ))}
             </div>

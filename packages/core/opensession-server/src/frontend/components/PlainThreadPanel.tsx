@@ -646,7 +646,6 @@ export function PlainThreadActions({
               size="sm"
               variant="default"
               icon={<IconForbid size={20} />}
-              className={cn(!isSpam && "hover:text-red")}
               disabled={busy}
               onClick={toggleSpam}
               title={spamTitle}

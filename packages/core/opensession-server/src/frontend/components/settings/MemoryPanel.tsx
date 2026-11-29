@@ -536,7 +536,6 @@ function MemoryRow({
                       size="lg"
                       variant="ghost"
                       aria-label="Delete memory permanently"
-                      className="hover:text-red"
                       icon={<IconTrash size={20} />}
                       disabled={busy}
                       onClick={() =>

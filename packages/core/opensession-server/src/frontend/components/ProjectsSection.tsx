@@ -1,7 +1,6 @@
 import { BASE_PATH } from "../lib/base";
 import React, { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
-import { cn } from "../ui/cn";
 import { Button } from "../ui/button";
 import { Modal } from "../ui/modal";
 import { OptionSelect } from "../ui/select";
@@ -9,7 +8,7 @@ import { InlineAlert } from "../ui/state";
 import { IconTile } from "./BrandTile";
 import { IconPlus, IconTrash } from "./icons";
 import { SectionHeading } from "./Connections";
-import { SettingCard, rowMenuTriggerClasses } from "../ui/settings";
+import { SettingCard } from "../ui/settings";
 import type { FeedDescriptor } from "../lib/types";
 import { Input } from "../ui/input";
 import { errorMessage } from "../lib/error-message";
@@ -176,7 +175,7 @@ export function ProjectsSection() {
       )}
       <SettingCard>
         {(feeds || []).map((f) => (
-          <div key={f.id} className="group flex items-center gap-3 px-5 py-3">
+          <div key={f.id} className="flex items-center gap-3 px-5 py-3">
             <IconTile name={f.id} size={30} />
             <div className="min-w-0 flex-1">
               <div className="text-item-title font-medium text-fg">
@@ -190,16 +189,12 @@ export function ProjectsSection() {
               </div>
             </div>
             {f.fromConfig && (
-              <button
-                className={cn(
-                  rowMenuTriggerClasses,
-                  "opacity-0 transition-[color,opacity,background] hover:text-red group-hover:opacity-100",
-                )}
+              <Button
+                variant="quiet"
                 onClick={() => remove(f.id)}
                 aria-label={`Remove ${f.title}`}
-              >
-                <IconTrash size={20} />
-              </button>
+                icon={<IconTrash size={20} />}
+              />
             )}
           </div>
         ))}

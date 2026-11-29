@@ -287,7 +287,7 @@ export function PortalsPage({
                         ) : null}
                         {service.managed && onPortalAction ? (
                           <div className="flex basis-full items-center justify-end gap-1 pb-1">
-                            <button
+                            <Button
                               type="button"
                               disabled={working === service.name}
                               onClick={() => {
@@ -303,11 +303,12 @@ export function PortalsPage({
                                   )
                                   .finally(() => setWorking(null));
                               }}
-                              className="focus-ring rounded-control px-1.5 py-1 text-label font-semibold text-faint transition-colors phone:min-h-11 hover:text-fg disabled:opacity-45"
+                              variant="quiet"
+                              size="sm"
                             >
                               Restart
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
                               disabled={
                                 working === service.name || !service.running
@@ -325,10 +326,11 @@ export function PortalsPage({
                                   )
                                   .finally(() => setWorking(null));
                               }}
-                              className="focus-ring rounded-control px-1.5 py-1 text-label font-semibold text-red transition-colors phone:min-h-11 hover:text-red disabled:opacity-45"
+                              variant="danger"
+                              size="sm"
                             >
                               Stop
-                            </button>
+                            </Button>
                           </div>
                         ) : null}
                       </div>

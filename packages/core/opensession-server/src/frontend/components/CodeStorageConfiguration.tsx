@@ -160,7 +160,8 @@ export function CodeStorageConfiguration({
         {connected && (
           <Button
             size="sm"
-            className="shrink-0 hover:border-red hover:text-red"
+            variant="danger"
+            className="shrink-0"
             onClick={() => void disconnect()}
           >
             Disconnect
