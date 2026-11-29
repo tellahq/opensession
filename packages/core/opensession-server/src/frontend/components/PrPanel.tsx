@@ -1274,7 +1274,7 @@ export function PrPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="min-w-0 max-w-[180px] px-2 text-label phone:min-h-9 phone:max-w-[104px]"
+              className="min-w-0 max-w-[180px] px-2 phone:max-w-[104px]"
               aria-label={`Switch review target. Current: ${active?.label || "repository"}`}
               caret
             >
@@ -1702,7 +1702,7 @@ export function PrPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="desktop:-mr-1.5 phone:rounded-full"
+              className="desktop:-mr-1.5"
               aria-label="Code view settings"
               icon={<IconSliders size={20} />}
             />
@@ -1885,7 +1885,7 @@ export function PrPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="desktop:-mr-1.5 phone:rounded-full"
+              className="desktop:-mr-1.5"
               aria-label="Pull request actions"
               icon={<IconDotsHorizontal size={20} />}
             />

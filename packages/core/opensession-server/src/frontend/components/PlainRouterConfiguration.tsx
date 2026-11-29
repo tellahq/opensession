@@ -123,7 +123,7 @@ export function PlainRouterConfiguration() {
       <div className="mt-4 flex min-w-0 items-center gap-2.5 text-meta text-faint phone:flex-col phone:items-stretch">
         <span className="whitespace-nowrap">Model for basic tickets</span>
         <OptionSelect
-          className="min-w-0 flex-1 phone:min-h-11"
+          className="min-w-0 flex-1"
           label="Model for basic tickets"
           value={config.basicModel}
           disabled={saving}

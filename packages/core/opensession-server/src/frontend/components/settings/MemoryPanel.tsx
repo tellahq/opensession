@@ -1082,7 +1082,6 @@ function CategoryPage({
             <div className="grid grid-cols-4 gap-2 phone:grid-cols-1">
               <OptionSelect
                 label={category.targetLabel}
-                className="phone:min-h-11 phone:text-input-phone"
                 value={scopeKey}
                 options={scopes.map(({ scope }) => ({
                   value: scope.key,
@@ -1095,7 +1094,6 @@ function CategoryPage({
               />
               <OptionSelect<MemoryRecordKind | "">
                 label="Memory kind"
-                className="phone:min-h-11 phone:text-input-phone"
                 value={kind}
                 options={[
                   { value: "", label: "All kinds" },
@@ -1108,7 +1106,6 @@ function CategoryPage({
               />
               <OptionSelect<MemoryState | "">
                 label="Memory state"
-                className="phone:min-h-11 phone:text-input-phone"
                 value={state}
                 options={[
                   { value: "", label: "Active" },
@@ -1123,7 +1120,6 @@ function CategoryPage({
               />
               <OptionSelect<typeof review>
                 label="Review state"
-                className="phone:min-h-11 phone:text-input-phone"
                 value={review}
                 options={[
                   { value: "", label: "All review states" },

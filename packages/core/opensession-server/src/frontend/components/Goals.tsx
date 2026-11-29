@@ -49,8 +49,7 @@ import { errorMessage } from "../lib/error-message";
 
 /** The two rules that reach in from the form to its fields: 16px on phones, so
     iOS doesn't zoom a focused field, and paragraph leading in a textarea. */
-const FORM_FIELDS =
-  "[&_textarea]:leading-body phone:[&_input]:text-input-phone phone:[&_select]:text-input-phone phone:[&_textarea]:text-input-phone";
+const FORM_FIELDS = "[&_textarea]:leading-body";
 /** .automations-drawer-section-label */
 const SECTION_LABEL = "mb-1.5 text-label font-semibold text-faint";
 /** .automation-session-link */

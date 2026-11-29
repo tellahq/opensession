@@ -74,8 +74,7 @@ import { AutomationDataFlowEditor } from "./AutomationDataFlowEditor";
    every field goes to 16px on phones (below that iOS zooms a focused field),
    and a multi-line brief keeps paragraph leading, which the type scale
    doesn't set. */
-const FORM_FIELDS =
-  "[&_textarea]:leading-body phone:[&_input]:text-input-phone phone:[&_select]:text-input-phone phone:[&_textarea]:text-input-phone";
+const FORM_FIELDS = "[&_textarea]:leading-body";
 /** The form's own layout, with no chrome of its own: whatever hosts it (the
  *  detail drawer, the create dialog) already provides the surface, the padding
  *  and the heading. */
@@ -1408,7 +1407,7 @@ function McpPicker({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search MCPs…"
-            className="flex-1 bg-transparent border-0 outline-none text-label text-fg placeholder:text-faint"
+            className="flex-1 bg-transparent border-0 outline-none text-label text-fg placeholder:text-faint phone:text-input-phone"
             style={{ border: "none", padding: 0, background: "transparent" }}
           />
           <span className="text-faint text-meta shrink-0">
