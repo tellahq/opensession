@@ -211,7 +211,7 @@ test("sidebar Changes shares Review's code display options", () => {
     "flatSeparators ? FLAT_SEPARATOR_CSS : undefined",
   );
   expect(commentableDiffSource).toContain(
-    'stickyFileHeaders ? "gap-[7px]" : "gap-4"',
+    'stickyFileHeaders ? "gap-2" : "gap-4"',
   );
   expect(commentableDiffSource).toContain(
     'from "../lib/commentable-diff-appearance"',

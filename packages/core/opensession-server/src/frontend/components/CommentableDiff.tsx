@@ -118,16 +118,9 @@ const FILE_TOGGLE =
 const REVEAL =
   "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100";
 const REVEALED = "pointer-events-auto opacity-100";
-/* The edit action sits directly after the filename and always reserves its
-   space, so revealing it cannot shift the rest of the row. */
-const INLINE_ACTION =
-  "inline-flex shrink-0 items-center justify-center rounded-md border-none bg-transparent transition-[color,background,opacity]";
-/* The discard action overlays the stats at the row's trailing edge. No cursor
-   here on purpose: the in-flight state wants `cursor-default`, and two cursor
-   utilities on one element resolve by Tailwind's output order, not by which
-   was written last. */
-const ROW_ACTION =
-  "absolute top-1/2 inline-flex -translate-y-1/2 items-center justify-center rounded-md border-none bg-transparent transition-[color,background,opacity]";
+/* The discard action and the change counts stack in one grid cell. Armed for
+   a second click, the action turns into the danger plate. */
+const DISCARD_CELL = "col-start-1 row-start-1";
 
 /* The comment card and the pending-comment card share their surface. */
 const CARD = "mx-2 my-1.5 flex flex-col rounded-md bg-panel font-sans";
@@ -136,7 +129,7 @@ const CARD_INPUT =
 
 /* The "Organizing files…" / "AI organized" note, left of the toolbar's actions. */
 const GROUPS_NOTE =
-  "mr-auto flex items-center gap-[7px] text-label text-faint phone:hidden @max-[540px]:hidden";
+  "mr-auto flex items-center gap-2 text-label text-faint phone:hidden @max-[540px]:hidden";
 
 /* A changed image, shown as the actual picture. Checkerboard backing so
    transparency reads as transparency rather than as white. */
@@ -584,7 +577,7 @@ export function CommentableDiff({ patch, options }: Props) {
         : `lines ${comment.startLine}–${comment.endLine}`;
     return (
       <div
-        className={`${CARD} gap-1.5 border border-l-[3px] border-line-strong border-l-accent px-2.5 py-[9px]`}
+        className={`${CARD} gap-1.5 border border-l-[3px] border-line-strong border-l-accent px-2.5 py-2`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2">
@@ -593,13 +586,14 @@ export function CommentableDiff({ patch, options }: Props) {
             {comment.side === "deletions" ? " (removed)" : ""}
           </span>
           {onRemovePending && (
-            <button
-              className="cursor-pointer border-none bg-transparent px-1 py-0.5 text-meta text-faint hover:text-red"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => onRemovePending(comment.id)}
               title="Remove this pending comment"
             >
               Remove
-            </button>
+            </Button>
           )}
         </div>
         <div className="text-label leading-body whitespace-pre-wrap text-fg [overflow-wrap:anywhere]">
@@ -804,24 +798,24 @@ export function CommentableDiff({ patch, options }: Props) {
             </button>
             {editable && !isEditing && !(isPhone && fileActions) && (
               <Tooltip label="Edit file in place">
-                <button
-                  type="button"
-                  className={`${INLINE_ACTION} ${REVEAL} cursor-pointer p-[3px] text-faint hover:bg-hover hover:text-fg phone:pointer-events-auto phone:opacity-100`}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={`${REVEAL} phone:pointer-events-auto phone:opacity-100`}
                   aria-label="Edit this file in place"
+                  icon={<IconPencil size={20} />}
                   onClick={(e) => {
                     e.stopPropagation();
                     void startEdit(file);
                   }}
-                >
-                  <IconPencil size={20} />
-                </button>
+                />
               </Tooltip>
             )}
             <Tooltip label={copied === file.name ? "Copied" : "Copy path"}>
               <Button
                 variant="ghost"
                 size="sm"
-                className={`phone:hidden ${copied === file.name ? "text-green" : "text-faint"}`}
+                className="phone:hidden"
                 aria-label={`Copy path ${file.name}`}
                 icon={
                   copied === file.name ? (
@@ -834,7 +828,7 @@ export function CommentableDiff({ patch, options }: Props) {
               />
             </Tooltip>
             {pend.length > 0 && (
-              <span className="inline-flex shrink-0 items-center gap-[3px] font-sans text-meta text-faint before:text-meta before:content-['💬']">
+              <span className="inline-flex shrink-0 items-center gap-1 font-sans text-meta text-faint before:text-meta before:content-['💬']">
                 {pend.length}
               </span>
             )}
@@ -856,7 +850,6 @@ export function CommentableDiff({ patch, options }: Props) {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="min-h-0 px-2.5 py-[3px] text-xs font-normal"
                   onClick={cancelEdit}
                   disabled={savingEdit}
                 >
@@ -865,7 +858,6 @@ export function CommentableDiff({ patch, options }: Props) {
                 <Button
                   variant="primary"
                   size="sm"
-                  className="min-h-0 px-2.5 py-[3px] text-xs font-medium shadow-none"
                   onClick={saveEdit}
                   disabled={savingEdit}
                 >
@@ -873,53 +865,59 @@ export function CommentableDiff({ patch, options }: Props) {
                 </Button>
               </span>
             )}
-            {onDiscard && (
-              <Tooltip
-                label={
-                  discarding === file.name
-                    ? "Discarding…"
-                    : armed === file.name
-                      ? "Click again to discard"
-                      : "Discard changes"
-                }
-              >
-                <button
-                  type="button"
-                  data-discard
-                  className={`${ROW_ACTION} right-2 p-0.5 ${
-                    discarding === file.name
-                      ? `${REVEALED} cursor-default text-faint`
-                      : armed === file.name
-                        ? `${REVEALED} cursor-pointer text-red`
-                        : `${REVEAL} cursor-pointer text-faint hover:bg-hover hover:text-red`
-                  }`}
-                  disabled={discarding === file.name}
-                  aria-label="Discard this file's changes (reset to base)"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDiscard(file);
-                  }}
-                >
-                  <IconUndo size={20} />
-                </button>
-              </Tooltip>
-            )}
-            {/* Change counts stay pinned right, before the review state and menu. */}
             {/* Phone moves the counts into the file menu, so the path keeps
                 the row; the spacer keeps the trailing controls right. */}
             {isPhone && <span className="ml-auto" />}
-            {showFileStats && !isPhone && (
+            {/* The change counts and the discard action share one cell at the
+                row's trailing edge, before the review state and menu: hover
+                swaps the counts for the action without moving anything, and
+                the cell is never narrower than the action. Editing hides both;
+                the edit's own Cancel and Save take the edge. */}
+            {!isEditing && (onDiscard || (showFileStats && !isPhone)) && (
               <span
-                className={`ml-auto flex shrink-0 gap-1.5 text-meta ${
-                  isEditing ? "hidden" : ""
-                } ${
-                  onDiscard
-                    ? "group-hover:invisible [[data-discard]:focus-visible~&]:invisible"
-                    : ""
-                } ${armed === file.name || discarding === file.name ? "invisible" : ""}`}
+                className={`grid shrink-0 items-center justify-items-end ${isPhone ? "" : "ml-auto"}`}
               >
-                {s.add > 0 && <span className={DIFF_ADD}>+{s.add}</span>}
-                {s.del > 0 && <span className={DIFF_DEL}>−{s.del}</span>}
+                {onDiscard && (
+                  <Tooltip
+                    label={
+                      discarding === file.name
+                        ? "Discarding…"
+                        : armed === file.name
+                          ? "Click again to discard"
+                          : "Discard changes"
+                    }
+                  >
+                    <Button
+                      variant={armed === file.name ? "danger" : "ghost"}
+                      size="sm"
+                      data-discard
+                      className={`${DISCARD_CELL} ${
+                        armed === file.name || discarding === file.name
+                          ? REVEALED
+                          : REVEAL
+                      }`}
+                      disabled={discarding === file.name}
+                      aria-label="Discard this file's changes (reset to base)"
+                      icon={<IconUndo size={20} />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDiscard(file);
+                      }}
+                    />
+                  </Tooltip>
+                )}
+                {showFileStats && !isPhone && (
+                  <span
+                    className={`${DISCARD_CELL} flex gap-1.5 text-meta ${
+                      onDiscard
+                        ? "group-hover:invisible [[data-discard]:focus-visible~&]:invisible"
+                        : ""
+                    } ${armed === file.name || discarding === file.name ? "invisible" : ""}`}
+                  >
+                    {s.add > 0 && <span className={DIFF_ADD}>+{s.add}</span>}
+                    {s.del > 0 && <span className={DIFF_DEL}>−{s.del}</span>}
+                  </span>
+                )}
               </span>
             )}
             {viewedEnabled && isPhone && (
@@ -944,9 +942,9 @@ export function CommentableDiff({ patch, options }: Props) {
                 )}
               </button>
             )}
-            {viewedEnabled && !isPhone && (
+            {viewedEnabled && !isPhone && !isEditing && (
               <label
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-[5px] pl-1 font-sans text-label select-none phone:size-11 phone:justify-center phone:pl-0 ${
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 pl-1 font-sans text-label select-none phone:size-11 phone:justify-center phone:pl-0 ${
                   isViewed ? "text-dim" : "text-faint"
                 }`}
                 onClick={(e) => e.stopPropagation()}
@@ -1196,14 +1194,14 @@ export function CommentableDiff({ patch, options }: Props) {
               <section
                 className={cn(
                   "flex flex-col",
-                  flush ? "gap-0" : "gap-[7px] [section+&]:mt-1",
+                  flush ? "gap-0" : "gap-2 [section+&]:mt-1",
                 )}
                 key={groupKey}
               >
                 <button
                   type="button"
                   className={cn(
-                    "flex w-full cursor-pointer items-center gap-[7px] border-none bg-transparent px-[3px] py-1 text-left font-sans text-dim hover:text-fg",
+                    "flex w-full cursor-pointer items-center gap-2 border-none bg-transparent px-1 py-1 text-left font-sans text-dim hover:text-fg",
                     flush && "border-b border-solid border-divider px-3.5 py-2",
                   )}
                   data-diff-group-files={JSON.stringify(
@@ -1241,7 +1239,7 @@ export function CommentableDiff({ patch, options }: Props) {
                         ? "gap-0"
                         : cn(
                             "border-l border-line pl-3",
-                            stickyFileHeaders ? "gap-[7px]" : "gap-4",
+                            stickyFileHeaders ? "gap-2" : "gap-4",
                           ),
                     )}
                   >
@@ -1469,7 +1467,6 @@ const CommentForm = function CommentForm({
             <Button
               variant="ghost"
               size="sm"
-              className="min-h-0 px-3 py-[5px] text-label font-normal"
               onClick={onCancel}
               disabled={sending}
             >
@@ -1478,7 +1475,6 @@ const CommentForm = function CommentForm({
             <Button
               variant="primary"
               size="sm"
-              className="min-h-0 px-[14px] py-[6px] text-supporting font-medium shadow-none"
               onClick={submit}
               disabled={sending || !text.trim()}
             >
