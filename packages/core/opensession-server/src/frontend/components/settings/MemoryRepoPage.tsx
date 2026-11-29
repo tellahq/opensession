@@ -25,6 +25,7 @@ import {
   SettingCardSkeleton,
   SettingRow,
   SettingRowControl,
+  SettingLinkRow,
   SettingRowDescription,
   SettingRowText,
   SettingRowTitle,
@@ -70,27 +71,19 @@ export function MemoryReposCard({
       <SettingsGroupLabel>Git repositories</SettingsGroupLabel>
       <SettingCard>
         {repos.map((repo) => (
-          <Button
+          <SettingLinkRow
             key={repo.name}
-            variant="ghost"
-            className="group min-h-11 w-full justify-start gap-3 whitespace-normal rounded-2xl px-5 py-3.5 text-left"
+            trailing={
+              repo.remote.url ? <RemoteChip status={repo.remote} /> : undefined
+            }
             onClick={() => onOpen(repo.name)}
           >
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-item-title font-medium text-fg">
-                {repo.label}
-              </span>
-              <span className="mt-0.5 block truncate text-meta text-dim">
-                {repo.name}
-                {repo.remote.url ? ` · ${repo.remote.url}` : " · local only"}
-              </span>
-            </span>
-            {repo.remote.url && <RemoteChip status={repo.remote} />}
-            <IconChevronRight
-              size={20}
-              className="shrink-0 text-faint group-hover:text-dim"
-            />
-          </Button>
+            <SettingRowTitle className="truncate">{repo.label}</SettingRowTitle>
+            <SettingRowDescription className="truncate">
+              {repo.name}
+              {repo.remote.url ? ` · ${repo.remote.url}` : " · local only"}
+            </SettingRowDescription>
+          </SettingLinkRow>
         ))}
       </SettingCard>
     </div>

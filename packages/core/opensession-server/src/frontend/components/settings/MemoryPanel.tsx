@@ -20,6 +20,9 @@ import {
   SettingCard,
   SettingCardSkeleton,
   SettingGroup,
+  SettingLinkRow,
+  SettingRowDescription,
+  SettingRowTitle,
   SettingsHeader,
   SettingsPanel,
 } from "../../ui/settings";
@@ -30,7 +33,6 @@ import {
   IconArchive,
   IconCheck,
   IconChevronLeft,
-  IconChevronRight,
   IconGlobe,
   IconHash,
   IconPencil,
@@ -155,33 +157,18 @@ function CategoryCard({
   const count = memoryCount(scopes);
   return (
     <div>
-      <button
-        type="button"
-        className="focus-ring-inset group flex w-full items-center gap-3 px-5 py-4 text-left hover:bg-hover phone:items-start"
+      <SettingLinkRow
+        leading={<CategoryIcon category={category} />}
+        trailing={
+          <span className="shrink-0 text-label text-dim">
+            {count} {count === 1 ? "memory" : "memories"}
+          </span>
+        }
         onClick={onOpen}
       >
-        <CategoryIcon category={category} />
-        <span className="min-w-0 flex-1">
-          <span className="block text-item-title font-semibold text-fg">
-            {category.title}
-          </span>
-          <span className="mt-1 block text-supporting leading-relaxed text-dim">
-            {category.description}
-          </span>
-          <span className="mt-1.5 hidden text-label font-medium text-dim phone:block">
-            {count} {count === 1 ? "memory" : "memories"}
-          </span>
-        </span>
-        <span className="flex shrink-0 items-center gap-2 self-center text-label font-medium text-dim phone:self-start phone:pt-2">
-          <span className="phone:hidden">
-            {count} {count === 1 ? "memory" : "memories"}
-          </span>
-          <IconChevronRight
-            size={20}
-            className="text-faint group-hover:text-dim"
-          />
-        </span>
-      </button>
+        <SettingRowTitle>{category.title}</SettingRowTitle>
+        <SettingRowDescription>{category.description}</SettingRowDescription>
+      </SettingLinkRow>
     </div>
   );
 }

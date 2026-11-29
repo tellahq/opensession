@@ -7,8 +7,11 @@ import { markTileClass } from "../lib/mark-tile";
 import { Skeleton, SkeletonBar } from "./state";
 import { section } from "./section";
 import { sx } from "./sx";
+import { focusStyles } from "./focus-styles";
+import { IconChevronRight } from "../components/icons";
 import {
   color,
+  controlHeight,
   corner,
   geometry,
   leading,
@@ -369,6 +372,46 @@ export function SettingRowControl({
 }
 
 /**
+ * A row that opens a page: a repository, a memory category, anything the
+ * settings list drills into. The whole row is the button, padded like a
+ * SettingRow so it lines up with the rows around it, with the chevron that
+ * says it goes somewhere. `trailing` sits before the chevron (a count, a
+ * status chip); on a phone it moves under the text, where the row has the
+ * width for it, rather than squeezing the description into a narrow column.
+ */
+export function SettingLinkRow({
+  children,
+  leading,
+  trailing,
+  className,
+  type = "button",
+  ...props
+}: React.ComponentPropsWithoutRef<"button"> & {
+  leading?: React.ReactNode;
+  trailing?: React.ReactNode;
+}) {
+  return (
+    <button
+      type={type}
+      {...props}
+      {...sx([styles.linkRow, focusStyles.ringInset], className)}
+    >
+      {leading}
+      <span {...stylex.props(styles.rowText)}>
+        {children}
+        {trailing && (
+          <span {...stylex.props(styles.linkTrailingPhone)}>{trailing}</span>
+        )}
+      </span>
+      {trailing && (
+        <span {...stylex.props(styles.linkTrailing)}>{trailing}</span>
+      )}
+      <IconChevronRight size={20} {...stylex.props(styles.linkChevron)} />
+    </button>
+  );
+}
+
+/**
  * A row's state, read before its actions: a dot and a word. Connected rows
  * carry one and unconnected rows carry a Connect button, which is what keeps
  * the two apart at a glance. A row whose only difference is the verb on a
@@ -558,6 +601,36 @@ const styles = stylex.create({
     fontSize: { default: text.label, [media.phone]: text.meta },
     fontWeight: weight.regular,
     color: color.dim,
+  },
+  linkRow: {
+    display: "flex",
+    width: "100%",
+    alignItems: "center",
+    gap: space.s12,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+    borderWidth: 0,
+    backgroundColor: {
+      default: color.transparent,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    color: color.fg,
+    textAlign: "left",
+    cursor: "pointer",
+    transitionProperty: "background-color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  linkChevron: { flexShrink: 0, color: color.faint },
+  linkTrailing: {
+    display: { default: "flex", [media.phone]: "none" },
+    flexShrink: 0,
+    alignItems: "center",
+  },
+  linkTrailingPhone: {
+    display: { default: "none", [media.phone]: "flex" },
+    marginTop: space.s6,
   },
   rowControl: {
     marginInlineStart: "auto",
