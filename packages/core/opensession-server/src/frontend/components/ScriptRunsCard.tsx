@@ -197,9 +197,9 @@ function ScriptRunRow({
         )}
         <Tooltip label="Close" side="top">
           <Button
-            variant="ghost"
+            variant="quiet"
             size="sm"
-            className="-my-1 -mr-1.5 shrink-0 phone:min-w-11"
+            className="-my-1 -mr-1.5"
             icon={<IconX size={20} />}
             aria-label="Close"
             onClick={close}

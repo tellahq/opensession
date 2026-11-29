@@ -71,7 +71,6 @@ export function SlackSentNotice({
             <Button
               variant="ghost"
               size="sm"
-              className="phone:size-10"
               icon={undoing ? <Spinner size="sm" /> : <IconUndo size={20} />}
               aria-label="Undo"
               disabled={undoing}
@@ -86,12 +85,7 @@ export function SlackSentNotice({
             />
           </Tooltip>
         )}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="phone:min-h-10"
-          onClick={onSendAnother}
-        >
+        <Button variant="ghost" size="sm" onClick={onSendAnother}>
           Send another
         </Button>
       </div>
@@ -433,9 +427,8 @@ export function ShippedChangeComposer({
         {onCancel && (
           <Tooltip label="Close" side="bottom">
             <Button
-              variant="ghost"
-              size="md"
-              className="ml-auto phone:size-10"
+              variant="quiet"
+              className="ml-auto"
               icon={<IconX size={20} />}
               aria-label="Close"
               disabled={status !== "idle"}

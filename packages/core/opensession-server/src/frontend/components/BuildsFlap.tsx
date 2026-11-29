@@ -276,10 +276,10 @@ function BuildGroupFlap({
         </button>
         <Tooltip label="Close" side="top">
           <Button
-            variant="ghost"
+            variant="quiet"
             size="sm"
             // Negative margins keep the touch target from growing the row.
-            className="-my-1.5 -mr-1 shrink-0 phone:-my-3 phone:-mr-[13px] phone:min-w-11"
+            className="-my-1.5 -mr-1 phone:-my-3 phone:-mr-[13px]"
             icon={<IconX size={20} />}
             aria-label="Close"
             onClick={onHide}

@@ -848,9 +848,7 @@ export function Prs({
                 </Button>
               ) : null}
               <Button
-                size="lg"
-                variant="ghost"
-                className="shrink-0"
+                variant="quiet"
                 icon={<IconX size={20} />}
                 aria-label="Close pull request"
                 onClick={() => setPreview(null)}

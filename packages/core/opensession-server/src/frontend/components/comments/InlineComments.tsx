@@ -593,15 +593,14 @@ export function InlineComments({
               {draft ? "New comment" : "Comment"}
             </span>
             <Button
-              variant="ghost"
-              size="sm"
+              variant="quiet"
               icon={<IconX size={20} />}
               aria-label="Close"
               onClick={() => {
                 setActiveId(null);
                 if (draft && !savingId) onDraftChange(null);
               }}
-              className="ml-auto min-h-11 min-w-11"
+              className="ml-auto"
             />
           </div>
           {draft ? (
@@ -745,12 +744,11 @@ function CommentsList({
             Comments
           </span>
           <Button
-            variant="ghost"
-            size="sm"
+            variant="quiet"
             icon={<IconX size={20} />}
             aria-label="Close"
             onClick={onClose}
-            className="ml-auto phone:min-w-11"
+            className="ml-auto"
           />
         </div>
         <div className="flex gap-1 px-4 pb-2" role="tablist">

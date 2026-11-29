@@ -312,8 +312,8 @@ export function UserGate({ children }: { children: React.ReactNode }) {
           </AuthCopy>
           <Button
             variant="primary"
-            size="lg"
-            className="min-h-10 w-full"
+            size="xl"
+            className="w-full"
             onClick={loadAuth}
           >
             Try again
@@ -493,8 +493,8 @@ function GithubSignIn({
           </AuthCopy>
           <Button
             variant="primary"
-            size="lg"
-            className="min-h-10 w-full"
+            size="xl"
+            className="w-full"
             icon={<BrandMark name="github" size={20} />}
             disabled={starting}
             onClick={() => void start()}
@@ -529,8 +529,8 @@ function GithubSignIn({
           >
             <Button
               variant="primary"
-              size="lg"
-              className="min-h-10 w-full"
+              size="xl"
+              className="w-full"
               icon={<IconArrowUpRight size={20} />}
             >
               Open GitHub

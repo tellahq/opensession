@@ -122,9 +122,9 @@ export function DownloadAppsBody({
       >
         <Button
           variant="primary"
-          size="lg"
+          size="xl"
           icon={<IconApple size={20} />}
-          className="min-h-10 w-full"
+          className="w-full"
           render={<a href={MAC_DOWNLOAD_URL} />}
         >
           Download
@@ -152,8 +152,8 @@ export function DownloadAppsBody({
       >
         <Button
           variant="soft"
-          size="lg"
-          className="min-h-10 w-full"
+          size="xl"
+          className="w-full"
           onClick={onShowInstallHelp}
         >
           How to install

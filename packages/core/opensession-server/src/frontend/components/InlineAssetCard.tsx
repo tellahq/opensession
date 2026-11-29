@@ -83,10 +83,7 @@ export function InlineAssetCard({
               variant="ghost"
               size="sm"
               icon={<IconMessage size={20} />}
-              className={cn(
-                "phone:size-11",
-                annotating && "bg-hover text-fg hover:bg-pressed",
-              )}
+              className={cn(annotating && "bg-hover text-fg hover:bg-pressed")}
               aria-pressed={annotating}
               aria-label={
                 annotating ? `Stop annotating ${name}` : `Annotate ${name}`
@@ -100,7 +97,6 @@ export function InlineAssetCard({
             variant="ghost"
             size="sm"
             icon={<IconExpand size={20} />}
-            className="phone:size-11"
             aria-label={`Open ${name} full size`}
             onClick={() => asset.open(path)}
           />
