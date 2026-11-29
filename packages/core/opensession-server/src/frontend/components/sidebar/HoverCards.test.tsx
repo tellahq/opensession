@@ -200,15 +200,17 @@ describe("hover cards drop the repo and the idle timestamp", () => {
         })}
       />,
     );
+    // Both are the card grammar's meta-sized parts (ui/hover-card).
+    expect(preview).toContain("hover-card__card.line");
+    expect(callout).toContain("hover-card__card.callout");
     for (const html of [preview, callout]) {
-      expect(html).toContain("text-meta");
       expect(html).not.toContain("text-supporting");
       expect(html).not.toContain("text-xs");
     }
     expect(callout).toContain(
       'title="The model is unavailable. Send the prompt again.">The model is unavailable.</div>',
     );
-    expect(callout).toContain("line-clamp-2");
+    expect(callout).toContain("hover-card__card.clamp2");
     expect(callout).not.toContain("Last run failed");
 
     const retrying = renderToStaticMarkup(

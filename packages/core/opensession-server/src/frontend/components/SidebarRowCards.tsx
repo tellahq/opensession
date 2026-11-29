@@ -1,3 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
+import { card, HOVER_CARD_SHELL } from "../ui/hover-card";
+import { sx } from "../ui/sx";
 import React, { useState } from "react";
 import type { OsReview, SupportThread, UnifiedSession } from "../lib/types";
 import type { ReviewQueueItem } from "../lib/review-queue";
@@ -27,8 +30,7 @@ import { pointerCanHover } from "../lib/pointer";
  *  positioning, collision flip, arrow, dwell) is ui/popover's, and so is the
  *  corner now: the card used to override it a step tighter than the menus it
  *  sits beside, which is a difference nobody meant. */
-const ROW_CARD_CLASS =
-  "w-[min(300px,calc(100vw-24px))] px-[13px] pt-[11px] pb-3";
+const ROW_CARD_CLASS = HOVER_CARD_SHELL;
 
 /**
  * The one popup every sidebar row's hover card is drawn in: to the row's
@@ -109,11 +111,11 @@ export function useRowHoverCard(
 export function CardRows({ rows }: { rows: Array<[string, React.ReactNode]> }) {
   if (rows.length === 0) return null;
   return (
-    <div className="mt-[9px] flex flex-col gap-[3px]">
+    <div {...stylex.props(card.facts)}>
       {rows.map(([label, value], i) => (
-        <div className="flex gap-2 text-meta leading-snug" key={i}>
-          <span className="w-[74px] shrink-0 text-faint">{label}</span>
-          <span className="min-w-0 truncate text-dim">{value}</span>
+        <div {...stylex.props(card.fact)} key={i}>
+          <span {...stylex.props(card.factLabel)}>{label}</span>
+          <span {...stylex.props(card.factValue)}>{value}</span>
         </div>
       ))}
     </div>
@@ -321,7 +323,7 @@ export function PrRowCard({ item }: { item: ReviewQueueItem }) {
 
   return (
     <>
-      <div className="flex min-w-0 items-center gap-[7px]">
+      <div {...stylex.props(card.head)}>
         <span className="min-w-0 flex-1 truncate text-meta text-dim">
           {pr.branch}
         </span>
@@ -341,26 +343,18 @@ export function PrRowCard({ item }: { item: ReviewQueueItem }) {
         </span>
       </div>
 
-      <div className="mt-[5px] text-label font-semibold leading-tight">
-        {pr.title}
-      </div>
+      <div {...stylex.props(card.title, card.afterHead)}>{pr.title}</div>
 
       {problem ? (
-        <div className="mt-[7px] rounded-md bg-accent-soft px-2 py-[5px] text-meta leading-snug text-dim">
-          {problem}
-        </div>
+        <div {...stylex.props(card.callout)}>{problem}</div>
       ) : (
         state && (
-          <div
-            className={`mt-[3px] text-meta font-medium ${TONE_TEXT[state.tone]}`}
-          >
-            {state.label}
-          </div>
+          <div {...sx(card.status, TONE_TEXT[state.tone])}>{state.label}</div>
         )
       )}
 
       {pr.reviewActive && (
-        <div className="mt-[7px] rounded-md bg-accent-soft px-2 py-[5px] text-meta leading-snug text-dim">
+        <div {...stylex.props(card.callout)}>
           An automated review is still running.
         </div>
       )}
@@ -430,7 +424,7 @@ export function SupportRowCard({
 
   return (
     <>
-      <div className="flex min-w-0 items-center gap-[7px]">
+      <div {...stylex.props(card.head)}>
         <span className="min-w-0 flex-1 truncate text-meta text-dim">
           {customer}
         </span>
@@ -439,14 +433,12 @@ export function SupportRowCard({
         </span>
       </div>
 
-      <div className="mt-[5px] text-label font-semibold leading-tight">
+      <div {...stylex.props(card.title, card.afterHead)}>
         {t.title || customer}
       </div>
 
       {preview && (
-        <div className="selectable mt-1 text-meta leading-snug text-dim line-clamp-3">
-          {preview}
-        </div>
+        <div {...sx([card.line, card.clamp3], "selectable")}>{preview}</div>
       )}
 
       {labels.length > 0 && (

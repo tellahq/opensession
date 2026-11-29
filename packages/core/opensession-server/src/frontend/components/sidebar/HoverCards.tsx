@@ -1,3 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
+import { card } from "../../ui/hover-card";
+import { sx } from "../../ui/sx";
 import { StatusDot, type StatusDotState } from "../../ui/status";
 import { loopScheduleLabel } from "../SessionBanners";
 import { workspaceBranchList } from "../../lib/pr-workspace";
@@ -57,6 +60,7 @@ import { openLightbox } from "../../lib/media-lightbox";
 import { sessionPrTone } from "../../lib/pr-refs";
 import {
   CardFooter,
+  CardRows,
   CardPrChip,
   checksLabel,
   osReviewLabel,
@@ -128,7 +132,7 @@ export function SessionCardBody({ session: s }: { session: UnifiedSession }) {
 			    show, which spent the card's first line naming the band the row
 			    was already filed under. */}
       {hasHead && (
-        <div className="flex min-w-0 items-center gap-[7px]">
+        <div {...stylex.props(card.head)}>
           <span className="min-w-0 flex-1 truncate text-meta">
             {s.prAdditions != null && s.prDeletions != null && (
               <>
@@ -148,55 +152,37 @@ export function SessionCardBody({ session: s }: { session: UnifiedSession }) {
         </div>
       )}
 
-      <div
-        className={cn(
-          "flex min-w-0 items-center gap-[7px] text-label font-semibold leading-tight",
-          hasHead && "mt-[5px]",
-        )}
-      >
+      <div {...stylex.props(card.title, hasHead && card.afterHead)}>
         {s.isRunning && <StatusDot state={state.dot ?? "running"} />}
         <span className="min-w-0 truncate">{s.title}</span>
       </div>
 
       {!runNeedsAttention(s) && (
-        <div
-          className={`mt-[3px] text-meta font-medium ${TONE_TEXT[state.tone]}`}
-        >
-          {state.label}
-        </div>
+        <div {...sx(card.status, TONE_TEXT[state.tone])}>{state.label}</div>
       )}
 
       {s.waitingForInput && (
-        <div className="mt-[7px] rounded-md bg-accent-soft px-2 py-[5px] text-meta leading-snug text-dim">
+        <div {...stylex.props(card.callout)}>
           Blocked on a question. Open the session to answer.
         </div>
       )}
       {!s.waitingForInput && attentionDetail && (
         <div
-          className="mt-[7px] rounded-md bg-accent-soft px-2 py-[5px] text-meta leading-snug text-dim line-clamp-2"
+          {...stylex.props(card.callout, card.clamp2)}
           title={attentionDetail}
         >
           {cardRunErrorDetail(attentionDetail)}
         </div>
       )}
       {!s.waitingForInput && (s.queuedCount ?? 0) > 0 && (
-        <div className="mt-[7px] rounded-md bg-accent-soft px-2 py-[5px] text-meta leading-snug text-dim">
+        <div {...stylex.props(card.callout)}>
           {s.queuedCount} prompt{s.queuedCount === 1 ? "" : "s"} queued.
         </div>
       )}
 
       <CardOverview ov={ov} />
 
-      {rows.length > 0 && (
-        <div className="mt-[9px] flex flex-col gap-[3px]">
-          {rows.map(([label, value], i) => (
-            <div className="flex gap-2 text-meta leading-snug" key={i}>
-              <span className="w-[74px] shrink-0 text-faint">{label}</span>
-              <span className="min-w-0 truncate text-dim">{value}</span>
-            </div>
-          ))}
-        </div>
-      )}
+      <CardRows rows={rows} />
 
       <CardFooter>
         {s.prUrl && (
@@ -461,9 +447,7 @@ export function CardOverview({ ov }: { ov: WorkspaceOverview | null }) {
   return (
     <>
       {desc && (
-        <div className="selectable mt-1 text-meta leading-snug text-dim line-clamp-2">
-          {desc}
-        </div>
+        <div {...sx([card.line, card.clamp2], "selectable")}>{desc}</div>
       )}
 
       {media.length > 0 && (
@@ -473,7 +457,7 @@ export function CardOverview({ ov }: { ov: WorkspaceOverview | null }) {
         // everything is reachable instead of hidden behind a "+3". Bleed
         // through the card's right inset so the carousel peek is clipped
         // at the card edge rather than stopping inside its padding.
-        <div className="mt-2 -mr-[13px] flex snap-x snap-mandatory gap-1.5 overflow-x-auto pr-[13px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="mt-2 -mr-3 flex snap-x snap-mandatory gap-1.5 overflow-x-auto pr-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {media.slice(0, MAX_HOVERCARD_MEDIA).map((m, i) => (
             <button
               key={`${m.sessionId}:${m.at}:${i}`}
@@ -548,7 +532,7 @@ function WsOverviewInfo({
 			    verdict reads better here than under the title, where it sat between
 			    the name and the description and pushed them apart. */}
       {hasHead && (
-        <div className="flex min-w-0 items-center gap-[7px]">
+        <div {...stylex.props(card.head)}>
           {/* The diff is two short numbers and never truncates; the verdict is
 					    the variable-length half, so it takes the slack and gives it back. */}
           <span className="shrink-0 text-meta">
@@ -575,12 +559,7 @@ function WsOverviewInfo({
         </div>
       )}
 
-      <div
-        className={cn(
-          "flex min-w-0 items-center gap-[7px] text-label font-semibold leading-tight",
-          hasHead && "mt-[5px]",
-        )}
-      >
+      <div {...stylex.props(card.title, hasHead && card.afterHead)}>
         {row.running && <StatusDot state="running" />}
         <span className="min-w-0 truncate">{row.name}</span>
       </div>
@@ -588,12 +567,12 @@ function WsOverviewInfo({
 
       {row.status === "needsinput" &&
         (row.sessions.some((c) => c.waitingForInput) ? (
-          <div className="mt-[7px] rounded-md bg-accent-soft px-2 py-[5px] text-meta leading-snug text-dim">
+          <div {...stylex.props(card.callout)}>
             Blocked on a question. Open to answer.
           </div>
         ) : (
           <div
-            className="mt-[7px] rounded-md bg-accent-soft px-2 py-[5px] text-meta leading-snug text-dim line-clamp-2"
+            {...stylex.props(card.callout, card.clamp2)}
             title={attentionDetail}
           >
             {cardRunErrorDetail(attentionDetail)}
@@ -1090,7 +1069,7 @@ function WsBranchesLine({ workspace }: { workspace: Workspace | null }) {
   if (branches.length < 2) return null;
   const names = branches.map((b) => b.branch).join(", ");
   return (
-    <div className="mt-[3px] truncate text-meta text-faint" title={names}>
+    <div {...stylex.props(card.line, card.faint, card.truncate)} title={names}>
       {branches.length} branches: {names}
     </div>
   );

@@ -1,3 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
+import { card } from "../ui/hover-card";
+import { sx } from "../ui/sx";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   fetchRecentPrs,
@@ -382,7 +385,7 @@ function CommitChipCardBody({ commit }: { commit: CommitDetails }) {
 
   return (
     <>
-      <div className="flex min-w-0 items-center gap-[7px]">
+      <div {...stylex.props(card.head)}>
         <span className="min-w-0 flex-1 truncate text-meta text-dim">
           <span className="text-green">+{compactNum(commit.additions)}</span>{" "}
           <span className="text-red">-{compactNum(commit.deletions)}</span>
@@ -399,21 +402,16 @@ function CommitChipCardBody({ commit }: { commit: CommitDetails }) {
         </span>
       </div>
 
-      <div className="mt-[5px] text-label font-semibold leading-tight">
-        {commit.title}
-      </div>
+      <div {...stylex.props(card.title, card.afterHead)}>{commit.title}</div>
 
-      {lede && (
-        <div className="mt-[3px] line-clamp-3 text-supporting leading-snug text-dim">
-          {lede}
-        </div>
-      )}
+      {lede && <div {...stylex.props(card.line, card.clamp3)}>{lede}</div>}
 
       {/* Whether it shipped, in the same slot the PR card puts its state. */}
       <div
-        className={`mt-[3px] text-meta font-medium ${
-          commit.onDefaultBranch ? "text-green" : "text-faint"
-        }`}
+        {...sx(
+          card.status,
+          commit.onDefaultBranch ? "text-green" : "text-faint",
+        )}
       >
         {commit.onDefaultBranch
           ? `On ${commit.defaultBranch}`
@@ -462,7 +460,7 @@ function PrChipCardBody({ pr }: { pr: ChipPr }) {
     <>
       {/* What changed, if we know it, and the branch it changed on when we
 			    don't, which is the head the sidebar's PR and session cards carry. */}
-      <div className="flex min-w-0 items-center gap-[7px]">
+      <div {...stylex.props(card.head)}>
         <span className="min-w-0 flex-1 truncate text-meta text-dim">
           {pr.additions != null && pr.deletions != null ? (
             <>
@@ -485,13 +483,9 @@ function PrChipCardBody({ pr }: { pr: ChipPr }) {
         </span>
       </div>
 
-      <div className="mt-[5px] text-label font-semibold leading-tight">
-        {pr.title}
-      </div>
+      <div {...stylex.props(card.title, card.afterHead)}>{pr.title}</div>
 
-      <div className={`mt-[3px] text-meta font-medium ${PR_STATE_TEXT[tone]}`}>
-        {status.label}
-      </div>
+      <div {...sx(card.status, PR_STATE_TEXT[tone])}>{status.label}</div>
 
       <CardRows rows={rows} />
 

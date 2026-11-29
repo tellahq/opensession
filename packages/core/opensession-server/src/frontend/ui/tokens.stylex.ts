@@ -451,6 +451,9 @@ export const geometry = stylex.defineConsts({
    *  Pickers whose rows carry a second line (models, new-session options)
    *  set a wider cap of their own. */
   menuMaxWidth: "min(320px, calc(100vw - 1rem))",
+  /** A sidebar row's hover card, and the label column of its facts. */
+  hoverCardWidth: "min(300px, calc(100vw - 24px))",
+  hoverCardFactLabel: "72px",
   popupMaxHeight: "min(60dvh, 420px, var(--available-height))",
   /** On a phone a row is a 44px finger target, so a menu gets most of the
    *  screen before it scrolls. */
