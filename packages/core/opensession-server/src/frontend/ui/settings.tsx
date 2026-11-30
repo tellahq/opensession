@@ -629,35 +629,6 @@ const styles = stylex.create({
     height: geometry.dotSmall,
     borderRadius: radius.pill,
   },
-  rowMenuTrigger: {
-    position: "relative",
-    display: "flex",
-    width: geometry.rowMenuTrigger,
-    height: geometry.rowMenuTrigger,
-    flexShrink: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.md,
-    ["cornerShape"]: corner.squircle,
-    color: {
-      default: color.faint,
-      ":hover": { default: null, [media.hover]: color.fg },
-      ":is([data-popup-open])": color.fg,
-    },
-    backgroundColor: {
-      default: null,
-      ":hover": { default: null, [media.hover]: color.hover },
-      ":is([data-popup-open])": color.hover,
-    },
-    transitionProperty: "color, background",
-    transitionDuration: motion.micro,
-    transitionTimingFunction: motion.ease,
-    "::before": {
-      content: "''",
-      position: "absolute",
-      inset: `calc(-1 * ${space.s8})`,
-    },
-  },
   hint: {
     marginTop: space.s8,
     paddingInline: space.s20,
@@ -703,16 +674,6 @@ const styles = stylex.create({
     gap: space.s8,
   },
 });
-
-/** The ⋯ trigger for a row's overflow menu: quiet until hovered or open.
- *  Shared so a row's actions look the same on every settings page.
- *
- *  The `::before` grows the 28px box to a 44px target without moving
- *  anything, which a row whose only path to an action is this menu needs on a
- *  phone. It is the last thing in the row, so the grown area overlaps only the
- *  status text beside it. */
-export const rowMenuTriggerClasses =
-  stylex.props(styles.rowMenuTrigger).className ?? "";
 
 /**
  * The ⋯ that opens a row's overflow menu, as the control it is: a quiet

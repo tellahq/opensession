@@ -296,20 +296,6 @@ export const HEADER_SESSIONBAR_SEP = sx(h.sessionbarSep);
 export const HEADER_SESSIONBAR_MODEL = sx(h.sessionbarModel);
 
 /**
- * The cost meter, restyled for the subtitle line: the model's size and colour,
- * a smaller context ring, and none of the toolbar button's padding. `min-h-0`
- * drops the meter's 32px touch box — as a subtitle it only needs its own line,
- * and the extra height was padding the gap under the title open.
- *
- * The two `[&_…]` reaches are what the ancestor rules did: the cost figure ships
- * `text-fg` for the toolbar, and the ring's `<svg>` carries its own size
- * attributes. The cache rate is dropped through the meter's own
- * `showCacheRate` prop instead of being hidden after the fact.
- */
-export const HEADER_SESSIONBAR_USAGE =
-  "min-h-0 gap-1 p-0 text-meta [&_span]:text-dim [&_svg]:size-2.5";
-
-/**
  * The trailing slot. On the root page it carries Search and the portaled
  * filter; on a pushed page SessionViewer portals its whole header in here.
  *

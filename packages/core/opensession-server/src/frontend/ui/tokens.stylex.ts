@@ -531,6 +531,16 @@ export const geometry = stylex.defineConsts({
    *  and never taller than the viewport leaves room for. */
   dialogWidth: "90vw",
   dialogMaxWidth: "28rem",
+  /** The other steps of `Modal.Content`'s `width`, Tailwind's container
+   *  scale: sm 24rem, lg 32rem, xl 36rem, 2xl 42rem, 3xl 48rem. `media` is a
+   *  picture or a stream shown as large as the window allows. */
+  dialogSm: "24rem",
+  dialogLg: "32rem",
+  dialogXl: "36rem",
+  dialog2xl: "42rem",
+  dialog3xl: "48rem",
+  dialogMedia: "min(1600px, 96vw)",
+  dialogMediaWidth: "96vw",
   dialogMaxHeight: "85dvh",
   /** A palette, and how far below the top it rests (less on a short
    *  window). */

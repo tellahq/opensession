@@ -7,6 +7,7 @@ import { stagingHref } from "../lib/preview-url";
 import { WS_SUMMARY_ICON } from "../lib/workspace-summary-classes";
 import { cn } from "../ui/cn";
 import { Tooltip } from "../ui/tooltip";
+import { Button } from "../ui/button";
 import { toast } from "../ui/toast";
 import { CopyCheck, useCopy } from "../ui/copy";
 import { ContextMenu, MENU_ICON, MenuLabel } from "../ui/menu";
@@ -25,18 +26,10 @@ import { useLinksInBrowserTab } from "../lib/links-in-browser-tab";
 // mounts once per layout variant, so a listener here would register several
 // times. All that happens here is advertising whatever it is bound to.
 
-/* The header globe rides in the session header's icon cluster, so it takes the
-   same 32px square box as the share / ⋯ / panel buttons. Its state colouring
-   (dim → amber → green) is its own — that's what the control communicates. */
+/* The header globe's placeholder while a deploy is on its way: the same 32px
+   square as the Button the live link becomes, with nothing to press yet. */
 const ICON_BASE =
   "inline-flex size-8 items-center justify-center rounded-control border border-transparent bg-transparent no-underline";
-const ICON_READY = "cursor-pointer text-green hover:bg-green-soft";
-/* Amber while a deploy is in flight. Building swallows the click (see onClick),
-   so it gets no pointer; rebuilding still opens the previous deploy. */
-const ICON_BUILDING =
-  "cursor-default text-yellow opacity-72 hover:bg-yellow/16 hover:opacity-100";
-const ICON_REBUILDING =
-  "cursor-pointer text-yellow opacity-72 hover:bg-yellow/16 hover:opacity-100";
 const ICON_PENDING = "cursor-default text-dim";
 
 /* The summary card's preview mark. It leads the PR band's status row, at the
@@ -145,10 +138,11 @@ export function StagingLink({
           side="bottom"
           multiline
         >
-          {/* `staging-icon` is a hook, not styling: PrStatusBar's strip nudges
-					    this globe flush-left through `.pr-bar > .staging-icon`. */}
+          {/* `data-staging-icon` is a hook, not styling: PrStatusBar's strip
+					    nudges this globe flush-left through it. */}
           <span
-            className={`staging-icon ${ICON_BASE} ${ICON_PENDING}`}
+            data-staging-icon
+            className={`${ICON_BASE} ${ICON_PENDING}`}
             aria-disabled="true"
           >
             {shimmerGlobe(24)}
@@ -253,11 +247,6 @@ export function StagingLink({
       </span>
     );
 
-  const iconState = building
-    ? ICON_BUILDING
-    : rebuilding
-      ? ICON_REBUILDING
-      : ICON_READY;
   /* The parenthetical is built from whatever hints this surface actually has:
 	   the phone grid cell has no right-click, so it passes none and must not end
 	   up with a dangling "( )". */
@@ -321,22 +310,30 @@ export function StagingLink({
   );
 
   if (variant === "header") {
+    // A tinted icon Button in the deploy's state: green once the preview is
+    // up, amber while a deploy is in flight. It is a link, so it renders as
+    // the anchor and keeps middle-click and the browser's own menu.
     return withCopyMenu(
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener"
-        onClick={onClick}
-        aria-disabled={building || undefined}
-        // `staging-icon` is a hook, not styling: PrStatusBar's strip nudges
-        // this globe flush-left through `.pr-bar > .staging-icon`.
-        className={`staging-icon ${ICON_BASE} ${iconState}`}
-      >
-        {/* The globe glyph only fills ~60% of its box (thin circle in a 24
-					    viewBox), so it still needs a hair more than the play/sidebar
-					    icons to read at the same weight in the top bar. */}
-        {globe(24, RING)}
-      </a>,
+      <Button
+        variant={spinning ? "warning" : "success"}
+        aria-label={label}
+        // A hook, not styling: PrStatusBar's strip nudges this globe
+        // flush-left through it.
+        data-staging-icon
+        // The globe glyph only fills ~60% of its box (thin circle in a 24
+        // viewBox), so it still needs a hair more than the play/sidebar
+        // icons to read at the same weight in the top bar.
+        icon={globe(24, RING)}
+        render={
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener"
+            onClick={onClick}
+            aria-disabled={building || undefined}
+          />
+        }
+      />,
     );
   }
   // The band is at the top of a floating card, so the tip hangs below it

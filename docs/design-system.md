@@ -216,6 +216,13 @@ property, like the side panel plate) keep working unchanged.
      Base UI menu is `PlainMenuItem` (`ui/menu`); the header title that
      opens the workspace card is `HeaderTitleButton`; a segment of the
      phone bar's grouped capsule is `TopBarSegment` (`ui/top-bar`).
+   - A dialog's width is `Modal.Content`'s `width`, one closed scale on
+     Tailwind's container steps: `sm` 24rem, `md` 28rem (the default), `lg`
+     32rem, `xl` 36rem, `2xl` 42rem, `3xl` 48rem, `media` for a picture or
+     a stream, `full` for a whole-screen phone palette. There is no width
+     class. A count in a row's text (a conversation's unread) is
+     `<CountBadge inline label=…>`; a figure you open inside a meta line
+     (the phone session bar's cost) is Button `size="inline"`.
    - A session tab is `--container-tab` (200px) wide at most, and the new
      layout's session tabs are exactly that (`w-tab`). What a collapsed
      sidebar leaves over a pane's left edge is `pl-collapsed-nav`.
@@ -261,7 +268,7 @@ disc every composer commits with (the session composer's own discs keep
 their press wrapper and spread `sendDisc` directly). The
 class-string helpers (`fieldClasses`,
 `selectTriggerClasses`, `popupSurfaceClasses`, `collapsiblePanelClasses`,
-`listRowClass`, `SETTING_ROW`, `rowMenuTriggerClasses` and friends) now
+`listRowClass`, `SETTING_ROW` and friends) now
 return StyleX class names, so the raw controls that use them moved too.
 
 Hooks the settings port replaced: the phone sheet tells a panel's header to

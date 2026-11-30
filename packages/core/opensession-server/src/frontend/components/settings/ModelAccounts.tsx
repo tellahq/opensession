@@ -915,7 +915,7 @@ export function ClaudeAccountsSection({
         Claude
       </SettingsGroupLabel>
       <Modal.Root open={showAdd} onOpenChange={setShowAdd}>
-        <Modal.Content widthClassName="max-w-lg">
+        <Modal.Content width="lg">
           <AddClaudeAccountForm
             onAccountAdded={() => {
               void state.load();
@@ -1712,7 +1712,7 @@ export function ProviderAccountsSection({
         open={adding === "claude"}
         onOpenChange={(open) => !open && setAdding(null)}
       >
-        <Modal.Content widthClassName="max-w-lg">
+        <Modal.Content width="lg">
           <AddClaudeAccountForm
             onAccountAdded={() => {
               void claude.load();

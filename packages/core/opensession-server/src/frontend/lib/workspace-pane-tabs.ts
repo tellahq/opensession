@@ -1,5 +1,6 @@
 import type { ActiveViewTab } from "./active-view-tab";
 import type { Workspace } from "./types";
+import type { DotTone } from "../ui/status";
 
 export type WorkspacePaneTab = "review" | "conversation" | "video";
 export type PaneTabIcon = "globe" | "file";
@@ -8,7 +9,7 @@ export interface PaneTabDescriptor {
   id: string;
   label: string;
   active: boolean;
-  dotClass: string | null;
+  dotTone: DotTone | null;
   icon?: PaneTabIcon;
 }
 
@@ -20,7 +21,7 @@ interface BuildWorkspacePaneTabsInput {
   reviewIsDefault: boolean;
   reviewOpen: ReadonlySet<string>;
   reviewClosed: ReadonlySet<string>;
-  reviewDotClass: string | null;
+  reviewDotTone: DotTone | null;
   /** The PR the Review tab is about; shown in its label as "Review #123". */
   reviewPrNumber?: number | null;
   conversationThreadId: string | null;
@@ -45,7 +46,7 @@ export function buildWorkspacePaneTabs({
   reviewIsDefault,
   reviewOpen,
   reviewClosed,
-  reviewDotClass,
+  reviewDotTone,
   reviewPrNumber,
   conversationThreadId,
   conversationClosed,
@@ -70,7 +71,7 @@ export function buildWorkspacePaneTabs({
       id: `review:${workspaceKey}`,
       label: reviewPrNumber != null ? `Review #${reviewPrNumber}` : "Review",
       active: activeViewTab === "review",
-      dotClass: reviewDotClass,
+      dotTone: reviewDotTone,
     });
   }
   if (conversationThreadId && !conversationClosed.has(workspaceKey)) {
@@ -78,7 +79,7 @@ export function buildWorkspacePaneTabs({
       id: `conversation:${workspaceKey}`,
       label: "Conversation",
       active: activeViewTab === "conversation",
-      dotClass: null,
+      dotTone: null,
     });
   }
   if (videoLabel && !videoClosed.has(workspaceKey)) {
@@ -86,7 +87,7 @@ export function buildWorkspacePaneTabs({
       id: `video:${workspaceKey}`,
       label: videoLabel,
       active: activeViewTab === "video",
-      dotClass: null,
+      dotTone: null,
     });
   }
   if (!sessionId) return tabs;
@@ -96,7 +97,7 @@ export function buildWorkspacePaneTabs({
       id: `staging:${workspaceKey}`,
       label: "Browser",
       active: activeViewTab === "staging",
-      dotClass: null,
+      dotTone: null,
       icon: "globe",
     });
   }
@@ -105,7 +106,7 @@ export function buildWorkspacePaneTabs({
       id: `portal:${workspaceKey}`,
       label: portalLabel,
       active: activeViewTab === "portal",
-      dotClass: "bg-green",
+      dotTone: "green",
       icon: "globe",
     });
   }
@@ -114,7 +115,7 @@ export function buildWorkspacePaneTabs({
       id: `desktop:${workspaceKey}`,
       label: "Desktop",
       active: activeViewTab === "desktop",
-      dotClass: null,
+      dotTone: null,
     });
   }
   if (assetsOpen.has(workspaceKey)) {
@@ -122,7 +123,7 @@ export function buildWorkspacePaneTabs({
       id: `assets:${workspaceKey}`,
       label: assetsPath?.split("/").pop() || "Assets",
       active: activeViewTab === "assets",
-      dotClass: null,
+      dotTone: null,
       icon: "file",
     });
   }
@@ -131,7 +132,7 @@ export function buildWorkspacePaneTabs({
       id: `terminal:${workspaceKey}`,
       label: "Terminal",
       active: activeViewTab === "terminal",
-      dotClass: null,
+      dotTone: null,
     });
   }
   if (subagentLabel) {
@@ -139,7 +140,7 @@ export function buildWorkspacePaneTabs({
       id: `subagent:${sessionId}`,
       label: subagentLabel,
       active: activeViewTab === "subagent",
-      dotClass: null,
+      dotTone: null,
     });
   }
   return tabs;

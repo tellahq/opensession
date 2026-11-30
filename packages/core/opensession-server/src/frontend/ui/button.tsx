@@ -78,7 +78,7 @@ type Variant =
   | "warning"
   | "danger-strong"
   | "success-strong";
-type Size = "xs" | "sm" | "md" | "lg" | "xl";
+type Size = "inline" | "xs" | "sm" | "md" | "lg" | "xl";
 
 /** `color-mix` ink at a fixed strength over whatever surface is behind it. */
 const ink = (c: string, pct: number) =>
@@ -144,6 +144,16 @@ const styles = stylex.create({
   // One line box for every size (`leading.label`). The label is trimmed to
   // its cap band (`styles.label`), so it only shows on an element child or a
   // wrap.
+  // A figure you can open, set in a line of meta text (the phone session
+  // bar's cost): the line's size, no padding and no height of its own, at
+  // every width. The line around it is the target.
+  inline: {
+    minHeight: space.s0,
+    lineHeight: leading.label,
+    paddingInline: space.s0,
+    fontSize: text.meta,
+    borderRadius: radius.sm,
+  },
   // A glyph control nested inside another control: a tab's close, a
   // chip's remove. Its host is a 26 to 32px row, so on a phone it takes 26
   // rather than a 44 that would grow the host; the host is the target.
@@ -204,12 +214,14 @@ const styles = stylex.create({
 
   // Leading icon + label: shave 4px off the icon side, which is the glyph's
   // own whitespace minus the label's side bearing.
+  iconLead_inline: {},
   iconLead_xs: { paddingInlineStart: space.s6 },
   iconLead_sm: { paddingInlineStart: space.s8 },
   iconLead_md: { paddingInlineStart: space.s10 },
   iconLead_lg: { paddingInlineStart: space.s12 },
   iconLead_xl: { paddingInlineStart: space.s12 },
   // Trailing caret + label: the same 4px shave, on the caret's side.
+  caretTrail_inline: {},
   caretTrail_xs: { paddingInlineEnd: space.s6 },
   caretTrail_sm: { paddingInlineEnd: space.s8 },
   caretTrail_md: { paddingInlineEnd: space.s10 },
@@ -224,6 +236,7 @@ const styles = stylex.create({
   },
   // Icon-only: a square hit target, symmetric. It never shrinks: a row
   // short of room squeezed a circle into an oval.
+  iconOnly_inline: { flexShrink: 0, paddingInline: space.s0 },
   iconOnly_xs: {
     flexShrink: 0,
     width: { default: controlHeight.xs, [media.phone]: controlHeight.sm },
@@ -446,6 +459,7 @@ const styles = stylex.create({
 });
 
 const sizeStyle = {
+  inline: styles.inline,
   xs: styles.xs,
   sm: styles.sm,
   md: styles.md,
@@ -453,6 +467,7 @@ const sizeStyle = {
   xl: styles.xl,
 } as const;
 const iconLeadPad = {
+  inline: styles.iconLead_inline,
   xs: styles.iconLead_xs,
   sm: styles.iconLead_sm,
   md: styles.iconLead_md,
@@ -460,6 +475,7 @@ const iconLeadPad = {
   xl: styles.iconLead_xl,
 } as const;
 const caretTrailPad = {
+  inline: styles.caretTrail_inline,
   xs: styles.caretTrail_xs,
   sm: styles.caretTrail_sm,
   md: styles.caretTrail_md,
@@ -467,6 +483,7 @@ const caretTrailPad = {
   xl: styles.caretTrail_xl,
 } as const;
 const iconOnlyPad = {
+  inline: styles.iconOnly_inline,
   xs: styles.iconOnly_xs,
   sm: styles.iconOnly_sm,
   md: styles.iconOnly_md,

@@ -385,7 +385,7 @@ export function DeskOverlay({
         ref={panelRef}
         variant={floating ? "floating" : "palette"}
         keepMounted
-        widthClassName={floating ? undefined : "w-[min(650px,100%)]"}
+        width={floating ? undefined : "2xl"}
         style={
           floating
             ? {

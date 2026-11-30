@@ -202,10 +202,6 @@ export const PANEL_TAB_CLOSE_ACTIVE = "opacity-100";
 export const PANEL_NEW_ROWS =
   "grid gap-px overflow-hidden rounded-lg bg-panel p-1";
 
-export const PANEL_NEW_ROW =
-  "focus-ring flex min-h-9 w-full items-center gap-2.5 rounded-md px-2 py-1.5 " +
-  "text-left text-label text-fg transition-colors hover:bg-hover";
-
 /**
  * The scrim behind the panel once it stops being a column and starts being an
  * overlay. It only exists from 920px down; above that the panel sits in the

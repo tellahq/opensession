@@ -6,7 +6,7 @@ import { MAX_FILE_UPLOAD_BYTES, formatBytes, uploadFile } from "../lib/images";
 import type { WSServerMessage } from "../lib/types";
 import { useSessionSocket } from "../hooks/useSessionSocket";
 import { Button } from "../ui/button";
-import { FilePicker } from "../ui/file-input";
+import { pickFiles } from "../lib/file-picker";
 import { Dot } from "../ui/status";
 
 type FileRequest = NonNullable<
@@ -106,7 +106,6 @@ function RequestCard({
   const [phase, setPhase] = useState<"idle" | "uploading" | "sending">("idle");
   const [files, setFiles] = useState<Picked[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
   // The request closing (answered elsewhere, expired) unmounts the card, and
@@ -249,7 +248,9 @@ function RequestCard({
             <Button
               variant="primary"
               size="lg"
-              onClick={() => inputRef.current?.click()}
+              onClick={() =>
+                void pickFiles({ multiple: request.multiple }).then(send)
+              }
             >
               {request.multiple ? "Choose files…" : "Choose a file…"}
             </Button>
@@ -265,15 +266,6 @@ function RequestCard({
           </Button>
         )}
       </div>
-      <FilePicker
-        ref={inputRef}
-        multiple={request.multiple}
-        onChange={(event) => {
-          const picked = Array.from(event.target.files || []);
-          event.target.value = "";
-          void send(picked);
-        }}
-      />
     </section>
   );
 }

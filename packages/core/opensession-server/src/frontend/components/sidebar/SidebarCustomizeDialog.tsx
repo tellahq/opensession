@@ -224,10 +224,7 @@ export function SidebarCustomizeDialog({
 
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content
-        widthClassName="max-w-card"
-        className="max-h-[80dvh] gap-3"
-      >
+      <Modal.Content width="xl" className="max-h-[80dvh] gap-3">
         <Modal.Header title="Customize sidebar" />
         {sections}
       </Modal.Content>

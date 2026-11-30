@@ -19,7 +19,6 @@ import {
   PANEL_BODY,
   PANEL_DROP_PREVIEW,
   PANEL_ENTER,
-  PANEL_NEW_ROW,
   PANEL_NEW_ROWS,
   PANEL_OVERLAY,
   PANEL_SHELL,
@@ -347,7 +346,8 @@ export function SidePanelHost({
         {availableTabs.map((tab) => (
           <ListRow
             key={tab}
-            className={PANEL_NEW_ROW}
+            align="center"
+            className="text-label text-fg"
             onClick={() => select(tab)}
           >
             <span className="text-dim">{tabIcon(tab)}</span>

@@ -12,6 +12,11 @@
  *  title and trailing controls align with the list below. */
 export const PR_PAGE_COLUMN = "mx-auto w-full max-w-page-wide px-6";
 
+/** The list pages' own padding (Pull requests, Issues): one value, so the
+ *  two pages open at the same height. Narrow windows tighten the sides and
+ *  the top. */
+export const PR_PAGE_PADDING = "pt-8 pb-12 max-[560px]:px-4 max-[560px]:pt-5";
+
 /** Labels and row contents share the page's content edge; the list itself runs
  *  12px past it so a hovered row's wash has room to breathe. */
 export const PR_LIST = "-mx-3";

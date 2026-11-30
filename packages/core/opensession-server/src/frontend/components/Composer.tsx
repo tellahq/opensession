@@ -12,6 +12,7 @@ import {
   useShortcutLabel,
 } from "../hooks/useShortcutBindings";
 import { splitAttachments, imageFilesFromPaste } from "../lib/images";
+import { pickFiles } from "../lib/file-picker";
 import {
   appendImageAttachmentComment,
   deleteImageAttachmentComment,
@@ -86,7 +87,6 @@ import {
   type TapPoint,
 } from "../lib/composer-prediction";
 import { useComposerAutocomplete } from "../hooks/useComposerAutocomplete";
-import { paletteIconBtn } from "../lib/palette-classes";
 import { noteSurface } from "../lib/tinted-surface";
 import { cn } from "../ui/cn";
 import { sx } from "../ui/sx";
@@ -260,7 +260,6 @@ export function Composer({
 }: Props) {
   const internalRef = useRef<HTMLTextAreaElement>(null);
   const textareaRef = externalRef ?? internalRef;
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
   const voiceControlRef = useRef<VoiceInputControl>(null);
   // Uncontrolled mode (no `value` prop): the draft lives here so keystrokes
@@ -479,6 +478,68 @@ export function Composer({
   const canAttachFiles = !noteMode && !!onFilesChange;
   const canAttach = canAttachImages || canAttachFiles;
 
+  async function addFiles(picked: FileList | File[]) {
+    if (!canAttach) return;
+    if (onAddAttachments) {
+      await onAddAttachments(picked);
+      return;
+    }
+    const selected = Array.from(picked);
+    const noteImageTypes = new Set([
+      "image/png",
+      "image/jpeg",
+      "image/gif",
+      "image/webp",
+    ]);
+    const allowed = (file: File) =>
+      file.type.startsWith("image/") &&
+      (!noteMode || noteImageTypes.has(file.type));
+    const disallowed = canAttachFiles
+      ? []
+      : selected.filter((file) => !allowed(file));
+    const accepted = canAttachFiles ? selected : selected.filter(allowed);
+    const results = await localUploads.upload(
+      accepted,
+      (file, signal, onProgress) =>
+        splitAttachments([file], signal, onProgress),
+    );
+    const newImgs = results.flatMap((result) => result.images);
+    const newFls = results.flatMap((result) => result.files);
+    // Images ride the vision channel; other files need a dedicated file channel
+    // (if the parent only wired images, non-image files are simply ignored).
+    if (newImgs.length) onImagesChange?.([...imgs, ...newImgs]);
+    if (newFls.length && canAttachFiles) onFilesChange?.([...fls, ...newFls]);
+    // Fail loudly rather than dropping oversized/failed uploads silently.
+    const failures = [
+      ...results.flatMap((result) => result.rejected),
+      ...disallowed.map((file) =>
+        noteMode
+          ? `${file.name} (notes accept PNG, JPEG, GIF, or WebP images)`
+          : `${file.name} (only images are supported)`,
+      ),
+    ];
+    if (failures.length) alert(`Couldn't attach:\n${failures.join("\n")}`);
+  }
+
+  // A note takes only the image types the team feed renders; a composer
+  // without a file channel takes images only.
+  function pickAttachments() {
+    void pickFiles(
+      canAttachFiles
+        ? {}
+        : {
+            accept: noteMode
+              ? "image/png,image/jpeg,image/gif,image/webp"
+              : "image/*",
+          },
+    ).then((files) => {
+      if (files.length) void addFiles(files);
+    });
+  }
+
+  // The window-level chord reads the latest accept rules without
+  // re-subscribing.
+  const pickFromChord = useEffectEvent(() => pickAttachments());
   useEffect(() => {
     if (!attachmentShortcutActive || !canAttach) return;
     function onKeyDown(e: KeyboardEvent) {
@@ -489,7 +550,7 @@ export function Composer({
       )
         return;
       e.preventDefault();
-      fileInputRef.current?.click();
+      pickFromChord();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -614,8 +675,9 @@ export function Composer({
   };
   // Expanded on a phone, the toolbar's glyphs keep their 22px.
   const composerGlyphClass = minimized ? undefined : "phone:[&_svg]:size-5.5";
+  // Placement and the phone glyph size for the "+" (a PaletteIconButton).
   const addButtonClass = cn(
-    paletteIconBtn,
+    "phone:[&_svg]:size-5",
     composerGlyphClass,
     minimized ? "ml-0" : "-ml-1.5",
   );
@@ -786,7 +848,7 @@ export function Composer({
   // action there and cancels mouse synthesis; mouse and pen still use click.
   function attachFilesFromMenu() {
     setMenu(null);
-    fileInputRef.current?.click();
+    pickAttachments();
   }
   function mentionFileFromMenu() {
     setMenu(null);
@@ -817,7 +879,7 @@ export function Composer({
               description: "Attach context to this message",
               keywords: ["upload", "attach"],
               icon: <IconPaperclip size={20} />,
-              run: () => fileInputRef.current?.click(),
+              run: () => pickAttachments(),
             },
           ]
         : []),
@@ -865,49 +927,6 @@ export function Composer({
         : []),
     ],
   });
-
-  async function addFiles(picked: FileList | File[]) {
-    if (!canAttach) return;
-    if (onAddAttachments) {
-      await onAddAttachments(picked);
-      return;
-    }
-    const selected = Array.from(picked);
-    const noteImageTypes = new Set([
-      "image/png",
-      "image/jpeg",
-      "image/gif",
-      "image/webp",
-    ]);
-    const allowed = (file: File) =>
-      file.type.startsWith("image/") &&
-      (!noteMode || noteImageTypes.has(file.type));
-    const disallowed = canAttachFiles
-      ? []
-      : selected.filter((file) => !allowed(file));
-    const accepted = canAttachFiles ? selected : selected.filter(allowed);
-    const results = await localUploads.upload(
-      accepted,
-      (file, signal, onProgress) =>
-        splitAttachments([file], signal, onProgress),
-    );
-    const newImgs = results.flatMap((result) => result.images);
-    const newFls = results.flatMap((result) => result.files);
-    // Images ride the vision channel; other files need a dedicated file channel
-    // (if the parent only wired images, non-image files are simply ignored).
-    if (newImgs.length) onImagesChange?.([...imgs, ...newImgs]);
-    if (newFls.length && canAttachFiles) onFilesChange?.([...fls, ...newFls]);
-    // Fail loudly rather than dropping oversized/failed uploads silently.
-    const failures = [
-      ...results.flatMap((result) => result.rejected),
-      ...disallowed.map((file) =>
-        noteMode
-          ? `${file.name} (notes accept PNG, JPEG, GIF, or WebP images)`
-          : `${file.name} (only images are supported)`,
-      ),
-    ];
-    if (failures.length) alert(`Couldn't attach:\n${failures.join("\n")}`);
-  }
 
   function handlePaste(e: React.ClipboardEvent) {
     // A session link goes in as the id it carries, which is the same reference
@@ -1387,7 +1406,7 @@ export function Composer({
   function handleKeyDown(e: React.KeyboardEvent) {
     if (canAttach && matchesShortcut(e, "composer-attach")) {
       e.preventDefault();
-      fileInputRef.current?.click();
+      pickAttachments();
       return;
     }
     // An undo that has to cross a session token replays canonical state; every
@@ -1931,10 +1950,8 @@ export function Composer({
               sendMenu={sendMenu}
               outgoingText={outgoingText}
               isSendDisabled={isSendDisabled}
-              fileInputRef={fileInputRef}
               onAttachFiles={attachFilesFromMenu}
               onMentionFile={mentionFileFromMenu}
-              onAddFiles={addFiles}
               onScheduled={() => {
                 if (!isControlled) setInnerValue("");
                 setPastedTexts([]);

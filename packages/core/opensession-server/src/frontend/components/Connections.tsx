@@ -760,7 +760,7 @@ function GithubAppWizard({
       open={open}
       onOpenChange={(next) => !saving && onOpenChange(next)}
     >
-      <Modal.Content widthClassName="max-w-xl" initialFocus={stepFocusRef}>
+      <Modal.Content width="xl" initialFocus={stepFocusRef}>
         <Modal.Header
           title="Set up a GitHub App"
           description={`Step ${step} of 4 · ${titles[step - 1]}`}

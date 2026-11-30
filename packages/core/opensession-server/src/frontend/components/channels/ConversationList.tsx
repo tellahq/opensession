@@ -29,6 +29,7 @@ import { useConfirm } from "../../ui/confirm";
 import { ListRow } from "../../ui/list-row";
 import { ContextMenu, MENU_ICON, Menu, MenuLabel } from "../../ui/menu";
 import { Dot } from "../../ui/status";
+import { CountBadge } from "../../ui/badge";
 import { InlineAlert, ListSkeleton } from "../../ui/state";
 import {
   IconArrowDown,
@@ -84,11 +85,13 @@ export function ConversationGlyph({
           <Dot
             tone={presence === "active" ? "green" : "faint"}
             size="badge"
+            // Away is the same ring, hollow, filled with the sidebar so the
+            // photo does not show through it.
+            hollow={presence !== "active"}
             title={presence === "active" ? "Active" : "Away"}
             className={cn(
               "absolute -right-0.5 -bottom-0.5 ring-2 ring-sidebar",
-              // Away is the same ring, hollow.
-              presence !== "active" && "border-2 border-faint bg-sidebar",
+              presence !== "active" && "bg-sidebar",
             )}
           />
         )}
@@ -233,16 +236,16 @@ function ConversationRow({
         )}
         <span className="flex-1" />
         {!!(conversation.unreadCount || mentionCount) && (
-          <span
-            className="ml-auto rounded-full bg-accent px-1.5 text-meta leading-4.5 font-semibold text-on-accent tabular-nums"
-            aria-label={
+          <CountBadge
+            inline
+            count={conversation.unreadCount || mentionCount || 0}
+            label={
               conversation.unreadCount
                 ? `${conversation.unreadCount} unread`
                 : `${mentionCount} ${mentionCount === 1 ? "mention" : "mentions"}`
             }
-          >
-            {conversation.unreadCount || mentionCount}
-          </span>
+            className="ml-auto"
+          />
         )}
       </ContextMenu.Trigger>
       <ContextMenu.Popup>
