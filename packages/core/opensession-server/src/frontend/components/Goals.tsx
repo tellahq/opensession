@@ -26,7 +26,6 @@ import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { CheckStatusIcon } from "./CheckStatusIcon";
 import { IconChevronLeft, IconPlus, IconTarget, IconX } from "./icons";
-import { SOURCE_CHIP } from "../lib/source-chip-classes";
 import { Field, FieldGrid, Input, Textarea } from "../ui/input";
 import { OptionSelect } from "../ui/select";
 import {
@@ -38,7 +37,10 @@ import {
   SettingsPanel,
 } from "../ui/settings";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
-import { WorkingPill } from "../ui/status";
+import { Dot, type DotTone, WorkingPill } from "../ui/status";
+import { ListRow } from "../ui/list-row";
+import { Badge, type BadgeProps } from "../ui/badge";
+import { LIBRARY_PAGE } from "../lib/library-classes";
 import { errorMessage } from "../lib/error-message";
 
 /* Goals is a tool surface hosted inside Settings, so it reads as one of its
@@ -63,12 +65,18 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
-const STATUS_COLOR: Record<GoalStatus, string> = {
-  active: "var(--green)",
-  paused: "var(--yellow)",
-  done: "var(--blue)",
-  failed: "var(--red)",
+const STATUS_TONE: Record<GoalStatus, DotTone> = {
+  active: "green",
+  paused: "yellow",
+  done: "blue",
+  failed: "red",
 };
+const STATUS_BADGE = {
+  active: "success",
+  paused: "warning",
+  done: "info",
+  failed: "danger",
+} as const satisfies Record<GoalStatus, BadgeProps["tone"]>;
 
 export function Goals({ onOpenSession, selectedId, onSelect }: Props) {
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -164,12 +172,11 @@ export function Goals({ onOpenSession, selectedId, onSelect }: Props) {
       {/* Drawer open: the list compresses to a narrow rail, and on phones it
         steps aside entirely — Back returns to it. */}
       <div
-        className={cn(
-          "flex min-w-0 justify-center overflow-y-auto",
+        className={
           sel
-            ? "flex-[0_0_340px] border-r border-line px-2.5 pt-4 pb-10 max-[900px]:hidden"
-            : "flex-1 px-8 pt-11 pb-22 phone:px-4 phone:pt-5 phone:pb-12",
-        )}
+            ? "flex min-w-0 flex-[0_0_340px] justify-center overflow-y-auto border-r border-line px-2.5 pt-4 pb-10 max-[900px]:hidden"
+            : LIBRARY_PAGE
+        }
       >
         <SettingsPanel className={cn("self-start", sel && "max-w-none")}>
           <SettingsHeader
@@ -232,18 +239,18 @@ export function Goals({ onOpenSession, selectedId, onSelect }: Props) {
               {goals.map((g) => {
                 const running = g.isRunning || g.lastRunStatus === "running";
                 return (
-                  <button
+                  <ListRow
                     key={g.id}
+                    // A row of the card: square, its padding the card's.
                     className={cn(
-                      "focus-ring-inset flex w-full min-w-0 items-center gap-3 px-5 py-3.5 text-left outline-none transition-colors",
-                      sel?.id === g.id ? "bg-selected" : "hover:bg-hover",
+                      "items-center gap-3 rounded-none px-5 py-3.5",
                       sel && "gap-2.5 px-3 py-2.5",
                     )}
+                    aria-current={sel?.id === g.id || undefined}
                     onClick={() => onSelect(g.id)}
                   >
-                    <span
-                      className="size-2 shrink-0 rounded-full"
-                      style={{ background: STATUS_COLOR[g.status] }}
+                    <Dot
+                      tone={STATUS_TONE[g.status]}
                       title={g.pauseReason || g.doneReason || g.status}
                     />
                     <span
@@ -300,7 +307,7 @@ export function Goals({ onOpenSession, selectedId, onSelect }: Props) {
                         ? `next ${formatNext(g.nextWakeAt)}`
                         : ""}
                     </span>
-                  </button>
+                  </ListRow>
                 );
               })}
             </SettingCard>
@@ -379,7 +386,7 @@ export function Goals({ onOpenSession, selectedId, onSelect }: Props) {
               icon={<IconX size={20} />}
             />
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-4.5 pb-10">
+          <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-4 pb-10">
             {editMode ? (
               <GoalForm
                 key={sel.id}
@@ -394,15 +401,7 @@ export function Goals({ onOpenSession, selectedId, onSelect }: Props) {
             ) : (
               <>
                 <div className="flex items-center gap-2.5">
-                  <span
-                    className={SOURCE_CHIP}
-                    style={{
-                      background: STATUS_COLOR[sel.status],
-                      color: "#fff",
-                    }}
-                  >
-                    {sel.status}
-                  </span>
+                  <Badge tone={STATUS_BADGE[sel.status]}>{sel.status}</Badge>
                   {(sel.isRunning || sel.lastRunStatus === "running") && (
                     <WorkingPill />
                   )}
