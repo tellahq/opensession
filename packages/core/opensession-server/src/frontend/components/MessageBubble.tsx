@@ -25,6 +25,7 @@ import { toast } from "../ui/toast";
 import { Tooltip } from "../ui/tooltip";
 import { Button } from "../ui/button";
 import { ListRow } from "../ui/list-row";
+import { MediaExpandButton } from "../ui/media-expand";
 import { CopyCheck, useCopy } from "../ui/copy";
 import { BASE_PATH } from "../lib/base";
 import { resolveEntryImageSrc } from "../lib/osBlob";
@@ -40,7 +41,6 @@ import {
   IconChevronRight,
   IconCopy,
   IconDotsHorizontal,
-  IconExpand,
   IconFileText2,
   IconLightbulb,
   IconLink,
@@ -65,10 +65,8 @@ import { fileChip } from "../ui/file-chip";
 import {
   msgActivityShimmer,
   msgBody,
-  msgBubbleHuman,
   msgBubbleUser,
   msgLabel,
-  msgLabelHuman,
   msgMedia,
   msgOwnTurn,
   msgReasoningBody,
@@ -323,19 +321,14 @@ function NoticeRow({
           >
             <span>{notice.title}</span>
             {hasRecap && (
-              <>
-                <span aria-hidden="true" className="text-faint">
-                  ·
-                </span>
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  onClick={() => setOpen((v) => !v)}
-                  className="cursor-pointer [font-family:inherit] font-medium text-dim transition-colors hover:text-fg"
-                >
-                  {open ? "Hide recap" : "Thread recap"}
-                </button>
-              </>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-expanded={open}
+                onClick={() => setOpen((v) => !v)}
+              >
+                {open ? "Hide recap" : "Thread recap"}
+              </Button>
             )}
           </span>
           <span aria-hidden="true" className="h-px flex-1 bg-divider" />
@@ -343,7 +336,7 @@ function NoticeRow({
         {hasRecap && open && (
           <section
             aria-label="Thread recap"
-            className="mx-auto mt-2.5 w-full max-w-[600px] rounded-lg border-l-2 border-l-accent bg-panel px-4 py-3 text-left"
+            className="mx-auto mt-2.5 w-full max-w-card rounded-lg border-l-2 border-l-accent bg-panel px-4 py-3 text-left"
           >
             <div className="mb-1.5 text-label font-semibold text-dim">
               Thread recap
@@ -378,14 +371,16 @@ function NoticeRow({
         {/* The title is the toggle: a "show" label beside it only added
             noise to a line most people never open. */}
         {collapsible ? (
-          <button
-            type="button"
+          // A step row set inline: a long title wraps inside the notice like
+          // the words around it, where a Button keeps to one line.
+          <ListRow
+            variant="step"
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-            className="cursor-pointer [font-family:inherit] text-inherit transition-colors hover:text-dim"
+            className="inline w-auto text-inherit hover:text-dim"
           >
             {notice.title}
-          </button>
+          </ListRow>
         ) : (
           <span>{notice.title}</span>
         )}
@@ -889,11 +884,8 @@ export function EntryVideos({
               playsInline
               preload="metadata"
             />
-            <button
-              type="button"
-              className="md-video-expand"
-              aria-label={opensAsset ? "Open asset" : "Expand"}
-              title={opensAsset ? "Open asset" : "Expand"}
+            <MediaExpandButton
+              label={opensAsset ? "Open asset" : "Expand"}
               onClick={(e) => {
                 if (opensAsset) {
                   asset.open(assetPath!);
@@ -903,9 +895,7 @@ export function EntryVideos({
                   e.currentTarget.parentElement?.querySelector("video");
                 if (video) openGalleryFrom(video);
               }}
-            >
-              <IconExpand size={20} />
-            </button>
+            />
           </div>
         );
       })}
@@ -1178,7 +1168,8 @@ export const MessageBubble = function MessageBubble({
     );
 
   // A teammate's answer routed back into the session (human-in-the-loop):
-  // their words, so their own bubble — the "who" lives in the label.
+  // their words, in the bubble any teammate's turn wears (your own bubble
+  // with the panel fill back): the "who" lives in the label.
   if (e.type === "user" && e.sender && e.senderVia) {
     return (
       <div
@@ -1191,14 +1182,14 @@ export const MessageBubble = function MessageBubble({
         data-delivery-pending={pendingDelivery || undefined}
         data-eid={e.id}
       >
-        <div className={cn(msgLabel, msgLabelHuman)}>
+        <div className={msgLabel}>
           <TeammateAvatar name={e.sender} />
           {e.sender} · via Slack
           <MsgTime ts={e.timestamp} />
         </div>
         <EntryImages images={e.images} sessionId={sessionId} right above />
         <ClampedBody
-          className={cn(msgBubbleHuman, "markdown")}
+          className={cn(msgBubbleUser, "markdown", "bg-panel")}
           content={displayContent}
           entry={e}
           sessionId={sessionId}
@@ -1252,7 +1243,7 @@ export const MessageBubble = function MessageBubble({
           // Person turns hang their quiet actions below the bubble. Reserve
           // that clearance from the optimistic mount: when Edit appears on the
           // durable row, the phone timeline must not grow underneath it.
-          "mb-8.75",
+          "mb-8",
           pendingDelivery && "opacity-70",
         )}
         data-delivery-pending={pendingDelivery || undefined}
@@ -1418,7 +1409,7 @@ export function ReasoningStep({
   );
   const row = (
     <>
-      <span className="relative flex size-[22px] flex-shrink-0 self-center items-center justify-center text-faint">
+      <span className="relative flex size-step-glyph flex-shrink-0 self-center items-center justify-center text-faint">
         <span
           className={cn(
             hasBody &&
@@ -1445,13 +1436,11 @@ export function ReasoningStep({
       )}
     </>
   );
-  const rowClasses =
-    "flex w-full min-w-0 items-baseline gap-2 rounded-control border-0 bg-transparent px-1 py-[3px] text-left font-sans";
   return (
     <div className="-ml-2 -mr-1" data-eid={last.id} data-reasoning="">
       {hasBody ? (
-        <button
-          type="button"
+        <ListRow
+          variant="step"
           aria-expanded={open}
           onClick={() => {
             transcriptDisclosureLedger.write(
@@ -1462,18 +1451,18 @@ export function ReasoningStep({
             );
             setOpen(!open);
           }}
-          className={cn(
-            rowClasses,
-            "group cursor-pointer transition-colors hover:bg-hover/40 phone:min-h-10 phone:items-center",
-          )}
+          className="group items-baseline phone:min-h-10 phone:items-center"
         >
           {row}
-        </button>
+        </ListRow>
       ) : (
-        <div className={rowClasses}>{row}</div>
+        // The same line, at rest: nothing to open.
+        <div className="flex w-full min-w-0 items-baseline gap-2 px-1 py-0.5">
+          {row}
+        </div>
       )}
       {open && hasBody && (
-        <div className="mb-1 ml-[34px] mr-1">
+        <div className="mb-1 ml-step-indent mr-1">
           {entries.map((entry, index) => {
             const body = displays[index].body;
             return body ? (

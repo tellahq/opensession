@@ -29,7 +29,7 @@ const msgRowBase =
   "msg mx-auto flex w-full max-w-[var(--session-col)] flex-col";
 
 /** A normal turn: assistant answer, user bubble, teammate reply. */
-export const msgRow = `${msgRowBase} mb-4.5`;
+export const msgRow = `${msgRowBase} mb-4`;
 
 /** An answer inside an opened work fold, spaced like the fold's narration. */
 export const msgStepRow = `${msgRowBase} my-2`;
@@ -39,7 +39,7 @@ export const msgStepRowBare = msgRowBase;
 
 /**
  * A centered notice pill. Tighter bottom margin than a turn, and no top margin
- * at all: flex margins don't collapse, so the previous row's 18px is the gap.
+ * at all: flex margins don't collapse, so the previous row's 16px is the gap.
  */
 export const msgSystemRow = `${msgRowBase} mb-3 text-center`;
 
@@ -62,15 +62,11 @@ export const msgOwnTurn = "pt-1";
  * to be `.msg-label::before`; that rule is gone from legacy.css.
  */
 export const msgLabel =
-  "msg-label mb-1.25 flex flex-row-reverse items-center gap-1.75 text-meta font-semibold tracking-tight text-faint selection:bg-[rgba(0,0,0,0.01)] [&_*::selection]:bg-[rgba(0,0,0,0.01)]";
-
-/** A teammate's reply routed back into the session — a warm teal, so it reads
- *  as someone else stepping in rather than the driver's own words. */
-export const msgLabelHuman = "text-[#1f9e8a]";
+  "msg-label mb-1 flex flex-row-reverse items-center gap-1.5 text-meta font-semibold tracking-tight text-faint selection:bg-[rgba(0,0,0,0.01)] [&_*::selection]:bg-[rgba(0,0,0,0.01)]";
 
 /**
  * Prose body. Flex column for the same WebKit selection-band reason as the row.
- * Bubbles use `msgBubbleUser` / `msgBubbleHuman` instead, which stay block —
+ * Bubbles use `msgBubbleUser` instead, which stay block —
  * they have a surface of their own, so there is no gap to band-paint.
  */
 export const msgBody =
@@ -89,7 +85,6 @@ const msgBubble =
  *  corner is a plain round one: base-global.css squircles every `rounded-*`
  *  except `rounded-full`, and a squircled pill reads as a soft rectangle. */
 export const msgBubbleUser = `${msgBubble} rounded-xl bg-bubble-user px-3.5 py-2.5 data-single-line:rounded-capsule data-single-line:[corner-shape:round]`;
-export const msgBubbleHuman = `${msgBubble} rounded-xl bg-[rgba(31,158,138,0.12)] px-3.5 py-2.25`;
 
 /**
  * The row a live turn streams into. `overflow-anchor: none` keeps the browser's

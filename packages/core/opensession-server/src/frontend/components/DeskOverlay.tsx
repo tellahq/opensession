@@ -241,7 +241,7 @@ function DeskBody({
         </span>
         {voiceEnabled && voiceState !== "idle" && (
           <span
-            className="max-w-[160px] shrink-0 truncate text-meta font-medium text-dim"
+            className="max-w-40 shrink-0 truncate text-meta font-medium text-dim"
             title={voiceError ?? undefined}
           >
             {voiceState === "error"

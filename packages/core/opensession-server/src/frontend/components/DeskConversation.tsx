@@ -28,6 +28,7 @@ import { randomUUID } from "../lib/random-uuid";
 import { isTimelineOnlyRunnerNotice } from "../lib/runner-events";
 import { NO_TYPING, otherTyping, type TypingPresence } from "../lib/typing";
 import { cn } from "../ui/cn";
+import { Button } from "../ui/button";
 import { msgBubbleUser, msgOwnTurn, msgRow } from "../lib/msg-classes";
 import { SessionTranscript } from "./SessionTranscript";
 import { TypingIndicator } from "./TypingIndicator";
@@ -671,10 +672,11 @@ export function DeskConversation({
                   className="flex gap-1.5 overflow-x-auto px-1 pb-3 pr-8 [-webkit-mask-image:linear-gradient(to_right,#000_0,#000_calc(100%_-_32px),transparent_100%)] [mask-image:linear-gradient(to_right,#000_0,#000_calc(100%_-_32px),transparent_100%)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
                   {suggestions.map((s) => (
-                    <button
-                      type="button"
+                    <Button
                       key={s}
-                      className="shrink-0 whitespace-nowrap rounded-full bg-hover px-3 py-1.5 text-label font-medium text-dim hover:bg-active hover:text-fg"
+                      variant="soft"
+                      size="sm"
+                      className="shrink-0"
                       onClick={() => {
                         setPrefill((current) => ({
                           seq: (current?.seq ?? 0) + 1,
@@ -685,7 +687,7 @@ export function DeskConversation({
                       }}
                     >
                       {s}
-                    </button>
+                    </Button>
                   ))}
                 </motion.div>
               )}

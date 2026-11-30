@@ -304,7 +304,7 @@ describe("TranscriptBlocks sent message actions", () => {
     const rowClass = html.match(
       /class="([^"]+)"[^>]*data-eid="outbox-client-prompt"/,
     )?.[1];
-    expect(rowClass?.split(" ")).toContain("mb-8.75");
+    expect(rowClass?.split(" ")).toContain("mb-8");
   });
 });
 
@@ -2580,10 +2580,10 @@ describe("TranscriptBlocks review loops", () => {
     const row = (id: string) =>
       html.match(new RegExp(`<div class="([^"]*)" data-eid="${id}"`))?.[1];
     // Tool rows sit flush, so the message carries the gap on both sides
-    // rather than a turn's 18px below and nothing above.
+    // rather than a turn's 16px below and nothing above.
     expect(row("mid")).toContain("my-2");
-    expect(row("mid")).not.toContain("mb-4.5");
-    expect(row("wrap")).toContain("mb-4.5");
+    expect(row("mid")).not.toContain("mb-4");
+    expect(row("wrap")).toContain("mb-4");
   });
 });
 

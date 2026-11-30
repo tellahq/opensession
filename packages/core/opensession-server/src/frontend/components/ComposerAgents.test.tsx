@@ -30,9 +30,10 @@ describe("PlanChecklist", () => {
   test("uses a consistent dot marker for each status", () => {
     const html = renderToStaticMarkup(<PlanChecklist items={plan} />);
 
-    expect(html).toContain("size-2 flex-none rounded-full bg-green");
-    expect(html).toContain("size-2 flex-none rounded-full bg-yellow");
-    expect(html).toContain("size-2 flex-none rounded-full border border-line");
+    // The shared Dot (ui/status), named by its StyleX test classes.
+    expect(html).toContain("status__toneDot.md status__toneDot.green");
+    expect(html).toContain("status__toneDot.md status__toneDot.yellow");
+    expect(html).toContain("status__toneDot.md status__toneDot.line");
     expect(html).not.toContain("animate-agents");
     expect(html).not.toContain("<svg");
   });
@@ -64,7 +65,7 @@ describe("ComposerAgents plan summary", () => {
 
     expect(html).toContain('aria-expanded="true"');
     expect(html).toContain("Inspect the current behavior");
-    expect(html).toContain("bg-yellow");
+    expect(html).toContain("status__toneDot.yellow");
     expect(html.split("animate-agents").length - 1).toBe(1);
     // The toggle row comes last, under the checklist. The flap's bottom edge
     // is pinned to the composer, so a summary above the plan would travel the
