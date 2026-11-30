@@ -274,13 +274,8 @@ export const WS_SUMMARY_FRAME_DEPLOYING =
   "rounded-full bg-black/55 py-1 pr-2.5 pl-2 text-meta font-medium text-white backdrop-blur-xl";
 
 /** The badge's spinner, in the pill's white ink: the globe's amber is too
- *  dark to read on the glass. base.css freezes animations under reduced
- *  motion; a stopped spinner reads as hung, so it restates its own timing
- *  like the globe's ring does. */
-export const WS_SUMMARY_FRAME_SPINNER =
-  "size-3 shrink-0 rounded-full border-[1.5px] border-white/25 border-t-white " +
-  "animate-spin " +
-  "motion-reduce:[animation-duration:0.7s]! motion-reduce:[animation-iteration-count:infinite]!";
+ *  dark to read on the glass. */
+export const WS_SUMMARY_FRAME_SPINNER = "size-3 text-white";
 
 /** A picture in the list, centred in the rail the glyphs use. A 16px tile
  *  inside a 20px slot, the same inset the sidebar gives its repo tiles: a

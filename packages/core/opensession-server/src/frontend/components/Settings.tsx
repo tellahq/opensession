@@ -43,6 +43,7 @@ import {
 import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { ModalCloseButton } from "../ui/modal";
 import { ListRow } from "../ui/list-row";
 import { SETTINGS_PLATE, SettingsInSheet } from "../ui/settings";
 import { PhonePage, SheetIconButton } from "../ui/sheet";
@@ -457,13 +458,7 @@ export function Settings({
         }}
       >
         <div className={SETTINGS_CLOSE}>
-          <Button
-            variant="quiet"
-            aria-label="Close"
-            title="Close"
-            icon={<IconX size={20} />}
-            onClick={close}
-          />
+          <ModalCloseButton onClick={close} />
         </div>
         <div className={SETTINGS_PAGE}>
           {/* Search stays put; only the section list scrolls, so neither it

@@ -3,6 +3,7 @@ import {
   auditCounts,
   countButtonRestyles,
   countSmallIconLabelButtons,
+  countHoverReveals,
   stringConstants,
   countStylexRawValues,
   findUnknownThemeTokens,
@@ -155,4 +156,18 @@ test("sm-icon-label counts small Buttons with both an icon and a label", () => {
     </Button>
   `;
   expect(countSmallIconLabelButtons(src)).toBe(1);
+});
+
+test("hover-reveal counts class strings that wait for a group hover", () => {
+  const src = `
+    <span className="opacity-0 group-hover:opacity-100">x</span>
+    <span className="invisible group-hover/row:visible">x</span>
+    const ACTIONS = "flex opacity-0 " + "group-focus-within:opacity-100";
+    <span className="opacity-100 hover:opacity-80">x</span>
+    <span
+      // ui-audit-keep: a tab's close button, as browser tabs have it.
+      className="opacity-0 group-hover/tab:opacity-100"
+    />
+  `;
+  expect(countHoverReveals(src)).toBe(3);
 });

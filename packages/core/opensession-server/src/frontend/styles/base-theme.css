@@ -1023,6 +1023,17 @@ html[data-accent="green"] {
 	   1s spinners need no entry at all — the rule above already names them
 	   by their animation utility. */
 
+  /* The shared Spinner (ui/spinner.tsx) runs two clocks, the turn and its
+	   arc growing and shrinking. Both keep going, at half speed: gentler, but
+	   still plainly working. */
+  [data-progress="arc"] {
+    animation-duration: 2.8s !important;
+  }
+  [data-progress-arc] {
+    animation-duration: 2.4s !important;
+    animation-iteration-count: infinite !important;
+  }
+
   /* Status pulses — opacity breathing that encodes live session state
 	   (running vs waiting vs idle). The rule for this preference is "gentler,
 	   not zero: keep opacity, drop movement", and these are pure opacity.

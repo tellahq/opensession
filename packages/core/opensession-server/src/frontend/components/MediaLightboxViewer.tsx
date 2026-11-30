@@ -191,7 +191,8 @@ export function MediaLightboxViewer({
                         : "left-full ml-1 origin-left",
                       open
                         ? "pointer-events-auto scale-100 opacity-100"
-                        : "pointer-events-none scale-press opacity-0 group-hover/annotation:pointer-events-auto group-hover/annotation:scale-100 group-hover/annotation:opacity-100 group-focus-within/annotation:pointer-events-auto group-focus-within/annotation:scale-100 group-focus-within/annotation:opacity-100",
+                        : // ui-audit-keep: an annotation's note opens over its pin, which stays visible.
+                          "pointer-events-none scale-press opacity-0 group-hover/annotation:pointer-events-auto group-hover/annotation:scale-100 group-hover/annotation:opacity-100 group-focus-within/annotation:pointer-events-auto group-focus-within/annotation:scale-100 group-focus-within/annotation:opacity-100",
                     )}
                   >
                     <span className="min-w-0 flex-1 truncate text-label font-medium">

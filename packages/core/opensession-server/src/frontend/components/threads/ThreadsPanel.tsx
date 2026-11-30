@@ -314,6 +314,7 @@ function PrList({
             {pr.url && (
               <IconArrowUpRight
                 size={20}
+                // ui-audit-keep: a decorative arrow on a row that is itself the link.
                 className="mt-0.5 shrink-0 text-faint opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
               />
             )}

@@ -70,6 +70,7 @@ import {
 import { openLightbox } from "../lib/media-lightbox";
 import { SandboxBadge } from "./SandboxBadge";
 import { WorkspaceCollaborators } from "./WorkspaceCollaborators";
+import { Tooltip } from "../ui/tooltip";
 import {
   IconBell,
   IconCheck,
@@ -80,6 +81,7 @@ import {
   IconPlay,
   IconPlayRectangle,
   IconPullRequest,
+  IconQuote,
   IconRobot,
   IconStack,
 } from "./icons";
@@ -387,29 +389,29 @@ function CommentCard({
   const title = plainComment(comment.body);
 
   // Beside the row, not inside it: the row is a button, and buttons do not
-  // nest. It rides over the row's time on hover or focus.
+  // nest. Always shown, like every row's own action.
   const addBtn = onAddToInput && (
-    <span className="absolute top-1/2 right-1.5 z-1 -translate-y-1/2 opacity-0 transition-opacity duration-micro group-hover:opacity-100 focus-within:opacity-100">
+    <Tooltip label="Add to session">
       <Button
-        variant="default"
+        variant="quiet"
         size="sm"
+        icon={<IconQuote size={20} />}
+        className="shrink-0"
         onClick={() => onAddToInput(formatPrCommentPrompt(comment, pr))}
         aria-label="Add this comment to the session composer"
-      >
-        Add to session
-      </Button>
-    </span>
+      />
+    </Tooltip>
   );
   const avatar = <CommentAvatar author={comment.author} />;
 
   return (
     <Popover.Root>
-      <div className="group relative min-w-0">
+      <div className="flex min-w-0 items-center gap-0.5">
         <Popover.Trigger
           openOnHover
           delay={200}
           closeDelay={90}
-          render={<ListRow align="center" />}
+          render={<ListRow align="center" className="min-w-0 flex-1" />}
           onClick={() => onOpenTab?.("pr")}
           aria-label={`Comment by ${comment.author}`}
         >
@@ -1845,10 +1847,11 @@ export function WorkspaceInfo({
           {assets.length > 0 && (
             <div {...stylex.props(section.panelStack)}>
               <div
-                {...sx(
-                  [section.label, section.panelLabel, section.panelLabelRow],
-                  "group/assets",
-                )}
+                {...sx([
+                  section.label,
+                  section.panelLabel,
+                  section.panelLabelRow,
+                ])}
               >
                 <span>Assets</span>
                 <span className="flex items-center gap-1.5">

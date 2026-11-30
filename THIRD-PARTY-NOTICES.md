@@ -19,15 +19,10 @@ Open Session binary releases include sharp and a prebuilt libvips sidecar.
 
 ## Inter
 
-The Open Session website uses Inter. Copyright 2016 The Inter Project Authors.
+The Open Session website uses Inter, and the web frontend sets the initials of
+people without a picture in a subset of it. Copyright 2016 The Inter Project
+Authors.
 Inter is licensed under the SIL Open Font License 1.1. See
-`THIRD-PARTY-LICENSES/OFL-1.1.txt`.
-
-## M PLUS Rounded 1c
-
-The web frontend sets the initials of people without a picture in a subset of
-M PLUS Rounded 1c. Copyright 2021 The M+ FONTS Project Authors. M PLUS Rounded
-1c is licensed under the SIL Open Font License 1.1. See
 `THIRD-PARTY-LICENSES/OFL-1.1.txt`.
 
 ## BusyBox

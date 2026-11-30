@@ -45,7 +45,6 @@ export function HuddleButton({
     return (
       <Tooltip label="Leave huddle">
         <Button
-          size={compact ? "md" : "sm"}
           variant="success"
           icon={<IconHeadphones size={20} />}
           aria-label="Leave huddle"
@@ -60,7 +59,6 @@ export function HuddleButton({
     return (
       <Tooltip label={`In the huddle: ${people.map((p) => p.user).join(", ")}`}>
         <Button
-          size="sm"
           variant="success"
           aria-label="Join huddle"
           icon={<IconHeadphones size={20} />}
@@ -79,7 +77,6 @@ export function HuddleButton({
   return (
     <Tooltip label="Start huddle">
       <Button
-        size="md"
         variant="ghost"
         aria-label="Start huddle"
         icon={<IconHeadphones size={20} />}

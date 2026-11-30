@@ -425,6 +425,13 @@ is `md` or larger, and `sm` is for text-only and icon-only buttons. A row or
 group action that has to stay small drops its icon; a toolbar or a control
 standing alone takes `md`. The same keep marker exempts a deliberate case.
 
+`hover-reveal` counts class strings that show something only on a group's
+hover or focus-within (`group-hover:opacity-100`, `group-hover/row:visible`).
+An action that waits for the pointer can't be found on touch or at a glance,
+so a row's own action is always shown, beside the row's meta rather than
+over it. A deliberate reveal, such as a tab's close button or a glyph that
+swaps for a disclosure chevron, carries the keep marker with its reason.
+
 ## What stays CSS
 
 Not everything can or should become StyleX:
