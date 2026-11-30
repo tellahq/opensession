@@ -212,10 +212,12 @@ interface PrBarButtonProps extends Omit<
   | "onAnimationIteration"
 > {
   /** What the action is for on its band, in the Button primitive's terms:
-   *  `primary` is the band's answer (Push, Pull, Archive), the strong tones
-   *  commit (Merge, Resolve, Fix checks), `warning` qualifies (Retry, a merge
-   *  that can only be forced), `default` is the neutral action (Create PR,
-   *  Ship, Address feedback) and `soft` the road not taken (Continue). */
+   *  `primary` is the band's answer (Archive), the strong tones commit
+   *  (Merge, Resolve, Fix checks), `warning` is a yellow band's own action
+   *  (Push, Pull, Retry, a merge that can only be forced) and takes the
+   *  band's colour rather than the accent, `default` is the neutral action
+   *  (Create PR, Ship, Address feedback, Pull on an untinted band) and
+   *  `soft` the road not taken (Continue). */
   variant: Extract<
     NonNullable<ButtonProps["variant"]>,
     | "primary"
@@ -1052,7 +1054,7 @@ export function PrStatusBar({
       case "ahead":
         return (
           <PrBarButton
-            variant="primary"
+            variant="warning"
             icon={<IconArrowUp size={20} />}
             disabled={!!busy}
             onClick={() => run("push", () => gitPushApi(sessionId, repo))}
@@ -1064,7 +1066,9 @@ export function PrStatusBar({
       case "behind-base":
         return (
           <PrBarButton
-            variant="primary"
+            // The button wears its band's tone: yellow when the branch is
+            // behind its upstream, neutral when only the base moved on.
+            variant={headline.key === "behind" ? "warning" : "default"}
             icon={<IconArrowDown size={20} />}
             disabled={!!busy}
             title={

@@ -120,7 +120,9 @@ export interface Props {
 }
 
 export interface SidebarHandle {
-  archiveSelected: () => void;
+  /** Archive this session and open what follows it in the sidebar. False when
+   *  the sidebar does not list it, so the caller archives it another way. */
+  archiveSession: (id: string) => boolean;
 }
 
 export interface PersonalBandPinnedEntry {

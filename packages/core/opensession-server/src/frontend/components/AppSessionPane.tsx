@@ -243,8 +243,12 @@ export function AppSessionPane({
             route.id === pendingSessionId,
           initialPending: pendingInitialPrompts[viewerSession.id],
           onArchive: () => {
-            if (focused) sidebarRef.current?.archiveSelected();
-            else closeSession(viewerSession);
+            // The sidebar picks what opens next, but only for a session it
+            // lists. Any other one still archives, the way closing its tab
+            // does, rather than the button doing nothing.
+            if (focused && sidebarRef.current?.archiveSession(viewerSession.id))
+              return;
+            closeSession(viewerSession);
           },
           onArchived: () => {
             // Only fires when the viewer archived on its own — with onArchive
