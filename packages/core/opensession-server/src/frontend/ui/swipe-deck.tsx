@@ -8,6 +8,7 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { Button } from "./button";
 import { cn } from "./cn";
+import { sx } from "./sx";
 import { SWIPE_DISTANCE, SWIPE_VELOCITY } from "../lib/swipe-deck";
 import {
   color,
@@ -15,6 +16,7 @@ import {
   geometry,
   layer,
   leading,
+  opacity,
   radius,
   shadow,
   space,
@@ -151,6 +153,15 @@ export function SwipeCard<A extends string>({
 }
 
 /**
+ * The next card, peeking out under the top one for depth. The deck places it
+ * (its insets) with `className`; the plate, corner and fade are the same in
+ * every deck.
+ */
+export function DeckPeek({ className }: { className?: string }) {
+  return <div aria-hidden {...sx(styles.peek, className)} />;
+}
+
+/**
  * The end-of-deck screen shared by the tinder decks: emoji, headline, a recap
  * of how many cards were dealt with, and a Done button (plus an optional
  * secondary action, e.g. "Deal N kept PRs").
@@ -223,6 +234,14 @@ const styles = stylex.create({
     right: geometry.stampInset,
     borderColor: color.green,
     color: color.green,
+  },
+  peek: {
+    position: "absolute",
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    opacity: opacity.peek,
+    transform: `scaleX(${geometry.deckPeekScale})`,
   },
   done: {
     display: "flex",

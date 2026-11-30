@@ -53,7 +53,7 @@ export function EmojiPicker({
       <Popover.Popup
         side={side}
         align={align}
-        className="flex w-[324px] max-w-[calc(100vw-16px)] flex-col gap-2 p-2"
+        className="flex w-81 max-w-[calc(100vw-16px)] flex-col gap-2 p-2"
         aria-label="Emoji"
         initialFocus
       >
@@ -70,7 +70,7 @@ export function EmojiPicker({
             }
           }}
         />
-        <div className="grid max-h-[248px] grid-cols-8 gap-0.5 overflow-y-auto">
+        <div className="grid max-h-62 grid-cols-8 gap-0.5 overflow-y-auto">
           {shown.map((entry) => (
             <ListRow
               key={entry.name}

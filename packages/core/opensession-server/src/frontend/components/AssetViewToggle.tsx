@@ -1,4 +1,5 @@
 import type { AssetViewMode } from "../lib/asset-view-mode";
+import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { IconViewGrid, IconViewList } from "./icons";
 
@@ -34,7 +35,7 @@ export function AssetViewToggle({
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center gap-px opacity-0 transition-opacity",
+        "flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity",
         "focus-within:opacity-100 group-hover/assets:opacity-100 phone:opacity-100",
         className,
       )}
@@ -42,9 +43,11 @@ export function AssetViewToggle({
       {OPTIONS.map((option) => {
         const active = option.mode === mode;
         return (
-          <button
+          <Button
             key={option.mode}
-            type="button"
+            variant="quiet"
+            size="sm"
+            icon={<option.icon size={20} />}
             aria-pressed={active}
             aria-label={option.label}
             title={option.label}
@@ -54,13 +57,7 @@ export function AssetViewToggle({
               event.stopPropagation();
               onChange(option.mode);
             }}
-            className={cn(
-              "focus-ring grid size-5 place-items-center rounded-control transition-colors",
-              active ? "bg-hover text-fg" : "text-faint hover:text-dim",
-            )}
-          >
-            <option.icon size={20} />
-          </button>
+          />
         );
       })}
     </span>

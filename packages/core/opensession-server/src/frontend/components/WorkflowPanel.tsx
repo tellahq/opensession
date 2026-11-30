@@ -14,7 +14,9 @@ import { cn } from "../ui/cn";
 import { Button } from "../ui/button";
 import { CardList } from "../ui/card";
 import { EmptyState, InlineAlert } from "../ui/state";
-import { IconStack } from "./icons";
+import { IconCheck, IconStack, IconX } from "./icons";
+import { ListRow, listRowClass } from "../ui/list-row";
+import { Dot, PulseDot } from "../ui/status";
 import { PanelPageHeader } from "./PanelPageHeader";
 import { formatDuration } from "../lib/time";
 
@@ -98,13 +100,12 @@ const RUN_TONE: Record<
  *  (the panel plate, ui/section), so an agent row lines up with a portal or a changed
  *  file rather than inventing a third row shape. */
 const CARD_CLASS = "overflow-hidden rounded-lg bg-panel p-1";
-const ROW_CLASS =
-  "flex w-full items-center gap-2 rounded-control px-2 py-1.5 text-left transition-colors";
-/** A toggle under the agent rows (tool calls, the result): the same row, in
- *  the quieter ink a reading gets. */
-const FOOTER_ROW =
-  "flex w-full items-center gap-2 rounded-control px-2 py-1.5 text-left text-meta " +
-  "font-medium text-dim transition-colors hover:bg-hover hover:text-fg";
+/** An agent row: a ListRow holding its label line and, under it, a second
+ *  line for what it wrote or what it runs on. */
+const AGENT_ROW = "flex-col items-stretch gap-0.5";
+/** A toggle under the agent rows (tool calls, the result): the same ListRow,
+ *  in the quieter ink a reading gets. */
+const FOOTER_ROW = "text-meta font-medium text-dim hover:text-fg";
 
 /** Status mark: glyphs for the terminal states (✓/✕ stay legible at a glance
  *  — a red accent dot and an error dot would read the same), pulsing yellow
@@ -113,28 +114,18 @@ const FOOTER_ROW =
 function StatusMark({ status }: { status: WorkflowAgentSnapshot["status"] }) {
   if (status === "done" || status === "error") {
     const ok = status === "done";
+    const Glyph = ok ? IconCheck : IconX;
     return (
-      <svg
-        viewBox="0 0 12 12"
-        className={cn("size-3 shrink-0", ok ? "text-green" : "text-red")}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {ok ? <path d="M2.5 6.5 5 9l4.5-6" /> : <path d="M3 3l6 6M9 3l-6 6" />}
-      </svg>
+      <Glyph
+        size={12}
+        dense
+        className={cn("shrink-0", ok ? "text-green" : "text-red")}
+      />
     );
   }
   return (
     <span className="flex size-3 shrink-0 items-center justify-center">
-      <span
-        className={cn(
-          "size-2 rounded-full",
-          status === "running" ? "bg-yellow animate-pulse" : "bg-line-strong",
-        )}
-      />
+      {status === "running" ? <PulseDot /> : <Dot tone="line" />}
     </span>
   );
 }
@@ -190,7 +181,7 @@ function Chip({
         tone === "green" ? "success" : tone === "red" ? "danger" : "neutral"
       }
       variant={tone ? "soft" : "outline"}
-      className="max-w-[120px] truncate"
+      className="max-w-30 truncate"
     >
       {children}
     </Badge>
@@ -249,11 +240,11 @@ function AgentRail({
   return (
     <>
       {model && (
-        <span className="min-w-0 max-w-[84px] shrink truncate text-meta text-faint">
+        <span className="min-w-0 max-w-21 shrink truncate text-meta text-faint">
           {shortModel(model)}
         </span>
       )}
-      <span className="w-[46px] shrink-0 whitespace-nowrap text-right text-meta text-faint tabular-nums">
+      <span className="w-12 shrink-0 whitespace-nowrap text-right text-meta text-faint tabular-nums">
         {tokens ? `${fmtTokens(tokens)} tok` : ""}
       </span>
       <span className="w-11 shrink-0 whitespace-nowrap text-right text-meta text-faint tabular-nums">
@@ -299,10 +290,7 @@ function NestedSessionRow({
         event.preventDefault();
         onOpen(session.id);
       }}
-      className={cn(
-        ROW_CLASS,
-        "min-h-11 flex-col items-stretch gap-0.5 no-underline hover:bg-hover desktop:min-h-0",
-      )}
+      className={cn(listRowClass(), AGENT_ROW, "no-underline")}
       title={`Open ${agentName}`}
     >
       <span className="flex min-w-0 items-center gap-2">
@@ -428,7 +416,7 @@ export function WorkflowPanel({
             }
           />
         )}
-        <div className="grid gap-4 px-2 pt-1 pb-[22px]">
+        <div className="grid gap-4 px-2 pt-1 pb-6">
           {empty ? (
             <WorkflowsEmptyState />
           ) : (
@@ -454,7 +442,7 @@ export function WorkflowPanel({
         <span>Agents</span>
         {anyRunning && (
           <span className="inline-flex shrink-0 items-center gap-1.5 text-yellow">
-            <span className="size-1.5 animate-pulse rounded-full bg-current" />
+            <PulseDot size={7} />
             running
           </span>
         )}
@@ -515,12 +503,11 @@ function SubagentsCard({
                 : undefined
               : undefined;
           return (
-            <button
+            <ListRow
               key={s.id ?? `pending-${i}`}
               className={cn(
-                ROW_CLASS,
-                "flex-col items-stretch gap-0.5",
-                openable ? "hover:bg-hover" : "cursor-default",
+                AGENT_ROW,
+                !openable && "cursor-default hover:bg-transparent",
               )}
               onClick={() => {
                 if (s.id && onOpen) onOpen(s.id, s.label);
@@ -549,7 +536,7 @@ function SubagentsCard({
                     .join(" · ")}
                 </span>
               )}
-            </button>
+            </ListRow>
           );
         })}
       </div>
@@ -567,12 +554,12 @@ function WorkflowsEmptyState() {
       <EmptyState
         icon={<IconStack size={22} />}
         title="No agents yet"
-        className="px-2 py-7"
+        className="px-2 py-6"
       >
         Ask this session to <span className="text-fg">use a workflow</span> and
         it fans out many small agents at once, then combines what they find.
       </EmptyState>
-      <div className="grid gap-[5px]">
+      <div className="grid gap-1.5">
         <div {...stylex.props(section.label, section.panelLabel)}>Try</div>
         <CardList as="ul" className="rounded-lg">
           {[
@@ -892,12 +879,16 @@ function RunCard({
       )}
       {!!run.mcpCalls?.length && (
         <div>
-          <button className={FOOTER_ROW} onClick={() => setShowMcp((v) => !v)}>
+          <ListRow
+            align="center"
+            className={FOOTER_ROW}
+            onClick={() => setShowMcp((v) => !v)}
+          >
             {showMcp ? "Hide" : "Show"} tool calls
             <span className="ml-auto shrink-0 tabular-nums text-faint">
               {run.totals.mcpCalls ?? run.mcpCalls.length}
             </span>
-          </button>
+          </ListRow>
           {showMcp && (
             <div className="flex flex-col gap-0.5 px-2 pb-1.5 pt-0.5">
               {run.mcpCalls.map((c, i) => (
@@ -935,12 +926,14 @@ function RunCard({
             ))}
           </div>
           {run.logs.length > 20 && (
-            <button
-              className="mt-1 text-meta font-medium text-dim transition-colors hover:text-fg"
+            <Button
+              variant="quiet"
+              size="sm"
+              className="mt-1 -ml-3"
               onClick={() => setAllLogs((v) => !v)}
             >
               {allLogs ? "Show recent" : `Show all ${run.logs.length}`}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -951,12 +944,13 @@ function RunCard({
       )}
       {run.status === "done" && run.result !== undefined && (
         <div>
-          <button
+          <ListRow
+            align="center"
             className={FOOTER_ROW}
             onClick={() => setShowResult((v) => !v)}
           >
             {showResult ? "Hide result" : "Show result"}
-          </button>
+          </ListRow>
           {showResult && (
             <div className="px-2 pb-1.5 pt-0.5">
               <DetailPre
@@ -1010,11 +1004,8 @@ const AgentRow = function AgentRow({
     : (a.error ?? a.resultPreview);
   return (
     <>
-      <button
-        className={cn(
-          ROW_CLASS,
-          "flex-col items-stretch gap-0.5 hover:bg-hover",
-        )}
+      <ListRow
+        className={AGENT_ROW}
         aria-expanded={open}
         onClick={() => onToggle(a.seq)}
       >
@@ -1041,7 +1032,7 @@ const AgentRow = function AgentRow({
           />
         </span>
         {a.write && <WriteLine a={a} />}
-      </button>
+      </ListRow>
       <div
         className={cn(
           "grid transition-[grid-template-rows] duration-standard ease-standard",
@@ -1101,12 +1092,14 @@ const AgentRow = function AgentRow({
               )}
               {detail === undefined &&
                 (a.status === "done" || a.status === "error") && (
-                  <button
-                    className="self-start text-meta font-medium text-link hover:underline"
+                  <Button
+                    variant="soft"
+                    size="sm"
+                    className="self-start"
                     onClick={() => onLoadDetail(a.seq)}
                   >
                     Show full prompt & result
-                  </button>
+                  </Button>
                 )}
               {detail === "loading" && (
                 <span className="text-meta text-faint">Loading…</span>
@@ -1114,12 +1107,13 @@ const AgentRow = function AgentRow({
               {detail === "missing" && (
                 // Transient failures happen (the snapshot flips done before
                 // the journal entry lands) — keep the miss retryable.
-                <button
-                  className="self-start text-meta font-medium text-link hover:underline"
-                  onClick={() => onLoadDetail(a.seq)}
+                <InlineAlert
+                  appearance="plain"
+                  onRetry={() => onLoadDetail(a.seq)}
+                  retryLabel="Retry"
                 >
-                  Couldn't load the full record. Retry
-                </button>
+                  Couldn't load the full record.
+                </InlineAlert>
               )}
             </div>
           )}

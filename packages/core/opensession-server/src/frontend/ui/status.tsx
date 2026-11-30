@@ -223,17 +223,21 @@ export function Dot({
   size = "md",
   title,
   className,
+  style,
 }: {
   tone: DotTone;
   size?: "sm" | "md" | "badge";
   title?: string;
   className?: string;
+  /** For a data colour no tone names (a chart series, a repo's hue): pass
+   *  `tone="current"` and set `color` here. */
+  style?: React.CSSProperties;
 }) {
   return (
     <span
       aria-hidden={title ? undefined : true}
       title={title}
-      {...sx([toneDot.dot, toneDot[size], toneDot[tone]], className)}
+      {...sx([toneDot.dot, toneDot[size], toneDot[tone]], className, style)}
     />
   );
 }
