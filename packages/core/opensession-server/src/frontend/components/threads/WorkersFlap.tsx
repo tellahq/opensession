@@ -7,7 +7,6 @@ import { composerFlap } from "../../ui/composer-flap";
 import { ListRow } from "../../ui/list-row";
 import { Dot } from "../../ui/status";
 import { sx } from "../../ui/sx";
-import { ThreadCardSummary } from "./ThreadCards";
 import { useThreadActivity } from "./useThreadActivity";
 
 /** Rows shown before the rest fold into a count. */
@@ -17,43 +16,24 @@ const MAX_ROWS = 3;
  * The workspace's live workers, on a flap above the composer. A worker keeps
  * the workspace busy after its parent's turn has ended, and its thread card
  * has long scrolled out of view by then, so this is where you see that
- * something is still running and get to it in one click. Each row is the
- * thread card's row: robot with its state dot, title, and the step it is on.
+ * something is still running and get to it in one click. One line per
+ * worker: the live dot, its title, and the step it is on.
  */
 export function WorkersFlap({ workers }: { workers: UnifiedSession[] }) {
-  const working = workers.filter(
-    (worker) => threadState(worker) === "working",
-  ).length;
-  const waiting = workers.length - working;
-  const label = [
-    working > 0 && `${working} ${working === 1 ? "worker" : "workers"} running`,
-    waiting > 0 && `${waiting} waiting for an answer`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
   const hidden = workers.length - MAX_ROWS;
   return (
     <section
-      {...sx(composerFlap.flap, "w-full gap-1")}
-      aria-label={label}
+      {...sx(composerFlap.flap, "w-full gap-0")}
+      aria-label={`${workers.length} running ${workers.length === 1 ? "worker" : "workers"}`}
       data-workers-flap
     >
-      {/* The live dot breathes like the run-status flap's, so something
-          still going reads at a glance, not only on reading the rows. */}
-      <div className="flex items-center gap-2 text-label font-semibold text-fg">
-        <Dot
-          tone={working > 0 ? "yellow" : "blue"}
-          className="animate-agents"
-        />
-        {label}
-      </div>
-      <div className="-mx-2 flex flex-col">
-        {workers.slice(0, MAX_ROWS).map((worker) => (
-          <WorkerRow key={worker.id} worker={worker} />
-        ))}
-      </div>
+      {workers.slice(0, MAX_ROWS).map((worker) => (
+        <WorkerRow key={worker.id} worker={worker} />
+      ))}
       {hidden > 0 && (
-        <div className="text-meta font-medium text-faint">+{hidden} more</div>
+        <div className="py-0.5 text-meta font-medium text-faint">
+          +{hidden} more
+        </div>
       )}
     </section>
   );
@@ -62,14 +42,15 @@ export function WorkersFlap({ workers }: { workers: UnifiedSession[] }) {
 function WorkerRow({ worker }: { worker: UnifiedSession }) {
   const navigation = useNavigation();
   const phone = useIsPhone();
-  const activity = useThreadActivity(
-    worker.id,
-    threadState(worker) === "working",
-  );
+  const working = threadState(worker) === "working";
+  const activity = useThreadActivity(worker.id, working);
+  const detail = working ? activity : "Waiting for an answer";
   return (
+    // A list row hung past the flap's padding by its own, so the text keeps
+    // the flap's edge and the hover wash reaches past it.
     <ListRow
-      className="items-center gap-3 rounded-lg px-2 py-1.5 font-sans"
-      aria-label={`Open thread: ${worker.title}`}
+      className="-mx-2 w-[calc(100%+16px)] items-center gap-2 px-2 py-1 text-label font-medium"
+      aria-label={`Open worker: ${worker.title}`}
       onClick={() => {
         // A tab of its own beside the conversation on desktop, the same as
         // the thread card under the turn; a phone opens it as its own page.
@@ -77,7 +58,21 @@ function WorkerRow({ worker }: { worker: UnifiedSession }) {
         navigation.openSession(worker.id);
       }}
     >
-      <ThreadCardSummary thread={worker} activity={activity} />
+      {/* Breathes on the run-status flap's rhythm; blue when it is
+          stopped on a question for you. */}
+      <Dot tone={working ? "yellow" : "blue"} className="animate-agents" />
+      <span className="min-w-0 flex-none truncate text-fg max-w-3/5">
+        {worker.title}
+      </span>
+      {detail && (
+        <span
+          className="min-w-0 flex-1 truncate text-faint"
+          aria-live="polite"
+          title={detail}
+        >
+          {detail}
+        </span>
+      )}
     </ListRow>
   );
 }
