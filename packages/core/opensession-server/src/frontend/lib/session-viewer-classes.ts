@@ -211,7 +211,9 @@ export const VIEWER_MESSAGES =
  * floating action band, over the transcript.
  */
 export const VIEWER_INPUT =
-  "relative z-1 -mt-[var(--session-under)] shrink-0 px-5 pt-1 pb-3.5 " +
+  // `composer-dock` is a hook: the Glass look repaints the fill and the
+  // fade with the panel's light (styles/base-material.css).
+  "composer-dock relative z-1 -mt-[var(--session-under)] shrink-0 px-5 pt-1 pb-3.5 " +
   // The same gutter the transcript keeps, so the input stays on the column's
   // edges rather than reaching past them.
   `${RAIL_GUTTER_CLASS} ` +
