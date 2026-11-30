@@ -326,8 +326,13 @@ export const motion = stylex.defineConsts({
   /** A sliding indicator (the underline under a tab). */
   slide: "200ms",
   easeOut: "cubic-bezier(0, 0, 0.2, 1)",
-  /** One turn of a progress spinner. */
-  spin: "1s",
+  /** One turn of a progress spinner, and one grow-and-shrink of its arc:
+   *  two clocks that never line up, so the motion never visibly loops. */
+  spin: "1.4s",
+  arc: "1.2s",
+  /** The arc's ease: its front races ahead, then creeps while the back
+   *  catches up. */
+  arcEase: "cubic-bezier(0.4, 0, 0.2, 1)",
   /** Spatial changes that cross the screen: a sheet sliding up. */
   long: "var(--dur-lg)",
   /** A dialog's enter and exit, a step slower than a control's. */
