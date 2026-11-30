@@ -108,8 +108,11 @@ export function InlineAssetCard({
           page
             ? "aspect-[16/10]"
             : media
-              ? "h-[360px] phone:h-[260px]"
-              : "h-[440px] phone:h-[360px]",
+              ? // A picture or a recording: tall enough to read a
+                // screenshot, short enough to scroll past.
+                "h-90 phone:h-65"
+              : // A document or data file: a page's worth of it.
+                "h-110 phone:h-90",
         )}
       >
         {scale < 1 && box ? (

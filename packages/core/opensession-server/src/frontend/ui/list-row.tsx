@@ -33,6 +33,9 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
+  // A one-line row (an avatar or a glyph beside a single line of text)
+  // centres its parts instead of hanging them from the top.
+  center: { alignItems: "center" },
   plain: {
     borderRadius: radius.md,
     paddingInline: space.s8,
@@ -60,27 +63,49 @@ const styles = stylex.create({
  * `variant="card"` is the same row standing on its own fill, for a row that
  * sits in running text rather than in a list (a thread card in a transcript).
  *
+ * `align="center"` is for a one-line row, whose leading mark and trailing
+ * meta centre on the line rather than hang from the top of a wrapped title.
+ *
  * `aria-current` marks the row that is open, in the selected fill the file
  * trees use, so a list and a tree of the same files agree on it.
  */
 /** The row's look, for a row that has to be a link rather than a button. */
-export function listRowClass(variant: "plain" | "card" = "plain") {
+export function listRowClass(
+  variant: "plain" | "card" = "plain",
+  align: "start" | "center" = "start",
+) {
   return (
-    stylex.props(styles.row, styles[variant], focusStyles.ringInset)
-      .className ?? ""
+    stylex.props(
+      styles.row,
+      align === "center" && styles.center,
+      styles[variant],
+      focusStyles.ringInset,
+    ).className ?? ""
   );
 }
 
 export function ListRow({
   className,
   variant = "plain",
+  align = "start",
   type = "button",
   ...props
-}: React.ComponentProps<"button"> & { variant?: "plain" | "card" }) {
+}: React.ComponentProps<"button"> & {
+  variant?: "plain" | "card";
+  align?: "start" | "center";
+}) {
   return (
     <button
       type={type}
-      {...sx([styles.row, styles[variant], focusStyles.ringInset], className)}
+      {...sx(
+        [
+          styles.row,
+          align === "center" && styles.center,
+          styles[variant],
+          focusStyles.ringInset,
+        ],
+        className,
+      )}
       {...props}
     />
   );

@@ -1,14 +1,24 @@
 import type * as React from "react";
+import * as stylex from "@stylexjs/stylex";
 import { Button } from "../ui/button";
+import { WorkspaceSummaryRow } from "./WorkspaceSummaryRow";
+import { space } from "../ui/tokens.stylex";
 import { Menu } from "../ui/menu";
 import { Tooltip } from "../ui/tooltip";
 import {
   WS_SUMMARY_LABEL,
   WS_SUMMARY_RAIL,
-  WS_SUMMARY_ROW,
 } from "../lib/workspace-summary-classes";
 import { cn } from "../ui/cn";
 import { IconPeople, IconPlus } from "./icons";
+
+const styles = stylex.create({
+  // Parked at the heading's right end, its glyph on the rows' right edge.
+  end: {
+    marginInlineStart: "auto",
+    marginInlineEnd: `calc(-1 * ${space.s6})`,
+  },
+});
 
 /**
  * The "+" at the right end of a summary section heading (Review,
@@ -35,7 +45,7 @@ export function WorkspaceSummaryAdd({
               variant="quiet"
               size="sm"
               aria-label={label}
-              className="-mr-1.5 ml-auto"
+              xstyle={styles.end}
               icon={<IconPlus size={20} />}
             />
           }
@@ -74,7 +84,7 @@ export function WorkspaceSummaryAddRow({
   return (
     <Menu.Root>
       <Menu.Trigger
-        className={cn(WS_SUMMARY_ROW, "ws-summary-add-row")}
+        render={<WorkspaceSummaryRow kind="add" />}
         disabled={disabled}
         aria-label={action}
       >
