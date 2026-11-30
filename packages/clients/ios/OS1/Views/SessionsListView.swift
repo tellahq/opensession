@@ -654,6 +654,7 @@ struct SessionsListView: View {
                     peopleFilterRaw = SidebarPersonLens.everyone
                     searchText = query
                 }
+                openNewSessionFromEnvironment()
                 #if os(macOS)
                 // The palette is a keyboard chord away, which a scripted run
                 // cannot press; the query rides `OS1_OPEN_PALETTE`.
@@ -1750,6 +1751,16 @@ struct SessionsListView: View {
 
     /// Open the composer for an Action Button "New Idea", mic hot. A request
     /// is consumed once, so returning to the list later doesn't reopen it.
+    /// The new-session sheet for a capture: the simulator has no tap to open
+    /// it with.
+    private func openNewSessionFromEnvironment() {
+        #if DEBUG
+        guard ProcessInfo.processInfo.environment["OS1_OPEN_NEW_SESSION"] == "1",
+              newSessionRequest == nil else { return }
+        newSessionRequest = NewSessionRequest()
+        #endif
+    }
+
     private func openQuickCapture() {
         guard let request = quickCapture.take() else { return }
         newSessionRequest = NewSessionRequest(dictate: request.dictate)

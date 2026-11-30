@@ -12,7 +12,7 @@ import {
   turnScrollAnchor,
 } from "../lib/transcript-block-identity";
 import { MessageBubble } from "./MessageBubble";
-import { formatDuration } from "../lib/time";
+import { formatDuration, workSpan } from "../lib/time";
 import { ProgressStatusLine, ProgressStatusRow } from "./ProgressStatusRow";
 import {
   collectProgressUpdates,
@@ -89,7 +89,7 @@ type RenderBlock =
   | {
       kind: "footer";
       entry: TranscriptEntry;
-      /** Null when a "Worked for …" fold above the answer already says it. */
+      /** How long the turn (or folded task) worked, as its fold says. */
       durationMs: number | null;
       files: TouchedFile[];
       assets: string[];
@@ -498,6 +498,9 @@ function foldReportedTasks(
         continue;
       }
       const first = run.flatMap(renderBlockEntries)[0];
+      const durationMs = first
+        ? Date.parse(block.entry.timestamp) - Date.parse(first.timestamp)
+        : undefined;
       folded.push({
         kind: "review-loop",
         variant: "work",
@@ -506,11 +509,13 @@ function foldReportedTasks(
         prNumber: null,
         rounds: 0,
         settled: null,
-        durationMs: first
-          ? Date.parse(block.entry.timestamp) - Date.parse(first.timestamp)
-          : undefined,
+        durationMs,
       });
-      folded.push(block, next);
+      // The answer's row gives the same number as the fold above it.
+      folded.push(
+        block,
+        durationMs === undefined ? next : { ...next, durationMs },
+      );
       run = [];
       i++;
       continue;
@@ -970,12 +975,13 @@ const LoadedTranscriptBlocks = function LoadedTranscriptBlocks({
       blocks.push({
         kind: "footer",
         entry: final,
-        // The fold above the answer reads "Worked for 25m"; a "25m" under the
-        // answer said it twice (or, once foldReportedTasks widens the fold to
-        // the whole task, gave a second, smaller number).
+        // Always on the answer's row, so a run of answers the agent wrote
+        // on its own reads apart by how long each took. The fold's own
+        // number when there is one, so the two agree; foldReportedTasks
+        // widens it to the whole task when it folds one.
         durationMs:
           work.length > 0
-            ? null
+            ? (workSpan(work, toolResults)?.ms ?? null)
             : new Date(final.timestamp).getTime() -
               new Date(start.timestamp).getTime(),
         files: turnTouchedFiles(turn),
