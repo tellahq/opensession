@@ -1,4 +1,4 @@
-import { StatusDot } from "../../ui/status";
+import { StatusDot, Dot } from "../../ui/status";
 import React from "react";
 import { facepileAvatarStyle, otherViewers } from "../../lib/presence";
 import { reviewAskerFor, wsPrRequestsReviewFrom } from "../../lib/review-queue";
@@ -50,6 +50,8 @@ import { mentionLabel } from "../../lib/mentions";
 import { OriginMark } from "./OriginMark";
 import { SoundMark } from "./SoundMark";
 import { WorkspaceDraftIndicator } from "./WorkspaceDraftIndicator";
+import { ListRow } from "../../ui/list-row";
+import { Input } from "../../ui/input";
 
 export type WorkspaceRowEditing = {
   value: string;
@@ -250,7 +252,8 @@ export function WorkspaceRow({
       style={swipeActionStyle}
     >
       {isPhone && row.sessions.length > 0 && (
-        <button
+        <ListRow
+          variant="bare"
           className={sidebarSwipeAction({
             side: "archive",
             open: swipeSide === "archive",
@@ -266,13 +269,14 @@ export function WorkspaceRow({
         >
           <IconArchive size={22} />
           <span>Archive</span>
-        </button>
+        </ListRow>
       )}
       {/* A draft row's left swipe deletes instead: it has no session
             lifecycle yet, and the confirm-on-delete elsewhere (right-click,
             long-press sheet) would defeat the point of a swipe. */}
       {isPhone && isDraft && (
-        <button
+        <ListRow
+          variant="bare"
           className={sidebarSwipeAction({
             side: "archive",
             open: swipeSide === "archive",
@@ -288,13 +292,14 @@ export function WorkspaceRow({
         >
           <IconTrash size={22} />
           <span>Delete</span>
-        </button>
+        </ListRow>
       )}
       {/* The leading edge pins, except on a snoozed row, where it wakes the
             row instead: Pinned leaves snoozed rows out, so a pin there would
             swipe to nothing, and waking is the one thing a parked row wants. */}
       {isPhone && snoozed && (
-        <button
+        <ListRow
+          variant="bare"
           className={sidebarSwipeAction({
             side: "unsnooze",
             open: swipeSide === "star",
@@ -310,10 +315,11 @@ export function WorkspaceRow({
         >
           <IconMoon size={22} />
           <span>Unsnooze</span>
-        </button>
+        </ListRow>
       )}
       {isPhone && !snoozed && (
-        <button
+        <ListRow
+          variant="bare"
           className={sidebarSwipeAction({
             side: pinned ? "starOn" : "star",
             open: swipeSide === "star",
@@ -329,9 +335,10 @@ export function WorkspaceRow({
         >
           <IconPin size={22} fill={pinned ? "currentColor" : "none"} />
           <span>{pinned ? "Unpin" : "Pin"}</span>
-        </button>
+        </ListRow>
       )}
-      <button
+      <ListRow
+        variant="bare"
         className={cn(
           // Inside a swipe row: the wrapper carries the 2px gap and the
           // row carries the slide. The reserve follows the chips that
@@ -347,17 +354,12 @@ export function WorkspaceRow({
             swipe: true,
             selected: active,
             chips: canKeepInSidebar ? 3 : 2,
+            slide: draggingRow ? "drag" : swipeSide ? "open" : "rest",
           }),
           // The drag writes --swipe-x straight onto the node, so the
           // transform reads it rather than a React style.
           "transform-[translateX(var(--swipe-x,0))]",
           tint && ROW_TINT_CLASS,
-          draggingRow
-            ? "transition-none"
-            : swipeSide
-              ? "transition-transform duration-(--dur-micro)"
-              : "transition-transform duration-(--dur)",
-          (draggingRow || swipeSide) && "will-change-transform",
         )}
         data-sidebar-row=""
         data-ws-row=""
@@ -424,8 +426,9 @@ export function WorkspaceRow({
           <RepoTile name={repoName} size={14} />
         )}
         {editing ? (
-          <input
-            className="min-w-0 flex-1 rounded-md border border-[var(--accent,#6b8afd)] bg-bg px-[3px] text-body font-medium text-inherit outline-none desktop:text-item-title"
+          <Input
+            size="sm"
+            className="min-w-0 flex-1 font-medium desktop:text-item-title"
             value={editing?.value ?? ""}
             autoFocus
             onChange={(e) => editing?.onChange(e.target.value)}
@@ -486,12 +489,13 @@ export function WorkspaceRow({
               }
             >
               <UserAvatar name={row.mention} size={16} className="shrink-0" />
-              <span
-                aria-hidden="true"
-                className="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full bg-accent text-[8px] font-bold leading-none text-on-accent ring-2 ring-panel"
-              >
-                @
-              </span>
+              {/* The accent mark that says this face is asking for you, the
+                same accent an unread notification wears. */}
+              <Dot
+                tone="accent"
+                size="badge"
+                className="absolute -right-0.5 -bottom-0.5 ring-2 ring-panel"
+              />
             </span>
           )}
         {reviewAsker && !editing && <ReviewAskerFace asker={reviewAsker} />}
@@ -703,7 +707,7 @@ export function WorkspaceRow({
             />
           )}
         </span>
-      </button>
+      </ListRow>
     </div>
   );
 }

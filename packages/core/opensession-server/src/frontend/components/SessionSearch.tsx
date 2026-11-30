@@ -39,6 +39,10 @@ import {
   sessionHasOwner,
   sessionOwners,
 } from "../lib/session-owner";
+import { ListRow } from "../ui/list-row";
+import { Dot, type DotTone } from "../ui/status";
+import { Input } from "../ui/input";
+import { Spinner } from "../ui/spinner";
 
 export interface CommandPaletteAction {
   id: string;
@@ -98,17 +102,20 @@ const KBD =
 const ITEM =
   "group flex w-full cursor-pointer items-center gap-3 rounded-lg border-none bg-transparent px-3 py-2.5 text-left text-fg aria-selected:bg-pressed";
 
-const STATUS_META: Record<Status, { label: string; dotClass: string }> = {
-  paused: { label: "Paused for safety", dotClass: "bg-yellow" },
-  needsinput: { label: "Needs input", dotClass: "bg-accent" },
-  failed: { label: "Run failed", dotClass: "bg-red" },
-  running: { label: "Running", dotClass: "bg-yellow" },
-  review: { label: "In review", dotClass: "bg-yellow" },
-  merged: { label: "Merged", dotClass: "bg-purple" },
-  pending: { label: "Pending", dotClass: "bg-faint" },
+const STATUS_META: Record<Status, { label: string; tone: DotTone }> = {
+  paused: { label: "Paused for safety", tone: "yellow" },
+  needsinput: { label: "Needs input", tone: "accent" },
+  failed: { label: "Run failed", tone: "red" },
+  running: { label: "Running", tone: "yellow" },
+  review: { label: "In review", tone: "yellow" },
+  merged: { label: "Merged", tone: "purple" },
+  pending: { label: "Pending", tone: "faint" },
 };
 
-const ARCHIVED_META = { label: "Archived", dotClass: "bg-faint" };
+const ARCHIVED_META = {
+  label: "Archived",
+  tone: "faint",
+} satisfies { label: string; tone: DotTone };
 
 const STATUS_ORDER: Status[] = [
   "paused",
@@ -572,7 +579,7 @@ function FilterMenu<Value extends string>({
             >
               <span className="flex min-w-0 flex-1 items-center gap-2.5">
                 {hasIcons && (
-                  <span className="flex size-[18px] shrink-0 items-center justify-center text-dim">
+                  <span className="flex size-4.5 shrink-0 items-center justify-center text-dim">
                     {option.icon}
                   </span>
                 )}
@@ -709,11 +716,7 @@ export function SessionSearch({
     ...STATUS_ORDER.map((value) => ({
       value,
       label: STATUS_META[value].label,
-      icon: (
-        <span
-          className={`size-2 rounded-full ${STATUS_META[value].dotClass}`}
-        />
-      ),
+      icon: <Dot tone={STATUS_META[value].tone} />,
     })),
   ] satisfies ReadonlyArray<FilterOption<Status | "all">>;
   const hasSessionFilter =
@@ -966,11 +969,12 @@ export function SessionSearch({
       >
         <div className="flex items-center gap-3 border-b border-divider px-5 py-4">
           <IconSearch className="shrink-0 text-faint" size={22} />
-          <input
+          <Input
+            variant="bare"
             ref={inputRef}
             // 16px at every width on purpose: anything smaller makes iOS zoom
             // the page when the palette's field takes focus.
-            className="flex-1 border-none bg-transparent font-sans text-input-phone leading-snug text-fg outline-none placeholder:text-faint"
+            className="flex-1 text-input-phone leading-snug text-fg"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -990,13 +994,13 @@ export function SessionSearch({
           {(searching ||
             loadingPrs ||
             (archivedStatus === "loading" && query.trim() !== "")) && (
-            <span
-              className={
-                "size-[13px] shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-accent " +
-                // Keeps turning under reduced motion — it is the only "still
-                // searching" signal, and the blanket rule would freeze it.
-                "motion-reduce:[animation-duration:0.7s]! motion-reduce:[animation-iteration-count:infinite]!"
-              }
+            // Keeps turning under reduced motion (Spinner's data-progress): it
+            // is the only "still searching" signal.
+            <Spinner
+              size="md"
+              className="text-accent"
+              aria-hidden={false}
+              role="status"
               aria-label="Searching"
             />
           )}
@@ -1053,7 +1057,7 @@ export function SessionSearch({
           role="listbox"
         >
           {results.length === 0 && (
-            <div className="px-4 py-7 text-center text-label text-faint">
+            <div className="px-4 py-8 text-center text-label text-faint">
               {searching ? "Searching conversations…" : "Nothing found"}
             </div>
           )}
@@ -1068,7 +1072,8 @@ export function SessionSearch({
                       {result.category}
                     </div>
                   )}
-                  <button
+                  <ListRow
+                    variant="bare"
                     id={`command-result-${i}`}
                     data-idx={i}
                     type="button"
@@ -1095,7 +1100,7 @@ export function SessionSearch({
                       )}
                     </span>
                     {result.action.shortcut && (
-                      <span className="inline-flex shrink-0 items-center gap-[3px] max-[560px]:hidden">
+                      <span className="inline-flex shrink-0 items-center gap-0.5 max-[560px]:hidden">
                         {result.action.shortcut.map((key) => (
                           <kbd key={key} className={KBD}>
                             {key}
@@ -1103,7 +1108,7 @@ export function SessionSearch({
                         ))}
                       </span>
                     )}
-                  </button>
+                  </ListRow>
                 </React.Fragment>
               );
             }
@@ -1118,7 +1123,8 @@ export function SessionSearch({
                       {result.category}
                     </div>
                   )}
-                  <button
+                  <ListRow
+                    variant="bare"
                     id={`command-result-${i}`}
                     data-idx={i}
                     type="button"
@@ -1153,7 +1159,7 @@ export function SessionSearch({
                         ? ARCHIVED_META.label
                         : STATUS_META[sessionStatus(latest)].label}
                     </span>
-                  </button>
+                  </ListRow>
                 </React.Fragment>
               );
             }
@@ -1166,7 +1172,8 @@ export function SessionSearch({
                       {result.category}
                     </div>
                   )}
-                  <button
+                  <ListRow
+                    variant="bare"
                     id={`command-result-${i}`}
                     data-idx={i}
                     type="button"
@@ -1188,7 +1195,7 @@ export function SessionSearch({
                         <span className="text-dim">
                           {repoLabel(pr.repo)} #{pr.number}
                         </span>
-                        <span className="max-w-[220px] truncate max-[560px]:hidden">
+                        <span className="max-w-55 truncate max-[560px]:hidden">
                           {pr.branch}
                         </span>
                         <span>{pr.author}</span>
@@ -1197,7 +1204,7 @@ export function SessionSearch({
                     <span className="shrink-0 text-meta text-faint max-[560px]:hidden">
                       {prStatus(pr)}
                     </span>
-                  </button>
+                  </ListRow>
                 </React.Fragment>
               );
             }
@@ -1212,7 +1219,8 @@ export function SessionSearch({
                     {result.category}
                   </div>
                 )}
-                <button
+                <ListRow
+                  variant="bare"
                   id={`command-result-${i}`}
                   data-idx={i}
                   type="button"
@@ -1223,9 +1231,7 @@ export function SessionSearch({
                   onMouseMove={() => setActiveKey(resultKey(result))}
                   onClick={() => selectResult(result)}
                 >
-                  <span
-                    className={`size-2 shrink-0 rounded-full ${meta.dotClass}`}
-                  />
+                  <Dot tone={meta.tone} />
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="truncate text-label font-medium">
                       {s.title}
@@ -1244,13 +1250,13 @@ export function SessionSearch({
                         s.startedBy && <span>{s.startedBy}</span>
                       )}
                       {s.workspaceName && s.workspaceName !== s.title && (
-                        <span className="max-w-[220px] truncate text-dim">
+                        <span className="max-w-55 truncate text-dim">
                           {s.workspaceName}
                         </span>
                       )}
                       <span className="text-dim">{sessionRepo(s)}</span>
                       {s.branch && (
-                        <span className="max-w-[220px] truncate max-[560px]:hidden">
+                        <span className="max-w-55 truncate max-[560px]:hidden">
                           {s.branch}
                         </span>
                       )}
@@ -1262,7 +1268,7 @@ export function SessionSearch({
                   <span className="shrink-0 text-meta text-faint max-[560px]:hidden">
                     {meta.label}
                   </span>
-                </button>
+                </ListRow>
               </React.Fragment>
             );
           })}

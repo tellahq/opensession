@@ -97,6 +97,24 @@ export const field = stylex.create({
     fontSize: { default: text.body, [media.phone]: text.inputPhone },
     lineHeight: { default: leading.body, [INPUT]: leading.none },
   },
+  /**
+   * A field with no well: no edge, fill, height or padding of its own, in
+   * the type around it. For an input that IS the surface it sits on (a
+   * palette's search line, a list's filter, a title renamed in place); the
+   * surface supplies the box.
+   */
+  bare: {
+    width: "100%",
+    minWidth: 0,
+    borderStyle: "none",
+    backgroundColor: color.transparent,
+    color: { default: "inherit", "::placeholder": color.faint },
+    font: "inherit",
+    outlineStyle: "none",
+    padding: space.s0,
+    cursor: { default: null, ":disabled": "default" },
+    opacity: { default: null, ":disabled": opacity.disabled },
+  },
   /** Multi-line entry, padded like a paragraph. */
   textarea: { resize: "vertical", paddingBlock: space.s8 },
   /** A native select. */

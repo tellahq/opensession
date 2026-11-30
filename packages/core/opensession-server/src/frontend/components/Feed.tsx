@@ -32,6 +32,7 @@ import { cn } from "../ui/cn";
 import { IconFeed, IconRepo, IconRobot } from "./icons";
 import { PEOPLE_SECTION_LABEL } from "../lib/people-classes";
 import { errorMessage } from "../lib/error-message";
+import { ListRow } from "../ui/list-row";
 
 /**
  * What the team has been shipping.
@@ -93,7 +94,7 @@ function FeedOwnerMark({ owner }: { owner: FeedOwner }) {
   }
   return (
     <span
-      className="flex size-[24px] shrink-0 items-center justify-center rounded-avatar bg-active text-dim shadow-avatar"
+      className="flex size-6 shrink-0 items-center justify-center rounded-avatar bg-active text-dim shadow-avatar"
       title={owner.label}
     >
       <IconRobot size={20} />
@@ -270,7 +271,8 @@ export function Feed({
       {visibleMembers.map((member) => {
         const selected = scope.kind === "person" && scope.key === member.key;
         return (
-          <button
+          <ListRow
+            variant="bare"
             key={member.key}
             type="button"
             className={cn(
@@ -310,11 +312,12 @@ export function Feed({
                 {member.isYou ? "You" : personLabel(member.key)}
               </span>
             </span>
-          </button>
+          </ListRow>
         );
       })}
       {hiddenMemberCount > 0 && (
-        <button
+        <ListRow
+          variant="bare"
           type="button"
           className="focus-ring flex min-h-8 shrink-0 items-center justify-center rounded-md p-1 hover:bg-hover phone:min-h-11"
           onClick={() => setShowAllMembers(true)}
@@ -323,7 +326,7 @@ export function Feed({
           <span className="flex size-6 items-center justify-center rounded-md bg-active text-supporting font-semibold text-dim">
             +{hiddenMemberCount}
           </span>
-        </button>
+        </ListRow>
       )}
     </div>
   );
@@ -338,7 +341,7 @@ export function Feed({
             caret
             className="shrink-0"
           >
-            <span className="max-w-[150px] truncate">
+            <span className="max-w-40 truncate">
               {repo === "all" ? "In all repos" : `In ${repoLabel(repo)}`}
             </span>
           </Button>
@@ -351,7 +354,7 @@ export function Feed({
         >
           <Menu.RadioItem value="all" closeOnClick>
             {/* Sized to the tiles below so every label shares one edge. */}
-            <span className="size-[18px] shrink-0" />
+            <span className="size-4.5 shrink-0" />
             <span className="min-w-0 flex-1 truncate">All repos</span>
             <Menu.Check on={repo === "all"} />
           </Menu.RadioItem>
@@ -385,7 +388,7 @@ export function Feed({
           headerActionsEl,
         )}
       <div data-page-scroll className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-page-wide px-6 pb-15 pt-6 phone:px-4 phone:pb-12 phone:pt-[calc(var(--header-h)+18px)]">
+        <div className="mx-auto w-full max-w-page-wide px-6 pb-12 pt-6 phone:px-4 phone:pb-12 phone:pt-[calc(var(--header-h)+18px)]">
           {(repoOptions.length > 1 || team.length > 0) && (
             <div className="mb-5 hidden min-w-0 items-center gap-1 overflow-x-auto phone:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {repoOptions.length > 1 && renderRepoPicker("start")}
@@ -418,7 +421,7 @@ export function Feed({
           )}
           {feedLoading ? (
             <>
-              <div className="mb-2 flex min-h-[30px] items-center">
+              <div className="mb-2 flex min-h-8 items-center">
                 <h3 className={cn(PEOPLE_SECTION_LABEL, "mb-0")}>Shipped</h3>
               </div>
               <ListSkeleton
@@ -426,7 +429,7 @@ export function Feed({
                 rows={6}
                 label="Loading feed"
                 className={PR_LIST}
-                rowClassName="py-[18px]"
+                rowClassName="py-4"
               />
             </>
           ) : recentPrs.length === 0 && commits.length === 0 ? (
@@ -435,7 +438,7 @@ export function Feed({
             </EmptyState>
           ) : (
             <>
-              <div className="mb-2 flex min-h-[30px] items-center">
+              <div className="mb-2 flex min-h-8 items-center">
                 <h3 className={cn(PEOPLE_SECTION_LABEL, "mb-0")}>
                   {scopeName ? `${scopeName} shipped` : "Shipped"}
                 </h3>
@@ -446,7 +449,7 @@ export function Feed({
                   rows={6}
                   label="Loading feed"
                   className={PR_LIST}
-                  rowClassName="py-[18px]"
+                  rowClassName="py-4"
                 />
               ) : dayGroups.length === 0 ? (
                 // A picked teammate or repo with nothing shipped is an answer,
@@ -476,7 +479,8 @@ export function Feed({
                     </h4>
                     <div>
                       {rows.map((row) => (
-                        <button
+                        <ListRow
+                          variant="bare"
                           key={row.key}
                           className={PR_FEED_ROW}
                           onClick={() =>
@@ -548,7 +552,7 @@ export function Feed({
                           <span className="justify-self-end text-meta tabular-nums text-faint">
                             {compactAge(row.shippedAt)}
                           </span>
-                        </button>
+                        </ListRow>
                       ))}
                     </div>
                   </div>

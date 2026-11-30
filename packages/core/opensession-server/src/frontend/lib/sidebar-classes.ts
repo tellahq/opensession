@@ -168,6 +168,9 @@ export const sidebarStyles = stylex.create({
     justifyContent: "center",
   },
   railGap: { gap: scale.railGap },
+  // A line under a row's title starts where the title does: past the rail
+  // and the gap after it.
+  metaIndent: { paddingLeft: `calc(${scale.rail} + ${scale.railGap})` },
   // A layer, not a colour: see SIDEBAR_HOVER_LAYER.
   hoverLayer: {
     backgroundImage: {
@@ -233,6 +236,9 @@ export const sidebarStyles = stylex.create({
     paddingRight: { default: space.s4, [media.desktop]: space.s6 },
     paddingBottom: { default: scale.headerPadPhone, [media.desktop]: space.s4 },
     paddingLeft: { default: space.s4, [media.desktop]: scale.railPadVar },
+    transitionProperty: "color, background-color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
   },
   headerItem: {
     fontSize: { default: text.body, [media.desktop]: text.itemTitle },
@@ -340,6 +346,20 @@ export const sidebarStyles = stylex.create({
   rowRail: { display: "flex", alignItems: "center", gap: scale.railGap },
   rowBlock: { display: "block" },
   rowSwipe: { zIndex: 1, marginTop: space.s0, touchAction: "pan-y" },
+  // A swiped row's slide: none under the finger, quick to settle open,
+  // the standard step back to rest. One layer only while it moves.
+  slideDrag: { transitionProperty: "none", willChange: "transform" },
+  slideOpen: {
+    transitionProperty: "transform",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    willChange: "transform",
+  },
+  slideRest: {
+    transitionProperty: "transform",
+    transitionDuration: motion.standard,
+    transitionTimingFunction: motion.ease,
+  },
   rowSelected: { backgroundColor: color.selected },
   reserve1: { paddingRight: rowRight(space.s8, space.s8, scale.reserve1) },
   reserve2: { paddingRight: rowRight(space.s8, space.s8, scale.reserve2) },
@@ -757,41 +777,6 @@ export const sidebarStyles = stylex.create({
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
-  headerButton: {
-    outline: { default: null, ":focus-visible": focus.ring },
-    outlineOffset: { default: null, ":focus-visible": focus.insetOffset },
-    display: "inline-flex",
-    flexShrink: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.control,
-    ["cornerShape"]: corner.squircle,
-    width: scale.headerButton,
-    height: scale.headerButton,
-    fontSize: scale.headerGlyph,
-    fontWeight: weight.medium,
-    lineHeight: leading.none,
-    color: {
-      default: color.dim,
-      ":hover": { default: null, [media.hover]: color.fg },
-    },
-  },
-  headerButtonPhone: {
-    width: scale.headerButtonPhone,
-    height: scale.headerButtonPhone,
-    fontSize: scale.headerGlyphPhone,
-  },
-  headerButtonWash: {
-    backgroundColor: {
-      default: null,
-      ":hover": { default: null, [media.hover]: color.hover },
-    },
-  },
-  headerButtonOpen: {
-    borderColor: color.lineStrong,
-    backgroundColor: color.pressed,
-    color: color.fg,
-  },
   bandAction: {
     marginLeft: "auto",
     display: "inline-flex",
@@ -939,6 +924,9 @@ export const SIDEBAR_RAIL = sx(sidebarStyles.rail);
  * (inside the rail, centred) instead of adding to it.
  */
 export const SIDEBAR_RAIL_GAP = sx(sidebarStyles.railGap);
+
+/** The indent that puts a row's second line under its title. */
+export const SIDEBAR_ROW_META_INDENT = sx(sidebarStyles.metaIndent);
 
 /**
  * ── Containers ──────────────────────────────────────────────────────────────
@@ -1094,7 +1082,7 @@ export function sidebarPinEntry(options: SidebarPinEntryOptions): string {
  * arbitrary rather than `text-xs` because it is the tile's geometry — it tracks
  * the 18px box, not the sidebar's type scale.
  */
-export const SIDEBAR_REPO_TILE = "size-[18px] shrink-0 text-meta";
+export const SIDEBAR_REPO_TILE = "size-4.5 shrink-0 text-meta";
 
 /**
  * ── Group headers ───────────────────────────────────────────────────────────
@@ -1561,30 +1549,6 @@ export const SIDEBAR_BAND_HOOK = sx(sidebarBandMarker);
  */
 export const SIDEBAR_CHROME_BTN = sx(sidebarStyles.chromeButton);
 
-export interface SidebarHeaderButtonOptions {
-  phone: boolean;
-  /** The filter button. Its open state paints the stronger wash and full
-   *  ink, and its hover layers over that wash rather than replacing it. */
-  filter?: { open: boolean };
-}
-
-/**
- * The square icon buttons in the workspace header: the options button and
- * the new session "+". 20px glyph type on a 34px box, stepped up to 22 on 38
- * at phone widths, where the whole sidebar is a tap surface.
- */
-export function sidebarHeaderButton(
-  options: SidebarHeaderButtonOptions,
-): string {
-  const { filter } = options;
-  return sx(
-    sidebarStyles.headerButton,
-    options.phone && sidebarStyles.headerButtonPhone,
-    filter ? sidebarStyles.hoverLayer : sidebarStyles.headerButtonWash,
-    filter?.open === true && sidebarStyles.headerButtonOpen,
-  );
-}
-
 /**
  * The trailing icon button on a band heading (the feed filter). While a
  * non-default filter is applied it rests in the accent and wears a dot. Its
@@ -1803,6 +1767,9 @@ export interface SidebarRowOptions {
   /** One chip stands at rest (Team's add): the room for it is kept without
    *  a pointer, at its 44px touch size on phones. */
   standing?: boolean;
+  /** A swiped row's motion: `drag` under the finger, `open` settling onto
+   *  its actions, `rest` sliding home. */
+  slide?: "drag" | "open" | "rest";
 }
 
 /**
@@ -1842,6 +1809,9 @@ export function sidebarRow(options: SidebarRowOptions): string {
       reserve,
       sidebarStyles.hoverLayer,
       options.selected === true && sidebarStyles.rowSelected,
+      options.slide === "drag" && sidebarStyles.slideDrag,
+      options.slide === "open" && sidebarStyles.slideOpen,
+      options.slide === "rest" && sidebarStyles.slideRest,
       sidebarRowMarker,
     ),
   );
@@ -1910,5 +1880,32 @@ export function sidebarRowTime(options: SidebarRowTimeOptions): string {
         ? sidebarStyles.timeRevealTouch
         : sidebarStyles.timeReveal
       : options.hidden === true && sidebarStyles.timeHidden,
+  );
+}
+
+/** One row of the tools strip: the box, its type and its selected fill. The
+ *  new layout's place lists (components/shell/PlaceNav.tsx) wear it too. */
+export function sidebarToolRow(active: boolean): string {
+  return cn(
+    // One look at both widths. Only the box changes, and only
+    // because a phone row is pressed rather than read.
+    "group flex items-center text-left transition-colors",
+    // Rows use control-label type, with glyphs matching the
+    // sidebar's standard 22px leading rail.
+    // `--sidebar-tool-pad` is 5px for a 32px box: the tools are a
+    // short utility strip above the work lists, and at the session
+    // rows' 36px the four of them took more of the rail than what
+    // they lead to. The glyph and the label's left rail are
+    // untouched, so they still line up with the rows below; only
+    // the air around them is tighter.
+    // Don't take it below 30. At 28 (`py-[3px]`, the pre-ffd11ffc
+    // value) the 22px glyph has 3px of margin and the hover pill
+    // stops reading as a row; the compact density's 4px stops at
+    // 30, level with the rows under it rather than below them.
+    // Phones take a 12px pad for a 46px box, past the 44px touch
+    // floor: 32px is a reading height, not a tap target.
+    `w-full ${SIDEBAR_RAIL_GAP} rounded-control bg-transparent px-[calc(var(--sidebar-icon-left)-var(--sidebar-nav-x))] py-[var(--sidebar-tool-pad)] phone:py-3 text-body font-medium text-dim desktop:text-item-title hover:text-fg`,
+    SIDEBAR_HOVER_LAYER,
+    active && "bg-selected text-fg",
   );
 }

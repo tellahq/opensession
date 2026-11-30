@@ -62,6 +62,12 @@ const styles = stylex.create({
  *
  * `aria-current` marks the row that is open, in the selected fill the file
  * trees use, so a list and a tree of the same files agree on it.
+ *
+ * `variant="bare"` is a row whose whole look is a feature's own StyleX row
+ * family, passed as `className` (the sidebar's `sidebarRow`, `sidebarHeader`
+ * and swipe actions, the inbox and archive rows). The row keeps its
+ * semantics here and its look there, in one place, rather than in a raw
+ * `<button>` beside every call.
  */
 /** The row's look, for a row that has to be a link rather than a button. */
 export function listRowClass(variant: "plain" | "card" = "plain") {
@@ -76,11 +82,13 @@ export function ListRow({
   variant = "plain",
   type = "button",
   ...props
-}: React.ComponentProps<"button"> & { variant?: "plain" | "card" }) {
+}: React.ComponentProps<"button"> & { variant?: "plain" | "card" | "bare" }) {
   return (
     <button
       type={type}
-      {...sx([styles.row, styles[variant], focusStyles.ringInset], className)}
+      {...(variant === "bare"
+        ? { className }
+        : sx([styles.row, styles[variant], focusStyles.ringInset], className))}
       {...props}
     />
   );

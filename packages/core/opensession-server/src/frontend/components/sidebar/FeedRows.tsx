@@ -5,7 +5,6 @@ import {
   SIDEBAR_ROW_TITLE,
   SIDEBAR_WS_ACTION,
   sidebarBandAction,
-  sidebarRow,
   sidebarRowActions,
   sidebarRowTime,
 } from "../../lib/sidebar-classes";
@@ -42,6 +41,7 @@ import {
 import { IconCheck, IconFilter, IconPin } from "../icons";
 import { SidebarCtxMenu } from "../sidebar/SidebarCtxMenu";
 import React, { useEffect, useEffectEvent, useState } from "react";
+import { SidebarRowButton } from "./SidebarRowButton";
 
 // A Support row: one TODO Plain ticket, single-line in the workspace rows'
 // exact shape. The rail dot wears the linked session's status (the ticket's
@@ -85,13 +85,12 @@ export function SupportRow({
       <Popover.Trigger
         {...card.triggerProps}
         render={
-          <button
-            type="button"
-            className={sidebarRow({
+          <SidebarRowButton
+            row={{
               layout: "rail",
               selected: active,
               chips: 3,
-            })}
+            }}
             data-sidebar-row=""
             data-ws-row=""
             data-selected={active || undefined}
@@ -241,13 +240,12 @@ export function FeedRow({
       <Popover.Trigger
         {...card.triggerProps}
         render={
-          <button
-            type="button"
-            className={sidebarRow({
+          <SidebarRowButton
+            row={{
               layout: "rail",
               selected: active,
               chips: 3,
-            })}
+            }}
             data-sidebar-row=""
             data-ws-row=""
             data-selected={active || undefined}
@@ -304,7 +302,7 @@ export function FeedRow({
         </span>
       </Popover.Trigger>
       <RowCardPopup>
-        <div className="mt-[5px] text-label font-semibold leading-tight">
+        <div className="mt-1 text-label font-semibold leading-tight">
           {item.title}
         </div>
         {item.preview && (
@@ -340,6 +338,25 @@ export function FeedRow({
         />
       )}
     </Popover.Root>
+  );
+}
+
+/** A band heading's filter: a span, because the heading it sits in is a
+ *  button already, so it takes the button role and focus itself. Accent at
+ *  rest while a filter is set. */
+function BandFilterAction({
+  active,
+  ...props
+}: Omit<React.ComponentProps<"span">, "className" | "role"> & {
+  active: boolean;
+}) {
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      className={sidebarBandAction(active)}
+      {...props}
+    />
   );
 }
 
@@ -419,12 +436,10 @@ export function FeedFilterMenu({
     <Menu.Root onOpenChange={setOpened}>
       <Menu.Trigger
         render={
-          <span
-            role="button"
-            tabIndex={0}
+          <BandFilterAction
+            active={active}
             aria-label={`Filter ${feed.title}`}
             title={`Filter ${feed.title}`}
-            className={sidebarBandAction(active)}
             onClick={(e: React.MouseEvent) => e.stopPropagation()}
           />
         }

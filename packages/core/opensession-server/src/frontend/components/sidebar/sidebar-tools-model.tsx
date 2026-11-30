@@ -20,7 +20,6 @@ import {
   SIDEBAR_GROUP_NAME,
   SIDEBAR_RAIL,
   SIDEBAR_REPO_TILE,
-  sidebarHeader,
 } from "../../lib/sidebar-classes";
 import {
   mergeSidebarToolOrder,
@@ -30,6 +29,7 @@ import {
 } from "../../lib/sidebar-tools";
 import { PLAIN_ID, supportSurfaceOf } from "../../lib/support-surface";
 import type { FeedDescriptor } from "../../lib/types";
+import { SidebarHeaderButton } from "./SidebarRowButton";
 
 interface SidebarToolsModelOptions {
   navigation: NavigationActions;
@@ -238,18 +238,15 @@ export function createSidebarToolsModel({
   // one row means the sidebar never needs the archive index or its inline rows.
   // The shared rail centres its 20px glyph on the same line as the 18px repo tiles.
   const archivedLink = (
-    <button
-      className={cn(
-        sidebarHeader({
-          kind: "item",
-          // The one heading that navigates, so the one heading that paints a
-          // fill. Its neighbours in the rail collapse a group instead and
-          // deliberately take none. See the two signals in sidebar-classes.ts.
-          navigates: true,
-          selected: archivedActive,
-        }),
-        "transition-colors",
-      )}
+    <SidebarHeaderButton
+      header={{
+        kind: "item",
+        // The one heading that navigates, so the one heading that paints a
+        // fill. Its neighbours in the rail collapse a group instead and
+        // deliberately take none. See the two signals in sidebar-classes.ts.
+        navigates: true,
+        selected: archivedActive,
+      }}
       data-selected={archivedActive || undefined}
       onClick={navigation.openArchived}
       title="View archived sessions"
@@ -258,7 +255,7 @@ export function createSidebarToolsModel({
         <IconArchive size={20} />
       </span>
       <span className={cn(SIDEBAR_GROUP_NAME, "font-semibold")}>Archived</span>
-    </button>
+    </SidebarHeaderButton>
   );
   return {
     archivedLink,

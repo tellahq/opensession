@@ -20,7 +20,6 @@ import {
 import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { Minibar } from "./shell/Minibar";
 import { UpdatePill } from "./UpdatePill";
-import { SIDEBAR_CHROME_BTN } from "../lib/sidebar-classes";
 import type { UnifiedSession, Workspace } from "../lib/types";
 import { cn } from "../ui/cn";
 import { Tooltip } from "../ui/tooltip";
@@ -28,6 +27,7 @@ import { Sidebar } from "./Sidebar";
 import { TitleBar } from "./TitleBar";
 import { NotificationBell } from "./notifications/NotificationBell";
 import { ServerHealthMonitor } from "./ServerHealthMonitor";
+import { Button } from "../ui/button";
 
 interface AppSidebarProps {
   data: {
@@ -250,19 +250,12 @@ export function AppSidebar({
               side="bottom"
               shortcut={sidebarToggleKeys ?? undefined}
             >
-              {/* Padding box, matching .viewer-code-icon exactly, so the
-									    sidebar's chrome row and the session header's icon
-									    cluster read as one system. */}
-              <button
-                className={cn(
-                  SIDEBAR_CHROME_BTN,
-                  "inline-flex px-[5px] py-[3px]",
-                )}
+              <Button
+                variant="ghost"
+                icon={panelIcon}
                 onClick={toggleSidebarCollapsed}
                 aria-label="Hide sidebar"
-              >
-                {panelIcon}
-              </button>
+              />
             </Tooltip>
           </div>
           {!isPhone && !sidebarCollapsed && (
@@ -352,7 +345,7 @@ export function AppSidebar({
 						    edge while the list scrolls. */}
         <div
           className={cn(
-            "absolute top-0 right-[-3px] z-shell-overlay h-full w-[7px] cursor-col-resize after:absolute after:top-0 after:right-[3px] after:h-full after:w-[2px] after:bg-transparent after:transition-[background] after:content-[''] hover:after:bg-line-strong [body.resizing-sidebar_&]:after:bg-faint",
+            "absolute top-0 -right-1 z-shell-overlay h-full w-2 cursor-col-resize after:absolute after:top-0 after:left-1/2 after:h-full after:w-0.5 after:-translate-x-1/2 after:bg-transparent after:transition-[background] after:content-[''] hover:after:bg-line-strong [body.resizing-sidebar_&]:after:bg-faint",
             isPhone && "hidden",
           )}
           onMouseDown={startSidebarResize}

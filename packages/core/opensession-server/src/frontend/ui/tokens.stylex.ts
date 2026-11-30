@@ -915,12 +915,6 @@ export const sidebarScale = stylex.defineConsts({
   bandAction: "28px",
   filterDot: "6px",
   filterDotInset: "5px",
-  /** The Workspaces header's icon buttons and their glyph metric, stepped up
-   *  on phones where the whole sidebar is a tap surface. */
-  headerButton: "34px",
-  headerButtonPhone: "38px",
-  headerGlyph: "20px",
-  headerGlyphPhone: "22px",
   /** The automation cog: a 24px slot that eats the heading's 4px padding so
    *  its target runs the row's full height. */
   cogWidth: "24px",

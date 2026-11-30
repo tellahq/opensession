@@ -46,21 +46,22 @@ export const ARCHIVED_SWIPE_ACTION =
  * text is only the title — lighting the row is what says how far the target
  * reaches.
  *
- * The separator is the row's own `::after`, inset past the repo tile and gone
+ * The separator is the row's own `::after`, inset past the repo tile (the
+ * row's inset, the 18px tile and the gap: 40px, 48px on a phone) and gone
  * on the last row. It also clears out around the highlight: the
  * hovered row hides its own, and `:has(+ li:hover)` hides the one above it, so
  * a lit row is a clean slab rather than a strip with a line cutting its corner
  * — the same tidying an iOS list does around a highlighted cell.
  */
 export const ARCHIVED_ROW =
-  "archived-row group relative flex items-start gap-3 rounded-control px-3 py-2.5 " +
+  "archived-row group relative flex items-start gap-2.5 rounded-control px-3 py-2.5 " +
   "transition-[color,background-color,transform] duration-micro ease-standard " +
   "hover:bg-hover focus-within:bg-hover " +
-  "after:pointer-events-none after:absolute after:right-3 after:bottom-0 after:left-[42px] " +
+  "after:pointer-events-none after:absolute after:right-3 after:bottom-0 after:left-10 " +
   "after:h-px after:bg-line after:transition-opacity after:duration-micro " +
   "hover:after:opacity-0 focus-within:after:opacity-0 " +
-  "phone:z-1 phone:gap-2.5 phone:touch-pan-y phone:bg-surface phone:px-[18px] phone:py-4 " +
-  "phone:transform-[translateX(var(--swipe-x,0))] phone:after:left-[46px]";
+  "phone:z-1 phone:gap-2.5 phone:touch-pan-y phone:bg-surface phone:px-5 phone:py-4 " +
+  "phone:transform-[translateX(var(--swipe-x,0))] phone:after:left-12";
 
 /**
  * The open action, stretched over the whole row by its own `::after` so a click
@@ -93,7 +94,7 @@ export const ARCHIVED_ROW_TRAIL =
   "flex min-h-5 shrink-0 items-center gap-1 text-faint phone:hidden";
 
 export const ARCHIVED_ROW_TIME =
-  "w-[62px] text-right text-meta leading-none tabular-nums";
+  "w-16 text-right text-meta leading-none tabular-nums";
 
 /** The page column. The archive top bar uses the same width so its search,
  *  count, and filter align with the list below, the way Pull requests does. */

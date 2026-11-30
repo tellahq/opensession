@@ -65,10 +65,26 @@ export function fieldClasses(size: Size = "md", className?: string) {
 // end.
 type InputProps = Omit<React.ComponentProps<"input">, "size"> & {
   size?: Size;
+  /** `bare`: no well, for an input that is the surface it sits on (see
+   *  `field.bare`). `size` does not apply. */
+  variant?: "field" | "bare";
 };
 
-export function Input({ className, size = "md", ...props }: InputProps) {
-  return <input {...sx([field.base, field[size]], className)} {...props} />;
+export function Input({
+  className,
+  size = "md",
+  variant = "field",
+  ...props
+}: InputProps) {
+  return (
+    <input
+      {...sx(
+        variant === "bare" ? field.bare : [field.base, field[size]],
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 type TextareaProps = React.ComponentProps<"textarea"> & {

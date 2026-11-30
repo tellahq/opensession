@@ -14,7 +14,6 @@ import {
   SIDEBAR_LANE_NAME,
   SIDEBAR_STATUS_GROUP,
   sidebarChevron,
-  sidebarHeader,
   sidebarLane,
 } from "../../lib/sidebar-classes";
 import type { GroupBy } from "../../lib/sidebar-filter";
@@ -24,6 +23,7 @@ import {
   type WsRow,
 } from "../../lib/sidebar-types";
 import { wsPrMerged } from "../../lib/sidebar-lanes";
+import { SidebarHeaderButton } from "./SidebarRowButton";
 
 interface WorkspaceGroupingOptions {
   groupBy: GroupBy;
@@ -61,11 +61,8 @@ export function createWorkspaceGroupingRenderers({
     const open = isOpen(gkey);
     return (
       <div className={SIDEBAR_STATUS_GROUP} data-status-group key={gkey}>
-        <button
-          className={cn(
-            sidebarHeader({ kind: "lane", sticky: true, nested }),
-            "transition-colors",
-          )}
+        <SidebarHeaderButton
+          header={{ kind: "lane", sticky: true, nested }}
           data-sticky-head
           onClick={() => toggleGroup(gkey)}
         >
@@ -78,7 +75,7 @@ export function createWorkspaceGroupingRenderers({
             size={20}
             style={{ transform: open ? "none" : "rotate(-90deg)" }}
           />
-        </button>
+        </SidebarHeaderButton>
         {rows.filter((r) => open || rowOwnsSelection(r)).map(renderWsRow)}
       </div>
     );
@@ -114,11 +111,8 @@ export function createWorkspaceGroupingRenderers({
     const open = isOpen(gkey);
     return (
       <div className={SIDEBAR_STATUS_GROUP} data-status-group key={gkey}>
-        <button
-          className={cn(
-            sidebarHeader({ kind: "lane", sticky: true, nested: !!ns }),
-            "transition-colors",
-          )}
+        <SidebarHeaderButton
+          header={{ kind: "lane", sticky: true, nested: !!ns }}
           data-sticky-head
           onClick={() => toggleGroup(gkey)}
         >
@@ -131,7 +125,7 @@ export function createWorkspaceGroupingRenderers({
             size={20}
             style={{ transform: open ? "none" : "rotate(-90deg)" }}
           />
-        </button>
+        </SidebarHeaderButton>
         {rows
           .filter((r) => open || rowOwnsSelection(r))
           .map((r) => renderRow(r))}
@@ -186,11 +180,8 @@ export function createWorkspaceGroupingRenderers({
           data-lane-status={dropEligible ? meta.key : undefined}
           data-lane-repo={dropEligible && laneRepo ? laneRepo : undefined}
         >
-          <button
-            className={cn(
-              sidebarHeader({ kind: "lane", sticky: true, nested: !!laneRepo }),
-              "transition-colors",
-            )}
+          <SidebarHeaderButton
+            header={{ kind: "lane", sticky: true, nested: !!laneRepo }}
             data-sticky-head
             onClick={() => toggleGroup(gkey)}
           >
@@ -205,7 +196,7 @@ export function createWorkspaceGroupingRenderers({
               size={20}
               style={{ transform: open ? "none" : "rotate(-90deg)" }}
             />
-          </button>
+          </SidebarHeaderButton>
           {items
             .filter((r) => open || rowOwnsSelection(r))
             .map((r) => renderWsRowImpl(r, false))}
@@ -283,11 +274,8 @@ export function createWorkspaceGroupingRenderers({
         const open = isOpen(gkey);
         return (
           <div className={SIDEBAR_STATUS_GROUP} data-status-group key={gkey}>
-            <button
-              className={cn(
-                sidebarHeader({ kind: "lane", sticky: true, nested }),
-                "transition-colors",
-              )}
+            <SidebarHeaderButton
+              header={{ kind: "lane", sticky: true, nested }}
               data-sticky-head
               onClick={() => toggleGroup(gkey)}
             >
@@ -302,7 +290,7 @@ export function createWorkspaceGroupingRenderers({
                 size={20}
                 style={{ transform: open ? "none" : "rotate(-90deg)" }}
               />
-            </button>
+            </SidebarHeaderButton>
             {band.rows
               .filter((row) => open || rowOwnsSelection(row))
               .map((row) => renderWsRowImpl(row, !ns))}
@@ -336,11 +324,8 @@ export function createWorkspaceGroupingRenderers({
     }
     return (
       <div className={SIDEBAR_STATUS_GROUP} data-status-group key={gkey}>
-        <button
-          className={cn(
-            sidebarHeader({ kind: "lane", sticky: true, nested }),
-            "transition-colors",
-          )}
+        <SidebarHeaderButton
+          header={{ kind: "lane", sticky: true, nested }}
           data-sticky-head
           onClick={() => toggleGroup(gkey)}
         >
@@ -353,7 +338,7 @@ export function createWorkspaceGroupingRenderers({
             size={20}
             style={{ transform: open ? "none" : "rotate(-90deg)" }}
           />
-        </button>
+        </SidebarHeaderButton>
         {open ? (
           <Reorder.Group
             as="div"

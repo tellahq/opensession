@@ -69,7 +69,7 @@ describe("sidebar sticky headings", () => {
       activeStart,
       activeEnd,
     );
-    expect(activeSection).toContain("sticky: true, nested })");
+    expect(activeSection).toContain("sticky: true, nested }}");
     expect(activeSection).not.toContain("nested: !!ns");
     expect(workspaceRenderersSource).toContain("const nested = !!laneRepo;");
     expect(projectBandsSource).toContain(

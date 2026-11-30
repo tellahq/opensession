@@ -7,12 +7,13 @@ import {
   SIDEBAR_LANE_COUNT,
   SIDEBAR_LANE_NAME,
   sidebarChevron,
-  sidebarHeader,
   sidebarPinEntry,
 } from "../../lib/sidebar-classes";
 import type { PersonalBandPinnedEntry } from "../../lib/sidebar-types";
 import { cn } from "../../ui/cn";
 import { IconChevronDown, IconRobot } from "../icons";
+import { ListRow } from "../../ui/list-row";
+import { SidebarHeaderButton } from "./SidebarRowButton";
 
 interface PersonalBandPinned {
   entries: PersonalBandPinnedEntry[];
@@ -71,8 +72,8 @@ export function PersonalBand({
           only while open, preserving Motion's existing drag contract. */}
       {pinned && (
         <div className={SIDEBAR_GROUP}>
-          <button
-            className={sidebarHeader({ kind: "lane", sticky: true })}
+          <SidebarHeaderButton
+            header={{ kind: "lane", sticky: true }}
             data-sticky-head
             onClick={pinned.onToggle}
           >
@@ -87,7 +88,7 @@ export function PersonalBand({
                 transform: pinned.open ? "none" : "rotate(-90deg)",
               }}
             />
-          </button>
+          </SidebarHeaderButton>
           {pinned.open && (
             <Reorder.Group
               as="div"
@@ -145,7 +146,8 @@ export function PersonalBand({
           though this controls that. An automation is a configured job, while
           these are one-off workspaces an agent opened for itself. */}
       {autoCreatedRows > 0 && (
-        <button
+        <ListRow
+          variant="bare"
           className={cn(
             "mb-1 flex w-full items-center gap-1.5 rounded-control px-4 py-1.5 text-left text-label text-faint",
             SIDEBAR_HOVER_LAYER,
@@ -158,7 +160,7 @@ export function PersonalBand({
             {autoCreatedHidden ? "Show" : "Hide"} {autoCreatedRows} started by
             an agent
           </span>
-        </button>
+        </ListRow>
       )}
     </>
   );
