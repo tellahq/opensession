@@ -51,8 +51,11 @@ export const headerTitle = stylex.create({
   },
   /** A crumb before the name: the session a worker was spawned from, as a
    *  ghost Button's placement (its look is the Button's). Capped and the
-   *  first to give way, so the name keeps its room. */
+   *  first to give way, so the name keeps its room. Its hover box bleeds
+   *  past the text like the name's, leaving a 2px seam to the repo mark and
+   *  the chevron on either side. */
   crumbUp: {
+    marginInline: `calc(-1 * ${space.s8})`,
     maxWidth: geometry.titleCrumbMaxWidth,
     flexShrink: 1,
   },
