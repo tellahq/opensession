@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { OVERLAY_ACTION_HOST } from "../ui/overlay-action";
 import type { TranscriptEntry } from "../lib/types";
 import { MessageLinkProvider } from "../lib/message-link";
 import { MessageCommentsSession } from "../lib/message-comments";
@@ -8,7 +9,6 @@ import {
   setThinkingMessagesPref,
   setTurnPrefs,
 } from "./TranscriptBlocks.test-setup";
-import { OVERLAY_ACTION_HOST } from "../ui/overlay-action";
 
 const { TranscriptBlocks } = await import("./TranscriptBlocks");
 
