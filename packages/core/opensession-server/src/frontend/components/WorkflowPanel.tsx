@@ -116,15 +116,17 @@ function StatusMark({ status }: { status: WorkflowAgentSnapshot["status"] }) {
     const ok = status === "done";
     const Glyph = ok ? IconCheck : IconX;
     return (
+      // 16, not 12: a 24-grid glyph at 12px is ~5px of ink, too small to
+      // read as done or failed at a glance.
       <Glyph
-        size={12}
+        size={16}
         dense
         className={cn("shrink-0", ok ? "text-green" : "text-red")}
       />
     );
   }
   return (
-    <span className="flex size-3 shrink-0 items-center justify-center">
+    <span className="flex size-4 shrink-0 items-center justify-center">
       {status === "running" ? <PulseDot /> : <Dot tone="line" />}
     </span>
   );
