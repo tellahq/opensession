@@ -588,19 +588,20 @@ export function ChannelMessageRow({
       </ContextMenu.Trigger>
       <ContextMenu.Popup>
         {onReact && (
-          <ContextMenu.Group className="flex gap-0.5 px-1 pb-1">
+          <ContextMenu.Group className="flex justify-between">
             {QUICK_REACTIONS.map(([name, char]) => (
               <ContextMenu.Item
                 key={name}
                 aria-label={`React with :${name}:`}
                 onClick={() => onReact(name, char)}
-                className="size-11 justify-center p-0 text-section-title"
+                className="size-8 justify-center p-0 text-item-title phone:size-11 phone:text-section-title"
               >
                 {char}
               </ContextMenu.Item>
             ))}
           </ContextMenu.Group>
         )}
+        {onReact && <ContextMenu.Separator />}
         {onOpenThread && (
           <ContextMenu.Item onClick={onOpenThread}>
             <IconMessage size={20} className={MENU_ICON} />
