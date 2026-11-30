@@ -101,9 +101,21 @@ import {
   IconPlay,
   IconPlayRectangle,
   IconRobot,
+  IconSidebarRight,
   IconStack,
 } from "./icons";
 import { InlineAlert } from "../ui/state";
+import * as stylex from "@stylexjs/stylex";
+import { space } from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  /** The card's last row lines up with the rows' own inset. */
+  dock: {
+    marginTop: space.s4,
+    marginInline: space.s8,
+    alignSelf: "flex-start",
+  },
+});
 
 /**
  * The session header's compact stand-in for the right Workspace panel: one
@@ -230,6 +242,15 @@ interface Props {
    * pinned preference is left alone.
    */
   hasRoom?: boolean;
+  /**
+   * Draw the card's own header button. The new layout leaves it out: one
+   * button there drives the card and the side panel together, writing the
+   * same preference this card follows.
+   */
+  ownTrigger?: boolean;
+  /** Open the same rows docked in the side panel, where there is room for
+   *  what they lead to. Adds the card's last row. */
+  onDock?: () => void;
 }
 
 /**
@@ -305,6 +326,8 @@ export function WorkspaceSummary({
   forceOpen = false,
   forcePopover = false,
   hasRoom = true,
+  ownTrigger = true,
+  onDock,
   ...body
 }: Props) {
   /** The standing preference: whether this person keeps the card up. */
@@ -337,6 +360,12 @@ export function WorkspaceSummary({
   const findColumn = (trigger: HTMLElement | null) => {
     if (trigger) setColumn(trigger.closest(".detail-pane"));
   };
+  // Without a trigger of its own, the row the card hangs from is in the same
+  // column.
+  useLayoutEffect(() => {
+    if (!ownTrigger)
+      setColumn(anchor?.current?.closest(".detail-pane") ?? null);
+  }, [ownTrigger, anchor]);
   /** The card's rows. Every section stands down when it has nothing to say,
    *  so a session with no PR, changes, reviewers or files (a support triage
    *  that only filed an issue) leaves none. The card then draws nothing
@@ -418,21 +447,23 @@ export function WorkspaceSummary({
         changeOpen(nextOpen);
       }}
     >
-      <Tooltip label="Workspace summary">
-        <Popover.Trigger
-          ref={findColumn}
-          className={cn(
-            "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-control",
-            "border-none bg-transparent p-0 text-dim hover:bg-hover hover:text-fg",
-            // Open state reads as pressed rather than hovered, so the card
-            // and its trigger stay visibly one object.
-            "data-[popup-open]:bg-pressed data-[popup-open]:text-fg",
-          )}
-          aria-label="Workspace summary"
-        >
-          <IconListCircles size={20} />
-        </Popover.Trigger>
-      </Tooltip>
+      {ownTrigger && (
+        <Tooltip label="Workspace summary">
+          <Popover.Trigger
+            ref={findColumn}
+            className={cn(
+              "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-control",
+              "border-none bg-transparent p-0 text-dim hover:bg-hover hover:text-fg",
+              // Open state reads as pressed rather than hovered, so the card
+              // and its trigger stay visibly one object.
+              "data-[popup-open]:bg-pressed data-[popup-open]:text-fg",
+            )}
+            aria-label="Workspace summary"
+          >
+            <IconListCircles size={20} />
+          </Popover.Trigger>
+        </Tooltip>
+      )}
       <Popover.Popup
         side="bottom"
         align="end"
@@ -486,6 +517,17 @@ export function WorkspaceSummary({
           close={dismissAfterRouting}
           contentRef={setContent}
         />
+        {onDock && (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<IconSidebarRight size={20} />}
+            xstyle={styles.dock}
+            onClick={onDock}
+          >
+            Open in side panel
+          </Button>
+        )}
       </Popover.Popup>
     </Popover.Root>
   );

@@ -615,7 +615,7 @@ export function useSessionHeaderLayoutController(
     topbarEl,
     workspaceSummaryOpen,
   });
-  const { paneW } = headerLayout.width;
+  const { paneW, paneReachW } = headerLayout.width;
   const { summaryOpen } = headerLayout.summary;
   const { isPhone } = headerLayout.viewport;
   useEffect(() => {
@@ -638,6 +638,10 @@ export function useSessionHeaderLayoutController(
     !sharesPane;
   const summaryVisible =
     summaryOpen && summaryHasRoom && !isPhone && hasRepoWork;
+  // Whether the card would have room with the side panel shut. The window's
+  // right edge is a few pixels past the pane's, hence the allowance.
+  const summaryRoomWithoutPanel =
+    (paneReachW === 0 || paneReachW - 16 >= WS_SUMMARY_ROOM_W) && !sharesPane;
   const summaryStep = summaryVisible ? workspaceSummaryShift(paneW) : 0;
   const summaryStepStyle: WorkspaceSummaryStyle | undefined =
     summaryStep > 0 ? { "--ws-summary-step": `-${summaryStep}px` } : undefined;
@@ -665,7 +669,13 @@ export function useSessionHeaderLayoutController(
       ...headerLayout.summary,
       ...headerLayout.viewport,
     },
-    summary: { summaryHasRoom, summaryVisible, summaryStep, summaryStepStyle },
+    summary: {
+      summaryHasRoom,
+      summaryRoomWithoutPanel,
+      summaryVisible,
+      summaryStep,
+      summaryStepStyle,
+    },
     composer: { focusComposerForQuote },
     agents: { runningWorkflowRuns, anySubagentRunning, showAgents, livePlan },
   };
