@@ -35,7 +35,7 @@ import {
   sessionPrPresentation,
   sessionPrRefs,
 } from "../lib/session-prs";
-import { PR_DOT_TONE } from "../lib/session-tab-classes";
+import { PR_STATE_DOT_TONE } from "../lib/session-tab-classes";
 import type { ViewTab } from "../lib/session-tabs-types";
 import { sessionHasWorkspace } from "../lib/session-workspace";
 import type {
@@ -524,11 +524,11 @@ export function useWorkspacePanes({
   const videoPanel = videoRef ? refWebPanel(videoRef) : null;
   const subagentStack = stackFor(currentSession?.id);
   const subagentActive = subagentSelected && subagentStack.length > 0;
-  const reviewDotClass = currentSession?.prState
+  const reviewDotTone = currentSession?.prState
     ? currentSession.prState === "OPEN" &&
       currentSession.prMergeable === "CONFLICTING"
-      ? PR_DOT_TONE.CONFLICT
-      : (PR_DOT_TONE[currentSession.prState] ?? null)
+      ? PR_STATE_DOT_TONE.CONFLICT
+      : (PR_STATE_DOT_TONE[currentSession.prState] ?? null)
     : null;
   // The PR the Review tab is about, so its label reads "Review #123".
   const reviewPrNumber =
@@ -547,7 +547,7 @@ export function useWorkspacePanes({
     reviewIsDefault: prBackedWorkspace && (!currentSession || !reviewInPanel),
     reviewOpen,
     reviewClosed,
-    reviewDotClass,
+    reviewDotTone,
     reviewPrNumber,
     conversationThreadId,
     conversationClosed,

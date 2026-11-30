@@ -1121,7 +1121,7 @@ function CreateAutomationModal({
       }}
     >
       <Modal.Content
-        widthClassName="max-w-160"
+        width="2xl"
         initialFocus={step === "type" ? describeRef : undefined}
       >
         {step === "type" ? (

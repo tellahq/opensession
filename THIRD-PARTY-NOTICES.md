@@ -19,15 +19,11 @@ Open Session binary releases include sharp and a prebuilt libvips sidecar.
 
 ## Inter
 
-The Open Session website uses Inter. Copyright 2016 The Inter Project Authors.
+The Open Session website uses Inter, and the web frontend sets the initials of
+people without a picture in a subset of it. Copyright 2016 The Inter Project
+Authors.
 Inter is licensed under the SIL Open Font License 1.1. See
 `THIRD-PARTY-LICENSES/OFL-1.1.txt`.
-
-## Fraunces
-
-The web frontend sets the initials of people without a picture in a subset of
-Fraunces. Copyright 2018 The Fraunces Project Authors. Fraunces is licensed
-under the SIL Open Font License 1.1. See `THIRD-PARTY-LICENSES/OFL-1.1.txt`.
 
 ## BusyBox
 

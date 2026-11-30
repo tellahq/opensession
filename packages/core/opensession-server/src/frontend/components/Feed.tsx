@@ -296,7 +296,6 @@ export function Feed({
               <StatusDot
                 state={presenceState(member)}
                 ring="var(--bg-surface)"
-                size={7}
               />
             </span>
             <span
@@ -336,7 +335,6 @@ export function Feed({
         render={
           <Button
             variant="ghost"
-            size="sm"
             icon={<IconRepo size={20} />}
             caret
             className="shrink-0"

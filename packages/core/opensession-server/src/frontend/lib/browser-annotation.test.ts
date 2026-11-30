@@ -3,10 +3,12 @@ import {
   INSPECT_REPLY,
   type InspectReply,
   browserCommentMessage,
+  commentThumbCrop,
   inspectReply,
   markBetween,
   markBox,
   markCenter,
+  parseBrowserComment,
 } from "./browser-annotation";
 
 const frame = new MessageChannel().port1;
@@ -124,5 +126,77 @@ describe("browser annotation", () => {
         "Bigger",
       ].join("\n"),
     );
+  });
+
+  test("a sent comment reads back for display", () => {
+    const message = browserCommentMessage({
+      url: "/api/sessions/s/assets/raw/shell.html",
+      asset: "shell.html",
+      mark: { kind: "point", x: 50, y: 70 },
+      view: { width: 1280, height: 800 },
+      inspected: reply,
+      text: "Keep this\n\non one line",
+    });
+    expect(parseBrowserComment(message)).toEqual({
+      asset: "shell.html",
+      url: null,
+      mark: { kind: "point", x: 50, y: 70 },
+      view: { width: 1280, height: 800 },
+      element: { selector: "main > button.plan'cta", text: "Select plan" },
+      where: [
+        "Point at (50, 70) in a 1280×800 view, scrolled to (0, 420)",
+        'Element `main > button.plan\'cta`: "Select plan"',
+      ],
+      text: "Keep this\n\non one line",
+    });
+    const area = parseBrowserComment(
+      browserCommentMessage({
+        url: "https://example.test/",
+        mark: { kind: "area", rect: { x: 1, y: 2, width: 30, height: 40 } },
+        view: { width: 390, height: 700 },
+        inspected: null,
+        text: "Too tight",
+      }),
+    );
+    expect(area).toMatchObject({
+      asset: null,
+      url: "https://example.test/",
+      mark: { kind: "area", rect: { x: 1, y: 2, width: 30, height: 40 } },
+      element: null,
+      text: "Too tight",
+    });
+  });
+
+  test("an ordinary quote is not a comment", () => {
+    expect(parseBrowserComment("> Comment on asset `a.html`\n\nhi")).toBe(null);
+    expect(
+      parseBrowserComment(
+        "> Comment on asset `a.html`\n> Somewhere else\n\nhi",
+      ),
+    ).toBe(null);
+    expect(parseBrowserComment("Point at (1, 2) in a 3×4 view")).toBe(null);
+  });
+
+  test("a thumbnail zooms toward the mark and stays covered", () => {
+    const crop = commentThumbCrop(
+      {
+        mark: { kind: "point", x: 1453, y: 674 },
+        view: { width: 1666, height: 1000 },
+      },
+      { width: 64, height: 44 },
+    );
+    expect(crop.width).toBeGreaterThan(64);
+    expect(crop.left).toBeLessThanOrEqual(0);
+    expect(crop.left + crop.width).toBeGreaterThanOrEqual(64);
+    expect(crop.top + crop.height).toBeGreaterThanOrEqual(44);
+    const whole = commentThumbCrop(
+      {
+        mark: { kind: "area", rect: { x: 0, y: 0, width: 1666, height: 1000 } },
+        view: { width: 1666, height: 1000 },
+      },
+      { width: 64, height: 44 },
+    );
+    expect(whole.left).toBeLessThanOrEqual(0);
+    expect(whole.height).toBeCloseTo(44);
   });
 });

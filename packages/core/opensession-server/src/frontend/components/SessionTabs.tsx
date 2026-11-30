@@ -66,7 +66,6 @@ import {
   TAB_TITLE_INLINE_CONTROLS,
   TAB_VICON,
   tabCloseSlotClass,
-  viewTabDotTone,
 } from "../lib/session-tab-classes";
 import { SessionTab } from "./session-tabs/SessionTab";
 import { cn } from "../ui/cn";
@@ -643,9 +642,7 @@ export function SessionTabs({
                         />
                       }
                     >
-                      {v.dotClass && viewTabDotTone(v.dotClass) && (
-                        <Dot tone={viewTabDotTone(v.dotClass)!} size="sm" />
-                      )}
+                      {v.dotTone && <Dot tone={v.dotTone} size="sm" />}
                       {v.icon && (
                         <span className={TAB_VICON} aria-hidden="true">
                           {v.icon}

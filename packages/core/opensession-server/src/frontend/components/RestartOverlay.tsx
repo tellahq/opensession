@@ -286,7 +286,7 @@ export function RestartOverlay({ connected, addHandler }: Props) {
       <Modal.Content
         role="alertdialog"
         aria-live="assertive"
-        widthClassName="max-w-85"
+        width="sm"
         className="items-center text-center"
       >
         {backOnline ? (

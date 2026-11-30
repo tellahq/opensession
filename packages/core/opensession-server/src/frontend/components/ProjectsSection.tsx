@@ -404,7 +404,7 @@ function NewProjectModal({
 
   return (
     <Modal.Root open={open} onOpenChange={(v) => !v && onClose()}>
-      <Modal.Content widthClassName="max-w-card">
+      <Modal.Content width="xl">
         <Modal.Header
           title="New project"
           description="A sidebar feed built from one MCP tool call. Pick a server and its list-tool, fetch a sample, then adjust the mapping."

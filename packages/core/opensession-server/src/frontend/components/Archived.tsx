@@ -463,7 +463,6 @@ export function Archived({
         render={
           <Button
             variant="ghost"
-            size="sm"
             icon={
               owner === "everyone" ? (
                 <IconPeople size={20} />
@@ -515,7 +514,6 @@ export function Archived({
           render={
             <Button
               variant="ghost"
-              size="sm"
               icon={
                 repo === "all" ? (
                   <IconRepo size={20} />
@@ -569,7 +567,6 @@ export function Archived({
           render={
             <Button
               variant="ghost"
-              size="sm"
               icon={<IconFilter size={20} />}
               aria-label={`Reason, ${REASON_LABEL[reason]}`}
               className="shrink-0"

@@ -35,7 +35,8 @@ import { PlainStatusBadge } from "./PlainStatusBadge";
 import { composerBox, composerBoxExpanded } from "../lib/composer-classes";
 import { noAutofill } from "../lib/composer-autofill";
 import { noteSurface } from "../lib/tinted-surface";
-import { FilePicker } from "../ui/file-input";
+import { ComposerContextChip } from "./ComposerContextChip";
+import { pickFiles } from "../lib/file-picker";
 import { Textarea } from "../ui/input";
 import { PaletteIconButton } from "../ui/palette-icon-button";
 import { Badge } from "../ui/badge";
@@ -60,6 +61,7 @@ import {
   IconFlag,
   IconForbid,
   IconPaperclip,
+  IconNote,
   IconPencil,
   IconPerson,
   IconPlus,
@@ -701,13 +703,31 @@ export function PlainReplyBox({
   useEffect(() => () => clearTimeout(sentTimer.current), []);
   const currentUser = useCurrentUser();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "";
     if (text) el.style.height = `${el.scrollHeight}px`;
   }, [text]);
+
+  function addPicked(picked: File[]) {
+    const accepted = picked.filter(
+      (file) => file.size <= PLAIN_ATTACHMENT_MAX_BYTES,
+    );
+    const rejected = picked.find(
+      (file) => file.size > PLAIN_ATTACHMENT_MAX_BYTES,
+    );
+    if (accepted.length) {
+      setAttachments((current) => {
+        const available = PLAIN_ATTACHMENTS_MAX_COUNT - current.length;
+        if (accepted.length > available) {
+          setError(`You can attach up to ${PLAIN_ATTACHMENTS_MAX_COUNT} files`);
+        }
+        return [...current, ...accepted.slice(0, Math.max(0, available))];
+      });
+    }
+    if (rejected) setError(`${rejected.name} is too large (25 MB max)`);
+  }
 
   async function handleSend() {
     const t = text.trim();
@@ -770,6 +790,19 @@ export function PlainReplyBox({
       )}
       style={noteStyle}
     >
+      {kind === "note" && (
+        <div className="flex">
+          <ComposerContextChip
+            icon={<IconNote size={20} />}
+            label="Internal note"
+            title="Only your team sees it. The customer won't."
+            tone="note"
+            onRemove={() => setKind("reply")}
+            removeLabel="Switch to a customer reply"
+            disabled={sending}
+          />
+        </div>
+      )}
       <FileChips
         files={attachments.map((file) => ({
           name: file.name,
@@ -813,68 +846,32 @@ export function PlainReplyBox({
         <Tooltip label="Add attachments">
           <PaletteIconButton
             className="-ml-1.5"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => void pickFiles().then(addPicked)}
             disabled={sending}
             aria-label="Add attachments"
           >
             <IconPlus size={20} />
           </PaletteIconButton>
         </Tooltip>
-        <FilePicker
-          ref={fileInputRef}
-          multiple
-          onChange={(event) => {
-            const picked = Array.from(event.target.files || []);
-            const accepted = picked.filter(
-              (file) => file.size <= PLAIN_ATTACHMENT_MAX_BYTES,
-            );
-            const rejected = picked.find(
-              (file) => file.size > PLAIN_ATTACHMENT_MAX_BYTES,
-            );
-            if (accepted.length) {
-              setAttachments((current) => {
-                const available = PLAIN_ATTACHMENTS_MAX_COUNT - current.length;
-                if (accepted.length > available) {
-                  setError(
-                    `You can attach up to ${PLAIN_ATTACHMENTS_MAX_COUNT} files`,
-                  );
-                }
-                return [
-                  ...current,
-                  ...accepted.slice(0, Math.max(0, available)),
-                ];
-              });
-            }
-            if (rejected) setError(`${rejected.name} is too large (25 MB max)`);
-            event.target.value = "";
-          }}
-        />
-        {/* A labelled toggle rather than a bare glyph: which of the two
-				    things this box sends — a customer-facing reply or an internal
-				    note — is the one thing you must never have to guess. Same
-				    "Note" marker the session composer puts beside its own "+". */}
-        <Tooltip
-          label={
-            kind === "note"
-              ? "Switch to a customer reply"
-              : "Write a note only the team sees"
-          }
-        >
-          <Button
-            size="sm"
-            variant={kind === "note" ? "warning" : "ghost"}
-            className="shrink-0"
-            icon={<IconPencil size={20} />}
-            iconTone={kind === "note" ? "full" : "muted"}
-            aria-pressed={kind === "note"}
-            onClick={() =>
-              setKind((current) => (current === "note" ? "reply" : "note"))
-            }
-            disabled={sending}
-          >
-            Internal note
-          </Button>
-        </Tooltip>
+        {/* A labelled control rather than a bare glyph: which of the two
+				    things this box sends, a customer-facing reply or an internal
+				    note, is the one thing you must never have to guess. Like the
+				    session composer's team note: a control here turns it on, and
+				    once on it names itself in a chip above the field whose ✕
+				    turns it off. */}
+        {kind !== "note" && (
+          <Tooltip label="Write a note only the team sees">
+            <Button
+              variant="ghost"
+              className="shrink-0"
+              icon={<IconNote size={20} />}
+              onClick={() => setKind("note")}
+              disabled={sending}
+            >
+              Internal note
+            </Button>
+          </Tooltip>
+        )}
         <span className="min-w-0 truncate text-meta text-faint phone:hidden">
           {kind === "note"
             ? `Posted as ${currentUser} (via ${PRODUCT_NAME})`

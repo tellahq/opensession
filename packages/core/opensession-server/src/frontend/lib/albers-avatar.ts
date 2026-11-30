@@ -1,8 +1,12 @@
 /**
  * The picture a person wears until they have one of their own: nested
  * squares after Josef Albers' "Homage to the Square", with their initial
- * set in white in the innermost one. It replaces a flat grey tile, which
+ * set in white in the middle. It replaces a flat grey tile, which
  * said "no picture" rather than "this person".
+ *
+ * The squares are flat colour with rounded inner corners, under one sheen
+ * of glass across the whole tile (and a lit rim, UserAvatar), so the tile
+ * sits with the app's glass material without layering shadows inside.
  *
  * The palettes keep the prints' manner, three or four related colours
  * stepping inward, but in clean colours that all hold a white letter, so
@@ -59,46 +63,39 @@ export function albersPalette(name: string): readonly string[] {
 function square(palette: readonly string[], k: number) {
   const n = palette.length;
   const step = (CANVAS - innerSide(n)) / (2 * (n - 1));
-  // A third of each step's vertical gap goes under the square, the rest
-  // over it: 1.5 units above for every 1 at the side, 0.5 below.
-  return { x: step * k, y: 1.5 * step * k, size: CANVAS - 2 * step * k };
+  // Concentric, unlike the prints, whose squares sit low: centred, they
+  // frame the initial instead of pulling the tile off balance.
+  return { at: step * k, size: CANVAS - 2 * step * k };
 }
+
+/** The glass over the tile: light from the top, gone by the middle. */
+const SHEEN =
+  '<linearGradient id="s" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>';
+
+/** An inner square's corner, as a share of its side. */
+const ROUNDING = 0.28;
 
 /** The squares as SVG, outer first. */
 export function albersSvg(name: string): string {
   const palette = albersPalette(name);
-  const rects = palette.map((fill, k) => {
-    const { x, y, size } = square(palette, k);
-    return `<rect x="${x}" y="${y}" width="${size}" height="${size}" fill="${fill}"/>`;
+  const squares = palette.map((fill, k) => {
+    const { at, size } = square(palette, k);
+    // The outer square is the tile itself, which the frame rounds.
+    const rx = k === 0 ? 0 : size * ROUNDING;
+    return `<rect x="${at}" y="${at}" width="${size}" height="${size}" rx="${rx}" fill="${fill}"/>`;
   });
-  // A whisper of light from above, so the print reads as a surface rather
-  // than a flat swatch beside photos.
-  const sheen =
-    '<linearGradient id="s" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></linearGradient>';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CANVAS} ${CANVAS}" shape-rendering="crispEdges"><defs>${sheen}</defs>${rects.join("")}<rect width="${CANVAS}" height="${CANVAS}" fill="url(#s)" shape-rendering="auto"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CANVAS} ${CANVAS}"><defs>${SHEEN}</defs>${squares.join("")}<rect width="${CANVAS}" height="${CANVAS}" fill="url(#s)"/></svg>`;
 }
 
-export interface AvatarArt {
-  /** A CSS `background-image`. */
-  background: string;
-  /** The inner square's centre, as a fraction of the tile's height from
-   *  the top: the initial is set there. */
-  letterY: number;
-}
+const cache = new Map<string, string>();
 
-const cache = new Map<string, AvatarArt>();
-
-/** The squares and where the initial goes, cached per person. */
-export function albersAvatar(name: string): AvatarArt {
+/** A CSS `url()` of the squares, cached per person. */
+export function albersAvatarUrl(name: string): string {
   const key = albersKey(name);
-  const hit = cache.get(key);
-  if (hit) return hit;
-  const palette = albersPalette(name);
-  const inner = square(palette, palette.length - 1);
-  const art = {
-    background: `url("data:image/svg+xml,${encodeURIComponent(albersSvg(name))}")`,
-    letterY: (inner.y + inner.size / 2) / CANVAS,
-  };
-  cache.set(key, art);
-  return art;
+  let url = cache.get(key);
+  if (!url) {
+    url = `url("data:image/svg+xml,${encodeURIComponent(albersSvg(name))}")`;
+    cache.set(key, url);
+  }
+  return url;
 }

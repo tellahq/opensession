@@ -562,7 +562,6 @@ export function InlineComments({
       {openCount > 0 || threads.length > 0 ? (
         <Button
           variant="soft"
-          size="sm"
           icon={<IconMessages size={20} />}
           onClick={() => setListOpen(true)}
           aria-label={`Comments, ${openCount} open`}

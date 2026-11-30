@@ -353,22 +353,27 @@ export function ChannelMessageRow({
   // Focusable without being a tab stop, so a tap on a touch screen selects
   // the message and shows its actions. A long press there opens the menu, so
   // it does not also select text.
-  const rowProps = {
-    tabIndex: -1,
-    "data-ts": message.ts,
-    className: cn(
-      "group relative flex gap-2 px-5 outline-none transition-colors duration-long [-webkit-touch-callout:none] hover:bg-hover focus-within:bg-hover [@media(hover:none)]:select-none",
-      head ? "mt-1 pt-2 pb-1" : "py-0.5",
-      (threadOpen || editing || highlight) &&
-        "bg-yellow-soft hover:bg-yellow-soft",
-      className,
-    ),
-  };
   return (
     <ContextMenu.Root disabled={editing}>
       {/* A context menu's trigger is the content it is opened on, so it
-          renders the message row itself rather than a control. */}
-      <ContextMenu.Trigger render={<div {...rowProps} />}>
+          renders the message row itself rather than a control. Not a
+          ListRow: that is a button, and a message holds controls of its
+          own (the author, reactions, links), so the row is a <div>. */}
+      <ContextMenu.Trigger
+        render={
+          <div
+            tabIndex={-1}
+            data-ts={message.ts}
+            className={cn(
+              "group relative flex gap-2 px-5 outline-none transition-colors duration-long [-webkit-touch-callout:none] hover:bg-hover focus-within:bg-hover [@media(hover:none)]:select-none",
+              head ? "mt-1 pt-2 pb-1" : "py-0.5",
+              (threadOpen || editing || highlight) &&
+                "bg-yellow-soft hover:bg-yellow-soft",
+              className,
+            )}
+          />
+        }
+      >
         <div className="w-9 shrink-0">
           {head && person ? (
             <PersonPopover

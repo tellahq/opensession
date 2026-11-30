@@ -68,7 +68,7 @@ export function FinishReviewDialog({
   return (
     <Modal.Root open={open} onOpenChange={(next) => !next && onClose(summary)}>
       <Modal.Content
-        widthClassName="max-w-120"
+        width="lg"
         className="desktop:bottom-4 desktop:left-auto desktop:right-4 desktop:top-auto desktop:translate-x-0 desktop:translate-y-0 desktop:origin-bottom-right"
         initialFocus={summaryRef}
         // ⌘/Ctrl+Enter submits from anywhere in the dialog, the summary

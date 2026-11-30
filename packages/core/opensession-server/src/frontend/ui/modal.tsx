@@ -24,6 +24,48 @@ const STARTING = ":is([data-starting-style])";
 const ENDING = ":is([data-ending-style])";
 const HIDDEN = ":is([hidden])";
 
+/** A centered dialog's width steps, as a cap on the 90vw shell. */
+const centeredWidths = stylex.create({
+  sm: { maxWidth: geometry.dialogSm },
+  md: { maxWidth: geometry.dialogMaxWidth },
+  lg: { maxWidth: geometry.dialogLg },
+  xl: { maxWidth: geometry.dialogXl },
+  "2xl": { maxWidth: geometry.dialog2xl },
+  "3xl": { maxWidth: geometry.dialog3xl },
+  media: { maxWidth: geometry.dialogMedia, width: geometry.dialogMediaWidth },
+  full: { maxWidth: "none", width: "100%" },
+});
+
+/** The same steps for a dialog that is a bottom sheet on a phone: there the
+ *  sheet runs edge to edge. A later style replaces a property at every
+ *  width, so each restates its desktop value. */
+const sheetWidths = stylex.create({
+  sm: { maxWidth: { default: geometry.dialogSm, [media.phone]: "none" } },
+  md: { maxWidth: { default: geometry.dialogMaxWidth, [media.phone]: "none" } },
+  lg: { maxWidth: { default: geometry.dialogLg, [media.phone]: "none" } },
+  xl: { maxWidth: { default: geometry.dialogXl, [media.phone]: "none" } },
+  "2xl": { maxWidth: { default: geometry.dialog2xl, [media.phone]: "none" } },
+  "3xl": { maxWidth: { default: geometry.dialog3xl, [media.phone]: "none" } },
+  media: {
+    maxWidth: { default: geometry.dialogMedia, [media.phone]: "none" },
+    width: { default: geometry.dialogMediaWidth, [media.phone]: "auto" },
+  },
+  full: { maxWidth: "none", width: "100%" },
+});
+
+/** A palette's width steps: the step, or the viewport's width when that is
+ *  narrower. With no `width` a palette is `geometry.paletteWidth`. */
+const paletteWidths = stylex.create({
+  sm: { width: "100%", maxWidth: geometry.dialogSm },
+  md: { width: "100%", maxWidth: geometry.dialogMaxWidth },
+  lg: { width: "100%", maxWidth: geometry.dialogLg },
+  xl: { width: "100%", maxWidth: geometry.dialogXl },
+  "2xl": { width: "100%", maxWidth: geometry.dialog2xl },
+  "3xl": { width: "100%", maxWidth: geometry.dialog3xl },
+  media: { width: "100%", maxWidth: geometry.dialogMedia },
+  full: { width: "100%" },
+});
+
 const styles = stylex.create({
   // Base UI's keepMounted popup receives `hidden` when closed. This outranks
   // the shell's own `display: flex`.
@@ -115,7 +157,6 @@ const styles = stylex.create({
       [ENDING]: motion.dialogExitScale,
     },
   },
-  centeredWidth: { maxWidth: geometry.dialogMaxWidth },
   // On a phone every dialog but a confirmation is a bottom sheet: full
   // width, the sheet's top corners, sliding up from the bottom edge the way
   // ResponsiveDialog's sheets do. A confirmation stays centered, because a
@@ -168,10 +209,6 @@ const styles = stylex.create({
         [ENDING]: "0 100%",
       },
     },
-  },
-  // Only with `centeredWidth`; a caller's width class sets its own.
-  phoneSheetWidth: {
-    maxWidth: { default: geometry.dialogMaxWidth, [media.phone]: "none" },
   },
   backdropSheet: {
     backgroundColor: { default: color.scrim, [media.phone]: color.scrimSheet },
@@ -348,14 +385,22 @@ const styles = stylex.create({
  *    bleed like the palette. Pair with `modal={false}` on Modal.Root. */
 export type ModalVariant = "centered" | "palette" | "floating";
 
+/** How wide a dialog may grow, on one closed scale (Tailwind's container
+ *  steps): `sm` 24rem for a short question, `md` 28rem (the default) for a
+ *  small form, `lg` 32rem, `xl` 36rem, `2xl` 42rem and `3xl` 48rem for denser
+ *  forms and lists, `media` for a picture or a stream as large as the window
+ *  allows, and `full` for a palette that is the whole phone screen. A
+ *  palette with no width is `min(820px, 100%)`. A floating panel is placed by
+ *  its caller and takes none. */
+export type ModalWidth = keyof typeof centeredWidths;
+
 export type ModalContentProps = Omit<
   React.ComponentProps<"div">,
   "children"
 > & {
   children: React.ReactNode;
-  /** Width (a Tailwind width utility). Defaults to ~28rem for `centered` and
-   *  min(820px, 100%) for `palette` — override with e.g. "max-w-[34rem]". */
-  widthClassName?: string;
+  /** Width step; see `ModalWidth`. */
+  width?: ModalWidth;
   /** Element to focus when the dialog opens (Base UI otherwise focuses the
    *  first tabbable). Pass the ref of the field you want the caret in. */
   initialFocus?: React.RefObject<HTMLElement | null>;
@@ -380,7 +425,7 @@ export type ModalContentProps = Omit<
 function Content({
   className,
   children,
-  widthClassName,
+  width,
   initialFocus,
   viewportClassName,
   keepMounted = false,
@@ -401,17 +446,21 @@ function Content({
         [
           styles.shell,
           palette
-            ? [styles.palette, widthClassName ? null : styles.paletteWidth]
+            ? [
+                styles.palette,
+                width ? paletteWidths[width] : styles.paletteWidth,
+              ]
             : floating
               ? styles.floating
-              : [
-                  styles.centered,
-                  widthClassName ? null : styles.centeredWidth,
-                  sheetOnPhone && styles.phoneSheet,
-                  sheetOnPhone && !widthClassName && styles.phoneSheetWidth,
-                ],
+              : sheetOnPhone
+                ? [
+                    styles.centered,
+                    styles.phoneSheet,
+                    sheetWidths[width ?? "md"],
+                  ]
+                : [styles.centered, centeredWidths[width ?? "md"]],
         ],
-        cn(widthClassName, className),
+        className,
       )}
       initialFocus={initialFocus}
       {...popupProps}

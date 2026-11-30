@@ -9,14 +9,12 @@ import {
   type ComponentPropsWithoutRef,
   type Dispatch,
   type ReactNode,
-  type RefObject,
   type SetStateAction,
 } from "react";
 import { motion } from "motion/react";
 import { composer } from "../../ui/composer-styles";
 import { noAutofill } from "../../lib/composer-autofill";
 import { cn } from "../../ui/cn";
-import { FilePicker } from "../../ui/file-input";
 import { Textarea } from "../../ui/input";
 import { Button } from "../../ui/button";
 import { MenuShortcut, MenuLabel } from "../../ui/menu";
@@ -25,6 +23,7 @@ import { Modal } from "../../ui/modal";
 import { composerMorph } from "../../ui/motion";
 import { Tooltip } from "../../ui/tooltip";
 import { ComposerPressButton } from "../../ui/composer-press-button";
+import { PaletteIconButton } from "../../ui/palette-icon-button";
 import {
   IconAtSign,
   IconChecklist,
@@ -133,10 +132,8 @@ interface ComposerAddMenuProps {
   }) => ReactNode;
   outgoingText: string;
   isSendDisabled: boolean;
-  fileInputRef: RefObject<HTMLInputElement | null>;
   onAttachFiles: () => void;
   onMentionFile: () => void;
-  onAddFiles: (picked: FileList) => Promise<void>;
   onScheduled: () => void;
 }
 
@@ -161,10 +158,8 @@ export function ComposerAddMenu({
   sendMenu,
   outgoingText,
   isSendDisabled,
-  fileInputRef,
   onAttachFiles,
   onMentionFile,
-  onAddFiles,
   onScheduled,
 }: ComposerAddMenuProps) {
   return (
@@ -182,8 +177,12 @@ export function ComposerAddMenu({
       )}
     >
       <Tooltip label="Attach files and session options">
-        <ComposerPressButton
-          type="button"
+        <PaletteIconButton
+          render={
+            <ComposerPressButton
+              onPress={() => setMenu(menu === "add" ? null : "add")}
+            />
+          }
           // The "+" is a 40px target around a 22px glyph, so aligning
           // its BOX with the composer's padding parks the visible ink
           // 10px further in than the text above it. Pull the button (not
@@ -191,13 +190,12 @@ export function ComposerAddMenu({
           // sits about where the send circle does. The resting pill
           // insets everything by 4px already, so it stays put there.
           className={addButtonClass}
-          onPress={() => setMenu(menu === "add" ? null : "add")}
           disabled={disabled}
           aria-label="Attach files and session options"
           aria-expanded={menu === "add"}
         >
           <IconPlus size={22} />
-        </ComposerPressButton>
+        </PaletteIconButton>
       </Tooltip>
       {menu === "add" && (
         <div
@@ -322,22 +320,6 @@ export function ComposerAddMenu({
           }}
         />
       )}
-      <FilePicker
-        ref={fileInputRef}
-        {...(canAttachFiles
-          ? {}
-          : {
-              accept: noteMode
-                ? "image/png,image/jpeg,image/gif,image/webp"
-                : "image/*",
-            })}
-        multiple
-        onChange={(event) => {
-          if (event.target.files?.length) void onAddFiles(event.target.files);
-          // Reset so picking the same file again still fires onChange.
-          event.target.value = "";
-        }}
-      />
     </motion.div>
   );
 }

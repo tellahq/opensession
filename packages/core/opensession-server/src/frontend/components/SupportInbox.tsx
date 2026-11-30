@@ -257,7 +257,6 @@ export function SupportInbox({
                   render={
                     <Button
                       variant="ghost"
-                      size="sm"
                       xstyle={layout.end}
                       data-on={label ? true : undefined}
                       icon={<IconTag size={20} />}

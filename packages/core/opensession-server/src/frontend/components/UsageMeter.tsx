@@ -289,11 +289,9 @@ export function UsageDetails({
 
 export function UsageMeter({
   usage,
-  className,
   showCacheRate = false,
 }: {
   usage: SessionUsage | undefined;
-  className?: string;
   showCacheRate?: boolean;
 }) {
   if (!usage || usage.turns === 0) return null;
@@ -304,22 +302,20 @@ export function UsageMeter({
   const cacheHit =
     totalIn > 0 ? Math.round((usage.cacheReadTokens / totalIn) * 100) : 0;
 
-  // A quiet readout you can open, not a plate you press: the ghost button.
-  // The caller's className is its placement in the session subtitle, which
-  // tightens it to that line.
-  const trigger = <Button variant="ghost" size="sm" className={className} />;
   return (
     <Popover.Root>
       <Popover.Trigger
         openOnHover
         delay={200}
         closeDelay={100}
-        render={trigger}
+        // A quiet readout you can open, not a plate you press: a ghost
+        // Button set in the session subtitle's line, at its size and ink.
+        render={<Button variant="ghost" size="inline" />}
         aria-label="Conversation cost & context"
       >
-        <UsageCost usage={usage} className="text-fg" />
+        <UsageCost usage={usage} />
         {fill.limit > 0 && (
-          <ContextRing frac={fill.frac} tone={fill.tone.stroke} />
+          <ContextRing frac={fill.frac} tone={fill.tone.stroke} size={10} />
         )}
         {showCacheRate && (
           // Off by default, and the phone header's meter leaves it off: there

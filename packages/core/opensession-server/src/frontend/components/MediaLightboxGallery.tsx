@@ -55,7 +55,9 @@ import {
 } from "../lib/media-lightbox-gallery";
 import { MediaButton } from "../ui/media-button";
 import { floatingPill } from "../ui/floating-pill";
-import { sx } from "../ui/sx";
+import { classString, sx } from "../ui/sx";
+import { screenLayer } from "../ui/screen-layer";
+import { Textarea } from "../ui/input";
 import { MediaLightboxViewer } from "./MediaLightboxViewer";
 import {
   IconDownload,
@@ -69,14 +71,6 @@ import {
   IconShare,
   IconX,
 } from "./icons";
-
-/** Desktop's actions: the same raised glass circles as Close, so the
- *  corner reads as one row of buttons. Comment is the one that says its
- *  name, as a pill; the rest are icons named by their tooltips. */
-const LIGHTBOX_TOOL_CLASS_STATES =
-  "aria-pressed:border-fg/30 aria-pressed:bg-bg/85 data-[popup-open]:bg-bg/85";
-const LIGHTBOX_ICON_TOOL_CLASS = `${LIGHTBOX_ROUND_BUTTON_CLASS} ${LIGHTBOX_TOOL_CLASS_STATES}`;
-const LIGHTBOX_TEXT_TOOL_CLASS = `${LIGHTBOX_ROUND_BUTTON_CLASS} ${LIGHTBOX_TOOL_CLASS_STATES} w-auto px-4`;
 
 export function MediaLightboxGallery({
   items,
@@ -658,10 +652,10 @@ export function MediaLightboxGallery({
   ) =>
     text ? (
       <Button
-        variant="default"
+        variant="glass"
+        size="xl"
         icon={icon}
-        // ui-audit-keep: frosted glass disc over the page, the lightbox's own material.
-        className={LIGHTBOX_TEXT_TOOL_CLASS}
+        className={LIGHTBOX_ROUND_BUTTON_CLASS}
         {...props}
       >
         {text}
@@ -669,10 +663,10 @@ export function MediaLightboxGallery({
     ) : (
       <Tooltip label={label} side="bottom">
         <Button
-          variant="default"
+          variant="glass"
+          size="xl"
           icon={icon}
-          // ui-audit-keep: frosted glass disc over the page, the lightbox's own material.
-          className={LIGHTBOX_ICON_TOOL_CLASS}
+          className={LIGHTBOX_ROUND_BUTTON_CLASS}
           {...props}
         />
       </Tooltip>
@@ -705,12 +699,12 @@ export function MediaLightboxGallery({
             <Menu.Trigger
               render={
                 <Button
-                  variant="default"
+                  variant="glass"
+                  size="xl"
                   icon={
                     copiedAny ? <IconCheck size={20} /> : <IconCopy size={20} />
                   }
-                  // ui-audit-keep: frosted glass disc over the page, the lightbox's own material.
-                  className={LIGHTBOX_ICON_TOOL_CLASS}
+                  className={LIGHTBOX_ROUND_BUTTON_CLASS}
                   aria-label={copiedAny ? "Copied" : "Copy"}
                 />
               }
@@ -841,7 +835,8 @@ export function MediaLightboxGallery({
     <motion.div
       ref={dialogRef}
       data-media-lightbox=""
-      className="fixed inset-0 z-lightbox flex flex-col phone:h-[100dvh]"
+      // Non-modal (ui/screen-layer): the session input stays live beside it.
+      className={cn(classString(screenLayer.root), "z-lightbox")}
       role="dialog"
       tabIndex={-1}
       // Not modal while the session input stays usable beside it.
@@ -892,9 +887,9 @@ export function MediaLightboxGallery({
           {!isPhone && tools}
           <Button
             ref={closeRef}
-            variant="default"
+            variant="glass"
+            size="xl"
             icon={<IconX size={20} />}
-            // ui-audit-keep: frosted glass disc over the page, the lightbox's own material.
             className={cn(LIGHTBOX_ROUND_BUTTON_CLASS, "pointer-events-auto")}
             onClick={requestClose}
             aria-label="Close"
@@ -1028,9 +1023,9 @@ export function MediaLightboxGallery({
         <>
           <div className="absolute left-[calc(16px+env(safe-area-inset-left))] top-1/2 z-sticky -translate-y-1/2">
             <Button
-              variant="default"
+              variant="glass"
+              size="xl"
               icon={<IconChevronLeft size={22} />}
-              // ui-audit-keep: frosted glass disc over the page, the lightbox's own material.
               className={LIGHTBOX_ROUND_BUTTON_CLASS}
               onClick={prev}
               aria-label="Previous"
@@ -1038,9 +1033,9 @@ export function MediaLightboxGallery({
           </div>
           <div className="absolute right-[calc(16px+env(safe-area-inset-right))] top-1/2 z-sticky -translate-y-1/2">
             <Button
-              variant="default"
+              variant="glass"
+              size="xl"
               icon={<IconChevronRight size={22} />}
-              // ui-audit-keep: frosted glass disc over the page, the lightbox's own material.
               className={LIGHTBOX_ROUND_BUTTON_CLASS}
               onClick={next}
               aria-label="Next"
@@ -1191,7 +1186,7 @@ export function MediaLightboxGallery({
           }}
         >
           <div className="flex items-end gap-1">
-            <textarea
+            <Textarea
               ref={commentInputRef}
               value={commentText}
               onChange={(event) => {
@@ -1214,14 +1209,13 @@ export function MediaLightboxGallery({
               }}
               rows={1}
               placeholder="What should change here?"
-              // No surface of its own: the bar behind it is the input.
-              // border-0 explicitly, because this app leaves the browser's
-              // own control styling in place rather than importing a
-              // preflight, and a bare textarea draws a grey 1px frame.
-              // A long remark grows the bar rather than scrolling inside
-              // one line, up to the point where it would start covering
-              // the picture it is about.
-              className="block w-full flex-1 resize-none appearance-none border-0 bg-transparent px-2.5 py-2 text-body leading-snug text-white outline-none [scrollbar-width:none] placeholder:text-white/45 phone:text-input-phone [&::-webkit-scrollbar]:hidden"
+              // No surface of its own: the bar behind it is the input, so
+              // the bare Textarea. A long remark grows the bar rather than
+              // scrolling inside one line, up to the point where it would
+              // start covering the picture it is about. The bar is dark
+              // glass in both themes, so the ink is the scrim's.
+              appearance="bare"
+              className="flex-1 px-2.5 py-2 leading-snug text-white [scrollbar-width:none] placeholder:text-white/45 [&::-webkit-scrollbar]:hidden"
               disabled={sendingComment}
             />
             <Button

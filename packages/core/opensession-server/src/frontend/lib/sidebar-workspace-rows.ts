@@ -1,5 +1,8 @@
 import type { OpenPr } from "./api";
-import { spawnedSessionBelongsInSidebar } from "./sidebar-workspaces";
+import {
+  spawnedSessionBelongsInSidebar,
+  type WorkspaceSubagent,
+} from "./sidebar-workspaces";
 import { sessionPrKeys } from "./sidebar-filter";
 import { pickUnreadWorkspaceSession } from "./sidebar-unread-session";
 import { ownerKey } from "./session-owner";
@@ -12,6 +15,8 @@ interface BuildWorkspaceRowsInput {
   workspaces: Workspace[];
   openPrs: OpenPr[];
   nestedSubagentIds: ReadonlySet<string>;
+  /** Workers keyed by their root workspace, nested there whatever is selected. */
+  subagentsByWorkspaceId?: ReadonlyMap<string, readonly WorkspaceSubagent[]>;
   selectedWorkspaceId?: string | null;
   selectedSessionId: string | null;
   reads: Record<string, string>;
@@ -39,6 +44,7 @@ export function buildWorkspaceRows({
   workspaces,
   openPrs,
   nestedSubagentIds,
+  subagentsByWorkspaceId,
   selectedWorkspaceId,
   selectedSessionId,
   reads,
@@ -91,6 +97,7 @@ export function buildWorkspaceRows({
     workspace: Workspace | null,
     name: string,
     members: UnifiedSession[],
+    workspaceId?: string,
   ): WsRow => {
     members.sort((a, b) =>
       (a.createdAt || "").localeCompare(b.createdAt || ""),
@@ -101,10 +108,20 @@ export function buildWorkspaceRows({
     const statusSources = parentSessions.length ? parentSessions : members;
     // A worker still running, or a script a session started that hasn't
     // ended: the row is busy even though its own conversation is idle.
-    const workerRunning = members.some(
-      (session) =>
-        (session.parentSessionId && session.isRunning) || session.scriptRunning,
-    );
+    // Nested workers only join `members` while their workspace is selected, so
+    // read them from the root workspace too, or the row would leave In
+    // progress as soon as you click away from it.
+    const nestedLive = (
+      (workspaceId && subagentsByWorkspaceId?.get(workspaceId)) ||
+      []
+    ).some(({ session }) => session.isRunning || session.scriptRunning);
+    const workerRunning =
+      nestedLive ||
+      members.some(
+        (session) =>
+          (session.parentSessionId && session.isRunning) ||
+          session.scriptRunning,
+      );
     const reviewRunning = members.some((session) =>
       sessionPrKeys(session).some((prKey) => activeReviewPrKeys.has(prKey)),
     );
@@ -153,6 +170,7 @@ export function buildWorkspaceRows({
       mention: mentionEntry?.mention?.by,
       mentionSessionId: mentionEntry?.session.id,
       running:
+        nestedLive ||
         members.some((session) => session.isRunning || session.scriptRunning) ||
         reviewRunning,
       owner: ownerKey(
@@ -175,6 +193,7 @@ export function buildWorkspaceRows({
           members[0]?.title ||
           "Workspace",
         members,
+        workspaceId,
       ),
     );
   }

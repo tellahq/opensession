@@ -1245,7 +1245,7 @@ export const SIDEBAR_GROUP_DOT = sx(sidebarStyles.dot);
  * still reserves 24px, and the heading's name truncates at the same
  * character it did before. The wash is its own 28px pseudo, because filling
  * the target would paint a slab the height of the row for a control that is
- * not the row (`paletteIconBtn` insets its own for the same reason).
+ * not the row (`PaletteIconButton` insets its own for the same reason).
  *
  * The wash belongs to the glyph, so it waits for the glyph. Hovering the row
  * reveals the control and nothing more; the fill and the brighter ink arrive

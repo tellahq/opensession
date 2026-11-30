@@ -18,13 +18,10 @@ export const GALLERY_SELECTOR =
 export const LIGHTBOX_SCRIM_CLASS =
   "pointer-events-none absolute inset-0 bg-bg/55 backdrop-blur-md backdrop-saturate-150";
 
-/** Close and the page arrows: frosted glass discs, so the page shows
- *  through them the way it does through the scrim. The hover wash layers
- *  over the glass on `::before`, as a floating pill's does, rather than
- *  swapping the glass for a solid fill. */
-export const LIGHTBOX_ROUND_BUTTON_CLASS =
-  "relative z-sticky size-10 shrink-0 rounded-full border-fg/10 bg-bg/60 text-fg backdrop-blur-xl backdrop-saturate-150 smooth-shadow-sm phone:size-11 " +
-  "before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:transition-colors hover:before:bg-hover";
+/** Close, the page arrows and the desktop tools are Button `glass` at
+ *  `size="xl"`: frosted discs, so the page shows through them the way it
+ *  does through the scrim. This only lifts them over the stage. */
+export const LIGHTBOX_ROUND_BUTTON_CLASS = "relative z-sticky shrink-0";
 
 /** The session input a desktop viewer keeps above its scrim: the child of
  *  the marked host that holds Composer's box (`.composer`), lifted by

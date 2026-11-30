@@ -146,6 +146,8 @@ export const controlHeight = stylex.defineConsts({
   lg: "36px",
   xl: "40px",
   touch: "44px",
+  /** A floating action button on a phone: the thumb-corner circle. */
+  fab: "56px",
 });
 
 /**
@@ -531,6 +533,16 @@ export const geometry = stylex.defineConsts({
    *  and never taller than the viewport leaves room for. */
   dialogWidth: "90vw",
   dialogMaxWidth: "28rem",
+  /** The other steps of `Modal.Content`'s `width`, Tailwind's container
+   *  scale: sm 24rem, lg 32rem, xl 36rem, 2xl 42rem, 3xl 48rem. `media` is a
+   *  picture or a stream shown as large as the window allows. */
+  dialogSm: "24rem",
+  dialogLg: "32rem",
+  dialogXl: "36rem",
+  dialog2xl: "42rem",
+  dialog3xl: "48rem",
+  dialogMedia: "min(1600px, 96vw)",
+  dialogMediaWidth: "96vw",
   dialogMaxHeight: "85dvh",
   /** A palette, and how far below the top it rests (less on a short
    *  window). */
@@ -810,6 +822,8 @@ export const blur = stylex.defineConsts({
   headerControl: "var(--mobile-header-control-blur)",
   /** The phone settings sheet's search bar glass. */
   sheetSearch: "blur(16px) saturate(1.35)",
+  /** A glass control over a picture (Button `glass`, the lightbox's discs). */
+  glassControl: "blur(24px) saturate(1.5)",
 });
 
 export const media = stylex.defineConsts({
@@ -897,9 +911,9 @@ export const sidebarScale = stylex.defineConsts({
    *  it, and the two slots it takes (the row's edge, and one chip in from
    *  it plus the 4px between them). */
   rowActionVar: "var(--sidebar-row-action, 26px)",
-  /** The add mark's chip: 4px past the row chip, since its glyph and badge
-   *  together are 24px, not 20px, and need the same margin inside the wash. */
-  keepMarkVar: "calc(var(--sidebar-row-action, 26px) + 4px)",
+  /** The add mark's chip: 6px past the row chip, since its glyph and badge
+   *  together are 24px, not 20px, and need room inside the wash. */
+  keepMarkVar: "calc(var(--sidebar-row-action, 26px) + 6px)",
   chipGlyph: "15px",
   chipEdge: "7px",
   chipSecond: "calc(var(--sidebar-row-action, 26px) + 11px)",

@@ -81,6 +81,7 @@ import {
   IconCopy,
   IconDesk,
   IconDotsHorizontal,
+  IconExpand,
   IconFile,
   IconGlobe,
   IconHistory,
@@ -126,7 +127,6 @@ import {
   HEADER_SESSIONBAR,
   HEADER_SESSIONBAR_MODEL,
   HEADER_SESSIONBAR_SEP,
-  HEADER_SESSIONBAR_USAGE,
 } from "../../lib/app-header-classes";
 import {
   infoTopbarClass,
@@ -1318,6 +1318,21 @@ export function SessionViewerChrome({
                       refreshTick={gitRefreshTick}
                     />
                   )}
+                  {/* While the card stands open, its Open in side panel sits
+					    beside the panel button: the spot the docked panel's Show as
+					    card takes, so the two are one control in two states. Inside
+					    the card it needed a row of its own above the PR band. */}
+                  {!isPhone && oneSummaryButton && summaryVisible && (
+                    <Tooltip label="Open in side panel" side="bottom">
+                      <Button
+                        variant="ghost"
+                        size="md"
+                        icon={<IconExpand size={22} />}
+                        aria-label="Open in side panel"
+                        onClick={() => openActivePanel("changes")}
+                      />
+                    </Tooltip>
+                  )}
                   {/* Panel closed → surface the PR chip + its primary action (Merge/
 					    Push/Resolve) inline, grouped with the globe directly left of
 					    the side-panel toggle. Review owns that action in its own header,
@@ -1403,11 +1418,6 @@ export function SessionViewerChrome({
                       // The new layout's panel button drives the card too,
                       // except in Review, which opens the card on request.
                       ownTrigger={!oneSummaryButton}
-                      onDock={
-                        oneSummaryButton
-                          ? () => openActivePanel("changes")
-                          : undefined
-                      }
                     />
                   )}
                   {/* Open, the panel's tab strip carries this toggle, so it
@@ -1790,7 +1800,7 @@ export function SessionViewerChrome({
                 <span className={HEADER_SESSIONBAR_SEP} aria-hidden="true">
                   ·
                 </span>
-                <UsageMeter usage={usage} className={HEADER_SESSIONBAR_USAGE} />
+                <UsageMeter usage={usage} />
               </>
             )}
           </span>,

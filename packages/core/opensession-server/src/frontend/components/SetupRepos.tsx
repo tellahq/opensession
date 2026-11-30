@@ -9,7 +9,6 @@ import { Menu } from "../ui/menu";
 import { cn } from "../ui/cn";
 import { OptionSelect } from "../ui/select";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
-import { Spinner } from "../ui/spinner";
 import { ListRow } from "../ui/list-row";
 import { pickFiles } from "../lib/file-picker";
 import {
@@ -28,7 +27,6 @@ import {
   IconArrowUpToLine,
   IconBranches,
   IconChevronRight,
-  IconPlus,
   IconTrash,
 } from "./icons";
 import { RepoTile } from "./RepoTile";
@@ -131,7 +129,6 @@ export function ReposSection({
           <Button
             size="sm"
             variant="primary"
-            icon={pendingRepo ? <Spinner /> : <IconPlus size={20} />}
             disabled={pendingRepo !== null}
             onClick={() => setPickerOpen(true)}
           >
@@ -152,7 +149,7 @@ export function ReposSection({
         <InlineAlert className="mb-3">{pickerError}</InlineAlert>
       )}
       <Modal.Root open={pickerOpen} onOpenChange={setPickerOpen}>
-        <Modal.Content widthClassName="max-w-xl" initialFocus={pickerInput}>
+        <Modal.Content width="xl" initialFocus={pickerInput}>
           <Modal.Header
             title="Add repository"
             description="Clone one, register a checkout on the server, or start a new one."
@@ -847,7 +844,7 @@ export function AddProjectDialog({
       }}
       disablePointerDismissal={pendingRepo !== null}
     >
-      <Modal.Content widthClassName="max-w-xl" initialFocus={inputRef}>
+      <Modal.Content width="xl" initialFocus={inputRef}>
         <Modal.Header title={ADD_PROJECT_TITLE[shown]} />
         <AddRepoPicker
           key={shown}

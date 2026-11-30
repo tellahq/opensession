@@ -397,28 +397,15 @@ export const TAB_RENAME = "min-w-0";
 /**
  * What the dot means on a Review view-tab: the PR's state, plus the conflict
  * case, which is a mergeability flag rather than a state of its own. Panes
- * name it as a fill class (`ViewTab.dotClass`); `viewTabDotTone` reads it
- * back as the Dot's tone. Same tones as lib/sidebar-hover gives these states
- * in the row hover cards.
+ * name it as a Dot tone (`ViewTab.dotTone`). Same tones as lib/sidebar-hover
+ * gives these states in the row hover cards.
  */
-export const PR_DOT_TONE = {
-  OPEN: "bg-green",
-  MERGED: "bg-purple",
-  CLOSED: "bg-red",
-  CONFLICT: "bg-yellow",
-};
-
-const VIEW_DOT_TONES = {
-  "bg-green": "green",
-  "bg-purple": "purple",
-  "bg-red": "red",
-  "bg-yellow": "yellow",
-  "bg-blue": "blue",
-  "bg-accent": "accent",
+export const PR_STATE_DOT_TONE = {
+  OPEN: "green",
+  MERGED: "purple",
+  CLOSED: "red",
+  CONFLICT: "yellow",
 } as const satisfies Record<string, DotTone>;
-
-export const viewTabDotTone = (dotClass: string): DotTone | undefined =>
-  Object.entries(VIEW_DOT_TONES).find(([fill]) => fill === dotClass)?.[1];
 
 /* ── Per-tab close, and the trailing controls ───────────────────────────── */
 

@@ -81,7 +81,7 @@ export function PhoneDiffCommentComposer({
     >
       <Modal.Content
         variant="palette"
-        widthClassName="w-full"
+        width="full"
         initialFocus={input}
         viewportClassName="items-stretch px-0 !pt-[env(safe-area-inset-top)] pb-[var(--kb-inset,0px)]"
         className="h-full min-h-0 rounded-none bg-surface pb-[env(safe-area-inset-bottom)]"

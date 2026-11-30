@@ -26,6 +26,7 @@ import { lastEditable, layoutMessages } from "../../lib/channel-messages";
 import { docTitle } from "../../lib/brand";
 import { changeMembership } from "../../lib/channel-membership";
 import {
+  channelsRoute,
   rememberChannel,
   useSlackConversations,
 } from "../../lib/slack-conversations";
@@ -518,7 +519,8 @@ export function ChannelsPage({
             conversations={payload?.conversations ?? []}
             loading={!payload && !error}
             error={error}
-            onOpen={(id) => navigate({ view: "channels", id })}
+            // Activity, Threads and the other pages share this list.
+            onOpen={(id) => navigate(channelsRoute(id))}
             touch
           />
         </div>

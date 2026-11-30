@@ -75,7 +75,7 @@ export function ConnectTokenDialog({
         if (!next && !saving) onClose();
       }}
     >
-      <Modal.Content widthClassName="max-w-lg">
+      <Modal.Content width="lg">
         <Modal.Header
           title={`Connect ${displayName(server.name)} with an API token`}
           description="The token is checked with the provider, then stored for agent runs."

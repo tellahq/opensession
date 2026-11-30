@@ -3,6 +3,7 @@ import { BASE_PATH } from "../lib/base";
 import type { TranscriptEntry } from "../lib/types";
 import type { WorkflowAgentSnapshot } from "../../server/workflow-types";
 import { Button } from "../ui/button";
+import { Tooltip } from "../ui/tooltip";
 import { InlineAlert } from "../ui/state";
 import { PulseDot } from "../ui/status";
 import { IconChevronLeft } from "./icons";
@@ -93,15 +94,16 @@ export function WorkflowAgentTranscript({ runId, agent, onBack }: Props) {
       <div className="sticky top-0 z-sticky border-b border-divider bg-panel px-2 py-1.5">
         {/* The same back row a thread opens with (ThreadPanelView). */}
         <div className="flex items-center gap-1">
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={<IconChevronLeft size={20} />}
-            className="shrink-0"
-            onClick={onBack}
-          >
-            Agents
-          </Button>
+          <Tooltip label="Back to agents">
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="Back to agents"
+              icon={<IconChevronLeft size={20} />}
+              className="shrink-0"
+              onClick={onBack}
+            />
+          </Tooltip>
           <span className="flex min-w-0 flex-1 items-center gap-2 px-1">
             {agent.status === "running" && <PulseDot />}
             <span

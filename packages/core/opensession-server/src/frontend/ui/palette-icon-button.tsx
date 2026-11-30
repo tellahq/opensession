@@ -127,12 +127,3 @@ export const PaletteIconButton = React.forwardRef<
     return React.cloneElement(render, { type, ...props, ref, ...optics });
   return <button ref={ref} type={type} {...props} {...optics} />;
 });
-
-/** The same optics as a class string, for a control that must stay a plain
- *  element (`paletteIconBtn` in lib/palette-classes). */
-export function paletteIconButtonClass(on = false) {
-  return (
-    stylex.props(styles.button, on && styles.on, focusStyles.ring).className ??
-    ""
-  );
-}

@@ -358,13 +358,13 @@ export const ACTION_WITH_REPLIES_CLEARANCE =
  * left: the pills are a short row that never reaches the other side, so
  * padding that one too would just take room off the end of the scroll.
  *
- * 19 and 17 rather than the sum spelled out: Tailwind compiles the class names
- * it can find written out, and `--composer-inset-left` is declared on the
+ * Named measures (`--spacing-suggestions-inset`, styles/tailwind.css) rather
+ * than the sum spelled out: `--composer-inset-left` is declared on the
  * composer box itself, so it is not in scope here. ReplySuggestions.test.tsx
  * holds the two together.
  */
 export const VIEWER_SUGGESTIONS_ROW =
-  "min-w-0 flex-1 -my-1 -ml-1 py-1 pr-1 pl-[19px] phone:pl-[17px]";
+  "min-w-0 flex-1 -my-1 -ml-1 py-1 pr-1 pl-suggestions-inset phone:pl-suggestions-inset-phone";
 
 /* ── Floating transcript pills ──────────────────────────────────────────────
  *

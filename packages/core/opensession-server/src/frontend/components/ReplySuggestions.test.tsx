@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { composerBoxExpanded } from "../lib/composer-classes";
@@ -63,11 +65,22 @@ describe("ReplySuggestions", () => {
       Number(pattern.exec(source)?.[1]);
     const SHADOW_PAD = 4;
 
-    expect(px(VIEWER_SUGGESTIONS_ROW, /(?:^|\s)pl-\[(\d+)px\]/)).toBe(
+    const theme = readFileSync(
+      join(import.meta.dir, "../styles/tailwind.css"),
+      "utf8",
+    );
+
+    expect(VIEWER_SUGGESTIONS_ROW).toMatch(
+      /(?:^|\s)pl-suggestions-inset(?:\s|$)/,
+    );
+    expect(VIEWER_SUGGESTIONS_ROW).toMatch(
+      /\sphone:pl-suggestions-inset-phone(?:\s|$)/,
+    );
+    expect(px(theme, /--spacing-suggestions-inset:\s*(\d+)px;/)).toBe(
       SHADOW_PAD +
         px(composerBoxExpanded, /(?:^|\s)\[--composer-inset-left:(\d+)px\]/),
     );
-    expect(px(VIEWER_SUGGESTIONS_ROW, /\sphone:pl-\[(\d+)px\]/)).toBe(
+    expect(px(theme, /--spacing-suggestions-inset-phone:\s*(\d+)px;/)).toBe(
       SHADOW_PAD +
         px(composerBoxExpanded, /\sphone:\[--composer-inset-left:(\d+)px\]/),
     );
