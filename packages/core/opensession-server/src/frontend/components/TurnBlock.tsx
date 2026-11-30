@@ -50,7 +50,10 @@ import { cn } from "../ui/cn";
 import { Fold } from "../ui/fold";
 import { TextShimmer } from "../ui/text-shimmer";
 import { Tooltip } from "../ui/tooltip";
+import { ListRow } from "../ui/list-row";
+import { Button } from "../ui/button";
 import { msgActivityShimmer, msgBody } from "../lib/msg-classes";
+import { WORK_HEADING_ROW } from "../lib/tool-classes";
 import {
   isLegacyReasoningHeading,
   reasoningDisplay,
@@ -303,17 +306,16 @@ export const TurnBlock = function TurnBlock({
       // history page merging older items into this turn (the first doesn't).
       data-eid={turnScrollAnchor(items)}
     >
-      <button
-        type="button"
+      <ListRow
+        variant="step"
         aria-expanded={expanded}
         aria-label={title}
         onClick={() => rememberExpansion(!expanded)}
         // One quiet gray line, "Worked for 22s ›": the title, then the
         // chevron. Counts and ±lines sit inside the fold. A shut live turn
         // adds its current step. The chevron carries no baseline of its own,
-        // so it centres individually. The 8px overhang only gives the hover
-        // fill room around the text.
-        className="-mx-2 flex w-fit max-w-[calc(100%+16px)] min-w-0 cursor-pointer items-baseline gap-1.5 rounded-control border-0 bg-transparent px-2 py-1 text-left font-sans text-item-title leading-5 text-faint transition-colors hover:text-dim phone:min-h-11 phone:items-center"
+        // so it centres individually.
+        className={cn(WORK_HEADING_ROW, "items-baseline phone:items-center")}
       >
         <Tooltip label={!live ? fullTime(timing.completedAt) : ""}>
           <span className="flex-shrink-0">{title}</span>
@@ -331,7 +333,7 @@ export const TurnBlock = function TurnBlock({
             {activity}
           </span>
         )}
-      </button>
+      </ListRow>
 
       <Fold open={expanded}>
         <div
@@ -598,18 +600,19 @@ function ToolRunBlock({
 
   return (
     <div data-tool-run="true" data-eid={`${items[items.length - 1].id}#run`}>
-      <button
-        type="button"
+      <ListRow
+        variant="step"
         aria-expanded={expanded}
         aria-label={`${expanded ? "Hide" : "Show"} ${groupedSteps}: ${label}${statusLabel ? `. ${statusLabel}` : ""}`}
         title={groupedSteps}
         onClick={() => rememberExpansion(!expanded)}
-        className="group flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-control border-0 bg-transparent px-1 py-[3px] text-left font-sans transition-colors hover:bg-hover/40 phone:min-h-10"
+        align="center"
+        className="group phone:min-h-10"
       >
         {/* Open, the row is a heading for the steps under it, so it keeps the
             chevron rather than a stack of what is already on screen. Closed,
             the stack stands in until a hover offers the chevron. */}
-        <span className="relative grid size-[22px] flex-shrink-0 place-items-center text-faint">
+        <span className="relative grid size-step-glyph flex-shrink-0 place-items-center text-faint">
           <span
             className={cn(
               "absolute inset-0 transition-opacity duration-micro group-hover:opacity-0 group-focus-visible:opacity-0",
@@ -664,7 +667,7 @@ function ToolRunBlock({
             {mediaLabel}
           </span>
         )}
-      </button>
+      </ListRow>
       <Fold open={expanded}>
         {/* A small step in, so the opened steps read as the run's own rather
             than more rows of the turn. */}
@@ -874,32 +877,36 @@ function StepNotice({ entry }: { entry: TranscriptEntry }) {
   const hasRecap =
     entry.notice?.kind === "compaction" && entry.content.trim().length > 0;
   return (
-    <div className="-ml-1 min-w-0 py-[3px]" data-eid={entry.id}>
+    <div className="-ml-1 min-w-0 py-0.5" data-eid={entry.id}>
       <div className="flex min-w-0 items-center gap-2 text-item-title leading-5 text-faint">
-        <span className="flex size-[22px] flex-shrink-0 items-center justify-center">
+        <span className="flex size-step-glyph flex-shrink-0 items-center justify-center">
           <IconHistory size={20} />
         </span>
         <span className="min-w-0 truncate">{entry.notice?.title}</span>
         {hasRecap && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
-            className="shrink-0 cursor-pointer text-meta font-medium text-dim transition-colors hover:text-fg"
           >
             {open ? "Hide recap" : "Recap"}
-          </button>
+          </Button>
         )}
       </div>
-      {hasRecap && open && (
-        <div className="ml-7 mt-1.5 rounded-lg border-l-2 border-l-accent bg-panel px-3.5 py-2.5 text-supporting text-fg">
-          <ClampedBody
-            className="markdown"
-            content={entry.content}
-            entry={entry}
-          />
-        </div>
-      )}
+      {hasRecap &&
+        open && (
+          // Under the notice's words: past the glyph slot and its 8px gap.
+          <div className="ml-step-glyph mt-1.5 pl-2">
+            <div className="rounded-lg border-l-2 border-l-accent bg-panel px-3.5 py-2.5 text-supporting text-fg">
+              <ClampedBody
+                className="markdown"
+                content={entry.content}
+                entry={entry}
+              />
+            </div>
+          </div>
+        )}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { errorMessage } from "../../lib/error-message";
 import { localTime, timeDifference, viewerOffset } from "../../lib/person-time";
 import { useSlackConversations } from "../../lib/slack-conversations";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import { Dot } from "../../ui/status";
 import { Popover } from "../../ui/popover";
 import { LoadingState } from "../../ui/state";
 import { IconClock, IconMessage } from "../icons";
@@ -126,13 +126,10 @@ function PersonCardBody({
             person.presence && (
               <span className="flex items-center gap-2 text-label text-fg">
                 <span aria-hidden className="flex w-5 shrink-0 justify-center">
-                  <span
-                    className={cn(
-                      "size-2.5 rounded-full",
-                      person.presence === "active"
-                        ? "bg-green"
-                        : "border-2 border-faint",
-                    )}
+                  <Dot
+                    size="badge"
+                    tone={person.presence === "active" ? "green" : "faint"}
+                    hollow={person.presence !== "active"}
                   />
                 </span>
                 {person.presence === "active" ? "Active" : "Away"}

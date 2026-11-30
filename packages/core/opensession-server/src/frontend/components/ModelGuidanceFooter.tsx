@@ -1,6 +1,7 @@
 import type { ModelGuidance } from "../lib/model-guidance";
 import { isTouchPrimary } from "../lib/platform";
 import { cn } from "../ui/cn";
+import { Dot } from "../ui/status";
 import { ModelMark } from "./ModelMark";
 
 export interface ModelGuidancePreview {
@@ -25,9 +26,12 @@ function GuidanceBody({
         <div className="grid grid-cols-[16px_minmax(0,1fr)] gap-x-2.5">
           <span
             aria-hidden="true"
-            className={cn("flex h-[1.35em] items-center justify-center", size)}
+            className={cn(
+              "flex h-lh items-center justify-center leading-snug",
+              size,
+            )}
           >
-            <span className="size-1.5 rounded-full bg-green" />
+            <Dot tone="green" size="sm" />
           </span>
           <div className="min-w-0">
             <div className={cn(size, "font-medium leading-snug text-fg")}>
@@ -50,9 +54,12 @@ function GuidanceBody({
         <div className="grid grid-cols-[16px_minmax(0,1fr)] gap-x-2.5">
           <span
             aria-hidden="true"
-            className={cn("flex h-[1.35em] items-center justify-center", size)}
+            className={cn(
+              "flex h-lh items-center justify-center leading-snug",
+              size,
+            )}
           >
-            <span className="size-1.5 rounded-full bg-yellow-tint" />
+            <Dot tone="yellow" size="sm" />
           </span>
           <div className="min-w-0">
             <div className={cn(size, "font-medium leading-snug text-dim")}>
