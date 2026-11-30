@@ -394,7 +394,7 @@ export function countStylexRawValues(source: string): number {
  * what `xstyle`'s type now refuses.
  */
 const BUTTON_LAYOUT_UTILITY =
-  /^-?(?:m[trblxyse]?-|ml-auto|mr-auto|mx-auto|flex-(?:1|auto|none|initial)$|shrink|grow|basis-|self-|justify-self-|order-|col-|row-|w-|min-w-|max-w-|hidden$|absolute$|relative$|sticky$|fixed$|static$|inset-|top-|right-|bottom-|left-|-?translate-[xy]-1\/2$|z-|group(?:\/|$)|peer(?:\/|$)|(?:phone:|desktop:|max-\[\d+px\]:)(?:hidden|inline-flex|flex)$|sr-only$|pointer-events-|cursor-|touch-|select-|animate-|transition|duration-|ease-|delay-)/;
+  /^-?(?:m[trblxyse]?-|ml-auto|mr-auto|mx-auto|flex-(?:1|auto|none|initial)$|shrink|grow|basis-|self-|justify-self-|justify-(?:start|end)$|order-|col-|row-|w-|min-w-|max-w-|hidden$|absolute$|relative$|sticky$|fixed$|static$|inset-|top-|right-|bottom-|left-|-?translate-[xy]-1\/2$|z-|group(?:\/|$)|peer(?:\/|$)|(?:phone:|desktop:|max-\[\d+px\]:)(?:hidden|inline-flex|flex)$|sr-only$|pointer-events-|cursor-|touch-|select-|animate-|transition|duration-|ease-|delay-)/;
 
 /**
  * Where the tag's own `className=` starts, or -1. Only depth 0 counts: an

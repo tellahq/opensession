@@ -57,64 +57,58 @@ function GithubSetupStep({
 }) {
   const actionDisabled = disabled || (!href && !onClick);
 
+  // A done step keeps the plate at full strength but is no longer a
+  // control: a disabled button would dim it like a step not reached yet.
+  const inert = complete && actionDisabled;
   return (
-    <div className="group relative min-h-11">
+    <div className="relative">
       <Button
-        size="lg"
-        className={cn(
-          "absolute inset-0 min-h-11 w-full",
-          complete && "disabled:opacity-100",
-        )}
-        disabled={actionDisabled}
-        onClick={onClick}
-        {...(href
-          ? { render: <a href={href} target="_blank" rel="noreferrer" /> }
-          : {})}
-      >
-        <span className="sr-only">{label}</span>
-      </Button>
-      <div className="pointer-events-none relative z-sticky flex min-h-11 items-center px-3.5 text-base font-medium text-dim">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "flex items-center gap-2 transition-colors duration-micro group-hover:text-fg",
-            actionDisabled && !complete && "opacity-40 group-hover:text-dim",
-          )}
-        >
+        size="xl"
+        className="w-full justify-start"
+        icon={
           <IconCheckCircleFilled
             size={20}
             className={complete ? "text-green" : "text-faint"}
           />
-          <span className="[text-box:trim-both_cap_alphabetic]">{label}</span>
-        </span>
-        <Tooltip
-          side="top"
-          align="center"
-          offset={6}
-          multiline
-          popupClassName="max-w-[424px]! p-2!"
-          label={
-            <span className="block w-[400px] max-w-[calc(100vw-32px)] whitespace-normal">
-              <img
-                src={guide}
-                alt=""
-                className="block h-auto w-full rounded-md border border-tooltip-ring"
-              />
-              <span className="block px-1 pt-2 pb-1 text-left text-supporting leading-snug font-normal text-tooltip-fg/75">
-                {caption}
-              </span>
+        }
+        iconTone="full"
+        disabled={!inert && actionDisabled}
+        onClick={inert ? undefined : onClick}
+        {...(inert
+          ? { render: <div /> }
+          : href
+            ? { render: <a href={href} target="_blank" rel="noreferrer" /> }
+            : {})}
+      >
+        {label}
+      </Button>
+      <Tooltip
+        side="top"
+        align="center"
+        offset={6}
+        multiline
+        popupClassName="max-w-[424px]! p-2!"
+        label={
+          <span className="block w-[400px] max-w-[calc(100vw-32px)] whitespace-normal">
+            <img
+              src={guide}
+              alt=""
+              className="block h-auto w-full rounded-md border border-tooltip-ring"
+            />
+            <span className="block px-1 pt-2 pb-1 text-left text-supporting leading-snug font-normal text-tooltip-fg/75">
+              {caption}
             </span>
-          }
-        >
-          <button
-            type="button"
-            aria-label={`Show help for ${label.toLowerCase()}`}
-            className="focus-ring pointer-events-auto ml-auto flex size-6.5 items-center justify-center rounded-control text-faint transition-colors duration-micro hover:text-fg phone:size-8"
-          >
-            <IconQuestionCircle size={20} />
-          </button>
-        </Tooltip>
-      </div>
+          </span>
+        }
+      >
+        <Button
+          variant="quiet"
+          size="sm"
+          className="absolute top-1/2 right-2 -translate-y-1/2"
+          aria-label={`Show help for ${label.toLowerCase()}`}
+          icon={<IconQuestionCircle size={20} />}
+        />
+      </Tooltip>
     </div>
   );
 }
