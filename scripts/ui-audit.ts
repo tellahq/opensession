@@ -690,6 +690,37 @@ const SIGNALS: Signal[] = [
       ),
   },
   {
+    id: "hand-rolled-dot",
+    instead:
+      "StatusDot or PulseDot (ui/status), or a tone added there: a state dot drawn by hand picks its own size, colour and ring, so the same state reads differently from list to list",
+    exempt: ["styles/", "ui/"],
+    count: (source) => {
+      let n = 0;
+      for (const lit of stripComments(source).matchAll(STRING_LITERAL)) {
+        const classes = lit[2]!;
+        if (
+          /(?<![\w-])rounded-full(?![\w-])/.test(classes) &&
+          /(?<![\w-])(?:size-(?:1\.5|2|2\.5)|h-(?:1\.5|2) w-(?:1\.5|2)|w-(?:1\.5|2) h-(?:1\.5|2))(?![\w.-])/.test(
+            classes,
+          )
+        )
+          n++;
+      }
+      return n;
+    },
+  },
+  {
+    id: "hand-styled-trigger",
+    instead:
+      "render the trigger as the control it is: render={<Button …/>} for a button, a ListRow or a settings row primitive for a row, so its height, corner, ink and open wash come from the primitive",
+    exempt: ["styles/", "ui/"],
+    count: (source) =>
+      occurrences(
+        stripComments(source),
+        /<(?:Menu|Popover|ContextMenu|PreviewCard|HoverCard|Select|Tooltip)\.Trigger\b[^>]*?\sclassName=/g,
+      ),
+  },
+  {
     id: "off-scale-z",
     instead:
       "a named stacking layer, z-<name> or layer.<name> (base-theme.css --layer-*), or a small integer (-z-1 to z-9) for order inside a component",

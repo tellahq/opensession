@@ -182,3 +182,58 @@ export function WorkingPill({
     </span>
   );
 }
+
+const toneDot = stylex.create({
+  dot: { flexShrink: 0, borderRadius: radius.pill },
+  sm: { width: geometry.dotSmall, height: geometry.dotSmall },
+  md: { width: geometry.dot, height: geometry.dot },
+  badge: { width: geometry.dotBadge, height: geometry.dotBadge },
+  green: { backgroundColor: color.green },
+  yellow: { backgroundColor: color.yellow },
+  blue: { backgroundColor: color.blue },
+  red: { backgroundColor: color.red },
+  purple: { backgroundColor: color.purple },
+  accent: { backgroundColor: color.accent },
+  faint: { backgroundColor: color.faint },
+  line: { backgroundColor: color.lineStrong },
+  current: { backgroundColor: "currentColor" },
+});
+
+export type DotTone =
+  | "green"
+  | "yellow"
+  | "blue"
+  | "red"
+  | "purple"
+  | "accent"
+  | "faint"
+  | "line"
+  | "current";
+
+/**
+ * A plain coloured dot for any state that is not a session's run state
+ * (StatusDot owns those, with their breathing): a check, a PR, a sandbox,
+ * a presence, a legend swatch. One size scale and one tone list, so the
+ * same meaning draws the same dot from list to list. `sm` is 6px (inline
+ * with meta text), `md` 8px (a row's leading dot), `badge` 10px (pinned to
+ * an avatar's corner; give it a ring in the surface's colour via className).
+ */
+export function Dot({
+  tone,
+  size = "md",
+  title,
+  className,
+}: {
+  tone: DotTone;
+  size?: "sm" | "md" | "badge";
+  title?: string;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden={title ? undefined : true}
+      title={title}
+      {...sx([toneDot.dot, toneDot[size], toneDot[tone]], className)}
+    />
+  );
+}
