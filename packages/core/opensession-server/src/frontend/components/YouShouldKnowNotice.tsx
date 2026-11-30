@@ -106,12 +106,16 @@ export function YouShouldKnowNotice({
         <Button
           size="sm"
           variant="quiet"
-          className="flex w-full max-w-card justify-start self-start font-normal"
+          className="w-full max-w-card justify-start self-start"
           icon={<IconCheck />}
-          trailing={use === "asked" ? "Asked" : "Known"}
+          trailing={
+            <span className="font-normal">
+              {use === "asked" ? "Asked" : "Known"}
+            </span>
+          }
           onClick={() => setUnfolded(true)}
         >
-          <span className="min-w-0 flex-1 truncate py-0.5 text-start">
+          <span className="min-w-0 flex-1 truncate py-0.5 text-start font-normal">
             {tag} · {line}
           </span>
         </Button>
@@ -172,6 +176,8 @@ export function YouShouldKnowNotice({
             <Button
               size="sm"
               variant="ghost"
+              // ui-audit-keep: plate-less ghost actions; the trim keeps the
+              // three in one row on a phone instead of wrapping to two.
               className="phone:px-2"
               aria-expanded={open}
               trailing={
@@ -192,6 +198,8 @@ export function YouShouldKnowNotice({
             <Button
               size="sm"
               variant="ghost"
+              // ui-audit-keep: plate-less ghost actions; the trim keeps the
+              // three in one row on a phone instead of wrapping to two.
               className="phone:px-2"
               onClick={() => void remember()}
             >
@@ -202,6 +210,8 @@ export function YouShouldKnowNotice({
             <Button
               size="sm"
               variant="ghost"
+              // ui-audit-keep: plate-less ghost actions; the trim keeps the
+              // three in one row on a phone instead of wrapping to two.
               className="phone:px-2"
               onClick={() => setUnfolded(false)}
             >

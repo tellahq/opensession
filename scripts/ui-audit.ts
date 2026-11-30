@@ -394,7 +394,7 @@ export function countStylexRawValues(source: string): number {
  * what `xstyle`'s type now refuses.
  */
 const BUTTON_LAYOUT_UTILITY =
-  /^-?(?:m[trblxyse]?-|ml-auto|mr-auto|mx-auto|flex-(?:1|auto|none|initial)$|shrink|grow|basis-|self-|justify-self-|order-|col-|row-|w-|min-w-|max-w-|hidden$|absolute$|relative$|sticky$|fixed$|static$|inset-|top-|right-|bottom-|left-|z-|group(?:\/|$)|peer(?:\/|$)|(?:phone:|desktop:|max-\[\d+px\]:)(?:hidden|inline-flex|flex)$|sr-only$|pointer-events-|cursor-|touch-|select-|animate-|transition|duration-|ease-|delay-)/;
+  /^-?(?:m[trblxyse]?-|ml-auto|mr-auto|mx-auto|flex-(?:1|auto|none|initial)$|shrink|grow|basis-|self-|justify-self-|justify-(?:start|end)$|order-|col-|row-|w-|min-w-|max-w-|hidden$|absolute$|relative$|sticky$|fixed$|static$|inset-|top-|right-|bottom-|left-|-?translate-[xy]-1\/2$|z-|group(?:\/|$)|peer(?:\/|$)|(?:phone:|desktop:|max-\[\d+px\]:)(?:hidden|inline-flex|flex)$|sr-only$|pointer-events-|cursor-|touch-|select-|animate-|transition|duration-|ease-|delay-)/;
 
 /**
  * Where the tag's own `className=` starts, or -1. Only depth 0 counts: an
@@ -422,10 +422,76 @@ function ownClassNameAt(attrs: string): number {
   return -1;
 }
 
-/** Visual utilities passed to `<Button className=…>` outside ui/. */
-export function countButtonRestyles(source: string): number {
+/**
+ * A deliberate exception, written inside the Button's opening tag with its
+ * reason: `// ui-audit-keep: the two halves of a split button share one
+ * plate.` A marker with no reason does not count.
+ */
+const KEEP_MARKER = "__ui_audit_keep__";
+const KEEP_COMMENT =
+  /\/\/[ \t]*ui-audit-keep:[ \t]*\S[^\n]*|\/\*\s*ui-audit-keep:\s*[^\s*][\s\S]*?\*\//g;
+
+const STRING_LITERAL = /(["'`])((?:\\.|(?!\1)[^\\])*)\1/g;
+const STRING_CONSTANT =
+  /^[ \t]*(?:export\s+)?const\s+([A-Za-z_]\w*)\s*(?::\s*string\s*)?=\s*((["'`])(?:\\.|(?!\3)[^\\])*\3(?:\s*\+\s*(?:(["'`])(?:\\.|(?!\4)[^\\])*\4|[A-Za-z_]\w*\b(?![.(\[])))*)\s*;/gm;
+const CONSTANT_PART = /(["'`])((?:\\.|(?!\1)[^\\])*)\1|([A-Za-z_]\w*)/g;
+
+/**
+ * `const NAME = "…"` string constants in one file, joined across `+`, each
+ * already resolved against the file's other constants. A class string kept
+ * in a constant still restyles the Button it is passed to.
+ */
+export function stringConstants(source: string): Map<string, string> {
+  const raw = new Map<string, string>();
+  for (const m of stripComments(source).matchAll(STRING_CONSTANT)) {
+    const parts = [...m[2]!.matchAll(CONSTANT_PART)].map((part) =>
+      part[3] ? `\${${part[3]}}` : part[2]!,
+    );
+    raw.set(m[1]!, parts.join(""));
+  }
+  const out = new Map<string, string>();
+  for (const name of raw.keys()) out.set(name, resolveConstant(name, raw)!);
+  return out;
+}
+
+function resolveConstant(
+  name: string,
+  constants: ReadonlyMap<string, string>,
+  depth = 0,
+): string | undefined {
+  const value = constants.get(name);
+  if (value === undefined || depth > 4) return value;
+  return value.replace(
+    /\$\{\s*([A-Za-z_]\w*)\s*\}/g,
+    (_, inner: string) => resolveConstant(inner, constants, depth + 1) ?? "",
+  );
+}
+
+function countRestyleUtilities(classes: string): number {
   let n = 0;
-  const clean = stripComments(source);
+  for (const raw of classes.split(/\s+/)) {
+    if (!raw || raw.includes("${")) continue;
+    const base = raw.replace(/^(?:[^:[\]]+:|\[[^\]]+\]:)+/, "");
+    if (!/^-?[a-z[]/.test(base)) continue;
+    if (BUTTON_LAYOUT_UTILITY.test(raw) || BUTTON_LAYOUT_UTILITY.test(base))
+      continue;
+    n++;
+  }
+  return n;
+}
+
+/**
+ * Visual utilities passed to `<Button className=…>` outside ui/, written
+ * inline or through a string constant: one from this file, or an exported
+ * one from anywhere in the frontend (`shared`).
+ */
+export function countButtonRestyles(
+  source: string,
+  shared: ReadonlyMap<string, string> = new Map(),
+): number {
+  let n = 0;
+  const constants = new Map([...shared, ...stringConstants(source)]);
+  const clean = stripComments(source.replace(KEEP_COMMENT, ` ${KEEP_MARKER} `));
   for (const tag of clean.matchAll(/<Button\b/g)) {
     // The JSX opening tag runs to the first `>` at brace depth 0.
     let i = tag.index! + 7;
@@ -448,6 +514,7 @@ export function countButtonRestyles(source: string): number {
     }
     if (end < 0) continue;
     const attrs = clean.slice(tag.index!, end);
+    if (attrs.includes(KEEP_MARKER)) continue;
     const at = ownClassNameAt(attrs);
     if (at < 0) continue;
     // Only the className attribute's own literals.
@@ -461,15 +528,13 @@ export function countButtonRestyles(source: string): number {
       }
       value = value.slice(0, j + 1);
     } else value = value.slice(0, value.indexOf('"', 1) + 1);
-    for (const lit of value.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/g)) {
-      for (const raw of lit[2]!.split(/\s+/)) {
-        if (!raw || raw.includes("${")) continue;
-        const base = raw.replace(/^(?:[^:[\]]+:|\[[^\]]+\]:)+/, "");
-        if (!/^-?[a-z[]/.test(base)) continue;
-        if (BUTTON_LAYOUT_UTILITY.test(raw) || BUTTON_LAYOUT_UTILITY.test(base))
-          continue;
-        n++;
-      }
+    for (const lit of value.matchAll(STRING_LITERAL))
+      n += countRestyleUtilities(lit[2]!);
+    if (!value.startsWith("{")) continue;
+    const code = value.replace(STRING_LITERAL, " ");
+    for (const id of new Set(code.match(/\b[A-Za-z_]\w*\b/g) ?? [])) {
+      const classes = resolveConstant(id, constants);
+      if (classes !== undefined) n += countRestyleUtilities(classes);
     }
   }
   return n;
@@ -481,7 +546,8 @@ type Signal = {
   instead: string;
   /** Paths (relative to src/frontend) whose prefix is exempt. */
   exempt?: string[];
-  count(source: string): number;
+  /** `constants`: the frontend's exported string constants, by name. */
+  count(source: string, constants: ReadonlyMap<string, string>): number;
 };
 
 const occurrences = (source: string, pattern: RegExp) =>
@@ -776,13 +842,28 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
 const files = sourceFiles(FRONTEND).sort();
 const counts = new Map<string, number>();
 const perFile = new Map<string, Map<string, number>>();
+const sources = new Map(
+  files.map((path) => [path, readFileSync(path, "utf8")]),
+);
 
-for (const path of files) {
+// Exported class-string constants, by name. A name exported with two
+// different values is ambiguous and left out rather than guessed.
+const exported = new Map<string, string>();
+const ambiguous = new Set<string>();
+for (const source of sources.values()) {
+  for (const [name, value] of stringConstants(source)) {
+    if (!new RegExp(`export\\s+const\\s+${name}\\b`).test(source)) continue;
+    if (exported.has(name) && exported.get(name) !== value) ambiguous.add(name);
+    exported.set(name, value);
+  }
+}
+for (const name of ambiguous) exported.delete(name);
+
+for (const [path, source] of sources) {
   const rel = relative(FRONTEND, path);
-  const source = readFileSync(path, "utf8");
   for (const signal of SIGNALS) {
     if (signal.exempt?.some((prefix) => rel.startsWith(prefix))) continue;
-    const n = signal.count(source);
+    const n = signal.count(source, exported);
     if (!n) continue;
     counts.set(signal.id, (counts.get(signal.id) ?? 0) + n);
     if (!perFile.has(signal.id)) perFile.set(signal.id, new Map());

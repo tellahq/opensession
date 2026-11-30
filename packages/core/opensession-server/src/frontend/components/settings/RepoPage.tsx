@@ -67,7 +67,7 @@ export function RepoPage({
   >(null);
   const [confirm, confirmDialog] = useConfirm();
   // The phone sheet titles the page "Repositories" and hides the page's own
-  // title, so the repository's name goes above its path there.
+  // title, so the repository's name is shown in its place.
   const inSheet = useContext(SettingsInSheet);
   const back = (
     <div className="mb-2 px-2">
@@ -174,21 +174,21 @@ export function RepoPage({
               repo={appearance}
               onChanged={loadAppearance}
             />
-            <span className="min-w-0 truncate">{label}</span>
+            <span className="min-w-0 truncate" title={repo.path}>
+              {label}
+            </span>
           </span>
         }
         description={
-          <>
-            {inSheet && (
-              <span className="mb-1 flex min-w-0 items-center gap-2 text-item-title font-medium text-fg">
-                <RepoTile name={repo.id} size={20} />
-                <span className="min-w-0 truncate">{label}</span>
-              </span>
-            )}
-            <span className="block truncate font-mono text-meta">
-              {repo.path}
+          inSheet && (
+            <span
+              className="flex min-w-0 items-center gap-2 text-item-title font-medium text-fg"
+              title={repo.path}
+            >
+              <RepoTile name={repo.id} size={24} />
+              <span className="min-w-0 truncate">{label}</span>
             </span>
-          </>
+          )
         }
         actions={<StateChip tone={lifecycle.tone} label={lifecycle.label} />}
       />

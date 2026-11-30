@@ -80,6 +80,8 @@ export function MessageActionButtons({
                 variant="quiet"
                 size="sm"
                 icon={<IconReactionAdd size={20} />}
+                // ui-audit-keep: the caller's hover reveal must stay lit
+                // while the reaction picker it opened is showing.
                 className={cn(className, "data-[popup-open]:opacity-100")}
               />
             }
