@@ -3,6 +3,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { TranscriptEntry } from "../lib/types";
 import { MessageLinkProvider } from "../lib/message-link";
+import { MessageCommentsSession } from "../lib/message-comments";
 import {
   setThinkingMessagesPref,
   setTurnPrefs,
@@ -237,6 +238,33 @@ describe("TranscriptBlocks sent message actions", () => {
         />
       </MessageLinkProvider>,
     );
+    expect(html.match(/aria-label="More message actions"/g)).toHaveLength(2);
+  });
+
+  test("puts Comment in the row only under a teammate's message", () => {
+    const html = renderToStaticMarkup(
+      <MessageCommentsSession value="s1">
+        <TranscriptBlocks
+          owner="Anonymous"
+          entries={[
+            {
+              id: "mine",
+              type: "user",
+              content: "Fix the typo",
+              timestamp: "2026-08-12T12:00:00Z",
+            },
+            {
+              id: "theirs",
+              type: "user",
+              content: "A teammate's message",
+              timestamp: "2026-08-12T12:01:00Z",
+              sender: "Ada",
+            },
+          ]}
+        />
+      </MessageCommentsSession>,
+    );
+    expect(html.match(/aria-label="Comment"/g)).toHaveLength(1);
     expect(html.match(/aria-label="More message actions"/g)).toHaveLength(2);
   });
 
