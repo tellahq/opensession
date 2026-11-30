@@ -5,6 +5,7 @@ import { noAutofill } from "../../lib/composer-autofill";
 import { isTouchPrimary } from "../../lib/platform";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
+import { Textarea } from "../../ui/input";
 import { SendButton } from "../../ui/send-button";
 import { Tooltip } from "../../ui/tooltip";
 import { useFileMentions } from "../useFileMentions";
@@ -106,7 +107,8 @@ export function CommentComposer({
         className,
       )}
     >
-      <textarea
+      <Textarea
+        appearance="composer"
         ref={textareaRef}
         value={value}
         rows={1}
@@ -141,7 +143,8 @@ export function CommentComposer({
             void submit();
           }
         }}
-        className="block max-h-48 min-h-6 w-full resize-none overflow-hidden border-none bg-transparent p-0 text-body leading-body text-fg outline-none placeholder:text-faint phone:text-input-phone"
+        // A comment's draft stays shorter than a message's.
+        className="max-h-48 min-h-6 overflow-hidden text-fg placeholder:text-faint"
       />
       {mentionPopup}
       {expanded && (

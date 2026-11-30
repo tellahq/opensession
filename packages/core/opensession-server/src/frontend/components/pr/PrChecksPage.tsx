@@ -4,6 +4,7 @@ import { CHECK_TEXT } from "../../lib/pr-tone-classes";
 import type { PrCheck } from "../../lib/types";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
+import { Dot } from "../../ui/status";
 import { IconArrowUpRight, IconCheck, IconSparkle, IconX } from "../icons";
 
 interface Summary {
@@ -113,10 +114,9 @@ function StatusGlyph({ rank }: { rank: string }) {
   if (rank === "check-success") return <IconCheck size={20} aria-hidden />;
   if (rank === "check-failure") return <IconX size={20} aria-hidden />;
   return (
-    <span
-      aria-hidden
+    <Dot
+      tone="current"
       className={cn(
-        "size-2 rounded-full bg-current",
         rank === "check-pending" && "pr-check-mark-pending animate-live",
       )}
     />

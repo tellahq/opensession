@@ -3,6 +3,7 @@ import type { PrTone } from "../../lib/pr-refs";
 import { PR_STATE_TEXT } from "../../lib/pr-tone-classes";
 import { providerFromUrl } from "../../lib/provider";
 import type { PrDetails } from "../../lib/types";
+import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
 import { Popover } from "../../ui/popover";
 import { IconArrowUpRight } from "../icons";
@@ -34,6 +35,11 @@ export function PrHeadChip({
 }) {
   const excerpt = prBodyExcerpt(pr.body);
   const provider = providerFromUrl(pr.url);
+  const stateGlyph = (
+    <span className={cn("inline-flex", PR_STATE_TEXT[tone])}>
+      <PrStateIcon state={pr.state} isDraft={pr.isDraft} size={14} />
+    </span>
+  );
   return (
     <Popover.Root>
       <Popover.Trigger
@@ -41,18 +47,16 @@ export function PrHeadChip({
         delay={200}
         closeDelay={120}
         render={
-          <button
-            type="button"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-control px-2 text-label font-semibold text-fg transition-colors hover:bg-hover data-[popup-open]:bg-hover [corner-shape:squircle]"
+          <Button
+            variant="ghost"
+            icon={stateGlyph}
+            iconTone="full"
             onClick={onOpenPrTab}
             aria-label={`Pull request #${pr.number}: ${label}`}
           />
         }
       >
-        <span className={cn("inline-flex", PR_STATE_TEXT[tone])}>
-          <PrStateIcon state={pr.state} isDraft={pr.isDraft} size={14} />
-        </span>
-        <span className="tabular-nums">#{pr.number}</span>
+        {`#${pr.number}`}
       </Popover.Trigger>
       <Popover.Popup
         side="bottom"
@@ -89,7 +93,7 @@ export function PrHeadChip({
             )}
           </div>
         </div>
-        <div className="mt-3 flex min-w-0 items-center gap-2 pl-[23px]">
+        <div className="mt-3 flex min-w-0 items-center gap-2 pl-6">
           <a
             href={pr.url}
             target="_blank"

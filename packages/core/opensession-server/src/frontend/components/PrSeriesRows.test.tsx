@@ -200,7 +200,10 @@ test("a summary row offers the fix its PR needs, asked of the session", () => {
       onPrompt={(content) => prompts.push(content)}
     />,
   );
-  expect(failing).toContain(">Fix checks</button>");
+  // The live action, not the invisible copy that holds its room.
+  const action = (label: string) =>
+    new RegExp(`<button(?![^>]*tabindex="-1")[^>]*>(?:<[^>]*>)*${label}<`);
+  expect(failing).toMatch(action("Fix checks"));
   const conflicting = renderToStaticMarkup(
     <PrSeriesRows
       refs={[ref({ mergeable: "CONFLICTING" })]}
@@ -208,7 +211,7 @@ test("a summary row offers the fix its PR needs, asked of the session", () => {
       onPrompt={() => {}}
     />,
   );
-  expect(conflicting).toContain(">Resolve</button>");
+  expect(conflicting).toMatch(action("Resolve"));
   const healthy = renderToStaticMarkup(
     <PrSeriesRows refs={[ref()]} variant="summary" onPrompt={() => {}} />,
   );

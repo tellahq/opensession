@@ -56,6 +56,9 @@ import { diffFilesFromNewText } from "../lib/diff-expand";
 import { noAutofill } from "../lib/composer-autofill";
 import { Tooltip } from "../ui/tooltip";
 import { Button } from "../ui/button";
+import { Textarea } from "../ui/input";
+import { ListRow } from "../ui/list-row";
+import { Dot } from "../ui/status";
 import { Checkbox } from "../ui/checkbox";
 import { useResolvedTheme } from "./CodeHighlight";
 import { Spinner } from "../ui/spinner";
@@ -97,7 +100,7 @@ const FILE_BODY =
 const STICKY_FILE_HEADER =
   "sticky top-[calc(var(--review-file-header-top,0px)-1px)] z-6 bg-surface";
 const STICKY_FILE_HEADER_SURFACE =
-  "rounded-md bg-surface group-data-[stuck]:shadow-[inset_0_0_0_1px_var(--border),inset_0_-1px_0_var(--divider)]";
+  "rounded-md bg-surface group-data-[stuck]:ring-1 group-data-[stuck]:ring-line group-data-[stuck]:ring-inset";
 // Flush files fill the panel's width: a square filename row lined up with the
 // panel's toolbar, its code directly under it, and a hairline between files.
 const FLUSH_FILE_ROW = "border-b border-divider";
@@ -109,13 +112,13 @@ const FLUSH_FILE_HEADER_SURFACE =
 const PHONE_FILE_DIR =
   "min-w-0 shrink overflow-hidden text-ellipsis text-faint [direction:rtl]";
 
+/* A ListRow inside the file's header row: the header already washes on hover,
+   so the toggle keeps the row's focus ring and target but not a second wash. */
 const FILE_TOGGLE =
-  "focus-ring flex min-w-0 cursor-pointer items-center gap-2 self-stretch border-none bg-transparent p-0 text-left text-fg";
+  "w-auto min-w-0 items-center gap-2 self-stretch p-0 text-fg hover:bg-transparent";
 
 /* The comment card and the pending-comment card share their surface. */
 const CARD = "mx-2 my-1.5 flex flex-col rounded-md bg-panel font-sans";
-const CARD_INPUT =
-  "resize-y rounded-md border border-line-strong bg-raised px-2.5 py-2 font-sans text-label leading-body text-fg outline-none focus:border-accent";
 
 /* The "Organizing files…" / "AI organized" note, left of the toolbar's actions. */
 const GROUPS_NOTE =
@@ -125,7 +128,7 @@ const GROUPS_NOTE =
    transparency reads as transparency rather than as white. */
 const IMAGE_CELL = "m-0 max-w-[min(480px,100%)] min-w-0 flex-[0_1_auto]";
 const IMAGE =
-  "block max-h-[360px] max-w-full rounded-md border border-line bg-[repeating-conic-gradient(rgba(128,128,128,0.18)_0%_25%,transparent_0%_50%)] bg-[length:16px_16px]";
+  "block max-h-90 max-w-full rounded-md border border-line bg-[repeating-conic-gradient(rgba(128,128,128,0.18)_0%_25%,transparent_0%_50%)] bg-[length:16px_16px]";
 const IMAGE_CAPTION = "mt-1 text-meta text-dim";
 
 let editModulePromise: Promise<typeof import("@pierre/diffs/edit")> | null =
@@ -718,8 +721,7 @@ export function CommentableDiff({ patch, options }: Props) {
               toggle(file.name);
             }}
           >
-            <button
-              type="button"
+            <ListRow
               className={`diff-file-header ${FILE_TOGGLE}`}
               aria-expanded={isOpen}
               onClick={() => toggle(file.name)}
@@ -758,7 +760,7 @@ export function CommentableDiff({ patch, options }: Props) {
                   </span>
                 </>
               )}
-            </button>
+            </ListRow>
             {pend.length > 0 && (
               <span className="inline-flex shrink-0 items-center gap-1 font-sans text-meta text-faint before:text-meta before:content-['💬']">
                 {pend.length}
@@ -775,7 +777,7 @@ export function CommentableDiff({ patch, options }: Props) {
                 onClick={(e) => e.stopPropagation()}
               >
                 {editError && (
-                  <span className="max-w-[260px] overflow-hidden text-ellipsis whitespace-nowrap text-label text-red">
+                  <span className="max-w-65 overflow-hidden text-ellipsis whitespace-nowrap text-label text-red">
                     {editError}
                   </span>
                 )}
@@ -807,26 +809,23 @@ export function CommentableDiff({ patch, options }: Props) {
               </span>
             )}
             {viewedEnabled && isPhone && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 role="checkbox"
                 aria-checked={isViewed}
                 aria-label={`Reviewed ${base}`}
-                className={cn(
-                  "focus-ring inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-none bg-transparent p-0",
-                  isViewed ? "text-green" : "text-faint",
-                )}
+                icon={
+                  isViewed ? (
+                    <IconCheckCircleFilled size={22} className="text-green" />
+                  ) : (
+                    <IconCheckCircle size={22} className="text-faint" />
+                  )
+                }
                 onClick={(e) => {
                   e.stopPropagation();
                   toggleViewed(file);
                 }}
-              >
-                {isViewed ? (
-                  <IconCheckCircleFilled size={22} />
-                ) : (
-                  <IconCheckCircle size={22} />
-                )}
-              </button>
+              />
             )}
             {viewedEnabled && !isPhone && !isEditing && (
               <label
@@ -1007,9 +1006,8 @@ export function CommentableDiff({ patch, options }: Props) {
         </span>
       )}
       {showGroupsStatus && !groupsLoading && groupedFiles && (
-        <span
-          className={`${GROUPS_NOTE} before:size-[5px] before:rounded-full before:bg-accent before:content-['']`}
-        >
+        <span className={GROUPS_NOTE}>
+          <Dot tone="accent" size="sm" />
           {groupsSource === "ai" ? "AI organized" : "Grouped by file type"}
         </span>
       )}
@@ -1100,11 +1098,11 @@ export function CommentableDiff({ patch, options }: Props) {
                 )}
                 key={groupKey}
               >
-                <button
-                  type="button"
+                <ListRow
                   className={cn(
-                    "flex w-full cursor-pointer items-center gap-2 border-none bg-transparent px-1 py-1 text-left font-sans text-dim hover:text-fg",
-                    flush && "border-b border-solid border-divider px-3.5 py-2",
+                    "items-center gap-2 px-1 py-1 font-sans text-dim hover:text-fg",
+                    flush &&
+                      "rounded-none border-b border-solid border-divider px-3.5 py-2",
                   )}
                   data-diff-group-files={JSON.stringify(
                     group.indices.map((index) => files[index].name),
@@ -1132,7 +1130,7 @@ export function CommentableDiff({ patch, options }: Props) {
                       )}
                     </span>
                   )}
-                </button>
+                </ListRow>
                 {!collapsed && (
                   <div
                     className={cn(
@@ -1185,9 +1183,8 @@ function ResolvedReviewThread({
 
   return (
     <article className="overflow-hidden rounded-md border border-divider-soft bg-bg">
-      <button
-        type="button"
-        className="focus-ring flex min-h-11 w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-3 py-2 text-left text-label text-dim hover:bg-hover"
+      <ListRow
+        className="min-h-11 items-center gap-2 rounded-none px-3 py-2 text-label text-dim"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
@@ -1199,7 +1196,7 @@ function ResolvedReviewThread({
           size={20}
           className={`shrink-0 text-faint transition-transform ${open ? "rotate-90" : ""}`}
         />
-      </button>
+      </ListRow>
       {open && (
         <div className="border-t border-divider-soft">
           {comments.map((comment, index) => (
@@ -1346,8 +1343,8 @@ const CommentForm = function CommentForm({
         </div>
       ) : (
         <>
-          <textarea
-            className={CARD_INPUT}
+          <Textarea
+            size="sm"
             autoFocus
             rows={3}
             {...noAutofill}
