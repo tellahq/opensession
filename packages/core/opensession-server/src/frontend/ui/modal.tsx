@@ -251,7 +251,7 @@ const styles = stylex.create({
   // pulling this line back 2px more leaves it just under the sticky bar's
   // painted edge rather than behind it.
   description: { marginTop: `calc(-1 * ${space.s2})` },
-  // A 32px circle with an invisible 4px apron, so the corner target is
+  // A 32px squircle (a circle on a phone) with an invisible 4px apron, so the corner target is
   // bigger than the glyph's wash. On a phone the apron grows to the 44px
   // touch target without moving the glyph.
   close: {
@@ -264,7 +264,8 @@ const styles = stylex.create({
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.pill,
+    borderRadius: { default: radius.pill, [media.desktop]: radius.control },
+    ["cornerShape"]: { default: null, [media.desktop]: corner.squircle },
     padding: space.s0,
     color: {
       default: color.faint,

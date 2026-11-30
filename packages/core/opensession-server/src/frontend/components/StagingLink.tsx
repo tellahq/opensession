@@ -48,7 +48,7 @@ const LINK_PENDING = "border-line text-dim cursor-default";
    same 32px square box as the share / ⋯ / panel buttons. Its state colouring
    (dim → amber → green) is its own — that's what the control communicates. */
 const ICON_BASE =
-  "inline-flex size-8 items-center justify-center rounded-full border border-transparent bg-transparent no-underline";
+  "inline-flex size-8 items-center justify-center rounded-control border border-transparent bg-transparent no-underline";
 const ICON_READY = "cursor-pointer text-green hover:bg-green-soft";
 /* Amber while a deploy is in flight. Building swallows the click (see onClick),
    so it gets no pointer; rebuilding still opens the previous deploy. */

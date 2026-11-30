@@ -345,7 +345,6 @@ function FirstMileSummary({
               {"copyInvite" in tile && (
                 <Button
                   variant="soft"
-                  size="sm"
                   onClick={onCopyInviteLink}
                   icon={
                     inviteCopied ? (
@@ -354,7 +353,7 @@ function FirstMileSummary({
                       <IconLink size={20} />
                     )
                   }
-                  className="mb-3 min-h-10 w-full px-2.5 phone:min-h-11"
+                  className="mb-3 w-full"
                 >
                   {inviteCopied ? "Invite link copied" : "Copy invite link"}
                 </Button>

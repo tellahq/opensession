@@ -659,6 +659,7 @@ export function MediaLightboxGallery({
       <Button
         variant="default"
         icon={icon}
+        // ui-audit-keep: frosted glass disc over the page, the lightbox's own material.
         className={LIGHTBOX_TEXT_TOOL_CLASS}
         {...props}
       >
@@ -669,6 +670,7 @@ export function MediaLightboxGallery({
         <Button
           variant="default"
           icon={icon}
+          // ui-audit-keep: frosted glass disc over the page, the lightbox's own material.
           className={LIGHTBOX_ICON_TOOL_CLASS}
           {...props}
         />
@@ -706,6 +708,7 @@ export function MediaLightboxGallery({
                   icon={
                     copiedAny ? <IconCheck size={20} /> : <IconCopy size={20} />
                   }
+                  // ui-audit-keep: frosted glass disc over the page, the lightbox's own material.
                   className={LIGHTBOX_ICON_TOOL_CLASS}
                   aria-label={copiedAny ? "Copied" : "Copy"}
                 />
@@ -830,6 +833,7 @@ export function MediaLightboxGallery({
         </span>
         <Button
           variant="ghost"
+          // ui-audit-keep: ghost re-inked for the inverse tool pill.
           className={LIGHTBOX_TOOL_CLASS}
           onClick={resetComment}
         >
@@ -895,6 +899,7 @@ export function MediaLightboxGallery({
             ref={closeRef}
             variant="default"
             icon={<IconX size={20} />}
+            // ui-audit-keep: frosted glass disc over the page, the lightbox's own material.
             className={cn(LIGHTBOX_ROUND_BUTTON_CLASS, "pointer-events-auto")}
             onClick={requestClose}
             aria-label="Close"
@@ -1030,6 +1035,7 @@ export function MediaLightboxGallery({
             <Button
               variant="default"
               icon={<IconChevronLeft size={22} />}
+              // ui-audit-keep: frosted glass disc over the page, the lightbox's own material.
               className={LIGHTBOX_ROUND_BUTTON_CLASS}
               onClick={prev}
               aria-label="Previous"
@@ -1039,6 +1045,7 @@ export function MediaLightboxGallery({
             <Button
               variant="default"
               icon={<IconChevronRight size={22} />}
+              // ui-audit-keep: frosted glass disc over the page, the lightbox's own material.
               className={LIGHTBOX_ROUND_BUTTON_CLASS}
               onClick={next}
               aria-label="Next"

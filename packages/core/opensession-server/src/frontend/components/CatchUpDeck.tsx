@@ -368,9 +368,9 @@ export function CatchUpDeck({
           <Button
             variant="danger"
             size="xl"
-            /* The soft fill is always on here rather than only on hover:
-						   this is a standing choice in a triage deck, not a
-						   warning you hover into. */
+            // ui-audit-keep: the soft fill is always on here rather than
+            // only on hover: a standing choice in a triage deck, not a
+            // warning you hover into.
             className="bg-red-soft"
             onClick={() => act("archive")}
             title="Archive (←)"

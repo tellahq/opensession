@@ -101,6 +101,8 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
         aria-disabled="true"
         variant="ghost"
         size={phone ? "lg" : "md"}
+        // ui-audit-keep: no press scale; the button would shrink inside a
+        // glass pill that does not.
         className={surface}
         onPointerLeave={() => setHeld(null)}
         onBlur={() => setHeld(null)}
@@ -145,6 +147,8 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
             trailing={arrow}
           />
         }
+        // ui-audit-keep: no press scale; the button would shrink inside a
+        // glass pill that does not.
         className={surface}
         aria-label={`Next unread: ${nextLabel}`}
         aria-description={

@@ -10,6 +10,7 @@ import { cn } from "./cn";
 import {
   color,
   controlHeight,
+  corner,
   focus,
   leading,
   media,
@@ -40,8 +41,8 @@ import {
  *  - dim the leading icon relative to the label (opacity-50 on
  *    neutral weights, a lighter tint on the primary) — the label stays the
  *    dominant read, the icon is support;
- *  - icon-only buttons go square with symmetric padding and the icon
- *    dead-centered, UNdimmed — there the icon *is* the label;
+ *  - icon-only buttons go square with symmetric padding, a squircle corner
+ *    and the icon dead-centered, UNdimmed — there the icon *is* the label;
  *  - press feedback is a whole-button scale tick (active:scale-97).
  *
  * `caret` is the mirror of `icon` for menu triggers: one trailing chevron,
@@ -83,7 +84,10 @@ const ink = (c: string, pct: number) =>
 
 const styles = stylex.create({
   base: {
-    display: "inline-flex",
+    // A Button a primitive hides with the `hidden` attribute (a
+    // questionnaire's inactive Previous/Next) must not paint: the display
+    // rule here would otherwise beat the UA's `[hidden]` rule.
+    display: { default: "inline-flex", ":is([hidden])": "none" },
     alignItems: "center",
     justifyContent: "center",
     borderStyle: "solid",
@@ -123,11 +127,10 @@ const styles = stylex.create({
   // Heights bracket the app's chrome: 32 matches the viewer header buttons,
   // 26 the chip/inline tier.
   //
-  // One shape across every size and variant: a pill, and a circle when the
-  // button is icon-only. It matches the composer's send disc, the
-  // new-session Create and the tabs, so every pressable plate in the app
-  // reads as one family. A true pill also opts out of base.css's squircle (a
-  // squircle at 50% is a lobed blob).
+  // A labelled button is a pill at every size and variant. It matches the
+  // new-session Create and the tabs. A true pill also opts out of base.css's
+  // squircle (a squircle at 50% is a lobed blob). An icon-only button is a
+  // squircle instead (`iconOnlyCorner`), like the minibar tiles.
   //
   // Padding sits half a step wider than it did as a rect: a pill's ends eat
   // into the label's air.
@@ -195,6 +198,13 @@ const styles = stylex.create({
   caretTrail_md: { paddingInlineEnd: space.s10 },
   caretTrail_lg: { paddingInlineEnd: space.s12 },
   caretTrail_xl: { paddingInlineEnd: space.s12 },
+  // Icon-only on desktop: a squircle, not a circle. The control radius, like
+  // the minibar tiles, so every small icon button shares one shape. Phones
+  // keep the circle, the platform's toolbar shape.
+  iconOnlyCorner: {
+    borderRadius: { default: radius.pill, [media.desktop]: radius.control },
+    ["cornerShape"]: { default: null, [media.desktop]: corner.squircle },
+  },
   // Icon-only: a square hit target, symmetric. It never shrinks: a row
   // short of room squeezed a circle into an oval.
   iconOnly_sm: {
@@ -242,8 +252,9 @@ const styles = stylex.create({
   // Hover rules sit behind `(hover: hover)` so a tap on a phone does not
   // leave a stuck wash. The lit state, the hover wash held on, is shared by
   // Base UI's open state (`data-popup-open`, a menu trigger whose menu is
-  // open), a toggle that is on (`aria-pressed`), and a filter trigger whose
-  // menu is narrowing what you see (`data-on`), so none of them repaints.
+  // open), a toggle that is on (`aria-pressed`), a filter trigger whose
+  // menu is narrowing what you see (`data-on`), and a place you are in
+  // (`aria-current="page"`, the minibar's tiles), so none of them repaints.
 
   // Paper in light, graphite in dark: the hairline and the cast shadow are
   // what say "raised", so the fill does not have to.
@@ -280,58 +291,60 @@ const styles = stylex.create({
     backgroundColor: {
       default: ink(color.fg, 8),
       ":hover": { default: null, [media.hover]: ink(color.fg, 13) },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": ink(
-        color.fg,
-        13,
-      ),
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        ink(color.fg, 13),
     },
     borderColor: color.transparent,
     color: {
       default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": color.fg,
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.fg,
     },
   },
   ghost: {
     backgroundColor: {
       default: null,
       ":hover": { default: null, [media.hover]: color.hover },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": color.hover,
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.hover,
     },
     borderColor: color.transparent,
     color: {
       default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": color.fg,
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.fg,
     },
   },
   quiet: {
     backgroundColor: {
       default: null,
       ":hover": { default: null, [media.hover]: color.hover },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": color.hover,
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.hover,
     },
     borderColor: color.transparent,
     color: {
       default: color.faint,
       ":hover": { default: null, [media.hover]: color.dim },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": color.dim,
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.dim,
     },
   },
   overlay: {
     backgroundColor: {
       default: color.transparent,
       ":hover": { default: null, [media.hover]: ink(color.onScrim, 15) },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": ink(
-        color.onScrim,
-        15,
-      ),
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        ink(color.onScrim, 15),
     },
     borderColor: color.transparent,
     color: {
       default: ink(color.onScrim, 60),
       ":hover": { default: null, [media.hover]: color.onScrim },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": color.onScrim,
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.onScrim,
     },
   },
   // The tones: a tinted plate that PROPOSES, a solid one that COMMITS. The
@@ -619,6 +632,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       icon != null && hasLabel && iconLeadPad[size],
       (caret || trailing != null) && hasLabel && caretTrailPad[size],
       iconOnly && iconOnlyPad[size],
+      iconOnly && styles.iconOnlyCorner,
       skin,
       xstyle,
     );

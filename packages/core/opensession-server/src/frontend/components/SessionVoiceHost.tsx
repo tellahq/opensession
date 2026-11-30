@@ -76,13 +76,13 @@ export function SessionVoiceHost({
               <Button
                 variant="ghost"
                 size="sm"
-                className="-ml-2.5 max-w-full gap-1 text-fg"
+                className="-ml-3 max-w-full"
+                trailing={<IconChevronRight size={20} />}
                 aria-label="Return to thread"
                 title={call.title}
                 onClick={() => call.sessionId && onOpenSession(call.sessionId)}
               >
-                <span className="min-w-0 truncate">{call.title}</span>
-                <IconChevronRight size={20} className="shrink-0 text-faint" />
+                <span className="min-w-0 truncate text-fg">{call.title}</span>
               </Button>
             </div>
             {call.active && (
@@ -94,9 +94,9 @@ export function SessionVoiceHost({
             {call.active ? (
               <Button
                 variant="danger"
-                size="sm"
-                icon={<IconCall size={22} />}
-                className="size-11 shrink-0"
+                size="xl"
+                icon={<IconCall size={20} />}
+                className="shrink-0"
                 aria-label="End voice call"
                 title="End voice call"
                 onClick={sessionVoice.stop}
