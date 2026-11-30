@@ -1594,9 +1594,33 @@ export async function handleSlackChannelRoutes(
   const demoFileMatch = path.match(/^\/api\/slack\/demo-files\/(FDEMO\d+)$/);
   if (demoFileMatch && process.env.OPENSESSION_DEMO === "1") {
     const file = demoFiles.get(demoFileMatch[1]!);
-    return file
-      ? new Response(file.bytes, { headers: { "Content-Type": file.type } })
-      : new Response("Not found", { status: 404 });
+    if (!file) return new Response("Not found", { status: 404 });
+    // Byte ranges, as Slack serves a video, so the demo player can seek.
+    const size = file.bytes.byteLength;
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") || "");
+    if (range && (range[1] || range[2])) {
+      const start = range[1] ? Number(range[1]) : size - Number(range[2]);
+      const end = range[1] && range[2] ? Number(range[2]) : size - 1;
+      if (start >= size || start > end)
+        return new Response(null, {
+          status: 416,
+          headers: { "Content-Range": `bytes */${size}` },
+        });
+      return new Response(
+        file.bytes.slice(start, Math.min(end, size - 1) + 1),
+        {
+          status: 206,
+          headers: {
+            "Content-Type": file.type,
+            "Content-Range": `bytes ${start}-${Math.min(end, size - 1)}/${size}`,
+            "Accept-Ranges": "bytes",
+          },
+        },
+      );
+    }
+    return new Response(file.bytes, {
+      headers: { "Content-Type": file.type, "Accept-Ranges": "bytes" },
+    });
   }
 
   // One file from the composer, sent on to Slack's upload URL with the

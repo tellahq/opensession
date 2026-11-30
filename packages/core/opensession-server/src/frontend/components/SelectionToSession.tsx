@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getCurrentUser } from "./UserPicker";
 import { Button } from "../ui/button";
+import { Textarea } from "../ui/input";
 import { IconMessage } from "./icons";
 import { cn } from "../ui/cn";
 import { popupSurfaceClasses } from "../ui/popup-classes";
@@ -155,10 +156,9 @@ export function SelectionToSession({
               <div className="max-h-16 overflow-y-auto border-l-2 border-line-strong pl-2 text-supporting break-words whitespace-pre-wrap text-faint">
                 {sel.text}
               </div>
-              <textarea
+              <Textarea
                 autoFocus
                 {...noAutofill}
-                className="resize-y rounded-md border border-line-strong bg-raised px-2.5 py-2 font-sans text-label leading-body text-fg outline-none focus:border-accent"
                 rows={2}
                 placeholder="Message to the session (optional)… ⌘↵ to send"
                 value={message}

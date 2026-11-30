@@ -45,7 +45,8 @@ describe("ReplySuggestions", () => {
     );
 
     expect(html).toContain("overflow-x-auto");
-    expect(html).toContain("whitespace-nowrap");
+    // Each chip is the floating pill's chip form, which never wraps its label.
+    expect(html).toContain("floatingPill.chip");
     expect(html).toContain(
       "data-[overflow-end]:[--reply-fade-end:transparent]",
     );
@@ -77,7 +78,7 @@ describe("ReplySuggestions", () => {
     // line of an answer out from under it is this padding. It has to cover
     // the tallest thing in the band plus however far the band stands off the
     // composer, or the standoff eats into the 16px the reading ends on.
-    const PILL_HEIGHT = 28; // `h-7` on the chip in ReplySuggestions.
+    const PILL_HEIGHT = 28; // `geometry.floatingChip`, the reply chip's height.
     const SCROLL_HEIGHT = 32; // `min-h-8` on the reading action.
     const NEXT_HEIGHT = 40; // `min-h-10` on the Next button in SessionViewer.
     const NEXT_HEIGHT_PHONE = 48; // `h-12` on the phone action bar.

@@ -108,7 +108,7 @@ export function CommentComposer({
       )}
     >
       <Textarea
-        appearance="composer"
+        appearance="bare"
         ref={textareaRef}
         value={value}
         rows={1}
@@ -143,8 +143,7 @@ export function CommentComposer({
             void submit();
           }
         }}
-        // A comment's draft stays shorter than a message's.
-        className="max-h-48 min-h-6 overflow-hidden text-fg placeholder:text-faint"
+        className="max-h-48 min-h-6 overflow-hidden"
       />
       {mentionPopup}
       {expanded && (

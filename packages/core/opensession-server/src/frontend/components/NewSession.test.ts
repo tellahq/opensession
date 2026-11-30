@@ -33,17 +33,12 @@ test("the phone footer drops the covered safe-area inset while the keyboard is o
 
 test("the phone title bar's project trigger carries no surface of its own", async () => {
   const source = await Bun.file(
-    new URL("../lib/new-session-classes.ts", import.meta.url),
+    new URL("./PaletteSelect.tsx", import.meta.url),
   ).text();
-  const triggerStart = source.indexOf("const MOBILE_TRIGGER =");
-  const triggerEnd = source.indexOf(";", triggerStart);
-  const trigger = source.slice(triggerStart, triggerEnd);
-
-  expect(triggerStart).toBeGreaterThan(-1);
-  expect(trigger).not.toContain("phone:bg-");
-  expect(trigger).not.toContain("phone:border");
-  // Still a 44px target, even without a surface to show for it.
-  expect(trigger).toContain("phone:min-h-11");
+  // A ghost button: no fill or edge at rest, and Button is a 44px target on
+  // a phone without being told.
+  expect(source).toContain('variant="ghost"');
+  expect(source).not.toContain("phone:bg-");
 });
 
 test("the new composer keeps the full model name ahead of its effort suffix", async () => {
@@ -244,7 +239,7 @@ test("the phone composer keeps its buttons concentric with the sheet corner", as
   expect(source).toContain("<PhoneTopBar");
   expect(source).toContain("<PhoneTopBarAction");
   expect(source).toContain("phone:rounded-t-sheet");
-  expect(classes).toContain("phone:px-[18px] phone:pb-3 phone:pt-[18px]");
+  expect(classes).toContain("phone:px-sheet-inset phone:pt-sheet-inset");
 });
 
 test("a parked draft keeps the composer copy and carries its attachments", async () => {

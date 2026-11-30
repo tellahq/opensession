@@ -145,7 +145,7 @@ export function NewSessionPrPicker({
                 spellCheck={false}
                 autoCapitalize="off"
                 autoCorrect="off"
-                className="pl-9"
+                className="pl-10"
               />
             </div>
           </div>

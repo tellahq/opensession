@@ -118,6 +118,13 @@
   --color-fg: var(--text);
   --color-dim: var(--text-dim);
   --color-faint: var(--text-faint);
+  /* Faint ink warmed toward the note composer's yellow wash: a neutral grey
+	   placeholder reads cool and dirty on it. */
+  --color-faint-on-yellow: color-mix(
+    in srgb,
+    var(--text-faint) 84%,
+    var(--yellow)
+  );
 
   /* Accent + status */
   --color-accent: var(--accent);
@@ -471,6 +478,9 @@
   --spacing-hit-target-touch: 44px;
   /* A status dot set inline with a row's text (StyleX `geometry.dotInline`). */
   --spacing-dot-inline: 7px;
+  /* A phone sheet's title bar inset: its 44px discs sit concentric with the
+	   sheet's corner (the new-session sheet). */
+  --spacing-sheet-inset: 18px;
 
   /* Column measures, the same names StyleX reads as `geometry.page*`: a
 	   page's narrow reading column (a conversation, a PR), its default, its

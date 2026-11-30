@@ -1,6 +1,10 @@
 import React, { useState } from "react";
+import * as stylex from "@stylexjs/stylex";
+import { Button } from "../ui/button";
+import { Select } from "../ui/input";
 import { Menu } from "../ui/menu";
 import { cn } from "../ui/cn";
+import { space } from "../ui/tokens.stylex";
 import { isApple } from "../lib/platform";
 
 export type PaletteSelectOption = {
@@ -28,7 +32,15 @@ export type PaletteSelectAction = {
   onSelect: () => void;
 };
 
-/** The phone `<select>`'s value for the action row. A NUL can't be a repo
+const styles = stylex.create({
+  /** The label truncates rather than widening the header. On a desktop the
+   *  wash hangs past the card's content edge, so the glyph, not the wash,
+   *  lines up with the prompt below it. */
+  trigger: { minWidth: 0, maxWidth: "100%" },
+  hang: { marginInlineStart: `calc(-1 * ${space.s12})` },
+});
+
+/** The phone select's value for the action row. A NUL can't be a repo
  *  id, a model id, or anything else a caller would list. */
 const ACTION_VALUE = "\0action";
 
@@ -48,7 +60,11 @@ type Props = {
   /** Footer line under the rows: the gesture has nowhere else to announce itself. */
   multiHint?: string;
   isPhone: boolean;
-  className: string;
+  /** The picked option's glyph, leading the label. */
+  icon?: React.ReactNode;
+  /** A menu caret after the label, when there is a choice to make. */
+  caret?: boolean;
+  /** The trigger's label: the picked option, and anything riding with it. */
   children: React.ReactNode;
   ariaLabel: string;
   title?: string;
@@ -65,7 +81,8 @@ export function PaletteSelect({
   onToggleExtra,
   multiHint,
   isPhone,
-  className,
+  icon,
+  caret,
   children,
   ariaLabel,
   title,
@@ -78,16 +95,31 @@ export function PaletteSelect({
   // make. Single-select pickers behave exactly as they did.
   const [open, setOpen] = useState(false);
 
+  // The trigger is a ghost button: the palette's title on a desktop, the
+  // sheet's title bar between its two discs on a phone.
+  const trigger = (
+    <Button
+      variant="ghost"
+      size={isPhone ? "md" : "lg"}
+      icon={icon}
+      // The repo's tile is its colour; it does not dim like a glyph.
+      iconTone="full"
+      caret={caret}
+      xstyle={[styles.trigger, !isPhone && styles.hang]}
+      render={isPhone ? <span /> : undefined}
+    />
+  );
+
   if (isPhone) {
     return (
-      <div className={className} title={title}>
-        {children}
-        {/* Invisible native <select> stacked over the styled trigger so we
-				    get a real OS menu without hand-rolling a popover. There is no
-				    modifier on a phone, so this stays single-select; a second repo
-				    is added from the session's own repo menu instead. */}
-        <select
-          className="absolute inset-0 h-full w-full cursor-pointer appearance-none border-none opacity-0 disabled:cursor-default"
+      <div className="relative flex min-w-0 max-w-full" title={title}>
+        {React.cloneElement(trigger, undefined, children)}
+        {/* An invisible native select stacked over the trigger, so we get a
+            real OS menu without hand-rolling a popover. There is no modifier
+            on a phone, so this stays single-select; a second repo is added
+            from the session's own repo menu instead. */}
+        <Select
+          className="absolute inset-0 h-full min-h-0 cursor-pointer appearance-none opacity-0 disabled:cursor-default"
           value={value}
           onChange={(e) => {
             if (e.target.value === ACTION_VALUE) action?.onSelect();
@@ -102,7 +134,7 @@ export function PaletteSelect({
             </option>
           ))}
           {action && <option value={ACTION_VALUE}>{action.label}</option>}
-        </select>
+        </Select>
       </div>
     );
   }
@@ -121,11 +153,10 @@ export function PaletteSelect({
   return (
     <Menu.Root open={open} onOpenChange={setOpen}>
       <Menu.Trigger
-        type="button"
-        className={className}
         title={title}
         disabled={disabled}
         aria-label={ariaLabel}
+        render={trigger}
       >
         {children}
       </Menu.Trigger>
