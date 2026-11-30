@@ -30,17 +30,10 @@ import {
   SettingsHeader,
   SettingsHint,
   SettingsPanel,
-  rowMenuTriggerClasses,
+  RowMenuButton,
 } from "../../ui/settings";
 import { IconTile } from "../BrandTile";
-import {
-  IconDotsHorizontal,
-  IconKey,
-  IconPeople,
-  IconPlus,
-  IconTrash,
-  IconUser,
-} from "../icons";
+import { IconKey, IconPeople, IconPlus, IconTrash, IconUser } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 import { InlineAlert } from "../../ui/state";
 import { SettingRow } from "./shared";
@@ -214,11 +207,9 @@ export function KeychainPanel() {
         c.mine ? (
           <Menu.Root>
             <Menu.Trigger
-              className={rowMenuTriggerClasses}
               aria-label={`Manage ${c.service}`}
-            >
-              <IconDotsHorizontal size={20} />
-            </Menu.Trigger>
+              render={<RowMenuButton />}
+            />
             <Menu.Popup align="end" sideOffset={4}>
               <Menu.Item onClick={() => setScope(c)}>
                 <IconPeople size={20} className="text-dim" />

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { fetchAudit } from "../../lib/api";
 import { BASE_PATH } from "../../lib/base";
 import { Input } from "../../ui/input";
+import { ListRow } from "../../ui/list-row";
 import { Button } from "../../ui/button";
 import { SettingCard, SettingsHeader, SettingsPanel } from "../../ui/settings";
 import { EmptyState } from "../../ui/state";
@@ -124,7 +125,7 @@ export function AuditPanel() {
           Include tool firehose
         </label>
         <Input
-          className="min-w-[140px] flex-1"
+          className="min-w-36 flex-1"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search (session id, tool, text…)"
@@ -145,8 +146,8 @@ export function AuditPanel() {
           const sid = e.bks_session_id ?? "";
           return (
             <div key={i} className={expanded === i ? "bg-pressed" : ""}>
-              <button
-                className="focus-ring-inset flex w-full min-w-0 cursor-pointer items-baseline gap-2 px-5 py-1.5 text-left text-label hover:bg-hover"
+              <ListRow
+                className="items-baseline gap-2 rounded-none px-5 py-1.5 text-label"
                 onClick={() => setExpanded(expanded === i ? null : i)}
               >
                 <span className="text-faint shrink-0">{time}</span>
@@ -166,7 +167,7 @@ export function AuditPanel() {
                     <AgentName sessionId={sid} />
                   </a>
                 )}
-              </button>
+              </ListRow>
               {expanded === i && (
                 <pre className="m-0 overflow-x-auto border-t border-line px-5 py-2.5 text-meta leading-relaxed text-dim">
                   {JSON.stringify(e, null, 2)}

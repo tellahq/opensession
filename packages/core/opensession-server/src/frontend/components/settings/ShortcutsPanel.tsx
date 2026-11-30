@@ -23,6 +23,7 @@ import {
 } from "../../lib/shortcuts";
 import { Input } from "../../ui/input";
 import { Button } from "../../ui/button";
+import { InlineAlert } from "../../ui/state";
 import {
   SettingCard,
   SettingRow,
@@ -34,11 +35,10 @@ import {
   SettingsHeader,
   SettingsHint,
   SettingsPanel,
-  rowMenuTriggerClasses,
+  RowMenuButton,
 } from "../../ui/settings";
 import { Menu, MENU_ICON } from "../../ui/menu";
 import {
-  IconDotsHorizontal,
   IconPencil,
   IconPlus,
   IconRestore,
@@ -274,9 +274,9 @@ export function ShortcutsPanel() {
             </div>
           )}
           {problem?.id === id && (
-            <div className="mt-1.5 text-supporting text-red" role="alert">
+            <InlineAlert appearance="plain" className="mt-1.5">
               {problem.message}
-            </div>
+            </InlineAlert>
           )}
         </SettingRowText>
         <SettingRowControl className="flex flex-col items-end gap-1.5">
@@ -389,7 +389,7 @@ export function ShortcutsPanel() {
           className="pointer-events-none absolute left-8 top-1/2 -translate-y-1/2 text-faint"
         />
         <Input
-          className="pl-11"
+          className="pl-10"
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -456,9 +456,7 @@ function RowMenu({
 }) {
   return (
     <Menu.Root>
-      <Menu.Trigger className={rowMenuTriggerClasses} aria-label={label}>
-        <IconDotsHorizontal size={20} />
-      </Menu.Trigger>
+      <Menu.Trigger aria-label={label} render={<RowMenuButton />} />
       <Menu.Popup align="end" sideOffset={4}>
         {children}
       </Menu.Popup>

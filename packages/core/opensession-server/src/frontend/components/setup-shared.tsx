@@ -5,6 +5,8 @@ import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { CopyCheck, useCopy } from "../ui/copy";
 import { Input } from "../ui/input";
+import { ListRow } from "../ui/list-row";
+import { StatusChip } from "../ui/settings";
 import { IconCopy } from "./icons";
 import { z } from "zod";
 
@@ -217,15 +219,7 @@ export function repoLifecycleState(repo: SetupRepo): ChipState {
 }
 
 export function StateChip({ tone, label }: { tone: ChipTone; label: string }) {
-  return (
-    <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-label text-dim">
-      <span
-        className="h-1.5 w-1.5 rounded-full"
-        style={{ background: CHIP_DOTS[tone] }}
-      />
-      {label}
-    </span>
-  );
+  return <StatusChip label={label} dot={CHIP_DOTS[tone]} />;
 }
 
 /** Inline monospace token — env var names, CLI commands, paths. Sits as a
@@ -288,7 +282,7 @@ export function SetupSteps({ steps }: { steps: React.ReactNode[] }) {
           key={index}
           className="flex items-start gap-2.5 text-supporting leading-relaxed text-dim"
         >
-          <span className="mt-px flex size-[18px] shrink-0 items-center justify-center rounded-full bg-surface text-[10px] font-semibold tabular-nums text-faint">
+          <span className="mt-px flex size-4.5 shrink-0 items-center justify-center rounded-full bg-surface text-meta font-semibold tabular-nums text-faint">
             {index + 1}
           </span>
           <span className="min-w-0 flex-1">{step}</span>
@@ -325,8 +319,8 @@ export interface SetupScopeGroup {
 function ScopeChip({ value }: { value: string }) {
   const { copied, copy } = useCopy();
   return (
-    <button
-      type="button"
+    <ListRow
+      variant="bare"
       title="Copy"
       onClick={() => copy(value)}
       className={cn(
@@ -337,7 +331,7 @@ function ScopeChip({ value }: { value: string }) {
       )}
     >
       {value}
-    </button>
+    </ListRow>
   );
 }
 
@@ -440,13 +434,14 @@ export function SecretField({
           <span className="shrink-0 text-meta text-faint">Optional</span>
         )}
         {present && (
-          <button
-            type="button"
-            className="focus-ring shrink-0 rounded-sm text-meta font-medium text-faint underline underline-offset-2 transition-colors hover:text-fg"
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-my-1 shrink-0"
             onClick={onToggleClear}
           >
             {cleared ? "Keep" : "Clear"}
-          </button>
+          </Button>
         )}
       </div>
       {description && (
@@ -483,9 +478,9 @@ export function SecretField({
 export function CopyableCode({ value }: { value: string }) {
   const { copied, copy } = useCopy();
   return (
-    <button
-      type="button"
-      className="inline-flex max-w-full items-center gap-1.5 rounded-control bg-surface py-0.5 pl-1.5 pr-1 text-left font-mono text-[0.92em] text-fg transition-colors hover:bg-active"
+    <ListRow
+      variant="bare"
+      className="focus-ring inline-flex max-w-full items-center gap-1.5 rounded-control bg-surface py-0.5 pl-1.5 pr-1 text-left font-mono text-[0.92em] text-fg transition-colors hover:bg-active"
       onClick={() => copy(value, { toast: "Copied" })}
       title="Copy"
     >
@@ -498,6 +493,6 @@ export function CopyableCode({ value }: { value: string }) {
         className="shrink-0 text-faint"
         idle={<IconCopy size={20} />}
       />
-    </button>
+    </ListRow>
   );
 }

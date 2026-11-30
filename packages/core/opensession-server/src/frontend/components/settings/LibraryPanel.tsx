@@ -254,7 +254,7 @@ function EntryControl({ entry }: { entry: LibraryEntry }) {
  */
 function CatalogSkeleton() {
   return (
-    <Skeleton label="Loading the library" className="mt-11 px-5">
+    <Skeleton label="Loading the library" className="mt-10 px-5">
       <SkeletonBar className="mb-4 h-4 w-[22%] border-b border-divider pb-3" />
       <div className="@container">
         <div className="grid grid-cols-1 gap-x-12 @[560px]:grid-cols-2">
@@ -402,7 +402,7 @@ export function LibraryPanel() {
       )}
 
       {groups.map((group) => (
-        <section key={group.type} className="mt-11 px-5">
+        <section key={group.type} className="mt-10 px-5">
           <SectionHeading count={group.entries.length}>
             {TYPE_LABELS[group.type]}
           </SectionHeading>

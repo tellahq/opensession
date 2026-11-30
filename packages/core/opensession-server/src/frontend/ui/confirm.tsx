@@ -81,7 +81,7 @@ export function ConfirmDialog({
     <Modal.Root open={open} onOpenChange={onOpenChange}>
       <Modal.Content
         role="alertdialog"
-        widthClassName="max-w-[25rem]"
+        widthClassName="max-w-sm"
         initialFocus={destructive ? cancelRef : confirmRef}
       >
         <div {...stylex.props(styles.text)}>
