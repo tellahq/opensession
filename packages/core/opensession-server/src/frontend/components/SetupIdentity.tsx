@@ -19,7 +19,9 @@ import { toast } from "../ui/toast";
 // What this instance and its agent are called. These rows sit inside the
 // organization card, so Setup and Workspace > General both show one section.
 
-const IDENTITY_INPUT_CLASS = "w-[140px] max-w-full";
+/** The width every name field in a settings row takes (the organization
+ *  name beside these is the same), so their edges line up down the card. */
+const IDENTITY_INPUT_CLASS = "w-55 max-w-full";
 
 /** One identity field: saves on blur or Enter, reverts on Escape or failure. */
 function IdentityInput({
