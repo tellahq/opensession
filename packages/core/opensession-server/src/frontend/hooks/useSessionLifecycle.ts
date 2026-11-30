@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { archiveSessionApi, deleteSessionApi } from "../lib/api";
+import { errorMessage } from "../lib/error-message";
+import { toast } from "../ui/toast";
 import type { ActiveViewTab } from "../lib/active-view-tab";
 import type { Route } from "../lib/app-route";
 import { sessionNeverRan } from "../lib/landing-session";
@@ -247,6 +249,11 @@ export function useSessionLifecycle({
           archivedReason: undefined,
         });
         if (wasOpen) navigate({ view: "session", id: s.id });
+        // The session comes back as it was, so say why, or the click reads
+        // as a button that does nothing.
+        toast(errorMessage(e, "Couldn't archive the session"), {
+          variant: "error",
+        });
         return;
       }
       dropStalePins([s]);
