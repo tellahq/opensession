@@ -407,14 +407,10 @@ export function Connections() {
                     </div>
                     <StatusChip label={meta.label} dot={meta.dot} />
                     <Menu.Root>
-                      {/* Revealed with the row on a pointer; always there
-                          on a phone and while focused or open. */}
-                      <span className="flex opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100 phone:opacity-100">
-                        <Menu.Trigger
-                          aria-label={`Manage ${s.name}`}
-                          render={<RowMenuButton />}
-                        />
-                      </span>
+                      <Menu.Trigger
+                        aria-label={`Manage ${s.name}`}
+                        render={<RowMenuButton />}
+                      />
                       <Menu.Popup align="end" sideOffset={4}>
                         {(s.transport === "http" ||
                           oauthByName[s.name]?.capable) && (

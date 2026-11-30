@@ -1730,7 +1730,7 @@ export function WorkspaceSummaryBody({
             <div
               className={cn(
                 WS_SUMMARY_SECTION,
-                "group/assets justify-between gap-2 phone:h-11",
+                "justify-between gap-2 phone:h-11",
               )}
             >
               <span className="flex items-center gap-1.5">

@@ -1845,10 +1845,11 @@ export function WorkspaceInfo({
           {assets.length > 0 && (
             <div {...stylex.props(section.panelStack)}>
               <div
-                {...sx(
-                  [section.label, section.panelLabel, section.panelLabelRow],
-                  "group/assets",
-                )}
+                {...sx([
+                  section.label,
+                  section.panelLabel,
+                  section.panelLabelRow,
+                ])}
               >
                 <span>Assets</span>
                 <span className="flex items-center gap-1.5">
