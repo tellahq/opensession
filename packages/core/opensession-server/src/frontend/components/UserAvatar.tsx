@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { albersAvatar } from "../lib/albers-avatar";
+import { AVATAR_FONT } from "../lib/avatar-font";
 import { cn } from "../ui/cn";
 
 /**
@@ -43,8 +44,8 @@ export function profileImageFor(name?: string | null): string | null {
 
 /**
  * Squircle user picture: their uploaded profile picture, else their GitHub
- * avatar, else their initial over a gradient drawn from their name
- * (lib/albers-avatar, in one of Albers' palettes), for the agent persona,
+ * avatar, else nested squares drawn from their name (lib/albers-avatar, in
+ * one of Albers' palettes) with their initial in the inner one, for the agent persona,
  * Anonymous, a person with no picture, or an image that fails to load. `children` render on top of the squircle — the presence
  * facepile uses that for its count badge.
  *
@@ -134,17 +135,21 @@ export function UserAvatar({
         />
       ) : (
         <>
-          {/* Same frame-following as the photo: the gradient takes the
+          {/* Same frame-following as the photo: the squares take the
               frame's radius and corner shape, so a caller's round frame
               draws a round picture. */}
           <span
             aria-hidden
-            className="absolute inset-0 rounded-[inherit] [corner-shape:inherit]"
+            className="absolute inset-0 rounded-[inherit] [corner-shape:inherit] bg-cover"
             style={{ backgroundImage: art?.background }}
           />
+          {/* Set in the inner square, which sits low like the prints'. */}
           <span
-            className="relative"
-            style={{ color: art?.ink, textShadow: art?.inkShadow }}
+            className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 leading-none text-white [text-shadow:0_1px_2px_rgb(0_0_0_/_0.22)]"
+            style={{
+              top: `${(art?.letterY ?? 0.5) * 100}%`,
+              fontFamily: `"${AVATAR_FONT}", var(--sans)`,
+            }}
           >
             {name.charAt(0).toUpperCase()}
           </span>

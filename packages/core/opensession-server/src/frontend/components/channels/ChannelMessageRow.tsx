@@ -32,6 +32,7 @@ import {
 } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 import { ChannelComposer } from "./ChannelComposer";
+import { VideoPlayer } from "../media/VideoPlayer";
 import { EmojiPicker } from "./EmojiPicker";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
@@ -99,11 +100,9 @@ function Reactions({
 }
 
 /**
- * A video in a message, played here whole with the browser's own controls
- * (seek, full screen, picture in picture). Only the poster loads before
- * play; without one, just enough to show the first frame. The box takes the
- * video's own shape, at most 560 wide and 420 tall, so a phone-shot video
- * stands upright.
+ * A video in a message, played here whole (components/media/VideoPlayer).
+ * The box takes the video's own shape, at most 560 wide and 420 tall, so a
+ * phone-shot video stands upright.
  */
 function MessageVideo({
   file,
@@ -118,22 +117,16 @@ function MessageVideo({
   return (
     <div className="flex flex-col gap-1">
       <span className="truncate text-meta text-faint">{file.name}</span>
-      <video
+      <VideoPlayer
         src={fileSrc(video)}
         poster={file.thumb ? fileSrc(file.thumb) : undefined}
-        controls
-        playsInline
-        preload={file.thumb ? "none" : "metadata"}
-        aria-label={file.name}
-        onLoadedMetadata={(event) => {
-          const { videoWidth, videoHeight } = event.currentTarget;
-          if (videoWidth && videoHeight) setRatio(videoWidth / videoHeight);
-        }}
+        name={file.name}
+        durationMs={file.durationMs}
+        onAspect={setRatio}
         style={{
           aspectRatio: String(ratio),
           width: `min(100%, 560px, ${Math.round(420 * ratio)}px)`,
         }}
-        className="block h-auto rounded-lg border border-line bg-bg object-contain"
       />
     </div>
   );
