@@ -5,6 +5,8 @@ import {
   checkToneClass,
 } from "../lib/pr-checks";
 import type { PrCheck } from "../lib/types";
+import { cn } from "../ui/cn";
+import { listRowClass } from "../ui/list-row";
 import { Popover } from "../ui/popover";
 import { CheckStatusIcon } from "./CheckStatusIcon";
 
@@ -105,7 +107,10 @@ export function PrChecksPopover({
             return check.url ? (
               <a
                 key={`${check.name}:${i}`}
-                className="flex items-center gap-[9px] rounded-md px-2 py-1.5 text-fg no-underline hover:bg-hover"
+                className={cn(
+                  listRowClass(),
+                  "items-center gap-[9px] text-fg no-underline",
+                )}
                 href={check.url}
                 target="_blank"
                 rel="noopener"

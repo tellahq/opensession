@@ -14,6 +14,7 @@ import { Segmented, SegmentedOption } from "../ui/segmented";
 import { DateRangeField } from "../ui/date-picker";
 import { TopBar, TopBarActions, TopBarTitle } from "../ui/top-bar";
 import { cn } from "../ui/cn";
+import { listRowClass } from "../ui/list-row";
 import {
   DETAIL_TOPBAR_TITLE_TEXT,
   SCROLL_EDGE_DIVIDER,
@@ -1883,7 +1884,10 @@ export function Analytics() {
                               href={pr.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="-mx-2 flex items-center gap-2.5 rounded-control px-2 py-1.5 text-label no-underline hover:bg-hover"
+                              className={cn(
+                                listRowClass(),
+                                "-mx-2 w-auto items-center gap-2.5 text-label no-underline",
+                              )}
                             >
                               <span
                                 className="size-2 shrink-0 rounded-full"
