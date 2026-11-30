@@ -12,6 +12,7 @@ import {
   text,
 } from "../ui/tokens.stylex";
 import { IconClock } from "./icons";
+import { clockOptions } from "../lib/time";
 
 const styles = stylex.create({
   /** The strip under the session header. On a phone the header floats over
@@ -71,7 +72,7 @@ export function loopScheduleLabel(loop: SessionLoop): string {
   if (!loop.until) return every;
   const until = new Date(loop.until);
   if (Number.isNaN(until.getTime())) return every;
-  return `${every} until ${until.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+  return `${every} until ${until.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", ...clockOptions() })}`;
 }
 
 /**

@@ -3,11 +3,13 @@ import { sendHuddleChat } from "../../lib/huddle";
 import type { HuddleChatMessage } from "../../lib/types";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
+import { clockOptions } from "../../lib/time";
 
 function clock(at: number): string {
   return new Date(at).toLocaleTimeString([], {
     hour: "numeric",
     minute: "2-digit",
+    ...clockOptions(),
   });
 }
 

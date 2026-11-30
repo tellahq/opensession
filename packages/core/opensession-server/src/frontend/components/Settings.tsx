@@ -3,7 +3,6 @@ import { useIsPhone } from "../hooks/useIsPhone";
 import { useScrollEdge } from "../hooks/useScrollEdge";
 import { cn } from "../ui/cn";
 import {
-  SETTINGS_BACK,
   SETTINGS_CONTENT_SHEET,
   SETTINGS_CARDS,
   SETTINGS_MODAL,
@@ -15,7 +14,9 @@ import {
   SETTINGS_NAV_ROW,
   SETTINGS_NAV_SEARCH,
   SETTINGS_PAGE,
+  SETTINGS_CLOSE,
   SETTINGS_PANEL,
+  SETTINGS_PANEL_CLOSING,
   SETTINGS_PANEL_FRAME,
   SETTINGS_PANEL_FRAME_GALLERY,
   SETTINGS_PANEL_FRAME_SHEET,
@@ -28,6 +29,7 @@ import {
   SETTINGS_SHEET_ROW,
   SETTINGS_SHEET_SEARCH_BAR,
   SETTINGS_SCRIM,
+  SETTINGS_SCRIM_CLOSING,
   settingsContent,
 } from "../lib/settings-classes";
 import { matchSections, type SectionHit } from "../lib/settings-search";
@@ -39,6 +41,7 @@ import {
   type ToolSectionKey,
 } from "../lib/settings-sections";
 import { useNewLayoutPref } from "../lib/new-layout-pref";
+import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { SETTINGS_PLATE, SettingsInSheet } from "../ui/settings";
 import { PhonePage, SheetIconButton } from "../ui/sheet";
@@ -139,24 +142,22 @@ function filterGroups(groups: SectionGroup[], query: string): FilteredGroup[] {
  * Enter opens the first result and Escape clears, so a search can be run and
  * undone without leaving the keyboard.
  */
-/** One row of the desktop nav: a section, a repository, or Back to app. */
+/** One row of the desktop nav. */
 function NavRow({
   icon,
   active,
   onClick,
-  className = SETTINGS_NAV_ROW,
   children,
 }: {
   icon: React.ReactNode;
   active?: boolean;
   onClick: () => void;
-  className?: string;
   children: React.ReactNode;
 }) {
   return (
     <button
       type="button"
-      className={className}
+      className={SETTINGS_NAV_ROW}
       data-active={active || undefined}
       onClick={onClick}
     >
@@ -349,6 +350,16 @@ export function Settings({
   const [searchBar, setSearchBar] = useState<HTMLDivElement | null>(null);
   useScrollEdge(searchBar, "[data-settings-nav-scroll]");
 
+  // Closing plays the modal's exit, then leaves. The timer covers a browser
+  // that runs no animation, so Settings always closes.
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(onBack, 400);
+    return () => window.clearTimeout(timer);
+  }, [closing, onBack]);
+  const close = () => setClosing(true);
+
   // Esc closes the modal, unless it belongs to a field, a menu or a dialog
   // opened from inside Settings.
   useEffect(() => {
@@ -367,11 +378,11 @@ export function Settings({
         )
       )
         return;
-      onBack();
+      setClosing(true);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isPhone, onBack]);
+  }, [isPhone]);
 
   const panel = (key: SettingsSectionKey) => (
     <SectionPanel section={key} repo={repo} onOpenRepo={onSelectRepo}>
@@ -429,26 +440,34 @@ export function Settings({
 
   return (
     <div className={cn(SETTINGS_MODAL, SETTINGS_LEADING)}>
-      <div aria-hidden="true" className={SETTINGS_SCRIM} onClick={onBack} />
+      <div
+        aria-hidden="true"
+        className={closing ? SETTINGS_SCRIM_CLOSING : SETTINGS_SCRIM}
+        onClick={close}
+      />
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Settings"
         data-settings-modal
-        className={SETTINGS_PANEL}
+        className={closing ? SETTINGS_PANEL_CLOSING : SETTINGS_PANEL}
+        onAnimationEnd={(event) => {
+          if (closing && event.target === event.currentTarget) onBack();
+        }}
       >
+        <div className={SETTINGS_CLOSE}>
+          <Button
+            variant="quiet"
+            aria-label="Close"
+            title="Close"
+            icon={<IconX size={20} />}
+            onClick={close}
+          />
+        </div>
         <div className={SETTINGS_PAGE}>
-          {/* Back and search stay put; only the section list scrolls, so
-              neither they nor the account footer are lost once the list
-              outgrows the nav. */}
+          {/* Search stays put; only the section list scrolls, so neither it
+              nor the account footer is lost once the list outgrows the nav. */}
           <aside className={SETTINGS_NAV}>
-            <NavRow
-              className={SETTINGS_BACK}
-              icon={<IconChevronLeft />}
-              onClick={onBack}
-            >
-              Back to app
-            </NavRow>
             <NavSearch
               ref={setSearchBar}
               value={query}

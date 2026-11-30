@@ -1513,6 +1513,14 @@ export function demoSessions(opts: {
           iso(t0 + 70_000),
           MODEL_FABLE,
         ),
+        // A later status line that names each thread inline, so the session
+        // chips show every state they can carry in one sentence.
+        transcriptLineAssistantText(
+          "Where they are: `bks-demo-space-t1` has its PR open with checks passing, `bks-demo-space-t2` is merged, and `bks-demo-space-t3` needs your pick between the two date pickers. The list profile is in `bks-demo-space-t4`.",
+          "demo-space-a3",
+          iso(now - 8 * min),
+          MODEL_FABLE,
+        ),
       ],
     });
     for (const thread of threads) {

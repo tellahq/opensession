@@ -15,8 +15,8 @@ afterEach(() => {
 
 test("agents use their own full session title, including workers and aliases", () => {
   setSessionTitles([
-    ["root", "Workspace", false, "Fix retries"],
-    ["child", "Check cancellation", false, null, ["child-alias"], "root"],
+    ["root", "Workspace", "idle", "Fix retries"],
+    ["child", "Check cancellation", "idle", null, ["child-alias"], "root"],
   ]);
   expect(sessionAgentName("root")).toBe("Fix retries");
   expect(sessionAgentName("child")).toBe("Check cancellation");

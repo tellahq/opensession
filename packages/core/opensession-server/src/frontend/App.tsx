@@ -9,6 +9,7 @@ import { transcriptMotionFixtureOptions } from "./lib/transcript-motion-scenario
 import { TooltipProvider } from "./ui/tooltip";
 import { AppContent } from "./AppContent";
 import { startLocalFolderBridge } from "./lib/local-folders/bridge";
+import { startTimeFormatPref } from "./lib/time-format-pref";
 import type { AppProps } from "./lib/app-types";
 
 const DesignSystemGallery = lazy(() =>
@@ -48,6 +49,8 @@ if (!embeddedDemo) {
   );
   const designSystemGallery =
     IS_DEV_MODE && isDesignSystemRoute(location.pathname);
+  // Before the first render, so no clock paints in the wrong format.
+  startTimeFormatPref();
   // Folders on this computer connected to sessions (lib/local-folders) stay
   // reachable while any window is open. Opens no socket unless one is.
   if (!transcriptMotionFixture && !designSystemGallery)
