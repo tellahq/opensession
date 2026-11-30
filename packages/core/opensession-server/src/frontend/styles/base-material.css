@@ -1,0 +1,188 @@
+/* ─────────────────────────────────────────────────────────────
+   Glass material (Settings → Appearance → Glass, lib/glass-pref.ts).
+
+   A theme-level layer like the accents: it re-points a handful of
+   properties under html[data-material="glass"] and leaves every layout
+   alone. Three ideas, all drawn from the same light source below the
+   window:
+
+     · glossy plates: a filled control (primary, send, stop, a switch that
+       is on) catches light along its top and casts its own colour on the
+       surface under it, the way a candy button does;
+     · lit rims: every raised or floating surface gets a bright top edge,
+       which is what reads as thickness on glass;
+     · glow: the chrome around the workspace picks up a soft accent light
+       pooling from the bottom corners, and comes up through the
+       composer's floor.
+
+   The primitives read these through `material.*` in ui/tokens.stylex.ts,
+   whose fallbacks are the flat look. The hooks this file reaches through
+   are named where they are used.
+
+   Mixed from --accent, so every accent re-tints it. Custom properties
+   resolve their var()s where they are declared, which is <html> here, the
+   same element that carries data-accent: re-pointing --accent lower in the
+   tree does not reach these.
+   ───────────────────────────────────────────────────────────── */
+
+html[data-material="glass"] {
+  --glass-tint: var(--accent);
+  /* A companion hue a step round the wheel, so the light reads as light and
+	   not as a flat wash of one colour. Plain accent where relative colour
+	   syntax is missing. */
+  --glass-tint-2: var(--accent);
+  --glass-glow: 45%;
+  --glass-plate-gloss: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.3),
+    rgb(255 255 255 / 0.06) 50%,
+    rgb(0 0 0 / 0.06)
+  );
+  --glass-plate-rim:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.45),
+    inset 0 -1px 2px rgb(0 0 0 / 0.14);
+  /* Dark first: the light block below re-points each of these. */
+  --glass-control-gloss: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.07),
+    rgb(255 255 255 / 0) 60%
+  );
+  --glass-control-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.09), 0 0 0 0.5px rgb(255 255 255 / 0.08),
+    0 1px 2px rgb(0 0 0 / 0.3), 0 3px 8px -3px rgb(0 0 0 / 0.35);
+  --glass-control-edge: transparent;
+  --glass-knob-plate-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.35),
+    0 4px 10px -4px rgb(0 0 0 / 0.4);
+  --glass-knob-shadow:
+    inset 0 -1px 1px rgb(0 0 0 / 0.08), 0 1px 1px rgb(0 0 0 / 0.12),
+    0 2px 6px rgb(0 0 0 / 0.24), 0 0 0 0.5px rgb(0 0 0 / 0.08);
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.08);
+  /* A selected place: the row you are in stands up off the chrome as a
+	   plate, rather than sitting in a grey wash. */
+  --glass-row-plate: color-mix(in srgb, #ffffff 9%, var(--sidebar-bg));
+  --glass-chrome-glow:
+    radial-gradient(
+      70% 60% at 0% 100%,
+      color-mix(in srgb, var(--glass-tint) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      55% 45% at 100% 100%,
+      color-mix(in srgb, var(--glass-tint-2) 11%, transparent),
+      transparent 70%
+    );
+  --glass-composer-sheen:
+    radial-gradient(
+      70% 90% at 50% 130%,
+      color-mix(in srgb, var(--glass-tint) 22%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      to bottom,
+      rgb(255 255 255 / 0.06),
+      rgb(255 255 255 / 0) 40%
+    );
+  --glass-composer-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    inset 0 0 0 1px rgb(255 255 255 / 0.05),
+    inset 0 -1px 0 color-mix(in srgb, var(--glass-tint) 30%, transparent),
+    0 2px 8px rgb(0 0 0 / 0.25),
+    0 20px 50px -18px
+      color-mix(in srgb, var(--glass-tint) 35%, rgb(0 0 0 / 0.5));
+}
+
+@supports (color: oklch(from red l c h)) {
+  html[data-material="glass"] {
+    --glass-tint-2: oklch(from var(--accent) l c calc(h + 55));
+  }
+}
+
+html[data-material="glass"][data-theme="light"] {
+  --glass-glow: 40%;
+  --glass-control-gloss: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0),
+    rgb(0 0 0 / 0.03)
+  );
+  --glass-control-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95), 0 0 0 0.5px rgb(0 0 0 / 0.07),
+    0 1px 2px rgb(0 0 0 / 0.07), 0 4px 10px -4px rgb(0 0 0 / 0.13);
+  --glass-knob-plate-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 1), 0 1px 2px rgb(0 0 0 / 0.08),
+    0 4px 10px -4px rgb(0 0 0 / 0.14);
+  --glass-knob-shadow:
+    inset 0 -1px 1px rgb(0 0 0 / 0.05), 0 1px 1px rgb(0 0 0 / 0.08),
+    0 2px 6px rgb(0 0 0 / 0.16), 0 0 0 0.5px rgb(0 0 0 / 0.08);
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --glass-row-plate: #ffffff;
+  --glass-chrome-glow:
+    radial-gradient(
+      70% 60% at 0% 100%,
+      color-mix(in srgb, var(--glass-tint) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      55% 45% at 100% 100%,
+      color-mix(in srgb, var(--glass-tint-2) 11%, transparent),
+      transparent 70%
+    );
+  --glass-composer-sheen:
+    radial-gradient(
+      70% 90% at 50% 130%,
+      color-mix(in srgb, var(--glass-tint) 16%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 45%);
+  --glass-composer-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 1),
+    inset 0 -1px 0 color-mix(in srgb, var(--glass-tint) 22%, transparent),
+    0 0 0 1px rgb(0 0 0 / 0.06), 0 2px 6px -2px rgb(0 0 0 / 0.06),
+    0 20px 48px -18px
+      color-mix(in srgb, var(--glass-tint) 40%, rgb(0 0 0 / 0.12));
+}
+
+/* The chrome: the body behind the sidebar (`.app-body`, lib/app-shell-classes),
+   the sidebar column (`.sidebar-container`, AppSidebar) and the window row
+   (`[data-pane-top-row]`, PaneTopRow). Fixed to the window, so the three
+   paint one continuous light instead of three copies of it. */
+html[data-material="glass"]
+  :is(.app-body, .sidebar-container, [data-pane-top-row]) {
+  background-image: var(--glass-chrome-glow);
+  background-attachment: fixed;
+}
+
+/* The composer box (`.composer`, lib/composer-classes): the session input,
+   the Plain reply box and the new-session card. Glass in its rim, sheen and
+   the light under its floor, but opaque: a backdrop-filter here would make
+   the box a backdrop root, and the "+" and send-later menus that open inside
+   it would lose their own blur and show the transcript through. The box's
+   hairline steps aside for the edge in the shadow stack. */
+html[data-material="glass"] .composer {
+  background-image: var(--glass-composer-sheen);
+  border-color: transparent;
+  box-shadow: var(--glass-composer-shadow);
+}
+
+/* The plate under the place you are in: a sidebar row (`[data-sidebar-row]`,
+   lib/sidebar-selection) and a minibar tile (`[data-minibar]`, Minibar.tsx).
+   The avatar rings on a row are opaque composites of its fill, so they are
+   re-pointed at the same plate. */
+html[data-material="glass"] {
+  --sidebar-row-selected: var(--glass-row-plate);
+  --sidebar-row-selected-hover: var(--glass-row-plate);
+}
+
+html[data-material="glass"] button[data-sidebar-row][data-selected],
+html[data-material="glass"] [data-minibar] [aria-current="page"] {
+  background-color: var(--glass-row-plate);
+  background-image: var(--glass-control-gloss);
+  box-shadow: var(--glass-control-shadow);
+}
+
+/* Quick replies (`.md-choice`, styles/blocks/choices.css): little raised
+   bubbles rather than outlined pills. */
+html[data-material="glass"] .md-choice {
+  background-image: var(--glass-control-gloss);
+  box-shadow: var(--glass-control-shadow);
+}
