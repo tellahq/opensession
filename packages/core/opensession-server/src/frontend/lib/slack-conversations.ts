@@ -48,7 +48,16 @@ function schedule() {
 export function refreshConversations(): Promise<void> {
   if (inFlight) return inFlight;
   inFlight = fetchConversations()
-    .then((payload) => set({ payload, error: null }))
+    .then((payload) => {
+      // An unchanged answer keeps the snapshot, so nothing that reads the
+      // list re-renders on a quiet poll.
+      if (
+        !snapshot.error &&
+        JSON.stringify(payload) === JSON.stringify(snapshot.payload)
+      )
+        return;
+      set({ payload, error: null });
+    })
     .catch((error) =>
       set({ error: errorMessage(error, "Couldn't load your Slack channels") }),
     )
