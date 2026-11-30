@@ -8,7 +8,6 @@ import {
 } from "../../lib/pr-git-tasks";
 import { deriveStatus } from "../../lib/pr-status-derive";
 import {
-  GIT_ACTION,
   GIT_DOT,
   GIT_DOT_BG,
   GIT_LABEL,
@@ -108,20 +107,21 @@ export function useGitStatusRows({
     const conflicts = task("conflicts");
     const resolveAction =
       conflicts && runner.runnable(conflicts) ? (
-        <button className={GIT_ACTION} onClick={() => runner.run(conflicts)}>
+        <Button variant="soft" size="sm" onClick={() => runner.run(conflicts)}>
           {conflicts.action}
-        </button>
+        </Button>
       ) : undefined;
     const readyAction =
       pr.state === "OPEN" && pr.isDraft && onMarkReady ? (
-        <button
-          className={GIT_ACTION}
+        <Button
+          variant="soft"
+          size="sm"
           onClick={onMarkReady}
           disabled={markingReady}
           title="Mark this pull request ready for review"
         >
           {markingReady ? "Marking ready…" : "Ready for review"}
-        </button>
+        </Button>
       ) : undefined;
     rows.push({
       key: "pr-status",
@@ -155,14 +155,15 @@ export function useGitStatusRows({
                 onUndo={onMerge}
               />
             )}
-            <button
-              className={GIT_ACTION}
+            <Button
+              variant="soft"
+              size="sm"
               onClick={onMerge}
               disabled={merging || mergeScheduled}
               title="Squash and merge this pull request"
             >
               {merging || mergeScheduled ? "Merging…" : "Merge"}
-            </button>
+            </Button>
           </span>
         ) : undefined),
     });
@@ -176,7 +177,7 @@ export function useGitStatusRows({
       action: merge?.all.includes("cancel-auto") ? (
         <Button
           variant="soft"
-          className={GIT_ACTION}
+          size="sm"
           onClick={() => merge.onChoose("cancel-auto")}
           disabled={merge.busy}
           title={MERGE_CHOICE_TITLE["cancel-auto"]}
@@ -199,9 +200,9 @@ export function useGitStatusRows({
       tone: behind ? behind.tone : "green",
       action:
         behind && runner.runnable(behind) ? (
-          <button className={GIT_ACTION} onClick={() => runner.run(behind)}>
+          <Button variant="soft" size="sm" onClick={() => runner.run(behind)}>
             {behind.action}
-          </button>
+          </Button>
         ) : undefined,
     });
   }
@@ -212,8 +213,9 @@ export function useGitStatusRows({
       label: "No pull request",
       tone: "muted",
       action: send && (
-        <button
-          className={GIT_ACTION}
+        <Button
+          variant="soft"
+          size="sm"
           onClick={() =>
             runner.promptSession(
               "create a PR",
@@ -222,7 +224,7 @@ export function useGitStatusRows({
           }
         >
           Create PR
-        </button>
+        </Button>
       ),
     });
   }
@@ -234,13 +236,14 @@ export function useGitStatusRows({
       label: t.label,
       tone: t.tone,
       action: (
-        <button
-          className={GIT_ACTION}
+        <Button
+          variant="soft"
+          size="sm"
           onClick={() => runner.run(t)}
           disabled={t.run === "push" && runner.pushing}
         >
           {t.run === "push" && runner.pushing ? "Pushing…" : t.action}
-        </button>
+        </Button>
       ),
     });
   }
@@ -317,8 +320,7 @@ function MergeControl({
       {primary && (
         <Button
           variant={emphasis ? "success-strong" : "soft"}
-          size={emphasis ? "sm" : undefined}
-          className={emphasis ? "shrink-0" : GIT_ACTION}
+          size="sm"
           onClick={() => merge.onChoose(primary)}
           disabled={busy || (primary === "auto" && merge.busy)}
           title={MERGE_CHOICE_TITLE[primary]}
@@ -333,26 +335,22 @@ function MergeControl({
       {menu.length > (primary ? 1 : 0) && (
         <Menu.Root>
           <Menu.Trigger
-            className={
-              primary
-                ? "-ml-0.5 grid size-6.5 shrink-0 place-items-center rounded-md text-faint transition-[color,background-color] hover:bg-hover hover:text-fg disabled:opacity-60 phone:size-9"
-                : GIT_ACTION
-            }
-            aria-label="Merge options"
-            title="Merge options"
             disabled={busy}
-          >
-            {primary ? (
-              <IconChevronDown size={20} />
-            ) : (
-              <>
-                Merge
-                <IconChevronDown
-                  size={20}
-                  className="ml-1 shrink-0 opacity-55"
+            render={
+              primary ? (
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  icon={<IconChevronDown size={20} />}
+                  aria-label="Merge options"
+                  title="Merge options"
                 />
-              </>
-            )}
+              ) : (
+                <Button variant="soft" size="sm" caret title="Merge options" />
+              )
+            }
+          >
+            {primary ? undefined : "Merge"}
           </Menu.Trigger>
           <Menu.Popup align="end" sideOffset={6}>
             {menu.map((choice) => (

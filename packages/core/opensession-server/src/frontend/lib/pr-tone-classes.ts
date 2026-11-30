@@ -51,7 +51,6 @@ const GIT_ACTION_BOX =
   "inline-flex min-h-[22px] shrink-0 items-center whitespace-nowrap rounded-md px-2 text-label phone:min-h-11 phone:px-3 font-semibold transition-[color,background-color] disabled:cursor-default disabled:opacity-60";
 const GIT_ACTION_NEUTRAL =
   "bg-control text-dim enabled:hover:bg-active enabled:hover:text-fg data-[popup-open]:bg-active data-[popup-open]:text-fg";
-export const GIT_ACTION = `${GIT_ACTION_BOX} ${GIT_ACTION_NEUTRAL}`;
 /** What the plate adds when the action opens a menu rather than doing the
  *  thing: one trailing chevron, on the Button primitive's caret terms. That is
  *  14px beside a 12px label, `gap-1`, and 4px shaved off the caret's side so

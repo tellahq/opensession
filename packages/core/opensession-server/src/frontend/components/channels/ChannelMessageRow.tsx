@@ -13,7 +13,7 @@ import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
 import { ReactionChip } from "../../ui/reaction-chip";
-import { MENU_ICON, Menu } from "../../ui/menu";
+import { ContextMenu, MENU_ICON, Menu } from "../../ui/menu";
 import { toast } from "../../ui/toast";
 import { Tooltip } from "../../ui/tooltip";
 import {
@@ -38,6 +38,15 @@ import { RichAttachments, RichBlocks } from "./RichContent";
 import { SlackText } from "./SlackText";
 
 const JUMP_GLYPH = <IconArrowRight size={22} />;
+/** Slack's quick reactions, first in a message's long-press menu. */
+const QUICK_REACTIONS: ReadonlyArray<readonly [name: string, char: string]> = [
+  ["+1", "\u{1F44D}"],
+  ["heart", "\u2764\uFE0F"],
+  ["joy", "\u{1F602}"],
+  ["eyes", "\u{1F440}"],
+  ["tada", "\u{1F389}"],
+  ["white_check_mark", "\u2705"],
+];
 
 function Reactions({
   reactions,
@@ -295,274 +304,311 @@ export function ChannelMessageRow({
     void withPermalink(channelId, message.ts, (url) =>
       copyToClipboard(url, () => toast("Link copied")),
     );
-  return (
-    // Focusable without being a tab stop, so a tap on a touch screen
-    // selects the message and shows its actions.
-    <div
-      tabIndex={-1}
-      data-ts={message.ts}
-      className={cn(
-        "group relative flex gap-2 px-5 outline-none transition-colors duration-long hover:bg-hover focus-within:bg-hover",
-        head ? "mt-1 pt-2 pb-1" : "py-0.5",
-        (threadOpen || editing || highlight) &&
-          "bg-yellow-soft hover:bg-yellow-soft",
-        className,
+  // The same actions in More actions and in the menu a right-click or a
+  // long press opens, as Slack's phone app does.
+  const moreItems = (
+    <>
+      <Menu.Item
+        onClick={() =>
+          copyToClipboard(message.text, () => toast("Text copied"))
+        }
+      >
+        <IconCopy size={20} className={MENU_ICON} />
+        <Menu.Label>Copy text</Menu.Label>
+      </Menu.Item>
+      <Menu.Item onClick={copyLink}>
+        <IconLink size={20} className={MENU_ICON} />
+        <Menu.Label>Copy link</Menu.Label>
+      </Menu.Item>
+      <Menu.Item
+        onClick={() =>
+          void withPermalink(channelId, message.ts, (url) =>
+            window.open(url, "_blank", "noopener"),
+          )
+        }
+      >
+        <IconShare size={20} className={MENU_ICON} />
+        <Menu.Label>Open in Slack</Menu.Label>
+      </Menu.Item>
+      {onForward && (
+        <Menu.Item onClick={onForward}>
+          <IconForward size={20} className={MENU_ICON} />
+          <Menu.Label>Forward message</Menu.Label>
+        </Menu.Item>
       )}
-    >
-      <div className="w-9 shrink-0">
-        {head && person ? (
-          <PersonPopover
-            userId={person}
-            name={message.userName}
-            avatarUrl={message.avatarUrl}
-            trigger={
-              <ListRow className="mt-0.5 min-h-0 w-auto rounded-md p-0 hover:opacity-90" />
-            }
-          >
+      {onMarkUnread && (
+        <Menu.Item onClick={onMarkUnread}>
+          <IconMail size={20} className={MENU_ICON} />
+          <Menu.Label>Mark unread</Menu.Label>
+        </Menu.Item>
+      )}
+      {(onEdit || onDelete) && <Menu.Separator />}
+      {onEdit && (
+        <Menu.Item onClick={onEdit}>
+          <IconPencil size={20} className={MENU_ICON} />
+          <Menu.Label>Edit message</Menu.Label>
+        </Menu.Item>
+      )}
+      {onDelete && (
+        <Menu.Item onClick={onDelete} tone="danger">
+          <IconTrash size={20} />
+          <Menu.Label>Delete message</Menu.Label>
+        </Menu.Item>
+      )}
+    </>
+  );
+  return (
+    <ContextMenu.Root disabled={editing}>
+      <ContextMenu.Trigger
+        render={
+          // Focusable without being a tab stop, so a tap on a touch screen
+          // selects the message and shows its actions. A long press there
+          // opens the menu, so it does not also select text.
+          <div
+            tabIndex={-1}
+            data-ts={message.ts}
+            className={cn(
+              "group relative flex gap-2 px-5 outline-none transition-colors duration-long [-webkit-touch-callout:none] hover:bg-hover focus-within:bg-hover [@media(hover:none)]:select-none",
+              head ? "mt-1 pt-2 pb-1" : "py-0.5",
+              (threadOpen || editing || highlight) &&
+                "bg-yellow-soft hover:bg-yellow-soft",
+              className,
+            )}
+          />
+        }
+      >
+        <div className="w-9 shrink-0">
+          {head && person ? (
+            <PersonPopover
+              userId={person}
+              name={message.userName}
+              avatarUrl={message.avatarUrl}
+              trigger={
+                <ListRow className="mt-0.5 min-h-0 w-auto rounded-md p-0 hover:opacity-90" />
+              }
+            >
+              <UserAvatar
+                name={message.userName}
+                image={message.avatarUrl}
+                size={36}
+                className="rounded-md"
+              />
+            </PersonPopover>
+          ) : head ? (
             <UserAvatar
               name={message.userName}
               image={message.avatarUrl}
               size={36}
-              className="rounded-md"
+              className="mt-0.5 rounded-md"
             />
-          </PersonPopover>
-        ) : head ? (
-          <UserAvatar
-            name={message.userName}
-            image={message.avatarUrl}
-            size={36}
-            className="mt-0.5 rounded-md"
-          />
-        ) : (
-          <span className="invisible block text-right text-meta leading-5.5 text-faint tabular-nums group-hover:visible">
-            {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
-          </span>
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        {head && (
-          <div className="flex items-baseline gap-2">
-            {person ? (
-              <PersonPopover
-                userId={person}
-                name={message.userName}
-                avatarUrl={message.avatarUrl}
-                trigger={
-                  <ListRow className="min-h-0 w-auto p-0 text-body leading-body font-bold text-fg hover:underline" />
-                }
-              >
-                {message.userName}
-              </PersonPopover>
-            ) : (
-              <span className="select-text text-body leading-body font-bold text-fg">
-                {message.userName}
-              </span>
-            )}
-            {message.isBot && (
-              <span className="rounded-sm bg-hover px-1 text-meta font-medium text-dim">
-                App
-              </span>
-            )}
-            {onJump ? (
-              // Slack opens a result from its time, as a link to it.
-              <ListRow
-                onClick={onJump}
-                className="min-h-0 w-auto p-0 text-meta text-faint tabular-nums hover:text-link hover:underline"
-              >
-                {messageTime(message.ts)}
-              </ListRow>
-            ) : (
-              <span className="text-meta text-faint tabular-nums">
-                {messageTime(message.ts)}
-              </span>
-            )}
-          </div>
-        )}
-        {inThread && (
-          <div className="text-meta text-faint">Replied in a thread</div>
-        )}
-        {message.broadcast && (
-          <div className="text-meta text-faint">Replied to a thread</div>
-        )}
-        {editing && onSaveEdit && onCancelEdit ? (
-          <MessageEditor
-            source={message.source ?? ""}
-            onSave={onSaveEdit}
-            onCancel={onCancelEdit}
-          />
-        ) : (
-          <>
-            {message.text && <SlackText text={message.text} />}
-            {message.edited && (
-              <span className="text-meta text-faint">(edited)</span>
-            )}
-          </>
-        )}
-        {!!message.blocks?.length && <RichBlocks blocks={message.blocks} />}
-        {!!message.files?.length && <Files files={message.files} />}
-        {!!message.attachments?.length && (
-          <RichAttachments attachments={message.attachments} />
-        )}
-        {!!message.reactions?.length && (
-          <Reactions
-            reactions={message.reactions}
-            onToggle={onReact && ((r) => onReact(r.name, r.emoji))}
-            onAdd={onReact}
-          />
-        )}
-        {onOpenThread && replies > 0 && (
-          <ListRow
-            onClick={onOpenThread}
-            className="group/replies mt-1 -ml-1 w-full max-w-[600px] items-center gap-2 rounded-md border border-transparent px-1 py-1 text-label hover:border-line hover:bg-panel"
-          >
-            {!!message.replyUsers?.length && (
-              <span className="flex gap-1" aria-hidden>
-                {message.replyUsers.map((user, index) => (
-                  <UserAvatar
-                    key={index}
-                    name={user.name}
-                    image={user.avatarUrl}
-                    size={24}
-                    className="rounded-md"
-                  />
-                ))}
-              </span>
-            )}
-            <span className="font-bold text-link">{replySummary(message)}</span>
-            {message.latestReply && (
-              <span className="truncate text-faint group-hover/replies:hidden">
-                Last reply {timeAgo(message.latestReply)}
-              </span>
-            )}
-            <span className="hidden truncate text-faint group-hover/replies:inline">
-              View thread
+          ) : (
+            <span className="invisible block text-right text-meta leading-5.5 text-faint tabular-nums group-hover:visible">
+              {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
             </span>
-          </ListRow>
-        )}
-      </div>
-      {!editing && (
-        <div
-          className={cn(
-            "absolute -top-5 right-5 z-sticky flex items-center gap-0.5 rounded-lg border border-line bg-panel p-1 shadow-ring-sm",
-            // Hidden bars take no taps, or they would cover the text above.
-            "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 has-[[data-popup-open]]:pointer-events-auto has-[[data-popup-open]]:opacity-100",
           )}
-        >
-          {onJump && (
-            <Tooltip
-              label={inThread ? "Open in thread" : "Open in conversation"}
+        </div>
+        <div className="min-w-0 flex-1">
+          {head && (
+            <div className="flex items-baseline gap-2">
+              {person ? (
+                <PersonPopover
+                  userId={person}
+                  name={message.userName}
+                  avatarUrl={message.avatarUrl}
+                  trigger={
+                    <ListRow className="min-h-0 w-auto p-0 text-body leading-body font-bold text-fg hover:underline" />
+                  }
+                >
+                  {message.userName}
+                </PersonPopover>
+              ) : (
+                <span className="select-text text-body leading-body font-bold text-fg">
+                  {message.userName}
+                </span>
+              )}
+              {message.isBot && (
+                <span className="rounded-sm bg-hover px-1 text-meta font-medium text-dim">
+                  App
+                </span>
+              )}
+              {onJump ? (
+                // Slack opens a result from its time, as a link to it.
+                <ListRow
+                  onClick={onJump}
+                  className="min-h-0 w-auto p-0 text-meta text-faint tabular-nums hover:text-link hover:underline"
+                >
+                  {messageTime(message.ts)}
+                </ListRow>
+              ) : (
+                <span className="text-meta text-faint tabular-nums">
+                  {messageTime(message.ts)}
+                </span>
+              )}
+            </div>
+          )}
+          {inThread && (
+            <div className="text-meta text-faint">Replied in a thread</div>
+          )}
+          {message.broadcast && (
+            <div className="text-meta text-faint">Replied to a thread</div>
+          )}
+          {editing && onSaveEdit && onCancelEdit ? (
+            <MessageEditor
+              source={message.source ?? ""}
+              onSave={onSaveEdit}
+              onCancel={onCancelEdit}
+            />
+          ) : (
+            <>
+              {message.text && <SlackText text={message.text} />}
+              {message.edited && (
+                <span className="text-meta text-faint">(edited)</span>
+              )}
+            </>
+          )}
+          {!!message.blocks?.length && <RichBlocks blocks={message.blocks} />}
+          {!!message.files?.length && <Files files={message.files} />}
+          {!!message.attachments?.length && (
+            <RichAttachments attachments={message.attachments} />
+          )}
+          {!!message.reactions?.length && (
+            <Reactions
+              reactions={message.reactions}
+              onToggle={onReact && ((r) => onReact(r.name, r.emoji))}
+              onAdd={onReact}
+            />
+          )}
+          {onOpenThread && replies > 0 && (
+            <ListRow
+              onClick={onOpenThread}
+              className="group/replies mt-1 -ml-1 w-full max-w-[600px] items-center gap-2 rounded-md border border-transparent px-1 py-1 text-label hover:border-line hover:bg-panel"
             >
-              <Button
-                variant="ghost"
-                size="md"
-                icon={JUMP_GLYPH}
-                aria-label={
-                  inThread ? "Open in thread" : "Open in conversation"
-                }
-                onClick={onJump}
-              />
-            </Tooltip>
+              {!!message.replyUsers?.length && (
+                <span className="flex gap-1" aria-hidden>
+                  {message.replyUsers.map((user, index) => (
+                    <UserAvatar
+                      key={index}
+                      name={user.name}
+                      image={user.avatarUrl}
+                      size={24}
+                      className="rounded-md"
+                    />
+                  ))}
+                </span>
+              )}
+              <span className="font-bold text-link">
+                {replySummary(message)}
+              </span>
+              {message.latestReply && (
+                <span className="truncate text-faint group-hover/replies:hidden">
+                  Last reply {timeAgo(message.latestReply)}
+                </span>
+              )}
+              <span className="hidden truncate text-faint group-hover/replies:inline">
+                View thread
+              </span>
+            </ListRow>
           )}
-          {onReact && (
-            <EmojiPicker
-              side="bottom"
-              tooltip="Add reaction…"
-              onPick={(entry) => onReact(entry.name, entry.char)}
-              trigger={
+        </div>
+        {!editing && (
+          <div
+            className={cn(
+              "absolute -top-5 right-5 z-sticky flex items-center gap-0.5 rounded-lg border border-line bg-panel p-1 shadow-ring-sm",
+              // Hidden bars take no taps, or they would cover the text above.
+              "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 has-[[data-popup-open]]:pointer-events-auto has-[[data-popup-open]]:opacity-100",
+            )}
+          >
+            {onJump && (
+              <Tooltip
+                label={inThread ? "Open in thread" : "Open in conversation"}
+              >
                 <Button
                   variant="ghost"
                   size="md"
-                  icon={<IconReactionAdd size={22} />}
-                  aria-label="Add reaction"
+                  icon={JUMP_GLYPH}
+                  aria-label={
+                    inThread ? "Open in thread" : "Open in conversation"
+                  }
+                  onClick={onJump}
                 />
-              }
-            />
-          )}
-          {onOpenThread && (
-            <Tooltip label="Reply in thread">
-              <Button
-                variant="ghost"
-                size="md"
-                icon={<IconMessage size={22} />}
-                aria-label="Reply in thread"
-                onClick={onOpenThread}
-              />
-            </Tooltip>
-          )}
-          <Tooltip label="Copy link">
-            <Button
-              variant="ghost"
-              size="md"
-              icon={<IconLink size={22} />}
-              aria-label="Copy link"
-              onClick={copyLink}
-            />
-          </Tooltip>
-          <Menu.Root>
-            <Tooltip label="More actions">
-              <Menu.Trigger
-                render={
+              </Tooltip>
+            )}
+            {onReact && (
+              <EmojiPicker
+                side="bottom"
+                tooltip="Add reaction…"
+                onPick={(entry) => onReact(entry.name, entry.char)}
+                trigger={
                   <Button
                     variant="ghost"
                     size="md"
-                    icon={<IconDotsVertical size={22} />}
-                    aria-label="More actions"
+                    icon={<IconReactionAdd size={22} />}
+                    aria-label="Add reaction"
                   />
                 }
               />
+            )}
+            {onOpenThread && (
+              <Tooltip label="Reply in thread">
+                <Button
+                  variant="ghost"
+                  size="md"
+                  icon={<IconMessage size={22} />}
+                  aria-label="Reply in thread"
+                  onClick={onOpenThread}
+                />
+              </Tooltip>
+            )}
+            <Tooltip label="Copy link">
+              <Button
+                variant="ghost"
+                size="md"
+                icon={<IconLink size={22} />}
+                aria-label="Copy link"
+                onClick={copyLink}
+              />
             </Tooltip>
-            <Menu.Popup align="end">
-              <Menu.Item
-                onClick={() =>
-                  copyToClipboard(message.text, () => toast("Text copied"))
-                }
+            <Menu.Root>
+              <Tooltip label="More actions">
+                <Menu.Trigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="md"
+                      icon={<IconDotsVertical size={22} />}
+                      aria-label="More actions"
+                    />
+                  }
+                />
+              </Tooltip>
+              <Menu.Popup align="end">{moreItems}</Menu.Popup>
+            </Menu.Root>
+          </div>
+        )}
+      </ContextMenu.Trigger>
+      <ContextMenu.Popup>
+        {onReact && (
+          <ContextMenu.Group className="flex gap-0.5 px-1 pb-1">
+            {QUICK_REACTIONS.map(([name, char]) => (
+              <ContextMenu.Item
+                key={name}
+                aria-label={`React with :${name}:`}
+                onClick={() => onReact(name, char)}
+                className="size-11 justify-center p-0 text-section-title"
               >
-                <IconCopy size={20} className={MENU_ICON} />
-                <Menu.Label>Copy text</Menu.Label>
-              </Menu.Item>
-              <Menu.Item onClick={copyLink}>
-                <IconLink size={20} className={MENU_ICON} />
-                <Menu.Label>Copy link</Menu.Label>
-              </Menu.Item>
-              <Menu.Item
-                onClick={() =>
-                  void withPermalink(channelId, message.ts, (url) =>
-                    window.open(url, "_blank", "noopener"),
-                  )
-                }
-              >
-                <IconShare size={20} className={MENU_ICON} />
-                <Menu.Label>Open in Slack</Menu.Label>
-              </Menu.Item>
-              {onForward && (
-                <Menu.Item onClick={onForward}>
-                  <IconForward size={20} className={MENU_ICON} />
-                  <Menu.Label>Forward message</Menu.Label>
-                </Menu.Item>
-              )}
-              {onMarkUnread && (
-                <Menu.Item onClick={onMarkUnread}>
-                  <IconMail size={20} className={MENU_ICON} />
-                  <Menu.Label>Mark unread</Menu.Label>
-                </Menu.Item>
-              )}
-              {(onEdit || onDelete) && <Menu.Separator />}
-              {onEdit && (
-                <Menu.Item onClick={onEdit}>
-                  <IconPencil size={20} className={MENU_ICON} />
-                  <Menu.Label>Edit message</Menu.Label>
-                </Menu.Item>
-              )}
-              {onDelete && (
-                <Menu.Item onClick={onDelete} tone="danger">
-                  <IconTrash size={20} />
-                  <Menu.Label>Delete message</Menu.Label>
-                </Menu.Item>
-              )}
-            </Menu.Popup>
-          </Menu.Root>
-        </div>
-      )}
-    </div>
+                {char}
+              </ContextMenu.Item>
+            ))}
+          </ContextMenu.Group>
+        )}
+        {onOpenThread && (
+          <ContextMenu.Item onClick={onOpenThread}>
+            <IconMessage size={20} className={MENU_ICON} />
+            <Menu.Label>Reply in thread</Menu.Label>
+          </ContextMenu.Item>
+        )}
+        {moreItems}
+      </ContextMenu.Popup>
+    </ContextMenu.Root>
   );
 }
