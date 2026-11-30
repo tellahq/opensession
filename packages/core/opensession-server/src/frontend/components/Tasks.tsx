@@ -9,7 +9,10 @@ import { cn } from "../ui/cn";
 import { PageLayout } from "../ui/page";
 import { EmptyState, InlineAlert } from "../ui/state";
 import { getCurrentUser } from "./UserPicker";
-import { IconCheck, IconListCircles, IconPlus, IconX } from "./icons";
+import { IconListCircles, IconPlus, IconX } from "./icons";
+import { Checkbox } from "../ui/checkbox";
+import { Disclosure } from "../ui/disclosure";
+import { sessionPath } from "../lib/share-link";
 import { Input } from "../ui/input";
 import { clockOptions } from "../lib/time";
 
@@ -70,19 +73,16 @@ function TaskRow({
   const done = task.status === "done";
   return (
     <li className="group flex min-h-11 items-center gap-3 px-3 py-2.5 sm:px-4">
-      <button
-        type="button"
-        className={cn(
-          "flex size-6 shrink-0 items-center justify-center rounded-full border transition-colors active:scale-press",
-          done
-            ? "border-green bg-green text-panel"
-            : "border-line-strong text-transparent hover:border-fg/50",
-        )}
-        onClick={() => onToggle(task)}
-        aria-label={done ? `Reopen ${task.text}` : `Mark ${task.text} done`}
-      >
-        <IconCheck size={20} />
-      </button>
+      {/* The label is the checkbox's hit area: 44px around a 16px box,
+          pulled back by its own padding so the row lays out around the box. */}
+      <label className="-m-3.5 flex shrink-0 cursor-pointer p-3.5">
+        <Checkbox
+          round
+          checked={done}
+          onCheckedChange={() => onToggle(task)}
+          aria-label={done ? `Reopen ${task.text}` : `Mark ${task.text} done`}
+        />
+      </label>
       <div className="min-w-0 flex-1">
         <div
           className={cn(
@@ -105,13 +105,26 @@ function TaskRow({
               </span>
             )}
             {task.source.sessionId && (
-              <button
-                type="button"
-                className="underline decoration-dotted underline-offset-2 hover:text-dim"
-                onClick={() => onOpenSession(task.source.sessionId!)}
+              // A link, so it can open in a new tab; a plain click stays in
+              // the app.
+              <a
+                href={sessionPath({ id: task.source.sessionId })}
+                className="text-faint underline decoration-dotted underline-offset-2 hover:text-dim"
+                onClick={(event) => {
+                  if (
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  )
+                    return;
+                  event.preventDefault();
+                  onOpenSession(task.source.sessionId!);
+                }}
               >
                 Open source
-              </button>
+              </a>
             )}
           </div>
         )}
@@ -135,7 +148,6 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
   const user = getCurrentUser();
   const [tasks, setTasks] = useState<TodoItem[] | null>(null);
   const [draft, setDraft] = useState("");
-  const [showDone, setShowDone] = useState(false);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -306,30 +318,26 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
       )}
 
       {done.length > 0 && (
-        <div className="mt-5">
-          <button
-            type="button"
-            className="mb-2 flex min-h-10 items-center gap-2 text-control-label font-medium text-dim hover:text-fg"
-            onClick={() => setShowDone((current) => !current)}
-            aria-expanded={showDone}
-          >
-            <span>{showDone ? "Hide" : "Show"} completed</span>
-            <span className="text-faint">{done.length}</span>
-          </button>
-          {showDone && (
-            <CardList as="ul">
-              {done.map((task) => (
-                <TaskRow
-                  key={task.id}
-                  task={task}
-                  onToggle={toggle}
-                  onDrop={drop}
-                  onOpenSession={onOpenSession}
-                />
-              ))}
-            </CardList>
-          )}
-        </div>
+        <Disclosure
+          className="mt-5"
+          title={
+            <>
+              Completed <span className="text-faint">{done.length}</span>
+            </>
+          }
+        >
+          <CardList as="ul">
+            {done.map((task) => (
+              <TaskRow
+                key={task.id}
+                task={task}
+                onToggle={toggle}
+                onDrop={drop}
+                onOpenSession={onOpenSession}
+              />
+            ))}
+          </CardList>
+        </Disclosure>
       )}
     </PageLayout>
   );

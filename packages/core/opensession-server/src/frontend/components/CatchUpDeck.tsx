@@ -14,13 +14,14 @@ import {
   type ProviderAccountOption,
 } from "../lib/api";
 import { Button } from "../ui/button";
-import { InlineAlert } from "../ui/state";
+import { InlineAlert, TranscriptSkeleton } from "../ui/state";
+import { ListRow } from "../ui/list-row";
 import { getReads, isUnread, markRead } from "../lib/reads";
 import { TranscriptBlocks } from "./TranscriptBlocks";
 import { SessionReplyComposer } from "./SessionReplyComposer";
 import { useCurrentUser } from "./UserPicker";
 import { shortTime, elapsedSince } from "../lib/time";
-import { SwipeCard } from "../ui/swipe-deck";
+import { DeckPeek, SwipeCard } from "../ui/swipe-deck";
 import { PulseDot } from "../ui/status";
 import {
   PhoneTopBar,
@@ -308,12 +309,7 @@ export function CatchUpDeck({
       ) : (
         <div className="relative flex w-full max-w-page flex-1 items-center justify-center px-4 pb-4">
           {/* Peek of the next card behind the top one, for depth. */}
-          {next && (
-            <div
-              className="absolute inset-x-4 top-1 bottom-5 scale-[0.97] rounded-xl bg-panel opacity-60"
-              aria-hidden
-            />
-          )}
+          {next && <DeckPeek className="inset-x-4 top-1 bottom-5" />}
           <AnimatePresence initial={false} custom={dir}>
             {/* Exit flings left for archive, right for read, up for skip;
 						    the card is already absolutely positioned, so no popOnExit. */}
@@ -513,8 +509,8 @@ function CardBody({
 
   return (
     <>
-      <button
-        className="flex w-full shrink-0 flex-col items-start gap-0.5 border-b border-line bg-transparent px-5 py-3.5 text-left"
+      <ListRow
+        className="shrink-0 flex-col gap-0.5 rounded-none border-b border-line px-5 py-3.5"
         onClick={onOpen}
         title="Open the full session"
       >
@@ -522,7 +518,7 @@ function CardBody({
           {card.name}
         </span>
         <span className="text-xs text-faint">{meta}</span>
-      </button>
+      </ListRow>
 
       {/* touch-pan-y so vertical gestures scroll the transcript but horizontal
 			    ones bubble up to the card's drag handler (otherwise the scroll
@@ -540,11 +536,7 @@ function CardBody({
               {transcriptError}
             </InlineAlert>
           ) : entries === null ? (
-            <div className="space-y-2">
-              <div className="h-3 w-1/3 animate-pulse rounded-xs bg-surface" />
-              <div className="h-3 w-full animate-pulse rounded-xs bg-surface" />
-              <div className="h-3 w-4/5 animate-pulse rounded-xs bg-surface" />
-            </div>
+            <TranscriptSkeleton />
           ) : entries.length === 0 ? (
             <div className="text-sm text-faint">No messages yet.</div>
           ) : (
