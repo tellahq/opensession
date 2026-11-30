@@ -66,6 +66,12 @@ export interface PanelBrowserContent {
 }
 
 /** The panel's own tab strip. */
+/** The new layout's summary card and panel as one surface (SidePanelHost). */
+interface SummarySurfaceActions {
+  onShowAsCard?: HostProps["onShowAsCard"];
+  onClose?: HostProps["onClose"];
+}
+
 interface SidePanelTabs {
   tabs: HostProps["tabs"];
   availableTabs: HostProps["availableTabs"];
@@ -135,6 +141,7 @@ interface AgentContent {
 
 interface SessionViewerSidePanelProps {
   shell: SidePanelShell;
+  surface?: SummarySurfaceActions;
   tabs: SidePanelTabs;
   summary: WorkspaceSummaryContent;
   summaryRuntime: WorkspaceSummaryRuntime;
@@ -153,6 +160,7 @@ interface SessionViewerSidePanelProps {
 
 export function SessionViewerSidePanel({
   shell,
+  surface,
   tabs,
   summary,
   summaryRuntime,
@@ -180,6 +188,8 @@ export function SessionViewerSidePanel({
         available={shell.available}
         open={shell.open}
         onOpenChange={shell.onOpenChange}
+        onShowAsCard={surface?.onShowAsCard}
+        onClose={surface?.onClose}
         portalTarget={shell.portalTarget}
         style={shell.style}
         resizeHandle={shell.resizeHandle}

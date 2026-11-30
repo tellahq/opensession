@@ -2,7 +2,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { UNDO_SHORTCUT_KEYS } from "../../lib/undo";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 import { duration, ease } from "../../ui/motion";
 import { Tooltip } from "../../ui/tooltip";
 import { IconUndo } from "../icons";
@@ -46,13 +45,11 @@ export function MergeUndoControl({
   onUndo,
   deadline = null,
   compact = false,
-  className,
 }: {
   onUndo: () => void;
   /** When the merge fires; drives the countdown. Omit for a bare glyph. */
   deadline?: number | null;
   compact?: boolean;
-  className?: string;
 }) {
   const seconds = useSecondsLeft(deadline);
   return (
@@ -66,7 +63,7 @@ export function MergeUndoControl({
         onClick={onUndo}
         icon={<IconUndo size={20} />}
         iconTone="full"
-        className={cn("shrink-0", className)}
+        className="shrink-0"
       >
         {seconds != null && (
           <span

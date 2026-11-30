@@ -37,62 +37,6 @@ export const GIT_DOT_BG: Record<GitDotTone, string> = {
 export const GIT_DOT = "mx-0.5 size-1.5 shrink-0 rounded-full";
 export const GIT_ROW = "flex items-center gap-2 px-2 py-1 text-label text-fg";
 export const GIT_LABEL = "flex-1 overflow-hidden text-ellipsis";
-/** The one action that clears the row, quiet on the right. 12px in the old
- *  sheet; it is a control label, so it snaps to text-label.
- *
- *  A weak plate rather than bare words: as text it read as part of the row's
- *  own sentence, and the only thing saying "press me" arrived on hover. The
- *  fill is `--control-surface`, one step over whatever the row sits on (the
- *  panel plate, the review canvas), so it reads as a control at the quietest
- *  weight the row can carry — the Button primitive's `soft`, at chip size.
- *  `data-popup-open` keeps the menu triggers ("Request", "Change") lit while
- *  their own menu is open. */
-const GIT_ACTION_BOX =
-  "inline-flex min-h-[22px] shrink-0 items-center whitespace-nowrap rounded-md px-2 text-label phone:min-h-11 phone:px-3 font-semibold transition-[color,background-color] disabled:cursor-default disabled:opacity-60";
-const GIT_ACTION_NEUTRAL =
-  "bg-control text-dim enabled:hover:bg-active enabled:hover:text-fg data-[popup-open]:bg-active data-[popup-open]:text-fg";
-/** What the plate adds when the action opens a menu rather than doing the
- *  thing: one trailing chevron, on the Button primitive's caret terms. That is
- *  14px beside a 12px label, `gap-1`, and 4px shaved off the caret's side so
- *  the glyph's own whitespace doesn't push the pair off balance. */
-const GIT_ACTION_MENU_BOX = "gap-1 pr-1";
-
-/** The tone names a Review row's status band uses (WorkspaceInfo's
- *  `REVIEW_ROW_BG`). A structurally identical union, so a row can pass its own
- *  tone straight in. */
-export type RowActionTone = "green" | "yellow" | "red" | "blue" | "muted";
-
-/** The row's action, in the row's own colour. The action a Review row offers
- *  is that row's next step — "Fix" belongs to the red reading, "Change" to the
- *  yellow request — so it takes the band's hue rather than sitting on it as a
- *  neutral plate and reading as unrelated chrome. The same soft fill the PR
- *  chips use (the tone mixed into the control surface at 24%), which keeps it
- *  one weight over the band it sits on.
- *
- *  That fill puts the 12px label at ~3.1:1 against its own plate, the same
- *  place the toned PR chips already sit. The row does not lean on it: the
- *  state is spelled out in words beside it, and the label is only the verb.
- *
- *  Each entry carries its whole colour set, resting and hover, because two
- *  colour utilities on one element resolve by Tailwind's output order rather
- *  than the order they are written — and each is spelled out rather than built
- *  from the token name, because Tailwind only compiles class names it can find
- *  in the source. `muted` keeps the neutral plate: a row with nothing to
- *  report has no colour to lend. */
-const GIT_ACTION_TONE: Record<RowActionTone, string> = {
-  muted: GIT_ACTION_NEUTRAL,
-  green:
-    "bg-tone-green text-green enabled:hover:bg-tone-hover data-[popup-open]:bg-tone-hover",
-  yellow:
-    "bg-tone-yellow text-yellow enabled:hover:bg-tone-hover data-[popup-open]:bg-tone-hover",
-  red: "bg-tone-red text-red enabled:hover:bg-tone-hover data-[popup-open]:bg-tone-hover",
-  blue: "bg-tone-blue text-blue enabled:hover:bg-tone-hover data-[popup-open]:bg-tone-hover",
-};
-
-export function gitActionClass(tone: RowActionTone, menu = false): string {
-  return `${GIT_ACTION_BOX} ${GIT_ACTION_TONE[tone]}${menu ? ` ${GIT_ACTION_MENU_BOX}` : ""}`;
-}
-export const GIT_ACTION_CARET = "shrink-0 opacity-55";
 /** Follow-up line under the rows. Carries no colour: the caller adds
  *  `text-faint` ("Asked … ✓") or `text-red` (an error), because two colour
  *  utilities on one element resolve by Tailwind output order, not by the
@@ -222,8 +166,6 @@ export const PR_HEAD =
 /** The header's error/prompted lines are tighter than the strip's — the header
  *  has a title to leave room for. */
 export const PR_HEAD_ERROR = "max-w-[120px] truncate text-meta text-red";
-/** Sized to the header chip so the pair reads as one control. */
-export const PR_HEAD_BTN = "min-h-8 px-3.5";
 
 /** Where a PR chip is rendered. `primary` is the strip's and the header's
  *  chip (half of the split button, hence the squared end), at the default

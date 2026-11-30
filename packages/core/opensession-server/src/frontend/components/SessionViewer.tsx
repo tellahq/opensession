@@ -324,10 +324,12 @@ import {
 } from "../hooks/useShortcutBindings";
 import { useSidePanel } from "../hooks/useSidePanel";
 import {
+  setWorkspaceSummaryOpen,
   workspaceSummaryOpen,
   WS_SUMMARY_ROOM_W,
   workspaceSummaryShift,
 } from "../lib/workspace-summary-open";
+import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { matchesShortcut } from "../lib/shortcuts";
 import { useComposerNoteShortcut } from "../hooks/useComposerNoteShortcut";
 import { PulseDot } from "../ui/status";
@@ -1247,6 +1249,9 @@ export function SessionViewer({
     headerController.layout;
   const { desktopChangesRef, headerW, compactHeader } = headerController.layout;
   const { summaryOpen, setSummaryOpen, isPhone } = headerController.layout;
+  // The new layout's summary card and side panel are one surface: closing the
+  // panel puts the card away too, and Changes can fold back into the card.
+  const oneSummarySurface = useNewLayoutPref() && !isPhone;
   const openPortalInPreferredPlacement = useSimulatorPortalPlacement({
     sessionId: session.id,
     focused,
@@ -1315,7 +1320,8 @@ export function SessionViewer({
   const handleTranscriptClick = (e: MouseEvent<HTMLDivElement>) => {
     if (!transcriptBlocks.handleClick(e)) handleMessagesClick(e);
   };
-  const { summaryHasRoom, summaryVisible } = headerController.summary;
+  const { summaryHasRoom, summaryRoomWithoutPanel, summaryVisible } =
+    headerController.summary;
   const { summaryStep, summaryStepStyle } = headerController.summary;
   const { focusComposerForQuote } = headerController.composer;
   const { runningWorkflowRuns, anySubagentRunning } = headerController.agents;
@@ -1838,6 +1844,21 @@ export function SessionViewer({
         <SessionViewerSidePanel
           summaryCardVisible={summaryVisible}
           {...sidePanelTabs}
+          surface={{
+            onShowAsCard:
+              oneSummarySurface && hasRepoWork && summaryRoomWithoutPanel
+                ? () => {
+                    setWorkspaceSummaryOpen(true);
+                    setActivePanelOpen(false);
+                  }
+                : undefined,
+            onClose: oneSummarySurface
+              ? () => {
+                  setWorkspaceSummaryOpen(false);
+                  setActivePanelOpen(false);
+                }
+              : undefined,
+          }}
           shell={{
             hidden: hideRightPanel,
             isPhone,

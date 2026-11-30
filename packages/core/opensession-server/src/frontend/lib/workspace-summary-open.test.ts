@@ -5,6 +5,7 @@ import {
   WS_SUMMARY_OPEN_KEY,
   WS_SUMMARY_ROOM_W,
   openWorkspaceSummary,
+  summaryToggleAction,
   workspaceSummaryCanStand,
   workspaceSummaryOpen,
   workspaceSummaryShift,
@@ -122,5 +123,45 @@ describe("workspace summary in Review", () => {
   test("places the summary below a goal or loop banner", () => {
     expect(workspaceSummarySideOffset(false, 37)).toBe(57);
     expect(workspaceSummarySideOffset(true, 37)).toBe(86);
+  });
+});
+
+/**
+ * The new layout's one button for the card and the side panel: it closes a
+ * card that is up, opens the card where the pane has room for one, and
+ * otherwise docks the same rows in the panel rather than covering the chat.
+ */
+describe("summaryToggleAction", () => {
+  test("closes a card that is up", () => {
+    expect(
+      summaryToggleAction({ cardVisible: true, cardRoom: true, hasCard: true }),
+    ).toBe("close-card");
+  });
+  test("opens the card where it has room", () => {
+    expect(
+      summaryToggleAction({
+        cardVisible: false,
+        cardRoom: true,
+        hasCard: true,
+      }),
+    ).toBe("open-card");
+  });
+  test("docks on a pane too narrow for the card", () => {
+    expect(
+      summaryToggleAction({
+        cardVisible: false,
+        cardRoom: false,
+        hasCard: true,
+      }),
+    ).toBe("dock");
+  });
+  test("docks when the session has no card to show", () => {
+    expect(
+      summaryToggleAction({
+        cardVisible: false,
+        cardRoom: true,
+        hasCard: false,
+      }),
+    ).toBe("dock");
   });
 });
