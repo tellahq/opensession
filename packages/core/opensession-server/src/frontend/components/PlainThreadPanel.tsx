@@ -472,8 +472,7 @@ export function PlainThreadActions({
                 variant="default"
                 // An assigned ticket leads with the person's picture, the
                 // way the Assign menu lists them. It sits in the pill's
-                // round end, so it is round too and tucks in closer than a
-                // glyph, which carries its own side bearing.
+                // round end, so it is round too.
                 icon={
                   thread.assignee && !usersError ? (
                     <UserAvatar
@@ -486,7 +485,6 @@ export function PlainThreadActions({
                   )
                 }
                 iconTone={thread.assignee ? "full" : "muted"}
-                className={cn(thread.assignee && !usersError && "pl-1")}
                 caret
                 disabled={busy}
                 title={
