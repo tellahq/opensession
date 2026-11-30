@@ -92,6 +92,7 @@ export function SidebarItem({
   mine,
   showOwner = !mine,
   alwaysShowAddToSidebar = false,
+  onKeepInSidebar,
   onClick,
   onArchive: onArchiveRequest,
   pinned,
@@ -117,6 +118,9 @@ export function SidebarItem({
   showOwner?: boolean;
   /** Team rows are all unkept work, so their add affordance stays visible. */
   alwaysShowAddToSidebar?: boolean;
+  /** Keeps the row through the viewer's own rule (unhide, then claim) rather
+   *  than a lane claim. Set on the Viewing row, which always offers it. */
+  onKeepInSidebar?: () => void;
   onClick: () => void;
   onArchive: (current: HTMLButtonElement | null) => void;
   pinned: boolean;
@@ -134,7 +138,8 @@ export function SidebarItem({
   const archiveKeys = useShortcutKeys("session-archive");
   const waitingForInput = !!session.waitingForInput;
   const failed = runNeedsAttention(session);
-  const canKeepInSidebar = !!onSetStatus && !mine && !isClaimed(session);
+  const canKeepInSidebar =
+    !!onKeepInSidebar || (!!onSetStatus && !mine && !isClaimed(session));
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   // Desktop right-click menu (mobile long-press opens the action sheet).
@@ -661,7 +666,7 @@ export function SidebarItem({
                 standing: alwaysShowAddToSidebar,
               })}
               onMouseEnter={closeHover}
-              onKeep={() => onSetStatus?.("mine")}
+              onKeep={onKeepInSidebar ?? (() => onSetStatus?.("mine"))}
             />
           )}
         </Popover.Trigger>
