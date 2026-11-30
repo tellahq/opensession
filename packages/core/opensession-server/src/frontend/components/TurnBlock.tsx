@@ -267,6 +267,10 @@ export const TurnBlock = function TurnBlock({
       sections.push({ kind: "narration", entry });
     }
   }
+  // Only the turn's newest step shimmers. A call can still be pending while
+  // the model has moved on to a thought after it, and two shimmering rows read
+  // as two things happening at once.
+  const currentSection = sections[sections.length - 1];
   // Survives the fold: a marked screenshot is the answer to "show me", so
   // closing the turn takes the steps and leaves the picture. Only while the
   // steps are hidden — expanded, the media renders in the row that produced
@@ -372,6 +376,7 @@ export const TurnBlock = function TurnBlock({
                 key={sec.items[0].id}
                 entries={sec.items}
                 active={
+                  sec === currentSection &&
                   activeReasoning !== undefined &&
                   sec.items.includes(activeReasoning)
                 }
@@ -398,6 +403,7 @@ export const TurnBlock = function TurnBlock({
                   items={sec.items}
                   toolResults={toolResults}
                   live={live}
+                  current={sec === currentSection}
                   expandAll={flatTools}
                   sessionId={sessionId}
                   onOpenSubagent={onOpenSubagent}
@@ -460,6 +466,9 @@ export interface ToolSectionProps {
   items: TranscriptEntry[];
   toolResults: Map<string, TranscriptEntry>;
   live: boolean;
+  /** This section is the turn's newest step, so its running call shimmers.
+   *  An earlier section keeps its running state without the shimmer. */
+  current?: boolean;
   /** Work always open with its tool calls open: every call renders in place,
    *  with no grouped row to open and no indent under one. */
   expandAll: boolean;
@@ -483,6 +492,13 @@ export function ToolSection(props: ToolSectionProps) {
     if (last?.compact && compact) last.items.push(entry);
     else runs.push({ compact, items: [entry] });
   }
+  // One shimmer at a time: the newest call still running.
+  const shimmerId =
+    props.live && props.current !== false
+      ? props.items.findLast(
+          (entry) => entry.toolUseId && !props.toolResults.has(entry.toolUseId),
+        )?.id
+      : undefined;
 
   // The rows keep 4px of padding so a hover fill has room around the glyph,
   // and the wrapper hangs that padding into the gutter. The 22px glyph slot
@@ -497,7 +513,12 @@ export function ToolSection(props: ToolSectionProps) {
         // part of the conversation, where the call's own row dumped the tool
         // name and its whole command between two messages.
         run.compact && !props.expandAll ? (
-          <ToolRunBlock key={run.items[0].id} {...props} items={run.items} />
+          <ToolRunBlock
+            key={run.items[0].id}
+            {...props}
+            items={run.items}
+            shimmerId={shimmerId}
+          />
         ) : (
           <React.Fragment key={run.items[0].id}>
             {run.items.map((entry) => (
@@ -515,6 +536,7 @@ export function ToolSection(props: ToolSectionProps) {
                   !!entry.toolUseId &&
                   !props.toolResults.has(entry.toolUseId)
                 }
+                shimmer={entry.id === shimmerId}
                 onOpenSubagent={props.onOpenSubagent}
               />
             ))}
@@ -531,7 +553,8 @@ function ToolRunBlock({
   live,
   onOpenSubagent,
   sessionId,
-}: ToolSectionProps) {
+  shimmerId,
+}: ToolSectionProps & { shimmerId?: string }) {
   // Start closed unless this overlapping set of steps was toggled before. A
   // live run grows one entry at a time, and its parent can be replaced as that
   // happens, so component-local state alone loses the person's choice.
@@ -566,6 +589,12 @@ function ToolRunBlock({
           (entry) => entry.toolUseId && !toolResults.has(entry.toolUseId),
         )
       : undefined;
+
+  // Open, the running step's own row shimmers instead of the heading.
+  const shimmerSummary =
+    !expanded &&
+    shimmerId !== undefined &&
+    items.some((entry) => entry.id === shimmerId);
 
   return (
     <div data-tool-run="true" data-eid={`${items[items.length - 1].id}#run`}>
@@ -604,7 +633,7 @@ function ToolRunBlock({
             It may shrink (the line stats and the running step beside it may
             not), so a narrow column loses the tail of the sentence first. The
             tool names stay in the aria-label for a screen reader. */}
-        {pending > 0 ? (
+        {shimmerSummary ? (
           // Live, the sentence itself shimmers, the way a thinking title does,
           // instead of a spinner at the far end of the row. The copy under
           // the band truncates too, so the sweep never uncovers the glyphs
@@ -651,6 +680,7 @@ function ToolRunBlock({
               pending={
                 live && !!entry.toolUseId && !toolResults.has(entry.toolUseId)
               }
+              shimmer={entry.id === shimmerId}
               onOpenSubagent={onOpenSubagent}
             />
           ))}

@@ -421,6 +421,66 @@ describe("open work fold", () => {
   });
 });
 
+describe("live shimmer", () => {
+  const shimmers = (html: string) =>
+    html.match(/data-text-shimmer=""/g)?.length ?? 0;
+
+  test("shimmers only the newest running call", () => {
+    const items = [
+      toolUse("par-a", "Bash", { command: "sleep 1" }),
+      toolUse("par-b", "Bash", { command: "sleep 2" }),
+    ];
+    const html = renderToStaticMarkup(
+      React.createElement(ToolSection, {
+        items,
+        toolResults: new Map(),
+        live: true,
+        expandAll: true,
+      }),
+    );
+    expect(shimmers(html)).toBe(1);
+  });
+
+  test("stops on a running call once a later thought is live", async () => {
+    const { TurnBlock } = await import("./TurnBlock");
+    const items: TranscriptEntry[] = [
+      {
+        id: "say",
+        type: "assistant",
+        content: "Rerunning the checks.",
+        timestamp: "2026-08-17T09:00:00.000Z",
+      },
+      toolUse("a", "Bash", { command: "bun run check" }),
+      toolUse("b", "Bash", { command: "bun test" }),
+      {
+        id: "think",
+        type: "assistant",
+        content: "**Comparing the timeouts**",
+        isReasoning: true,
+        timestamp: "2026-08-17T09:00:02.000Z",
+      },
+    ];
+    const getItem = localStorage.getItem;
+    localStorage.getItem = (key: string) =>
+      key === "opensession-turn-activity" ? "open" : null;
+    try {
+      const html = renderToStaticMarkup(
+        React.createElement(TurnBlock, {
+          items,
+          toolResults: new Map([["use-a", result("a")]]),
+          live: true,
+        }),
+      );
+      expect(shimmers(html)).toBe(1);
+      // The run still says what it is waiting on.
+      expect(html).toContain("Running a command");
+      expect(html).toMatch(/data-text-shimmer=""[^]*Thinking/);
+    } finally {
+      localStorage.getItem = getItem;
+    }
+  });
+});
+
 describe("open work fold hairline", () => {
   async function markup(last: boolean) {
     const { TurnBlock } = await import("./TurnBlock");
