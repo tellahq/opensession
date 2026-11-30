@@ -23,6 +23,22 @@ export function reportUrgencyDot(urgency?: string): string {
   }
 }
 
+/** The same scale as a `Dot` tone (ui/status). */
+export function reportUrgencyTone(
+  urgency?: string,
+): "red" | "yellow" | "blue" | "faint" {
+  switch (urgency) {
+    case "critical":
+      return "red";
+    case "high":
+      return "yellow";
+    case "medium":
+      return "blue";
+    default:
+      return "faint";
+  }
+}
+
 /**
  * What the dot says, for a reader who can't see it. A row whose only urgency
  * signal is a colour has none at all in a screen reader, and "unknown urgency"
