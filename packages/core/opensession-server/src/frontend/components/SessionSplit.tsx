@@ -13,8 +13,7 @@ export type SplitSide = "left" | "right";
 // is a variable on the pane rather than a number in this template, so the new
 // layout's window row (SplitTabRow) puts each column's tabs over it from the
 // same value, mid-drag included.
-const SPLIT_COLUMNS =
-  "calc(var(--split-ratio, 0.5) * 100%) 1px minmax(0, 1fr)";
+const SPLIT_COLUMNS = "calc(var(--split-ratio, 0.5) * 100%) 1px minmax(0, 1fr)";
 
 /** Where the split's share lives: the pane, which holds the window row too. */
 function ratioHost(root: HTMLElement): HTMLElement {
