@@ -171,7 +171,6 @@ function SessionStagingPane({
         </Button>
         <Button
           variant="ghost"
-          size="sm"
           icon={<IconCopy size={20} />}
           onClick={() => shareLink(url, { toast: "Link copied" })}
         >
