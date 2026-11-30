@@ -5,6 +5,7 @@ import {
   fetchMessages,
   markRead,
   postMessage,
+  scheduleMessage,
   setReaction,
   uploadFile,
   type ChannelMessage,
@@ -15,6 +16,7 @@ import {
   tsBefore,
 } from "../lib/channel-messages";
 import { errorMessage } from "../lib/error-message";
+import { scheduledWhen } from "../../shared/slack-scheduled";
 import {
   markConversationSeen,
   markConversationUnread,
@@ -33,6 +35,8 @@ export interface ChannelMessagesState {
   asUser: boolean;
   loadOlder: () => Promise<void>;
   send: (text: string, broadcast?: boolean, files?: File[]) => Promise<boolean>;
+  /** Have Slack send it later (Unix seconds). */
+  schedule: (text: string, postAt: number) => Promise<boolean>;
   react: (message: ChannelMessage, name: string, emoji?: string) => void;
   /** The ts of the message open for editing. */
   editing: string | null;
@@ -197,6 +201,20 @@ export function useChannelMessages(
     }
   }
 
+  async function schedule(text: string, postAt: number): Promise<boolean> {
+    return scheduleMessage(channelId, text, postAt, thread)
+      .then(() => {
+        toast(`Scheduled for ${scheduledWhen(postAt).toLowerCase()}`);
+        return true;
+      })
+      .catch((e) => {
+        toast(errorMessage(e, "Couldn't schedule the message"), {
+          variant: "error",
+        });
+        return false;
+      });
+  }
+
   function replace(ts: string, next: (m: ChannelMessage) => ChannelMessage) {
     setMessages((previous) => previous.map((m) => (m.ts === ts ? next(m) : m)));
   }
@@ -259,6 +277,7 @@ export function useChannelMessages(
     asUser,
     loadOlder,
     send,
+    schedule,
     react,
     editing,
     setEditing,

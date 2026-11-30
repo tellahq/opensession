@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { BrowseChannel } from "../../../shared/slack-browse";
+import type { ScheduledMessage } from "../../../shared/slack-scheduled";
 import type {
   ChannelDetails,
   ChannelTextBody,
@@ -224,6 +225,7 @@ export function deleteMessage(
 }
 
 export type { BrowseChannel } from "../../../shared/slack-browse";
+export type { ScheduledMessage } from "../../../shared/slack-scheduled";
 export type {
   ChannelDetails,
   ChannelMember,
@@ -411,5 +413,38 @@ export function openConversation(users: readonly string[]): Promise<{
     method: "POST",
     body: { users },
     label: "Couldn't start the conversation",
+  });
+}
+
+/** Messages Slack will send later, soonest first. */
+export function fetchScheduled(): Promise<{ messages: ScheduledMessage[] }> {
+  return request("/slack/scheduled", {
+    label: "Couldn't load scheduled messages",
+  });
+}
+
+/** Have Slack send `text` in `id` at `postAt` (Unix seconds). */
+export function scheduleMessage(
+  id: string,
+  text: string,
+  postAt: number,
+  thread?: string,
+): Promise<{ ok: boolean }> {
+  return request(`${channelPath(id)}/schedule`, {
+    method: "POST",
+    body: thread ? { text, postAt, thread_ts: thread } : { text, postAt },
+    label: "Couldn't schedule the message",
+  });
+}
+
+/** Cancel a scheduled message before it goes. */
+export function cancelScheduled(
+  channelId: string,
+  id: string,
+): Promise<{ ok: boolean }> {
+  return request("/slack/scheduled", {
+    method: "DELETE",
+    body: { channelId, id },
+    label: "Couldn't cancel the scheduled message",
   });
 }
