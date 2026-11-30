@@ -2352,7 +2352,7 @@ describe("TranscriptBlocks review loops", () => {
     expect(html).toContain("1 round · 5/5 · 8 checks passed");
     expect(html).toContain('class="mt-0.5 [&amp;&gt;*:last-child]:mb-0"');
     expect(html).toContain(
-      "flex size-[22px] flex-none self-center items-center justify-center",
+      "flex size-5.5 flex-none self-center items-center justify-center",
     );
     expect(html).toContain("rotate-90");
     expect(html).not.toMatch(WORKED_TITLE);
