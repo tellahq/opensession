@@ -3,9 +3,9 @@
  * `desk-fab` in legacy.css.
  *
  * They are a pair, and the numbers only make sense read together: on a phone
- * the new-session + sits 12px from the right edge at 58px across, and the Desk
+ * the new-session + sits 12px from the right edge at 56px across, and the Desk
  * trigger sits one 12px gutter further in — which is why its phone `right` is
- * still spelled `calc(12px + 58px + 12px)` rather than the 82px it resolves
+ * still spelled `calc(12px + 56px + 12px)` rather than the 80px it resolves
  * to. Both ride z-fab: above the content, below the action sheet (4000) and
  * the palettes (6000).
  *
@@ -26,18 +26,16 @@
  * App.tsx already gates it on `!mobileDetail`; `hidden` covers desktop, where
  * the sidebar's own + does the job.
  *
- * The shadow is deliberately shallower than the ambient-occlusion stack a
+ * The shadow is the floating-card tier, not the ambient-occlusion stack a
  * material FAB carries: this button is solid ink on a near-white page, so a
- * 20px/0.3 spread read as a smudge under it rather than as lift. iOS floats
- * controls on a tight contact shadow plus a short soft one, which is what these
- * two layers are — and the same pair, lightened for an outlined white surface,
- * is what the Desk trigger beside it now uses.
+ * 20px/0.3 spread read as a smudge under it rather than as lift. The Desk
+ * trigger beside it, outlined and lighter, takes the tier below.
  */
 export const MOBILE_FAB =
   "hidden phone:fixed phone:right-3 phone:bottom-[calc(18px+env(safe-area-inset-bottom,0px))] " +
-  "phone:z-fab phone:flex phone:size-[58px] phone:items-center phone:justify-center " +
+  "phone:z-fab phone:flex phone:size-14 phone:items-center phone:justify-center " +
   "phone:rounded-full phone:border-none phone:bg-accent phone:text-on-accent " +
-  "phone:shadow-[0_4px_14px_rgba(0,0,0,0.16),0_1px_3px_rgba(0,0,0,0.10)] " +
+  "phone:smooth-shadow-md " +
   "phone:transition-transform phone:active:scale-press";
 
 /**
@@ -49,8 +47,8 @@ export const MOBILE_FAB =
  * `transform` in the list would animate neither.
  *
  * On phones it keeps its border, so it needs less shadow than the + to sit off
- * the page. A matched pair of deep shadows made the two read as one heavy
- * slab. This is the desktop shadow's weight, spread for the bigger circle.
+ * the page: one elevation tier below it. A matched pair of deep shadows made
+ * the two read as one heavy slab.
  *
  * It takes the composer's surface pair rather than --bg-panel for the same
  * reason the composer does: the ramp steps away from the page, so a panel fill
@@ -67,12 +65,11 @@ export const MOBILE_FAB =
  * layout from the right edge.
  */
 export const DESK_FAB =
-  "fixed right-[18px] bottom-[18px] z-fab flex size-11 items-center justify-center " +
+  "fixed right-4 bottom-4 z-fab flex size-11 items-center justify-center " +
   "rounded-full border border-divider bg-[var(--composer-surface)] text-dim " +
   "smooth-shadow-xs " +
   "transition-[color,border-color,translate,scale] hover:-translate-y-px hover:border-line hover:text-fg " +
   "phone:left-auto " +
-  "phone:right-[calc(12px+58px+12px)] phone:bottom-[calc(18px+env(safe-area-inset-bottom,0px))] " +
-  "phone:size-[58px] phone:text-fg " +
-  "phone:shadow-[0_2px_10px_rgba(0,0,0,0.10),0_1px_2px_rgba(0,0,0,0.06)] " +
+  "phone:right-[calc(12px+56px+12px)] phone:bottom-[calc(18px+env(safe-area-inset-bottom,0px))] " +
+  "phone:size-14 phone:text-fg phone:smooth-shadow-sm " +
   "phone:hover:translate-y-0 phone:active:scale-press";

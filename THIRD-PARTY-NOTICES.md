@@ -23,6 +23,12 @@ The Open Session website uses Inter. Copyright 2016 The Inter Project Authors.
 Inter is licensed under the SIL Open Font License 1.1. See
 `THIRD-PARTY-LICENSES/OFL-1.1.txt`.
 
+## Fraunces
+
+The web frontend sets the initials of people without a picture in a subset of
+Fraunces. Copyright 2018 The Fraunces Project Authors. Fraunces is licensed
+under the SIL Open Font License 1.1. See `THIRD-PARTY-LICENSES/OFL-1.1.txt`.
+
 ## BusyBox
 
 Open Session's Firecracker root filesystem builder downloads BusyBox 1.35.0

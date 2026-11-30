@@ -231,11 +231,7 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
             })}
           </ul>
         ) : (
-          <EmptyState
-            className="py-16"
-            icon={<IconPencil size={22} />}
-            title="No drafts"
-          >
+          <EmptyState icon={<IconPencil size={22} />} title="No drafts">
             Anything you leave unsent in a message box waits here.
           </EmptyState>
         )
@@ -287,7 +283,7 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
           </EmptyState>
         )
       ) : sent === null && !error ? (
-        <LoadingState className="py-16" />
+        <LoadingState />
       ) : error ? (
         <InlineAlert appearance="plain" onRetry={() => void loadSent()}>
           {error}
@@ -314,11 +310,7 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
           })}
         </ul>
       ) : (
-        <EmptyState
-          className="py-16"
-          icon={<IconSend size={22} />}
-          title="Nothing sent yet"
-        >
+        <EmptyState icon={<IconSend size={22} />} title="Nothing sent yet">
           Messages you send in Slack show here.
         </EmptyState>
       )}

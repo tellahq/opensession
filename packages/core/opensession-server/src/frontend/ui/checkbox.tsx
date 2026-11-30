@@ -18,6 +18,10 @@ type CheckboxProps = Omit<
   "size"
 > & {
   className?: string;
+  /** Round, for a list item you tick off (a task), where the box is the
+   *  item's state rather than a form choice: the same box with the radio's
+   *  corner. */
+  round?: boolean;
 };
 
 /**
@@ -34,10 +38,14 @@ type CheckboxProps = Omit<
  *     Include thread replies
  *   </label>
  */
-export function Checkbox({ className, ...props }: CheckboxProps) {
+export function Checkbox({
+  className,
+  round = false,
+  ...props
+}: CheckboxProps) {
   return (
     <BaseCheckbox.Root
-      {...sx([choice.box, choice.square], className)}
+      {...sx([choice.box, round ? choice.round : choice.square], className)}
       {...props}
     >
       <BaseCheckbox.Indicator {...stylex.props(styles.indicator)}>

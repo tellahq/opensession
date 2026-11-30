@@ -1,0 +1,32 @@
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import { geometry, media, space } from "../ui/tokens.stylex";
+
+/**
+ * The Library pages (Automations, Goals, Security): the settings reading
+ * column with a `SettingsHeader` on top, scrolling in the same frame the
+ * settings page gives its panels. The air above and below is the settings
+ * page's own (`settingsContentTop`, `settingsPanelBottom`), so moving
+ * between Settings and a Library page keeps the title where it was.
+ */
+const styles = stylex.create({
+  page: {
+    display: "flex",
+    minWidth: 0,
+    minHeight: 0,
+    flex: "1 1 0%",
+    justifyContent: "center",
+    overflowY: "auto",
+    paddingInline: { default: space.s32, [media.phone]: space.s16 },
+    paddingTop: {
+      default: geometry.settingsContentTop,
+      [media.phone]: space.s20,
+    },
+    paddingBottom: {
+      default: geometry.settingsPanelBottom,
+      [media.phone]: space.s48,
+    },
+  },
+});
+
+export const LIBRARY_PAGE = classString(styles.page);

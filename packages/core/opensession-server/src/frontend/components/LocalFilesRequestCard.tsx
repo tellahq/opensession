@@ -6,6 +6,8 @@ import { MAX_FILE_UPLOAD_BYTES, formatBytes, uploadFile } from "../lib/images";
 import type { WSServerMessage } from "../lib/types";
 import { useSessionSocket } from "../hooks/useSessionSocket";
 import { Button } from "../ui/button";
+import { FilePicker } from "../ui/file-input";
+import { Dot } from "../ui/status";
 
 type FileRequest = NonNullable<
   Extract<WSServerMessage, { type: "local_files_request" }>["fileRequest"]
@@ -178,10 +180,7 @@ function RequestCard({
   return (
     <section className={ASK_CARD_SHELL} aria-label="File request">
       <div className="flex items-center gap-2">
-        <span
-          aria-hidden="true"
-          className="h-1.5 w-1.5 shrink-0 rounded-full bg-green shadow-halo-green"
-        />
+        <Dot tone="green" size="sm" className="shadow-halo-green" />
         <span className="text-label font-semibold text-dim">
           {AGENT_NAME} is asking for {request.multiple ? "files" : "a file"}
         </span>
@@ -266,11 +265,9 @@ function RequestCard({
           </Button>
         )}
       </div>
-      <input
+      <FilePicker
         ref={inputRef}
-        type="file"
         multiple={request.multiple}
-        hidden
         onChange={(event) => {
           const picked = Array.from(event.target.files || []);
           event.target.value = "";

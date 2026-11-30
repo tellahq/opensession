@@ -12,6 +12,9 @@ const collaboratorsSource = await Bun.file(
 const addSource = await Bun.file(
   new URL("./WorkspaceSummaryAdd.tsx", import.meta.url),
 ).text();
+const rowSource = await Bun.file(
+  new URL("./WorkspaceSummaryRow.tsx", import.meta.url),
+).text();
 const apiSource = await Bun.file(
   new URL("../lib/api/workspaces.ts", import.meta.url),
 ).text();
@@ -142,7 +145,8 @@ test("popup review heading keeps a small gap after a lone PR band", () => {
 
 test("an empty section's add row keeps a gap only right under the PR band", () => {
   // Flush under the PR band, an empty Collaborators row read as part of it.
-  expect(addSource).toContain('cn(WS_SUMMARY_ROW, "ws-summary-add-row")');
+  expect(addSource).toContain('render={<WorkspaceSummaryRow kind="add" />}');
+  expect(rowSource).toContain('kind === "add" && "ws-summary-add-row"');
   expect(summarySource).toContain(
     '"[&_.ws-summary-pr-group:has(>.ws-summary-band)+div_.ws-summary-add-row]:mt-2"',
   );

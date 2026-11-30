@@ -43,7 +43,7 @@ export const STATUS_LABEL = Object.fromEntries([
  * the tint reading as a disc around it.
  */
 const BASE =
-  "inline-flex size-[26px] shrink-0 items-center justify-center rounded-control";
+  "inline-flex size-6.5 shrink-0 items-center justify-center rounded-control";
 
 const TONES = Object.fromEntries([
   ["todo", "bg-blue/16 text-blue"],

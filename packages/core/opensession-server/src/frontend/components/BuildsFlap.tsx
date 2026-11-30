@@ -19,6 +19,7 @@ import { elapsedSince, formatDuration } from "../lib/time";
 import { useSessionSocket } from "../hooks/useSessionSocket";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
+import { InlineAlert } from "../ui/state";
 import { Tooltip } from "../ui/tooltip";
 import { CheckStatusIcon } from "./CheckStatusIcon";
 import { IconChevronDown, IconX } from "./icons";
@@ -223,7 +224,7 @@ function BuildGroupFlap({
       aria-label={title}
     >
       {open && hasDetail && (
-        <div className="flex max-h-[240px] flex-col gap-2.5 overflow-y-auto">
+        <div className="flex max-h-60 flex-col gap-2.5 overflow-y-auto">
           {group.workflows.length > 0 && (
             <ul className="m-0 flex list-none flex-col gap-2 p-0">
               {group.workflows.map((run) => (
@@ -255,31 +256,42 @@ function BuildGroupFlap({
         >
           {title}
         </a>
-        <button
-          type="button"
-          className="flex min-w-0 flex-1 items-center justify-end gap-1.5 text-meta text-dim tabular-nums hover:text-fg disabled:cursor-default phone:-my-3 phone:min-h-11"
-          aria-expanded={open}
-          aria-label={open ? `Hide runs of ${title}` : `Show runs of ${title}`}
-          disabled={!hasDetail}
-          onClick={onToggle}
-        >
-          <span className="truncate phone:hidden">{groupSummary(group)}</span>
-          {hasDetail && (
-            <IconChevronDown
-              size={20}
-              className={cn(
-                "flex-none text-faint transition-transform duration-standard",
-                !open && "rotate-180",
-              )}
-            />
-          )}
-        </button>
+        {hasDetail ? (
+          <Button
+            variant="quiet"
+            size="sm"
+            // Negative margins keep the touch target from growing the row.
+            className="-my-1.5 ml-auto min-w-0 shrink phone:-my-3"
+            aria-expanded={open}
+            aria-label={
+              open ? `Hide runs of ${title}` : `Show runs of ${title}`
+            }
+            onClick={onToggle}
+            trailing={
+              <IconChevronDown
+                size={20}
+                className={cn(
+                  "transition-transform duration-standard",
+                  !open && "rotate-180",
+                )}
+              />
+            }
+          >
+            <span className="truncate tabular-nums phone:hidden">
+              {groupSummary(group)}
+            </span>
+          </Button>
+        ) : (
+          <span className="ml-auto min-w-0 truncate text-meta text-dim tabular-nums phone:hidden">
+            {groupSummary(group)}
+          </span>
+        )}
         <Tooltip label="Close" side="top">
           <Button
             variant="quiet"
             size="sm"
             // Negative margins keep the touch target from growing the row.
-            className="-my-1.5 -mr-1 phone:-my-3 phone:-mr-[13px]"
+            className="-my-1.5 -mr-1 phone:-my-3 phone:-mr-3"
             icon={<IconX size={20} />}
             aria-label="Close"
             onClick={onHide}
@@ -347,9 +359,9 @@ function WorkflowRow({ run, now }: { run: SessionBuildWire; now: number }) {
         </span>
       </div>
       {failedDetail && (
-        <p className="m-0 pl-6 text-meta text-red [overflow-wrap:anywhere]">
+        <InlineAlert appearance="plain" className="[overflow-wrap:anywhere]">
           {failedDetail}
-        </p>
+        </InlineAlert>
       )}
     </li>
   );

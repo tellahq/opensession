@@ -12,7 +12,8 @@ import { PrRefStagingMark, usePrRefStaging } from "../PrRefStagingMark";
 import { cn } from "../../ui/cn";
 import { UserAvatar } from "../UserAvatar";
 import { ListRow } from "../../ui/list-row";
-import { THREAD_DOT } from "./thread-classes";
+import { THREAD_DOT, THREAD_DOT_WORKING } from "./thread-classes";
+import { Dot } from "../../ui/status";
 
 /** Summaries by `id:lastActivity`, so a thread is asked again only after it
  *  moved. Module-wide: the panel and the transcript cards share it. */
@@ -98,13 +99,9 @@ export function ThreadRow({
         title={thread.title}
         className="flex-1 hover:bg-transparent"
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            "mt-[7px] size-2 shrink-0 rounded-full",
-            THREAD_DOT[state],
-            state === "working" && "motion-safe:animate-pulse",
-          )}
+        <Dot
+          tone={THREAD_DOT[state]}
+          className={cn("mt-1.5", state === "working" && THREAD_DOT_WORKING)}
         />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="truncate text-label font-medium text-fg">

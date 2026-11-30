@@ -118,6 +118,13 @@
   --color-fg: var(--text);
   --color-dim: var(--text-dim);
   --color-faint: var(--text-faint);
+  /* Faint ink warmed toward the note composer's yellow wash: a neutral grey
+	   placeholder reads cool and dirty on it. */
+  --color-faint-on-yellow: color-mix(
+    in srgb,
+    var(--text-faint) 84%,
+    var(--yellow)
+  );
 
   /* Accent + status */
   --color-accent: var(--accent);
@@ -327,6 +334,14 @@
   --shadow-avatar: var(--avatar-edge);
   --shadow-composer: var(--composer-shadow);
   --shadow-header-control: var(--mobile-header-control-shadow);
+  /* Marks laid on a picture (the lightbox's annotation pins, the crop
+	   region's handles): a dark contact shadow and a light hairline, so they
+	   read on a white screenshot and a black one alike. `scrim-surround`
+	   dims everything outside a selected region. */
+  --shadow-on-media:
+    0 1px 4px rgb(0 0 0 / 0.28), 0 0 0 1px rgb(255 255 255 / 0.18);
+  --shadow-scrim-surround: 0 0 0 9999px rgb(0 0 0 / 0.5);
+  --drop-shadow-on-media: 0 0 2px rgb(0 0 0 / 0.5);
   --text-xs: var(--type-label);
   --text-sm: var(--type-label);
   /* Tailwind's stock body alias, kept level with --text-body on purpose: it is
@@ -477,6 +492,24 @@
   /* How far above the window's bottom edge a toast rides, so it clears a
 	   session's composer (`bottom-composer-clearance`). */
   --spacing-composer-clearance: 124px;
+  /* Room a bottom bar leaves at its right end for the floating Desk button
+	   (44px, 18px in from the corner; lib/desk-fab-position.ts), plus air.
+	   `pr-desk-fab`. */
+  --spacing-desk-fab: 80px;
+  /* Where a channel message's text starts: the row's 20px inset, the 36px
+	   avatar column and the 8px gap after it (ChannelMessageRow). Something
+	   set under a message's text, like a thread's "Show more replies", lines
+	   up on it. `pl-message-text`. */
+  --spacing-message-text: 64px;
+  /* The workspace summary card's fixed width: its rows truncate rather than
+	   reflow, and Review reserves the same column beside it. */
+  --spacing-summary-card: 300px;
+  /* The stroke of a crop region's handles in the lightbox: the edge bars,
+	   matching the corner marks' 3px borders. */
+  --spacing-handle-stroke: 3px;
+  /* A phone sheet's title bar inset: its 44px discs sit concentric with the
+	   sheet's corner (the new-session sheet). */
+  --spacing-sheet-inset: 18px;
 
   /* Column measures, the same names StyleX reads as `geometry.page*`: a
 	   page's narrow reading column (a conversation, a PR), its default, its

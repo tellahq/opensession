@@ -65,7 +65,10 @@ import {
   mergeChoices,
   type MergeChoice,
 } from "../lib/merge-choices";
+import * as stylex from "@stylexjs/stylex";
 import { Button } from "../ui/button";
+import { ListRow } from "../ui/list-row";
+import { media, space } from "../ui/tokens.stylex";
 import { toast } from "../ui/toast";
 import type { FileDiffMetadata } from "@pierre/diffs";
 import type { CommentTarget, PendingComment } from "../lib/commentable-diff";
@@ -1274,11 +1277,13 @@ export function PrPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="min-w-0 max-w-[180px] phone:max-w-[104px]"
+              xstyle={styles.fit}
               aria-label={`Switch review target. Current: ${active?.label || "repository"}`}
               caret
             >
-              <span className="truncate">{active?.label}</span>
+              <span className="max-w-36 truncate phone:max-w-20">
+                {active?.label}
+              </span>
               {!headerCompact && (
                 <span className="shrink-0 text-faint">
                   +{targets.length - 1}
@@ -1292,7 +1297,7 @@ export function PrPanel({
         side="bottom"
         align="start"
         initialFocus
-        className="w-[280px] p-1.5"
+        className="w-70 p-1.5"
       >
         <div className="px-2 py-1.5 text-meta font-medium text-faint">
           Review target
@@ -1308,10 +1313,9 @@ export function PrPanel({
                   ? "Primary repo"
                   : "Attached repo";
             return (
-              <button
+              <ListRow
                 key={target.key}
-                type="button"
-                className={`flex min-h-10 w-full items-center gap-2 rounded-md border-0 px-2 text-left hover:bg-hover phone:min-h-11 ${selected ? "bg-active" : "bg-transparent"}`}
+                className="min-h-10 items-center gap-2 px-2"
                 aria-current={selected ? "page" : undefined}
                 onClick={() => {
                   setTargetPickerOpen(false);
@@ -1330,7 +1334,7 @@ export function PrPanel({
                 {selected && (
                   <IconCheck size={20} className="shrink-0 text-fg" />
                 )}
-              </button>
+              </ListRow>
             );
           })}
         </div>
@@ -1441,7 +1445,7 @@ export function PrPanel({
           )}
           {showWorktreeDiff ? (
             <div
-              className={`max-w-[1500px] px-2 pb-2 phone:w-full phone:px-1 ${compactToolbar ? `w-auto pt-0 ${WS_SUMMARY_REVIEW_CANVAS_CLEARANCE}` : "mx-auto w-full pt-2"}`}
+              className={`max-w-375 px-2 pb-2 phone:w-full phone:px-1 ${compactToolbar ? `w-auto pt-0 ${WS_SUMMARY_REVIEW_CANVAS_CLEARANCE}` : "mx-auto w-full pt-2"}`}
               data-no-pr-worktree-diff
             >
               <DiffPanel
@@ -1564,7 +1568,7 @@ export function PrPanel({
   const showMergeBox = !railStacked && !hideWideOverviewRail;
   const rail = (
     <ReviewRail
-      className={railStacked ? "min-w-0" : "w-[264px] shrink-0"}
+      className={railStacked ? "min-w-0" : "w-66 shrink-0"}
       pr={pr}
       git={git}
       sessionId={sessionId}
@@ -1653,6 +1657,11 @@ export function PrPanel({
         : pr.isDraft
           ? "Draft"
           : "Merge status";
+  const mergeStatusIcon = (
+    <span className={`inline-flex ${statusMark.className}`}>
+      <MergeStatusIcon pr={pr} tone={statusMark.tone} />
+    </span>
+  );
   const mergeStatus = (
     <Popover.Root open={mergeStatusOpen} onOpenChange={setMergeStatusOpen}>
       <Tooltip label={statusMark.label}>
@@ -1661,13 +1670,9 @@ export function PrPanel({
             <Button
               variant="default"
               size="sm"
-              className="shrink-0"
+              xstyle={styles.keep}
               aria-label={headerCompact ? mergeStatusLabel : undefined}
-              icon={
-                <span className={`inline-flex ${statusMark.className}`}>
-                  <MergeStatusIcon pr={pr} tone={statusMark.tone} />
-                </span>
-              }
+              icon={mergeStatusIcon}
             >
               {headerCompact ? null : mergeStatusLabel}
             </Button>
@@ -1694,7 +1699,7 @@ export function PrPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="desktop:-mr-1.5"
+              xstyle={styles.edge}
               aria-label="Code view settings"
               icon={<IconSliders size={20} />}
             />
@@ -1709,7 +1714,7 @@ export function PrPanel({
         side="bottom"
         align="end"
         initialFocus
-        className="flex w-[340px] max-w-[calc(100vw-24px)] max-h-[75dvh] overflow-y-auto flex-col gap-0.5 p-3"
+        className="flex w-85 max-w-[calc(100vw-24px)] max-h-[75dvh] overflow-y-auto flex-col gap-0.5 p-3"
       >
         {phoneLayout && (
           <div className="flex flex-wrap items-center gap-2 pb-2">
@@ -1877,7 +1882,7 @@ export function PrPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="desktop:-mr-1.5"
+              xstyle={styles.edge}
               aria-label="Pull request actions"
               icon={<IconDotsHorizontal size={20} />}
             />
@@ -2341,3 +2346,17 @@ export function PrPanel({
     </div>
   );
 }
+
+const styles = stylex.create({
+  /** The review target's trigger gives way before the toolbar around it. */
+  fit: { minWidth: 0 },
+  keep: { flexShrink: 0 },
+  /** An icon button at the toolbar's end hangs its plate past the edge so
+   *  the glyph, not the plate, lines up with the content below. */
+  edge: {
+    marginInlineEnd: {
+      default: null,
+      [media.desktop]: `calc(-1 * ${space.s6})`,
+    },
+  },
+});

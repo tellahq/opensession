@@ -295,6 +295,8 @@ export const opacity = stylex.defineConsts({
   glyphOnTone: "0.8",
   /** A trailing glyph that only firms up under the pointer. */
   glyphResting: "0.45",
+  /** The next card peeking out under a swipe deck's top one. */
+  peek: "0.6",
   /** A day outside the range a calendar allows. */
   outOfRange: "0.45",
   /** The body under an alert's title, a step behind it. */
@@ -617,6 +619,9 @@ export const geometry = stylex.defineConsts({
   sessionColumnPadded: "calc(var(--session-col) + 40px)",
   /** The pinned prompt pill: one line, at most 480px or 70% of the column. */
   stickyPromptMaxWidth: "min(480px, 70%)",
+  /** A reply suggestion over the transcript's foot: its height is what the
+   *  transcript clears below the last turn (SUGGESTIONS_CLEARANCE). */
+  floatingChip: "28px",
   /** Just below a phone pane's floating header and its docked tab strip. */
   belowPaneHeader: "calc(var(--pane-header-h) + var(--strip-clearance, 0px))",
   /** The phone workspace page holds this much below its identity, so the
@@ -708,6 +713,9 @@ export const geometry = stylex.defineConsts({
   /** A month grid: 36px day columns, 44px on a phone (still inside 390px). */
   monthWidth: "252px",
   monthWidthPhone: "308px",
+  /** The next card peeking out under a swipe deck's top one: a touch
+   *  narrower, so its sides tuck in under the card. */
+  deckPeekScale: "0.97",
 });
 
 /** The one breakpoint (720px, inclusive on the phone side) and hover gating. */
@@ -886,6 +894,9 @@ export const sidebarScale = stylex.defineConsts({
    *  it, and the two slots it takes (the row's edge, and one chip in from
    *  it plus the 4px between them). */
   rowActionVar: "var(--sidebar-row-action, 26px)",
+  /** The add mark's chip: 4px past the row chip, since its glyph and badge
+   *  together are 24px, not 20px, and need the same margin inside the wash. */
+  keepMarkVar: "calc(var(--sidebar-row-action, 26px) + 4px)",
   chipGlyph: "15px",
   chipEdge: "7px",
   chipSecond: "calc(var(--sidebar-row-action, 26px) + 11px)",

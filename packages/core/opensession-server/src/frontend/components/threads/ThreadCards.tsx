@@ -18,7 +18,8 @@ import {
 } from "../comments/MessageActions";
 import { ListRow } from "../../ui/list-row";
 import { IconRobot, IconTarget } from "../icons";
-import { THREAD_DOT } from "./thread-classes";
+import { THREAD_DOT, THREAD_DOT_WORKING } from "./thread-classes";
+import { Dot } from "../../ui/status";
 import { useThreadActivity } from "./useThreadActivity";
 
 /** A thread the turn started, and the prompt it was started on. */
@@ -139,11 +140,12 @@ function AgentMark({
       className="relative flex size-7 shrink-0 items-center justify-center rounded-full bg-bg text-dim"
     >
       {goal ? <IconTarget size={20} /> : <IconRobot size={20} />}
-      <span
+      <Dot
+        tone={state ? THREAD_DOT[state] : "line"}
+        size="badge"
         className={cn(
-          "absolute right-0 bottom-0 size-2.5 rounded-full ring-2 ring-panel",
-          state ? THREAD_DOT[state] : "bg-line-strong",
-          state === "working" && "motion-safe:animate-pulse",
+          "absolute right-0 bottom-0 ring-2 ring-panel",
+          state === "working" && THREAD_DOT_WORKING,
         )}
       />
     </span>

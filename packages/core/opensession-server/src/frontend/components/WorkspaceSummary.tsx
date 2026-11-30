@@ -57,6 +57,8 @@ import { usePeople, useReviewTeams } from "../lib/people";
 import { type ReviewLine, reviewLines } from "../lib/review-lines";
 import { Popover } from "../ui/popover";
 import { Button } from "../ui/button";
+import { WorkspaceSummaryRow } from "./WorkspaceSummaryRow";
+import { MediaButton } from "../ui/media-button";
 import { Menu } from "../ui/menu";
 import { Tooltip } from "../ui/tooltip";
 import { cn } from "../ui/cn";
@@ -74,7 +76,8 @@ import {
   WS_SUMMARY_ICON,
   WS_SUMMARY_LABEL,
   WS_SUMMARY_RAIL,
-  WS_SUMMARY_ROW,
+  WS_SUMMARY_SPLIT_MAIN,
+  WS_SUMMARY_SPLIT_ROW,
   WS_SUMMARY_FRAME,
   WS_SUMMARY_FRAME_CAPTION,
   WS_SUMMARY_FRAME_MEDIA,
@@ -95,27 +98,16 @@ import {
   IconChevronDown,
   IconChevronRight,
   IconClock,
+  IconExpand,
   IconFile,
   IconGitCommit,
   IconListCircles,
   IconPlay,
   IconPlayRectangle,
   IconRobot,
-  IconSidebarRight,
   IconStack,
 } from "./icons";
 import { InlineAlert } from "../ui/state";
-import * as stylex from "@stylexjs/stylex";
-import { space } from "../ui/tokens.stylex";
-
-const styles = stylex.create({
-  /** The card's last row lines up with the rows' own inset. */
-  dock: {
-    marginTop: space.s4,
-    marginInline: space.s8,
-    alignSelf: "flex-start",
-  },
-});
 
 /**
  * The session header's compact stand-in for the right Workspace panel: one
@@ -451,17 +443,16 @@ export function WorkspaceSummary({
         <Tooltip label="Workspace summary">
           <Popover.Trigger
             ref={findColumn}
-            className={cn(
-              "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-control",
-              "border-none bg-transparent p-0 text-dim hover:bg-hover hover:text-fg",
-              // Open state reads as pressed rather than hovered, so the card
-              // and its trigger stay visibly one object.
-              "data-[popup-open]:bg-pressed data-[popup-open]:text-fg",
-            )}
-            aria-label="Workspace summary"
-          >
-            <IconListCircles size={20} />
-          </Popover.Trigger>
+            // The header's icon button. Open, it keeps Button's lit wash, so
+            // the card and its trigger stay visibly one object.
+            render={
+              <Button
+                variant="ghost"
+                icon={<IconListCircles size={20} />}
+                aria-label="Workspace summary"
+              />
+            }
+          />
         </Tooltip>
       )}
       <Popover.Popup
@@ -505,6 +496,21 @@ export function WorkspaceSummary({
         // focus on a row in here instead of the composer.
         initialFocus={() => openedByPerson.current}
       >
+        {/* Expand, top right: the corner the docked panel's Show as card
+            sits in, so the two read as one control in two states. */}
+        {onDock && (
+          <div className="flex justify-end px-2">
+            <Tooltip label="Open in side panel">
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<IconExpand size={20} />}
+                aria-label="Open in side panel"
+                onClick={onDock}
+              />
+            </Tooltip>
+          </div>
+        )}
         {/* Mounted only while open. This keeps its data fetches off sessions
 				    whose summary is closed. */}
         <WorkspaceSummaryBody
@@ -517,17 +523,6 @@ export function WorkspaceSummary({
           close={dismissAfterRouting}
           contentRef={setContent}
         />
-        {onDock && (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<IconSidebarRight size={20} />}
-            xstyle={styles.dock}
-            onClick={onDock}
-          >
-            Open in side panel
-          </Button>
-        )}
       </Popover.Popup>
     </Popover.Root>
   );
@@ -985,10 +980,11 @@ export function WorkspaceSummaryBody({
           openOnHover={Boolean(file.patch)}
           delay={200}
           closeDelay={90}
-          type="button"
-          className="mx-2 flex min-h-7 w-[calc(100%_-_16px)] min-w-0 items-center gap-1.5 rounded-control px-2 text-left transition-colors hover:bg-hover focus-ring"
           onClick={() => go(() => onOpenPanelTab("changes"))}
           aria-label={`${file.path} · open in Changes`}
+          // A file under Changes: the card's row, a step shorter, so the
+          // list reads as the Changes row's children.
+          render={<WorkspaceSummaryRow kind="file" />}
         >
           <span className={WS_SUMMARY_RAIL} aria-hidden />
           {path}
@@ -1098,7 +1094,7 @@ export function WorkspaceSummaryBody({
         sideOffset={10}
         className="flex max-h-[min(720px,82vh,var(--available-height))] w-[min(760px,calc(100vw-24px))] flex-col overflow-hidden p-0"
       >
-        <div className="flex items-baseline justify-between gap-2.5 border-b border-divider bg-surface px-3 py-[9px]">
+        <div className="flex items-baseline justify-between gap-2.5 border-b border-divider bg-surface px-3 py-2.5">
           <span className="text-label font-semibold text-fg">Commit</span>
           <code className="text-meta text-faint">{shortSha}</code>
         </div>
@@ -1170,7 +1166,10 @@ export function WorkspaceSummaryBody({
       >
         {/* The card's row, like every other row in it: the trigger renders
             its own button. */}
-        <Popover.Trigger className={WS_SUMMARY_ROW} title="Show commit details">
+        <Popover.Trigger
+          render={<WorkspaceSummaryRow />}
+          title="Show commit details"
+        >
           <span className={WS_SUMMARY_RAIL}>
             <IconGitCommit size={20} className={WS_SUMMARY_ICON} />
           </span>
@@ -1207,7 +1206,10 @@ export function WorkspaceSummaryBody({
       >
         {/* The card's row, like every other row in it: the trigger renders
             its own button. */}
-        <Popover.Trigger className={WS_SUMMARY_ROW} title="Show commit details">
+        <Popover.Trigger
+          render={<WorkspaceSummaryRow />}
+          title="Show commit details"
+        >
           <span className={WS_SUMMARY_RAIL}>
             <IconGitCommit size={20} className={WS_SUMMARY_ICON} />
           </span>
@@ -1227,10 +1229,9 @@ export function WorkspaceSummaryBody({
   function uncommittedRow() {
     if (dirty <= 0) return null;
     return (
-      <div className="mx-2 flex h-[31px] w-[calc(100%_-_16px)] min-w-0 shrink-0 items-stretch gap-1 phone:h-11">
-        <button
-          type="button"
-          className={cn(WS_SUMMARY_ROW, "mx-0 h-full w-auto min-w-0 flex-1")}
+      <div className={WS_SUMMARY_SPLIT_ROW}>
+        <WorkspaceSummaryRow
+          className={WS_SUMMARY_SPLIT_MAIN}
           onClick={openUncommittedChanges}
           title="View uncommitted changes"
         >
@@ -1240,20 +1241,17 @@ export function WorkspaceSummaryBody({
           <span className={WS_SUMMARY_LABEL}>
             {dirty} file{dirty === 1 ? "" : "s"} uncommitted
           </span>
-        </button>
+        </WorkspaceSummaryRow>
         {send && (
-          <button
-            type="button"
-            className={cn(
-              WS_SUMMARY_ACTION,
-              "focus-ring shrink-0 cursor-pointer rounded-control border-none bg-transparent px-2 hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent",
-            )}
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={askCommit}
             disabled={prompted}
             title={`Ask ${AGENT_NAME} to commit the uncommitted changes and push`}
           >
             {prompted ? "Asked" : "Commit"}
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -1275,9 +1273,7 @@ export function WorkspaceSummaryBody({
     const removed = showDiffChanges ? deletions : commitStats.deletions;
     return (
       <div className={groupClass}>
-        <button
-          type="button"
-          className={WS_SUMMARY_ROW}
+        <WorkspaceSummaryRow
           onClick={() => setWorkOpen((open) => !open)}
           aria-expanded={workOpen}
         >
@@ -1298,7 +1294,7 @@ export function WorkspaceSummaryBody({
               workOpen && "rotate-90",
             )}
           />
-        </button>
+        </WorkspaceSummaryRow>
         {uncommittedRow()}
         {workOpen &&
           (showDiffChanges ? (
@@ -1335,7 +1331,7 @@ export function WorkspaceSummaryBody({
             key={team.github}
             onClick={() => pickReviewer(team.github, team.members)}
           >
-            <span className="grid size-[22px] place-items-center text-dim">
+            <span className="grid size-5.5 place-items-center text-dim">
               <IconStack size={20} />
             </span>
             <span className="min-w-0 flex-1 truncate">{team.name}</span>
@@ -1484,13 +1480,9 @@ export function WorkspaceSummaryBody({
           {showOsReview && (
             <>
               {canRerunOsReview && !osReviewActive ? (
-                <div className="mx-2 flex h-[31px] w-[calc(100%_-_16px)] min-w-0 shrink-0 items-stretch gap-1 phone:h-11">
-                  <button
-                    type="button"
-                    className={cn(
-                      WS_SUMMARY_ROW,
-                      "mx-0 h-full w-auto min-w-0 flex-1",
-                    )}
+                <div className={WS_SUMMARY_SPLIT_ROW}>
+                  <WorkspaceSummaryRow
+                    className={WS_SUMMARY_SPLIT_MAIN}
                     onClick={() => go(() => onOpenPanelTab("info"))}
                     title={`${AGENT_NAME}${osScore ? ` · ${osScore}/5` : ""} · ${osReviewState}`}
                   >
@@ -1511,31 +1503,19 @@ export function WorkspaceSummaryBody({
                     <span className={cn(WS_SUMMARY_STATE, "text-faint")}>
                       New commits
                     </span>
-                  </button>
-                  <span
-                    className="self-center text-meta text-faint"
-                    aria-hidden="true"
-                  >
-                    ·
-                  </span>
-                  <button
-                    type="button"
-                    className={cn(
-                      WS_SUMMARY_ACTION,
-                      "focus-ring shrink-0 cursor-pointer rounded-control border-none bg-transparent px-1 transition-[color,scale] hover:text-accent active:scale-press disabled:cursor-default disabled:opacity-50",
-                    )}
+                  </WorkspaceSummaryRow>
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => void rerunOsReview()}
                     disabled={reviewStarting}
                   >
                     Re-review
-                  </button>
+                  </Button>
                 </div>
               ) : (
-                <button
-                  className={cn(
-                    WS_SUMMARY_ROW,
-                    "disabled:cursor-default disabled:opacity-70",
-                  )}
+                <WorkspaceSummaryRow
+                  className="disabled:cursor-default disabled:opacity-70"
                   onClick={
                     osReviewActive
                       ? () => void cancelOsReview()
@@ -1600,22 +1580,18 @@ export function WorkspaceSummaryBody({
                       {osReviewState}
                     </span>
                   )}
-                </button>
+                </WorkspaceSummaryRow>
               )}
               {fixError && (
-                <div
-                  className="px-4 py-1 text-supporting text-red"
-                  role="alert"
-                >
+                <InlineAlert appearance="plain" className="px-4 py-1">
                   {fixError}
-                </div>
+                </InlineAlert>
               )}
             </>
           )}
           {otherReviewers.map((reviewer) => (
-            <button
+            <WorkspaceSummaryRow
               key={reviewer.key}
-              className={WS_SUMMARY_ROW}
               onClick={() => go(onOpenPr)}
               title={`${reviewer.name} · ${reviewer.state}`}
             >
@@ -1626,12 +1602,15 @@ export function WorkspaceSummaryBody({
               <span className={cn(WS_SUMMARY_STATE, reviewer.tone)}>
                 {reviewer.state}
               </span>
-            </button>
+            </WorkspaceSummaryRow>
           ))}
 
           {pickerReviewer && (
             <Menu.Root>
-              <Menu.Trigger className={WS_SUMMARY_ROW} disabled={reviewBusy}>
+              <Menu.Trigger
+                render={<WorkspaceSummaryRow />}
+                disabled={reviewBusy}
+              >
                 <span className={WS_SUMMARY_RAIL}>
                   <ReviewerAvatar reviewer={pickerReviewer} />
                 </span>
@@ -1654,9 +1633,8 @@ export function WorkspaceSummaryBody({
             </Menu.Root>
           )}
           {passiveReviewers.map((reviewer) => (
-            <button
+            <WorkspaceSummaryRow
               key={reviewer.key}
-              className={WS_SUMMARY_ROW}
               onClick={() => go(() => onOpenPanelTab("info"))}
               title={`${reviewer.name} · ${reviewer.state}`}
             >
@@ -1667,7 +1645,7 @@ export function WorkspaceSummaryBody({
               <span className={cn(WS_SUMMARY_STATE, reviewer.tone)}>
                 {reviewer.state}
               </span>
-            </button>
+            </WorkspaceSummaryRow>
           ))}
           {reviewError && (
             <InlineAlert appearance="plain" className="px-4 py-1">
@@ -1720,9 +1698,8 @@ export function WorkspaceSummaryBody({
 					    would be a timestamp and nothing you could act on. */}
             <div className={WS_SUMMARY_STRIP}>
               {media.map((item, index) => (
-                <button
+                <MediaButton
                   key={`${item.sessionId}:${item.at}:${index}`}
-                  type="button"
                   // One width for every frame, a lone one included. A single
                   // picture taken up to the card's width reads as a hero in a
                   // list of quiet rows, and pushes everything under it a
@@ -1762,7 +1739,7 @@ export function WorkspaceSummaryBody({
                       />
                     )}
                   </span>
-                </button>
+                </MediaButton>
               ))}
             </div>
           </div>
@@ -1773,7 +1750,7 @@ export function WorkspaceSummaryBody({
             <div
               className={cn(
                 WS_SUMMARY_SECTION,
-                "group/assets justify-between gap-2",
+                "group/assets justify-between gap-2 phone:h-11",
               )}
             >
               <span className="flex items-center gap-1.5">
@@ -1787,9 +1764,8 @@ export function WorkspaceSummaryBody({
             {assetView === "preview" ? (
               <div className={WS_SUMMARY_STRIP}>
                 {shown.map((file) => (
-                  <button
+                  <MediaButton
                     key={file.path}
-                    type="button"
                     // One width, however many there are: two frames plus a
                     // sliver of the next is what says the strip scrolls, and a
                     // lone picture blown up to the card reads as a hero in a
@@ -1841,14 +1817,13 @@ export function WorkspaceSummaryBody({
 										    variants; the filename is what tells them apart. */}
                       {file.path.split("/").pop() || file.path}
                     </span>
-                  </button>
+                  </MediaButton>
                 ))}
               </div>
             ) : (
               shown.map((file) => (
-                <button
+                <WorkspaceSummaryRow
                   key={file.path}
-                  className={WS_SUMMARY_ROW}
                   onClick={() => openAsset(file.path)}
                   title={file.path}
                 >
@@ -1872,7 +1847,7 @@ export function WorkspaceSummaryBody({
                     )}
                   </span>
                   <span className={WS_SUMMARY_LABEL}>{file.path}</span>
-                </button>
+                </WorkspaceSummaryRow>
               ))
             )}
             {/* Only under the list, where the last row is the only thing that
@@ -1880,15 +1855,12 @@ export function WorkspaceSummaryBody({
 					    the heading carries the count, the sliver of the next frame says
 					    it scrolls, and each tile previews its file on top. */}
             {assetView === "list" && assetsHidden > 0 && (
-              <button
-                className={WS_SUMMARY_ROW}
-                onClick={() => go(onOpenAssets)}
-              >
+              <WorkspaceSummaryRow onClick={() => go(onOpenAssets)}>
                 <span className={WS_SUMMARY_RAIL} />
                 <span className={cn(WS_SUMMARY_LABEL, "text-dim")}>
                   View all {assets.length}
                 </span>
-              </button>
+              </WorkspaceSummaryRow>
             )}
           </div>
         )}

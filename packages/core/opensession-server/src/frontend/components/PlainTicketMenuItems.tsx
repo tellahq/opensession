@@ -11,7 +11,7 @@ import {
   type TicketLabel,
 } from "../lib/plain-ticket";
 import { cn } from "../ui/cn";
-import { Menu } from "../ui/menu";
+import { Menu, MenuLabel } from "../ui/menu";
 import { IconFlag } from "./icons";
 import { UserAvatar } from "./UserAvatar";
 
@@ -22,7 +22,7 @@ import { UserAvatar } from "./UserAvatar";
  * a ContextMenu shares (Base UI builds both on one primitive).
  */
 
-const LOADER_ROW = "max-w-[240px] px-2.5 py-1.5 text-label leading-snug";
+const LOADER_ROW = "max-w-menu-wide px-2.5 py-1.5 text-label leading-snug";
 
 /** Todo and Done, then how long to snooze for. Each status row leads with the
  *  glyph and colour its badge wears, so the menu teaches the badge. */
@@ -44,7 +44,7 @@ export function PlainStatusItems({
             onClick={() => onPick(s === "TODO" ? "todo" : "done")}
           >
             <Icon size={20} className={plainStatusInk(s)} />
-            <span className="min-w-0 flex-1">{STATUS_LABEL[s]}</span>
+            <MenuLabel>{STATUS_LABEL[s]}</MenuLabel>
             <Menu.Check on={current === s} />
           </Menu.Item>
         );
@@ -64,7 +64,7 @@ export function PlainStatusItems({
             onClick={() => onPick("snoozed", o.seconds)}
           >
             <span className="size-5 shrink-0" aria-hidden />
-            <span className="min-w-0 flex-1">{o.label}</span>
+            <MenuLabel>{o.label}</MenuLabel>
           </Menu.Item>
         ))}
       </Menu.Group>
@@ -85,7 +85,7 @@ export function PlainPriorityItems({
       {SUPPORT_PRIORITY_GROUPS.map((g) => (
         <Menu.Item key={g.p} onClick={() => onPick(g.p)}>
           <IconFlag size={20} className={g.cls} />
-          <span className="min-w-0 flex-1">{g.label}</span>
+          <MenuLabel>{g.label}</MenuLabel>
           <Menu.Check on={priority === g.p} />
         </Menu.Item>
       ))}
@@ -118,7 +118,7 @@ export function PlainAssigneeItems({
       {users.map((u) => (
         <Menu.Item key={u.id} onClick={() => onPick(u.id)}>
           <UserAvatar name={u.name} size={18} />
-          <span className="min-w-0 flex-1 truncate">{u.name}</span>
+          <MenuLabel>{u.name}</MenuLabel>
           <Menu.Check on={assigneeId === u.id} />
         </Menu.Item>
       ))}
@@ -126,8 +126,8 @@ export function PlainAssigneeItems({
         <>
           <Menu.Separator />
           <Menu.Item onClick={() => onPick(null)}>
-            <span className="size-[18px] shrink-0" aria-hidden />
-            <span className="min-w-0 flex-1">Unassign</span>
+            <span className="size-4.5 shrink-0" aria-hidden />
+            <MenuLabel>Unassign</MenuLabel>
           </Menu.Item>
         </>
       )}
@@ -175,7 +175,7 @@ export function PlainLabelItems({
             closeOnClick={false}
             onClick={() => onToggle(lt, existing)}
           >
-            <span className="min-w-0 flex-1">{lt.name}</span>
+            <MenuLabel>{lt.name}</MenuLabel>
             <Menu.Check on={!!existing} className="ml-auto" />
           </Menu.CheckboxItem>
         );

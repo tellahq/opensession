@@ -32,6 +32,7 @@ import {
 } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 import { ChannelComposer } from "./ChannelComposer";
+import { VideoPlayer } from "../media/VideoPlayer";
 import { EmojiPicker } from "./EmojiPicker";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
@@ -99,11 +100,9 @@ function Reactions({
 }
 
 /**
- * A video in a message, played here whole with the browser's own controls
- * (seek, full screen, picture in picture). Only the poster loads before
- * play; without one, just enough to show the first frame. The box takes the
- * video's own shape, at most 560 wide and 420 tall, so a phone-shot video
- * stands upright.
+ * A video in a message, played here whole (components/media/VideoPlayer).
+ * The box takes the video's own shape, at most 560 wide and 420 tall, so a
+ * phone-shot video stands upright.
  */
 function MessageVideo({
   file,
@@ -118,22 +117,16 @@ function MessageVideo({
   return (
     <div className="flex flex-col gap-1">
       <span className="truncate text-meta text-faint">{file.name}</span>
-      <video
+      <VideoPlayer
         src={fileSrc(video)}
         poster={file.thumb ? fileSrc(file.thumb) : undefined}
-        controls
-        playsInline
-        preload={file.thumb ? "none" : "metadata"}
-        aria-label={file.name}
-        onLoadedMetadata={(event) => {
-          const { videoWidth, videoHeight } = event.currentTarget;
-          if (videoWidth && videoHeight) setRatio(videoWidth / videoHeight);
-        }}
+        name={file.name}
+        durationMs={file.durationMs}
+        onAspect={setRatio}
         style={{
           aspectRatio: String(ratio),
           width: `min(100%, 560px, ${Math.round(420 * ratio)}px)`,
         }}
-        className="block h-auto rounded-lg border border-line bg-bg object-contain"
       />
     </div>
   );
@@ -160,7 +153,7 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
                 loading="lazy"
                 width={file.width}
                 height={file.height}
-                className="block h-auto max-h-[360px] w-auto max-w-full object-contain"
+                className="block h-auto max-h-90 w-auto max-w-full object-contain"
               />
             </a>
           </div>
@@ -357,26 +350,25 @@ export function ChannelMessageRow({
       )}
     </>
   );
+  // Focusable without being a tab stop, so a tap on a touch screen selects
+  // the message and shows its actions. A long press there opens the menu, so
+  // it does not also select text.
+  const rowProps = {
+    tabIndex: -1,
+    "data-ts": message.ts,
+    className: cn(
+      "group relative flex gap-2 px-5 outline-none transition-colors duration-long [-webkit-touch-callout:none] hover:bg-hover focus-within:bg-hover [@media(hover:none)]:select-none",
+      head ? "mt-1 pt-2 pb-1" : "py-0.5",
+      (threadOpen || editing || highlight) &&
+        "bg-yellow-soft hover:bg-yellow-soft",
+      className,
+    ),
+  };
   return (
     <ContextMenu.Root disabled={editing}>
-      <ContextMenu.Trigger
-        render={
-          // Focusable without being a tab stop, so a tap on a touch screen
-          // selects the message and shows its actions. A long press there
-          // opens the menu, so it does not also select text.
-          <div
-            tabIndex={-1}
-            data-ts={message.ts}
-            className={cn(
-              "group relative flex gap-2 px-5 outline-none transition-colors duration-long [-webkit-touch-callout:none] hover:bg-hover focus-within:bg-hover [@media(hover:none)]:select-none",
-              head ? "mt-1 pt-2 pb-1" : "py-0.5",
-              (threadOpen || editing || highlight) &&
-                "bg-yellow-soft hover:bg-yellow-soft",
-              className,
-            )}
-          />
-        }
-      >
+      {/* A context menu's trigger is the content it is opened on, so it
+          renders the message row itself rather than a control. */}
+      <ContextMenu.Trigger render={<div {...rowProps} />}>
         <div className="w-9 shrink-0">
           {head && person ? (
             <PersonPopover
@@ -481,7 +473,7 @@ export function ChannelMessageRow({
           {onOpenThread && replies > 0 && (
             <ListRow
               onClick={onOpenThread}
-              className="group/replies mt-1 -ml-1 w-full max-w-[600px] items-center gap-2 rounded-md border border-transparent px-1 py-1 text-label hover:border-line hover:bg-panel"
+              className="group/replies mt-1 -ml-1 w-full max-w-150 items-center gap-2 border border-transparent px-1 py-1 text-label hover:border-line"
             >
               {!!message.replyUsers?.length && (
                 <span className="flex gap-1" aria-hidden>

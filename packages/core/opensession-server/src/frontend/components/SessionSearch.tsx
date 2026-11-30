@@ -970,7 +970,7 @@ export function SessionSearch({
         <div className="flex items-center gap-3 border-b border-divider px-5 py-4">
           <IconSearch className="shrink-0 text-faint" size={22} />
           <Input
-            variant="bare"
+            appearance="bare"
             ref={inputRef}
             // 16px at every width on purpose: anything smaller makes iOS zoom
             // the page when the palette's field takes focus.

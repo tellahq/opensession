@@ -1,0 +1,51 @@
+import type { PrTone } from "../../lib/pr-refs";
+import { PR_STATE_TEXT } from "../../lib/pr-tone-classes";
+import type { PrDetails } from "../../lib/types";
+import { Button } from "../../ui/button";
+import { Tooltip } from "../../ui/tooltip";
+import { IconSidebarRight } from "../icons";
+import { PrStateIcon } from "./PrStateIcon";
+
+/**
+ * The new layout's side panel button while the session has a PR: the PR's
+ * state glyph and number beside the panel glyph, one control. It opens the
+ * summary card or the docked panel (lib/workspace-summary-open), whose top
+ * band says where the PR stands and carries its action, so it needs no hover
+ * card of its own.
+ */
+export function PrSurfaceButton({
+  pr,
+  tone,
+  label,
+  pressed,
+  onToggle,
+}: {
+  pr: PrDetails;
+  tone: PrTone;
+  /** The headline, as the strip would say it ("Ready to merge"). */
+  label: string;
+  /** The card is up. */
+  pressed: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <Tooltip label={`#${pr.number} · ${label}`}>
+      <Button
+        variant="ghost"
+        size="md"
+        iconTone="full"
+        icon={
+          <span className={PR_STATE_TEXT[tone]}>
+            <PrStateIcon state={pr.state} isDraft={pr.isDraft} size={14} />
+          </span>
+        }
+        trailing={<IconSidebarRight size={22} />}
+        aria-pressed={pressed}
+        aria-label={`Pull request #${pr.number}: ${label}. Toggle side panel`}
+        onClick={onToggle}
+      >
+        {`#${pr.number}`}
+      </Button>
+    </Tooltip>
+  );
+}
