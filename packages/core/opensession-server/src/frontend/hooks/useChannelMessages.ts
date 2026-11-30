@@ -16,6 +16,7 @@ import {
   tsBefore,
 } from "../lib/channel-messages";
 import { errorMessage } from "../lib/error-message";
+import { setReadMark } from "../lib/channel-read-marks";
 import { scheduledWhen } from "../../shared/slack-scheduled";
 import {
   markConversationSeen,
@@ -86,6 +87,7 @@ export function useChannelMessages(
     if (!newest || newest === lastMarked.current) return;
     lastMarked.current = newest;
     markConversationSeen(channelId);
+    setReadMark(channelId, newest);
     void markRead(channelId, newest).catch(() => {});
   });
 
@@ -158,6 +160,7 @@ export function useChannelMessages(
     if (thread || !asUser || !newest) return;
     lastMarked.current = newest;
     markConversationSeen(channelId);
+    setReadMark(channelId, newest);
     void markRead(channelId, newest).catch(() => {});
   }
 

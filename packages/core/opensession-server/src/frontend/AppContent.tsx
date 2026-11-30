@@ -1233,7 +1233,10 @@ export function AppContent({
     openAnalytics: () => navigate({ view: "analytics" }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
-    openChannels: (id) => navigate(channelsRoute(id)),
+    openChannels: (id, thread) =>
+      navigate(
+        id && thread ? { view: "channels", id, thread } : channelsRoute(id),
+      ),
     openSession,
     openWorkspace,
     openSessionReview: openReviewForSession,
