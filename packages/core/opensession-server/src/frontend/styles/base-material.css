@@ -34,6 +34,45 @@ html[data-material="glass"] {
 	   leans indigo. */
   --glass-tint-2: color-mix(in oklch, var(--accent) 50%, oklch(0.68 0.16 300));
   --glass-glow: 45%;
+  /* Grain over the light: specks a shade lighter and darker than what is
+	   under them, so the field reads as a printed surface and its long
+	   gradients do not band. Averages to no change in brightness. */
+  --glass-grain: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0'/><feComponentTransfer><feFuncR type='discrete' tableValues='0 1'/><feFuncG type='discrete' tableValues='0 1'/><feFuncB type='discrete' tableValues='0 1'/><feFuncA type='table' tableValues='.1 0 .1'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  /* Press: a deeper sink, and a spring that overshoots a little on the
+	   way back up. */
+  --glass-press-scale: 0.94;
+  --glass-press-ease: linear(
+    0,
+    0.09,
+    0.307,
+    0.572,
+    0.826,
+    1.028,
+    1.161,
+    1.225,
+    1.23,
+    1.194,
+    1.137,
+    1.074,
+    1.019,
+    0.978,
+    0.954,
+    0.946,
+    0.949,
+    0.96,
+    0.974,
+    0.988,
+    1,
+    1.008,
+    1.012,
+    1.011,
+    1
+  );
+  --glass-press-duration: 480ms;
+  /* Light under the pointer (lib/glass-light.ts): a faint lift on a
+	   neutral control, a brighter glint on a coloured plate. */
+  --glass-control-light: rgb(255 255 255 / 0.14);
+  --glass-plate-light: rgb(255 255 255 / 0.3);
   --glass-plate-gloss: linear-gradient(
     to bottom,
     rgb(255 255 255 / 0.3),
@@ -127,6 +166,7 @@ html[data-material="glass"] {
 
 html[data-material="glass"][data-theme="light"] {
   --glass-glow: 40%;
+  --glass-control-light: color-mix(in srgb, var(--accent) 16%, transparent);
   --glass-control-gloss: linear-gradient(
     to bottom,
     rgb(255 255 255 / 0),
@@ -197,7 +237,7 @@ html[data-material="glass"][data-theme="light"] {
    there. Fixed to the window, so every piece shows the same field in the
    same place. */
 html[data-material="glass"] :is(.app-body, [data-pane-top-row]) {
-  background-image: var(--glass-field);
+  background-image: var(--glass-grain), var(--glass-field);
   background-attachment: fixed;
 }
 
@@ -205,7 +245,8 @@ html[data-material="glass"] :is(.app-body, [data-pane-top-row]) {
    then the veil and the same fixed field, so the light carries on under
    the panel at the strength the veil lets through. */
 html[data-material="glass"] [data-workspace-shell] {
-  background-image: var(--glass-panel-veil), var(--glass-field);
+  background-image:
+    var(--glass-panel-veil), var(--glass-grain), var(--glass-field);
   background-attachment: fixed;
 }
 
@@ -242,7 +283,7 @@ html[data-material="glass"] .composer-dock::before {
      scrollbar is transient, and an unlit sliver there would show. */
   right: 0;
   background-color: var(--bg);
-  background-image: var(--glass-dock-light);
+  background-image: var(--glass-grain), var(--glass-dock-light);
   mask-image: linear-gradient(
     to bottom,
     transparent,
@@ -253,7 +294,8 @@ html[data-material="glass"] .composer-dock::before {
 @media (min-width: 721px) {
   html[data-material="glass"] .composer-dock::before {
     right: 14px;
-    background-image: var(--glass-panel-veil), var(--glass-field);
+    background-image:
+      var(--glass-panel-veil), var(--glass-grain), var(--glass-field);
     background-attachment: fixed;
   }
 }
@@ -282,13 +324,63 @@ html[data-material="glass"] {
 html[data-material="glass"] button[data-sidebar-row][data-selected],
 html[data-material="glass"] [data-minibar] [aria-current="page"] {
   background-color: var(--glass-row-plate);
-  background-image: var(--glass-control-gloss);
+  background-image:
+    radial-gradient(
+      circle 64px at var(--glass-x, -999px) var(--glass-y, -999px),
+      var(--glass-control-light),
+      transparent
+    ),
+    var(--glass-control-gloss);
   box-shadow: var(--glass-control-shadow);
 }
 
 /* Quick replies (`.md-choice`, styles/blocks/choices.css): little raised
    bubbles rather than outlined pills. */
 html[data-material="glass"] .md-choice {
-  background-image: var(--glass-control-gloss);
+  background-image:
+    radial-gradient(
+      circle 64px at var(--glass-x, -999px) var(--glass-y, -999px),
+      var(--glass-control-light),
+      transparent
+    ),
+    var(--glass-control-gloss);
   box-shadow: var(--glass-control-shadow);
+  transition:
+    background-color 120ms ease,
+    scale var(--glass-press-duration) var(--glass-press-ease);
+}
+
+html[data-material="glass"] .md-choice:active {
+  scale: var(--glass-press-scale);
+}
+
+/* On paper a tint barely shows under the chip's grey hover wash, so in
+   light the wash itself takes the light: it clears to white where the
+   pointer is. The wash moves under the label, which a white glint over it
+   would fade. */
+html[data-material="glass"] .md-choice {
+  isolation: isolate;
+}
+
+html[data-material="glass"] .md-choice::before {
+  z-index: -1;
+}
+
+html[data-material="glass"][data-theme="light"] .md-choice:hover::before {
+  background:
+    radial-gradient(
+      circle 56px at var(--glass-x, -999px) var(--glass-y, -999px),
+      rgb(255 255 255 / 0.9),
+      transparent
+    ),
+    var(--hover);
+}
+
+/* Still for anyone who asked for less motion: the flat press, no spring. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-material="glass"] {
+    --glass-press-scale: 0.96;
+    --glass-press-ease: var(--ease);
+    --glass-press-duration: var(--dur-micro);
+  }
 }
