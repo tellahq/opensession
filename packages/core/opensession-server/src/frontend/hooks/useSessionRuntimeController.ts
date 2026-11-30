@@ -38,6 +38,7 @@ import {
   PR_WEBHOOK_FALLBACK_POLL_MS,
 } from "../lib/poll";
 import { portalTargetFor } from "../lib/portals";
+import { clearViewingUnkept, setViewingUnkept } from "../lib/viewing-unkept";
 import { NO_TYPING, type TypingPresence } from "../lib/typing";
 import {
   PREVIEW_FRAME,
@@ -245,6 +246,14 @@ export function useSessionRuntimeController({
     unhideForSession(session);
     if (!claimed && !naturallyInSidebar) onSetStatus?.(claimSessions, "mine");
   }
+  // The sidebar offers the add, as a Viewing row for the session you have
+  // open, so the focused viewer tells it which session that is.
+  const keepLatest = useEffectEvent(keepInSidebar);
+  useEffect(() => {
+    if (!focused || !canKeepInSidebar) return;
+    setViewingUnkept({ session, keep: () => keepLatest() });
+    return () => clearViewingUnkept(session.id);
+  }, [focused, canKeepInSidebar, session]);
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (
