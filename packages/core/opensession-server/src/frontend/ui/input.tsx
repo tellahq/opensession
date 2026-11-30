@@ -27,6 +27,12 @@ const styles = stylex.create({
     lineHeight: leading.body,
     color: { default: color.fg, "::placeholder": color.faint },
   },
+  // An Input's bare look: the size's height and type without the well.
+  inputBare: {
+    borderStyle: "none",
+    backgroundColor: color.transparent,
+    paddingInline: space.s0,
+  },
   grid: {
     display: "grid",
     gridTemplateColumns: {
@@ -81,10 +87,27 @@ export function fieldClasses(size: Size = "md", className?: string) {
 // end.
 type InputProps = Omit<React.ComponentProps<"input">, "size"> & {
   size?: Size;
+  /** `bare` drops the well (edge, fill, side padding) for a field set in a
+   *  surface that already is one, like a picker's search line; the size's
+   *  height and type stay. */
+  appearance?: "field" | "bare";
 };
 
-export function Input({ className, size = "md", ...props }: InputProps) {
-  return <input {...sx([field.base, field[size]], className)} {...props} />;
+export function Input({
+  className,
+  size = "md",
+  appearance = "field",
+  ...props
+}: InputProps) {
+  return (
+    <input
+      {...sx(
+        [field.base, field[size], appearance === "bare" && styles.inputBare],
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 type TextareaProps = React.ComponentProps<"textarea"> & {

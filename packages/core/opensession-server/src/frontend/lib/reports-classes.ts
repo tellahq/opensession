@@ -25,8 +25,6 @@
  * of appending an override to the sidebar row time (sidebarRowTime).
  */
 
-import { SIDEBAR_HOVER_LAYER, SIDEBAR_RAIL_GAP } from "./sidebar-classes";
-
 /**
  * The column. Paper, like the pane it sits in, separated by the chrome seam
  * token. Not `border-line`, which it had: that is the token for the edge of a
@@ -39,7 +37,7 @@ import { SIDEBAR_HOVER_LAYER, SIDEBAR_RAIL_GAP } from "./sidebar-classes";
 export const REPORTS_COLUMN =
   "flex min-h-0 flex-col " +
   "phone:w-full phone:flex-1 " +
-  "desktop:w-[300px] desktop:shrink-0 desktop:border-r desktop:border-divider";
+  "desktop:w-75 desktop:shrink-0 desktop:border-r desktop:border-divider";
 
 /**
  * The column's heading, at both widths: a title bar, not a label over a list.
@@ -114,36 +112,31 @@ export const REPORTS_LIST =
 
 /**
  * A row: an automation, with the headline of its latest report under it.
+ * The row is a `ListRow` (its corner, hover wash, focus ring, phone height,
+ * and `aria-current` for the open one); this is only its placement.
  *
- * Two lines, so it sets its own vertical padding instead of taking the
- * sidebar's one-line `--sidebar-row-pad`, and it takes a good deal more of it
+ * Two lines, so it sets its own vertical padding, and a good deal more of it
  * than a sidebar row does. This column is an index of twenty automations that
  * you read once and then leave, not a rail of fifty sessions you live in, so
- * it is paced for reading rather than for fitting. Everything else is shared:
- * the row corner, the 7px rail gap, the hover layer, and `bg-selected` for the
- * open one. Selected was `bg-active`, an opaque surface from the top of the
- * elevation ramp, which put a grey plate on the row you are already reading.
- * SETTINGS_NAV_ROW's doc has the longer version of that argument.
+ * it is paced for reading rather than for fitting. `group` lets the name and
+ * the headline step up under the pointer and on the open row
+ * (`data-active`).
  */
-export const REPORTS_ROW =
-  "group mt-1.5 flex w-full cursor-pointer items-start rounded-control border-0 " +
-  "bg-transparent py-3.5 pr-3 pl-2.5 text-left data-active:bg-selected " +
-  `${SIDEBAR_RAIL_GAP} ${SIDEBAR_HOVER_LAYER}`;
+export const REPORTS_ROW = "group mt-1.5 py-3.5 pr-3 pl-2.5";
 
 /** The name and the time share the row's first line. */
 export const REPORTS_ROW_HEAD = "flex min-w-0 items-baseline gap-2";
 
 export const REPORTS_ROW_NAME =
   "min-w-0 flex-1 truncate text-item-title font-medium text-dim " +
-  "group-hover:text-fg group-data-active:text-fg phone:text-[16px]";
+  "group-hover:text-fg group-data-active:text-fg";
 
 /**
  * The latest report's title, faint under a dim name so the row reads its name
  * first. Both step up one when the row is the open one.
  */
 export const REPORTS_ROW_LATEST =
-  "mt-1 block truncate text-label text-faint " +
-  "group-data-active:text-dim phone:text-[14px]";
+  "mt-1 block truncate text-label text-faint " + "group-data-active:text-dim";
 
 /**
  * When it landed. The sidebar row time's box without the gutter it

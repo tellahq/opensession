@@ -15,13 +15,15 @@ import { type NewSessionPrefill } from "../lib/new-session-link";
 import { ReportFrame } from "./ReportFrame";
 import { ReportTasksDialog } from "./ReportTasksDialog";
 import { Button } from "../ui/button";
+import { ListRow } from "../ui/list-row";
 import { CopyCheck, useCopy } from "../ui/copy";
 import { IconChevronLeft, IconChevronRight, IconFile, IconLink } from "./icons";
 import { OptionSelect } from "../ui/select";
+import { Dot } from "../ui/status";
 import { TopBar, TopBarActions } from "../ui/top-bar";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { SIDEBAR_RAIL } from "../lib/sidebar-classes";
-import { reportUrgencyDot, reportUrgencyLabel } from "../lib/report-urgency";
+import { reportUrgencyLabel, reportUrgencyTone } from "../lib/report-urgency";
 import { shortTime, clockOptions } from "../lib/time";
 import { errorMessage } from "../lib/error-message";
 import {
@@ -184,7 +186,7 @@ export function Reports({
             and the full history in one place.
           </EmptyState>
           {error && (
-            <InlineAlert className="mt-2 max-w-[420px]">{error}</InlineAlert>
+            <InlineAlert className="mt-2 max-w-105">{error}</InlineAlert>
           )}
         </div>
       </div>
@@ -216,23 +218,21 @@ export function Reports({
             {groups.map((group) => {
               const urgency = reportUrgencyLabel(group.latest.urgency);
               return (
-                <button
+                <ListRow
                   key={group.automationId}
-                  type="button"
                   className={REPORTS_ROW}
                   data-active={
+                    (!isPhone && selectedAutomationId === group.automationId) ||
+                    undefined
+                  }
+                  aria-current={
                     (!isPhone && selectedAutomationId === group.automationId) ||
                     undefined
                   }
                   onClick={() => onSelect(group.automationId)}
                 >
                   <span className={SIDEBAR_RAIL}>
-                    <span
-                      className="size-dot-inline rounded-full"
-                      style={{
-                        backgroundColor: reportUrgencyDot(group.latest.urgency),
-                      }}
-                    />
+                    <Dot tone={reportUrgencyTone(group.latest.urgency)} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={REPORTS_ROW_HEAD}>
@@ -263,7 +263,7 @@ export function Reports({
                       className="mt-0.5 shrink-0 text-faint"
                     />
                   )}
-                </button>
+                </ListRow>
               );
             })}
           </div>
@@ -274,14 +274,14 @@ export function Reports({
         <section className="flex min-w-0 flex-1 flex-col bg-bg">
           {isPhone ? (
             <TopBar as="header" className="block shrink-0 px-3 pb-3 pt-2">
-              <button
-                type="button"
-                className="-ml-1 flex items-center gap-0.5 rounded-control border-0 bg-transparent py-1.5 pl-1 pr-2.5 text-sm font-medium text-accent cursor-pointer"
+              <Button
+                variant="ghost"
+                className="-ml-1"
+                icon={<IconChevronLeft size={20} />}
                 onClick={onBack}
               >
-                <IconChevronLeft size={20} />
                 Reports
-              </button>
+              </Button>
               {selected && (
                 <>
                   {/* Same argument as the desktop header below: the name,
@@ -405,7 +405,7 @@ export function Reports({
                   )}
                   <OptionSelect
                     label="Report history"
-                    className="max-w-[190px] shrink-0"
+                    className="max-w-48 shrink-0"
                     value={selected.id}
                     options={historyOptions}
                     onChange={(id) => onSelect(selected.automationId, id)}

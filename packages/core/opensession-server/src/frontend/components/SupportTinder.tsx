@@ -17,7 +17,7 @@ import {
 import { PlainEntryRow, plainThreadUrl } from "./PlainThreadPanel";
 import { useCurrentUser } from "./UserPicker";
 import { Button } from "../ui/button";
-import { DeckDone, SwipeCard } from "../ui/swipe-deck";
+import { DeckDone, DeckPeek, SwipeCard } from "../ui/swipe-deck";
 import { dismissToast, toast, type ToastOptions } from "../ui/toast";
 import { UNDO_MS, ageLabel, ageTone, shuffle } from "../lib/swipe-deck";
 import { errorMessage } from "../lib/error-message";
@@ -403,14 +403,9 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
           ref={deckScrollRef}
           className="min-h-0 w-full flex-1 overflow-y-auto px-4 pb-4"
         >
-          <div className="relative mx-auto w-full max-w-[640px]">
+          <div className="relative mx-auto w-full max-w-160">
             {/* Peek of the next card behind the top one, for depth. */}
-            {next && (
-              <div
-                className="absolute inset-x-0 -bottom-1.5 top-3 scale-x-[0.97] rounded-xl bg-panel opacity-60"
-                aria-hidden
-              />
-            )}
+            {next && <DeckPeek className="inset-x-0 -bottom-1.5 top-3" />}
             <AnimatePresence initial={false} custom={dir}>
               <TicketCard
                 key={card!.id}
@@ -427,7 +422,7 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
 
       {/* Action bar (works without gestures). */}
       {deck !== null && !done && !error && (
-        <div className="flex w-full max-w-[640px] items-stretch gap-2.5 px-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+        <div className="flex w-full max-w-160 items-stretch gap-2.5 px-4 pb-[max(16px,env(safe-area-inset-bottom))]">
           <Button
             variant="danger"
             size="xl"
