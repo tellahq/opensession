@@ -380,7 +380,7 @@ const REMAINING_TONE: Record<WeeklyRemainingRow["tone"], string> = {
  * catalog does, while the usual picks take one click.
  *
  * Unlike PaletteSelect there is no native-select phone fallback: the nested
- * submenus don't map to a <select>, and Base UI menus handle touch fine.
+ * submenus don't map to a native select, and Base UI menus handle touch fine.
  */
 export function ModelEffortSelect({
   selection,
@@ -1316,7 +1316,7 @@ export function ModelEffortSelect({
         }}
         className={cn(
           menuRowTrigger
-            ? "flex w-full cursor-pointer items-center gap-[7px] whitespace-nowrap rounded-control border border-line-strong bg-transparent px-3 py-[7px] text-control-label font-medium text-faint hover:bg-hover hover:text-fg data-[popup-open]:bg-hover data-[popup-open]:text-fg"
+            ? "flex w-full cursor-pointer items-center gap-2 whitespace-nowrap rounded-control border border-line-strong bg-transparent px-3 py-2 text-control-label font-medium text-faint hover:bg-hover hover:text-fg data-[popup-open]:bg-hover data-[popup-open]:text-fg"
             : fieldTrigger
               ? selectTriggerClasses("md", true)
               : heroTrigger

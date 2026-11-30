@@ -1,7 +1,6 @@
 import { popup } from "../../ui/popup-styles";
 import { sx } from "../../ui/sx";
 import * as stylex from "@stylexjs/stylex";
-import { dialogText } from "../../ui/dialog-styles";
 import {
   forwardRef,
   useEffect,
@@ -17,11 +16,15 @@ import { motion } from "motion/react";
 import { composer } from "../../ui/composer-styles";
 import { noAutofill } from "../../lib/composer-autofill";
 import { cn } from "../../ui/cn";
+import { FilePicker } from "../../ui/file-input";
+import { Textarea } from "../../ui/input";
 import { Button } from "../../ui/button";
 import { MenuShortcut, MenuLabel } from "../../ui/menu";
+import { ConfirmDialog } from "../../ui/confirm";
 import { Modal } from "../../ui/modal";
 import { composerMorph } from "../../ui/motion";
 import { Tooltip } from "../../ui/tooltip";
+import { ComposerPressButton } from "../../ui/composer-press-button";
 import {
   IconAtSign,
   IconChecklist,
@@ -33,49 +36,8 @@ import {
 
 export type ComposerMenu = null | "add" | "goal";
 
-type ComposerPressButtonProps = ComponentPropsWithoutRef<"button"> & {
-  onPress: () => void;
-};
-
-export const ComposerPressButton = forwardRef<
-  HTMLButtonElement,
-  ComposerPressButtonProps
->(function ComposerPressButton(
-  { onPress, onTouchEnd, onClick, ...props },
-  ref,
-) {
-  const touchFiredAt = useRef(0);
-  return (
-    <button
-      {...props}
-      ref={ref}
-      onTouchEnd={(event) => {
-        // A rendered Base UI trigger must receive the release to cancel its
-        // long-press timer. Otherwise even a quick tap opens the menu later.
-        onTouchEnd?.(event);
-        const cancelled = event.defaultPrevented;
-        event.preventDefault();
-        touchFiredAt.current = Date.now();
-        // Holding for the menu must not also send the draft on release.
-        if (
-          cancelled ||
-          props.disabled ||
-          event.currentTarget.hasAttribute("data-popup-open")
-        ) {
-          return;
-        }
-        onPress();
-      }}
-      onClick={(event) => {
-        onClick?.(event);
-        if (event.defaultPrevented || Date.now() - touchFiredAt.current < 700) {
-          return;
-        }
-        onPress();
-      }}
-    />
-  );
-});
+/** Re-exported from ui/: the composer's surfaces import it from here. */
+export { ComposerPressButton };
 
 /** Set / update / clear the session goal — a centered dialog on the shared
  *  Modal primitive (Base UI, squircle shell, focus-trapped, exit-animated). */
@@ -108,12 +70,12 @@ export function GoalModal({
           description="Pinned to the session. It rides along with every prompt you send."
         />
 
-        <textarea
+        <Textarea
+          size="lg"
           ref={inputRef}
           aria-label="Goal"
-          className="min-h-[120px] w-full resize-y rounded-lg border border-line-strong bg-surface px-4 py-3.5 text-body leading-relaxed text-fg outline-none"
           value={text}
-          rows={3}
+          rows={5}
           {...noAutofill}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
@@ -360,9 +322,8 @@ export function ComposerAddMenu({
           }}
         />
       )}
-      <input
+      <FilePicker
         ref={fileInputRef}
-        type="file"
         {...(canAttachFiles
           ? {}
           : {
@@ -371,7 +332,6 @@ export function ComposerAddMenu({
                 : "image/*",
             })}
         multiple
-        hidden
         onChange={(event) => {
           if (event.target.files?.length) void onAddFiles(event.target.files);
           // Reset so picking the same file again still fires onChange.
@@ -395,29 +355,17 @@ export function StopConfirmModal({
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }) {
-  const stopRef = useRef<HTMLButtonElement>(null);
   return (
-    <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content
-        initialFocus={stopRef}
-        widthClassName="max-w-[32rem]"
-        className="gap-5"
-      >
-        <div className="flex flex-col gap-1.5">
-          <Modal.Title {...stylex.props(dialogText.title)}>
-            Stop this response?
-          </Modal.Title>
-          <Modal.Description>
-            You can ask again or send a follow-up anytime.
-          </Modal.Description>
-        </div>
-        <Modal.Footer className="mt-3 gap-3">
-          <Modal.Close render={<Button size="lg">Keep going</Button>} />
-          <Button ref={stopRef} variant="primary" size="lg" onClick={onConfirm}>
-            Stop
-          </Button>
-        </Modal.Footer>
-      </Modal.Content>
-    </Modal.Root>
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      request={{
+        title: "Stop this response?",
+        description: "You can ask again or send a follow-up anytime.",
+        cancelLabel: "Keep going",
+        confirmLabel: "Stop",
+        onConfirm,
+      }}
+    />
   );
 }

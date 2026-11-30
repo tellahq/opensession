@@ -9,6 +9,7 @@ import {
 } from "../../lib/usage-summary";
 import type { SessionUsage } from "../../lib/types";
 import { cn } from "../../ui/cn";
+import { ListRow } from "../../ui/list-row";
 import { ContextMenu, MENU_ICON } from "../../ui/menu";
 import { composerFlap } from "../../ui/composer-flap";
 import { Popover } from "../../ui/popover";
@@ -20,17 +21,19 @@ import { ACCOUNT_TITLE, AccountValue, LimitRows, Track } from "./UsageParts";
 
 const styles = stylex.create({
   /** The cells carry their own padding, so the flap's top inset is less. */
-  flap: { paddingTop: space.s6 },
+  flap: { paddingTop: space.s4 },
 });
 
-// Each cell sits in a slot that owns the divider, so a cell's rounded-xs hover
+// Each cell sits in a slot that owns the divider, so a cell's rounded hover
 // wash never bends the line beside it. Cells are padded the same and the row
 // is pulled out by that padding, so the first label lines up with the flap.
 const slot =
   "flex min-w-0 flex-1 desktop:border-l desktop:border-line desktop:first:border-l-0 desktop:px-1 desktop:first:pl-0 desktop:last:pr-0";
-const cell = "flex min-w-0 flex-1 flex-col gap-0.5 px-2.5 py-1 text-left";
-const cellButton =
-  "focus-ring rounded-control outline-none transition-colors hover:bg-hover data-[popup-open]:bg-hover cursor-pointer select-none phone:min-h-11 phone:justify-center";
+// A cell that opens a breakdown is a ListRow: its wash, focus ring, padding
+// and 44px phone target are the row's. A cell with nothing to open takes the
+// same padding so the labels stay on one rail.
+const cell = "flex min-w-0 flex-1 flex-col gap-0.5 px-2 py-1.5 text-left";
+const cellStack = "flex min-w-0 flex-col gap-0.5";
 const cellLabel = "text-meta text-faint";
 const cellValue =
   "flex min-w-0 items-center gap-1.5 text-label whitespace-nowrap tabular-nums text-dim";
@@ -62,7 +65,7 @@ export function UsageBar(props: UsageSummaryInput) {
           />
         }
       >
-        <div className="-mx-2.5 flex items-stretch phone:grid phone:grid-cols-2">
+        <div className="-mx-2 flex items-stretch phone:grid phone:grid-cols-2">
           <DetailsCell
             label="Context"
             usage={usage}
@@ -147,11 +150,13 @@ function DetailsCell({
           openOnHover
           delay={200}
           closeDelay={100}
-          className={cn(cell, cellButton)}
           aria-label={ariaLabel}
+          render={<ListRow />}
         >
-          <span className={cellLabel}>{label}</span>
-          <span className={cellValue}>{children}</span>
+          <span className={cellStack}>
+            <span className={cellLabel}>{label}</span>
+            <span className={cellValue}>{children}</span>
+          </span>
         </Popover.Trigger>
         <Popover.Popup side="top" align="start" className="w-64 p-3 text-xs">
           <UsageDetails usage={usage} />
@@ -175,23 +180,28 @@ function LimitsCell({ rows }: { rows: LimitRow[] }) {
         openOnHover
         delay={200}
         closeDelay={100}
-        className={cn(cell, cellButton)}
+        render={<ListRow />}
         aria-label={`Limits ${rows
           .map((row) => `${row.long} ${row.limit.used}% used`)
           .join(", ")}`}
       >
-        <span className={cellLabel}>Limits</span>
-        <span className={cellValue}>
-          {rows.map((row) => (
-            <span key={row.name} className="flex min-w-0 items-center gap-1">
-              <span className="truncate">{row.name}</span>
-              <span
-                className={cn("font-medium text-fg", limitTone(row.limit.used))}
-              >
-                {row.limit.used}%
+        <span className={cellStack}>
+          <span className={cellLabel}>Limits</span>
+          <span className={cellValue}>
+            {rows.map((row) => (
+              <span key={row.name} className="flex min-w-0 items-center gap-1">
+                <span className="truncate">{row.name}</span>
+                <span
+                  className={cn(
+                    "font-medium text-fg",
+                    limitTone(row.limit.used),
+                  )}
+                >
+                  {row.limit.used}%
+                </span>
               </span>
-            </span>
-          ))}
+            ))}
+          </span>
         </span>
       </Popover.Trigger>
       <Popover.Popup side="top" align="start" className="w-60 p-3 text-xs">

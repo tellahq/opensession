@@ -47,6 +47,7 @@ import { FileChips } from "./FileChips";
 import { PastedTextContext } from "./PastedTextContext";
 import { AnimatePresence } from "motion/react";
 import { cn } from "../ui/cn";
+import { Textarea } from "../ui/input";
 import { getCurrentUser } from "./UserPicker";
 import type {
   NewSessionPromptActions,
@@ -66,7 +67,7 @@ import { promptScrollEdges } from "../lib/prompt-scroll";
 const BODY =
   "relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 const TEXTAREA =
-  "block min-h-[132px] w-full resize-none overflow-hidden border-none bg-transparent font-sans text-body leading-body text-fg outline-none placeholder:text-faint disabled:opacity-60";
+  "block min-h-33 w-full resize-none overflow-hidden border-none bg-transparent font-sans text-body leading-body text-fg outline-none placeholder:text-faint disabled:opacity-60";
 
 /** How long the draft has to hold still before the palette is handed it. This
  *  is the branch-name suggestion's debounce, moved down here: the palette is
@@ -402,22 +403,20 @@ export function NewSessionPrompt({
               "composer-hl",
               TEXTAREA,
               "pointer-events-none absolute inset-0 z-0 h-full select-none overflow-hidden break-words whitespace-pre-wrap",
-              // Padding here is two things added together, and both are
-              // load-bearing. 4px of it is clearance: a pill's wash reaches
-              // past its own box (base.css), so one at either end of a line
-              // would be clipped by this box, and the negative margin plus
-              // the width give that room back outside the content. The
-              // other 2px is the browser's own textarea padding, which this
-              // field keeps, unlike the session composer, which zeroes it.
-              // Without it every glyph here sits two pixels left of the one
-              // it paints over, which puts the wash off the word.
-              "-mx-[4px] w-[calc(100%+8px)] px-[6px] py-[2px]",
+              // The padding is clearance: a pill's wash reaches past its own
+              // box (base.css), so one at either end of a line would be
+              // clipped by this box, and the negative margin plus the width
+              // give that room back outside the content. The field itself
+              // has no padding (a bare Textarea, like the session composer),
+              // so the glyphs land on the field's own.
+              "-mx-1 w-[calc(100%+8px)] px-1",
             )}
             aria-hidden="true"
             dangerouslySetInnerHTML={{ __html: promptHighlightHtml }}
           />
         )}
-        <textarea
+        <Textarea
+          appearance="bare"
           ref={textareaRef}
           {...mentions.inputProps}
           className={cn(

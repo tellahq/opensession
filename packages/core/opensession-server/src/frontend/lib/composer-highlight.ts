@@ -1,5 +1,5 @@
 // Live styling for the composer draft: code markup, and @-mentions of
-// teammates. The draft stays a plain <textarea> (native caret, selection,
+// teammates. The draft stays a plain textarea (native caret, selection,
 // undo, IME); a metrics-identical mirror div behind it paints this HTML.
 // Because the mirror must line up glyph-for-glyph with the textarea, styling
 // is COLOR/BACKGROUND ONLY, plus the mention pill's outline, which paints

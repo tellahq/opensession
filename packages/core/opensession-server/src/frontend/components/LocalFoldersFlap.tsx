@@ -99,8 +99,10 @@ function report<Rejected>(error: Rejected) {
   });
 }
 
-const chip =
-  "focus-ring inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-control px-2 text-label font-medium text-fg hover:bg-hover phone:min-h-11";
+const styles = stylex.create({
+  /** A long folder name truncates inside the flap rather than widening it. */
+  chip: { maxWidth: "100%" },
+});
 
 /**
  * The folders on people's own computers that this session can reach, as a
@@ -166,20 +168,19 @@ function LocalFoldersFlap({ sessionId, folders, grants, waiting }: FlapProps) {
           return (
             <Menu.Root key={folder.key}>
               <Menu.Trigger
-                className={chip}
                 aria-label={`${folder.name} on ${folder.deviceLabel}`}
+                // The same ghost chip as the "Allow access again" ones
+                // beside it.
+                render={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    xstyle={styles.chip}
+                    icon={<IconFolder size={20} aria-hidden />}
+                  />
+                }
               >
-                <IconFolder
-                  size={20}
-                  className={cn(
-                    "shrink-0",
-                    folder.online ? "text-dim" : "text-faint",
-                  )}
-                  aria-hidden
-                />
-                <span className={cn("truncate", !folder.online && "text-dim")}>
-                  {folder.name}
-                </span>
+                <span className="truncate">{folder.name}</span>
                 <span className="shrink-0 text-faint">
                   {folder.online
                     ? folder.readOnly

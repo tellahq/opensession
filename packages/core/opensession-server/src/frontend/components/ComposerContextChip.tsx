@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { cn } from "../ui/cn";
 import { duration, ease } from "../ui/motion";
 import { Tooltip } from "../ui/tooltip";
-import { IconX } from "./icons";
+import { ChipRemove } from "../ui/chip-remove";
 
 /** Per-tone colour, spelled out in full: Tailwind scans source as text, so a
  *  class assembled from the tone name would never be generated. Neutral keeps
@@ -13,17 +13,14 @@ const CHIP_TONE = {
   neutral: {
     box: "border border-line/60 bg-surface text-fg",
     icon: "text-faint opacity-60",
-    remove: "text-faint enabled:hover:text-fg",
   },
   note: {
     box: "bg-yellow-tint/16 text-yellow",
     icon: "text-yellow",
-    remove: "text-yellow/60 enabled:hover:text-yellow",
   },
   ask: {
     box: "bg-green/16 text-green",
     icon: "text-green",
-    remove: "text-green/60 enabled:hover:text-green",
   },
 } as const;
 
@@ -91,20 +88,11 @@ export function ComposerContextChip({
       <span className="truncate">{label}</span>
       {meta && <span className="shrink-0 font-normal text-faint">{meta}</span>}
       {onRemove && (
-        <button
-          type="button"
+        <ChipRemove
           onClick={onRemove}
           disabled={disabled}
-          aria-label={removeLabel}
-          className={cn(
-            // `before:-inset-2` grows the hit area past the 20px box without
-            // growing the pill around it.
-            "relative -mr-1 flex size-5 shrink-0 cursor-pointer items-center justify-center before:absolute before:-inset-2 enabled:active:scale-press enabled:transition-[color,transform] disabled:cursor-default disabled:opacity-50",
-            colours.remove,
-          )}
-        >
-          <IconX size={20} className="scale-[0.8] [&_path]:stroke-2" />
-        </button>
+          label={removeLabel}
+        />
       )}
     </div>
   );
