@@ -1,6 +1,6 @@
-import { popup } from "../../ui/popup-styles";
+import { MenuLabel, PlainMenuItem } from "../../ui/menu";
 import { FullPageFileDropOverlay } from "../FullPageFileDropOverlay";
-import { floatingPill } from "../../ui/floating-pill";
+import { FloatingPillButton } from "../../ui/floating-pill-button";
 import type { TabStripPlacement } from "../../lib/split-tabs";
 import { useSessionVoice } from "../../hooks/useSessionVoice";
 import { useScrollEdge } from "../../hooks/useScrollEdge";
@@ -246,7 +246,6 @@ const styles = stylex.create({
     maxWidth: geometry.sessionColumnPadded,
     paddingInline: space.s20,
   },
-  menuLabel: { flexGrow: 1, whiteSpace: "nowrap" },
   hidden: { display: "none" },
 });
 
@@ -736,16 +735,9 @@ export function SessionViewerMainRegion({
       label="Scroll to the bottom"
       shortcut={transcriptDownKeys ?? undefined}
     >
-      <button
-        {...sx(
-          [
-            floatingPill.icon,
-            floatingPill.pressable,
-            floatingPill.pressableWide,
-          ],
-          cn("group", className),
-        )}
-        type="button"
+      <FloatingPillButton
+        glyphOnly
+        className={cn("group", className)}
         aria-label="Scroll to the bottom"
         onClick={() => {
           cancelIndexAnchorHold();
@@ -757,7 +749,7 @@ export function SessionViewerMainRegion({
           className="text-dim transition-transform group-hover:translate-y-px"
           aria-hidden
         />
-      </button>
+      </FloatingPillButton>
     </Tooltip>
   );
 
@@ -1243,13 +1235,9 @@ export function SessionViewerMainRegion({
                 atTop &&
                 !loadingHistory && (
                   <div className={TRANSCRIPT_PILL_TOP}>
-                    <button
-                      type="button"
+                    <FloatingPillButton
                       onClick={loadAllHistory}
-                      {...sx(
-                        [floatingPill.pill, floatingPill.pressable],
-                        "group pointer-events-auto",
-                      )}
+                      className="group pointer-events-auto"
                     >
                       <IconArrowUp
                         size={20}
@@ -1257,7 +1245,7 @@ export function SessionViewerMainRegion({
                         aria-hidden
                       />
                       Load all
-                    </button>
+                    </FloatingPillButton>
                   </div>
                 )}
 
@@ -1528,9 +1516,8 @@ export function SessionViewerMainRegion({
                     // code surfaces that are waiting for it.
                     menuExtra={({ close }) => (
                       <>
-                        <button
-                          type="button"
-                          {...stylex.props(popup.item, popup.plainItem)}
+                        <PlainMenuItem
+                          icon={<BrandMark name="slack" size={16} />}
                           disabled={!!slackComposer}
                           title="Review a message before sending it to Slack"
                           onClick={() => {
@@ -1538,13 +1525,8 @@ export function SessionViewerMainRegion({
                             void handleOpenSlackComposer();
                           }}
                         >
-                          <span {...stylex.props(popup.itemGlyph)}>
-                            <BrandMark name="slack" size={16} />
-                          </span>
-                          <span {...stylex.props(styles.menuLabel)}>
-                            Send to Slack…
-                          </span>
-                        </button>
+                          <MenuLabel>Send to Slack…</MenuLabel>
+                        </PlainMenuItem>
                         {session.source === "opensession" && !session.desk && (
                           <CoordinatorMenuItems
                             session={session}
@@ -1558,20 +1540,18 @@ export function SessionViewerMainRegion({
                           />
                         )}
                         {isAsk && session.source === "opensession" && (
-                          <button
-                            type="button"
-                            {...stylex.props(popup.item, popup.plainItem)}
+                          <PlainMenuItem
+                            icon={<IconEye size={20} />}
                             disabled={promoting}
                             title="Ask mode: this session can read the code but not change it"
                             onClick={() => void handlePromote(close)}
                           >
-                            <span {...stylex.props(popup.itemGlyph)}>
-                              <IconEye size={20} />
-                            </span>
-                            {promoting
-                              ? "Switching to code…"
-                              : "Switch to code"}
-                          </button>
+                            <MenuLabel>
+                              {promoting
+                                ? "Switching to code…"
+                                : "Switch to code"}
+                            </MenuLabel>
+                          </PlainMenuItem>
                         )}
                       </>
                     )}

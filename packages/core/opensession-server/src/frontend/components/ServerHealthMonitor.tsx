@@ -122,7 +122,7 @@ function ServerHealthPopover() {
         side="bottom"
         align="end"
         initialFocus
-        className="max-h-[var(--available-height)] w-[340px] max-w-[calc(100vw-16px)] overflow-y-auto p-4 motion-reduce:transition-none"
+        className="max-h-[var(--available-height)] w-85 max-w-[calc(100vw-16px)] overflow-y-auto p-4 motion-reduce:transition-none"
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>

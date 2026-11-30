@@ -13,7 +13,8 @@ import type { SessionUsage, UnifiedSession } from "../../lib/types";
 import { fmtTokens, fmtUsd, totalTokens } from "../../lib/usage-format";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
-import { HEADER_NAME_EDITABLE } from "../../ui/header-title";
+import { HeaderTitleButton } from "../../ui/header-title-button";
+import { Textarea } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { OverflowFadeText } from "../../ui/overflow-fade-text";
 import { Popover } from "../../ui/popover";
@@ -83,26 +84,28 @@ export function WorkspaceTitlePopover({
         setOpen(next);
       }}
     >
-      <Popover.Trigger
-        className={cn(
-          HEADER_NAME_EDITABLE,
-          "flex cursor-pointer items-center gap-2 text-left",
-          "data-[popup-open]:bg-hover",
-          HIDDEN_BESIDE_TABS,
-        )}
-        aria-label={title}
-        onDoubleClick={
-          canRename
-            ? () => {
-                setOpen(false);
-                onRename();
+      {/* The slot carries the hide-beside-tabs hook, so the title keeps
+          its own look. */}
+      <span className={cn("flex min-w-0", HIDDEN_BESIDE_TABS)}>
+        <Popover.Trigger
+          render={
+            <HeaderTitleButton
+              aria-label={title}
+              onDoubleClick={
+                canRename
+                  ? () => {
+                      setOpen(false);
+                      onRename();
+                    }
+                  : undefined
               }
-            : undefined
-        }
-      >
-        {leading}
-        <OverflowFadeText>{title}</OverflowFadeText>
-      </Popover.Trigger>
+            />
+          }
+        >
+          {leading}
+          <OverflowFadeText>{title}</OverflowFadeText>
+        </Popover.Trigger>
+      </span>
       <Popover.Popup
         side="bottom"
         align="start"
@@ -116,12 +119,10 @@ export function WorkspaceTitlePopover({
         className="w-[min(340px,calc(100vw-24px))] p-4 pb-2.5"
       >
         {draft !== null ? (
-          <textarea
+          <Textarea
+            size="inline"
             aria-label={renameLabel}
-            className={cn(
-              CARD_TITLE,
-              "block w-full resize-none bg-surface outline outline-1 outline-accent",
-            )}
+            className={cn(CARD_TITLE, "block w-full")}
             rows={1}
             value={draft}
             autoFocus
@@ -143,18 +144,14 @@ export function WorkspaceTitlePopover({
           />
         ) : editable ? (
           <h2 className="m-0">
-            <button
-              type="button"
+            <ListRow
               title={renameLabel}
               aria-label={`${title}. ${renameLabel}`}
-              className={cn(
-                CARD_TITLE,
-                "block w-full cursor-text text-left transition-colors duration-micro ease-standard hover:bg-hover",
-              )}
+              className={cn(CARD_TITLE, "block cursor-text")}
               onClick={() => setDraft(title)}
             >
               {title}
-            </button>
+            </ListRow>
           </h2>
         ) : (
           <h2 className={cn(CARD_TITLE, "m-0")}>{title}</h2>
