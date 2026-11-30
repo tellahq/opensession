@@ -170,6 +170,8 @@ import { personKey, prReviewCompletion } from "../lib/review-queue";
 import { Composer } from "./Composer";
 import { TypingIndicator } from "./TypingIndicator";
 import { ComposerAgents } from "./ComposerAgents";
+import { WorkersFlap } from "./threads/WorkersFlap";
+import { liveThreads } from "../lib/session-threads";
 import { UsageMeter } from "./UsageMeter";
 import { SchedulePromptButton } from "./SchedulePrompt";
 import {
@@ -1344,12 +1346,23 @@ export function SessionViewer({
   // composer still rests as a pill).
   const foldersFlap = useLocalFoldersFlap(session.id);
   const buildsFlap = useBuildsFlap(session.id, connected);
+  // Workers this workspace's chats started that are still going: they keep
+  // the workspace busy after its own turn ends, so they stay in view here.
+  const liveWorkers = liveThreads(allSessions ?? [], [
+    session.id,
+    ...(workspaceSessions ?? [])
+      .filter((member) => !member.parentSessionId)
+      .map((member) => member.id),
+  ]);
+  const workersFlap =
+    liveWorkers.length > 0 ? <WorkersFlap workers={liveWorkers} /> : null;
   // The composer takes one `attached` node: stack the live flaps above the queue.
   const attachedComposer =
-    buildsFlap || foldersFlap || agentBubble || attachedQueue ? (
+    buildsFlap || foldersFlap || workersFlap || agentBubble || attachedQueue ? (
       <>
         {buildsFlap}
         {foldersFlap}
+        {workersFlap}
         {agentBubble}
         {attachedQueue}
       </>
