@@ -237,7 +237,7 @@ describe("TranscriptBlocks sent message actions", () => {
         />
       </MessageLinkProvider>,
     );
-    expect(html.match(/aria-label="Copy link"/g)).toHaveLength(2);
+    expect(html.match(/aria-label="More message actions"/g)).toHaveLength(2);
   });
 
   test("does not animate a sent message when delivery settles", () => {
