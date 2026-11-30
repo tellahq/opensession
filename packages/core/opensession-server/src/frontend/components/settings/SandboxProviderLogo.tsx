@@ -109,7 +109,7 @@ export function SandboxProviderLogo({
 
   if (provider === "box") {
     return (
-      <SandboxProviderTile className="bg-white text-[#111]">
+      <SandboxProviderTile className="bg-white text-black">
         <svg
           viewBox="-4.6 0 35.5 35.5"
           className="h-8 w-7"

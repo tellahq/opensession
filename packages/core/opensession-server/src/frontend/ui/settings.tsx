@@ -7,7 +7,8 @@ import { Skeleton, SkeletonBar } from "./state";
 import { section } from "./section";
 import { sx } from "./sx";
 import { focusStyles } from "./focus-styles";
-import { IconChevronRight } from "../components/icons";
+import { IconChevronRight, IconDotsHorizontal } from "../components/icons";
+import { Button, type ButtonProps } from "./button";
 import {
   color,
   controlHeight,
@@ -712,6 +713,23 @@ const styles = stylex.create({
  *  status text beside it. */
 export const rowMenuTriggerClasses =
   stylex.props(styles.rowMenuTrigger).className ?? "";
+
+/**
+ * The ⋯ that opens a row's overflow menu, as the control it is: a quiet
+ * small icon Button (26px, 44px on a phone). Render it as the trigger,
+ * `<Menu.Trigger aria-label="Manage …" render={<RowMenuButton />} />`, so
+ * every settings row's actions open from the same button.
+ */
+export function RowMenuButton(props: ButtonProps) {
+  return (
+    <Button
+      variant="quiet"
+      size="sm"
+      icon={<IconDotsHorizontal size={20} />}
+      {...props}
+    />
+  );
+}
 
 /**
  * The plate as a class string, for a list that draws its own rows on it (the

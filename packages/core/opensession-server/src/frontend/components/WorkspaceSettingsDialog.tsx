@@ -84,6 +84,31 @@ export function WorkspaceSettingsDialog({
       .finally(() => setSaving(false));
   }
 
+  // The Shared with menu's trigger: a full-width default Button that names
+  // who the workspace is shared with.
+  const sharedWithButton = sharing ? (
+    <Button
+      variant="default"
+      caret
+      className="w-full justify-start"
+      icon={
+        sharing.collaborators.length ? (
+          <span className="flex -space-x-1.5">
+            {sharing.collaborators.slice(0, 3).map((c) => (
+              <UserAvatar key={c.name} name={c.name} size={18} />
+            ))}
+          </span>
+        ) : (
+          <IconPeople size={20} />
+        )
+      }
+    >
+      {sharing.collaborators.length
+        ? sharing.collaborators.map((c) => c.name).join(", ")
+        : `Only ${workspace.createdBy}`}
+    </Button>
+  ) : undefined;
+
   const fields = (
     <div className="flex flex-col gap-3">
       <Field label="Name">
@@ -118,30 +143,7 @@ export function WorkspaceSettingsDialog({
         <div className="flex min-w-0 flex-col gap-1.5">
           <span className="text-label font-medium text-dim">Shared with</span>
           <Menu.Root>
-            <Menu.Trigger
-              render={
-                <Button
-                  variant="default"
-                  caret
-                  className="w-full justify-start"
-                  icon={
-                    sharing.collaborators.length ? (
-                      <span className="flex -space-x-1.5">
-                        {sharing.collaborators.slice(0, 3).map((c) => (
-                          <UserAvatar key={c.name} name={c.name} size={18} />
-                        ))}
-                      </span>
-                    ) : (
-                      <IconPeople size={20} />
-                    )
-                  }
-                >
-                  {sharing.collaborators.length
-                    ? sharing.collaborators.map((c) => c.name).join(", ")
-                    : `Only ${workspace.createdBy}`}
-                </Button>
-              }
-            />
+            <Menu.Trigger render={sharedWithButton} />
             <Menu.Popup align="start">
               <CollaboratorMenuItems {...sharing} />
             </Menu.Popup>
@@ -201,7 +203,7 @@ export function WorkspaceSettingsDialog({
 
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content widthClassName="max-w-[34rem]">
+      <Modal.Content widthClassName="max-w-xl">
         <Modal.Header title="Workspace settings" />
         {fields}
         <Modal.Footer>{actions}</Modal.Footer>

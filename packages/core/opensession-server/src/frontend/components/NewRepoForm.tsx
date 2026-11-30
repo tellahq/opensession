@@ -117,11 +117,10 @@ export function NewRepoForm({
             }}
             disabled={busy}
           >
-            <Select.Trigger
-              className="min-w-0 flex-1 phone:min-h-11"
-              size="sm"
-              aria-label="Repository owner"
-            />
+            {/* The field fills its column and is 44px on a phone. */}
+            <div className="flex min-w-0 flex-1">
+              <Select.Trigger size="sm" aria-label="Repository owner" />
+            </div>
             <Select.Popup>
               {ownerOptions.map((option) => (
                 <Select.Item

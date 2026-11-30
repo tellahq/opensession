@@ -99,7 +99,7 @@ function IntegrationCard({
     <>
       <div className="flex flex-wrap items-start gap-3 px-5 py-3.5">
         <IconTile name={integration.id} size={30} />
-        <div className="min-w-[14rem] flex-1">
+        <div className="min-w-56 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <div className="text-item-title font-semibold text-fg">
               {integration.label}
@@ -206,9 +206,7 @@ export function GithubAuthCard({
 
   return (
     <div className="grid px-4 phone:px-0">
-      <div
-        className={onboarding ? "w-full" : "mx-auto mt-3 w-full max-w-[34rem]"}
-      >
+      <div className={onboarding ? "w-full" : "mx-auto mt-3 w-full max-w-xl"}>
         <SettingsSection className="flex flex-col gap-5">
           <GithubManifestSetup
             github={github}

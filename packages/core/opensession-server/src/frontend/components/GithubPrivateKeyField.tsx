@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { pickFiles } from "../lib/file-picker";
 import { Badge } from "../ui/badge";
+import { InlineAlert } from "../ui/state";
 import { Button } from "../ui/button";
 import { IconArrowUpToLine } from "./icons";
 
@@ -18,7 +20,6 @@ export function GithubPrivateKeyField({
   onChange: (value: string) => void;
   description?: React.ReactNode;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,14 +27,14 @@ export function GithubPrivateKeyField({
     if (!value) setFileName(null);
   }, [value]);
 
-  async function selectFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
+  async function selectFile() {
+    const [file] = await pickFiles({
+      multiple: false,
+      accept: ".pem,application/x-pem-file,text/plain",
+    });
     if (!file) return;
 
     setError(null);
-    // Let choosing the same file again fire another change event.
-    input.value = "";
     try {
       onChange(await file.text());
       setFileName(file.name);
@@ -60,21 +61,13 @@ export function GithubPrivateKeyField({
           <Badge tone="warning">Required</Badge>
         ) : null}
       </div>
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".pem,application/x-pem-file,text/plain"
-        className="hidden"
-        disabled={saving}
-        onChange={(event) => void selectFile(event)}
-      />
       <div className="mt-0.5 flex items-center gap-3 phone:flex-col phone:items-stretch">
         <Button
           type="button"
           icon={<IconArrowUpToLine size={20} />}
           disabled={saving}
           className="shrink-0"
-          onClick={() => inputRef.current?.click()}
+          onClick={() => void selectFile()}
         >
           {selected
             ? "Choose another PEM"
@@ -97,11 +90,7 @@ export function GithubPrivateKeyField({
             ? "Choose a .pem file to replace the saved private key, or leave it unchanged."
             : "Choose the .pem private key downloaded from GitHub.")}
       </span>
-      {error && (
-        <span className="text-meta leading-snug text-red" role="alert">
-          {error}
-        </span>
-      )}
+      {error && <InlineAlert appearance="plain">{error}</InlineAlert>}
     </div>
   );
 }

@@ -497,6 +497,19 @@
   /* How far above the window's bottom edge a toast rides, so it clears a
 	   session's composer (`bottom-composer-clearance`). */
   --spacing-composer-clearance: 124px;
+  /* The space above a settings group's label (StyleX
+	   `geometry.settingsGroupGap`), for a placeholder that stands in for a
+	   group before its label can be drawn. `mt-settings-group`. */
+  --spacing-settings-group: 36px;
+  /* Where a phone settings sheet row's divider starts: the row's 14px
+	   inset, its 28px glyph and the 12px gap, so the rule runs under the
+	   label rather than the glyph. `after:left-sheet-row-inset`. */
+  --spacing-sheet-row-inset: 54px;
+  /* Room a scrolling dialog body leaves under its content for an action
+	   bar pinned to the dialog's bottom edge, with its buttons in a row
+	   (desktop) or stacked (phone). `pb-pinned-actions`. */
+  --spacing-pinned-actions: 96px;
+  --spacing-pinned-actions-stacked: 128px;
   /* A transcript step's glyph slot: the 22px box a tool, thinking, status or
 	   notice row leads with (`size-step-glyph`), and the indent that lines a
 	   step's detail up with its text: the row's 4px inset, the slot and the
