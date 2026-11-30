@@ -108,10 +108,11 @@ const styles = stylex.create({
     // friends read their weight from this, and before the port Button's
     // `font-medium` set it. Delete with the last Tailwind caller.
     "--tw-font-weight": weight.medium,
+    // The scale, last, moves on the press curve; the colours on the ease.
     transitionProperty: "color, background-color, border-color, filter, scale",
-    transitionTimingFunction: motion.ease,
-    transitionDuration: motion.micro,
-    scale: { default: null, ":active": motion.pressScale },
+    transitionTimingFunction: `${motion.ease}, ${motion.ease}, ${motion.ease}, ${motion.ease}, ${material.pressEase}`,
+    transitionDuration: `${motion.micro}, ${motion.micro}, ${motion.micro}, ${motion.micro}, ${material.pressDuration}`,
+    scale: { default: null, ":active": material.pressScale },
     // One keyboard focus treatment for every variant, with the forced-colors
     // fallback, instead of each engine's default outline.
     outline: { default: null, ":focus-visible": focus.ring },
@@ -341,7 +342,7 @@ const styles = stylex.create({
       default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
     },
-    backgroundImage: material.controlGloss,
+    backgroundImage: `${material.controlLight}, ${material.controlGloss}`,
     boxShadow: material.controlShadow,
   },
   // Solid ink, for the one dominant action on a surface. The label is
@@ -355,7 +356,7 @@ const styles = stylex.create({
     },
     borderColor: color.transparent,
     color: color.onAccent,
-    backgroundImage: material.plateGloss,
+    backgroundImage: `${material.plateLight}, ${material.plateGloss}`,
     boxShadow: `${material.plateRim}, ${shadow.xs}, ${material.accentGlow}`,
   },
   // A plate with no hairline: the quiet neutral button. The step is
@@ -377,6 +378,7 @@ const styles = stylex.create({
     },
   },
   ghost: {
+    backgroundImage: material.controlLight,
     backgroundColor: {
       default: null,
       ":hover": { default: null, [media.hover]: color.hover },
@@ -487,7 +489,7 @@ const styles = stylex.create({
     backgroundColor: color.red,
     borderColor: color.transparent,
     color: color.onScrim,
-    backgroundImage: material.plateGloss,
+    backgroundImage: `${material.plateLight}, ${material.plateGloss}`,
     boxShadow: `${material.plateRim}, ${shadow.xs}, ${material.redGlow}`,
     filter: {
       default: null,
@@ -498,7 +500,7 @@ const styles = stylex.create({
     backgroundColor: color.green,
     borderColor: color.transparent,
     color: color.onScrim,
-    backgroundImage: material.plateGloss,
+    backgroundImage: `${material.plateLight}, ${material.plateGloss}`,
     boxShadow: `${material.plateRim}, ${shadow.xs}`,
     filter: {
       default: null,
@@ -509,7 +511,7 @@ const styles = stylex.create({
     backgroundColor: color.purple,
     borderColor: color.transparent,
     color: color.onScrim,
-    backgroundImage: material.plateGloss,
+    backgroundImage: `${material.plateLight}, ${material.plateGloss}`,
     boxShadow: `${material.plateRim}, ${shadow.xs}`,
     filter: {
       default: null,
