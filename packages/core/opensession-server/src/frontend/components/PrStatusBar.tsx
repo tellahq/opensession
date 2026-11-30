@@ -212,8 +212,8 @@ interface PrBarButtonProps extends Omit<
   | "onAnimationIteration"
 > {
   /** What the action is for on its band, in the Button primitive's terms:
-   *  `primary` is the band's answer (Archive), the strong tones commit
-   *  (Merge, Resolve, Fix checks), `warning` is a yellow band's own action
+   *  `primary` is the band's answer, the strong tones commit (Merge,
+   *  Resolve, Fix checks, and Archive in the merged band's purple), `warning` is a yellow band's own action
    *  (Push, Pull, Retry, a merge that can only be forced) and takes the
    *  band's colour rather than the accent, `default` is the neutral action
    *  (Create PR, Ship, Address feedback, Pull on an untinted band) and
@@ -226,6 +226,7 @@ interface PrBarButtonProps extends Omit<
     | "warning"
     | "danger-strong"
     | "success-strong"
+    | "merged-strong"
   >;
   icon?: React.ReactNode;
   caret?: boolean;
@@ -1033,8 +1034,8 @@ export function PrStatusBar({
               <PrBarButton
                 // The merged strip's own purple, filled: archiving is what
                 // a landed PR is for, and the band around it already says
-                // purple, so the button is that colour rather than a neutral.
-                variant="primary"
+                // purple, so the button is that colour rather than the accent.
+                variant="merged-strong"
                 icon={<IconArchive size={20} />}
                 disabled={!!busy}
                 onClick={() =>
