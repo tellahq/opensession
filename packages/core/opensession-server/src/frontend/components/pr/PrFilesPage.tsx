@@ -277,14 +277,15 @@ export function PrFilesPage({
           aria-label="Review navigation"
         >
           {(isPhone || fileListMode === "hidden") && (
-            <Button
-              variant="soft"
-              size="sm"
-              icon={<IconFile size={20} />}
-              onClick={() => setFilesOpen(true)}
-            >
-              Files
-            </Button>
+            <Tooltip label="Changed files">
+              <Button
+                variant="soft"
+                size="sm"
+                aria-label="Changed files"
+                icon={<IconFile size={20} />}
+                onClick={() => setFilesOpen(true)}
+              />
+            </Tooltip>
           )}
           <div className="mr-auto flex items-center gap-2.5 text-supporting">
             <span className="tabular-nums text-dim" role="status">
