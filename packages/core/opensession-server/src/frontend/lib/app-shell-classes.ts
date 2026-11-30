@@ -186,6 +186,8 @@ export const WORKSPACE_SHELL =
   // of its own there. Not with the sidebar collapsed, where the strip starts
   // further in and the corner is the panel's again.
   "new-layout:[--panel-tl:10px] " +
+  // The same for a split's right page under its own strip (SessionSplit).
+  "new-layout:[--split-tl:10px] [&:has([data-trailing-strip]_.session-tab-reorder:first-child>[aria-selected=true])]:[--split-tl:0px] " +
   "[.app-body:not(.sidebar-collapsed)_&]:[&:has([data-pane-top-row-tabs]_[data-tab-strip]:not([data-trailing-strip])_.session-tab-reorder:first-child>[aria-selected=true])]:[--panel-tl:0px] " +
   // A page with no row is the whole panel: it keeps the same gap at the top
   // and rounds its own top corners.
