@@ -1689,11 +1689,13 @@ describe("TranscriptBlocks turn work and tool call preferences", () => {
         ]}
       />,
     );
-    expect(proseReasoning.match(/>Thinking<\/span>/g)).toHaveLength(2);
+    // The running call after the thought is the newest step, so it alone
+    // shimmers and the thought's title renders once, settled.
+    expect(proseReasoning.match(/>Thinking<\/span>/g)).toHaveLength(1);
     expect(proseReasoning).toContain(
       "I should inspect the current state first.",
     );
-    expect(proseReasoning).toContain('data-text-shimmer=""');
+    expect(proseReasoning.match(/data-text-shimmer=""/g)).toHaveLength(1);
     setTurnPrefs(null);
     setThinkingMessagesPref(null);
   });
