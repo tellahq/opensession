@@ -214,7 +214,7 @@ describe("session chip labels", () => {
   it("labels an alias with the canonical session's title", () => {
     const canonical = "os-019f24b5-f31d-7000-a48f-31a9e829c4ae";
     setSessionTitles([
-      [canonical, "Fix the sidebar hover states", false, null, [id]],
+      [canonical, "Fix the sidebar hover states", "idle", null, [id]],
     ]);
     expect(renderMarkdown(`Delegated to \`${id}\`.`)).toContain(
       '<span class="session-link-label">Fix the sidebar hover states</span>',
@@ -247,7 +247,7 @@ describe("session chip labels", () => {
     expect(html).toContain(
       '<span class="session-link-label">Fix the sidebar hover states</span>',
     );
-    expect(html).toContain("data-session-archived");
+    expect(html).toContain('data-session-state="archived"');
     expect(html).toContain('<rect x="4" y="4.75" width="16" height="4"');
     expect(html).toContain(` · archived`);
   });
@@ -305,7 +305,7 @@ describe("session chip labels", () => {
       [
         id,
         "Ship the movavi comparison page",
-        false,
+        "idle",
         "Review · PR #5778 Alternatives",
       ],
     ]);
@@ -323,7 +323,7 @@ describe("session chip labels", () => {
       [
         id,
         "Fix the sidebar hover states",
-        false,
+        "idle",
         "Fix the sidebar hover states",
       ],
     ]);
@@ -388,19 +388,32 @@ describe("session chip labels", () => {
     );
   });
 
-  it("carries the glyph, and swaps it for the dot while that session runs", () => {
+  it("carries the glyph, and swaps it for a state dot once the session moves", () => {
     setSessionTitles([[id, "Fix the sidebar hover states"]]);
     const idle = renderMarkdown(`Delegated to \`${id}\`.`);
     expect(idle).toContain('class="session-link-icon" aria-hidden="true"');
-    expect(idle).not.toContain("data-session-running");
+    expect(idle).toContain('data-session-state="idle"');
+    expect(idle).not.toContain("· working");
 
-    setSessionTitles([[id, "Fix the sidebar hover states", true]]);
-    // A different sentence, so this is a fresh render rather than the cached
-    // one above: the running flag deliberately does not clear the cache, and
-    // already-rendered chips are corrected in the DOM instead.
+    // Each a different sentence, so it is a fresh render rather than the
+    // cached one above: a state change deliberately does not clear the cache,
+    // and already-rendered chips are corrected in the DOM instead.
+    setSessionTitles([[id, "Fix the sidebar hover states", "working"]]);
     const running = renderMarkdown(`Worker \`${id}\` is up.`);
-    expect(running).toContain("data-session-running");
-    expect(running).toContain("· running");
+    expect(running).toContain('data-session-state="working"');
+    expect(running).toContain("· working");
+
+    setSessionTitles([[id, "Fix the sidebar hover states", "blocked"]]);
+    const blocked = renderMarkdown(`Answer in \`${id}\`.`);
+    expect(blocked).toContain('data-session-state="blocked"');
+    expect(blocked).toContain("· needs you");
+
+    setSessionTitles([[id, "Fix the sidebar hover states", "shipped"]]);
+    const authored = renderMarkdown(
+      `See [the sidebar work](http://127.0.0.1:3850/session/${id}).`,
+    );
+    expect(authored).toContain('data-session-label="authored"');
+    expect(authored).toContain('data-session-state="shipped"');
   });
 
   it("names a link whose label is only the session id", () => {

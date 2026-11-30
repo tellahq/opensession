@@ -62,7 +62,7 @@ const styles = stylex.create({
     animationIterationCount: "infinite",
   },
   /** Grey: live, but nothing is running (a thread catching up). */
-  quiet: { backgroundColor: color.dim },
+  quiet: { backgroundColor: color.faint },
   large: { width: geometry.dotLarge, height: geometry.dotLarge },
   standalone: { width: geometry.dot, height: geometry.dot },
   inline: { width: geometry.dotInline, height: geometry.dotInline },

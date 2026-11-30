@@ -1,10 +1,12 @@
 // 12- or 24-hour clock (Settings → Appearance → Time format). "System"
-// follows the browser's locale, so someone whose computer shows 24-hour
-// times gets them without touching a setting. A makeUserPref instance, so
+// follows where the computer is (its time zone's country, see
+// lib/timezone-region), so someone in Amsterdam gets 24-hour times even with
+// an English (US) browser. A makeUserPref instance, so
 // an explicit choice follows the person across devices.
 
 import { useSyncExternalStore } from "react";
 import { setClockHourCycle } from "./time";
+import { systemHourCycle } from "./timezone-region";
 import * as userPref from "./user-pref";
 
 export type TimeFormatPref = "system" | "12h" | "24h";
@@ -30,7 +32,7 @@ export function useTimeFormatPref(): TimeFormatPref {
 function apply() {
   const value = pref.get();
   setClockHourCycle(
-    value === "12h" ? "h12" : value === "24h" ? "h23" : undefined,
+    value === "12h" ? "h12" : value === "24h" ? "h23" : systemHourCycle(),
   );
 }
 

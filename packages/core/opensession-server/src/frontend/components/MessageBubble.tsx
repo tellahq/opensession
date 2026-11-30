@@ -14,10 +14,13 @@ import { classifyEntry } from "@tellahq/opensession-protocol/notices";
 import type { NoticeIcon as NoticeIconName } from "@tellahq/opensession-protocol/notices";
 import { useCurrentUser } from "./UserPicker";
 import {
-  MessageActionButtons,
+  MessageMenuItems,
   MessageThreadSummary,
   type MessageRef,
 } from "./comments/MessageActions";
+import { Menu } from "../ui/menu";
+import { copyToClipboard } from "../lib/share-link";
+import { toast } from "../ui/toast";
 import { Tooltip } from "../ui/tooltip";
 import { Button } from "../ui/button";
 import { ListRow } from "../ui/list-row";
@@ -35,6 +38,7 @@ import {
   IconArrowUpRight,
   IconChevronRight,
   IconCopy,
+  IconDotsHorizontal,
   IconExpand,
   IconFileText2,
   IconLightbulb,
@@ -58,6 +62,7 @@ import { outgoingAgentMessage } from "../lib/agent-message";
 
 import { fileChip } from "../ui/file-chip";
 import {
+  msgActivityShimmer,
   msgBody,
   msgBubbleHuman,
   msgBubbleUser,
@@ -637,25 +642,49 @@ function CopyMessageButton({
   );
 }
 
-/** Copy a link that opens the session at this message. */
-function CopyMessageLinkButton({ entryId }: { entryId: string }) {
+/** The rarer actions on a person's message, behind ⋯ so the row stays short:
+ *  react, comment, and a link that opens the session at this message. */
+function BubbleMoreMenu({
+  linkEntryId,
+  message,
+}: {
+  linkEntryId?: string;
+  message?: MessageRef;
+}) {
   const linkTo = useMessageLink();
-  const { copied, copy } = useCopy();
-  if (!linkTo) return null;
+  const link = linkEntryId && linkTo ? linkTo(linkEntryId) : null;
+  if (!link && !message) return null;
   return (
-    <Tooltip label={copied ? "Copied" : "Copy link"}>
-      <Button
-        variant="quiet"
-        size="sm"
-        onClick={() => copy(linkTo(entryId))}
-        aria-label={copied ? "Copied" : "Copy link"}
-        icon={<CopyCheck copied={copied} idle={<IconLink size={20} />} />}
-      />
-    </Tooltip>
+    <Menu.Root>
+      <Tooltip label="More">
+        <Menu.Trigger
+          aria-label="More message actions"
+          render={
+            <Button
+              variant="quiet"
+              size="sm"
+              icon={<IconDotsHorizontal size={20} />}
+            />
+          }
+        />
+      </Tooltip>
+      <Menu.Popup side="bottom" align="end" sideOffset={4}>
+        {message && <MessageMenuItems message={message} />}
+        {link && (
+          <Menu.Item
+            onClick={() => copyToClipboard(link, () => toast("Link copied"))}
+          >
+            <IconLink size={20} className="text-faint" />
+            Copy link
+          </Menu.Item>
+        )}
+      </Menu.Popup>
+    </Menu.Root>
   );
 }
 
-/** The quiet row under a person's bubble: the real time, copy, link, edit.
+/** The quiet row under a person's bubble: the real time, copy, edit, and ⋯
+ *  for react, comment and copy link.
  * An unsent message shows only its edit and delete: there is nothing yet to
  * react to, comment on, copy a link to, or send again.
  *
@@ -703,11 +732,9 @@ function BubbleMeta({
           {label}
         </span>
       )}
-      {/* Copy, react, comment: the order under an assistant reply. */}
       {copy && <CopyMessageButton {...copy} />}
-      {message && <MessageActionButtons message={message} />}
-      {linkEntryId && <CopyMessageLinkButton entryId={linkEntryId} />}
       {onEdit && <EditAgainButton onClick={onEdit} />}
+      <BubbleMoreMenu linkEntryId={linkEntryId} message={message} />
     </div>
   );
 }
@@ -1360,7 +1387,12 @@ export function ReasoningStep({
     displays.some((display) => display.body) ||
     entries.some((entry) => entry.images?.length);
   const label = live.thinking ? (
-    <TextShimmer className="flex-shrink-0 text-item-title leading-5 font-medium text-dim">
+    <TextShimmer
+      className={cn(
+        "flex-shrink-0 text-item-title leading-5 font-medium",
+        msgActivityShimmer,
+      )}
+    >
       Thinking
     </TextShimmer>
   ) : (
