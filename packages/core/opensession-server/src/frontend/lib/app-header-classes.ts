@@ -161,14 +161,14 @@ export const MOBILE_CONTROL_GLASS = sx(h.glassEffects, h.glassFill);
 export const MOBILE_TOP_BAR_CONTROL = cn(
   sx(h.control, h.capsule, h.glassEffects, h.glassFill),
   // The glyph inside: a reach into the child, so it stays a utility.
-  "phone:[&_svg]:size-[26px] phone:[&_svg]:shrink-0",
+  "phone:[&_svg]:size-6.5 phone:[&_svg]:shrink-0",
 );
 
 /** Back adds only its PWA hook and the chevron's optical left nudge. */
 export const MOBILE_BACK = cn(
   "pwa-header-back",
   MOBILE_TOP_BAR_CONTROL,
-  "phone:[&_svg]:size-[34px] phone:[&_svg]:-ml-px",
+  "phone:[&_svg]:size-8.5 phone:[&_svg]:-ml-px",
 );
 
 /**
@@ -373,7 +373,7 @@ export const APP_HEADER_ACTIONS_DETAIL = cn(
  */
 const MOBILE_BAR_SEGMENT =
   // The glyph is thickened and sized from here: a reach into the child.
-  "phone:[&_svg]:size-[23px] phone:[&_svg]:[stroke-width:2]";
+  "phone:[&_svg]:size-6 phone:[&_svg]:[stroke-width:2]";
 
 /**
  * Search — the trailing half of the pair. No rule divides it from the filter:

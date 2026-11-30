@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { Dot } from "../ui/status";
 import { ApiError } from "../lib/api/request";
 import {
   openSandboxDesktop,
@@ -87,10 +88,7 @@ export function SandboxDesktopPane({ sessionId }: { sessionId: string }) {
   return (
     <div className="flex h-full min-h-0 flex-col bg-panel">
       <div className="flex min-h-11 items-center gap-2 border-b border-divider px-3 py-1.5">
-        <span
-          className={`h-2 w-2 shrink-0 rounded-full ${live ? "bg-green" : "bg-line-strong"}`}
-          aria-hidden="true"
-        />
+        <Dot tone={live ? "green" : "line"} />
         <div className="flex min-w-0 flex-1 items-center gap-2 text-supporting text-dim">
           <IconBox size={20} className="shrink-0 opacity-60" />
           <span className="truncate">

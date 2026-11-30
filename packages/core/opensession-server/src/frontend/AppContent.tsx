@@ -36,7 +36,7 @@ import { DeskOverlay } from "./components/DeskOverlay";
 import { SessionVoiceHost } from "./components/SessionVoiceHost";
 import { DesktopLinkToast } from "./components/DesktopLinkToast";
 import { refWebPanel } from "./components/FeedWebPane";
-import { IconDesk, IconSidebarLeft } from "./components/icons";
+import { IconDesk, IconPlus, IconSidebarLeft } from "./components/icons";
 import { BlockExpandHost } from "./components/BlockExpandDialog";
 import { MediaLightboxHost } from "./components/MediaLightbox";
 import { NavigationProvider } from "./components/NavigationProvider";
@@ -132,7 +132,6 @@ import { ARCHIVED_PAGE_COLUMN } from "./lib/archived-classes";
 import { PR_PAGE_COLUMN } from "./lib/pr-list-classes";
 import { NO_REPO } from "./lib/session-repo";
 import type { NewTabMorphOrigin } from "./lib/session-tabs-types";
-import { SIDEBAR_CHROME_BTN } from "./lib/sidebar-classes";
 import { useSidebarFilter } from "./lib/sidebar-filter";
 import { useListFilter } from "./hooks/useListFilter";
 import { ASK_BAND } from "./lib/sidebar-workspaces";
@@ -1406,18 +1405,21 @@ export function AppContent({
     							    traffic lights. `top` matches the open row's center,
     							    accounting for its 1px bottom divider; `left` is the same 8px
     							    anchor the open sidebar's brand row uses. */}
-                      <button
+                      <span
                         className={cn(
-                          SIDEBAR_CHROME_BTN,
-                          "sidebar-reopen absolute top-[calc((var(--desktop-header-h)-35px)/2)] left-2 z-float hidden size-[34px] p-0",
+                          "sidebar-reopen absolute top-[calc((var(--desktop-header-h)-33px)/2)] left-2 z-float hidden",
                           NEW_LAYOUT_SIDEBAR_REOPEN,
                           sidebarCollapsed && "desktop:inline-flex",
                         )}
-                        onClick={toggleSidebarCollapsed}
-                        aria-label="Show sidebar"
                       >
-                        {panelIcon}
-                      </button>
+                        <Button
+                          variant="ghost"
+                          size="md"
+                          icon={panelIcon}
+                          onClick={toggleSidebarCollapsed}
+                          aria-label="Show sidebar"
+                        />
+                      </span>
                     </Tooltip>
                   }
                 >
@@ -1770,7 +1772,7 @@ export function AppContent({
 							   the same "new-session" draft, whatever was typed here is
 							   already in the one that opens. */
                     <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-5 py-8">
-                      <div className="flex w-full max-w-[680px] flex-col">
+                      <div className="flex w-full max-w-170 flex-col">
                         {!palette.open && (
                           <NewSession
                             inline
@@ -1854,20 +1856,7 @@ export function AppContent({
                 onClick={() => openPalette()}
                 aria-label="New session"
               >
-                <svg
-                  width="26"
-                  height="26"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M8 2.5v11M2.5 8h11"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                <IconPlus size={24} aria-hidden="true" />
               </button>
             )}
 

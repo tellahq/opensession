@@ -278,37 +278,29 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
         : `New update available${by ? ` (${by})` : ""}. Click to refresh.`;
     return (
       <Tooltip label={hint} side="top" multiline>
-        <button
-          className="inline-flex h-7 shrink-0 cursor-pointer items-center rounded-full border-none bg-accent px-3 text-supporting font-semibold leading-none text-on-accent transition-[background] duration-micro ease-standard hover:bg-accent-hover disabled:cursor-wait disabled:opacity-75 animate-toast-in motion-reduce:animate-none"
+        <Button
+          variant="primary"
+          size="sm"
+          className="animate-toast-in motion-reduce:animate-none"
           onClick={refresh}
           disabled={refreshing}
           role="status"
           aria-live="polite"
           aria-label={hint}
         >
-          <span className="[text-box:trim-both_cap_alphabetic]">{label}</span>
-        </button>
+          {label}
+        </Button>
       </Tooltip>
     );
   }
 
   if (variant === "pill") {
     return (
-      <button
-        // The pill keeps a squircle at a pill radius on purpose; base.css
-        // exempts rounded-full from its generic squircle rule.
-        className={
-          "inline-flex h-7 shrink-0 items-center rounded-full [corner-shape:squircle] px-[13px] " +
-          "cursor-pointer border-none bg-accent text-label font-semibold leading-none text-on-accent transition-[background] duration-micro ease-standard hover:bg-accent-hover disabled:cursor-wait disabled:opacity-75 " +
-          "animate-toast-in motion-reduce:animate-none " +
-          // Phone: keep the visible pill compact while a pseudo-element grows
-          // its tap target to the full 44px header row.
-          "phone:[.app-brand_&]:relative phone:[.app-brand_&]:order-3 " +
-          "phone:[.app-brand_&]:h-7 phone:[.app-brand_&]:px-3 phone:[.app-brand_&]:text-supporting " +
-          "phone:[.app-brand_&]:after:absolute phone:[.app-brand_&]:after:inset-x-0 " +
-          "phone:[.app-brand_&]:after:top-1/2 phone:[.app-brand_&]:after:h-11 " +
-          "phone:[.app-brand_&]:after:-translate-y-1/2 phone:[.app-brand_&]:after:content-['']"
-        }
+      <Button
+        variant="primary"
+        size="sm"
+        // In the phone app header's brand row it sits after the title.
+        className="animate-toast-in motion-reduce:animate-none phone:[.app-brand_&]:order-3"
         onClick={refresh}
         disabled={refreshing}
         role="status"
@@ -321,16 +313,14 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
               : `A new update is available${by ? ` (${by})` : ""}. Tap to refresh.`
         }
       >
-        <span className="[text-box:trim-both_cap_alphabetic]">
-          {refreshing
-            ? restart
-              ? "Restarting…"
-              : "Refreshing…"
-            : forced
-              ? `Update ${secondsLeft}s`
-              : "Update"}
-        </span>
-      </button>
+        {refreshing
+          ? restart
+            ? "Restarting…"
+            : "Refreshing…"
+          : forced
+            ? `Update ${secondsLeft}s`
+            : "Update"}
+      </Button>
     );
   }
 
@@ -353,15 +343,14 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        <button
-          className={
-            "inline-flex h-7 items-center rounded-full px-3 cursor-pointer border-none bg-accent text-supporting font-semibold leading-none text-on-accent transition-[background] duration-micro ease-standard hover:bg-accent-hover disabled:cursor-wait disabled:opacity-75"
-          }
+        <Button
+          variant="primary"
+          size="sm"
           onClick={refresh}
           disabled={refreshing}
         >
-          <span className="[text-box:trim-both_cap_alphabetic]">{action}</span>
-        </button>
+          {action}
+        </Button>
       </div>
     </div>
   );

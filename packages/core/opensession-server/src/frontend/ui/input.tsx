@@ -66,7 +66,8 @@ const styles = stylex.create({
  * layout.
  */
 
-type Size = "sm" | "md" | "lg";
+/** `inline` renames a label in place: see `field.inline`. */
+type Size = "sm" | "md" | "lg" | "inline";
 
 /**
  * The field's classes as one string, for the few natively-styled controls
@@ -134,7 +135,7 @@ export function Textarea({
         [
           appearance === "bare"
             ? styles.bare
-            : [field.base, field[size], field.textarea],
+            : [field.base, field[size], size !== "inline" && field.textarea],
           xstyle,
         ],
         className,

@@ -3,8 +3,8 @@ import type { UnifiedSession } from "../lib/types";
 import { PRODUCT_NAME } from "../lib/brand";
 import { usePeople, type Person } from "../lib/people";
 import { cn } from "../ui/cn";
-import { Menu } from "../ui/menu";
-import { IconChevronDown } from "./icons";
+import { Button } from "../ui/button";
+import { Menu, MenuLabel } from "../ui/menu";
 import { UserAvatar } from "./UserAvatar";
 import { clockOptions } from "../lib/time";
 
@@ -363,40 +363,50 @@ export function TeamLensMenu({
   const faces = members.some((m) => !m.isYou)
     ? members.filter((m) => !m.isYou)
     : members;
-  return (
-    <Menu.Root>
-      <Menu.Trigger
-        className={cn(
-          "flex min-w-0 items-center border-0 bg-transparent text-control-label text-dim",
-          compact
-            ? "gap-0 rounded-capsule py-0.5 pr-1 pl-0.5 hover:[--team-face-ring:var(--row-chip-hover)] hover:bg-[var(--team-face-ring)] hover:text-fg data-[popup-open]:[--team-face-ring:var(--row-chip-hover)] data-[popup-open]:bg-[var(--team-face-ring)] data-[popup-open]:text-fg"
-            : "gap-2.5 rounded-control p-1 hover:bg-hover hover:text-fg data-[popup-open]:bg-hover data-[popup-open]:text-fg",
-          className,
-        )}
+  const pile = (
+    <TeamFacepile
+      members={faces}
+      size={size}
+      max={max}
+      ring={ring}
+      // Compact sits in a 20px sidebar row, where an accent ring on one face
+      // reads as a black box rather than a selection, and the header right
+      // below it already names the lens in words.
+      selectedKey={
+        !compact && faces.some((m) => m.key === value) ? value : null
+      }
+    />
+  );
+  // The caller's className places the trigger (the sidebar row pins it to
+  // its right edge); the look is the Button's.
+  const trigger =
+    // Compact is the faces alone, as the label of a small pill: a
+    // facepile is wider than Button's square icon box.
+    compact ? (
+      <Button
+        variant="ghost"
+        size="sm"
+        className={className}
         aria-label={`Whose work this shows: ${label}`}
       >
-        <TeamFacepile
-          members={faces}
-          size={size}
-          max={max}
-          ring={ring}
-          // Compact sits in a 20px sidebar row, where an accent ring on one
-          // face reads as a black box rather than a selection — and the
-          // header right below it already names the lens in words.
-          selectedKey={
-            !compact && faces.some((m) => m.key === value) ? value : null
-          }
-        />
-        {!compact && (
-          <>
-            <span className="truncate max-[860px]:hidden">{label}</span>
-            {/* The Button primitive's `caret` step (ui/button.tsx): this
-						    trigger is a facepile, so it can't be a Button, but the
-						    affordance has to read the same as every other menu. */}
-            <IconChevronDown className="shrink-0 opacity-55" size={20} />
-          </>
-        )}
-      </Menu.Trigger>
+        {pile}
+      </Button>
+    ) : (
+      <Button
+        variant="ghost"
+        size="md"
+        caret
+        iconTone="full"
+        icon={pile}
+        className={className}
+        aria-label={`Whose work this shows: ${label}`}
+      >
+        {label}
+      </Button>
+    );
+  return (
+    <Menu.Root>
+      <Menu.Trigger render={trigger} />
       <Menu.Popup side={side} align={align}>
         {/* Says what the menu changes: these are lanes and rows to read, not
 				    people to open. The label has to sit inside a Group — Base UI
@@ -408,30 +418,21 @@ export function TeamLensMenu({
             onValueChange={(next) => onPick(String(next))}
           >
             {rows.map((m) => (
-              <Menu.RadioItem
-                key={m.key}
-                value={m.key}
-                closeOnClick
-                className="gap-[9px] rounded-sm px-2 py-1.5"
-              >
+              <Menu.RadioItem key={m.key} value={m.key} closeOnClick>
                 <Face member={m} size={22} status ring="var(--bg-panel)" />
-                <span className="min-w-0 flex-1 truncate">
+                <MenuLabel>
                   {m.isYou ? `${m.person.fullName} (you)` : m.person.fullName}
-                </span>
+                </MenuLabel>
                 <Menu.Check on={m.key === value} />
               </Menu.RadioItem>
             ))}
             <Menu.Separator />
-            <Menu.RadioItem
-              value="everyone"
-              closeOnClick
-              className="gap-[9px] rounded-sm px-2 py-1.5"
-            >
+            <Menu.RadioItem value="everyone" closeOnClick>
               {/* Sized to the faces above so every label shares one edge. */}
-              <span className="size-[22px] shrink-0" />
+              <span className="size-5.5 shrink-0" />
               {/* Not a person: it drops the filter entirely. Named for what
 						    you get, in the same words the sidebar header uses for it. */}
-              <span className="min-w-0 flex-1 truncate">All workspaces</span>
+              <MenuLabel>All workspaces</MenuLabel>
               <Menu.Check on={value === "everyone"} />
             </Menu.RadioItem>
           </Menu.RadioGroup>

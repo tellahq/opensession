@@ -484,6 +484,11 @@
 	   expands to the WCAG-friendly 44px touch convention on coarse pointers. */
   --spacing-hit-target: 40px;
   --spacing-hit-target-touch: 44px;
+  /* What a collapsed desktop sidebar leaves floating over a pane's left edge
+	   (the re-open control and the nav cluster beside it): a pane's top row
+	   starts past it (`pl-collapsed-nav`). base-platform.css adds the window
+	   controls' width to the same 148px. */
+  --spacing-collapsed-nav: 148px;
   /* A status dot set inline with a row's text (StyleX `geometry.dotInline`). */
   --spacing-dot-inline: 7px;
   /* A transcript step's glyph slot: the 22px box a tool, thinking, status or
@@ -540,6 +545,9 @@
   /* A code-flow diagram: wider than any reading column, so a call graph of
 	   several files keeps its lanes side by side (`max-w-code-flow`). */
   --container-code-flow: 1100px;
+  /* A session tab's width in the tab strip: the cap on every tab, and the
+	   fixed width of the new layout's session tabs (`w-tab`, `max-w-tab`). */
+  --container-tab: 200px;
 
   /* Motion. Without these the utility layer runs its own motion system: a
 	   bare `transition-colors` emits Tailwind's stock cubic-bezier(0.4, 0, 0.2, 1),
