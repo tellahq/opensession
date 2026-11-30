@@ -606,7 +606,8 @@ function ToolRunBlock({
         aria-label={`${expanded ? "Hide" : "Show"} ${groupedSteps}: ${label}${statusLabel ? `. ${statusLabel}` : ""}`}
         title={groupedSteps}
         onClick={() => rememberExpansion(!expanded)}
-        className="group items-center phone:min-h-10"
+        align="center"
+        className="group phone:min-h-10"
       >
         {/* Open, the row is a heading for the steps under it, so it keeps the
             chevron rather than a stack of what is already on screen. Closed,

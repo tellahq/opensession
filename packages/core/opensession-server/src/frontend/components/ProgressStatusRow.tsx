@@ -68,7 +68,8 @@ export function ProgressStatusRow({
           aria-expanded={open}
           aria-label={`${label}. Show ${work ? "work and earlier updates" : "update history"}`}
           onClick={toggle}
-          className={cn(WORK_HEADING_ROW, "items-center")}
+          align="center"
+          className={WORK_HEADING_ROW}
         >
           {status}
           <span
