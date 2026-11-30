@@ -1261,8 +1261,10 @@ export function SessionViewerMainRegion({
                   </div>
                 )}
 
+              {/* The grey catch-up dot steps aside for the busy row's working
+                  dot: one dot at a time, and "working" already says live. */}
               <AnimatePresence initial={false}>
-                {syncing && !loading && !settingUpWorkspace && (
+                {syncing && !isBusy && !loading && !settingUpWorkspace && (
                   <TranscriptSyncing key="transcript-syncing" />
                 )}
               </AnimatePresence>
