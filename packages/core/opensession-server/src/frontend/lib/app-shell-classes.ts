@@ -69,7 +69,7 @@ export const APP_BODY =
  * relationship their mobile positioning rules expect.
  */
 /**
- * The new layout's window row is 40px, not 48: it holds tabs and a few
+ * The new layout's window row is 38px, not 48: it holds tabs and a few
  * controls, and the sheet under it is where the room should go. Set on the
  * boxes beside the minibar because the variable is read all through them.
  *
@@ -80,7 +80,7 @@ export const APP_BODY =
  * so the lights keep their room at the window's corner.
  */
 export const NEW_LAYOUT_ROW_HEIGHT =
-  "[html:not(.wco)_[data-minibar]~&]:[--desktop-header-h:40px] " +
+  "[html:not(.wco)_[data-minibar]~&]:[--desktop-header-h:38px] " +
   "[html.wco_[data-minibar]~&]:[--desktop-header-h:48px] " +
   "[html.wco.titlebar-follows-row_[data-minibar]~&]:[--desktop-header-h:44px]";
 
@@ -95,7 +95,7 @@ export const NEW_LAYOUT_LIGHTS_ROW_PX = 44;
  * sheet starts higher.
  */
 const NEW_LAYOUT_PANE_ROW =
-  "[html:not(.wco)_[data-minibar]~&]:[--desktop-header-h:40px]" +
+  "[html:not(.wco)_[data-minibar]~&]:[--desktop-header-h:38px]" +
   " [html.wco_[data-minibar]~&]:[--desktop-header-h:44px]" +
   " [html.wco.titlebar-follows-row_[data-minibar]~&]:[--desktop-header-h:40px]" +
   " [html.wco_[data-minibar]~&]:[--row-drop:4px]";

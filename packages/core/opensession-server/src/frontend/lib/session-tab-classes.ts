@@ -124,15 +124,15 @@ export const TAB_SCROLL =
  * icons sit; the active tab carries on to the row's bottom edge, where it
  * meets the sheet. That line is the row's middle, or `--row-drop` below it in
  * a desktop shell that cannot move its lights (NEW_LAYOUT_PANE_ROW): 18px
- * down a 40px row with the tab at 5px, or 24px down a 44px one with the tab
- * at 7px.
+ * down a 38px row with the tab at 3px, or 24px down a 44px one with the tab
+ * at 5px.
  *
  * No `session-tabs` hook: that name tells the top bar a strip overlaps its
  * lower edge, and this one is beside the bar, not under it.
  */
 export const TAB_STRIP_ATTACHED =
   "group/strip relative flex min-w-0 flex-1 items-stretch gap-0.5 " +
-  "[--tab-top:calc(5px+var(--row-drop,0px)/2)] pt-[var(--tab-top)]";
+  "[--tab-top:calc(3px+var(--row-drop,0px)/2)] pt-[var(--tab-top)]";
 
 /** Added to TAB_SCROLL: full height so a tab can reach the row's bottom edge,
  *  and above the panel's outline (WORKSPACE_SHELL, z 30) so the active tab
@@ -289,7 +289,7 @@ const TAB_ATTACHED_OUTLINE = {
     "rounded-t-tab border-b-0 pb-[calc(var(--tab-top)-var(--row-drop,0px))]",
   // 28px, centred on the row's line with the active tab's label.
   inactive:
-    "mt-[calc(var(--desktop-header-h)/2-19px)] mb-[calc(var(--desktop-header-h)/2-var(--row-drop,0px)/2-14px)] rounded-tab",
+    "mt-[calc(var(--desktop-header-h)/2-17px)] mb-[calc(var(--desktop-header-h)/2-var(--row-drop,0px)/2-14px)] rounded-tab",
 };
 
 function attachedTabClass({ active, waiting, colored }: TabState): string {
