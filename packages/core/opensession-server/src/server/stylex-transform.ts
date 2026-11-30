@@ -152,18 +152,21 @@ export async function stylexCss(rules: Iterable<StylexRule>): Promise<string> {
 /**
  * A Bun.build plugin that compiles StyleX in "build" mode, for a side bundle
  * (a test fixture, a harness) whose class names must match the CSS that
- * compileAssets() emitted for the same sources.
+ * compileAssets() emitted for the same sources. A bundle that ships its own
+ * stylesheet (the simulator viewer) passes `rules` to collect what each file
+ * contributed, then renders them with stylexCss().
  */
-export function stylexBuildPlugin(): BunPlugin {
+export function stylexBuildPlugin(rules?: StylexRule[]): BunPlugin {
   return {
     name: "opensession-stylex-build",
     setup(build) {
       build.onLoad({ filter: /\.[jt]sx?$/ }, async (args) => {
         const source = await Bun.file(args.path).text();
         if (!usesStylex(args.path, source)) return undefined;
-        const { code } = await transformStylex(args.path, source, "build");
+        const sx = await transformStylex(args.path, source, "build");
+        rules?.push(...sx.rules);
         return {
-          contents: code,
+          contents: sx.code,
           loader: args.path.endsWith(".tsx") ? "tsx" : "ts",
         };
       });

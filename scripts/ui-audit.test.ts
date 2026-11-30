@@ -84,10 +84,12 @@ test("button-restyle counts look-changing utilities, not placement", () => {
     <Button variant="ghost" className={cn("self-start", open && "bg-pressed")}>x</Button>
     <Button className="hidden max-[900px]:inline-flex phone:flex desktop:hidden" />
     <Button className="flex" />
+    <Button className="absolute top-1/2 -translate-y-1/2 translate-x-1" />
     <Button icon={<IconChevronDown className="rotate-180" />} />
     <Button icon={<IconX className="size-3" />} className="text-faint" />
   `;
   // The nested icon's className is the glyph's, never the Button's: the
-  // last two tags count only the Button's own text-faint.
-  expect(countButtonRestyles(src)).toBe(5);
+  // last two tags count only the Button's own text-faint. Centering with
+  // translate-1/2 is placement; any other translate nudges the look.
+  expect(countButtonRestyles(src)).toBe(6);
 });

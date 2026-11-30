@@ -5,10 +5,11 @@ import UIKit
 
 /// Compose a new session, laid out like the palette on the desktop: the repo
 /// names the iOS title bar (and reads across the top on Mac), the prompt fills
-/// the middle, and how it runs sits in the footer with the attach button. Code
-/// is the quiet default. Ask and
-/// Sandbox sit behind More options, while dictation stays one tap away at the
-/// trailing edge. Connected services have no native equivalent yet, so they
+/// the middle, and how it runs sits in the footer. Code is the quiet default.
+/// One "+" holds attachments and the run settings (Ask, Ships as, Sandbox), as
+/// the session composer's "+" does, while dictation stays one tap away at the
+/// trailing edge and swaps the footer for the session composer's dictation
+/// pills. Connected services have no native equivalent yet, so they
 /// stay absent rather than half-present.
 /// Screenshots paste straight into the attachments (Cmd+V on the Mac,
 /// long-press Paste on iOS).
@@ -120,6 +121,10 @@ struct NewSessionView: View {
     /// Owned here, like the session composer's: the button reads it, this view
     /// keeps it alive across the layout changes a long dictation causes.
     @State private var dictation = Dictation()
+    #if os(iOS)
+    @State private var imageSource: ComposerImageSource?
+    #endif
+    @State private var browsingFiles = false
     @State private var sessionProjection = ComposerSessionProjectionState()
     @State private var promptSelection: TextSelection?
     @FocusState private var promptFocused: Bool
@@ -172,23 +177,25 @@ struct NewSessionView: View {
                 ToolbarItem(placement: .confirmationAction) { startButton }
                 ToolbarItem(placement: .cancellationAction) { cancelButton }
 
-                // Two native Liquid Glass groups: attachment and session
-                // options on the left, model and voice on the right. The
-                // flexible toolbar spacer keeps their materials separate, and
-                // the system adds its scroll edge only while editor text moves
-                // underneath. There is deliberately no permanent divider.
-                ToolbarItem(placement: .bottomBar) {
-                    AttachImagesButton(images: $images, usesSystemButtonStyle: true)
-                }
-                ToolbarItem(placement: .bottomBar) { moreOptionsMenu }
-                ToolbarSpacer(.flexible, placement: .bottomBar)
-                ToolbarItem(placement: .bottomBar) { modelChip }
-                ToolbarItem(placement: .bottomBar) {
-                    ComposerDictationButton(
-                        dictation: dictation,
-                        draft: $prompt,
-                        usesSystemButtonStyle: true
-                    )
+                // Two native Liquid Glass groups: the "+" on the left, model
+                // and voice on the right. The flexible toolbar spacer keeps
+                // their materials separate, and the system adds its scroll
+                // edge only while editor text moves underneath. There is
+                // deliberately no permanent divider. Dictating hands the whole
+                // row to the pills, as in the session composer.
+                if !dictation.active {
+                    ToolbarItem(placement: .bottomBar) {
+                        addMenu(usesSystemButtonStyle: true)
+                    }
+                    ToolbarSpacer(.flexible, placement: .bottomBar)
+                    ToolbarItem(placement: .bottomBar) { modelChip }
+                    ToolbarItem(placement: .bottomBar) {
+                        ComposerDictationButton(
+                            dictation: dictation,
+                            draft: $prompt,
+                            usesSystemButtonStyle: true
+                        )
+                    }
                 }
                 #else
                 ToolbarItem(placement: .confirmationAction) { startButton }
@@ -209,14 +216,38 @@ struct NewSessionView: View {
                         }
                         .background(OS1VisualStyle.background)
                     }
-                    if promptFocused {
+                    if dictation.active {
+                        // The session composer's stop, timer and send pills:
+                        // the prompt keeps filling above and stays editable
+                        // after stop; send stops and starts the session.
+                        ComposerDictationPills(
+                            dictation: dictation,
+                            onSend: { create() }
+                        )
+                        .padding(.horizontal, 8)
+                        .padding(.bottom, 8)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    } else if promptFocused {
                         keyboardTools
                             .padding(.horizontal, 16)
                             .padding(.bottom, 8)
                     }
                 }
+                .animation(.snappy(duration: 0.2), value: dictation.active)
             }
+            // Presented from the sheet, not from the "+": the keyboard row's
+            // "+" goes away with the keyboard, and a picker anchored to it
+            // would close with it.
+            .modifier(ComposerImagePickers(source: $imageSource, images: $images))
             #endif
+            .fileImporter(
+                isPresented: $browsingFiles,
+                allowedContentTypes: [.item],
+                allowsMultipleSelection: true
+            ) { result in
+                guard case .success(let urls) = result else { return }
+                importFiles(urls)
+            }
             .task { await load() }
             .task { accountPools = await SettingsAPI.providerAccountPools() }
             .task { await stagePendingFiles() }
@@ -696,8 +727,7 @@ struct NewSessionView: View {
     private var keyboardTools: some View {
         HStack(spacing: 8) {
             HStack(spacing: 2) {
-                AttachImagesButton(images: $images)
-                moreOptionsMenu
+                addMenu()
             }
             .padding(.horizontal, 2)
             .background { Color.clear.glassSurface(in: Capsule()) }
@@ -726,14 +756,13 @@ struct NewSessionView: View {
     }
     #endif
 
-    /// Attach stays at the leading edge. iOS keeps mode and execution choices
-    /// behind one overflow button, with model and dictation on the right. The
-    /// Mac has room to keep every setting as its own chip.
+    /// The "+" stays at the leading edge. iOS keeps mode and execution choices
+    /// inside it, with model and dictation on the right. The Mac has room to
+    /// keep every setting as its own chip, so its "+" only attaches.
     private var controls: some View {
         HStack(spacing: 8) {
-            AttachImagesButton(images: $images)
+            addMenu()
             #if os(iOS)
-            moreOptionsMenu
             Spacer(minLength: 8)
             modelChip
             ComposerDictationButton(dictation: dictation, draft: $prompt)
@@ -776,68 +805,98 @@ struct NewSessionView: View {
         )
     }
 
-    /// iOS keeps mode and environment choices behind one control. Its active
-    /// state remains visible when either hidden choice differs from Code on the
-    /// host, with Ask using the same green as the session composer.
-    private var moreOptionsMenu: some View {
-        let customized = mode == "ask" || sandbox != SandboxOffering.host
-            || shipModeToSend != nil
-        return Menu {
-            Toggle(isOn: askModeBinding) {
-                Label {
-                    Text("Ask")
-                    Text("Read-only, no repo unless you pick one")
-                } icon: {
-                    Image(systemName: "eye")
-                }
-            }
-            if showShipChoice || !sandboxChoices.isEmpty { Divider() }
-            if showShipChoice {
-                Menu {
-                    shipOptions
-                } label: {
-                    Label {
-                        Text("Ships as")
-                        Text(shipLabel(effectiveShipMode))
-                    } icon: {
-                        Image(systemName: "paperplane")
-                    }
-                }
-            }
-            if !sandboxChoices.isEmpty {
-                Menu {
-                    sandboxOptions
-                } label: {
-                    Label {
-                        Text("Sandbox")
-                        Text(SandboxOffering.label(sandbox))
-                    } icon: {
-                        Image(systemName: "cube")
-                    }
-                }
-            }
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(
-                    customized
-                        ? (mode == "ask" ? OS1VisualStyle.green : OS1VisualStyle.accentInk)
-                        : OS1VisualStyle.textDim
-                )
-                .frame(width: 44, height: 44)
-                .background(
-                    customized
-                        ? (mode == "ask"
-                            ? OS1VisualStyle.green.opacity(0.14)
-                            : OS1VisualStyle.accent.opacity(0.14))
-                        : Color.clear,
-                    in: Circle()
-                )
-                .contentShape(Circle())
-        }
-        .menuStyle(.button)
-        .accessibilityLabel("More options")
+    /// One "+" for attachments and, on iOS, the run settings, as on the web
+    /// palette. It stays tinted while a hidden choice differs from Code on the
+    /// host, green for Ask like the session composer.
+    private func addMenu(usesSystemButtonStyle: Bool = false) -> some View {
+        ComposerAddMenu(
+            images: $images,
+            onBrowseFiles: { browsingFiles = true },
+            usesSystemButtonStyle: usesSystemButtonStyle,
+            highlight: addMenuHighlight,
+            onPickImages: pickImages,
+            options: addMenuOptions
+        )
         .accessibilityValue(mode == "ask" ? "Ask on" : "Code")
+    }
+
+    #if os(iOS)
+    private var pickImages: ((ComposerImageSource) -> Void)? {
+        { imageSource = $0 }
+    }
+
+    private var addMenuHighlight: Color? {
+        if mode == "ask" { return OS1VisualStyle.green }
+        if sandbox != SandboxOffering.host || shipModeToSend != nil {
+            return OS1VisualStyle.accentInk
+        }
+        return nil
+    }
+
+    private var addMenuOptions: AnyView? {
+        AnyView(sessionOptions)
+    }
+    #else
+    private var pickImages: ((ComposerImageSource) -> Void)? { nil }
+    private var addMenuHighlight: Color? { nil }
+    private var addMenuOptions: AnyView? { nil }
+    #endif
+
+    @ViewBuilder
+    private var sessionOptions: some View {
+        Toggle(isOn: askModeBinding) {
+            Label {
+                Text("Ask")
+                Text("Read-only, no repo unless you pick one")
+            } icon: {
+                Image(systemName: "eye")
+            }
+        }
+        if showShipChoice {
+            Menu {
+                shipOptions
+            } label: {
+                Label {
+                    Text("Ships as")
+                    Text(shipLabel(effectiveShipMode))
+                } icon: {
+                    Image(systemName: "paperplane")
+                }
+            }
+        }
+        if !sandboxChoices.isEmpty {
+            Menu {
+                sandboxOptions
+            } label: {
+                Label {
+                    Text("Sandbox")
+                    Text(SandboxOffering.label(sandbox))
+                } icon: {
+                    Image(systemName: "cube")
+                }
+            }
+        }
+    }
+
+    /// Files from the Files browser: pictures join the images, anything else
+    /// is staged on the server before Start can send it.
+    private func importFiles(_ urls: [URL]) {
+        var added: [AttachedFile] = []
+        for url in urls {
+            switch Result(catching: { try ImportedComposerAttachment.load(from: url) }) {
+            case .success(.image(let image)):
+                if images.count < 6 { images.append(image) }
+            case .success(.file(let file)):
+                added.append(file)
+            case .failure(let error):
+                attachmentError = error.localizedDescription
+            }
+        }
+        guard !added.isEmpty else { return }
+        files.append(contentsOf: added)
+        Task {
+            for file in added { await stage(file) }
+        }
     }
 
     // ── Ships as ──────────────────────────────────────────────────────────
@@ -1204,6 +1263,11 @@ struct NewSessionView: View {
     private func load() async {
         #if DEBUG && os(iOS)
         installAnnotationScreenshotFixture()
+        // A simulator has no mic to open, so the recording pills are
+        // otherwise unreachable from a capture.
+        if ProcessInfo.processInfo.environment["OS1_SHOW_DICTATION"] == "1" {
+            dictation.showForScreenshot()
+        }
         #endif
         if prompt.isEmpty, let initialDraft { prompt = initialDraft.text }
         if prompt.isEmpty, let initialPrompt { prompt = initialPrompt }

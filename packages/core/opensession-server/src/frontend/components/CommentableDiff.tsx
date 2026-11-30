@@ -33,7 +33,6 @@ import { stripHtmlComments } from "../lib/pr-prompts";
 import {
   IconArrowUpRight,
   IconArrowUpToLine,
-  IconCheck,
   IconCheckCircle,
   IconCheckCircleFilled,
   IconChevronRight,
@@ -62,6 +61,7 @@ import { useResolvedTheme } from "./CodeHighlight";
 import { Spinner } from "../ui/spinner";
 import { EmptyState, InlineAlert } from "../ui/state";
 import { Menu, MENU_ICON } from "../ui/menu";
+import { useConfirm } from "../ui/confirm";
 import { toast } from "../ui/toast";
 import { errorMessage } from "../lib/error-message";
 import { useStickyEdges } from "../hooks/useStickyEdges";
@@ -111,16 +111,6 @@ const PHONE_FILE_DIR =
 
 const FILE_TOGGLE =
   "focus-ring flex min-w-0 cursor-pointer items-center gap-2 self-stretch border-none bg-transparent p-0 text-left text-fg";
-
-/* Revealed on row hover but always occupying its space (opacity, not display),
-   so nothing can shift under the pointer. Focus reveals it too — hover cannot
-   be the only way to reach a control. */
-const REVEAL =
-  "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100";
-const REVEALED = "pointer-events-auto opacity-100";
-/* The discard action and the change counts stack in one grid cell. Armed for
-   a second click, the action turns into the danger plate. */
-const DISCARD_CELL = "col-start-1 row-start-1";
 
 /* The comment card and the pending-comment card share their surface. */
 const CARD = "mx-2 my-1.5 flex flex-col rounded-md bg-panel font-sans";
@@ -382,55 +372,31 @@ export function CommentableDiff({ patch, options }: Props) {
     return resolved.length >= 2 ? resolved : null;
   })();
 
-  // Discard is destructive + irreversible, so it's a two-click arm/confirm:
-  // the first click arms a row (button flips to "Discard changes?"), the second
-  // within 4s performs it. `discarding` disables the row while the request runs.
-  const [armed, setArmed] = useState<string | null>(null);
+  // Discard is destructive and irreversible, so the file menu's Discard asks
+  // first. `discarding` disables that row while the request runs.
+  const [confirm, confirmDialog] = useConfirm();
   const [discarding, setDiscarding] = useState<string | null>(null);
-  const disarmTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
-  const disarm = () => {
-    clearTimeout(disarmTimer.current);
-    setArmed(null);
-  };
-  const handleDiscard = async (file: FileDiffMetadata) => {
+  const discardFile = async (file: FileDiffMetadata) => {
     if (!onDiscard) return;
-    const key = file.name;
-    if (armed !== key) {
-      setArmed(key);
-      clearTimeout(disarmTimer.current);
-      disarmTimer.current = setTimeout(() => setArmed(null), 4000);
-      return;
-    }
-    clearTimeout(disarmTimer.current);
-    setArmed(null);
-    setDiscarding(key);
+    setDiscarding(file.name);
     await (async () => {
       await onDiscard(file.name, file.prevName);
     })().finally(async () => {
       setDiscarding(null);
     });
   };
-  useEffect(() => () => clearTimeout(disarmTimer.current), []);
+  const askDiscard = (file: FileDiffMetadata, base: string) =>
+    confirm({
+      title: `Discard changes to ${base}?`,
+      description: "The file goes back to how it was. This can’t be undone.",
+      confirmLabel: "Discard",
+      destructive: true,
+      onConfirm: () => void discardFile(file),
+    });
 
-  // Copying the path is the reliable way to get it out of the diff — text
-  // selection breaks wherever the surrounding surface sets user-select: none.
-  const [copied, setCopied] = useState<string | null>(null);
   const [stickyRoot, setStickyRoot] = useState<HTMLDivElement | null>(null);
   useStickyEdges(stickyRoot, stickyFileHeaders);
   useDiffScrollMemory(stickyRoot, expansionKey);
-  const copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
-  const copyPath = (path: string) => {
-    copyToClipboard(path, () => {
-      setCopied(path);
-      clearTimeout(copiedTimer.current);
-      copiedTimer.current = setTimeout(() => setCopied(null), 1400);
-    });
-  };
-  useEffect(() => () => clearTimeout(copiedTimer.current), []);
 
   const copyMenuValue = (value: string, message: string) => {
     copyToClipboard(value, () => toast(message));
@@ -693,6 +659,7 @@ export function CommentableDiff({ patch, options }: Props) {
     const dir = slash >= 0 ? file.name.slice(0, slash) : "";
     const base = slash >= 0 ? file.name.slice(slash + 1) : file.name;
     const fileUrl = fileActions?.url(file) ?? null;
+    const canDiscard = !!onDiscard && !isEditing;
     const annotations: DiffLineAnnotation<Meta>[] =
       isDraftFile && !isPhone
         ? [
@@ -748,7 +715,6 @@ export function CommentableDiff({ patch, options }: Props) {
                 )
               )
                 return;
-              disarm();
               toggle(file.name);
             }}
           >
@@ -756,10 +722,7 @@ export function CommentableDiff({ patch, options }: Props) {
               type="button"
               className={`diff-file-header ${FILE_TOGGLE}`}
               aria-expanded={isOpen}
-              onClick={() => {
-                disarm();
-                toggle(file.name);
-              }}
+              onClick={() => toggle(file.name)}
             >
               <IconChevronRight
                 size={20}
@@ -796,37 +759,6 @@ export function CommentableDiff({ patch, options }: Props) {
                 </>
               )}
             </button>
-            {editable && !isEditing && !(isPhone && fileActions) && (
-              <Tooltip label="Edit file in place">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={`${REVEAL} phone:pointer-events-auto phone:opacity-100`}
-                  aria-label="Edit this file in place"
-                  icon={<IconPencil size={20} />}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void startEdit(file);
-                  }}
-                />
-              </Tooltip>
-            )}
-            <Tooltip label={copied === file.name ? "Copied" : "Copy path"}>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="phone:hidden"
-                aria-label={`Copy path ${file.name}`}
-                icon={
-                  copied === file.name ? (
-                    <IconCheck size={20} />
-                  ) : (
-                    <IconCopy size={20} />
-                  )
-                }
-                onClick={() => copyPath(file.name)}
-              />
-            </Tooltip>
             {pend.length > 0 && (
               <span className="inline-flex shrink-0 items-center gap-1 font-sans text-meta text-faint before:text-meta before:content-['💬']">
                 {pend.length}
@@ -868,56 +800,10 @@ export function CommentableDiff({ patch, options }: Props) {
             {/* Phone moves the counts into the file menu, so the path keeps
                 the row; the spacer keeps the trailing controls right. */}
             {isPhone && <span className="ml-auto" />}
-            {/* The change counts and the discard action share one cell at the
-                row's trailing edge, before the review state and menu: hover
-                swaps the counts for the action without moving anything, and
-                the cell is never narrower than the action. Editing hides both;
-                the edit's own Cancel and Save take the edge. */}
-            {!isEditing && (onDiscard || (showFileStats && !isPhone)) && (
-              <span
-                className={`grid shrink-0 items-center justify-items-end ${isPhone ? "" : "ml-auto"}`}
-              >
-                {onDiscard && (
-                  <Tooltip
-                    label={
-                      discarding === file.name
-                        ? "Discarding…"
-                        : armed === file.name
-                          ? "Click again to discard"
-                          : "Discard changes"
-                    }
-                  >
-                    <Button
-                      variant={armed === file.name ? "danger" : "ghost"}
-                      size="sm"
-                      data-discard
-                      className={`${DISCARD_CELL} ${
-                        armed === file.name || discarding === file.name
-                          ? REVEALED
-                          : REVEAL
-                      }`}
-                      disabled={discarding === file.name}
-                      aria-label="Discard this file's changes (reset to base)"
-                      icon={<IconUndo size={20} />}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDiscard(file);
-                      }}
-                    />
-                  </Tooltip>
-                )}
-                {showFileStats && !isPhone && (
-                  <span
-                    className={`${DISCARD_CELL} flex gap-1.5 text-meta ${
-                      onDiscard
-                        ? "group-hover:invisible [[data-discard]:focus-visible~&]:invisible"
-                        : ""
-                    } ${armed === file.name || discarding === file.name ? "invisible" : ""}`}
-                  >
-                    {s.add > 0 && <span className={DIFF_ADD}>+{s.add}</span>}
-                    {s.del > 0 && <span className={DIFF_DEL}>−{s.del}</span>}
-                  </span>
-                )}
+            {showFileStats && !isPhone && !isEditing && (
+              <span className="ml-auto flex shrink-0 gap-1.5 text-meta">
+                {s.add > 0 && <span className={DIFF_ADD}>+{s.add}</span>}
+                {s.del > 0 && <span className={DIFF_DEL}>−{s.del}</span>}
               </span>
             )}
             {viewedEnabled && isPhone && (
@@ -963,7 +849,7 @@ export function CommentableDiff({ patch, options }: Props) {
                 </span>
               </Tooltip>
             )}
-            {fileActions && (
+            {(fileActions || canDiscard || (editable && !isEditing)) && (
               <Menu.Root>
                 <Tooltip label="File actions">
                   <Menu.Trigger
@@ -987,7 +873,7 @@ export function CommentableDiff({ patch, options }: Props) {
                       </span>
                     </div>
                   )}
-                  {isPhone && editable && !isEditing && (
+                  {editable && !isEditing && (
                     <Menu.Item onClick={() => void startEdit(file)}>
                       <IconPencil size={20} className={MENU_ICON} />
                       Edit file in place
@@ -1002,7 +888,7 @@ export function CommentableDiff({ patch, options }: Props) {
                       >
                         <IconArrowUpRight size={20} className={MENU_ICON} />
                         <span className="min-w-0 flex-1 truncate">
-                          Open file on {fileActions.providerName}
+                          Open file on {fileActions?.providerName}
                         </span>
                       </Menu.Item>
                       <Menu.Item
@@ -1034,7 +920,7 @@ export function CommentableDiff({ patch, options }: Props) {
                       Copy filename
                     </span>
                   </Menu.Item>
-                  {fileActions.loadContents &&
+                  {fileActions?.loadContents &&
                     file.type !== "deleted" &&
                     !IMAGE_EXT.test(file.name) && (
                       <Menu.Item onClick={() => void copyFileContents(file)}>
@@ -1044,6 +930,21 @@ export function CommentableDiff({ patch, options }: Props) {
                         </span>
                       </Menu.Item>
                     )}
+                  {canDiscard && (
+                    <>
+                      <Menu.Separator />
+                      <Menu.Item
+                        tone="danger"
+                        disabled={discarding === file.name}
+                        onClick={() => askDiscard(file, base)}
+                      >
+                        <IconUndo size={20} />
+                        {discarding === file.name
+                          ? "Discarding…"
+                          : "Discard changes"}
+                      </Menu.Item>
+                    </>
+                  )}
                 </Menu.Popup>
               </Menu.Root>
             )}
@@ -1148,6 +1049,7 @@ export function CommentableDiff({ patch, options }: Props) {
         flush ? "gap-0" : stickyFileHeaders ? "gap-2.5" : "gap-4",
       )}
     >
+      {confirmDialog}
       {isPhone && draft && files[draft.fileIndex] && (
         <PhoneDiffCommentComposer
           draft={draft}

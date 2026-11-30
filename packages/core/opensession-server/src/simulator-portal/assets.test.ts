@@ -102,6 +102,13 @@ test("source installs bundle the viewer without node on PATH", async () => {
     expect(files.get("/utilities.css")?.type).toBe("text/css;charset=utf-8");
     expect((await files.get("/main.js")?.text())?.length).toBeGreaterThan(1000);
     expect(await files.get("/utilities.css")?.text()).toContain("tailwindcss");
+    // StyleX has no runtime: an uncompiled stylex.create throws on load and
+    // leaves the viewer blank, so the bundle must ship compiled calls and
+    // their atomic rules.
+    expect(await files.get("/main.js")?.text()).not.toContain(
+      "call at runtime",
+    );
+    expect(await files.get("/main.css")?.text()).toMatch(/\.x[a-z0-9]{5,}\{/);
     const viaSource = await buildSimulatorViewer();
     expect([...viaSource.keys()].sort()).toEqual([...files.keys()].sort());
   } finally {
