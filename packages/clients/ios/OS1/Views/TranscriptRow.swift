@@ -370,7 +370,6 @@ struct UserBubble: View {
                 if let item = outboxItem, let outbox {
                     OutboxMessageStatus(
                         item: item,
-                        isSending: outbox.sendingId == item.id,
                         onEdit: onEditUnsent.map { edit in { edit(item) } },
                         onRetry: item.failed ? { outbox.retry(id: item.id) } : nil,
                         onDelete: { onDeleteUnsent?(item) }
@@ -378,6 +377,9 @@ struct UserBubble: View {
                 }
             }
             .frame(maxWidth: userMessageMaxWidth, alignment: .trailing)
+            // An unsent message reads as not there yet, as on the web: the
+            // whole message fades instead of saying "Sending…".
+            .opacity(outboxItem != nil ? 0.7 : 1)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
@@ -418,50 +420,40 @@ struct UserBubble: View {
     }
 }
 
-/// Delivery state stays attached to the message it describes. A send can be
-/// retried for minutes or refused outright, and neither should turn the chat
-/// blank after the composer has already cleared.
+/// The quiet row under a message that has not gone out yet: only edit and
+/// delete, drawn like the icons under a sent bubble, the same as the web's
+/// `PendingMessageActions`. Waiting and sending say nothing; the faded bubble
+/// already does. Only a send the server refused says why, and offers a retry,
+/// because that one will not go out on its own.
 private struct OutboxMessageStatus: View {
     let item: Outbox.Item
-    let isSending: Bool
     var onEdit: (() -> Void)?
     var onRetry: (() -> Void)?
     let onDelete: () -> Void
 
-    private var isError: Bool { item.failed || item.attempts > 0 }
-
-    private var label: String {
-        if item.failed {
-            return item.lastError.map { "Couldn’t send: \($0)" } ?? "Couldn’t send"
-        }
-        if item.attempts > 0 {
-            return item.lastError.map { "Couldn’t send. Retrying: \($0)" }
-                ?? "Couldn’t send. Retrying…"
-        }
-        return isSending ? "Sending…" : "Waiting to send…"
-    }
-
     var body: some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            Label(label, systemImage: isError ? "exclamationmark.circle.fill" : "arrow.up.circle")
-                .font(.caption)
-                .foregroundStyle(isError ? OS1VisualStyle.redInk : OS1VisualStyle.textFaint)
-                .multilineTextAlignment(.trailing)
-                .lineLimit(3)
-            HStack(spacing: 16) {
+        VStack(alignment: .trailing, spacing: 2) {
+            if item.failed {
+                Text(item.lastError.map { "Couldn’t send: \($0)" } ?? "Couldn’t send")
+                    .font(.caption)
+                    .foregroundStyle(OS1VisualStyle.redInk)
+                    .multilineTextAlignment(.trailing)
+                    .lineLimit(3)
+            }
+            HStack(spacing: 2) {
                 if let onRetry {
-                    Button("Retry", action: onRetry)
-                        .foregroundStyle(OS1VisualStyle.redInk)
+                    Button(action: onRetry) { BubbleActionIcon(name: "arrow.clockwise") }
+                        .accessibilityLabel("Retry sending")
                 }
                 if let onEdit {
-                    Button("Edit", action: onEdit)
+                    Button(action: onEdit) { BubbleActionIcon(name: "pencil") }
+                        .accessibilityLabel("Edit unsent message")
                 }
-                Button("Delete", role: .destructive, action: onDelete)
+                Button(action: onDelete) { BubbleActionIcon(name: "trash") }
+                    .accessibilityLabel("Delete unsent message")
             }
-            .font(.caption.weight(.medium))
-            .foregroundStyle(OS1VisualStyle.textDim)
             .buttonStyle(.plain)
-            .frame(minHeight: 40)
+            .padding(.top, -2)
         }
     }
 }
@@ -753,19 +745,25 @@ private struct UserBubbleActions: View {
                     copied = false
                 }
             } label: {
-                icon(copied ? "checkmark" : "doc.on.doc", tint: copied ? OS1VisualStyle.greenInk : nil)
+                BubbleActionIcon(name: copied ? "checkmark" : "doc.on.doc", tint: copied ? OS1VisualStyle.greenInk : nil)
             }
             .accessibilityLabel(copied ? "Copied" : "Copy message")
             if let onEdit {
-                Button(action: onEdit) { icon("pencil", tint: nil) }
+                Button(action: onEdit) { BubbleActionIcon(name: "pencil") }
                     .accessibilityLabel("Edit and send again")
             }
         }
         .buttonStyle(.plain)
         .padding(.top, -2)
     }
+}
 
-    private func icon(_ name: String, tint: Color?) -> some View {
+/// One glyph in the quiet row under a person's bubble.
+private struct BubbleActionIcon: View {
+    let name: String
+    var tint: Color?
+
+    var body: some View {
         Image(systemName: name)
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(tint ?? OS1VisualStyle.textFaint)
