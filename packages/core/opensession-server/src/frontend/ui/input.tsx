@@ -45,7 +45,8 @@ const styles = stylex.create({
  * layout.
  */
 
-type Size = "sm" | "md" | "lg";
+/** `inline` renames a label in place: see `field.inline`. */
+type Size = "sm" | "md" | "lg" | "inline";
 
 /**
  * The field's classes as one string, for the few natively-styled controls
@@ -80,7 +81,10 @@ type TextareaProps = React.ComponentProps<"textarea"> & {
 export function Textarea({ className, size = "md", ...props }: TextareaProps) {
   return (
     <textarea
-      {...sx([field.base, field[size], field.textarea], className)}
+      {...sx(
+        [field.base, field[size], size !== "inline" && field.textarea],
+        className,
+      )}
       {...props}
     />
   );
