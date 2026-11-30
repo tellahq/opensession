@@ -503,7 +503,7 @@ function PersonalPromptPanel() {
   return (
     <>
       {label}
-      <SettingsSection>
+      <SettingsSection className="flex flex-col">
         <Textarea
           rows={10}
           placeholder='e.g. "Keep answers short. Prefer tables."'
@@ -514,17 +514,18 @@ function PersonalPromptPanel() {
           }}
           onBlur={() => void commit()}
         />
-        <div className="mt-2 h-4 text-label font-medium text-faint">
-          {status === "saving"
-            ? "Saving…"
-            : dirty
-              ? "Saves when you click away"
-              : status === "saved"
-                ? "Saved"
-                : ""}
-        </div>
       </SettingsSection>
-      <SettingsHint>Added to every session you start.</SettingsHint>
+      {/* The save state takes the hint's line while there is one, so the
+          card holds only the field and nothing jumps as it changes. */}
+      <SettingsHint>
+        {status === "saving"
+          ? "Saving…"
+          : dirty
+            ? "Saves when you click away"
+            : status === "saved"
+              ? "Saved"
+              : "Added to every session you start."}
+      </SettingsHint>
     </>
   );
 }
@@ -885,44 +886,42 @@ function DictationVocabularySection() {
   return (
     <>
       <SettingsGroupLabel>Dictation words</SettingsGroupLabel>
-      <SettingCard>
-        <div className="flex flex-col gap-2.5 px-3.5 py-3">
-          <Textarea
-            aria-label="Dictation custom vocabulary"
-            rows={2}
-            maxLength={MAX_DICTATION_VOCABULARY_CHARS}
-            value={draft}
-            placeholder="Open Session, Daytona, TypeScript, oxlint"
-            onChange={(event) => setDraft(event.target.value)}
-            onBlur={() => {
-              if (dirty) save();
-            }}
-          />
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-meta text-faint">
-              {draft.length}/{MAX_DICTATION_VOCABULARY_CHARS}
-            </span>
-            <div className="flex items-center gap-2">
-              {saved && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setDictationVocabulary("");
-                    setSaved("");
-                    setDraft("");
-                  }}
-                >
-                  Clear
-                </Button>
-              )}
-              <Button size="sm" disabled={!dirty} onClick={save}>
-                Save
+      <SettingsSection className="flex flex-col gap-2.5">
+        <Textarea
+          aria-label="Dictation custom vocabulary"
+          rows={2}
+          maxLength={MAX_DICTATION_VOCABULARY_CHARS}
+          value={draft}
+          placeholder="Open Session, Daytona, TypeScript, oxlint"
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={() => {
+            if (dirty) save();
+          }}
+        />
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-meta text-faint">
+            {draft.length}/{MAX_DICTATION_VOCABULARY_CHARS}
+          </span>
+          <div className="flex items-center gap-2">
+            {saved && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  setDictationVocabulary("");
+                  setSaved("");
+                  setDraft("");
+                }}
+              >
+                Clear
               </Button>
-            </div>
+            )}
+            <Button size="sm" disabled={!dirty} onClick={save}>
+              Save
+            </Button>
           </div>
         </div>
-      </SettingCard>
+      </SettingsSection>
       <SettingsHint>Names and terms dictation should spell right.</SettingsHint>
     </>
   );
