@@ -76,6 +76,12 @@
 .md-choices[data-quiet] .md-choice::before {
   display: none;
 }
+/* Light takes the softer edge of the chrome around it (--floating-ring);
+   dark keeps the firmer line above, which helps lift the chip. */
+html[data-theme="light"] .md-choices:not([data-quiet]) .md-choice {
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--floating-ring) 80%, transparent);
+}
 @media (max-width: 720px) {
   .md-choice {
     min-height: 44px;

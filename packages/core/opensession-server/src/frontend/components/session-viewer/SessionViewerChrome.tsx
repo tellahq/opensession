@@ -611,26 +611,14 @@ export function SessionViewerChrome({
       {!hideHeader &&
         (() => {
           const workspaceScopedMenu = Boolean(session.workspaceId);
-          const keepInSidebarAction = (inMenu: boolean) =>
-            canKeepInSidebar &&
-            (inMenu ? (
-              <Menu.Item onClick={keepInSidebar} title="Add to sidebar">
-                <KeepInSidebarIcon className={MENU_ICON} />
-                <MenuLabel>Add to sidebar</MenuLabel>
-              </Menu.Item>
-            ) : (
-              <Button
-                size="md"
-                variant="default"
-                xstyle={styles.keepGap}
-                icon={<KeepInSidebarIcon />}
-                iconTone="full"
-                onClick={keepInSidebar}
-                title="Add to sidebar"
-              >
-                Add to sidebar
-              </Button>
-            ));
+          // On desktop the sidebar offers this too, as the Viewing row's add
+          // mark (Sidebar.tsx), so the header carries no button for it.
+          const keepInSidebarAction = canKeepInSidebar && (
+            <Menu.Item onClick={keepInSidebar} title="Add to sidebar">
+              <KeepInSidebarIcon className={MENU_ICON} />
+              <MenuLabel>Add to sidebar</MenuLabel>
+            </Menu.Item>
+          );
           // Share rides inline on a wide header but tucks into the ⋯ overflow
           // menu when it gets narrow. Both spellings use the link glyph, since
           // the action copies a link rather than opening a share sheet. Inline
@@ -1129,7 +1117,7 @@ export function SessionViewerChrome({
 								    conditional, so the rules between them collapse themselves
 								    (ui/popup-styles separator) rather than being predicted here. */}
                   {placementActions}
-                  {isPhone && keepInSidebarAction(true)}
+                  {keepInSidebarAction}
                   {(compactHeader || isPhone) && shareAction(true)}
                   <CollaboratorsSubmenu
                     workspaceId={session.workspaceId || null}
@@ -1219,7 +1207,6 @@ export function SessionViewerChrome({
               actions={
                 <>
                   {!isPhone && secondaryActions(false)}
-                  {!isPhone && keepInSidebarAction(false)}
                   {/* Whoever ELSE has the session open, right before Share. Your
 					    own face used to sit here too, which meant every session
 					    you opened showed a face permanently — the one thing a

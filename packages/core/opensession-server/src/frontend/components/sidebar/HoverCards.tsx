@@ -593,12 +593,15 @@ export function WsCardBody({
   snoozed,
   onToggleSnooze,
   onOpen,
+  details,
 }: {
   row: WsCardRow;
   snoozed: boolean;
   onToggleSnooze: () => void;
   /** Open a session (the "Answer" action jumps to the blocked one). */
   onOpen: (session: UnifiedSession) => void;
+  /** The workspace's facts under the overview (the new layout's WsDetails). */
+  details?: React.ReactNode;
 }) {
   const ov = useWsOverview(row);
   const { prSession, prReady, prStatusBits } = wsPrInfo(row);
@@ -606,6 +609,7 @@ export function WsCardBody({
   return (
     <>
       <WsOverviewInfo row={row} ov={ov} />
+      {details}
 
       <CardFooter>
         {/* The single main action follows what the workspace needs next.

@@ -43,12 +43,12 @@ export function SplitTabRow({
       >
         {left}
       </div>
+      {/* Starts on the divider itself, so the first tab's side is the
+          divider carried straight up. */}
       <div
         className={cn(
           "flex min-w-0 flex-1 items-stretch",
           zoomedSide === "left" && "hidden",
-          // The divider's 1px, so the strip starts on the right column.
-          !zoomedSide && "pl-px",
         )}
       >
         {right}

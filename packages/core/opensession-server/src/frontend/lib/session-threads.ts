@@ -64,13 +64,25 @@ export function startedSessions(
   sessions: readonly UnifiedSession[],
   rootId: string,
 ): UnifiedSession[] {
+  return startedSessionsFrom(sessions, [rootId]);
+}
+
+/** What any of `rootIds` started, the roots themselves left out, newest
+ *  first: a workspace's sessions each start their own. */
+export function startedSessionsFrom(
+  sessions: readonly UnifiedSession[],
+  rootIds: readonly string[],
+): UnifiedSession[] {
+  const roots = new Set(rootIds);
   return sessions
     .filter(
       (session) =>
-        session.id !== rootId &&
-        (session.parentSessionId === rootId ||
-          session.spawnedBy === rootId ||
-          session.goalStartedFrom === rootId),
+        !roots.has(session.id) &&
+        [
+          session.parentSessionId,
+          session.spawnedBy,
+          session.goalStartedFrom,
+        ].some((id) => id != null && roots.has(id)),
     )
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
