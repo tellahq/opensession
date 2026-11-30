@@ -4,7 +4,7 @@
   "arbitrary-text-size": 16,
   "off-scale-motion": 7,
   "off-scale-tint": 12,
-  "arbitrary-size": 289,
+  "arbitrary-size": 287,
   "off-scale-spacing": 271,
   "arbitrary-shadow": 17,
   "solid-hover": 5,
@@ -20,7 +20,7 @@
   "stock-palette-color": 0,
   "stock-shadow": 0,
   "stylex-raw-value": 0,
-  "button-restyle": 76,
+  "button-restyle": 75,
   "button-skin": 0,
   "raw-hex-color": 3
 }
