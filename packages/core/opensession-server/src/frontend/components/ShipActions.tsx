@@ -77,7 +77,6 @@ export function ShipActions({
       <Button
         key={button.id}
         variant={button.primary ? "primary" : "default"}
-        size="sm"
         icon={
           button.primary ? (
             info.mode === "direct" ? (
