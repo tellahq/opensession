@@ -94,6 +94,28 @@ describe("buildWorkspaceRows", () => {
     expect(rows[0]?.status).toBe("inprogress");
   });
 
+  test("keeps a running worker's workspace in progress when another workspace is selected", () => {
+    const worker = session("worker", {
+      workspaceId: "workspace-1",
+      parentSessionId: "parent",
+      isRunning: true,
+    });
+    const rows = build({
+      sessions: [session("parent", { workspaceId: "workspace-1" }), worker],
+      workspaces: [workspace("workspace-1")],
+      nestedSubagentIds: new Set(["worker"]),
+      subagentsByWorkspaceId: new Map([
+        ["workspace-1", [{ session: worker, depth: 1 }]],
+      ]),
+      selectedWorkspaceId: "workspace-2",
+    });
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.sessions.map(({ id }) => id)).toEqual(["parent"]);
+    expect(rows[0]?.running).toBe(true);
+    expect(rows[0]?.status).toBe("inprogress");
+  });
+
   test("shows an idle session with a running script as in progress", () => {
     const rows = build({
       sessions: [
