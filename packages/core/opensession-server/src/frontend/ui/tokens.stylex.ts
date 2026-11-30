@@ -617,6 +617,9 @@ export const geometry = stylex.defineConsts({
   sessionColumnPadded: "calc(var(--session-col) + 40px)",
   /** The pinned prompt pill: one line, at most 480px or 70% of the column. */
   stickyPromptMaxWidth: "min(480px, 70%)",
+  /** A reply suggestion over the transcript's foot: its height is what the
+   *  transcript clears below the last turn (SUGGESTIONS_CLEARANCE). */
+  floatingChip: "28px",
   /** Just below a phone pane's floating header and its docked tab strip. */
   belowPaneHeader: "calc(var(--pane-header-h) + var(--strip-clearance, 0px))",
   /** The phone workspace page holds this much below its identity, so the

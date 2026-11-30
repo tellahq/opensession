@@ -6,6 +6,7 @@ import { CopyCheck, useCopy } from "../ui/copy";
 import { duration, ease } from "../ui/motion";
 import { Tooltip } from "../ui/tooltip";
 import { cn } from "../ui/cn";
+import { FloatingPillButton } from "../ui/floating-pill-button";
 import { IconArrowUpRight, IconCopy } from "./icons";
 
 /**
@@ -33,49 +34,11 @@ import { IconArrowUpRight, IconCopy } from "./icons";
  */
 
 /**
- * The composer's own material, at the composer's own height off the page.
- *
- * The row sits just above the input and belongs to it, so the two are read
- * together and any difference between them is read as depth. Glass over a blur
- * was that difference: translucent against the input's solid paper, and a
- * tight `sm` cast against its wide `soft` one, which put the pills on a lower
- * plane than the box they lead into. They wear its fill, its edge colour and
- * the same cast at half the scale instead. `md` IS `soft` halved (10/28
- * against 20/56, 10% ink against 12%), which is what a smaller object on the
- * same plane throws: `soft`'s own 20px offset under a 28px pill would put the
- * cast's core below the pill and read as a grey underline rather than a lift.
- *
- * The hairline is --floating-ring, the edge every pill over the transcript
- * shares (Next unread, the scroll and Load all pills), so the row reads as one
- * family: lighter than a menu's in light, firm in dark. The `md` cast still
- * holds a 28px pill's ends on a white page.
- *
- * Solid rather than glass also means the answer underneath is covered rather
- * than blurred, so no `backdrop-filter` is needed to keep the label legible.
- *
- * What keeps the row quiet is its ink, not its surface: dim at medium weight,
- * no icon, against the near-black semibold of the transcript's own pills.
- *
- * Round ends rather than squircled ones: `rounded-full` is the one radius
- * base.css leaves out of its squircle rule, and a pill this small reads as a
- * blunt lozenge under it.
- *
- * The 28px height is fixed rather than left to the label, because
- * SUGGESTIONS_CLEARANCE is measured from it and inherited leading would
- * otherwise decide how much of the answer the row covers.
+ * Each chip is the floating pill's small quiet form (`FloatingPillButton`
+ * `kind="chip"`, ui/floating-pill): the opaque lid and floating ring every
+ * pill over the transcript shares, at 28px, dim at medium weight, no icon.
+ * Its height is fixed because SUGGESTIONS_CLEARANCE is measured from it.
  */
-const chip =
-  "relative inline-flex h-7 w-full items-center whitespace-nowrap rounded-full px-3 " +
-  "bg-[var(--composer-surface)] " +
-  "[--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-md " +
-  "text-label font-medium text-dim transition-[color,scale] " +
-  "hover:text-fg focus-visible:text-fg active:scale-press " +
-  // The hover wash layers over the lid rather than replacing it, so it paints
-  // on a pseudo-element, which inherits the pill's radius and corner shape.
-  "before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] " +
-  "before:[corner-shape:inherit] before:bg-transparent before:transition-colors " +
-  "before:content-[''] hover:before:bg-hover focus-visible:before:bg-hover " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg";
 
 interface Props {
   suggestions: ReplySuggestion[];
@@ -104,9 +67,8 @@ function CopyQuickActionPill({
       transition={{ duration: duration.base, ease, delay }}
     >
       <Tooltip label={preview} side="top" multiline>
-        <button
-          type="button"
-          className={cn(chip, "gap-1.5")}
+        <FloatingPillButton
+          kind="chip"
           onClick={() =>
             copy(action.value, { toast: action.label + " copied" })
           }
@@ -118,7 +80,7 @@ function CopyQuickActionPill({
             idle={<IconCopy size={20} className="text-dim" />}
           />
           <span>{copied ? "Copied" : action.label}</span>
-        </button>
+        </FloatingPillButton>
       </Tooltip>
     </motion.div>
   );
@@ -195,16 +157,16 @@ export function ReplySuggestions({
             transition={{ duration: duration.base, ease, delay: i * 0.04 }}
           >
             <Tooltip label={action.url} side="top" multiline>
-              <a
-                href={action.url}
-                target="_blank"
-                rel="noreferrer"
-                className={cn(chip, "gap-1.5 no-underline")}
+              <FloatingPillButton
+                kind="chip"
+                render={
+                  <a href={action.url} target="_blank" rel="noreferrer" />
+                }
                 aria-label={action.label}
               >
                 <span>{action.label}</span>
                 <IconArrowUpRight size={20} className="text-faint" />
-              </a>
+              </FloatingPillButton>
             </Tooltip>
           </motion.div>
         ),
@@ -230,9 +192,8 @@ export function ReplySuggestions({
           }}
         >
           <Tooltip label={s.text} side="top" multiline>
-            <button
-              type="button"
-              className={chip}
+            <FloatingPillButton
+              kind="chip"
               onClick={() => onPick(s.text)}
               // The label is the short form; the sentence it stands for is
               // what lands in the draft, so name it for a screen reader
@@ -240,7 +201,7 @@ export function ReplySuggestions({
               aria-label={s.text}
             >
               {s.label}
-            </button>
+            </FloatingPillButton>
           </Tooltip>
         </motion.div>
       ))}
