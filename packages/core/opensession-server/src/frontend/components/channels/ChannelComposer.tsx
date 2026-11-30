@@ -32,6 +32,7 @@ import { Button } from "../../ui/button";
 import { SendButton } from "../../ui/send-button";
 import { Checkbox } from "../../ui/checkbox";
 import { cn } from "../../ui/cn";
+import { Textarea } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { Menu } from "../../ui/menu";
 import { toast } from "../../ui/toast";
@@ -64,8 +65,7 @@ const CLOCK_GLYPH = <IconClock size={22} />;
 const MOD = isApple ? "⌘" : "Ctrl";
 
 const FORMATS: (
-  | { kind: FormatKind; label: string; icon: ReactNode; keys?: string[] }
-  | "|"
+  { kind: FormatKind; label: string; icon: ReactNode; keys?: string[] } | "|"
 )[] = [
   {
     kind: "bold",
@@ -439,11 +439,12 @@ export function ChannelComposer({
             )}
           </div>
         )}
-        <textarea
+        <Textarea
+          appearance="bare"
           ref={textRef}
           // `composer-textarea` stays as a class name hook (the sidebar swipe
           // guard and SessionViewer's global keys look for it).
-          className="composer-textarea max-h-[40vh] min-h-11 w-full resize-none border-none bg-transparent px-3.5 py-2.5 text-body leading-relaxed text-fg outline-none [field-sizing:content] placeholder:text-faint phone:text-input-phone"
+          className="composer-textarea max-h-[40vh] min-h-11 px-3.5 py-2.5 leading-relaxed [field-sizing:content]"
           placeholder={disabled && disabledHint ? disabledHint : placeholder}
           value={draft}
           disabled={disabled}

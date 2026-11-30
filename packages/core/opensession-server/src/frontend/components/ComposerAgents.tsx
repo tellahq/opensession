@@ -11,6 +11,9 @@ import { composerFlap } from "../ui/composer-flap";
 import { section } from "../ui/section";
 import { sx } from "../ui/sx";
 import { cn } from "../ui/cn";
+import { Button } from "../ui/button";
+import { ListRow } from "../ui/list-row";
+import { Dot } from "../ui/status";
 import { IconChevronDown, IconChevronRight } from "./icons";
 import { PlanChecklist } from "./PlanChecklist";
 
@@ -65,12 +68,12 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
+  start: { alignSelf: "flex-start" },
 });
 
-/** The live dot. The keyframes stay in the stylesheet (see the report — they
- *  belong in base.css now that no class of ours carries them), and the
- *  reduced-motion blanket in base.css deliberately stops this one. */
-const liveDot = "flex-none rounded-full bg-yellow animate-agents";
+/** The live dot breathes on the plan checklist's own rhythm, and the
+ *  reduced-motion blanket in base.css deliberately stops it. */
+const LIVE = "animate-agents";
 
 export function ComposerAgents({ runs, subagents, plan, onOpenPanel }: Props) {
   const [open, setOpen] = useState(
@@ -144,63 +147,63 @@ export function ComposerAgents({ runs, subagents, plan, onOpenPanel }: Props) {
   const planDone = planDoneCount(planItems);
   const planStep = currentPlanItem(planItems);
   const summary = (
-    <button
-      type="button"
-      className={cn(
-        "flex w-full items-center gap-2 text-left text-label font-medium text-fg",
-        // Open, this row is a control bar under a list that scrolls: without
-        // a rule its last clipped item runs straight into it. Same gap + rule
-        // + padding the agents section takes from the plan above it.
-        open && "border-t border-line pt-2.5",
-      )}
-      aria-expanded={open}
-      aria-label={open ? "Collapse run status" : "Show run status"}
-      onClick={toggle}
-    >
-      {!open && <span className={cn(liveDot, "size-2")} />}
-      {total === 0 && (
-        <span className="flex-none font-medium text-faint tabular-nums">
-          {planDone}/{planTotal}
-        </span>
-      )}
-      {/* flex-auto, not flex-1: with a zero basis the label would only ever
+    // Open, this row is a control bar under a list that scrolls: without a
+    // rule its last clipped item runs straight into it. Same gap + rule +
+    // padding the agents section takes from the plan above it.
+    <div className={cn(open && "border-t border-line pt-2.5")}>
+      {/* A list row, hung past the flap's padding by its own, so the text
+          keeps the flap's edge and the wash reaches past it. */}
+      <ListRow
+        className="-mx-2 -my-1.5 w-[calc(100%+16px)] items-center gap-2 text-label font-medium text-fg"
+        aria-expanded={open}
+        aria-label={open ? "Collapse run status" : "Show run status"}
+        onClick={toggle}
+      >
+        {!open && <Dot tone="yellow" className={LIVE} />}
+        {total === 0 && (
+          <span className="flex-none font-medium text-faint tabular-nums">
+            {planDone}/{planTotal}
+          </span>
+        )}
+        {/* flex-auto, not flex-1: with a zero basis the label would only ever
 			    take the free space left over, so a long phase name stopped pushing
 			    the caret and started truncating a step early. */}
-      <span className="min-w-0 flex-auto truncate">
-        {total > 0 ? (
-          <>
-            <strong className="font-semibold">{runningCount} running</strong>
-            {total > runningCount ? (
-              <span className="font-medium text-faint">
-                {" "}
-                · {done}/{total} done
-              </span>
-            ) : null}
-            {planTotal > 0 ? (
-              <span className="font-medium text-faint">
-                {" "}
-                · Plan {planDone}/{planTotal}
-              </span>
-            ) : !open && phase ? (
-              <span className="font-medium text-faint"> · {phase}</span>
-            ) : null}
-          </>
-        ) : (
-          <strong className="font-semibold">
-            {!open && planStep ? planStep : "Plan"}
-          </strong>
-        )}
-      </span>
-      {/* Points the way the card moves, not at the content: closed it opens
+        <span className="min-w-0 flex-auto truncate">
+          {total > 0 ? (
+            <>
+              <strong className="font-semibold">{runningCount} running</strong>
+              {total > runningCount ? (
+                <span className="font-medium text-faint">
+                  {" "}
+                  · {done}/{total} done
+                </span>
+              ) : null}
+              {planTotal > 0 ? (
+                <span className="font-medium text-faint">
+                  {" "}
+                  · Plan {planDone}/{planTotal}
+                </span>
+              ) : !open && phase ? (
+                <span className="font-medium text-faint"> · {phase}</span>
+              ) : null}
+            </>
+          ) : (
+            <strong className="font-semibold">
+              {!open && planStep ? planStep : "Plan"}
+            </strong>
+          )}
+        </span>
+        {/* Points the way the card moves, not at the content: closed it opens
 			    upward, open it folds back down into this row. */}
-      <IconChevronDown
-        size={20}
-        className={cn(
-          "flex-none text-faint transition-transform duration-standard",
-          !open && "rotate-180",
-        )}
-      />
-    </button>
+        <IconChevronDown
+          size={20}
+          className={cn(
+            "flex-none text-faint transition-transform duration-standard",
+            !open && "rotate-180",
+          )}
+        />
+      </ListRow>
+    </div>
   );
 
   return (
@@ -223,7 +226,7 @@ export function ComposerAgents({ runs, subagents, plan, onOpenPanel }: Props) {
         <div className="flex flex-col gap-2.5">
           {planTotal > 0 && (
             // Its own scroller so a long plan doesn't push the composer down.
-            <div className="flex max-h-[168px] flex-col gap-[7px] overflow-y-auto">
+            <div className="flex max-h-42 flex-col gap-2 overflow-y-auto">
               {/* The pill right below already reads "Plan · 2/5"; the title
 							    only earns its line when there's an agents section under
 							    it to be told apart from. */}
@@ -269,7 +272,7 @@ export function ComposerAgents({ runs, subagents, plan, onOpenPanel }: Props) {
                     >
                       <span
                         className={cn(
-                          "inline-flex size-4 flex-none items-center justify-center rounded-full text-[10px] font-semibold",
+                          "inline-flex size-4 flex-none items-center justify-center rounded-full text-meta font-semibold",
                           i < curIdx
                             ? "border border-transparent bg-green-soft text-green"
                             : i === curIdx
@@ -286,35 +289,35 @@ export function ComposerAgents({ runs, subagents, plan, onOpenPanel }: Props) {
               )}
 
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-meta font-medium">
-                <span className="inline-flex items-center gap-[5px]">
-                  <i className={cn(liveDot, "size-2")} />
+                <span className="inline-flex items-center gap-1.5">
+                  <Dot tone="yellow" className={LIVE} />
                   {runningCount} running
                 </span>
                 {done > 0 && (
-                  <span className="inline-flex items-center gap-[5px] text-dim">
+                  <span className="inline-flex items-center text-dim">
                     {done}/{total} done
                   </span>
                 )}
                 {pending > 0 && (
-                  <span className="inline-flex items-center gap-[5px] text-faint">
+                  <span className="inline-flex items-center text-faint">
                     {pending} queued
                   </span>
                 )}
                 {error > 0 && (
-                  <span className="inline-flex items-center gap-[5px] text-red">
+                  <span className="inline-flex items-center text-red">
                     {error} failed
                   </span>
                 )}
               </div>
 
               {running.length > 0 && (
-                <ul className="m-0 flex max-h-[108px] list-none flex-col gap-[5px] overflow-y-auto p-0 text-meta font-medium">
+                <ul className="m-0 flex max-h-27 list-none flex-col gap-1 overflow-y-auto p-0 text-meta font-medium">
                   {running.slice(0, 4).map((a) => (
                     <li
                       key={a.key}
-                      className="flex min-w-0 items-center gap-[7px]"
+                      className="flex min-w-0 items-center gap-1.5"
                     >
-                      <i className={cn(liveDot, "size-1.5")} />
+                      <Dot tone="yellow" size="sm" className={LIVE} />
                       <span className="truncate">{a.label}</span>
                       {a.phase && single?.phases?.length !== 1 ? (
                         <span className="flex-none text-faint">
@@ -325,21 +328,22 @@ export function ComposerAgents({ runs, subagents, plan, onOpenPanel }: Props) {
                     </li>
                   ))}
                   {running.length > 4 && (
-                    <li className="flex min-w-0 flex-none items-center gap-[7px] text-faint">
+                    <li className="flex min-w-0 flex-none items-center gap-1.5 text-faint">
                       +{running.length - 4} more
                     </li>
                   )}
                 </ul>
               )}
 
-              <button
-                type="button"
-                className="inline-flex items-center gap-0.5 self-start rounded-full border border-line bg-[var(--bg-hover)] py-[5px] pr-2.5 pl-3 text-meta font-semibold text-fg active:bg-pressed"
+              <Button
+                variant="soft"
+                size="sm"
+                trailing={<IconChevronRight size={20} />}
+                xstyle={styles.start}
                 onClick={onOpenPanel}
               >
                 Open full panel
-                <IconChevronRight size={20} />
-              </button>
+              </Button>
             </div>
           )}
         </div>
