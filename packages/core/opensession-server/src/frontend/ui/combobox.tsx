@@ -232,6 +232,7 @@ export function SearchSelect<T extends string>({
   className,
   size,
   align = "end",
+  autoHighlight,
 }: {
   value: T;
   options: ComboboxOption<T>[];
@@ -246,6 +247,8 @@ export function SearchSelect<T extends string>({
   className?: string;
   size?: Size;
   align?: React.ComponentProps<typeof Popup>["align"];
+  /** Highlight the first match while searching, so Enter picks it. */
+  autoHighlight?: boolean;
 }) {
   const selected = options.find((option) => option.value === value) ?? null;
   return (
@@ -253,6 +256,7 @@ export function SearchSelect<T extends string>({
       items={options}
       value={selected}
       disabled={disabled}
+      autoHighlight={autoHighlight}
       isItemEqualToValue={(item, current) => item.value === current.value}
       onValueChange={(next) => {
         if (next) onChange(next.value);
