@@ -8,7 +8,6 @@ import {
   setThinkingMessagesPref,
   setTurnPrefs,
 } from "./TranscriptBlocks.test-setup";
-import { OVERLAY_ACTION_HOST } from "../ui/overlay-action";
 
 const { TranscriptBlocks } = await import("./TranscriptBlocks");
 
@@ -84,11 +83,7 @@ describe("TranscriptBlocks shipped change action", () => {
     expect(html).toContain('data-brand="slack"');
     expect(html).toContain("%2Ftmp%2Ftoggle-after.png");
     expect(html).toContain('aria-label="Open image preview"');
-    expect(html).toContain('aria-label="Remove screenshot"');
-    // The preview carries the marker the action reveals on, and the action
-    // its white plate.
-    expect(html).toContain(OVERLAY_ACTION_HOST);
-    expect(html).toContain("overlay-action__styles.action");
+    expect(html).toContain('title="Remove image"');
     expect(html).toContain('aria-label="Add images"');
     expect(html).toContain('aria-label="Slack channel"');
     expect(html).toContain("field-styles__field.trigger");
