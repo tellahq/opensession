@@ -19,10 +19,8 @@ import { sessionWasAgentStarted } from "../lib/sidebar-placement";
 import type { UnifiedSession, Workspace } from "../lib/types";
 import { cn } from "../ui/cn";
 import { OverflowFadeText } from "../ui/overflow-fade-text";
-import { PulseDot } from "../ui/status";
 import {
   TopBar,
-  TopBarAction,
   TopBarActions,
   TopBarBack,
   TopBarLeading,
@@ -32,7 +30,7 @@ import type { CommandMenuHandle } from "./CommandMenuHost";
 import { OrganizationSwitcher } from "./OrganizationSwitcher";
 import { UpdatePill } from "./UpdatePill";
 import { InboxBarButton } from "./notifications/InboxBarButton";
-import { IconCall, IconRobot, IconSearch } from "./icons";
+import { IconRobot, IconSearch } from "./icons";
 
 interface AppMobileHeaderProps {
   route: Route;
@@ -49,10 +47,6 @@ interface AppMobileHeaderProps {
   topbarTitle: string;
   phoneTitleHandedOver: boolean;
   commandMenuRef: RefObject<CommandMenuHandle | null>;
-  /** A Desk voice call is live behind the minimised Desk sheet. Pushed pages
-   * have no Desk FAB, so the top bar carries the reminder and the way back. */
-  deskCallActive: boolean;
-  onOpenDesk: () => void;
   setAppHeaderEl: ReturnType<
     typeof useAppShell
   >["mobileTopbar"]["setAppHeaderEl"];
@@ -81,8 +75,6 @@ export function AppMobileHeader({
   topbarTitle,
   phoneTitleHandedOver,
   commandMenuRef,
-  deskCallActive,
-  onOpenDesk,
   setAppHeaderEl,
   setHeaderRepoEl,
   setHeaderModelEl,
@@ -227,8 +219,7 @@ export function AppMobileHeader({
           >
             {/* On the root page the actions slot is otherwise empty (session
 						    actions only portal in on pushed pages) — it carries Search,
-						    which lives in the top bar on phones instead of the sidebar.
-						    The Desk rides the bottom-right FAB cluster instead. */}
+						    which lives in the top bar on phones instead of the sidebar. */}
             {!mobileDetail && (
               <>
                 <InboxBarButton onOpen={() => navigate({ view: "inbox" })} />
@@ -239,19 +230,6 @@ export function AppMobileHeader({
                   <IconSearch size={22} />
                 </TopBarSegment>
               </>
-            )}
-            {mobileDetail && deskCallActive && (
-              <TopBarAction
-                floating
-                icon={
-                  <span className="relative inline-flex">
-                    <IconCall size={22} />
-                    <PulseDot className="absolute -top-1 -right-1 ring-2 ring-[var(--mobile-header-control-surface)]" />
-                  </span>
-                }
-                onClick={onOpenDesk}
-                aria-label="Desk call in progress. Open the Desk"
-              />
             )}
           </TopBarActions>
         </TopBar>

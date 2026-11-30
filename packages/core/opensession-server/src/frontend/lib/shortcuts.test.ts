@@ -136,19 +136,19 @@ describe("shortcut registry", () => {
   });
 
   test("a rebind takes effect, and reset puts the default back", () => {
-    mod.setShortcutBindings("desk", ["mod+shift+d"]);
-    expect(mod.shortcutBindings("desk")).toEqual(["mod+shift+d"]);
-    expect(mod.isShortcutCustomized("desk")).toBe(true);
-    mod.resetShortcutBindings("desk");
-    expect(mod.shortcutBindings("desk")).toEqual(["mod+j"]);
-    expect(mod.isShortcutCustomized("desk")).toBe(false);
+    mod.setShortcutBindings("sidebar-toggle", ["mod+shift+d"]);
+    expect(mod.shortcutBindings("sidebar-toggle")).toEqual(["mod+shift+d"]);
+    expect(mod.isShortcutCustomized("sidebar-toggle")).toBe(true);
+    mod.resetShortcutBindings("sidebar-toggle");
+    expect(mod.shortcutBindings("sidebar-toggle")).toEqual(["mod+b"]);
+    expect(mod.isShortcutCustomized("sidebar-toggle")).toBe(false);
   });
 
   test("unassigning is its own state, distinct from untouched", () => {
-    mod.setShortcutBindings("desk", []);
-    expect(mod.shortcutBindings("desk")).toEqual([]);
-    expect(mod.isShortcutCustomized("desk")).toBe(true);
-    mod.resetShortcutBindings("desk");
+    mod.setShortcutBindings("sidebar-toggle", []);
+    expect(mod.shortcutBindings("sidebar-toggle")).toEqual([]);
+    expect(mod.isShortcutCustomized("sidebar-toggle")).toBe(true);
+    mod.resetShortcutBindings("sidebar-toggle");
   });
 
   test("conflicts report every command holding a chord", () => {
@@ -184,16 +184,25 @@ describe("shortcut registry", () => {
 
   test("a rebound chord is what fires", () => {
     expect(
-      mod.matchesShortcut(modEvent({ key: "y", code: "KeyY" }), "desk"),
+      mod.matchesShortcut(
+        modEvent({ key: "y", code: "KeyY" }),
+        "sidebar-toggle",
+      ),
     ).toBe(false);
-    mod.setShortcutBindings("desk", ["mod+y"]);
+    mod.setShortcutBindings("sidebar-toggle", ["mod+y"]);
     expect(
-      mod.matchesShortcut(modEvent({ key: "y", code: "KeyY" }), "desk"),
+      mod.matchesShortcut(
+        modEvent({ key: "y", code: "KeyY" }),
+        "sidebar-toggle",
+      ),
     ).toBe(true);
     expect(
-      mod.matchesShortcut(modEvent({ key: "j", code: "KeyJ" }), "desk"),
+      mod.matchesShortcut(
+        modEvent({ key: "b", code: "KeyB" }),
+        "sidebar-toggle",
+      ),
     ).toBe(false);
-    mod.resetShortcutBindings("desk");
+    mod.resetShortcutBindings("sidebar-toggle");
   });
 
   test("nothing matches while a chord is being recorded", () => {
@@ -212,14 +221,14 @@ describe("shortcut registry", () => {
       "opensession-shortcuts",
       JSON.stringify({ "future-command": ["mod+shift+9"] }),
     );
-    mod.setShortcutBindings("desk", ["mod+shift+d"]);
+    mod.setShortcutBindings("sidebar-toggle", ["mod+shift+d"]);
     expect(
       JSON.parse(store.get("opensession-shortcuts") ?? "{}"),
     ).toHaveProperty("future-command");
     mod.resetAllShortcuts();
     const after = JSON.parse(store.get("opensession-shortcuts") ?? "{}");
     expect(after).toHaveProperty("future-command");
-    expect(after).not.toHaveProperty("desk");
+    expect(after).not.toHaveProperty("sidebar-toggle");
     store.delete("opensession-shortcuts");
   });
 });

@@ -32,11 +32,10 @@ import {
   Tasks,
   WorkspacePane,
 } from "./components/DeferredPanes";
-import { DeskOverlay } from "./components/DeskOverlay";
 import { SessionVoiceHost } from "./components/SessionVoiceHost";
 import { DesktopLinkToast } from "./components/DesktopLinkToast";
 import { refWebPanel } from "./components/FeedWebPane";
-import { IconDesk, IconPlus, IconSidebarLeft } from "./components/icons";
+import { IconPlus, IconSidebarLeft } from "./components/icons";
 import { BlockExpandHost } from "./components/BlockExpandDialog";
 import { MediaLightboxHost } from "./components/MediaLightbox";
 import { NavigationProvider } from "./components/NavigationProvider";
@@ -87,7 +86,6 @@ import {
   settingsSectionOf,
   type Route,
 } from "./lib/app-route";
-import { useDeskShowNavigation } from "./hooks/useDeskShowNavigation";
 import {
   APP_BODY,
   DETAIL_TOPBAR,
@@ -103,8 +101,7 @@ import { appTopbarTitle } from "./lib/app-topbar-title";
 import type { AppProps, PendingCreateDraft } from "./lib/app-types";
 import { dropStagingAttachments } from "./lib/attachments";
 import { NEW_SESSION_DRAFT_KEY, clearDraft, saveDraft } from "./lib/drafts";
-import { useDeskShown } from "./lib/desk-pref";
-import { DESK_FAB, MOBILE_FAB } from "./lib/fab-classes";
+import { MOBILE_FAB } from "./lib/fab-classes";
 import { pickLandingSession } from "./lib/landing-session";
 import { receiveMention, receiveMentionsCleared } from "./lib/mentions";
 import { InboxPage } from "./components/notifications/InboxPage";
@@ -476,23 +473,10 @@ export function AppContent({
     setSessionComposerPrefills,
     addToSessionInput,
     commandMenuRef,
-    deskOverlay,
-    setDeskOverlay,
     shortcutsOpen,
     setShortcutsOpen,
     taskCount,
   } = appViewState;
-  // A Desk voice call outlives a minimised Desk; the trigger shows it is live.
-  const [deskCallActive, setDeskCallActive] = useState(false);
-  const deskCallShown = deskCallActive && !deskOverlay.open;
-  // Settings → Preferences → Desk, off by default: no trigger, no overlay.
-  // Hiding it closes an open Desk so turning it back on does not reopen it.
-  const deskShown = useDeskShown();
-  useEffect(() => {
-    if (deskShown) return;
-    setDeskOverlay((desk) => (desk.open ? { ...desk, open: false } : desk));
-    setDeskCallActive(false);
-  }, [deskShown, setDeskOverlay]);
   const { closePalette, startNewSessionCreate } = useNewSessionCreateStart({
     getCurrentRoute,
     navigate,
@@ -516,7 +500,6 @@ export function AppContent({
     closePalette,
     toggleSidebarCollapsed,
     showToast,
-    setDeskOverlay,
     setShortcutsOpen,
   });
 
@@ -828,16 +811,6 @@ export function AppContent({
     openReviewForSession,
   } = workspacePanes;
 
-  useDeskShowNavigation({
-    sessions,
-    wsKeyFor,
-    openReviewForSession,
-    setActiveViewTabState,
-    navigate,
-    isPhone,
-    setDeskOverlay,
-  });
-
   const sessionTabs = useSessionTabs({
     routing: {
       route,
@@ -920,7 +893,6 @@ export function AppContent({
     strip: {
       activeTabSplit,
       tabStripVisible,
-      deskFabPosition,
       toStoredSplit,
       focusedSide,
       focusSide,
@@ -1000,7 +972,6 @@ export function AppContent({
     currentTheme,
     copyLinkPath,
     isPhone,
-    deskShown,
     nextChatAvailable,
     openNextChat,
     restorableArchived,
@@ -1011,7 +982,6 @@ export function AppContent({
     closeSession,
     unarchiveSession,
     reopenLastArchived,
-    setDeskOverlay,
     toggleSidebarCollapsed,
     showToast,
   });
@@ -1300,10 +1270,6 @@ export function AppContent({
                 topbarTitle={topbarTitle}
                 phoneTitleHandedOver={phoneTitleHandedOver}
                 commandMenuRef={commandMenuRef}
-                deskCallActive={deskCallShown}
-                onOpenDesk={() =>
-                  setDeskOverlay({ open: true, origin: "bottom-right" })
-                }
                 setAppHeaderEl={setAppHeaderEl}
                 setHeaderRepoEl={setHeaderRepoEl}
                 setHeaderModelEl={setHeaderModelEl}
@@ -1861,71 +1827,9 @@ export function AppContent({
               />
             )}
 
-            {/* The Desk trigger — desktop: a quiet floating button in the
-				    bottom-right corner; phones: a second FAB beside the new-session +
-				    on the root page. ⌘J and the command palette still
-				    summon it too. */}
-            {deskShown && (!isPhone || !mobileDetail) && (
-              <Tooltip
-                label={deskCallShown ? "Desk call in progress" : "Desk"}
-                side="left"
-                shortcut={["⌘", "J"]}
-              >
-                <Button
-                  variant="default"
-                  size="fab"
-                  className={DESK_FAB}
-                  style={
-                    deskFabPosition
-                      ? {
-                          left: deskFabPosition.left,
-                          right: "auto",
-                          bottom: deskFabPosition.bottom,
-                        }
-                      : undefined
-                  }
-                  onClick={() =>
-                    setDeskOverlay({ open: true, origin: "bottom-right" })
-                  }
-                  aria-label={
-                    deskCallShown
-                      ? "Desk call in progress. Open the Desk"
-                      : "Open the Desk"
-                  }
-                  icon={
-                    <>
-                      <IconDesk size={24} />
-                      {/* The call keeps running behind a minimised Desk; the
-                          dot says so until the call ends or Desk is back up.
-                          It rides the button's corner: the glyph slot is not
-                          positioned, the fixed button is. */}
-                      {deskCallShown && (
-                        <PulseDot className="absolute top-0 right-0 ring-2 ring-button" />
-                      )}
-                    </>
-                  }
-                />
-              </Tooltip>
-            )}
-
             <SessionVoiceHost
               onOpenSession={(id) => navigate({ view: "session", id })}
             />
-
-            {/* ⌘J Desk overlay — standing concierge session. Hiding the
-                Desk unmounts it, which also ends a call in progress. */}
-            {deskShown && (
-              <DeskOverlay
-                open={deskOverlay.open}
-                openOrigin={deskOverlay.origin}
-                onClose={() =>
-                  setDeskOverlay((desk) => ({ ...desk, open: false }))
-                }
-                phone={isPhone}
-                onOpenSession={(id) => navigate({ view: "session", id })}
-                onCallActiveChange={setDeskCallActive}
-              />
-            )}
 
             {/* ⌘K command palette — actions, PRs, and sessions across every view. */}
             <CommandMenuHost
