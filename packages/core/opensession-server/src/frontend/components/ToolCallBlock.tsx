@@ -50,6 +50,8 @@ import { formatDuration, fullTime } from "../lib/time";
 import { Button } from "../ui/button";
 import { Tooltip } from "../ui/tooltip";
 import { Fold } from "../ui/fold";
+import { TextShimmer } from "../ui/text-shimmer";
+import { msgActivityShimmer } from "../lib/msg-classes";
 import { ExtBadge, fileExt } from "./lang-marks";
 import { openGalleryFrom } from "../lib/media-lightbox-gallery";
 import { useOpenAsset, useOpenAssetPaths } from "../lib/open-asset";
@@ -540,7 +542,7 @@ export const ToolCallBlock = function ToolCallBlock({
             // Baseline, not centre: the 14px tool name, the 13px mono path and
             // the 11px trailing meta all ride this row, and centring aligns
             // their boxes rather than their text. Items with no text baseline
-            // (the glyph, the spinner, the failure mark) opt back into centring.
+            // (the glyph, the failure mark) opt back into centring.
             "group flex w-full min-w-0 cursor-pointer items-baseline gap-2 rounded-control border-0 bg-transparent px-1 py-[3px] text-left font-sans transition-colors",
             "hover:bg-hover/40",
           )}
@@ -581,20 +583,43 @@ export const ToolCallBlock = function ToolCallBlock({
                         ·
                       </span>
                     )}
-                    <span
-                      className={cn(
-                        context
-                          ? "flex-shrink-0 font-normal opacity-70"
-                          : "truncate phone:flex-shrink-0",
-                        scopedOpenSession && i === 0 && "phone:hidden",
-                      )}
-                    >
-                      {part}
-                    </span>
+                    {pending && !context ? (
+                      <TextShimmer
+                        className={cn(
+                          "min-w-0 truncate phone:flex-shrink-0 [&_[aria-hidden]>span]:truncate",
+                          msgActivityShimmer,
+                          scopedOpenSession && i === 0 && "phone:hidden",
+                        )}
+                      >
+                        {part}
+                      </TextShimmer>
+                    ) : (
+                      <span
+                        className={cn(
+                          context
+                            ? "flex-shrink-0 font-normal opacity-70"
+                            : "truncate phone:flex-shrink-0",
+                          scopedOpenSession && i === 0 && "phone:hidden",
+                        )}
+                      >
+                        {part}
+                      </span>
+                    )}
                   </React.Fragment>
                 );
               })}
             </span>
+          ) : pending ? (
+            // Running, the tool's own name shimmers rather than a spinner
+            // waiting at the far end of the row.
+            <TextShimmer
+              className={cn(
+                "flex-shrink-0 text-item-title leading-5 font-medium",
+                msgActivityShimmer,
+              )}
+            >
+              {toolName}
+            </TextShimmer>
           ) : (
             <span className="flex-shrink-0 text-item-title leading-5 font-medium text-dim transition-colors group-hover:text-fg">
               {toolName}
@@ -722,16 +747,9 @@ export const ToolCallBlock = function ToolCallBlock({
           )}
           {pending && durationVisible && <RunningToolDuration entry={entry} />}
 
-          {pending ? (
-            // Neutral, not green: green on this row already means "added" (the
-            // +N stat) and "passed" elsewhere, so a green ring on a step that can
-            // still fail reads as a verdict instead of a state. Border written
-            // one side at a time — a `border-color` shorthand next to a
-            // `border-top-color` is a two-utilities-one-property race.
-            <span className="size-[11px] flex-shrink-0 self-center animate-spin rounded-full border border-b-line-strong border-l-line-strong border-r-line-strong border-t-dim" />
-          ) : !result ? (
+          {!pending && !result && (
             <span className="flex-shrink-0 text-meta text-faint">–</span>
-          ) : null}
+          )}
         </button>
       </Tooltip>
 

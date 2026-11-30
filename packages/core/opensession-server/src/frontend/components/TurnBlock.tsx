@@ -48,8 +48,9 @@ import {
 } from "./icons";
 import { cn } from "../ui/cn";
 import { Fold } from "../ui/fold";
+import { TextShimmer } from "../ui/text-shimmer";
 import { Tooltip } from "../ui/tooltip";
-import { msgBody } from "../lib/msg-classes";
+import { msgActivityShimmer, msgBody } from "../lib/msg-classes";
 import {
   isLegacyReasoningHeading,
   reasoningDisplay,
@@ -558,7 +559,7 @@ function ToolRunBlock({
   const groupedSteps = `${items.length} grouped step${items.length === 1 ? "" : "s"}`;
   // Folded, the sentence alone hides what a longer run is waiting on. A long
   // build looked like nothing was happening, so say what the running step is
-  // doing. A run of one already says it, and the spinner says it is live.
+  // doing. A run of one already says it, and the shimmer says it is live.
   const running =
     pending > 0 && !expanded && items.length > 1
       ? items.findLast(
@@ -603,9 +604,24 @@ function ToolRunBlock({
             It may shrink (the line stats and the running step beside it may
             not), so a narrow column loses the tail of the sentence first. The
             tool names stay in the aria-label for a screen reader. */}
-        <span className="min-w-0 flex-shrink truncate text-item-title font-medium leading-5 text-dim transition-colors group-hover:text-fg">
-          {summary}
-        </span>
+        {pending > 0 ? (
+          // Live, the sentence itself shimmers, the way a thinking title does,
+          // instead of a spinner at the far end of the row. The copy under
+          // the band truncates too, so the sweep never uncovers the glyphs
+          // the ellipsis hides.
+          <TextShimmer
+            className={cn(
+              "min-w-0 flex-shrink truncate text-item-title font-medium leading-5 [&_[aria-hidden]>span]:truncate",
+              msgActivityShimmer,
+            )}
+          >
+            {summary}
+          </TextShimmer>
+        ) : (
+          <span className="min-w-0 flex-shrink truncate text-item-title font-medium leading-5 text-dim transition-colors group-hover:text-fg">
+            {summary}
+          </span>
+        )}
         {/* What the count can't say: a run that edited files moved lines, in
             the same green/red the turn header and the diff surfaces use. */}
         {additions + deletions > 0 && (
@@ -618,9 +634,6 @@ function ToolRunBlock({
           <span className="flex-shrink-0 text-meta text-faint">
             {mediaLabel}
           </span>
-        )}
-        {pending > 0 && (
-          <span className="size-[11px] flex-shrink-0 animate-spin rounded-full border border-b-line-strong border-l-line-strong border-r-line-strong border-t-dim" />
         )}
       </button>
       <Fold open={expanded}>
