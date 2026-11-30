@@ -160,24 +160,23 @@ function SessionStagingPane({
               : `Deploy is ${(deployment?.status ?? "building").toLowerCase()}…`}
           </div>
         </div>
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener"
-          className="inline-flex items-center gap-2 rounded-md border border-line bg-surface px-4 py-2 text-sm font-medium text-fg transition-colors hover:bg-panel"
+        <Button
+          variant="default"
+          size="md"
+          icon={<IconGlobe size={20} />}
+          trailing={<IconArrowUpRight size={20} />}
+          render={<a href={url} target="_blank" rel="noopener" />}
         >
-          <IconGlobe size={20} />
           Open staging
-          <IconArrowUpRight size={20} />
-        </a>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<IconCopy size={20} />}
           onClick={() => shareLink(url, { toast: "Link copied" })}
-          className="inline-flex items-center gap-1.5 text-xs text-dim transition-colors hover:text-fg"
         >
-          <IconCopy size={20} />
           Copy link
-        </button>
+        </Button>
         <div className="max-w-xs text-xs leading-relaxed text-dim">
           Opens in a new tab. This deploy isn&apos;t set up to embed here yet.
         </div>

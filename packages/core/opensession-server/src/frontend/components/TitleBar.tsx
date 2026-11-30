@@ -3,7 +3,8 @@ import { IconChevronLeft, IconChevronRight, IconSearch } from "./icons";
 import { Tooltip } from "../ui/tooltip";
 import { useShortcutKeys } from "../hooks/useShortcutBindings";
 import { matchesShortcut } from "../lib/shortcuts";
-import { WINDOW_ROW_BUTTON } from "../lib/window-row-classes";
+import { WINDOW_ROW_NAV } from "../lib/window-row-classes";
+import { Button } from "../ui/button";
 
 /**
  * Back/forward cluster for Window Controls Overlay mode.
@@ -55,29 +56,29 @@ export function TitleBar({
 
   return (
     <div
-      className={`${pane ? "wco-nav wco-nav-pane" : "wco-nav"} phone:hidden`}
+      className={`${pane ? "wco-nav wco-nav-pane" : "wco-nav"} ${WINDOW_ROW_NAV} phone:hidden`}
     >
       <Tooltip label="Back" side="bottom" shortcut={backKeys ?? undefined}>
-        <button
-          className={WINDOW_ROW_BUTTON}
+        <Button
+          variant="ghost"
+          size="md"
+          icon={<IconChevronLeft size={24} />}
           onClick={() => history.back()}
           aria-label="Back"
-        >
-          <IconChevronLeft size={24} />
-        </button>
+        />
       </Tooltip>
       <Tooltip
         label="Forward"
         side="bottom"
         shortcut={forwardKeys ?? undefined}
       >
-        <button
-          className={WINDOW_ROW_BUTTON}
+        <Button
+          variant="ghost"
+          size="md"
+          icon={<IconChevronRight size={24} />}
           onClick={() => history.forward()}
           aria-label="Forward"
-        >
-          <IconChevronRight size={24} />
-        </button>
+        />
       </Tooltip>
       {onSearch && (
         <Tooltip
@@ -85,13 +86,13 @@ export function TitleBar({
           side="bottom"
           shortcut={commandMenuKeys ?? undefined}
         >
-          <button
-            className={WINDOW_ROW_BUTTON}
+          <Button
+            variant="ghost"
+            size="md"
+            icon={<IconSearch size={24} />}
             onClick={onSearch}
             aria-label="Open command menu"
-          >
-            <IconSearch size={24} />
-          </button>
+          />
         </Tooltip>
       )}
     </div>

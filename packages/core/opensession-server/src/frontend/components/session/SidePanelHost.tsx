@@ -1,5 +1,7 @@
 import {
+  forwardRef,
   useSyncExternalStore,
+  type ComponentPropsWithoutRef,
   type CSSProperties,
   type ReactNode,
 } from "react";
@@ -23,13 +25,12 @@ import {
   PANEL_SHELL,
   PANEL_TAB,
   PANEL_TAB_ACTIVE,
-  PANEL_TAB_CLOSE,
-  PANEL_TAB_CLOSE_ACTIVE,
   PANEL_TAB_SELECT,
   PANEL_TABS,
 } from "../../lib/session-panel-classes";
 import { cn } from "../../ui/cn";
 import { ContextMenu, MENU_ICON, MenuLabel } from "../../ui/menu";
+import { ListRow } from "../../ui/list-row";
 import { Tooltip } from "../../ui/tooltip";
 import {
   IconCollapse,
@@ -129,6 +130,29 @@ const TAB_LABELS: Record<SidePanelTab, string> = {
   terminal: "Terminal",
 };
 
+/**
+ * One tab's plate in the strip: its select button and its close ride on it.
+ * The tab's context menu renders its trigger as this. `group/ptab` reveals
+ * the close on hover.
+ */
+const PanelTab = forwardRef<
+  HTMLDivElement,
+  ComponentPropsWithoutRef<"div"> & { active: boolean }
+>(function PanelTab({ active, className, ...props }, ref) {
+  return (
+    <div
+      ref={ref}
+      {...props}
+      className={cn(
+        PANEL_TAB,
+        "group/ptab",
+        active && PANEL_TAB_ACTIVE,
+        className,
+      )}
+    />
+  );
+});
+
 function isDockable(tab: SidePanelTab): tab is SidePanelDockable {
   return tab === "review" || tab === "browser";
 }
@@ -213,17 +237,7 @@ export function SidePanelHost({
           const movable = !!onMoveToMain && isDockable(tab);
           return (
             <ContextMenu.Root key={tab} disabled={!closable && !movable}>
-              <ContextMenu.Trigger
-                render={
-                  <div
-                    className={cn(
-                      PANEL_TAB,
-                      "group/ptab",
-                      active && PANEL_TAB_ACTIVE,
-                    )}
-                  />
-                }
-              >
+              <ContextMenu.Trigger render={<PanelTab active={active} />}>
                 <button
                   type="button"
                   role="tab"
@@ -237,17 +251,25 @@ export function SidePanelHost({
                   {count(tab)}
                 </button>
                 {closable && (
-                  <button
-                    type="button"
+                  // Shown on hover, like the main strip's close, and keeping
+                  // its slot otherwise so tabs do not shift under the
+                  // pointer. Always shown on the open tab and on touch.
+                  <span
                     className={cn(
-                      PANEL_TAB_CLOSE,
-                      active && PANEL_TAB_CLOSE_ACTIVE,
+                      "-mr-1 inline-flex shrink-0 transition-opacity",
+                      active
+                        ? "opacity-100"
+                        : "opacity-0 group-hover/ptab:opacity-100 has-[:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100",
                     )}
-                    aria-label={`Close ${name}`}
-                    onClick={() => onCloseTab(tab)}
                   >
-                    <IconX size={14} dense aria-hidden="true" />
-                  </button>
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      icon={<IconX size={14} dense aria-hidden="true" />}
+                      aria-label={`Close ${name}`}
+                      onClick={() => onCloseTab(tab)}
+                    />
+                  </span>
                 )}
               </ContextMenu.Trigger>
               <ContextMenu.Popup finalFocus={false}>
@@ -268,39 +290,34 @@ export function SidePanelHost({
           );
         })}
         {current === "new" && (
-          <div className={cn(PANEL_TAB, PANEL_TAB_ACTIVE)}>
+          <PanelTab active>
             <span role="tab" aria-selected className={PANEL_TAB_SELECT}>
               <IconPlus size={ICON} className="shrink-0" />
               <span className="truncate @max-[380px]:hidden">New tab</span>
             </span>
-          </div>
+          </PanelTab>
         )}
         {current !== "new" && (
           <Tooltip label="New tab">
-            <button
-              type="button"
-              className={cn(
-                PANEL_TAB,
-                "shrink-0 px-1.5 @max-[380px]:flex-none",
-              )}
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<IconPlus size={ICON} />}
               aria-label="New tab"
               onClick={() => select("new")}
-            >
-              <IconPlus size={ICON} />
-            </button>
+            />
           </Tooltip>
         )}
       </div>
       {onMoveToMain && current !== "new" && isDockable(current) && (
         <Tooltip label="Move to main tabs">
-          <button
-            type="button"
-            className={cn(PANEL_TAB, "shrink-0 px-1.5 @max-[380px]:flex-none")}
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<IconExpand size={ICON} />}
             aria-label="Move to main tabs"
             onClick={() => onMoveToMain(current)}
-          >
-            <IconExpand size={ICON} />
-          </button>
+          />
         </Tooltip>
       )}
       {/* The header's toggle moves here while the panel is open, so it keeps
@@ -328,16 +345,15 @@ export function SidePanelHost({
       <div className="px-3 pb-2 text-label font-semibold text-faint">Open</div>
       <div className={PANEL_NEW_ROWS}>
         {availableTabs.map((tab) => (
-          <button
+          <ListRow
             key={tab}
-            type="button"
             className={PANEL_NEW_ROW}
             onClick={() => select(tab)}
           >
             <span className="text-dim">{tabIcon(tab)}</span>
             <MenuLabel>{label(tab)}</MenuLabel>
             {count(tab)}
-          </button>
+          </ListRow>
         ))}
       </div>
     </div>

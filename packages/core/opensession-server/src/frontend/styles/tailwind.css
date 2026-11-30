@@ -484,6 +484,11 @@
 	   expands to the WCAG-friendly 44px touch convention on coarse pointers. */
   --spacing-hit-target: 40px;
   --spacing-hit-target-touch: 44px;
+  /* What a collapsed desktop sidebar leaves floating over a pane's left edge
+	   (the re-open control and the nav cluster beside it): a pane's top row
+	   starts past it (`pl-collapsed-nav`). base-platform.css adds the window
+	   controls' width to the same 148px. */
+  --spacing-collapsed-nav: 148px;
   /* A status dot set inline with a row's text (StyleX `geometry.dotInline`). */
   --spacing-dot-inline: 7px;
   /* Room a bottom bar leaves at its right end for the floating Desk button
@@ -520,6 +525,9 @@
 	   a plain menu needs no class, the primitive already holds 220. */
   --container-menu: 220px;
   --container-menu-wide: 240px;
+  /* A session tab's width in the tab strip: the cap on every tab, and the
+	   fixed width of the new layout's session tabs (`w-tab`, `max-w-tab`). */
+  --container-tab: 200px;
 
   /* Motion. Without these the utility layer runs its own motion system: a
 	   bare `transition-colors` emits Tailwind's stock cubic-bezier(0.4, 0, 0.2, 1),
