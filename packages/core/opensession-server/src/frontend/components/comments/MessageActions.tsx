@@ -57,6 +57,30 @@ function toggle(sessionId: string, entryId: string, emoji: string) {
     );
 }
 
+/** The emoji row inside a menu: one tap reacts, a second takes it back. */
+function ReactionItems({
+  sessionId,
+  entryId,
+}: {
+  sessionId: string;
+  entryId: string;
+}) {
+  return (
+    <div className="flex gap-0.5 p-0.5" role="group" aria-label="React">
+      {REACTION_EMOJI.map((emoji) => (
+        <Menu.Item
+          key={emoji}
+          aria-label={`React ${emoji}`}
+          className="size-9 justify-center p-0 text-[18px] phone:size-11"
+          onClick={() => toggle(sessionId, entryId, emoji)}
+        >
+          {emoji}
+        </Menu.Item>
+      ))}
+    </div>
+  );
+}
+
 /** The pair in a message's action row: add a reaction, comment. Like every
  *  action in that row they are quiet icon Buttons, always shown. */
 export function MessageActionButtons({ message }: { message: MessageRef }) {
@@ -78,18 +102,7 @@ export function MessageActionButtons({ message }: { message: MessageRef }) {
           />
         </Tooltip>
         <Menu.Popup side="top" align="start" className="min-w-0">
-          <div className="flex gap-0.5 p-0.5" role="group" aria-label="React">
-            {REACTION_EMOJI.map((emoji) => (
-              <Menu.Item
-                key={emoji}
-                aria-label={`React ${emoji}`}
-                className="size-9 justify-center p-0 text-[18px] phone:size-11"
-                onClick={() => toggle(sessionId, message.entryId, emoji)}
-              >
-                {emoji}
-              </Menu.Item>
-            ))}
-          </div>
+          <ReactionItems sessionId={sessionId} entryId={message.entryId} />
         </Menu.Popup>
       </Menu.Root>
       <Tooltip label="Comment">
@@ -101,6 +114,24 @@ export function MessageActionButtons({ message }: { message: MessageRef }) {
           onClick={() => openCommentsFor(sessionId, message)}
         />
       </Tooltip>
+    </>
+  );
+}
+
+/** React and comment as items in a message's ⋯ menu, for a row that keeps
+ *  only its most used actions as icons: the emoji row first, then Comment.
+ *  Renders nothing outside a session. */
+export function MessageMenuItems({ message }: { message: MessageRef }) {
+  const sessionId = useMessageCommentsSession();
+  if (!sessionId) return null;
+  return (
+    <>
+      <ReactionItems sessionId={sessionId} entryId={message.entryId} />
+      <Menu.Separator />
+      <Menu.Item onClick={() => openCommentsFor(sessionId, message)}>
+        <IconMessage size={20} className="text-faint" />
+        Comment
+      </Menu.Item>
     </>
   );
 }

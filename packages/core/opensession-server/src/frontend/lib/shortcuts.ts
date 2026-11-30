@@ -54,6 +54,7 @@ export type ShortcutId =
   | "session-new-sibling"
   | "run-stop"
   | "session-close"
+  | "pane-focus"
   | "session-archive"
   | "workspace-archive"
   | "session-reopen"
@@ -216,6 +217,13 @@ export const SHORTCUT_COMMANDS: ShortcutCommand[] = [
     description: "Archive the open session and close its tab",
     group: "Sessions",
     defaults: ["mod+w"],
+  },
+  {
+    id: "pane-focus",
+    title: "Focus pane",
+    description: "Let one side of a split fill the window, or bring both back",
+    group: "Sessions",
+    defaults: ["mod+shift+enter"],
   },
   {
     id: "session-archive",
