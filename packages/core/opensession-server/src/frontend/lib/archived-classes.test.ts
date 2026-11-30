@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import {
   ARCHIVED_PHONE_SEARCH_DOCK,
   ARCHIVED_ROW,
-  ARCHIVED_ROW_ACTION,
+  ARCHIVED_ROW_TRAIL,
   ARCHIVED_SECTION_LABEL,
   ARCHIVED_SWIPE_ACTION,
   ARCHIVED_SWIPE_ROW,
@@ -20,7 +20,8 @@ test("archived day headings sit above the row title scale", () => {
 });
 
 test("archived phone rows reveal Restore instead of reserving a button", () => {
-  expect(ARCHIVED_ROW_ACTION).toContain("phone:hidden");
+  expect(ARCHIVED_ROW_TRAIL).toContain("phone:hidden");
+  expect(ARCHIVED_ROW_TRAIL).not.toContain("opacity-0");
   expect(ARCHIVED_ROW).toContain("phone:px-[18px]");
   expect(ARCHIVED_ROW).toContain("phone:py-4");
   expect(ARCHIVED_ROW).not.toContain("phone:pr-[54px]");
