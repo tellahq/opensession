@@ -7,7 +7,8 @@ import UIKit
 /// The composer's "+" — the web input's add menu, natively. Attaching an image
 /// is one row inside it rather than the whole button: the same menu carries the
 /// camera and the session goal, which is everything the paperclip it replaced
-/// could never say it did.
+/// could never say it did. The new-session sheet uses the same "+", with its
+/// run settings (Ask, Ships as, Sandbox) as `options` under the attachments.
 struct ComposerAddMenu: View {
     @Binding var images: [AttachedImage]
     var hasGoal: Bool = false
@@ -17,8 +18,7 @@ struct ComposerAddMenu: View {
     /// Opens the `@`-mention picker. Nil where mention search isn't available.
     var onReferenceFile: (() -> Void)?
     /// Opens the Files browser, for a surface that takes any file rather than
-    /// only pictures — a Plain reply carries logs and PDFs too. Nil in a
-    /// session composer, which has nowhere to put one.
+    /// only pictures. Nil where there is nowhere to put one.
     var onBrowseFiles: (() -> Void)?
     /// Scheduling needs something to schedule, so the row dims on an empty
     /// draft rather than opening a picker that can't submit.
@@ -35,11 +35,23 @@ struct ComposerAddMenu: View {
     var onSwitchToCode: (() -> Void)?
     var promoting: Bool = false
     var maxCount: Int = 6
+    /// Toolbar items keep the system style so iOS can fold them into the
+    /// surrounding Liquid Glass group. Composer buttons stay visually bare.
+    var usesSystemButtonStyle = false
+    /// Tints the "+" when a choice behind it differs from the default (Ask
+    /// green, a sandbox or ship override in the accent), so a hidden setting
+    /// still shows from outside.
+    var highlight: Color?
+    /// Hands the photo library and camera to a host that outlives this
+    /// button. A "+" that lives in a keyboard toolbar disappears with the
+    /// keyboard, and a picker presented from it would close with it. Nil
+    /// presents from the menu itself.
+    var onPickImages: ((ComposerImageSource) -> Void)?
+    /// Extra rows under the attachments, after a divider.
+    var options: AnyView?
 
-    @State private var pickerItems: [PhotosPickerItem] = []
     #if os(iOS)
-    @State private var showingPhotos = false
-    @State private var showingCamera = false
+    @State private var imageSource: ComposerImageSource?
     #else
     @State private var importing = false
     #endif
@@ -47,11 +59,56 @@ struct ComposerAddMenu: View {
     private var remaining: Int { max(0, maxCount - images.count) }
 
     var body: some View {
+        Group {
+            if usesSystemButtonStyle {
+                menu
+            } else {
+                // A Menu tints its own label, which paints the "+" in the brand
+                // fill over the secondary mic beside it — the glyph is a quiet
+                // affordance, not a call to action. Tinting the menu (not just
+                // the label) is what sticks.
+                menu
+                    .tint(OS1VisualStyle.textDim)
+                    .buttonStyle(.plain)
+            }
+        }
+        #if os(macOS)
+        .menuStyle(.button)
+        .fixedSize()
+        #endif
+        .accessibilityLabel("Attach files and session options")
+        #if os(iOS)
+        .modifier(ComposerImagePickers(
+            source: $imageSource,
+            images: $images,
+            maxCount: maxCount
+        ))
+        #else
+        .fileImporter(
+            isPresented: $importing,
+            allowedContentTypes: [.image],
+            allowsMultipleSelection: true
+        ) { result in
+            guard case .success(let urls) = result else { return }
+            for url in urls.prefix(remaining) {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                guard let data = try? Data(contentsOf: url),
+                      images.count < maxCount,
+                      let image = AttachedImage(rawData: data)
+                else { continue }
+                images.append(image)
+            }
+        }
+        #endif
+    }
+
+    private var menu: some View {
         Menu {
             if attachmentsEnabled {
                 Button {
                     #if os(iOS)
-                    showingPhotos = true
+                    pick(.photos)
                     #else
                     importing = true
                     #endif
@@ -63,7 +120,7 @@ struct ComposerAddMenu: View {
                 #if os(iOS)
                 if CameraPicker.isAvailable {
                     Button {
-                        showingCamera = true
+                        pick(.camera)
                     } label: {
                         Label("Take a photo", systemImage: "camera")
                     }
@@ -116,59 +173,26 @@ struct ComposerAddMenu: View {
                     )
                 }
             }
+
+            if let options {
+                Divider()
+                options
+            }
         } label: {
             icon
         }
         .menuIndicator(.hidden)
-        // A Menu tints its own label, which paints the "+" in the brand fill over the
-        // secondary mic beside it — the glyph is a quiet affordance, not a
-        // call to action. Tinting the menu (not just the label) is what sticks.
-        .tint(OS1VisualStyle.textDim)
-        .buttonStyle(.plain)
-        #if os(macOS)
-        .menuStyle(.button)
-        .fixedSize()
-        #endif
-        .accessibilityLabel("Attach files and session options")
-        #if os(iOS)
-        .photosPicker(
-            isPresented: $showingPhotos,
-            selection: $pickerItems,
-            maxSelectionCount: remaining,
-            matching: .images
-        )
-        .onChange(of: pickerItems) {
-            guard !pickerItems.isEmpty else { return }
-            let picked = pickerItems
-            pickerItems = []
-            Task {
-                for item in picked {
-                    guard let data = try? await item.loadTransferable(type: Data.self)
-                    else { continue }
-                    append(data)
-                }
-            }
-        }
-        .fullScreenCover(isPresented: $showingCamera) {
-            CameraPicker { data in append(data) }
-                .ignoresSafeArea()
-        }
-        #else
-        .fileImporter(
-            isPresented: $importing,
-            allowedContentTypes: [.image],
-            allowsMultipleSelection: true
-        ) { result in
-            guard case .success(let urls) = result else { return }
-            for url in urls.prefix(remaining) {
-                let scoped = url.startAccessingSecurityScopedResource()
-                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                guard let data = try? Data(contentsOf: url) else { continue }
-                append(data)
-            }
-        }
-        #endif
     }
+
+    #if os(iOS)
+    private func pick(_ source: ComposerImageSource) {
+        if let onPickImages {
+            onPickImages(source)
+        } else {
+            imageSource = source
+        }
+    }
+    #endif
 
     private var attachLabel: String {
         #if os(iOS)
@@ -176,12 +200,6 @@ struct ComposerAddMenu: View {
         #else
         "Attach an image"
         #endif
-    }
-
-    private func append(_ data: Data) {
-        guard images.count < maxCount, let image = AttachedImage(rawData: data)
-        else { return }
-        images.append(image)
     }
 
     /// Same metrics as the send/mic buttons beside it: a secondary glyph in a
@@ -192,16 +210,79 @@ struct ComposerAddMenu: View {
             // Phone-sized: a full-ink 22pt glyph like the system's own chat
             // inputs, not the Mac's small grey toolbar mark.
             .font(.system(size: 22, weight: .regular))
-            .foregroundStyle(OS1VisualStyle.text)
+            .foregroundStyle(highlight ?? OS1VisualStyle.text)
             .frame(width: 44, height: 44)
             #else
             .font(.system(size: 18, weight: .medium))
-            .foregroundStyle(OS1VisualStyle.textDim)
+            .foregroundStyle(highlight ?? OS1VisualStyle.textDim)
             .frame(width: 27, height: 27)
             #endif
+            .background(highlight?.opacity(0.14) ?? Color.clear, in: Circle())
             .contentShape(Circle())
     }
 }
+
+/// Where the "+" gets its pictures from.
+enum ComposerImageSource: String, Identifiable {
+    case photos, camera
+    var id: String { rawValue }
+}
+
+#if os(iOS)
+/// The photo library and camera the "+" opens, as a modifier so a host that
+/// outlives the button (the new-session sheet, whose keyboard toolbar comes
+/// and goes) can present them itself.
+struct ComposerImagePickers: ViewModifier {
+    @Binding var source: ComposerImageSource?
+    @Binding var images: [AttachedImage]
+    var maxCount: Int = 6
+
+    @State private var pickerItems: [PhotosPickerItem] = []
+
+    private var remaining: Int { max(0, maxCount - images.count) }
+
+    func body(content: Content) -> some View {
+        content
+            .photosPicker(
+                isPresented: presenting(.photos),
+                selection: $pickerItems,
+                maxSelectionCount: remaining,
+                matching: .images
+            )
+            .onChange(of: pickerItems) {
+                guard !pickerItems.isEmpty else { return }
+                let picked = pickerItems
+                pickerItems = []
+                Task {
+                    for item in picked {
+                        guard let data = try? await item.loadTransferable(type: Data.self)
+                        else { continue }
+                        append(data)
+                    }
+                }
+            }
+            .fullScreenCover(isPresented: presenting(.camera)) {
+                CameraPicker { data in append(data) }
+                    .ignoresSafeArea()
+            }
+    }
+
+    private func presenting(_ which: ComposerImageSource) -> Binding<Bool> {
+        Binding(
+            get: { source == which },
+            set: { shown in
+                if !shown, source == which { source = nil }
+            }
+        )
+    }
+
+    private func append(_ data: Data) {
+        guard images.count < maxCount, let image = AttachedImage(rawData: data)
+        else { return }
+        images.append(image)
+    }
+}
+#endif
 
 /// Editor for the session goal. A goal is appended to every prompt in the
 /// session until it's cleared, so the sheet offers clearing as plainly as
