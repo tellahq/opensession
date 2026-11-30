@@ -639,6 +639,33 @@ export function SessionViewerChrome({
           // it's icon-only (the header is dense, and the glyph carries it); in
           // the menu it keeps a label so it lines up with the other rows. The
           // copied confirmation is CopyCheck's green checkmark in both.
+          // The side panel's header button. In the new layout it drives the
+          // summary card too, and carries the PR's glyph and number when
+          // there is one (PrStatusBar's `surfaceToggle`).
+          const toggleSurface = () => {
+            if (!oneSummaryButton) return openActivePanel();
+            const action = summaryToggleAction({
+              cardVisible: summaryVisible,
+              cardRoom: summaryHasRoom,
+              hasCard: hasRepoWork,
+            });
+            if (action === "dock") openActivePanel("changes");
+            else setWorkspaceSummaryOpen(action === "open-card");
+          };
+          const surfaceToggle = (
+            <SidePanelToggle
+              pressed={oneSummaryButton && summaryVisible}
+              onClick={toggleSurface}
+            />
+          );
+          const showSurfaceToggle =
+            !isPhone && panelAvailable && !activePanelOpen;
+          const prCarriesToggle =
+            oneSummaryButton &&
+            showSurfaceToggle &&
+            hasRepoWork &&
+            !workspacePreparing &&
+            !panelOpen;
           const shareAction = (inMenu: boolean) =>
             inMenu ? (
               <Menu.Item
@@ -1301,7 +1328,7 @@ export function SessionViewerChrome({
                     !workspacePreparing &&
                     !panelOpen &&
                     !showReview &&
-                    !summaryVisible && (
+                    (prCarriesToggle || !summaryVisible) && (
                       <PrStatusBar
                         sessionId={session.id}
                         repo={session.repo || undefined}
@@ -1316,6 +1343,15 @@ export function SessionViewerChrome({
                         variant="header"
                         running={isRunningLive}
                         refreshTick={gitRefreshTick}
+                        surfaceToggle={
+                          prCarriesToggle
+                            ? {
+                                pressed: summaryVisible,
+                                onToggle: toggleSurface,
+                              }
+                            : undefined
+                        }
+                        fallback={prCarriesToggle ? surfaceToggle : undefined}
                       />
                     )}
                   {/* The compact Workspace summary keeps the card's quiet row grammar.
@@ -1376,21 +1412,7 @@ export function SessionViewerChrome({
                   {/* Open, the panel's tab strip carries this toggle, so it
 					    stays in the window's top-right corner instead of moving
 					    to the main area's edge. */}
-                  {!isPhone && panelAvailable && !activePanelOpen && (
-                    <SidePanelToggle
-                      pressed={oneSummaryButton && summaryVisible}
-                      onClick={() => {
-                        if (!oneSummaryButton) return openActivePanel();
-                        const action = summaryToggleAction({
-                          cardVisible: summaryVisible,
-                          cardRoom: summaryHasRoom,
-                          hasCard: hasRepoWork,
-                        });
-                        if (action === "dock") openActivePanel("changes");
-                        else setWorkspaceSummaryOpen(action === "open-card");
-                      }}
-                    />
-                  )}
+                  {showSurfaceToggle && !prCarriesToggle && surfaceToggle}
                 </>
               }
             />
