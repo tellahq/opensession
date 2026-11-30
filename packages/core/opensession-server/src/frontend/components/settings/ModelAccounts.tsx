@@ -53,7 +53,6 @@ import {
   IconPencil,
   IconPeople,
   IconPlug,
-  IconPlus,
   IconSliders,
   IconTrash,
 } from "../icons";
@@ -1661,11 +1660,13 @@ export function ProviderAccountsSection({
             <Menu.Root>
               <Menu.Trigger
                 render={
+                  // Same size and shape as Setup's "Add repository": a setup
+                  // group header action is a text-only sm Button, primary in
+                  // onboarding, with the caret any lone menu trigger carries.
                   <Button
-                    size={onboarding ? "md" : "sm"}
+                    size="sm"
                     variant={onboarding ? "primary" : "default"}
-                    icon={onboarding ? <IconPlus size={20} /> : undefined}
-                    caret={!onboarding}
+                    caret
                   >
                     Add account
                   </Button>
