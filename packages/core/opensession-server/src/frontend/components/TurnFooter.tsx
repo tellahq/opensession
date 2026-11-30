@@ -63,7 +63,7 @@ export const TURN_FOOTER_LIFT = "-mt-2.5";
 interface Props {
   /** The turn's final answer entry — copy copies its markdown, fork forks from it. */
   entry: TranscriptEntry;
-  /** Null when the work fold above the answer already shows it. */
+  /** How long the turn worked, the fold above's number; null under a second. */
   durationMs: number | null;
   /** Where the caller puts the row. TURN_FOOTER_LIFT when nothing contains it. */
   className?: string;
@@ -84,6 +84,11 @@ interface Props {
  * there. The row is muted instead: faint ink under the answer, at a size that
  * reads past. The full file list, with paths rather than bare names, is in the
  * ⋯ menu, which is also where a narrow row's "+N more" resolves.
+ *
+ * How long the answer took sits just before ⋯, and its wall-clock time is that
+ * number's tooltip: when the agent picks a task back up on its own, several
+ * answers follow each other with no person's message between them, and the
+ * duration tells them apart without a date under every one.
  */
 export const TurnFooter = function TurnFooter({
   entry,
@@ -127,13 +132,6 @@ export const TurnFooter = function TurnFooter({
         </div>
       )}
       <div className="mx-auto mb-[18px] flex w-full max-w-[var(--session-col)] flex-wrap items-center gap-x-0.5 gap-y-1.5">
-        {duration && (
-          <Tooltip label={fullTime(entry.timestamp)}>
-            <span className="mr-1.5 pl-1 text-meta font-medium leading-4 text-faint">
-              {duration}
-            </span>
-          </Tooltip>
-        )}
         {chips.map((path) => (
           <AssetChip key={path} path={path} />
         ))}
@@ -160,6 +158,11 @@ export const TurnFooter = function TurnFooter({
               text: entry.content,
             }}
           />
+          {duration && (
+            <Tooltip label={fullTime(entry.timestamp)}>
+              <span className={ANSWER_DURATION}>{duration}</span>
+            </Tooltip>
+          )}
           <Menu.Root>
             <Menu.Trigger
               aria-label="More message actions"
@@ -310,6 +313,11 @@ function turnFooterPropsEqual(prev: Props, next: Props): boolean {
   }
   return true;
 }
+
+/** Faint meta between the icons and ⋯, padded like a quiet button so the
+ * gaps either side match the gaps between icons. */
+const ANSWER_DURATION =
+  "px-1.5 text-meta leading-4 font-medium whitespace-nowrap text-faint";
 
 /** The whole row is always on the page, and muted rather than hidden: an
  * action you can see is one you know exists, and `text-faint` on a transparent

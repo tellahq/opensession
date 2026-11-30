@@ -169,11 +169,11 @@ export function OrganizationSwitcher({
           side={variant === "minibar" ? "right" : "bottom"}
           align="start"
           sideOffset={5}
-          className="w-[290px] max-w-[calc(100vw-16px)]"
+          className="w-[264px] max-w-[calc(100vw-16px)]"
         >
-          <div className="flex items-center gap-3 px-2 pt-1.5 pb-2">
-            <span className="relative inline-flex size-9 shrink-0 items-center justify-center">
-              <OrganizationAppIcon className="size-9 rounded-md object-cover" />
+          <div className="flex items-center gap-2.5 px-2 pt-2 pb-2.5">
+            <span className="relative inline-flex size-8 shrink-0 items-center justify-center">
+              <OrganizationAppIcon className="size-8 rounded-md object-cover" />
               <span
                 className={APP_LOGO_STATUS}
                 style={{
@@ -183,7 +183,7 @@ export function OrganizationSwitcher({
               />
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-item-title font-semibold text-fg">
+              <span className="block truncate text-item-title text-fg">
                 {name}
               </span>
               <span className="block truncate text-supporting text-faint">
@@ -194,13 +194,12 @@ export function OrganizationSwitcher({
           {/* The one action this menu exists to offer besides switching, so
               it is a plate rather than a row: a soft button under the name. */}
           <Menu.Item
-            className="mx-2 mb-1 w-auto justify-center bg-hover font-medium data-[highlighted]:bg-pressed"
+            className="mx-2 mb-2 w-auto justify-center bg-hover font-medium data-[highlighted]:bg-pressed"
             onClick={() => setInviteOpen(true)}
           >
             <IconUserPlus size={20} className={MENU_ICON} />
             Invite member
           </Menu.Item>
-          <Menu.Separator />
           <Menu.RadioGroup value={activeId} aria-label="Organizations">
             {accounts.map((account) => {
               const active = account.id === activeId;

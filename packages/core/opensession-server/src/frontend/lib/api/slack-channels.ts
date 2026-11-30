@@ -1,5 +1,9 @@
 import { z } from "zod";
 import type { BrowseChannel } from "../../../shared/slack-browse";
+import type {
+  CreateChannelBody,
+  ForwardBody,
+} from "../../../shared/slack-share";
 import type { ScheduledMessage } from "../../../shared/slack-scheduled";
 import type {
   ChannelDetails,
@@ -446,5 +450,28 @@ export function cancelScheduled(
     method: "DELETE",
     body: { channelId, id },
     label: "Couldn't cancel the scheduled message",
+  });
+}
+
+/** Forward the message at `ts` in `from` to `target`, with a note. */
+export function forwardMessage(
+  target: string,
+  body: ForwardBody,
+): Promise<{ ok: boolean }> {
+  return request(`${channelPath(target)}/forward`, {
+    method: "POST",
+    body,
+    label: "Couldn't forward the message",
+  });
+}
+
+/** Create a channel; its id and the name Slack gave it. */
+export function createChannel(
+  body: CreateChannelBody,
+): Promise<{ id: string; name: string }> {
+  return request("/slack/channels", {
+    method: "POST",
+    body,
+    label: "Couldn't create the channel",
   });
 }

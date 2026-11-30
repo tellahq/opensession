@@ -54,6 +54,7 @@ import { BrowseChannelsPage } from "./BrowseChannelsPage";
 import { DraftsPage } from "./DraftsPage";
 import { SearchPage } from "./SearchPage";
 import { FileDropZone } from "./FileDropZone";
+import { ForwardDialog } from "./ForwardDialog";
 import { ThreadsPage } from "./ThreadsPage";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
@@ -90,6 +91,7 @@ function MessageList({
   const stick = useRef(true);
   const items = layoutMessages(state.messages, undefined, state.unreadFrom);
   const [confirm, confirmDialog] = useConfirm();
+  const [forwarding, setForwarding] = useState<ChannelMessage | null>(null);
 
   // Opened from a search result: page back to the message if it is older
   // than what loaded, then bring it to the middle and mark it.
@@ -264,6 +266,9 @@ function MessageList({
                 onOpenThread={
                   onOpenThread ? () => onOpenThread(item.message.ts) : undefined
                 }
+                onForward={
+                  state.asUser ? () => setForwarding(item.message) : undefined
+                }
                 onMarkUnread={
                   state.asUser && onOpenThread
                     ? () => state.markUnread(item.message)
@@ -276,6 +281,11 @@ function MessageList({
         )}
       </div>
       {confirmDialog}
+      <ForwardDialog
+        message={forwarding}
+        from={conversationId}
+        onClose={() => setForwarding(null)}
+      />
     </div>
   );
 }

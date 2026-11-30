@@ -1274,7 +1274,7 @@ export function PrPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="min-w-0 max-w-[180px] px-2 phone:max-w-[104px]"
+              className="min-w-0 max-w-[180px] phone:max-w-[104px]"
               aria-label={`Switch review target. Current: ${active?.label || "repository"}`}
               caret
             >

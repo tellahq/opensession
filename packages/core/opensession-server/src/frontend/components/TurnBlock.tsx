@@ -54,7 +54,7 @@ import {
   isLegacyReasoningHeading,
   reasoningDisplay,
 } from "../lib/reasoning-display";
-import { formatDuration, fullTime } from "../lib/time";
+import { formatDuration, fullTime, workSpan } from "../lib/time";
 import {
   getTurnActivityPrefs,
   onTurnActivityChanged,
@@ -1062,13 +1062,7 @@ function blockTiming(
   items: TranscriptEntry[],
   toolResults: Map<string, TranscriptEntry>,
 ): BlockTiming {
-  if (items.length === 0) return { duration: null, completedAt: "" };
-  const first = new Date(items[0].timestamp).getTime();
-  const lastItem = items[items.length - 1];
-  const lastResult = lastItem.toolUseId
-    ? toolResults.get(lastItem.toolUseId)
-    : undefined;
-  const completedAt = (lastResult || lastItem).timestamp;
-  const last = new Date(completedAt).getTime();
-  return { duration: formatDuration(last - first), completedAt };
+  const span = workSpan(items, toolResults);
+  if (!span) return { duration: null, completedAt: "" };
+  return { duration: formatDuration(span.ms), completedAt: span.completedAt };
 }
