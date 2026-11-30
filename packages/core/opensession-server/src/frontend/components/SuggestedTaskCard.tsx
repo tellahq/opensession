@@ -22,7 +22,7 @@ import { getCurrentUser } from "./UserPicker";
  * instructions, which is also where to read them before starting.
  *
  * The card stays quiet: no kicker, a title and at most two lines under it,
- * one plain button and the pencil, at a card's width rather than the
+ * one plain button and the pencil under them, at a card's width rather than the
  * column's. It sits in an answer, so it must not outshout the prose; the
  * answer itself says it is a suggestion, and the composer shows the repo.
  *
@@ -96,33 +96,31 @@ export function SuggestedTaskCard({
       aria-label="Suggested task"
       className="max-w-card px-3.5 py-3"
     >
-      <div className="flex items-start gap-3 phone:flex-col phone:items-stretch">
-        <div className="min-w-0 flex-1">
-          <div className="text-item-title font-medium leading-5 text-fg">
-            {task.title}
-          </div>
-          {task.description && (
-            <p
-              className="m-0 mt-0.5 line-clamp-2 text-label leading-5 text-dim"
-              title={task.description}
-            >
-              {task.description}
-            </p>
-          )}
+      <div className="min-w-0">
+        <div className="text-item-title font-medium leading-5 text-fg">
+          {task.title}
         </div>
-        <div className="flex shrink-0 items-center gap-1 phone:justify-end">
-          <Button
-            variant="quiet"
-            size="sm"
-            icon={<IconPencil />}
-            aria-label="Edit before starting"
-            title="Edit before starting"
-            render={<a href={href} onClick={edit} />}
-          />
-          <Button size="sm" disabled={!navigation || starting} onClick={start}>
-            {starting ? "Starting" : "Start session"}
-          </Button>
-        </div>
+        {task.description && (
+          <p
+            className="m-0 mt-0.5 line-clamp-2 text-label leading-5 text-dim"
+            title={task.description}
+          >
+            {task.description}
+          </p>
+        )}
+      </div>
+      <div className="mt-2.5 flex items-center gap-1">
+        <Button size="sm" disabled={!navigation || starting} onClick={start}>
+          {starting ? "Starting" : "Start session"}
+        </Button>
+        <Button
+          variant="quiet"
+          size="sm"
+          icon={<IconPencil />}
+          aria-label="Edit before starting"
+          title="Edit before starting"
+          render={<a href={href} onClick={edit} />}
+        />
       </div>
     </Card>
   );

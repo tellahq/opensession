@@ -8,6 +8,7 @@ import {
   media,
   motion,
   radius,
+  sidebarScale,
   space,
 } from "../../ui/tokens.stylex";
 import { Tooltip } from "../../ui/tooltip";
@@ -62,6 +63,18 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
+  // Merged after the row's chip so it wins on size. Phones keep the standing
+  // chip's 44px touch box; the hover-only marks never show there.
+  box: {
+    width: {
+      default: sidebarScale.keepMarkVar,
+      [media.phone]: sidebarScale.touchTarget,
+    },
+    height: {
+      default: sidebarScale.keepMarkVar,
+      [media.phone]: sidebarScale.touchTarget,
+    },
+  },
 });
 
 /**
@@ -92,7 +105,7 @@ export function KeepInSidebarMark({
         tabIndex={0}
         aria-label={label}
         data-sidebar-keep=""
-        {...stylex.props(styles.mark, focusStyles.ring, xstyle)}
+        {...stylex.props(styles.mark, focusStyles.ring, xstyle, styles.box)}
         onClick={keep}
         onMouseEnter={onMouseEnter}
         onMouseDown={(event) => event.stopPropagation()}

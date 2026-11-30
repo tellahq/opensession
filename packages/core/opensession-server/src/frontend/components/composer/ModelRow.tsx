@@ -20,13 +20,13 @@ const styles = stylex.create({
   select: { display: "inline-flex", minWidth: 0, flexShrink: 1 },
 });
 
-/** The pill's toolbar-only metrics: it may shrink to a 34px stub here (the
+/** The pill's toolbar-only metrics: it may shrink to a 32px stub here (the
  *  new-session footer lets it go to 0 instead), and phones tighten its
  *  padding. No width cap: the toolbar pins every other child at
  *  flex-shrink 0, so the pill already gives way exactly when the row would
  *  otherwise clip the send. A fixed cap on top of that truncated the model
  *  name while the row still had room to spare. */
-const toolbarPill = "shrink min-w-[34px] max-w-none phone:px-[9px]";
+const toolbarPill = "shrink min-w-8 max-w-none phone:px-2";
 
 interface ModelRowProps {
   minimized: boolean;

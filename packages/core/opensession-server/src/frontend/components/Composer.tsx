@@ -94,6 +94,8 @@ import { sendDisc } from "../ui/send-disc";
 import { composer } from "../ui/composer-styles";
 import { Tooltip } from "../ui/tooltip";
 import { Button } from "../ui/button";
+import { Textarea } from "../ui/input";
+import { Dot } from "../ui/status";
 import { ContextMenu, Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import {
   effectiveSendKey,
@@ -610,12 +612,11 @@ export function Composer({
       takeSuggestion(ghost);
     }
   };
-  const composerIconButtonClass = cn(
-    paletteIconBtn,
-    !minimized && "phone:[&_svg]:size-[22px]",
-  );
+  // Expanded on a phone, the toolbar's glyphs keep their 22px.
+  const composerGlyphClass = minimized ? undefined : "phone:[&_svg]:size-5.5";
   const addButtonClass = cn(
-    composerIconButtonClass,
+    paletteIconBtn,
+    composerGlyphClass,
     minimized ? "ml-0" : "-ml-1.5",
   );
   const showSend = !busy || hasContent;
@@ -1691,7 +1692,7 @@ export function Composer({
                   // different line from the caret and the selection under it on
                   // any draft long enough to wrap. Asking for the 12px back
                   // makes the two agree glyph for glyph again.
-                  "-mx-[6px] w-[calc(100%+12px)] px-[6px]",
+                  "-mx-1.5 w-[calc(100%+12px)] px-1.5",
                 ),
               )}
               aria-hidden="true"
@@ -1708,7 +1709,7 @@ export function Composer({
                 composer.field,
                 cn(
                   "pointer-events-none absolute inset-0 z-0 overflow-hidden break-words whitespace-pre-wrap select-none",
-                  "-mx-[6px] w-[calc(100%+12px)] px-[6px]",
+                  "-mx-1.5 w-[calc(100%+12px)] px-1.5",
                 ),
               )}
               aria-hidden="true"
@@ -1745,35 +1746,34 @@ export function Composer({
                   the eye already is. A phone has no Tab key: its double tap
                   hint stays in the toolbar. */}
               {!isPhone && (
-                <kbd className="ml-1.5 inline-block h-[18px] rounded-sm border border-line px-1.5 align-middle text-meta leading-4 font-medium text-faint [font-family:inherit]">
+                <kbd className="ml-1.5 inline-block rounded-sm border border-line px-1.5 align-middle text-meta leading-4 font-medium text-faint [font-family:inherit]">
                   Tab
                 </kbd>
               )}
             </div>
           )}
-          <textarea
+          <Textarea
+            appearance="bare"
             ref={textareaRef}
             {...mentionInputProps}
             // `composer-textarea` stays as a class NAME hook: the sidebar swipe
             // guard (lib/sidebar-swipe.ts) and SessionViewer's global keys both
             // ask whether the caret is in a composer by looking for it.
-            {...sx(
-              [composer.field, minimized && composer.fieldMinimized],
-              cn(
-                "composer-textarea",
-                // A neutral grey placeholder on a tinted surface reads cool and
-                // dirty against it, and it loses contrast on the note fill too.
-                // Warming the ink toward the surface fixes both; LIGHTENING it,
-                // the intuitive move, makes it dimmer as well as still cool.
-                noteMode
-                  ? "placeholder:text-[color-mix(in_srgb,var(--text-faint)_84%,var(--yellow))]"
-                  : "placeholder:text-faint",
-                // With the mirror painting the styled draft, the field's own
-                // glyphs go transparent and only the caret stays visible.
-                hlActive
-                  ? "relative z-1 break-words text-transparent caret-fg"
-                  : "text-fg",
-              ),
+            xstyle={[composer.field, minimized && composer.fieldMinimized]}
+            className={cn(
+              "composer-textarea",
+              // A neutral grey placeholder on a tinted surface reads cool and
+              // dirty against it, and it loses contrast on the note fill too.
+              // Warming the ink toward the surface fixes both; LIGHTENING it,
+              // the intuitive move, makes it dimmer as well as still cool.
+              noteMode
+                ? "placeholder:text-faint-on-yellow"
+                : "placeholder:text-faint",
+              // With the mirror painting the styled draft, the field's own
+              // glyphs go transparent and only the caret stays visible.
+              hlActive
+                ? "relative z-1 break-words text-transparent caret-fg"
+                : "text-fg",
             )}
             // In the resting pill the full prompt would clip, so show a short
             // "Ask <model>" (ChatGPT-style) that fits the single row; the
@@ -2006,7 +2006,7 @@ export function Composer({
               glides between rows during the morph without disturbing either. */}
           <VoiceControl
             minimized={minimized}
-            className={composerIconButtonClass}
+            className={composerGlyphClass}
             shortcutActive={!!attachmentShortcutActive}
             focused={focused}
             onText={insertDictation}
@@ -2235,18 +2235,18 @@ export function Composer({
         <div
           role="status"
           aria-live="polite"
-          className="mt-[7px] flex items-center justify-center gap-1.5 text-center text-meta font-medium text-red"
+          className="mt-1.5 flex items-center justify-center gap-1.5 text-center text-meta font-medium text-red"
         >
-          <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-red" />
+          <Dot tone="red" size="sm" className="animate-pulse" />
           <span>Press</span>
-          <kbd className="rounded-xs border border-red/34 bg-red/10 px-1 py-px font-mono text-[10.5px] leading-none text-red">
+          <kbd className="rounded-xs border border-red/34 bg-red/10 px-1 py-px font-mono text-meta leading-none text-red">
             Esc
           </kbd>
           <span>again to stop</span>
         </div>
       ) : (
         hint && (
-          <div className="mt-[7px] text-center text-meta text-faint phone:hidden">
+          <div className="mt-1.5 text-center text-meta text-faint phone:hidden">
             {hint}
           </div>
         )
