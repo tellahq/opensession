@@ -786,9 +786,11 @@ describe("TranscriptBlocks compact tool runs", () => {
     expect(html).toContain("The other session is publishing.");
   });
 
-  test("leaves the duration to the Worked fold, not the answer's footer too", () => {
+  test("keeps how long the answer took on its row, just before ⋯", () => {
     setTurnPrefs(null);
-    const footerDuration = /pl-1 text-meta font-medium[^>]*>[^<]+</;
+    // The duration is the span right before the ⋯ button.
+    const footerDuration =
+      /text-faint"[^>]*>3s<\/span><button[^>]*aria-label="More message actions"/;
     const answer: TranscriptEntry = {
       id: "answer",
       type: "assistant",
@@ -800,7 +802,7 @@ describe("TranscriptBlocks compact tool runs", () => {
     );
     expect(worked).toContain("Worked for");
     expect(worked).toContain('aria-label="Copy message"');
-    expect(worked).not.toMatch(footerDuration);
+    expect(worked).toMatch(footerDuration);
   });
 
   test("keeps a compaction between turns as its own line", () => {
