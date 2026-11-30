@@ -114,6 +114,7 @@ import {
 import { InlineAlert } from "../ui/state";
 import { mainSession } from "../lib/landing-session";
 import { sessionCarriesPr } from "../lib/session-prs";
+import { useNewLayoutPref } from "../lib/new-layout-pref";
 import type { NewTabMorphOrigin } from "../lib/session-tabs-types";
 import { ArchivedSessionItems } from "./ArchivedSessionItems";
 import { RenameDialog } from "./RenameDialog";
@@ -348,6 +349,11 @@ export function WorkspacePane({
   const [defaultModel, setDefaultModel] = useState("");
   const [model, setModel] = useState(""); // "" = default
   const isPhone = useIsPhone();
+  // In the new layout Review is a tab in the window row, which keeps a
+  // session tab's trailing controls: the workspace's actions are on its
+  // sidebar row, the strip's + starts a session, and the side panel button
+  // opens the summary's rows, so none of them repeat in the bar.
+  const reviewInNewRow = useNewLayoutPref() && !isPhone && tab === "review";
   const sidePanel = useSidePanel(`workspace:${workspace.id}`);
   // Review gets a quiet first paint without changing the browser-wide panel
   // preference. If someone opens it here, keep that choice while this pane stays
@@ -796,7 +802,12 @@ export function WorkspacePane({
     <TopBar ref={headerRef} className={VIEWER_HEADER}>
       <TopBarLeading className={VIEWER_TITLE}>
         {workspace.repo && (
-          <span className="flex min-w-0 shrink-0 items-center gap-[7px]">
+          <span
+            className={cn(
+              "flex min-w-0 shrink-0 items-center gap-[7px]",
+              HIDDEN_BESIDE_TABS,
+            )}
+          >
             <RepoTile name={workspace.repo} />
             <span className="max-w-[180px] -translate-y-px truncate">
               {repoLabel(workspace.repo)}
@@ -845,8 +856,8 @@ export function WorkspacePane({
           </OverflowFadeText>
         )}
         <div className="-ml-1 flex flex-none items-center gap-0.5">
-          {workspaceMenu}
-          {tab === "review" && reviewTarget && (
+          {!reviewInNewRow && workspaceMenu}
+          {tab === "review" && reviewTarget && !reviewInNewRow && (
             <div ref={setReviewSessionActionTarget} className="contents" />
           )}
           {tab === "review" && !focusedBranch && branchList.length > 1 && (
@@ -897,22 +908,27 @@ export function WorkspacePane({
         </div>
       </TopBarLeading>
       <TopBarActions ref={headerActionsRef} className={VIEWER_HEADER_ACTIONS}>
-        {tab === "review" && presentationSession && !panelOpen && (
-          <WorkspaceSummary
-            session={presentationSession}
-            anchor={headerActionsRef}
-            onOpenPanelTab={() => setPanelOpen(true)}
-            onOpenPr={() => setReviewPage("overview")}
-            onOpenStackPr={onOpenPr}
-            onOpenChecks={() => setReviewPage("overview")}
-            onOpenSession={onOpenSession}
-            send={connected && !presentationSession.archived ? send : undefined}
-            tabStripVisible={tabStripVisible}
-            reviewMode
-            forcePopover
-            hasRoom={reviewSummaryHasRoom}
-          />
-        )}
+        {tab === "review" &&
+          presentationSession &&
+          !panelOpen &&
+          !reviewInNewRow && (
+            <WorkspaceSummary
+              session={presentationSession}
+              anchor={headerActionsRef}
+              onOpenPanelTab={() => setPanelOpen(true)}
+              onOpenPr={() => setReviewPage("overview")}
+              onOpenStackPr={onOpenPr}
+              onOpenChecks={() => setReviewPage("overview")}
+              onOpenSession={onOpenSession}
+              send={
+                connected && !presentationSession.archived ? send : undefined
+              }
+              tabStripVisible={tabStripVisible}
+              reviewMode
+              forcePopover
+              hasRoom={reviewSummaryHasRoom}
+            />
+          )}
         {!panelOpen && <SidePanelToggle onClick={() => setPanelOpen(true)} />}
       </TopBarActions>
     </TopBar>
