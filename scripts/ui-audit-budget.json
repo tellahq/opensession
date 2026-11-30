@@ -1,17 +1,17 @@
 {
-  "raw-button": 243,
-  "raw-form-control": 43,
+  "raw-button": 227,
+  "raw-form-control": 42,
   "arbitrary-text-size": 16,
   "off-scale-motion": 7,
   "off-scale-tint": 9,
-  "arbitrary-size": 278,
-  "off-scale-spacing": 265,
+  "arbitrary-size": 262,
+  "off-scale-spacing": 245,
   "arbitrary-shadow": 17,
   "solid-hover": 5,
   "hand-rolled-error": 1,
   "hand-rolled-menu-label": 35,
-  "hand-rolled-dot": 57,
-  "hand-styled-trigger": 98,
+  "hand-rolled-dot": 48,
+  "hand-styled-trigger": 96,
   "off-scale-z": 0,
   "arbitrary-leading": 0,
   "off-scale-radius": 0,
@@ -24,5 +24,5 @@
   "stylex-raw-value": 0,
   "button-restyle": 0,
   "button-skin": 0,
-  "raw-hex-color": 3
+  "raw-hex-color": 2
 }
