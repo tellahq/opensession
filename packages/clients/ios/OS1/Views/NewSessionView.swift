@@ -177,18 +177,22 @@ struct NewSessionView: View {
                 ToolbarItem(placement: .confirmationAction) { startButton }
                 ToolbarItem(placement: .cancellationAction) { cancelButton }
 
-                // Two native Liquid Glass groups: the "+" on the left, model
-                // and voice on the right. The flexible toolbar spacer keeps
-                // their materials separate, and the system adds its scroll
-                // edge only while editor text moves underneath. There is
-                // deliberately no permanent divider. Dictating hands the whole
-                // row to the pills, as in the session composer.
+                // The "+" with the model beside it as plain text on the left,
+                // voice on the right, as the desktop palette lays it out. The
+                // flexible toolbar spacer keeps the two ends apart, and the
+                // system adds its scroll edge only while editor text moves
+                // underneath. There is deliberately no permanent divider.
+                // Dictating hands the whole row to the pills, as in the
+                // session composer.
                 if !dictation.active {
                     ToolbarItem(placement: .bottomBar) {
                         addMenu(usesSystemButtonStyle: true)
                     }
-                    ToolbarSpacer(.flexible, placement: .bottomBar)
+                    // Text, not a control in glass: the model reads as what
+                    // the session runs on, like the session composer's.
                     ToolbarItem(placement: .bottomBar) { modelChip }
+                        .sharedBackgroundVisibility(.hidden)
+                    ToolbarSpacer(.flexible, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
                         ComposerDictationButton(
                             dictation: dictation,
@@ -726,16 +730,15 @@ struct NewSessionView: View {
     #if os(iOS)
     private var keyboardTools: some View {
         HStack(spacing: 8) {
-            HStack(spacing: 2) {
-                addMenu()
-            }
-            .padding(.horizontal, 2)
-            .background { Color.clear.glassSurface(in: Capsule()) }
+            addMenu()
+                .padding(.horizontal, 2)
+                .background { Color.clear.glassSurface(in: Capsule()) }
+
+            modelChip
 
             Spacer(minLength: 8)
 
             HStack(spacing: 2) {
-                modelChip
                 ComposerDictationButton(dictation: dictation, draft: $prompt)
                 Button(
                     "Dismiss keyboard",
@@ -763,8 +766,8 @@ struct NewSessionView: View {
         HStack(spacing: 8) {
             addMenu()
             #if os(iOS)
-            Spacer(minLength: 8)
             modelChip
+            Spacer(minLength: 8)
             ComposerDictationButton(dictation: dictation, draft: $prompt)
             #else
             ComposerDictationButton(dictation: dictation, draft: $prompt)
@@ -1065,19 +1068,55 @@ struct NewSessionView: View {
                 }
             }
         } label: {
+            #if os(iOS)
+            // Plain text like the session composer's model: the name in ink,
+            // the effort grey, no icon or capsule. The effort drops before the
+            // name is ever clipped.
+            ViewThatFits(in: .horizontal) {
+                modelFace(effort: modelChipEffort)
+                modelFace(effort: nil)
+            }
+            .font(.callout)
+            .padding(.horizontal, 6)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+            #else
             chipLabel(
                 icon: "cpu",
                 text: modelChipText
             )
+            #endif
         }
         // Top-down like the web menu, models first, rather than flipped
         // toward the chip: the five keep the person's synced order.
         .menuOrder(.fixed)
         .menuStyle(.button)
-        #if os(macOS)
         .buttonStyle(.plain)
-        #endif
+        .accessibilityLabel("Model and reasoning effort")
     }
+
+    #if os(iOS)
+    private func modelFace(effort: String?) -> some View {
+        HStack(spacing: 5) {
+            Text(modelChipText.replacingOccurrences(
+                of: #"^Claude[\s-]+"#,
+                with: "",
+                options: [.regularExpression, .caseInsensitive]
+            ))
+            .fontWeight(.medium)
+            .foregroundStyle(OS1VisualStyle.text)
+            if let effort {
+                Text(effort).foregroundStyle(OS1VisualStyle.textDim)
+            }
+        }
+        .lineLimit(1)
+        .fixedSize()
+    }
+
+    private var modelChipEffort: String? {
+        effort.isEmpty ? nil : EffortLevel.label(effort)
+    }
+    #endif
 
     private func modelButton(_ option: ModelOption) -> some View {
         let routed = ModelCatalog.routedID(option.id, engine: currentEngine)
