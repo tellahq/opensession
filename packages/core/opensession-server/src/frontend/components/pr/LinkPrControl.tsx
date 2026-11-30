@@ -55,7 +55,6 @@ export function LinkPrControl({
         render={
           <Button
             variant="soft"
-            size="sm"
             icon={<IconLink size={20} />}
             title="Link another PR to this session"
           >

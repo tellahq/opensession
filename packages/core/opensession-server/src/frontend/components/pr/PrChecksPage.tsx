@@ -85,7 +85,6 @@ export function PrChecksPage({
           {summary.failed > 0 && onFixChecks && (
             <Button
               variant="default"
-              size="sm"
               icon={<IconSparkle size={20} />}
               onClick={onFixChecks}
             >

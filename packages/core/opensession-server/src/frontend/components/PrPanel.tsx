@@ -1119,7 +1119,6 @@ export function PrPanel({
     sessionActionTarget === undefined ? (
       <Button
         variant="default"
-        size="sm"
         icon={<IconPlus size={20} />}
         onClick={onStartSession}
       >
@@ -1669,7 +1668,7 @@ export function PrPanel({
           render={
             <Button
               variant="default"
-              size="sm"
+
               xstyle={styles.keep}
               aria-label={headerCompact ? mergeStatusLabel : undefined}
               icon={mergeStatusIcon}
@@ -1881,7 +1880,6 @@ export function PrPanel({
           render={
             <Button
               variant="ghost"
-              size="sm"
               xstyle={styles.edge}
               aria-label="Pull request actions"
               icon={<IconDotsHorizontal size={20} />}
@@ -2026,7 +2024,6 @@ export function PrPanel({
         <Tooltip label={stagingLabel(pr.staging)}>
           <Button
             variant="ghost"
-            size="sm"
             icon={<IconGlobe size={20} />}
             className="shrink-0"
             render={<a href={pr.staging.url} target="_blank" rel="noopener" />}
@@ -2038,7 +2035,6 @@ export function PrPanel({
       {canCommentOnReview(pr.state, caps.reviewComments) && (
         <Button
           variant="primary"
-          size="sm"
           className="shrink-0"
           onClick={() => setReviewOpen(true)}
         >
@@ -2119,7 +2115,9 @@ export function PrPanel({
                   #{pr.number}
                 </a>
               </h1>
-              <div className="flex shrink-0 items-center gap-2">
+              {/* The 32px actions centre on the title's first line (its
+                  line box is ~25px) without making the row taller. */}
+              <div className="-my-1 flex shrink-0 items-center gap-2">
                 {barActions}
               </div>
             </div>
