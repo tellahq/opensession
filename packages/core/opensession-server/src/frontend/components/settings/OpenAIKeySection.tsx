@@ -107,13 +107,13 @@ export function OpenAIKeySection() {
                   type="password"
                   autoComplete="off"
                   aria-label="OpenAI API key"
+                  className="w-55 max-w-full"
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
                   placeholder="sk-…"
                   disabled={!status}
                 />
                 <Button
-                  size="sm"
                   variant="primary"
                   disabled={busy || !apiKey.trim()}
                   onClick={() => putKey(apiKey.trim())}

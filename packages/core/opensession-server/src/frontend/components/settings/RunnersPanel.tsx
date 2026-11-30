@@ -314,13 +314,12 @@ export function RunnersPanel() {
           <div className="flex flex-wrap items-center gap-2">
             <Input
               readOnly
+              aria-label="Pairing command"
               value={pairingCommand(pairing.code)}
               className="min-w-0 flex-1 font-mono text-xs"
             />
-            <Button size="sm" onClick={() => void copy()}>
-              Copy
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setPairing(null)}>
+            <Button onClick={() => void copy()}>Copy</Button>
+            <Button variant="ghost" onClick={() => setPairing(null)}>
               Done
             </Button>
           </div>

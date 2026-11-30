@@ -139,7 +139,6 @@ export function AutomationDataFlowEditor({
                     placeholder="Label"
                   />
                   <Button
-                    size="sm"
                     variant="quiet"
                     onClick={() =>
                       onInputsChange(inputs.filter((_, at) => at !== index))
