@@ -67,7 +67,7 @@ export function PrOverviewPage({
           send={send}
         >
           <div
-            className={`mx-auto w-full max-w-[1120px] px-6 py-6 phone:px-3 new-layout:max-w-none ${railStacked ? "flex flex-col gap-6" : "flex gap-8"}`}
+            className={`mx-auto w-full max-w-280 px-6 py-6 phone:px-3 new-layout:max-w-none ${railStacked ? "flex flex-col gap-6" : "flex gap-8"}`}
           >
             <div className="flex min-w-0 flex-1 flex-col gap-5">
               {/* Phone only: the bar above names the PR by number, so the
