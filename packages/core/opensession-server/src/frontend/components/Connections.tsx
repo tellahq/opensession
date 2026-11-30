@@ -1414,7 +1414,14 @@ export function GithubAccounts({
             )}
             <SettingRowText>
               <SettingRowTitle className="truncate">
-                {connected ? account.name || account.login : "GitHub"}
+                {/* Under the "GitHub" heading an unconnected row names its
+                    state, not the tool again; without the heading (setup
+                    steps) it names the tool. */}
+                {connected
+                  ? account.name || account.login
+                  : showHeading
+                    ? "Not connected"
+                    : "GitHub"}
                 {connected && (
                   <span className="ml-2 text-label font-normal text-faint">
                     @{account.login}
@@ -1431,14 +1438,17 @@ export function GithubAccounts({
             </SettingRowText>
             <SettingRowControl className="flex items-center gap-3">
               {connected || data.connectAvailable ? (
-                <StatusChip
-                  label={connected ? "Connected" : "Not connected"}
-                  dot={
-                    connected
-                      ? "var(--green)"
-                      : "var(--line-strong, var(--text-faint))"
-                  }
-                />
+                // The title already says "Not connected" under the heading.
+                (connected || !showHeading) && (
+                  <StatusChip
+                    label={connected ? "Connected" : "Not connected"}
+                    dot={
+                      connected
+                        ? "var(--green)"
+                        : "var(--line-strong, var(--text-faint))"
+                    }
+                  />
+                )
               ) : (
                 <Button
                   size="sm"
@@ -1640,7 +1650,9 @@ export function GithubAccounts({
               {signedIn
                 ? own!.name
                 : personal
-                  ? "GitHub"
+                  ? showHeading
+                    ? "Not connected"
+                    : "GitHub"
                   : "Per-user GitHub auth"}
               {signedIn && (
                 <span className="ml-2 text-label font-normal text-faint">

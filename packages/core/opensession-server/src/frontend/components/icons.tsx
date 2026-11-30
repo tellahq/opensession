@@ -110,12 +110,13 @@ export function IconArrowDown(p: IconProps) {
 
 /** A short arrow, for a glyph that sits beside a label inside a button
  *  (Push, Pull): the full-height arrow towers over the cap height there.
- *  Same head angle as IconArrowUp/Down, about two thirds the length. */
+ *  Same head angle as IconArrowUp/Down, about half the length, so its ink
+ *  is roughly as tall as the label's capitals. */
 export function IconArrowUpShort(p: IconProps) {
   return (
     <Svg {...p}>
-      <path {...stroke} d="M16.25 11.25L12 6.75L7.75 11.25" />
-      <path {...stroke} d="M12 17.25V7.75" />
+      <path {...stroke} d="M15.75 11.75L12 8L8.25 11.75" />
+      <path {...stroke} d="M12 16V9" />
     </Svg>
   );
 }
@@ -123,8 +124,8 @@ export function IconArrowUpShort(p: IconProps) {
 export function IconArrowDownShort(p: IconProps) {
   return (
     <Svg {...p}>
-      <path {...stroke} d="M16.25 12.75L12 17.25L7.75 12.75" />
-      <path {...stroke} d="M12 6.75v9.5" />
+      <path {...stroke} d="M15.75 12.25L12 16L8.25 12.25" />
+      <path {...stroke} d="M12 8v7" />
     </Svg>
   );
 }
