@@ -6,24 +6,23 @@ import {
 import { NavigationContext } from "../hooks/useNavigation";
 import { createSessionApi } from "../lib/api";
 import { BASE_PATH } from "../lib/base";
-import { TOOL_CODE_WELL, TOOL_PRE } from "../lib/tool-classes";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
-import { cn } from "../ui/cn";
-import { Disclosure } from "../ui/disclosure";
 import { toast } from "../ui/toast";
-import { IconPencil, IconPlay } from "./icons";
+import { IconPencil } from "./icons";
 import { getCurrentUser } from "./UserPicker";
 
 /**
  * A follow-up the agent proposed with `suggest_task`: work it judged worth
  * doing but out of scope for what it was asked. The agent proposes, the person
- * decides. Nothing has run until they act, and the split button offers the
- * two ways to: "Start session" creates a new session from the instructions as
- * written and opens it, so the new session is the person's own rather than a
- * worker the agent spawned; the pencil half opens the composer prefilled with
- * the same instructions, for anyone who wants to edit them first. The
- * instructions sit folded under the card for reading before either.
+ * decides. Nothing has run until they act, and the card offers two ways to:
+ * "Start session" creates a new session from the instructions as written and opens
+ * it, so the new session is the person's own rather than a worker the agent
+ * spawned; the pencil opens the composer prefilled with the same
+ * instructions, which is also where to read them before starting.
+ *
+ * The card stays quiet: a title and a line under it, one plain button and
+ * the pencil. It sits in an answer, so it must not outshout the prose.
  *
  * The pencil is an anchor to the same `/new?prompt=` link the tool result
  * carries, so cmd-click, middle-click and copy-link keep their meaning; a
@@ -97,7 +96,7 @@ export function SuggestedTaskCard({
             {task.repo ? ` · ${task.repo}` : ""}
             {task.mode === "ask" ? " · read-only" : ""}
           </div>
-          <div className="mt-0.5 text-label font-semibold leading-5 text-fg">
+          <div className="mt-0.5 text-item-title font-medium leading-5 text-fg">
             {task.title}
           </div>
           {task.description && (
@@ -106,35 +105,20 @@ export function SuggestedTaskCard({
             </p>
           )}
         </div>
-        {/* Split button: one ink plate, two halves. The hairline between
-            them is on-accent ink so it reads on the fill in both themes. */}
-        <div className="flex shrink-0 items-stretch">
+        <div className="flex shrink-0 items-center gap-1 phone:justify-end">
           <Button
-            variant="primary"
+            variant="quiet"
             size="sm"
-            // ui-audit-keep: the two halves of a split button share one plate.
-            className="flex-1 rounded-r-none"
-            icon={<IconPlay />}
-            disabled={!navigation || starting}
-            onClick={start}
-          >
-            {starting ? "Starting" : "Start session"}
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            // ui-audit-keep: the two halves of a split button share one plate.
-            className="rounded-l-none border-l-on-accent/25"
             icon={<IconPencil />}
             aria-label="Edit before starting"
             title="Edit before starting"
             render={<a href={href} onClick={edit} />}
           />
+          <Button size="sm" disabled={!navigation || starting} onClick={start}>
+            {starting ? "Starting" : "Start session"}
+          </Button>
         </div>
       </div>
-      <Disclosure title="Instructions" className="mt-1.5">
-        <pre className={cn(TOOL_PRE, TOOL_CODE_WELL)}>{task.instructions}</pre>
-      </Disclosure>
     </Card>
   );
 }

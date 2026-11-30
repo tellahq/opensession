@@ -372,7 +372,7 @@ export function TranscriptFind({
             "phone:top-[calc(var(--pane-header-h)+var(--strip-clearance,0px)+8px)]",
           )}
         >
-          <div className="flex items-center gap-1 rounded-popup bg-popup py-1 pl-2.5 pr-1 [--smooth-ring-color:var(--popup-ring)] smooth-shadow-ring-md">
+          <div className="flex items-center gap-1 rounded-popup bg-popup py-1 pl-2.5 pr-1 [--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-md">
             <IconSearch size={20} className="shrink-0 text-faint" aria-hidden />
             <input
               ref={inputRef}

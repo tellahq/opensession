@@ -139,12 +139,13 @@
 	   reduced transparency. */
   --popup-glass: color-mix(in srgb, var(--popup-surface) 88%, transparent);
   --popup-blur: blur(20px) saturate(1.8);
-  /* The edge of the small chrome floating over a transcript: the scroll and
-	   Load all pills, reply chips, Next unread, the quote pill. The full popup
-	   line drew them as grey outlines right above the composer's softer edge;
-	   at 55% they sit level with it. Mixed from --popup-ring, so each theme's
-	   line follows. */
-  --floating-ring: color-mix(in srgb, var(--popup-ring) 55%, transparent);
+  /* The edge of the small chrome over a transcript: the scroll and Load all
+	   pills, reply and answer chips, Next unread, the quote pill, the find
+	   bar, comment cards, the code block settings card. In dark it is the full
+	   popup line: there the edge is part of what lifts a surface off the page.
+	   Light softens it; see the light block. Menus and dialogs keep
+	   --popup-ring in both. */
+  --floating-ring: var(--popup-ring);
   /* The composer's own fill + edge. In dark it IS --control-surface: lighter
 	   than the page, so the box already reads as lifted. Light needs its own
 	   pair — see the light block. */
@@ -453,10 +454,9 @@
   --type-root: 14px;
   --type-meta: 11px;
   --type-label: 13px;
-  /* A row's or a setting's name is set at the label size: weight and ink
-	   carry the difference. A 14px rung between 13px labels and 15px prose was
-	   a third size in every list, and the app read as cluttered with it. */
-  --type-item-title: 13px;
+  /* A row's or a setting's name. 13px, the label size, read as small next to
+	   other apps' lists (2026-11-30), so rows keep their own 14px rung. */
+  --type-item-title: 14px;
   --type-body: 15px;
   --type-dialog-title: 17px;
   --type-section-title: 19px;
@@ -636,6 +636,10 @@ html[data-theme="light"] {
 	   holds an edge under a grey fill but disappears under a white one. */
   --popup-surface: #ffffff;
   --popup-ring: var(--composer-border);
+  /* See :root. White on white, the full line drew small floating chrome as
+	   grey outlines beside the composer's softer edge; at 55% they sit level
+	   with it, and the shadow does the lifting. */
+  --floating-ring: color-mix(in srgb, var(--popup-ring) 55%, transparent);
   /* See :root. Here a dialog is the white-box-on-white case in that same
 	   paragraph, so it takes the composer's line rather than a mix of its
 	   own — the palette already did, and the two shells are one surface. */
@@ -1073,7 +1077,7 @@ html[data-accent="green"] {
     --type-root: 15px;
     --type-meta: 13px;
     --type-label: 14px;
-    --type-item-title: 14px;
+    --type-item-title: 15px;
     --type-body: 17px;
     --type-dialog-title: 19px;
     --type-section-title: 24px;

@@ -34,8 +34,8 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
   // long name drew a wide empty capsule around truncated text.
   // The press scale stays off: the button would shrink inside a glass that
   // does not.
-  // On desktop the edge is --floating-ring, the lighter line every pill over
-  // the transcript shares, not the menu's firmer one.
+  // On desktop the edge is --floating-ring, the line every pill over the
+  // transcript shares: lighter than a menu's in light, the same in dark.
   const surface = "min-w-0 max-w-full active:scale-100";
   const glass = (control: React.ReactNode) => (
     <span

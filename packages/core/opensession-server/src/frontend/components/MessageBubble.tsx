@@ -14,6 +14,7 @@ import { classifyEntry } from "@tellahq/opensession-protocol/notices";
 import type { NoticeIcon as NoticeIconName } from "@tellahq/opensession-protocol/notices";
 import { useCurrentUser } from "./UserPicker";
 import {
+  CommentButton,
   MessageMenuItems,
   MessageThreadSummary,
   type MessageRef,
@@ -643,13 +644,16 @@ function CopyMessageButton({
 }
 
 /** The rarer actions on a person's message, behind ⋯ so the row stays short:
- *  react, comment, and a link that opens the session at this message. */
+ *  react, comment (unless the row shows it), and a link that opens the
+ *  session at this message. */
 function BubbleMoreMenu({
   linkEntryId,
   message,
+  commentInRow,
 }: {
   linkEntryId?: string;
   message?: MessageRef;
+  commentInRow?: boolean;
 }) {
   const linkTo = useMessageLink();
   const link = linkEntryId && linkTo ? linkTo(linkEntryId) : null;
@@ -669,7 +673,9 @@ function BubbleMoreMenu({
         />
       </Tooltip>
       <Menu.Popup side="bottom" align="end" sideOffset={4}>
-        {message && <MessageMenuItems message={message} />}
+        {message && (
+          <MessageMenuItems message={message} comment={!commentInRow} />
+        )}
         {link && (
           <Menu.Item
             onClick={() => copyToClipboard(link, () => toast("Link copied"))}
@@ -684,7 +690,8 @@ function BubbleMoreMenu({
 }
 
 /** The quiet row under a person's bubble: the real time, copy, edit, and ⋯
- *  for react, comment and copy link.
+ *  for react, comment and copy link. A teammate's message has no copy or
+ *  edit; it shows Comment instead, the way you answer them without the agent.
  * An unsent message shows only its edit and delete: there is nothing yet to
  * react to, comment on, copy a link to, or send again.
  *
@@ -703,6 +710,7 @@ function BubbleMeta({
   copy,
   linkEntryId,
   message,
+  commentInRow,
 }: {
   ts?: string;
   onEdit?: () => void;
@@ -714,6 +722,8 @@ function BubbleMeta({
   linkEntryId?: string;
   /** Offers reacting and commenting; omitted while the entry is not stored. */
   message?: MessageRef;
+  /** Comment as its own icon rather than inside ⋯ (a teammate's message). */
+  commentInRow?: boolean;
 }) {
   const row = "absolute top-[calc(100%+2px)] right-0 flex items-center gap-1";
   if (pending)
@@ -734,7 +744,12 @@ function BubbleMeta({
       )}
       {copy && <CopyMessageButton {...copy} />}
       {onEdit && <EditAgainButton onClick={onEdit} />}
-      <BubbleMoreMenu linkEntryId={linkEntryId} message={message} />
+      {commentInRow && message && <CommentButton message={message} />}
+      <BubbleMoreMenu
+        linkEntryId={linkEntryId}
+        message={message}
+        commentInRow={commentInRow && !!message}
+      />
     </div>
   );
 }
@@ -1252,8 +1267,8 @@ export const MessageBubble = function MessageBubble({
         )}
         {/* One stack anchors the quiet actions below both the bubble and attachments. */}
         <div className="relative flex min-w-0 flex-col">
-          {/* A teammate's turn shows its time in the label and offers only
-              its link: copy and edit stay with your own words. */}
+          {/* A teammate's turn shows its time in the label and offers
+              Comment out front: copy and edit stay with your own words. */}
           <BubbleMeta
             ts={fromOther ? undefined : e.timestamp}
             onEdit={!fromOther && onEdit ? () => onEdit(e) : undefined}
@@ -1271,6 +1286,7 @@ export const MessageBubble = function MessageBubble({
               !fromOther && displayContent ? { entry: e, sessionId } : undefined
             }
             linkEntryId={optimistic ? undefined : e.id}
+            commentInRow={!!fromOther}
             message={
               optimistic
                 ? undefined
