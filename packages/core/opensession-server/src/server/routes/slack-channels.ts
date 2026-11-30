@@ -2093,8 +2093,13 @@ function demoSearch(query: string, sort: "score" | "timestamp") {
 }
 
 /** The demo's mentions of its reader, newest first. */
+/** When the demo's mentions are dated from, fixed at the first ask so a
+ *  poll does not see them as new. */
+let demoActivityAt = 0;
+
 function demoActivity() {
-  const now = Math.floor(Date.now() / 1000);
+  demoActivityAt ||= Math.floor(Date.now() / 1000);
+  const now = demoActivityAt;
   const people = {
     ada: { userName: "Ada Lovelace", userId: "UDEMOADA" },
     grace: { userName: "Grace Hopper", userId: "UDEMOGRACE" },

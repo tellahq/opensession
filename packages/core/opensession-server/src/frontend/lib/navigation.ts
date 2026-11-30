@@ -46,7 +46,7 @@ export interface NavigationActions {
   openCatchUp(): void;
   /** The Channels place: a conversation id, `threads` or `drafts`, or
    *  whatever you last had open there. */
-  openChannels(target?: string): void;
+  openChannels(target?: string, thread?: string): void;
 
   openSession(id: string, created?: UnifiedSession | null): void;
   openWorkspace(id: string, preferredSessionId?: string): void;
