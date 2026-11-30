@@ -83,7 +83,7 @@ describe("TranscriptBlocks shipped change action", () => {
     expect(html).toContain("Send to Slack");
     expect(html).toContain('data-brand="slack"');
     expect(html).toContain("%2Ftmp%2Ftoggle-after.png");
-    expect(html).toContain('aria-label="Open screenshot preview"');
+    expect(html).toContain('aria-label="Open image preview"');
     expect(html).toContain('aria-label="Remove screenshot"');
     // The preview carries the marker the action reveals on, and the action
     // its white plate.
