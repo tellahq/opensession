@@ -497,6 +497,37 @@ describe("back behavior", () => {
   });
 });
 
+describe("back inside Channels", () => {
+  test("steps out of a conversation to the Channels list, not home", () => {
+    const fake = fakeBrowser();
+    const controller = new AppRouteController(fake.browser);
+    controller.start(false);
+    controller.navigate({ view: "channels" });
+    controller.navigate({ view: "channels", id: "C1" });
+    fake.calls.length = 0;
+
+    fake.setAutoPop(true);
+    controller.goBack();
+    fake.runTimers();
+
+    expect(fake.calls.at(-1)).toEqual({ type: "go", delta: -1 });
+    expect(controller.getCurrentRoute()).toEqual({ view: "channels" });
+  });
+
+  test("a page opened cold goes back to the Channels list", () => {
+    const fake = fakeBrowser({ singleHistoryEntry: true });
+    const controller = new AppRouteController(fake.browser);
+    controller.navigate(
+      { view: "channels", page: "activity" },
+      { replace: true },
+    );
+
+    controller.goBack();
+
+    expect(controller.getCurrentRoute()).toEqual({ view: "channels" });
+  });
+});
+
 describe("returning from a PR link", () => {
   test("back pops to the session through the PR's redirects", () => {
     const fake = fakeBrowser();
