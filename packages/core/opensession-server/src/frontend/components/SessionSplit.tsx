@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { cn } from "../ui/cn";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { clampSplitRatio } from "../lib/split-tabs";
 import { trackPointerDrag } from "../lib/pointer-drag";
@@ -8,8 +9,16 @@ export type SplitSide = "left" | "right";
 
 // The middle column is the divider hairline itself — no gutter around it. Its
 // grab area is a wider ::after overlay (see DIVIDER) so pointing at it stays
-// easy without a channel of background between the two panes.
-const splitColumns = (ratio: number) => `${ratio * 100}% 1px minmax(0, 1fr)`;
+// easy without a channel of background between the two panes. The left share
+// is a variable on the pane rather than a number in this template, so the new
+// layout's window row (SplitTabRow) puts each column's tabs over it from the
+// same value, mid-drag included.
+const SPLIT_COLUMNS = "calc(var(--split-ratio, 0.5) * 100%) 1px minmax(0, 1fr)";
+
+/** Where the split's share lives: the pane, which holds the window row too. */
+function ratioHost(root: HTMLElement): HTMLElement {
+  return root.parentElement ?? root;
+}
 
 /**
  * A column. `.session-tabs` stays a real class name (SessionViewer's phone
@@ -21,13 +30,24 @@ const COLUMN =
   "[&>.session-tabs]:shrink-0 [&>:not(.session-tabs)]:min-h-0 [&>:not(.session-tabs)]:flex-1";
 
 /**
- * The divider IS the seam — one hairline on the same token as every other
- * divider, with the panes butted straight onto it. The grab area is an
- * ::after spilling 4px over both panes, so it takes no layout width of its
- * own. It lights up while hovered and stays lit for the whole drag.
+ * The right page lies over the left one: it casts a shadow across the
+ * divider, so the split reads as two pages rather than one sheet with a rule
+ * down it. Each column is its own stacking context, the right one above the
+ * left so the cast lands on it (the left one's own layers, such as its scroll
+ * fades, stay inside it), and both below the divider so the grab area stays
+ * on top.
+ */
+const RIGHT_COLUMN = "z-1 [box-shadow:var(--split-edge-shadow)]";
+
+/**
+ * The divider IS the seam: the right page's left edge, with the panes butted
+ * straight onto it. It is drawn in the tab outline's colour (`--tab-edge`), so
+ * in the new layout the right strip's first tab rises straight up from it. The grab area is an ::after spilling 4px over both panes, so
+ * it takes no layout width of its own. It lights up while hovered and stays
+ * lit for the whole drag.
  */
 const DIVIDER =
-  "relative z-5 cursor-col-resize touch-none bg-line transition-[background-color] " +
+  "relative z-5 cursor-col-resize touch-none bg-[var(--tab-edge,var(--border))] transition-[background-color] " +
   "after:absolute after:inset-y-0 after:-left-1 after:-right-1 after:content-[''] " +
   "hover:bg-accent [body.resizing-tab-split_&]:bg-accent";
 
@@ -35,6 +55,11 @@ interface Props {
   /** Which column holds the focused tab — it owns the shared header chrome. */
   focusedSide: SplitSide;
   ratio: number;
+  /**
+   * The side filling the pane on its own (Focus pane), or null for both. The
+   * other column stays mounted and hidden, so its scroll and draft survive.
+   */
+  zoomedSide?: SplitSide | null;
   onFocusSide: (side: SplitSide) => void;
   onRatioChange: (ratio: number) => void;
   /**
@@ -56,6 +81,7 @@ interface Props {
 export function SessionSplit({
   focusedSide,
   ratio,
+  zoomedSide = null,
   onFocusSide,
   onRatioChange,
   renderColumn,
@@ -70,6 +96,11 @@ export function SessionSplit({
   const [draftRatio, setDraftRatio] = useState(() => clampSplitRatio(ratio));
 
   useEffect(() => setDraftRatio(clampSplitRatio(ratio)), [ratio]);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (root)
+      ratioHost(root).style.setProperty("--split-ratio", String(draftRatio));
+  }, [draftRatio]);
   useEffect(
     () => () => {
       stopResizeRef.current?.();
@@ -77,6 +108,12 @@ export function SessionSplit({
     },
     [],
   );
+  useLayoutEffect(() => {
+    const host = rootRef.current && ratioHost(rootRef.current);
+    return () => {
+      host?.style.removeProperty("--split-ratio");
+    };
+  }, []);
 
   function startResize(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
@@ -96,7 +133,7 @@ export function SessionSplit({
         next = clampSplitRatio((moveEvent.clientX - rect.left) / rect.width);
         // Keep Motion's reorder items out of React's layout-projection cycle
         // while the grid moves, otherwise the right tab visibly trails its pane.
-        root.style.gridTemplateColumns = splitColumns(next);
+        ratioHost(root).style.setProperty("--split-ratio", String(next));
       },
       end: () => {
         cleanup();
@@ -104,7 +141,7 @@ export function SessionSplit({
         onRatioChange(next);
       },
       cancel: () => {
-        root.style.gridTemplateColumns = splitColumns(draftRatio);
+        ratioHost(root).style.setProperty("--split-ratio", String(draftRatio));
         cleanup();
       },
     });
@@ -116,7 +153,11 @@ export function SessionSplit({
     };
     return (
       <div
-        className={COLUMN}
+        className={cn(
+          COLUMN,
+          side === "left" ? "z-0" : !zoomedSide && RIGHT_COLUMN,
+          zoomedSide && zoomedSide !== side && "hidden",
+        )}
         onFocusCapture={focus}
         onPointerDownCapture={focus}
       >
@@ -129,11 +170,13 @@ export function SessionSplit({
     <div
       ref={rootRef}
       className="grid min-h-0 min-w-0 flex-1 overflow-hidden"
-      style={{ gridTemplateColumns: splitColumns(draftRatio) }}
+      style={{
+        gridTemplateColumns: zoomedSide ? "minmax(0, 1fr)" : SPLIT_COLUMNS,
+      }}
     >
       {column("left", leftSocket)}
       <div
-        className={DIVIDER}
+        className={cn(DIVIDER, zoomedSide && "hidden")}
         role="separator"
         aria-orientation="vertical"
         aria-label="Resize split tabs"

@@ -71,7 +71,8 @@ export const VIEWER_HEADER =
   // were squashed to 30px and their filenames cut off.
   "new-layout:[&_:is(button,a):not([data-side]_*)]:h-7.5 new-layout:[&_:is(button,a):not([data-side]_*)]:min-h-7.5 " +
   "new-layout:[&_:is(button,a):not([data-side]_*):is(:has(>svg:only-child),:has(>:only-child_svg))]:w-7.5 " +
-  "new-layout:[&_svg:not([data-side]_*)]:size-5 " +
+  // A glyph drawn on another grid (the PR state octicon) sizes itself.
+  "new-layout:[&_svg:not([data-side]_*):not([data-own-size])]:size-5 " +
   // Beside the tab strip the bar holds only its trailing controls, and the
   // collapsed-sidebar inset belongs to the strip, which now leads the row.
   "[[data-pane-top-row-tabs]~*_&]:pl-2 desktop:[.app-body.sidebar-collapsed_[data-pane-top-row-tabs]~*_&]:pl-2 " +

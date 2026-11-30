@@ -964,8 +964,10 @@ export function PrStatusBar({
   // Primary action for the current headline (right side of the strip). In the
   // session header it sizes up to the header's other bordered controls, so the
   // chip and the action read as a matched pair.
-  // The summary card's band is one line, so its action is a small pill: at
-  // the strip's 30px it set the band's height on its own.
+  // The summary card's band is one line, so its action is the small
+  // Button's size (26px, the 13px label): at the strip's 30px it set the
+  // band's height on its own, and a 24px pill with an 11px label read as a
+  // step below every other button.
   // In the new layout the header's action sits in the PR chip's hover card,
   // a step smaller than the header's own controls.
   const actionBtn =
@@ -974,7 +976,7 @@ export function PrStatusBar({
       : variant === "header"
         ? PR_HEAD_BTN
         : variant === "summary"
-          ? "min-h-6 py-0 pr-2.5 text-meta"
+          ? "min-h-6.5 py-0 text-label"
           : "";
   function withMergeUndo(button: React.ReactNode) {
     if (mergePhase !== "scheduled") return button;
@@ -1452,7 +1454,10 @@ export function PrStatusBar({
         multiline
       >
         <a
-          className="flex shrink-0 items-center gap-1 rounded-sm text-meta text-faint no-underline hover:text-dim focus-ring"
+          // A number that does not fit wraps onto a clipped second line and
+          // drops out whole (its title is in the hover), leaving the mark,
+          // rather than showing a meaningless "#…".
+          className="flex h-5 max-w-full flex-wrap content-start items-center gap-x-1 overflow-hidden rounded-sm text-meta text-faint no-underline hover:text-dim focus-ring"
           href={pr.url}
           target="_blank"
           rel="noopener"
@@ -1460,8 +1465,8 @@ export function PrStatusBar({
             openInReview(event, onOpenPrTab ? () => onOpenPrTab() : undefined)
           }
         >
-          <BrandMark name={provider.key} size={12} className="shrink-0" />
-          <span>#{pr.number}</span>
+          <BrandMark name={provider.key} size={12} className="my-1 shrink-0" />
+          <span className="flex h-5 items-center">#{pr.number}</span>
         </a>
       </Tooltip>
     );
@@ -1549,16 +1554,19 @@ export function PrStatusBar({
             </button>
           </Tooltip>
         )}
-        {prNumber}
+        {/* The number only takes the room left over (a zero basis that
+            grows), so on a tight card it gives way before the headline is
+            cut: the state matters more than which PR it is. */}
+        {prNumber && <span className="flex min-w-3 flex-1">{prNumber}</span>}
         <span className="ml-auto flex shrink-0 items-center empty:hidden">
           {renderAction()}
         </span>
       </>
     );
     // Without a preview mark, give the headline a small step from the band's
-    // left edge. With the small pill, the row only needs the card's own pitch,
-    // and 4px gaps leave "Ready to merge" whole beside a preview mark, the
-    // number and Merge in the 300px card.
+    // left edge. The row keeps the card's own pitch, and 4px gaps leave
+    // "Ready to merge" whole beside a preview mark and Merge in the 300px
+    // card.
     const summaryRowClass = cn(
       WS_SUMMARY_STATUS_ROW,
       "min-h-8 gap-1",
