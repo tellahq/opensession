@@ -28,7 +28,6 @@ import { MarkdownBody } from "./MarkdownBody";
 import { loadDraft, saveDraft, clearDraft } from "../lib/drafts";
 import { useCurrentUser } from "./UserPicker";
 import { cn } from "../ui/cn";
-import { sx } from "../ui/sx";
 import { SendButton } from "../ui/send-button";
 import { composer } from "../ui/composer-styles";
 import { PLAIN_WORKSPACE_ID, PRODUCT_NAME } from "../lib/brand";
@@ -36,7 +35,11 @@ import { PlainStatusBadge } from "./PlainStatusBadge";
 import { composerBox, composerBoxExpanded } from "../lib/composer-classes";
 import { noAutofill } from "../lib/composer-autofill";
 import { noteSurface } from "../lib/tinted-surface";
-import { paletteIconBtn, palettePill } from "../lib/palette-classes";
+import { ComposerContextChip } from "./ComposerContextChip";
+import { pickFiles } from "../lib/file-picker";
+import { Textarea } from "../ui/input";
+import { PaletteIconButton } from "../ui/palette-icon-button";
+import { Badge } from "../ui/badge";
 import {
   plainEntryBody,
   plainEntryHead,
@@ -58,6 +61,7 @@ import {
   IconFlag,
   IconForbid,
   IconPaperclip,
+  IconNote,
   IconPencil,
   IconPerson,
   IconPlus,
@@ -360,6 +364,24 @@ export function PlainThreadActions({
   const flagTone = priorityTone(thread.priority);
   const StatusIcon = plainStatusIcon(status || "");
   const statusLabel = status ? STATUS_LABEL[status] || status : "Status";
+  // The triggers' leading glyphs. The flag takes the priority's queue
+  // colour, so the pill and the ticket's dot in the list say the same thing;
+  // an assigned ticket leads with the person's picture, the way the Assign
+  // menu lists them, round in the pill's round end.
+  const statusGlyph = (
+    <StatusIcon size={20} className={plainStatusInk(status || "")} />
+  );
+  const flagGlyph = <IconFlag size={20} className={flagTone} />;
+  const assigneeGlyph =
+    thread.assignee && !usersError ? (
+      <UserAvatar
+        name={thread.assignee.name}
+        size={18}
+        className="rounded-full"
+      />
+    ) : (
+      <IconPerson size={20} />
+    );
 
   // The way out to Plain, for the few things this pane cannot do. It belongs
   // with the ticket's other actions rather than beside them as a link: it
@@ -396,12 +418,7 @@ export function PlainThreadActions({
               <Button
                 size="sm"
                 variant="default"
-                icon={
-                  <StatusIcon
-                    size={20}
-                    className={plainStatusInk(status || "")}
-                  />
-                }
+                icon={statusGlyph}
                 iconTone="full"
                 caret
                 disabled={busy}
@@ -445,9 +462,7 @@ export function PlainThreadActions({
               <Button
                 size="sm"
                 variant="default"
-                // The flag takes the priority's queue colour, so the pill
-                // and the ticket's dot in the list say the same thing.
-                icon={<IconFlag size={20} className={flagTone} />}
+                icon={flagGlyph}
                 iconTone={flagTone ? "full" : "muted"}
                 caret
                 disabled={busy}
@@ -472,20 +487,7 @@ export function PlainThreadActions({
               <Button
                 size="sm"
                 variant="default"
-                // An assigned ticket leads with the person's picture, the
-                // way the Assign menu lists them. It sits in the pill's
-                // round end, so it is round too.
-                icon={
-                  thread.assignee && !usersError ? (
-                    <UserAvatar
-                      name={thread.assignee.name}
-                      size={18}
-                      className="rounded-full"
-                    />
-                  ) : (
-                    <IconPerson size={20} />
-                  )
-                }
+                icon={assigneeGlyph}
                 iconTone={thread.assignee ? "full" : "muted"}
                 caret
                 disabled={busy}
@@ -547,11 +549,9 @@ export function PlainThreadActions({
                       <span className="[text-box:trim-both_cap_alphabetic]">
                         {labels[0].name}
                       </span>
-                      <span className="inline-flex h-4 items-center rounded-full bg-active px-1.5 text-meta tabular-nums text-dim">
-                        <span className="[text-box:trim-both_cap_alphabetic]">
-                          +{labels.length - 1}
-                        </span>
-                      </span>
+                      <Badge className="tabular-nums">
+                        +{labels.length - 1}
+                      </Badge>
                     </>
                   ) : (
                     (labels[0]?.name ?? "Labels")
@@ -658,7 +658,7 @@ export function PlainThreadActions({
         <span
           className={cn(
             "text-red text-label truncate",
-            inBar && "max-w-[160px] shrink-0",
+            inBar && "max-w-40 shrink-0",
           )}
           title={error}
         >
@@ -703,13 +703,31 @@ export function PlainReplyBox({
   useEffect(() => () => clearTimeout(sentTimer.current), []);
   const currentUser = useCurrentUser();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
     el.style.height = "";
     if (text) el.style.height = `${el.scrollHeight}px`;
   }, [text]);
+
+  function addPicked(picked: File[]) {
+    const accepted = picked.filter(
+      (file) => file.size <= PLAIN_ATTACHMENT_MAX_BYTES,
+    );
+    const rejected = picked.find(
+      (file) => file.size > PLAIN_ATTACHMENT_MAX_BYTES,
+    );
+    if (accepted.length) {
+      setAttachments((current) => {
+        const available = PLAIN_ATTACHMENTS_MAX_COUNT - current.length;
+        if (accepted.length > available) {
+          setError(`You can attach up to ${PLAIN_ATTACHMENTS_MAX_COUNT} files`);
+        }
+        return [...current, ...accepted.slice(0, Math.max(0, available))];
+      });
+    }
+    if (rejected) setError(`${rejected.name} is too large (25 MB max)`);
+  }
 
   async function handleSend() {
     const t = text.trim();
@@ -772,6 +790,19 @@ export function PlainReplyBox({
       )}
       style={noteStyle}
     >
+      {kind === "note" && (
+        <div className="flex">
+          <ComposerContextChip
+            icon={<IconNote size={20} />}
+            label="Internal note"
+            title="Only your team sees it. The customer won't."
+            tone="note"
+            onRemove={() => setKind("reply")}
+            removeLabel="Switch to a customer reply"
+            disabled={sending}
+          />
+        </div>
+      )}
       <FileChips
         files={attachments.map((file) => ({
           name: file.name,
@@ -782,14 +813,15 @@ export function PlainReplyBox({
         }
         disabled={sending}
       />
-      <textarea
+      <Textarea
+        appearance="bare"
         ref={textareaRef}
         rows={1}
         {...noAutofill}
-        {...sx(
-          composer.field,
-          "composer-textarea text-fg placeholder:text-faint",
-        )}
+        // `composer-textarea` is the class NAME hook the swipe guard and the
+        // viewer's global keys look for, as on the session composer.
+        xstyle={composer.field}
+        className="composer-textarea text-fg placeholder:text-faint"
         placeholder={
           kind === "note"
             ? "Internal note for the team (English)…"
@@ -812,76 +844,34 @@ export function PlainReplyBox({
       )}
       <div {...stylex.props(composer.toolbar)}>
         <Tooltip label="Add attachments">
-          <button
-            type="button"
-            className={cn(paletteIconBtn, "-ml-1.5")}
-            onClick={() => fileInputRef.current?.click()}
+          <PaletteIconButton
+            className="-ml-1.5"
+            onClick={() => void pickFiles().then(addPicked)}
             disabled={sending}
             aria-label="Add attachments"
           >
             <IconPlus size={20} />
-          </button>
+          </PaletteIconButton>
         </Tooltip>
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          hidden
-          onChange={(event) => {
-            const picked = Array.from(event.target.files || []);
-            const accepted = picked.filter(
-              (file) => file.size <= PLAIN_ATTACHMENT_MAX_BYTES,
-            );
-            const rejected = picked.find(
-              (file) => file.size > PLAIN_ATTACHMENT_MAX_BYTES,
-            );
-            if (accepted.length) {
-              setAttachments((current) => {
-                const available = PLAIN_ATTACHMENTS_MAX_COUNT - current.length;
-                if (accepted.length > available) {
-                  setError(
-                    `You can attach up to ${PLAIN_ATTACHMENTS_MAX_COUNT} files`,
-                  );
-                }
-                return [
-                  ...current,
-                  ...accepted.slice(0, Math.max(0, available)),
-                ];
-              });
-            }
-            if (rejected) setError(`${rejected.name} is too large (25 MB max)`);
-            event.target.value = "";
-          }}
-        />
-        {/* A labelled toggle rather than a bare glyph: which of the two
-				    things this box sends — a customer-facing reply or an internal
-				    note — is the one thing you must never have to guess. Same
-				    "Note" marker the session composer puts beside its own "+". */}
-        <Tooltip
-          label={
-            kind === "note"
-              ? "Switch to a customer reply"
-              : "Write a note only the team sees"
-          }
-        >
-          <button
-            type="button"
-            aria-pressed={kind === "note"}
-            className={cn(
-              palettePill,
-              "shrink-0",
-              kind === "note" &&
-                "bg-yellow-tint/22 text-yellow hover:bg-yellow-tint/34 hover:text-yellow",
-            )}
-            onClick={() =>
-              setKind((current) => (current === "note" ? "reply" : "note"))
-            }
-            disabled={sending}
-          >
-            <IconPencil size={20} />
-            Internal note
-          </button>
-        </Tooltip>
+        {/* A labelled control rather than a bare glyph: which of the two
+				    things this box sends, a customer-facing reply or an internal
+				    note, is the one thing you must never have to guess. Like the
+				    session composer's team note: a control here turns it on, and
+				    once on it names itself in a chip above the field whose ✕
+				    turns it off. */}
+        {kind !== "note" && (
+          <Tooltip label="Write a note only the team sees">
+            <Button
+              variant="ghost"
+              className="shrink-0"
+              icon={<IconNote size={20} />}
+              onClick={() => setKind("note")}
+              disabled={sending}
+            >
+              Internal note
+            </Button>
+          </Tooltip>
+        )}
         <span className="min-w-0 truncate text-meta text-faint phone:hidden">
           {kind === "note"
             ? `Posted as ${currentUser} (via ${PRODUCT_NAME})`
@@ -1007,7 +997,7 @@ function PlainAttachments({
 								   treatment is for a full-width transcript image, so the
 								   thumbnail keeps its cap and drops the border and margin
 								   the wrapper already provides. */
-                className="md-image m-0 block max-h-[220px] max-w-full border-0 bg-surface object-contain"
+                className="md-image m-0 block max-h-55 max-w-full border-0 bg-surface object-contain"
               />
             ) : (
               <>

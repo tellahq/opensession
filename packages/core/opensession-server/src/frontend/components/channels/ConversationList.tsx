@@ -27,13 +27,14 @@ import { useChannelDrafts } from "../../lib/channel-drafts";
 import { cn } from "../../ui/cn";
 import { useConfirm } from "../../ui/confirm";
 import { ListRow } from "../../ui/list-row";
-import { ContextMenu, MENU_ICON, Menu } from "../../ui/menu";
+import { ContextMenu, MENU_ICON, Menu, MenuLabel } from "../../ui/menu";
+import { Dot } from "../../ui/status";
+import { CountBadge } from "../../ui/badge";
 import { InlineAlert, ListSkeleton } from "../../ui/state";
 import {
   IconArrowDown,
   IconArrowUp,
   IconChevronDown,
-  IconChevronRight,
   IconEye,
   IconEyeOff,
   IconFolderPlus,
@@ -81,13 +82,16 @@ export function ConversationGlyph({
           className="rounded-sm"
         />
         {presence && (
-          <span
-            aria-label={presence === "active" ? "Active" : "Away"}
+          <Dot
+            tone={presence === "active" ? "green" : "faint"}
+            size="badge"
+            // Away is the same ring, hollow, filled with the sidebar so the
+            // photo does not show through it.
+            hollow={presence !== "active"}
+            title={presence === "active" ? "Active" : "Away"}
             className={cn(
-              "absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-sidebar",
-              presence === "active"
-                ? "bg-green"
-                : "border-2 border-faint bg-sidebar",
+              "absolute -right-0.5 -bottom-0.5 ring-2 ring-sidebar",
+              presence !== "active" && "bg-sidebar",
             )}
           />
         )}
@@ -170,8 +174,6 @@ type Naming =
   | { mode: "new"; channelId?: string; draft: string }
   | { mode: "rename"; id: string; draft: string };
 
-const SUB_ARROW = <IconChevronRight size={20} className="text-faint" />;
-
 function ConversationRow({
   conversation,
   status,
@@ -204,13 +206,13 @@ function ConversationRow({
       <ContextMenu.Trigger
         render={
           <ListRow
+            aria-current={active ? "page" : undefined}
+            onClick={() => onOpen(conversation.id)}
             className={cn(
               sidebarToolRowClass(active),
               active ? "hover:bg-selected" : "hover:bg-transparent",
               unread && !active && "font-semibold text-fg",
             )}
-            aria-current={active ? "page" : undefined}
-            onClick={() => onOpen(conversation.id)}
           />
         }
       >
@@ -234,24 +236,24 @@ function ConversationRow({
         )}
         <span className="flex-1" />
         {!!(conversation.unreadCount || mentionCount) && (
-          <span
-            className="ml-auto rounded-full bg-accent px-1.5 text-meta leading-4.5 font-semibold text-on-accent tabular-nums"
-            aria-label={
+          <CountBadge
+            inline
+            count={conversation.unreadCount || mentionCount || 0}
+            label={
               conversation.unreadCount
                 ? `${conversation.unreadCount} unread`
                 : `${mentionCount} ${mentionCount === 1 ? "mention" : "mentions"}`
             }
-          >
-            {conversation.unreadCount || mentionCount}
-          </span>
+            className="ml-auto"
+          />
         )}
       </ContextMenu.Trigger>
       <ContextMenu.Popup>
         <ContextMenu.SubmenuRoot>
           <ContextMenu.SubmenuTrigger>
             <IconFolderPlus size={20} className={MENU_ICON} />
-            <span className="grow">Move to section</span>
-            {SUB_ARROW}
+            <MenuLabel>Move to section</MenuLabel>
+            <ContextMenu.SubmenuArrow />
           </ContextMenu.SubmenuTrigger>
           <Menu.Popup>
             {targets.map((section) => (
@@ -261,15 +263,15 @@ function ConversationRow({
                   moveChannelToSection(conversation.id, section.id)
                 }
               >
-                <span className="grow truncate">
+                <MenuLabel>
                   {section.emoji ? `${section.emoji} ` : ""}
                   {section.name}
-                </span>
+                </MenuLabel>
               </Menu.Item>
             ))}
             {targets.length > 0 && <Menu.Separator />}
             <Menu.Item onClick={() => onNewSection(conversation.id)}>
-              <span className="grow">New section…</span>
+              <MenuLabel>New section…</MenuLabel>
             </Menu.Item>
           </Menu.Popup>
         </ContextMenu.SubmenuRoot>
@@ -278,7 +280,7 @@ function ConversationRow({
             onClick={() => moveChannelToSection(conversation.id, null)}
           >
             <IconX size={20} className={MENU_ICON} />
-            <span className="grow">Remove from section</span>
+            <MenuLabel>Remove from section</MenuLabel>
           </ContextMenu.Item>
         )}
         <ContextMenu.Separator />
@@ -290,7 +292,7 @@ function ConversationRow({
           ) : (
             <IconEyeOff size={20} className={MENU_ICON} />
           )}
-          <span className="grow">{hidden ? "Show in sidebar" : "Hide"}</span>
+          <MenuLabel>{hidden ? "Show in sidebar" : "Hide"}</MenuLabel>
         </ContextMenu.Item>
       </ContextMenu.Popup>
     </ContextMenu.Root>
@@ -379,36 +381,36 @@ function Group({
             <>
               <ContextMenu.Item onClick={() => onRename(section)}>
                 <IconPencil size={20} className={MENU_ICON} />
-                <span className="grow">Rename section</span>
+                <MenuLabel>Rename section</MenuLabel>
               </ContextMenu.Item>
               {index > 0 && (
                 <ContextMenu.Item onClick={() => moveSection(section.id, -1)}>
                   <IconArrowUp size={20} className={MENU_ICON} />
-                  <span className="grow">Move up</span>
+                  <MenuLabel>Move up</MenuLabel>
                 </ContextMenu.Item>
               )}
               {index < sectionCount - 1 && (
                 <ContextMenu.Item onClick={() => moveSection(section.id, 1)}>
                   <IconArrowDown size={20} className={MENU_ICON} />
-                  <span className="grow">Move down</span>
+                  <MenuLabel>Move down</MenuLabel>
                 </ContextMenu.Item>
               )}
             </>
           )}
           <ContextMenu.Item onClick={() => onNewSection()}>
             <IconFolderPlus size={20} className={MENU_ICON} />
-            <span className="grow">New section…</span>
+            <MenuLabel>New section…</MenuLabel>
           </ContextMenu.Item>
           {group.key === "channels" && (
             <ContextMenu.Item onClick={() => setChannelsHidden(ids, true)}>
               <IconEyeOff size={20} className={MENU_ICON} />
-              <span className="grow">Hide all {ids.length}</span>
+              <MenuLabel>Hide all {ids.length}</MenuLabel>
             </ContextMenu.Item>
           )}
           {group.key === "hidden" && (
             <ContextMenu.Item onClick={() => setChannelsHidden(ids, false)}>
               <IconEye size={20} className={MENU_ICON} />
-              <span className="grow">Show all in sidebar</span>
+              <MenuLabel>Show all in sidebar</MenuLabel>
             </ContextMenu.Item>
           )}
           {section && (
@@ -416,7 +418,7 @@ function Group({
               <ContextMenu.Separator />
               <ContextMenu.Item onClick={() => onDelete(section)} tone="danger">
                 <IconTrash size={20} className="text-red" />
-                <span className="grow">Delete section</span>
+                <MenuLabel>Delete section</MenuLabel>
               </ContextMenu.Item>
             </>
           )}

@@ -60,7 +60,7 @@ export const TOOL_RESULT_MEDIA = "mt-1.5 flex flex-wrap gap-2";
  */
 export const TOOL_ROW_CHIP =
   "inline-flex flex-shrink-0 self-center items-center gap-0.5 rounded-control " +
-  "bg-hover py-[2px] pl-2 pr-1 text-meta font-medium leading-4 text-dim " +
+  "bg-hover py-0.5 pl-2 pr-1 text-meta font-medium leading-4 text-dim " +
   "transition-[color,background-color,scale] hover:bg-pressed hover:text-fg " +
   "active:scale-press focus-ring";
 
@@ -74,3 +74,13 @@ export const TOOL_ROW_CHIP =
 export const TOOL_ROW_MEDIA_HINT =
   "inline-flex flex-shrink-0 self-center items-center gap-1 text-meta " +
   "leading-4 text-faint transition-colors group-hover:text-dim";
+
+/**
+ * A quiet heading line over work, on a step row (`ListRow variant="step"`):
+ * "Worked for 22s ›" over a turn's fold, "CI: Running ›" over a check-back.
+ * Faint ink that firms under the pointer; the 4px outdent hangs the row's
+ * hover wash past the text, so the words keep the column's edge. On a phone
+ * it is a 44px target, where the step rows under it are not: it stands alone.
+ */
+export const WORK_HEADING_ROW =
+  "-mx-1 my-0.5 w-fit max-w-[calc(100%+8px)] gap-1.5 text-item-title leading-5 text-faint hover:text-dim phone:min-h-11";

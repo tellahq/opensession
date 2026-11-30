@@ -7,7 +7,8 @@ import { VoiceInput, type VoiceInputControl } from "../VoiceInput";
 
 interface VoiceControlProps {
   minimized: boolean;
-  className: string;
+  /** Glyph size for the idle mic. */
+  className?: string;
   shortcutActive: boolean;
   focused: boolean;
   textareaRef: RefObject<HTMLTextAreaElement | null>;

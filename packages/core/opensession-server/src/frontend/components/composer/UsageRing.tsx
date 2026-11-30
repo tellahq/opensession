@@ -1,8 +1,8 @@
-import { paletteIconBtn } from "../../lib/palette-classes";
 import { setUsageBarPref } from "../../lib/usage-bar-pref";
 import { fmtTokens, fmtUsd } from "../../lib/usage-format";
 import { usageSummary, type UsageSummaryInput } from "../../lib/usage-summary";
 import { Button } from "../../ui/button";
+import { PaletteIconButton } from "../../ui/palette-icon-button";
 import { cn } from "../../ui/cn";
 import { Popover } from "../../ui/popover";
 import { ContextRing } from "../UsageMeter";
@@ -34,14 +34,11 @@ export function UsageRing({
         openOnHover
         delay={200}
         closeDelay={100}
-        // A quiet glance, not a control: smaller than the toolbar's icon
-        // buttons and muted until the context is nearly full.
-        className={cn(
-          paletteIconBtn,
-          "size-7 shrink-0 self-center before:inset-0.5 phone:size-9 phone:[&_svg]:size-3.5",
-        )}
         aria-label={`Usage: context ${pct}% full, ${fmtUsd(input.usage.costUsd)} spent`}
         data-usage-ring
+        // A quiet glance, not a control: smaller than the toolbar's icon
+        // buttons and muted until the context is nearly full.
+        render={<PaletteIconButton size="sm" />}
       >
         <ContextRing
           frac={fill.frac}

@@ -15,14 +15,13 @@ import type { AutomationOverview } from "../../lib/api/automations";
 import {
   SIDEBAR_RAIL,
   SIDEBAR_ROW_TITLE,
-  sidebarRow,
   sidebarRowTime,
 } from "../../lib/sidebar-classes";
 import { reportUrgencyDot } from "../../lib/report-urgency";
 import { shortTime } from "../../lib/time";
-import { cn } from "../../ui/cn";
 import { Popover } from "../../ui/popover";
 import { CardFooter, RowCardPopup, useRowHoverCard } from "../SidebarRowCards";
+import { SidebarRowButton } from "./SidebarRowButton";
 
 type Report = NonNullable<AutomationOverview["latestReport"]>;
 
@@ -40,9 +39,8 @@ export function AutomationReportRow({
       <Popover.Trigger
         {...card.triggerProps}
         render={
-          <button
-            type="button"
-            className={sidebarRow({ layout: "rail", chips: 3 })}
+          <SidebarRowButton
+            row={{ layout: "rail", chips: 3 }}
             data-sidebar-row=""
             onClick={onOpen}
             aria-label={`Report: ${report.title}`}

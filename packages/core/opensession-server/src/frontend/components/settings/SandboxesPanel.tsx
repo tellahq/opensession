@@ -34,9 +34,10 @@ import {
   SettingsPanel,
 } from "../../ui/settings";
 import { InlineAlert } from "../../ui/state";
+import { Badge } from "../../ui/badge";
 import { Switch } from "../../ui/switch";
 import { toast } from "../../ui/toast";
-import { IconCheck, IconPlus, IconX } from "../icons";
+import { IconX } from "../icons";
 import { WorkspaceSandboxDefaults } from "./SandboxDefaults";
 import { SandboxProviderLogo } from "./SandboxProviderLogo";
 import { SandboxSleepSettings } from "./SandboxSleepSettings";
@@ -116,7 +117,6 @@ function MacHostsEditor({
         <Button
           size="sm"
           variant="ghost"
-          icon={<IconPlus size={20} />}
           onClick={() =>
             onChange([...hosts, { runner: unused[0]?.name || "", maxVms: "" }])
           }
@@ -192,11 +192,13 @@ const STATE_LABEL: Record<SandboxConnectionInfo["state"], string> = {
   disabled: "Disabled",
 };
 
-function statusClasses(state: SandboxConnectionInfo["state"]): string {
-  if (state === "ready") return "bg-green-soft text-green";
-  if (state === "needs_attention") return "bg-red-soft text-red";
-  if (state === "checking") return "bg-accent-soft text-accent-ink";
-  return "bg-hover text-dim";
+function statusTone(
+  state: SandboxConnectionInfo["state"],
+): "success" | "danger" | "accent" | "neutral" {
+  if (state === "ready") return "success";
+  if (state === "needs_attention") return "danger";
+  if (state === "checking") return "accent";
+  return "neutral";
 }
 
 function latestOperation(
@@ -504,10 +506,7 @@ function ConnectDialog({
         onOpenChange(next);
       }}
     >
-      <Modal.Content
-        widthClassName="max-w-[31rem]"
-        initialFocus={firstFieldRef}
-      >
+      <Modal.Content width="lg" initialFocus={firstFieldRef}>
         <Modal.Header
           title={`${exists ? "Configure" : "Connect"} ${provider.label}`}
           description={
@@ -792,14 +791,11 @@ function ConnectionCard({
                   {provider.label}
                 </div>
                 {(checking || connection.state !== "not_configured") && (
-                  <span
-                    className={cn(
-                      "rounded-full px-2 py-0.5 text-meta font-medium",
-                      statusClasses(checking ? "checking" : connection.state),
-                    )}
+                  <Badge
+                    tone={statusTone(checking ? "checking" : connection.state)}
                   >
                     {checking ? "Checking" : STATE_LABEL[connection.state]}
-                  </span>
+                  </Badge>
                 )}
               </div>
               <p className="m-0 mt-1 text-supporting leading-relaxed text-dim">
@@ -853,7 +849,7 @@ function ConnectionCard({
             <div className="col-span-2 row-start-2 flex items-baseline justify-between gap-4">
               {connection.qualification && (
                 <details className="ml-10 min-w-0 text-meta text-faint">
-                  <summary className="h-[26px] w-fit cursor-pointer select-none leading-6.5 hover:text-fg">
+                  <summary className="h-6.5 w-fit cursor-pointer select-none leading-6.5 hover:text-fg">
                     Diagnostics
                   </summary>
                   <div className="mt-1 grid gap-0.5 pl-3">
@@ -880,7 +876,6 @@ function ConnectionCard({
                   {connection.state === "ready" && !checking && (
                     <Button
                       size="sm"
-                      icon={<IconCheck size={20} />}
                       onClick={() => void testAgain()}
                       disabled={busy}
                     >
@@ -1003,7 +998,7 @@ function ProjectEnvironmentDialog({
 
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content widthClassName="max-w-[32rem]">
+      <Modal.Content width="lg">
         <Modal.Header
           title={
             target
@@ -1261,7 +1256,6 @@ export function SandboxesPanel() {
               availableEnvironments.length > 0 && (
                 <Button
                   size="sm"
-                  icon={<IconPlus size={20} />}
                   onClick={() => {
                     setEnvironmentTarget(undefined);
                     setEnvironmentDialogOpen(true);
@@ -1281,7 +1275,7 @@ export function SandboxesPanel() {
                   <div className="text-item-title font-medium text-fg">
                     No project snapshots
                   </div>
-                  <p className="mx-auto mb-0 mt-1 max-w-[30rem] text-supporting leading-relaxed text-dim">
+                  <p className="mx-auto mb-0 mt-1 max-w-120 text-supporting leading-relaxed text-dim">
                     Choose only the projects that should get a reusable sandbox
                     snapshot. Nothing is built automatically.
                   </p>
@@ -1361,7 +1355,7 @@ export function SandboxesPanel() {
                           </label>
                         )}
                         {running && (
-                          <div className="mt-2 max-w-[24rem]">
+                          <div className="mt-2 max-w-sm">
                             <div className="h-1 overflow-hidden rounded-full bg-hover">
                               <div
                                 className="h-full rounded-full bg-accent transition-[width] duration-standard"
@@ -1380,7 +1374,7 @@ export function SandboxesPanel() {
                     <div className="col-span-2 row-start-2 flex items-baseline justify-between gap-4">
                       {(operation || environment.failureCode) && (
                         <details className="ml-10 min-w-0 text-meta text-faint">
-                          <summary className="h-[26px] w-fit cursor-pointer select-none leading-6.5 hover:text-fg">
+                          <summary className="h-6.5 w-fit cursor-pointer select-none leading-6.5 hover:text-fg">
                             Details
                           </summary>
                           <div className="mt-1 grid gap-0.5 pl-3">

@@ -10,6 +10,7 @@ import {
   SETTINGS_SHEET_LABEL,
   SETTINGS_SHEET_ROW,
 } from "../lib/settings-classes";
+import { ListRow } from "../ui/list-row";
 import { Menu } from "../ui/menu";
 import { SETTINGS_PLATE } from "../ui/settings";
 import { IconCheck, IconChevronRight, IconLogOut } from "./icons";
@@ -73,6 +74,9 @@ function AccountIdentity({
 /** Desktop: pinned to the bottom of the settings sub-nav. */
 export function SettingsAccountFooter() {
   const { currentUser, githubAuth, canSignOut, subtitle } = useAccount();
+  const switchRow = (
+    <ListRow variant="bare" className={SETTINGS_ACCOUNT_SWITCH} />
+  );
 
   return (
     // Sticky so it stays reachable once the section list outgrows the nav
@@ -88,10 +92,7 @@ export function SettingsAccountFooter() {
         </div>
       ) : (
         <Menu.Root>
-          <Menu.Trigger
-            aria-label="Switch account"
-            className={SETTINGS_ACCOUNT_SWITCH}
-          >
+          <Menu.Trigger aria-label="Switch account" render={switchRow}>
             <AccountIdentity name={currentUser} subtitle={subtitle} />
             <IconChevronRight size={20} className="shrink-0 text-faint" />
           </Menu.Trigger>
@@ -102,12 +103,7 @@ export function SettingsAccountFooter() {
               onValueChange={(value) => setCurrentUser(String(value))}
             >
               {TEAM.map((name) => (
-                <Menu.RadioItem
-                  key={name}
-                  value={name}
-                  closeOnClick
-                  className="gap-[9px] rounded-sm px-2 py-1.5"
-                >
+                <Menu.RadioItem key={name} value={name} closeOnClick>
                   <UserAvatar name={name} size={22} />
                   <span className="min-w-0 flex-1 font-medium">{name}</span>
                   <Menu.Check on={name === currentUser} />
@@ -118,12 +114,16 @@ export function SettingsAccountFooter() {
         </Menu.Root>
       )}
       {canSignOut && (
-        <button className={SETTINGS_NAV_ROW} onClick={() => void signOut()}>
+        <ListRow
+          variant="bare"
+          className={SETTINGS_NAV_ROW}
+          onClick={() => void signOut()}
+        >
           <span className={SETTINGS_NAV_ICON}>
             <IconLogOut />
           </span>
           Sign out
-        </button>
+        </ListRow>
       )}
     </div>
   );
@@ -144,7 +144,8 @@ export function SettingsAccountCard() {
           </div>
         ) : (
           TEAM.map((name) => (
-            <button
+            <ListRow
+              variant="bare"
               key={name}
               className={rowClass}
               onClick={() => setCurrentUser(name)}
@@ -154,16 +155,20 @@ export function SettingsAccountCard() {
               {name === currentUser && (
                 <IconCheck size={22} className="shrink-0 text-accent" />
               )}
-            </button>
+            </ListRow>
           ))
         )}
         {canSignOut && (
-          <button className={rowClass} onClick={() => void signOut()}>
+          <ListRow
+            variant="bare"
+            className={rowClass}
+            onClick={() => void signOut()}
+          >
             <span className={SETTINGS_SHEET_GLYPH}>
               <IconLogOut size={20} />
             </span>
             <span className={SETTINGS_SHEET_LABEL}>Sign out</span>
-          </button>
+          </ListRow>
         )}
       </div>
     </div>

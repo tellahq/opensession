@@ -1,5 +1,9 @@
 import * as React from "react";
-import { MOBILE_BACK, MOBILE_TOP_BAR_CONTROL } from "../lib/app-header-classes";
+import {
+  MOBILE_BACK,
+  MOBILE_SEARCH_BTN,
+  MOBILE_TOP_BAR_CONTROL,
+} from "../lib/app-header-classes";
 import { IconChevronLeft, type IconSize } from "../components/icons";
 import * as stylex from "@stylexjs/stylex";
 import { Button, type ButtonProps } from "./button";
@@ -187,6 +191,26 @@ export const TopBarAction = React.forwardRef<
       // the result.
       className={cn(floating && MOBILE_TOP_BAR_CONTROL, className)}
       {...props}
+    />
+  );
+});
+
+/**
+ * One segment of the phone bar's grouped capsule (Search, the inbox bell):
+ * a glyph with no chrome of its own, the capsule around it draws the edge,
+ * fill and shadow (`APP_HEADER_ACTIONS`). Children are the glyph and any
+ * badge pinned to it.
+ */
+export const TopBarSegment = React.forwardRef<
+  HTMLButtonElement,
+  React.ComponentPropsWithoutRef<"button">
+>(function TopBarSegment({ className, type = "button", ...props }, ref) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      {...props}
+      className={cn(MOBILE_SEARCH_BTN, className)}
     />
   );
 });

@@ -36,6 +36,7 @@ import {
   SettingsGroupLabel,
   SettingsSection,
 } from "../../ui/settings";
+import { RadioGroup, RadioTile } from "../../ui/radio";
 import { Switch } from "../../ui/switch";
 import { Tooltip } from "../../ui/tooltip";
 import { Select, SettingRow } from "./shared";
@@ -106,11 +107,11 @@ function ThemeMock({ tone }: { tone: "light" | "dark" }) {
       className="absolute inset-0 bg-(--mk-bg) pt-[15%]"
       style={MOCK_PALETTE[tone]}
     >
-      <div className="mb-[9px] flex flex-col items-center gap-[5px]">
+      <div className="mb-2 flex flex-col items-center gap-1">
         <div className="h-1.5 w-[56%] rounded-sm bg-(--mk-pill)" />
         <div className="h-1.5 w-[42%] rounded-sm bg-(--mk-pill) opacity-65" />
       </div>
-      <div className="mr-[9%] ml-[14%] flex h-[56%] flex-col gap-2 rounded-t-md bg-(--mk-panel) px-3 py-[11px]">
+      <div className="mr-[9%] ml-[14%] flex h-[56%] flex-col gap-2 rounded-t-md bg-(--mk-panel) px-3 py-3">
         <div className="h-1.5 w-[68%] rounded-xs bg-(--mk-line)" />
         <div className="h-1.5 w-[84%] rounded-xs bg-(--mk-line)" />
         <div className="h-1.5 w-[56%] rounded-xs bg-(--mk-line)" />
@@ -119,30 +120,16 @@ function ThemeMock({ tone }: { tone: "light" | "dark" }) {
   );
 }
 
-function ThemeCard({
-  option,
-  active,
-  onClick,
-}: {
-  option: ThemePref;
-  active: boolean;
-  onClick: () => void;
-}) {
+function ThemeCard({ option }: { option: ThemePref }) {
   const label = THEME_OPTIONS.find((o) => o.value === option)?.label ?? option;
   return (
-    // Selection reads off `data-active` rather than an `.active` class so the
-    // swatch and label can style themselves with group-data-* variants. The
-    // old rules were compound selectors (`.theme-card.active .theme-swatch`),
-    // which outrank a single utility: leaving the class here would have let
-    // it keep winning against everything below.
-    <button
-      className="group flex w-20 cursor-pointer flex-col items-center gap-2.5 border-none bg-transparent p-0 desktop:w-28"
-      role="radio"
-      aria-checked={active}
-      data-active={active || undefined}
-      onClick={onClick}
+    // Selection reads off the radio's `data-checked`, so the swatch and label
+    // style themselves with group-data-* variants.
+    <RadioTile
+      value={option}
+      className="group flex w-20 cursor-pointer flex-col items-center gap-2.5 rounded-control outline-none desktop:w-28"
     >
-      <div className="relative aspect-16/10 w-full overflow-hidden rounded-control border-2 border-line transition-[border-color,box-shadow] group-hover:border-faint group-data-active:border-accent group-data-active:shadow-[0_0_0_1px_var(--accent)]">
+      <div className="relative aspect-16/10 w-full overflow-hidden rounded-control border-2 border-line transition-[border-color,box-shadow] group-hover:border-faint group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent-ink group-data-checked:border-accent group-data-checked:ring-1 group-data-checked:ring-accent">
         {/* System = light base with the dark mock clipped over the right half. */}
         <ThemeMock tone={option === "dark" ? "dark" : "light"} />
         {option === "system" && (
@@ -151,10 +138,10 @@ function ThemeCard({
           </div>
         )}
       </div>
-      <span className="text-label text-dim group-data-active:font-semibold group-data-active:text-fg">
+      <span className="text-label text-dim group-data-checked:font-semibold group-data-checked:text-fg">
         {label}
       </span>
-    </button>
+    </RadioTile>
   );
 }
 
@@ -162,12 +149,10 @@ function AccentSwatch({
   theme,
   active,
   tone,
-  onClick,
 }: {
   theme: AccentTheme;
   active: boolean;
   tone: "light" | "dark";
-  onClick: () => void;
 }) {
   const option = getAccentThemeOption(theme);
   const swatch = option[tone];
@@ -179,23 +164,16 @@ function AccentSwatch({
 
   return (
     <Tooltip label={option.label}>
-      <label
-        className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-1"
+      <RadioTile
+        value={theme}
+        aria-label={option.label}
+        className="group flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-1 outline-none"
         style={style}
       >
-        <input
-          type="radio"
-          name="accent-theme"
-          value={theme}
-          checked={active}
-          onChange={onClick}
-          aria-label={option.label}
-          className="peer sr-only"
-        />
-        <span className="flex size-8 items-center justify-center rounded-full border border-line bg-[linear-gradient(135deg,color-mix(in_srgb,var(--swatch)_97%,white),color-mix(in_srgb,var(--swatch)_94%,black))] text-(--swatch-ink) outline-offset-4 transition-[scale,box-shadow] duration-micro active:scale-press peer-checked:shadow-[0_0_0_2px_var(--bg-raised),0_0_0_4px_var(--swatch)] peer-focus-visible:outline-2 peer-focus-visible:outline-accent-ink">
+        <span className="flex size-8 items-center justify-center rounded-full border border-line bg-[linear-gradient(135deg,color-mix(in_srgb,var(--swatch)_97%,white),color-mix(in_srgb,var(--swatch)_94%,black))] text-(--swatch-ink) outline-offset-4 transition-[scale,box-shadow] duration-micro group-active:scale-press group-data-checked:ring-2 group-data-checked:ring-(--swatch) group-data-checked:ring-offset-2 group-data-checked:ring-offset-raised group-focus-visible:outline-2 group-focus-visible:outline-accent-ink">
           {active && <IconCheck size={20} strokeWidth={2.4} />}
         </span>
-      </label>
+      </RadioTile>
     </Tooltip>
   );
 }
@@ -233,34 +211,40 @@ export function AppearanceSection() {
     <>
       <SettingsGroupLabel>Theme</SettingsGroupLabel>
       <SettingsSection>
-        <div
+        <RadioGroup
           className="flex justify-start gap-3 desktop:gap-4"
-          role="radiogroup"
           aria-label="Theme"
+          value={pref}
+          onValueChange={(value) => {
+            const next = THEME_OPTIONS.find((o) => o.value === value)?.value;
+            if (!next) return;
+            setThemePref(next);
+            setPref(next);
+          }}
         >
           {THEME_OPTIONS.map((o) => (
-            <ThemeCard
-              key={o.value}
-              option={o.value}
-              active={pref === o.value}
-              onClick={() => {
-                setThemePref(o.value);
-                setPref(o.value);
-              }}
-            />
+            <ThemeCard key={o.value} option={o.value} />
           ))}
-        </div>
+        </RadioGroup>
         <div className="mt-5">
           <div className="mb-2 text-control-label font-medium text-faint">
             Accent
           </div>
-          <div
+          <RadioGroup
             // Keep the seven 44px targets together instead of stretching them
             // across the plate. They wrap only when the viewport cannot hold
             // the full group without shrinking its touch targets.
             className="flex w-fit max-w-full flex-wrap gap-y-1"
-            role="radiogroup"
             aria-label="Accent colour"
+            value={accent}
+            onValueChange={(value) => {
+              const next = ACCENT_THEME_OPTIONS.find(
+                (o) => o.value === value,
+              )?.value;
+              if (!next) return;
+              setAccentTheme(next);
+              setAccent(next);
+            }}
           >
             {ACCENT_THEME_OPTIONS.map((option) => (
               <AccentSwatch
@@ -268,13 +252,9 @@ export function AppearanceSection() {
                 theme={option.value}
                 active={accent === option.value}
                 tone={tone}
-                onClick={() => {
-                  setAccentTheme(option.value);
-                  setAccent(option.value);
-                }}
               />
             ))}
-          </div>
+          </RadioGroup>
         </div>
       </SettingsSection>
       <div className="mt-3">

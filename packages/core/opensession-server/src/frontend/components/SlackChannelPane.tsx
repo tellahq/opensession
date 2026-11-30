@@ -2,6 +2,7 @@ import { BASE_PATH } from "../lib/base";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "../ui/button";
 import { ListRow } from "../ui/list-row";
+import { ReactionChip } from "../ui/reaction-chip";
 import { postMessage } from "../lib/api/slack-channels";
 import { ChannelComposer } from "./channels/ChannelComposer";
 import { errorMessage } from "../lib/error-message";
@@ -33,18 +34,21 @@ function ReactionPills({ reactions }: { reactions?: MessageReaction[] }) {
   return (
     <div className="mt-1 flex flex-wrap gap-1">
       {reactions.map((r) => (
-        <span
+        // Read-only here: the same chip the channel view lets you toggle.
+        <ReactionChip
           key={r.name}
           title={`:${r.name}:`}
-          className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-1.5 py-0.5 text-meta leading-none text-dim"
-        >
-          {r.url ? (
-            <img src={r.url} alt={r.name} className="h-[14px] w-[14px]" />
-          ) : (
-            <span className="text-label">{r.emoji || `:${r.name}:`}</span>
-          )}
-          <span className="font-medium">{r.count}</span>
-        </span>
+          aria-label={`:${r.name}: ${r.count}`}
+          disabled
+          count={r.count}
+          glyph={
+            r.url ? (
+              <img src={r.url} alt="" className="size-4" />
+            ) : (
+              r.emoji || `:${r.name}:`
+            )
+          }
+        />
       ))}
     </div>
   );

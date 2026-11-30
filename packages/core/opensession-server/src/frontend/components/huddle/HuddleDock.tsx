@@ -148,7 +148,7 @@ function Dock() {
           ? "inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))]"
           : cn(
               "right-[var(--dock-right)] bottom-[var(--dock-bottom)]",
-              watching && !collapsed ? "w-[420px]" : "w-[320px]",
+              watching && !collapsed ? "w-105" : "w-80",
             ),
       )}
     >
@@ -210,7 +210,7 @@ function Dock() {
                 >
                   <UserAvatar name={m.user} size={24} />
                 </span>
-                <span className="max-w-[90px] truncate">{m.user}</span>
+                <span className="max-w-24 truncate">{m.user}</span>
                 {m.muted && <IconMicOff size={20} className="text-faint" />}
                 {m.sharing && (
                   <IconScreenShare

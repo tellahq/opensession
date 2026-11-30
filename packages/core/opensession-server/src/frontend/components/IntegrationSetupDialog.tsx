@@ -571,7 +571,7 @@ export function IntegrationSetupDialog({
   if (integration.id === "github" && githubManifestSetup) {
     return (
       <Modal.Root open={open} onOpenChange={onOpenChange}>
-        <Modal.Content widthClassName="max-w-[34rem]">
+        <Modal.Content width="xl">
           <Modal.Header
             title={
               <span className="flex items-center gap-2.5">
@@ -594,7 +594,7 @@ export function IntegrationSetupDialog({
 
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content widthClassName="max-w-[40rem]">
+      <Modal.Content width="2xl">
         <Modal.Header
           title={
             integration.id === "github" ? (

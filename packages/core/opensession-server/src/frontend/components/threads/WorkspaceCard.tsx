@@ -9,10 +9,9 @@ import {
 } from "../../lib/workspace-summary-classes";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
-import { Menu } from "../../ui/menu";
 import { Tooltip } from "../../ui/tooltip";
 import { HuddleButton } from "../huddle/HuddleButton";
-import { IconCheckCircle, IconGear, IconPlus } from "../icons";
+import { IconCheckCircle, IconGear } from "../icons";
 import { RepoTile } from "../RepoTile";
 import {
   CollaboratorMenuItems,
@@ -20,6 +19,7 @@ import {
 } from "../WorkspaceCollaborators";
 import { UserAvatar } from "../UserAvatar";
 import { WorkspaceSettingsDialog } from "../WorkspaceSettingsDialog";
+import { WorkspaceSummaryAdd } from "../WorkspaceSummaryAdd";
 import { InlineAlert } from "../../ui/state";
 
 /** A row that only reports: no pointer, no hover pill. */
@@ -192,24 +192,12 @@ function ProgressRow({
           ))}
           {/* The add is one more tile at the end of the faces, so it reads
               as part of the group rather than a control beside it. */}
+          {/* The same quiet "+" the summary card puts on its Collaborators
+              heading, at the end of the faces. */}
           {state && (
-            <Menu.Root>
-              <Tooltip label="Add collaborator">
-                <Menu.Trigger
-                  aria-label="Add collaborator"
-                  className={cn(
-                    "grid size-[22px] shrink-0 cursor-pointer place-items-center rounded-avatar border-none bg-active p-0 text-dim shadow-avatar focus-ring",
-                    "transition-colors hover:bg-pressed hover:text-fg data-[popup-open]:bg-pressed data-[popup-open]:text-fg",
-                    people.length > 0 && "-ml-1",
-                  )}
-                >
-                  <IconPlus size={20} className="size-3.5" />
-                </Menu.Trigger>
-              </Tooltip>
-              <Menu.Popup align="end" sideOffset={6}>
-                <CollaboratorMenuItems {...state} />
-              </Menu.Popup>
-            </Menu.Root>
+            <WorkspaceSummaryAdd label="Add collaborator">
+              <CollaboratorMenuItems {...state} />
+            </WorkspaceSummaryAdd>
           )}
         </span>
       </div>

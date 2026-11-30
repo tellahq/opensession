@@ -15,6 +15,8 @@ import { errorMessage } from "../../lib/error-message";
 import { cn } from "../../ui/cn";
 import { OVERLAY_ACTION_HOST, OverlayAction } from "../../ui/overlay-action";
 import { Field, Input } from "../../ui/input";
+import { ListRow } from "../../ui/list-row";
+import { pickFiles } from "../../lib/file-picker";
 import {
   SettingCard,
   SettingCardSkeleton,
@@ -65,7 +67,6 @@ export function OrganizationProfileSection({
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [iconFailed, setIconFailed] = useState(false);
-  const fileInput = React.useRef<HTMLInputElement>(null);
   // One attempt per mount: a failed lookup must not retry on every render, and
   // a successful one must not fight the operator's own edits.
   const prefilled = React.useRef(false);
@@ -193,10 +194,16 @@ export function OrganizationProfileSection({
         "relative flex shrink-0 flex-col items-center gap-1.5",
       )}
     >
-      <button
-        type="button"
+      <ListRow
+        variant="bare"
         disabled={busy}
-        onClick={() => fileInput.current?.click()}
+        onClick={() =>
+          void pickFiles({ multiple: false, accept: "image/*" }).then(
+            ([file]) => {
+              if (file) void upload(file);
+            },
+          )
+        }
         aria-label={
           showIcon ? "Change organization icon" : "Upload organization icon"
         }
@@ -226,7 +233,7 @@ export function OrganizationProfileSection({
         <span className="pointer-events-none absolute inset-0 grid place-items-center rounded-[inherit] bg-black/50 text-white opacity-0 transition-opacity duration-micro group-hover/upload:opacity-100 group-focus-visible/upload:opacity-100">
           <IconArrowUpToLine size={20} />
         </span>
-      </button>
+      </ListRow>
       {settings?.organizationIconUrl && (
         <OverlayAction
           icon={<IconTrash className="text-red" size={20} />}
@@ -237,18 +244,6 @@ export function OrganizationProfileSection({
           className="phone:pointer-events-auto! phone:opacity-100!"
         />
       )}
-      <input
-        ref={fileInput}
-        type="file"
-        disabled={busy}
-        accept="image/*"
-        className="hidden"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (file) void upload(file);
-        }}
-      />
     </div>
   );
   const organizationNameInput = (
@@ -287,7 +282,7 @@ export function OrganizationProfileSection({
             {onboarding ? (
               <div className="p-6 phone:p-5">
                 <div className="flex justify-center py-4">{iconEditor}</div>
-                <div className="mx-auto mt-5 grid w-full max-w-[400px] grid-cols-1 gap-4">
+                <div className="mx-auto mt-5 grid w-full max-w-100 grid-cols-1 gap-4">
                   <Field
                     label={<span className="text-fg">Organization name</span>}
                   >

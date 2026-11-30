@@ -182,6 +182,13 @@ property, like the side panel plate) keep working unchanged.
      size, medium, dim. Settings groups, side panel sections and the
      workspace summary's bands all use it; a count beside it is faint. A
      side panel section is `section.panelStack` > label + `section.panelPlate`.
+   - A sidebar row, heading or tools row is `SidebarRowButton`,
+     `SidebarHeaderButton` or `SidebarToolRow`
+     (`components/sidebar/SidebarRowButton.tsx`): `ListRow variant="bare"`
+     wearing its `lib/sidebar-classes` family, picked by options, so a
+     popup trigger renders it (`render={<SidebarRowButton row={…} />}`)
+     instead of styling itself. A row's right-click menu is a `Menu` with
+     submenus, opened at the pointer.
    - A chevron that opens content below it in place is `IconChevronRight`,
      turned `rotate-90` when open, whether it leads or trails the label
      (`Disclosure`, a tool row, "Worked for", the summary's Changes). A
@@ -189,6 +196,50 @@ property, like the side panel plate) keep working unchanged.
      Learn more) points at that content. A menu trigger's caret points
      down and does not turn. Turning the glyph is the glyph's, not a
      Button restyle.
+   - A picture you press (a thumbnail, a frame in a strip, a screenshot in
+     a card) is `MediaButton` (`ui/media-button`): no plate of its own, the
+     picture is the control, with the zoom cursor. A one-line
+     `ListRow` centres its parts with `align="center"`. A row-shaped menu
+     or popover trigger renders a row component (`render={<ListRow />}` or
+     a feature's own row, like `WorkspaceSummaryRow`), never a className.
+   - Marks laid on a picture (annotation pins, crop handles) take
+     `shadow-on-media` / `drop-shadow-on-media`; the dim around a selected
+     region is `shadow-scrim-surround`.
+
+   - A glyph control nested inside another control (a tab's close, a
+     chip's remove) is Button `size="xs"`: 20px, 26px on a phone, where its
+     host cannot grow to 44. A label renamed in place (a tab, a header
+     title) is `<Input size="inline">` / `<Textarea size="inline">`: the
+     host's type, an accent hairline, no height of its own.
+   - A pressable floating pill is `FloatingPillButton`
+     (`ui/floating-pill-button`); a menu row in a popover that is not a
+     Base UI menu is `PlainMenuItem` (`ui/menu`); the header title that
+     opens the workspace card is `HeaderTitleButton`; a segment of the
+     phone bar's grouped capsule is `TopBarSegment` (`ui/top-bar`).
+   - A dialog's width is `Modal.Content`'s `width`, one closed scale on
+     Tailwind's container steps: `sm` 24rem, `md` 28rem (the default), `lg`
+     32rem, `xl` 36rem, `2xl` 42rem, `3xl` 48rem, `media` for a picture or
+     a stream, `full` for a whole-screen phone palette. There is no width
+     class. A count in a row's text (a conversation's unread) is
+     `<CountBadge inline label=…>`; a figure you open inside a meta line
+     (the phone session bar's cost) is Button `size="inline"`.
+   - A session tab is `--container-tab` (200px) wide at most, and the new
+     layout's session tabs are exactly that (`w-tab`). What a collapsed
+     sidebar leaves over a pane's left edge is `pl-collapsed-nav`.
+   - A floating action button is Button `size="fab"`: icon-only, a true
+     circle, 44px on desktop and 56px on a phone, one shadow tier up. The
+     new-session + is `primary`, the Desk trigger `default`; their
+     placement stays in `lib/fab-classes`.
+   - A control floating over a picture or a scrim (the lightbox's close,
+     arrows and tools) is Button `variant="glass"`: frosted page colour,
+     the standard hover wash laid over it, a firmer glass when lit.
+   - A button inside a plate that does not shrink with it (a ghost in a
+     glass pill) passes `press={false}` instead of cancelling the scale.
+   - A tab that also closes is a caller's plate holding `TabSelect`
+     (`ui/tabs`, the `role="tab"` half) and an `xs` close Button.
+   - A full-screen layer that must stay non-modal (the lightbox beside a
+     live composer) is `screenLayer.root` (`ui/screen-layer`); everything
+     that takes the page over is `Modal` or `ResponsiveDialog`.
 
 ### Open decisions
 
@@ -231,7 +282,7 @@ disc every composer commits with (the session composer's own discs keep
 their press wrapper and spread `sendDisc` directly). The
 class-string helpers (`fieldClasses`,
 `selectTriggerClasses`, `popupSurfaceClasses`, `collapsiblePanelClasses`,
-`listRowClass`, `SETTING_ROW`, `rowMenuTriggerClasses` and friends) now
+`listRowClass`, `SETTING_ROW` and friends) now
 return StyleX class names, so the raw controls that use them moved too.
 
 Hooks the settings port replaced: the phone sheet tells a panel's header to
@@ -367,6 +418,12 @@ audit skips that tag:
 
 A marker without a reason does not count. Reach for a variant first; the
 marker is for a look that belongs to one surface.
+
+`sm-icon-label` counts small Buttons that carry both an icon and a label. At
+26px the 20px glyph crowds the 13px label, so a labelled button with an icon
+is `md` or larger, and `sm` is for text-only and icon-only buttons. A row or
+group action that has to stay small drops its icon; a toolbar or a control
+standing alone takes `md`. The same keep marker exempts a deliberate case.
 
 ## What stays CSS
 

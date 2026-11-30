@@ -75,7 +75,7 @@ export function ConnectTokenDialog({
         if (!next && !saving) onClose();
       }}
     >
-      <Modal.Content widthClassName="max-w-[30rem]">
+      <Modal.Content width="lg">
         <Modal.Header
           title={`Connect ${displayName(server.name)} with an API token`}
           description="The token is checked with the provider, then stored for agent runs."
@@ -191,7 +191,7 @@ export function AddMcpForm({
     name.trim() && (transport === "http" ? url.trim() : command.trim());
 
   return (
-    <SettingsForm className="mb-[18px] flex flex-col gap-3.5">
+    <SettingsForm className="mb-4 flex flex-col gap-3.5">
       <SettingsFormTitle>Add MCP server</SettingsFormTitle>
 
       <SettingsFormRow>

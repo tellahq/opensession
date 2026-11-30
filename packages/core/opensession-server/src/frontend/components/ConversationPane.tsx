@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 // The transcript's floating pill: the same chrome over live content.
 import { floatingPill } from "../ui/floating-pill";
+import { FloatingPillButton } from "../ui/floating-pill-button";
 import { Spinner } from "../ui/spinner";
 import { sx } from "../ui/sx";
 import { color } from "../ui/tokens.stylex";
@@ -359,49 +360,41 @@ export function ConversationPane({
         {rail && (
           <div className={SUPPORT_TOP_RAIL}>
             {rail === "session" && session ? (
-              <Tooltip
-                label={`Open the session on this ticket${
-                  session.title ? ` · ${session.title}` : ""
-                }`}
-              >
-                <button
-                  type="button"
-                  {...sx(
-                    [floatingPill.pill, floatingPill.pressable],
-                    "group pointer-events-auto",
-                  )}
-                  onClick={() => onOpenSession(session.id)}
+              // The rail lets clicks through to the ticket; the pill takes
+              // them back.
+              <span className="pointer-events-auto">
+                <Tooltip
+                  label={`Open the session on this ticket${
+                    session.title ? ` · ${session.title}` : ""
+                  }`}
                 >
-                  <span
-                    className="size-dot-inline shrink-0 rounded-full"
-                    style={{
-                      backgroundColor:
-                        sessionState?.dotColor || "var(--text-faint)",
-                    }}
-                    aria-hidden
-                  />
-                  <span className="min-w-0 truncate">{sessionLabel}</span>
-                </button>
-              </Tooltip>
+                  <FloatingPillButton onClick={() => onOpenSession(session.id)}>
+                    <span
+                      className="size-dot-inline shrink-0 rounded-full"
+                      style={{
+                        backgroundColor:
+                          sessionState?.dotColor || "var(--text-faint)",
+                      }}
+                      aria-hidden
+                    />
+                    <span className="min-w-0 truncate">{sessionLabel}</span>
+                  </FloatingPillButton>
+                </Tooltip>
+              </span>
             ) : triaging ? (
               <div {...stylex.props(floatingPill.pill, floatingPill.loading)}>
                 <Spinner {...stylex.props(styles.dim)} />
                 <span>Starting triage…</span>
               </div>
             ) : (
-              <Tooltip label="Investigates, posts an internal note, and can open a PR for review.">
-                <button
-                  type="button"
-                  {...sx(
-                    [floatingPill.pill, floatingPill.pressable],
-                    "group pointer-events-auto",
-                  )}
-                  onClick={handleTriage}
-                >
-                  <IconSparkle size={20} className="text-dim" aria-hidden />
-                  Triage this ticket
-                </button>
-              </Tooltip>
+              <span className="pointer-events-auto">
+                <Tooltip label="Investigates, posts an internal note, and can open a PR for review.">
+                  <FloatingPillButton onClick={handleTriage}>
+                    <IconSparkle size={20} className="text-dim" aria-hidden />
+                    Triage this ticket
+                  </FloatingPillButton>
+                </Tooltip>
+              </span>
             )}
             {triageError && (
               <div

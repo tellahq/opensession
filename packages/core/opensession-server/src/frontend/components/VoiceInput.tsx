@@ -14,7 +14,8 @@ import { Spinner } from "../ui/spinner";
 import { PRODUCT_NAME } from "../lib/brand";
 import { cn } from "../ui/cn";
 import { duration, ease } from "../ui/motion";
-import { paletteIconBtn } from "../lib/palette-classes";
+import { PaletteIconButton } from "../ui/palette-icon-button";
+import { Button } from "../ui/button";
 import { useShortcutKeys } from "../hooks/useShortcutBindings";
 import { matchesShortcut } from "../lib/shortcuts";
 import { effectiveSendKey, isSendCombo } from "../lib/send-key";
@@ -57,17 +58,16 @@ const LIVE_WIDE = "flex min-w-0 flex-1 items-center gap-1";
 const RECORD_PILL =
   "inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-red px-1 text-white plate-sheen phone:h-11";
 const RECORD_PILL_WIDE = "min-w-0 flex-1";
-/** The × and stop inside the red pill: white glyphs on a white wash. */
-const PILL_BUTTON =
-  "focus-ring inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-none bg-transparent text-white transition-[background-color,scale] hover:bg-white/15 active:scale-press disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent disabled:active:scale-100 phone:size-9";
+/* The × and stop inside the red pill are overlay buttons: white glyphs on a
+   white wash, as over any dark plate. */
 
 /* Waveform bars. Colour lives on the variant, never alongside a second colour
    utility on the same element. Two of those don't compose, the sheet's order
-   decides the winner. Bars without a sample yet are a 3px dot; live ones get
+   decides the winner. Bars without a sample yet are a 4px dot; live ones get
    their height inline from the level meter. */
-const WAVE_BAR_IDLE = "h-[3px] w-[3px] shrink-0 rounded-full bg-white/70";
+const WAVE_BAR_IDLE = "size-1 shrink-0 rounded-full bg-white/70";
 const WAVE_BAR_LIVE =
-  "h-[3px] w-[3px] shrink-0 rounded-full bg-white transition-[height] duration-meter ease-linear";
+  "size-1 shrink-0 rounded-full bg-white transition-[height] duration-meter ease-linear";
 
 /** The pill arrives through a short blur rather than sliding. */
 const PILL_MOTION = {
@@ -90,7 +90,8 @@ export function VoiceInput({
   onText,
   onTextSend,
   disabled,
-  className = paletteIconBtn,
+  className,
+  touch = false,
   editTargetRef,
   onActiveChange,
   shortcutActive = false,
@@ -102,8 +103,11 @@ export function VoiceInput({
    *  stops the clip. */
   onTextSend?: (text: string) => void;
   disabled?: boolean;
-  /** Classes for the idle mic button, so it matches its neighbours. */
+  /** Placement and glyph size for the idle mic, a PaletteIconButton like
+   *  its neighbours. */
   className?: string;
+  /** The idle mic is a 44px target on a phone (a row of touch targets). */
+  touch?: boolean;
   /** The draft field to restore after keeping, cancelling, or an error. */
   editTargetRef?: React.RefObject<HTMLElement | null>;
   /** Lets a host swap its send control while dictation is live. */
@@ -474,16 +478,16 @@ export function VoiceInput({
     <>
       {phase === "idle" ? (
         <Tooltip label="Dictate" shortcut={dictateKeys ?? undefined}>
-          <button
+          <PaletteIconButton
             ref={idleButtonRef}
-            type="button"
-            className={className}
+            touch={touch}
+            className={cn("phone:[&_svg]:size-5", className)}
             onClick={start}
             disabled={disabled}
             aria-label="Dictate"
           >
             <IconMic size={22} />
-          </button>
+          </PaletteIconButton>
         </Tooltip>
       ) : (
         <motion.div className={wide ? LIVE_WIDE : LIVE} {...PILL_MOTION}>
@@ -496,15 +500,13 @@ export function VoiceInput({
           </span>
           <div className={cn(RECORD_PILL, wide && RECORD_PILL_WIDE)}>
             <Tooltip label="Discard" shortcut={["Esc"]}>
-              <button
-                type="button"
-                className={PILL_BUTTON}
+              <Button
+                variant="overlay"
+                icon={<IconX size={20} />}
                 onClick={() => stop(false)}
                 disabled={phase === "transcribing"}
                 aria-label="Discard dictation"
-              >
-                <IconX size={20} />
-              </button>
+              />
             </Tooltip>
             {/* Oldest samples on the left, the newest by the stop button. */}
             <span
@@ -537,15 +539,13 @@ export function VoiceInput({
               </span>
             ) : (
               <Tooltip label="Stop">
-                <button
-                  type="button"
-                  className={PILL_BUTTON}
+                <Button
+                  variant="overlay"
+                  icon={<IconStopSquare size={24} />}
                   onClick={() => stop(true)}
                   disabled={!recording}
                   aria-label="Stop dictating"
-                >
-                  <IconStopSquare size={24} />
-                </button>
+                />
               </Tooltip>
             )}
           </div>
@@ -554,7 +554,7 @@ export function VoiceInput({
       {error && phase === "idle" && (
         <div
           role="alert"
-          className="absolute bottom-[calc(100%+8px)] right-0 z-7 whitespace-nowrap rounded-control border border-red/40 bg-red-soft px-[11px] py-[7px] text-supporting font-medium text-red"
+          className="absolute bottom-[calc(100%+8px)] right-0 z-7 whitespace-nowrap rounded-control border border-red/40 bg-red-soft px-2.5 py-1.5 text-supporting font-medium text-red"
         >
           {error}
         </div>

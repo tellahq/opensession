@@ -3,6 +3,7 @@ import { Button } from "../../ui/button";
 import { Checkbox } from "../../ui/checkbox";
 import { Textarea } from "../../ui/input";
 import { Modal, useEnterOnMount } from "../../ui/modal";
+import { Radio, RadioGroup } from "../../ui/radio";
 
 import { REVIEW_VERDICTS, type ReviewEvent } from "../../lib/review-verdicts";
 import { InlineAlert } from "../../ui/state";
@@ -67,7 +68,7 @@ export function FinishReviewDialog({
   return (
     <Modal.Root open={open} onOpenChange={(next) => !next && onClose(summary)}>
       <Modal.Content
-        widthClassName="max-w-[30rem]"
+        width="lg"
         className="desktop:bottom-4 desktop:left-auto desktop:right-4 desktop:top-auto desktop:translate-x-0 desktop:translate-y-0 desktop:origin-bottom-right"
         initialFocus={summaryRef}
         // ⌘/Ctrl+Enter submits from anywhere in the dialog, the summary
@@ -91,33 +92,30 @@ export function FinishReviewDialog({
               : `Leave a review on #${prNumber}.`
           }
         />
-        <div
+        <RadioGroup
           className="flex flex-col gap-1.5"
-          role="radiogroup"
           aria-label="Review verdict"
+          value={event}
+          onValueChange={(value) => {
+            const verdict = verdicts.find((v) => v.event === value);
+            if (verdict) onEventChange(verdict.event);
+          }}
         >
           {verdicts.map((verdict) => (
-            <button
+            <label
               key={verdict.event}
-              type="button"
-              role="radio"
-              aria-checked={event === verdict.event}
-              data-active={event === verdict.event || undefined}
-              className="group focus-ring flex cursor-pointer items-start gap-2.5 rounded-control border border-line bg-surface px-3 py-2.5 text-left transition-[background-color,border-color] hover:bg-hover data-active:border-accent data-active:bg-accent-soft"
-              onClick={() => onEventChange(verdict.event)}
+              className="flex cursor-pointer items-start gap-2.5 rounded-control border border-line bg-surface px-3 py-2.5 transition-[background-color,border-color] hover:bg-hover has-[[data-checked]]:border-accent has-[[data-checked]]:bg-accent-soft"
             >
-              <span className="mt-px flex size-4 shrink-0 items-center justify-center rounded-full border border-line-strong transition-colors group-data-active:border-accent group-data-active:bg-accent">
-                <span className="size-1.5 rounded-full bg-on-accent opacity-0 group-data-active:opacity-100" />
-              </span>
+              <Radio value={verdict.event} className="mt-px" />
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-label font-semibold text-fg">
                   {verdict.label}
                 </span>
                 <span className="text-supporting text-dim">{verdict.hint}</span>
               </span>
-            </button>
+            </label>
           ))}
-        </div>
+        </RadioGroup>
         <Textarea
           ref={summaryRef}
           size="sm"

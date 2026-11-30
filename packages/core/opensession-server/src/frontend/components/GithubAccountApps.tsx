@@ -9,7 +9,6 @@ import { DeviceCode } from "../ui/device-code";
 import { Input } from "../ui/input";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { InlineAlert } from "../ui/state";
-import { IconArrowUpRight } from "./icons";
 import { StateChip, setupRequest } from "./setup-shared";
 
 /** One additional per-account GitHub App, as GET /api/connections/github/apps
@@ -301,7 +300,6 @@ export function GithubAccountApps({
                       <Button
                         size="sm"
                         variant="primary"
-                        icon={<IconArrowUpRight size={20} />}
                         render={
                           <a
                             href={signIn.flow.verificationUri}
@@ -326,7 +324,6 @@ export function GithubAccountApps({
                   {app.installed !== true && (
                     <Button
                       size="sm"
-                      icon={<IconArrowUpRight size={20} />}
                       render={
                         <a
                           href={app.settingsUrl}
@@ -341,7 +338,6 @@ export function GithubAccountApps({
                   <Button
                     size="sm"
                     variant={app.installed === true ? "ghost" : "default"}
-                    icon={<IconArrowUpRight size={20} />}
                     render={
                       <a
                         href={app.installUrl}

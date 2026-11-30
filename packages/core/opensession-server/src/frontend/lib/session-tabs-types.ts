@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { UnifiedSession } from "./types";
+import type { DotTone } from "../ui/status";
 
 export type NewTabMorphOrigin = {
   left: number;
@@ -15,8 +16,8 @@ export type ViewTab = {
   label: string;
   /** Whether this pane is the foregrounded tab. */
   active: boolean;
-  /** Optional status-dot class (e.g. PR state) shown before the label. */
-  dotClass?: string | null;
+  /** Optional status dot (e.g. PR state) shown before the label. */
+  dotTone?: DotTone | null;
   /**
    * Optional glyph shown INSTEAD of the text label — the tab reads as just the
    * icon (e.g. Staging → a globe). `label` still supplies the tooltip/aria.

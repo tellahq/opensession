@@ -107,7 +107,7 @@ export function HuddleScreen({
         )}
       </div>
       <Modal.Root open={expanded} onOpenChange={setExpanded}>
-        <Modal.Content widthClassName="max-w-[min(1600px,96vw)]">
+        <Modal.Content width="media">
           <Modal.Header title={title} />
           <StreamVideo
             stream={stream}

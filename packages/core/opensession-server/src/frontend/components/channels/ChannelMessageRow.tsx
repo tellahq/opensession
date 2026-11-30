@@ -153,7 +153,7 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
                 loading="lazy"
                 width={file.width}
                 height={file.height}
-                className="block h-auto max-h-[360px] w-auto max-w-full object-contain"
+                className="block h-auto max-h-90 w-auto max-w-full object-contain"
               />
             </a>
           </div>
@@ -350,13 +350,17 @@ export function ChannelMessageRow({
       )}
     </>
   );
+  // Focusable without being a tab stop, so a tap on a touch screen selects
+  // the message and shows its actions. A long press there opens the menu, so
+  // it does not also select text.
   return (
     <ContextMenu.Root disabled={editing}>
+      {/* A context menu's trigger is the content it is opened on, so it
+          renders the message row itself rather than a control. Not a
+          ListRow: that is a button, and a message holds controls of its
+          own (the author, reactions, links), so the row is a <div>. */}
       <ContextMenu.Trigger
         render={
-          // Focusable without being a tab stop, so a tap on a touch screen
-          // selects the message and shows its actions. A long press there
-          // opens the menu, so it does not also select text.
           <div
             tabIndex={-1}
             data-ts={message.ts}
@@ -474,7 +478,7 @@ export function ChannelMessageRow({
           {onOpenThread && replies > 0 && (
             <ListRow
               onClick={onOpenThread}
-              className="group/replies mt-1 -ml-1 w-full max-w-[600px] items-center gap-2 rounded-md border border-transparent px-1 py-1 text-label hover:border-line hover:bg-panel"
+              className="group/replies mt-1 -ml-1 w-full max-w-150 items-center gap-2 border border-transparent px-1 py-1 text-label hover:border-line"
             >
               {!!message.replyUsers?.length && (
                 <span className="flex gap-1" aria-hidden>

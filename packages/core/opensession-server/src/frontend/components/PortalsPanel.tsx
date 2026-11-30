@@ -11,6 +11,10 @@ import { portalTargetFor, type PortalTarget } from "../lib/portals";
 
 import { cn } from "../ui/cn";
 import { Button } from "../ui/button";
+import { ListRow } from "../ui/list-row";
+import { InlineAlert } from "../ui/state";
+import { Dot } from "../ui/status";
+import { Spinner } from "../ui/spinner";
 import { IconArrowUpRight, IconPin } from "./icons";
 import { PanelPageHeader } from "./PanelPageHeader";
 
@@ -68,7 +72,7 @@ function portalSandboxNote(
 function DiscoveringRow() {
   return (
     <div className="flex items-center gap-2 px-2 py-1 text-supporting text-dim">
-      <span className="size-3.5 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
+      <Spinner />
       Discovering services…
     </div>
   );
@@ -125,15 +129,8 @@ export function PortalsPage({
           }
         />
       )}
-      <div className="grid gap-4 px-2 pt-2 pb-[22px]">
-        {error ? (
-          <div
-            role="alert"
-            className="rounded-control bg-red-soft px-3 py-2 text-label text-red"
-          >
-            {error}
-          </div>
-        ) : null}
+      <div className="grid gap-4 px-2 pt-2 pb-6">
+        {error ? <InlineAlert>{error}</InlineAlert> : null}
         {!status ? (
           <DiscoveringRow />
         ) : (
@@ -171,9 +168,8 @@ export function PortalsPage({
                       ? portalTargetFor(sessionId, service)
                       : null;
                     return (
-                      <button
+                      <ListRow
                         key={recipe.id}
-                        type="button"
                         disabled={
                           !target && (!onStartPortal || requestedId != null)
                         }
@@ -195,7 +191,7 @@ export function PortalsPage({
                             )
                             .finally(() => setRequestedId(null));
                         }}
-                        className="focus-ring flex min-h-11 w-full min-w-0 items-center gap-3 rounded-control px-2 py-1.5 text-left transition-[background-color,scale] hover:bg-hover active:scale-press disabled:cursor-default disabled:opacity-45"
+                        className="items-center disabled:cursor-default disabled:opacity-40"
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-label font-medium text-fg">
@@ -214,7 +210,7 @@ export function PortalsPage({
                               ? "Starting…"
                               : "Start"}
                         </span>
-                      </button>
+                      </ListRow>
                     );
                   })}
                 </div>
@@ -242,19 +238,14 @@ export function PortalsPage({
                           active ? "bg-hover" : "hover:bg-hover",
                         )}
                       >
-                        <button
-                          type="button"
+                        {/* The row paints the hover, so the whole service
+                            (actions included) lights as one. */}
+                        <ListRow
                           disabled={!target}
                           onClick={() => target && onOpenPortal?.(target)}
-                          className="flex min-w-0 flex-1 items-center gap-2 rounded-control px-2 py-[5px] text-left disabled:cursor-default"
+                          className="flex-1 items-center hover:bg-transparent disabled:cursor-default"
                         >
-                          <span
-                            className={cn(
-                              "size-dot-inline shrink-0 rounded-full",
-                              service.running ? "bg-green" : "bg-line-strong",
-                            )}
-                            aria-hidden="true"
-                          />
+                          <Dot tone={service.running ? "green" : "line"} />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-label text-fg">
                               {service.name}
@@ -263,7 +254,7 @@ export function PortalsPage({
                               {statusLabel(service, target, active)}
                             </span>
                           </span>
-                        </button>
+                        </ListRow>
                         {target && onPinPortal ? (
                           <Button
                             variant="quiet"
@@ -340,7 +331,7 @@ export function PortalsPage({
                     );
                   })
                 ) : (
-                  <div className="px-2 py-[7px] text-label text-dim">
+                  <div className="px-2 py-1.5 text-label text-dim">
                     {status.sandboxLifecycle === "waking" ||
                     status.sandboxLifecycle === "preparing"
                       ? "Waking the Sandbox…"

@@ -7,13 +7,13 @@ import {
   SIDEBAR_REPO_TILE,
   sidebarAttnCount,
   sidebarChevron,
-  sidebarHeader,
 } from "../../lib/sidebar-classes";
 import type { SidebarProjectBands } from "../../lib/sidebar-derived";
 import type { WsRow } from "../../lib/sidebar-types";
 import { cn } from "../../ui/cn";
 import { RepoTile, repoLabel } from "../RepoTile";
 import { IconChevronDown, IconEye, IconPlus } from "../icons";
+import { SidebarHeaderButton } from "./SidebarRowButton";
 
 interface ProjectBandRenderers {
   workspaceGrouping: (
@@ -155,11 +155,8 @@ export function ProjectBands({
               }}
               onClickCapture={drag.swallowClick}
             >
-              <button
-                className={cn(
-                  sidebarHeader({ kind: "item", sticky: true }),
-                  "group transition-colors",
-                )}
+              <SidebarHeaderButton
+                header={{ kind: "item", sticky: true }}
                 data-sticky-head
                 draggable={projects.canReorder && project.repo !== askBand}
                 title={
@@ -194,7 +191,7 @@ export function ProjectBands({
                 </span>
                 {/* The differently sized name and count share a baseline while
                     the pair stays vertically centred against the tile. */}
-                <span className="flex min-w-0 flex-[0_1_auto] items-baseline gap-1.5 desktop:gap-[9px]">
+                <span className="flex min-w-0 flex-[0_1_auto] items-baseline gap-1.5 desktop:gap-2">
                   <span
                     className={cn(
                       SIDEBAR_GROUP_NAME,
@@ -259,7 +256,7 @@ export function ProjectBands({
                     <IconPlus size={20} />
                   </span>
                 )}
-              </button>
+              </SidebarHeaderButton>
               {open ? (
                 <div className="mt-0.5">
                   {renderers.labeledLane({

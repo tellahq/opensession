@@ -65,8 +65,9 @@ import { cn } from "../ui/cn";
 import {
   HEADER_NAME,
   HEADER_NAME_EDITABLE,
-  headerTitle,
+  HEADER_RENAME,
 } from "../ui/header-title";
+import { Input } from "../ui/input";
 import {
   PhoneTopBarAction,
   TopBar,
@@ -804,12 +805,12 @@ export function WorkspacePane({
         {workspace.repo && (
           <span
             className={cn(
-              "flex min-w-0 shrink-0 items-center gap-[7px]",
+              "flex min-w-0 shrink-0 items-center gap-1.5",
               HIDDEN_BESIDE_TABS,
             )}
           >
             <RepoTile name={workspace.repo} />
-            <span className="max-w-[180px] -translate-y-px truncate">
+            <span className="max-w-45 -translate-y-px truncate">
               {repoLabel(workspace.repo)}
             </span>
           </span>
@@ -822,8 +823,9 @@ export function WorkspacePane({
           />
         )}
         {renameDraft !== null ? (
-          <input
-            {...stylex.props(headerTitle.rename)}
+          <Input
+            size="inline"
+            className={HEADER_RENAME}
             value={renameDraft}
             autoFocus
             onChange={(event) => setRenameDraft(event.target.value)}
@@ -864,7 +866,7 @@ export function WorkspacePane({
             <OptionSelect
               label="Branch to review"
               size="sm"
-              className="max-w-[240px]"
+              className="max-w-60"
               value={shownBranch ? branchKey(shownBranch) : ""}
               options={branchList.map((b) => ({
                 value: branchKey(b),

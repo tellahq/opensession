@@ -165,7 +165,6 @@ export function NotificationsPanel() {
                   button together, so the button drops its word: with it the
                   picker shrank to its first letter. */}
               <Button
-                size="sm"
                 variant="ghost"
                 icon={<IconSpeaker size={20} />}
                 onClick={() => playSound(s.sound)}

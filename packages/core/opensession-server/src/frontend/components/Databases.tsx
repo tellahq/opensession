@@ -39,6 +39,7 @@ import type {
 } from "../lib/types";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { Button } from "../ui/button";
+import { ListRow } from "../ui/list-row";
 import { OptionSelect } from "../ui/select";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { TopBar, TopBarActions } from "../ui/top-bar";
@@ -404,7 +405,7 @@ export function Databases({
             here and point a session at it.
           </EmptyState>
           {error && (
-            <InlineAlert className="mt-2 max-w-[420px]">{error}</InlineAlert>
+            <InlineAlert className="mt-2 max-w-105">{error}</InlineAlert>
           )}
           {formDialog}
         </div>
@@ -486,11 +487,13 @@ export function Databases({
           </TopBar>
           <div className={DATABASES_LIST}>
             {databases.map((meta) => (
-              <button
+              <ListRow
                 key={meta.id}
-                type="button"
                 className={DATABASES_ROW}
                 data-active={
+                  (!isPhone && selectedDatabaseId === meta.id) || undefined
+                }
+                aria-current={
                   (!isPhone && selectedDatabaseId === meta.id) || undefined
                 }
                 onClick={() => onSelect(meta.id)}
@@ -519,7 +522,7 @@ export function Databases({
                     className="mt-0.5 shrink-0 text-faint"
                   />
                 )}
-              </button>
+              </ListRow>
             ))}
           </div>
           {error && <InlineAlert className="m-3">{error}</InlineAlert>}
@@ -530,14 +533,14 @@ export function Databases({
         <section className="flex min-w-0 flex-1 flex-col bg-bg">
           {isPhone ? (
             <TopBar as="header" className="block shrink-0 px-3 pb-3 pt-2">
-              <button
-                type="button"
-                className="-ml-1 flex items-center gap-0.5 rounded-control border-0 bg-transparent py-1.5 pl-1 pr-2.5 text-sm font-medium text-accent cursor-pointer"
+              <Button
+                variant="ghost"
+                className="-ml-1"
+                icon={<IconChevronLeft size={20} />}
                 onClick={onBack}
               >
-                <IconChevronLeft size={20} />
                 Databases
-              </button>
+              </Button>
               {database && (
                 <>
                   <h2 className="m-0 mt-1 px-1 text-item-title font-medium leading-snug text-dim">
@@ -600,7 +603,7 @@ export function Databases({
                     size="sm"
                     // On a phone the picker takes its own line rather than
                     // truncating the table name beside the download button.
-                    className="min-w-0 max-w-[260px] flex-1 phone:order-last phone:basis-full phone:max-w-none"
+                    className="min-w-0 max-w-65 flex-1 phone:order-last phone:basis-full phone:max-w-none"
                     value={selectedTable ?? tables[0].name}
                     options={tableOptions}
                     onChange={(table) => onSelect(database.id, table)}

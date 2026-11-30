@@ -12,6 +12,7 @@ import { SettingCard } from "../ui/settings";
 import type { FeedDescriptor } from "../lib/types";
 import { Input } from "../ui/input";
 import { errorMessage } from "../lib/error-message";
+import { ListRow } from "../ui/list-row";
 
 /**
  * Connections → Feed projects. A *project* is a source of work with its own sidebar
@@ -198,12 +199,13 @@ export function ProjectsSection() {
             )}
           </div>
         ))}
-        <button
+        <ListRow
+          variant="bare"
           className="flex w-full items-center gap-2 px-5 py-3 text-control-label font-medium text-dim transition-colors hover:bg-hover hover:text-fg"
           onClick={() => setOpen(true)}
         >
           <IconPlus size={20} /> New feed project
-        </button>
+        </ListRow>
       </SettingCard>
       <NewProjectModal
         open={open}
@@ -402,7 +404,7 @@ function NewProjectModal({
 
   return (
     <Modal.Root open={open} onOpenChange={(v) => !v && onClose()}>
-      <Modal.Content widthClassName="max-w-[34rem]">
+      <Modal.Content width="xl">
         <Modal.Header
           title="New project"
           description="A sidebar feed built from one MCP tool call. Pick a server and its list-tool, fetch a sample, then adjust the mapping."

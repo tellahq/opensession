@@ -122,7 +122,7 @@ export function SandboxScriptDialog({
 
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content widthClassName="max-w-[40rem]">
+      <Modal.Content width="2xl">
         <Modal.Header title={title} description={description} />
         {editor}
         <Modal.Footer>{actions}</Modal.Footer>

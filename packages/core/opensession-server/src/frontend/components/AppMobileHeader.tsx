@@ -13,8 +13,6 @@ import {
   HEADER_TITLE_REPO,
   HEADER_TITLE_ROW,
   HEADER_TITLE_TEXT,
-  MOBILE_SEARCH_BTN,
-  MOBILE_TOP_BAR_CONTROL,
 } from "../lib/app-header-classes";
 import type { Route } from "../lib/app-route";
 import { sessionWasAgentStarted } from "../lib/sidebar-placement";
@@ -24,9 +22,11 @@ import { OverflowFadeText } from "../ui/overflow-fade-text";
 import { PulseDot } from "../ui/status";
 import {
   TopBar,
+  TopBarAction,
   TopBarActions,
   TopBarBack,
   TopBarLeading,
+  TopBarSegment,
 } from "../ui/top-bar";
 import type { CommandMenuHandle } from "./CommandMenuHost";
 import { OrganizationSwitcher } from "./OrganizationSwitcher";
@@ -232,24 +232,26 @@ export function AppMobileHeader({
             {!mobileDetail && (
               <>
                 <InboxBarButton onOpen={() => navigate({ view: "inbox" })} />
-                <button
-                  className={MOBILE_SEARCH_BTN}
+                <TopBarSegment
                   onClick={() => commandMenuRef.current?.open()}
                   aria-label="Open command menu"
                 >
                   <IconSearch size={22} />
-                </button>
+                </TopBarSegment>
               </>
             )}
             {mobileDetail && deskCallActive && (
-              <button
-                className={cn(MOBILE_TOP_BAR_CONTROL, "relative")}
+              <TopBarAction
+                floating
+                icon={
+                  <span className="relative inline-flex">
+                    <IconCall size={22} />
+                    <PulseDot className="absolute -top-1 -right-1 ring-2 ring-[var(--mobile-header-control-surface)]" />
+                  </span>
+                }
                 onClick={onOpenDesk}
                 aria-label="Desk call in progress. Open the Desk"
-              >
-                <IconCall size={22} />
-                <PulseDot className="absolute top-1.5 right-1.5 ring-2 ring-[var(--mobile-header-control-surface)]" />
-              </button>
+              />
             )}
           </TopBarActions>
         </TopBar>

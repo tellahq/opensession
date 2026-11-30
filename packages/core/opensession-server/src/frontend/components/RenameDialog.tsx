@@ -42,7 +42,7 @@ export function RenameDialog({
         if (!open) onCancel();
       }}
     >
-      <Modal.Content widthClassName="max-w-[25rem]" initialFocus={inputRef}>
+      <Modal.Content width="sm" initialFocus={inputRef}>
         <Modal.Header title={title} />
         <form
           className="contents"

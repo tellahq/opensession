@@ -1,4 +1,4 @@
-import { StatusDot } from "../../ui/status";
+import { StatusDot, Dot } from "../../ui/status";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { useShortcutKeys } from "../../hooks/useShortcutBindings";
 import { hasDraft } from "../../lib/drafts";
@@ -12,6 +12,7 @@ import {
   sidebarRowChip,
   sidebarRowChipStyles,
   sidebarSwipeAction,
+  SIDEBAR_ROW_META_INDENT,
 } from "../../lib/sidebar-classes";
 import {
   isClaimed,
@@ -69,6 +70,9 @@ import { SessionCardBody, WsPrStatusMark } from "../sidebar/HoverCards";
 import { SidebarCtxMenu } from "../sidebar/SidebarCtxMenu";
 import { UserAvatar } from "../UserAvatar";
 import React, { useEffect, useRef, useState } from "react";
+import { ListRow } from "../../ui/list-row";
+import { SidebarRowButton } from "./SidebarRowButton";
+import { Input } from "../../ui/input";
 
 type SwipeRowStyle = React.CSSProperties & { "--swipe-action-w": string };
 
@@ -322,7 +326,7 @@ export function SidebarItem({
   // tab is where an exact last-activity stamp belongs.
   if (session.linearIssue) {
     metaParts.push(
-      <span key="lin" className="text-[#7b86e8]">
+      <span key="lin" className="text-purple">
         {session.linearIssue.identifier}
       </span>,
     );
@@ -359,7 +363,8 @@ export function SidebarItem({
         style={swipeRowStyle}
       >
         {isPhone && !canKeepInSidebar && (
-          <button
+          <ListRow
+            variant="bare"
             className={sidebarSwipeAction({
               side: "archive",
               open: openSide === "archive",
@@ -375,10 +380,11 @@ export function SidebarItem({
           >
             <IconArchive size={22} />
             <span>Archive</span>
-          </button>
+          </ListRow>
         )}
         {isPhone && (
-          <button
+          <ListRow
+            variant="bare"
             className={sidebarSwipeAction({
               side: pinned ? "starOn" : "star",
               open: openSide === "star",
@@ -394,43 +400,34 @@ export function SidebarItem({
           >
             <IconPin size={22} fill={pinned ? "currentColor" : "none"} />
             <span>{pinned ? "Unpin" : "Pin"}</span>
-          </button>
+          </ListRow>
         )}
         <Popover.Trigger
           {...card.triggerProps}
           render={
-            <button
+            <SidebarRowButton
               ref={btnRef}
-              className={cn(
-                // Inside a swipe row: the wrapper owns the gap, the row owns the
-                // slide. Hover paints over selected/waiting here, as it always
-                // has, as a layer, so it lifts those states rather than
-                // replacing them (see SIDEBAR_HOVER_LAYER).
-                //
-                // The row gives up its right end to the pin plus one trailing
-                // action, the same reserve workspace rows make. Team's add
-                // action is standing, so its first chip is reserved even at
-                // rest. Other actions remain hover-only.
-                //
-                // "Needs you" paints no fill: the blue mark in the rail and the
-                // bold title carry it, and the row's one background slot stays
-                // with selection (see the workspace row, which matches).
-                sidebarRow({
-                  layout: "block",
-                  swipe: true,
-                  selected,
-                  chips: pinned ? 2 : 1,
-                  standing: alwaysShowAddToSidebar,
-                }),
-                dragging
-                  ? "transition-none"
-                  : swipeOpen
-                    ? "transition-transform duration-(--dur-micro)"
-                    : "transition-transform duration-(--dur)",
-                // One compositor layer for the row under the finger, none for
-                // the idle list (dozens of retina-sized layers is a real tax).
-                (dragging || swipeOpen) && "will-change-transform",
-              )}
+              // Inside a swipe row: the wrapper owns the gap, the row owns the
+              // slide. Hover paints over selected/waiting here, as it always
+              // has, as a layer, so it lifts those states rather than
+              // replacing them (see SIDEBAR_HOVER_LAYER).
+              //
+              // The row gives up its right end to the pin plus one trailing
+              // action, the same reserve workspace rows make. Team's add
+              // action is standing, so its first chip is reserved even at
+              // rest. Other actions remain hover-only.
+              //
+              // "Needs you" paints no fill: the blue mark in the rail and the
+              // bold title carry it, and the row's one background slot stays
+              // with selection (see the workspace row, which matches).
+              row={{
+                layout: "block",
+                swipe: true,
+                selected,
+                chips: pinned ? 2 : 1,
+                standing: alwaysShowAddToSidebar,
+                slide: dragging ? "drag" : swipeOpen ? "open" : "rest",
+              }}
               data-sidebar-row=""
               data-sidebar-item-key={`session:${session.id}`}
               data-selected={selected || undefined}
@@ -510,8 +507,9 @@ export function SidebarItem({
               )}
             </span>
             {editing ? (
-              <input
-                className="min-w-0 flex-1 rounded-md border border-accent bg-bg px-[3px] py-0 text-body font-medium text-inherit outline-none desktop:text-item-title phone:text-input-phone"
+              <Input
+                size="sm"
+                className="min-w-0 flex-1 font-medium desktop:text-item-title"
                 value={draft}
                 autoFocus
                 onChange={(e) => setDraft(e.target.value)}
@@ -555,12 +553,13 @@ export function SidebarItem({
                   aria-label={mentionLabel(mention, session.id)}
                 >
                   <UserAvatar name={mention} size={16} className="shrink-0" />
-                  <span
-                    aria-hidden="true"
-                    className="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full bg-accent text-[8px] font-bold leading-none text-on-accent ring-2 ring-panel"
-                  >
-                    @
-                  </span>
+                  {/* The accent mark that says this face is asking for you, the
+                    same accent an unread notification wears. */}
+                  <Dot
+                    tone="accent"
+                    size="badge"
+                    className="absolute -right-0.5 -bottom-0.5 ring-2 ring-panel"
+                  />
                 </span>
               )}
             {/* Own sessions collapse to one line: the timestamp (+ any PR/Linear
@@ -592,7 +591,12 @@ export function SidebarItem({
 			    clears the hover-revealed buttons, so this line needs no reserve of
 			    its own. */}
           {!compactMeta && (
-            <div className="mt-[3px] flex items-center gap-1 overflow-hidden pl-7 whitespace-nowrap text-meta text-faint phone:text-label group-data-[unread]:text-dim">
+            <div
+              className={cn(
+                "mt-0.5 flex items-center gap-1 overflow-hidden whitespace-nowrap text-meta text-faint phone:text-label group-data-[unread]:text-dim",
+                SIDEBAR_ROW_META_INDENT,
+              )}
+            >
               {metaParts.map((part, i) => (
                 <React.Fragment key={i}>
                   {i > 0 && <span className="opacity-50">·</span>}

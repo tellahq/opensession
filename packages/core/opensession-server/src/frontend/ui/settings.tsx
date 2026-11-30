@@ -7,7 +7,8 @@ import { Skeleton, SkeletonBar } from "./state";
 import { section } from "./section";
 import { sx } from "./sx";
 import { focusStyles } from "./focus-styles";
-import { IconChevronRight } from "../components/icons";
+import { IconChevronRight, IconDotsHorizontal } from "../components/icons";
+import { Button, type ButtonProps } from "./button";
 import {
   color,
   controlHeight,
@@ -628,35 +629,6 @@ const styles = stylex.create({
     height: geometry.dotSmall,
     borderRadius: radius.pill,
   },
-  rowMenuTrigger: {
-    position: "relative",
-    display: "flex",
-    width: geometry.rowMenuTrigger,
-    height: geometry.rowMenuTrigger,
-    flexShrink: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.md,
-    ["cornerShape"]: corner.squircle,
-    color: {
-      default: color.faint,
-      ":hover": { default: null, [media.hover]: color.fg },
-      ":is([data-popup-open])": color.fg,
-    },
-    backgroundColor: {
-      default: null,
-      ":hover": { default: null, [media.hover]: color.hover },
-      ":is([data-popup-open])": color.hover,
-    },
-    transitionProperty: "color, background",
-    transitionDuration: motion.micro,
-    transitionTimingFunction: motion.ease,
-    "::before": {
-      content: "''",
-      position: "absolute",
-      inset: `calc(-1 * ${space.s8})`,
-    },
-  },
   hint: {
     marginTop: space.s8,
     paddingInline: space.s20,
@@ -703,15 +675,22 @@ const styles = stylex.create({
   },
 });
 
-/** The ⋯ trigger for a row's overflow menu: quiet until hovered or open.
- *  Shared so a row's actions look the same on every settings page.
- *
- *  The `::before` grows the 28px box to a 44px target without moving
- *  anything, which a row whose only path to an action is this menu needs on a
- *  phone. It is the last thing in the row, so the grown area overlaps only the
- *  status text beside it. */
-export const rowMenuTriggerClasses =
-  stylex.props(styles.rowMenuTrigger).className ?? "";
+/**
+ * The ⋯ that opens a row's overflow menu, as the control it is: a quiet
+ * small icon Button (26px, 44px on a phone). Render it as the trigger,
+ * `<Menu.Trigger aria-label="Manage …" render={<RowMenuButton />} />`, so
+ * every settings row's actions open from the same button.
+ */
+export function RowMenuButton(props: ButtonProps) {
+  return (
+    <Button
+      variant="quiet"
+      size="sm"
+      icon={<IconDotsHorizontal size={20} />}
+      {...props}
+    />
+  );
+}
 
 /**
  * The plate as a class string, for a list that draws its own rows on it (the

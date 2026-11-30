@@ -88,7 +88,7 @@ export function ReportTasksDialog({
       }}
       disablePointerDismissal={starting}
     >
-      <Modal.Content widthClassName="max-w-[34rem]">
+      <Modal.Content width="xl">
         <Modal.Header
           title="Fix each"
           description="Every task starts its own session, workspace and branch, so you can review and test them one at a time."

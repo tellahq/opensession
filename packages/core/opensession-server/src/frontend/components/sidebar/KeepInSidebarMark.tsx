@@ -44,11 +44,12 @@ const styles = stylex.create({
     cursor: "pointer",
     alignItems: "center",
     justifyContent: "center",
-    // The badge hangs 4px past the glyph's right and bottom edges. Padding
-    // those sides centres glyph and badge together, so the badge stays
-    // inside the chip's hover wash instead of crossing its corner.
-    paddingRight: space.s4,
-    paddingBottom: space.s4,
+    // The badge hangs 4px past the glyph's right and bottom edges, and the
+    // inbox's ink starts ~4px inside its box. Padding the badge's sides by
+    // 8px centres the ink (glyph plus badge) in the hover wash, with an even
+    // ~6px around it, rather than the box.
+    paddingRight: space.s8,
+    paddingBottom: space.s8,
     borderRadius: radius.md,
     ["cornerShape"]: corner.squircle,
     color: {

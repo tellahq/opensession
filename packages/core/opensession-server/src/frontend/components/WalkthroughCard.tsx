@@ -7,6 +7,8 @@ import {
   WALKTHROUGH_LABEL_TONE,
 } from "../lib/walkthrough-label";
 import { cn } from "../ui/cn";
+import { MediaButton } from "../ui/media-button";
+import { Dot } from "../ui/status";
 import { IconPlayRectangle } from "./icons";
 import { MarkdownBody, useMarkdownRepo } from "./MarkdownBody";
 import { openLightbox, type LightboxItem } from "../lib/media-lightbox";
@@ -111,7 +113,7 @@ export function WalkthroughCard({
         {walkthrough.video && (
           <figure className="m-0">
             <figcaption className="mb-2 flex min-h-5 items-center gap-2 px-0.5 text-xs font-medium text-fg">
-              <span className="size-1.5 flex-shrink-0 rounded-full bg-blue" />
+              <Dot tone="blue" size="sm" />
               <span className="flex-shrink-0">Demo</span>
               {walkthrough.videoTitle && (
                 <span className="min-w-0 truncate font-normal text-faint">
@@ -120,7 +122,7 @@ export function WalkthroughCard({
               )}
             </figcaption>
             <video
-              className="w-full rounded-md bg-black shadow-[0_0_0_1px_var(--border)]"
+              className="w-full rounded-md bg-black ring-1 ring-line"
               src={mediaUrl(walkthrough.video)}
               controls
               preload="metadata"
@@ -148,13 +150,12 @@ export function WalkthroughCard({
                   (side) =>
                     shot[side] && (
                       <figure className="m-0 min-w-0" key={side}>
-                        <button
-                          type="button"
+                        <MediaButton
                           // The hairline is the edge of the picture, not a
                           // frame around a section: a screenshot of a white
                           // UI ends nowhere on a white card. The demo video
                           // above carries the same one.
-                          className="relative flex w-full cursor-zoom-in items-start justify-center overflow-hidden rounded-md border border-line bg-surface p-0 text-left outline-none transition-[filter] hover:brightness-[0.98] focus-visible:shadow-halo-accent-inset"
+                          className="relative flex w-full items-start justify-center overflow-hidden rounded-md border border-line bg-surface transition-[filter] hover:brightness-[0.98]"
                           onClick={(event) =>
                             open(`${i}:${side}`, event.currentTarget)
                           }
@@ -173,7 +174,7 @@ export function WalkthroughCard({
                           >
                             {WALKTHROUGH_LABEL_TEXT[side]}
                           </span>
-                        </button>
+                        </MediaButton>
                       </figure>
                     ),
                 )}

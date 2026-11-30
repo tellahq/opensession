@@ -13,6 +13,7 @@ import {
   PR_GROUP_LABEL,
   PR_LIST,
   PR_PAGE_COLUMN,
+  PR_PAGE_PADDING,
   PR_ROW,
   PR_SECTION_LABEL,
 } from "../lib/pr-list-classes";
@@ -20,7 +21,9 @@ import { Button } from "../ui/button";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { ResponsiveDialog } from "../ui/sheet";
 import { toast } from "../ui/toast";
-import { Menu } from "../ui/menu";
+import { Menu, MenuLabel } from "../ui/menu";
+import { Badge } from "../ui/badge";
+import { ListRow } from "../ui/list-row";
 import { ExpandingSearch } from "./ExpandingSearch";
 import { EmptyState, LoadingState } from "../ui/state";
 import { cn } from "../ui/cn";
@@ -161,13 +164,8 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
           <Menu.Root>
             <Menu.Trigger
               render={
-                <Button
-                  variant="ghost"
-                  className="min-w-0"
-                  icon={<IconRepo size={20} />}
-                  caret
-                >
-                  <span className="max-w-[150px] truncate">
+                <Button variant="ghost" icon={<IconRepo size={20} />} caret>
+                  <span className="max-w-38 truncate">
                     {repo === "all" ? "All repos" : repoLabel(repo)}
                   </span>
                 </Button>
@@ -179,16 +177,14 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
                 onValueChange={(value) => setRepo(String(value))}
               >
                 <Menu.RadioItem value="all" closeOnClick>
-                  <span className="size-[18px] shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">All repos</span>
+                  <span className="size-4.5 shrink-0" />
+                  <MenuLabel>All repos</MenuLabel>
                   <Menu.Check on={repo === "all"} />
                 </Menu.RadioItem>
                 {repoOptions.map((name) => (
                   <Menu.RadioItem key={name} value={name} closeOnClick>
                     <RepoTile name={name} size={18} />
-                    <span className="min-w-0 flex-1 truncate">
-                      {repoLabel(name)}
-                    </span>
+                    <MenuLabel>{repoLabel(name)}</MenuLabel>
                     <Menu.Check on={repo === name} />
                   </Menu.RadioItem>
                 ))}
@@ -213,12 +209,7 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
       {topbarActionsEl && !isPhone
         ? createPortal(actions, topbarActionsEl)
         : null}
-      <div
-        className={cn(
-          PR_PAGE_COLUMN,
-          "pb-15 pt-7 max-[560px]:px-4 max-[560px]:pb-12 max-[560px]:pt-[18px]",
-        )}
-      >
+      <div className={cn(PR_PAGE_COLUMN, PR_PAGE_PADDING)}>
         {/* The phone's bar has no actions slot, and a pane without a bar has
             none either: the controls sit above the list instead. */}
         {(!topbarActionsEl || isPhone) && (
@@ -271,7 +262,7 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
                         started.has(issue.sessionId),
                       );
                       return (
-                        <button
+                        <ListRow
                           key={`${issue.repo}#${issue.number}`}
                           className={PR_ROW}
                           onClick={() => setPreview(issue)}
@@ -312,7 +303,7 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
                           <span className="justify-self-end text-meta tabular-nums text-faint">
                             {compactAge(issue.updatedAt)}
                           </span>
-                        </button>
+                        </ListRow>
                       );
                     })}
                   </div>
@@ -404,12 +395,7 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
                   opened {relativeTime(preview.createdAt)}
                 </span>
                 {preview.labels.map((label) => (
-                  <span
-                    key={label}
-                    className="rounded-full bg-active px-2 py-px text-meta text-dim"
-                  >
-                    {label}
-                  </span>
+                  <Badge key={label}>{label}</Badge>
                 ))}
               </div>
               {preview.body ? (

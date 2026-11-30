@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import type { PreviewPortalRecipe, PreviewStatus } from "../lib/api";
 import { portalTargetFor, type PortalTarget } from "../lib/portals";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { Menu } from "../ui/menu";
 import { Spinner } from "../ui/spinner";
 import { toast } from "../ui/toast";
@@ -93,11 +92,13 @@ export function PortalLaunchButton({
   }
 
   const busy = launching != null;
-  const icon = busy ? <Spinner size="md" /> : <IconPlayOutline size={20} />;
-  // Green while a Portal runs; hover still lands on the full ink like
-  // every ghost Button.
-  const className = cn(
-    portals.some((portal) => portal.target) && "text-green hover:text-fg",
+  // Green while a Portal runs: the glyph carries it, so the Button keeps
+  // its own ghost look.
+  const running = portals.some((portal) => portal.target);
+  const icon = busy ? (
+    <Spinner size="md" />
+  ) : (
+    <IconPlayOutline size={20} className={running ? "text-green" : undefined} />
   );
   const label = busy
     ? `Starting ${pending?.recipe.name ?? "Portal"}`
@@ -113,7 +114,6 @@ export function PortalLaunchButton({
         <Button
           variant="ghost"
           size="md"
-          className={className}
           icon={icon}
           aria-label={label}
           aria-busy={busy || undefined}
@@ -126,14 +126,7 @@ export function PortalLaunchButton({
     <Menu.Root>
       <Tooltip label={label}>
         <Menu.Trigger
-          render={
-            <Button
-              variant="ghost"
-              size="md"
-              className={className}
-              icon={icon}
-            />
-          }
+          render={<Button variant="ghost" size="md" icon={icon} />}
           aria-label={label}
           aria-busy={busy || undefined}
         />

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { SIDEBAR_HOVER_LAYER } from "../../lib/sidebar-classes";
 import { usePeople } from "../../lib/people";
-import { cn } from "../../ui/cn";
+import { Button } from "../../ui/button";
 import { Tooltip } from "../../ui/tooltip";
 import { IconGear } from "../icons";
 import { UserAvatar } from "../UserAvatar";
@@ -33,16 +32,12 @@ export function SidebarAccountFooter({
       </span>
       {accessory}
       <Tooltip label="Settings" side="top">
-        <button
-          className={cn(
-            "inline-flex size-[34px] shrink-0 items-center justify-center rounded-control bg-transparent text-dim hover:text-fg",
-            SIDEBAR_HOVER_LAYER,
-          )}
+        <Button
+          variant="ghost"
+          icon={<IconGear size={22} />}
           onClick={() => onOpenSettings()}
           aria-label="Settings"
-        >
-          <IconGear size={22} />
-        </button>
+        />
       </Tooltip>
     </div>
   );

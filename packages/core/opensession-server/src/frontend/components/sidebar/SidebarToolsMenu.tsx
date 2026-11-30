@@ -6,9 +6,10 @@ import {
   SUPPORT_SURFACE_OPTIONS,
   type SupportSurface,
 } from "../../lib/support-surface";
-import { ContextMenu, Menu, MENU_ICON } from "../../ui/menu";
+import { ContextMenu, Menu, MENU_ICON, MenuLabel } from "../../ui/menu";
 import { cn } from "../../ui/cn";
 import { IconDotsHorizontal, IconSliders } from "../icons";
+import { Button } from "../../ui/button";
 
 /**
  * The sidebar's own right-click menu: every tool and every source, ticked when
@@ -29,7 +30,7 @@ import { IconDotsHorizontal, IconSliders } from "../icons";
  * own parent, which closes the parent the moment you reach for it.
  */
 
-const ICON_SLOT = "inline-flex shrink-0 [&_svg]:size-[20px]";
+const ICON_SLOT = "inline-flex shrink-0 [&_svg]:size-5";
 
 export type SidebarMenuTool = {
   id: SidebarToolId;
@@ -90,7 +91,7 @@ export function SidebarToolRows({
               }
             >
               <span className={cn(ICON_SLOT, MENU_ICON)}>{tool.icon}</span>
-              <span className="grow truncate">{tool.label}</span>
+              <MenuLabel>{tool.label}</MenuLabel>
               {tool.surface !== "off" && (
                 <span className="shrink-0 truncate text-faint">
                   {
@@ -115,22 +116,24 @@ export function SidebarToolRows({
 							    sits in up. */}
             <Menu.Root>
               <Menu.Trigger
-                // A control on a row, not a row. It sits in the gap the
-                // row's `pr-16` keeps clear, just inside the tick.
-                // Square, with the glyph centred in it: a block button around
-                // an inline SVG is 4px taller than it is wide, because the
-                // line box keeps room under the glyph for a descender, and
-                // the dots then sit 2px high of the box they light up.
-                className="absolute top-1/2 right-9 flex size-7 -translate-y-1/2 items-center justify-center rounded-sm p-0 text-faint hover:bg-hover data-[popup-open]:bg-hover"
-                aria-label="Where support tickets live"
-              >
-                <IconDotsHorizontal size={20} />
-              </Menu.Trigger>
-              {/* The ⋯ is inset from the popup's right edge by `right-9`, so
+                // A control on a row, not a row: the small quiet icon
+                // Button, in the gap the row holds for it, just inside the
+                // tick.
+                render={
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    icon={<IconDotsHorizontal size={20} />}
+                    className="absolute top-1/2 right-10 -translate-y-1/2"
+                    aria-label="Where support tickets live"
+                  />
+                }
+              />
+              {/* The ⋯ is inset from the popup's right edge by `right-10`, so
 									    the offset clears the popup rather than the button:
-									    36px of inset plus the 4px gap. Any less and this menu
+									    40px of inset plus the 4px gap. Any less and this menu
 									    opens over the tick it is about. */}
-              <Menu.Popup side="right" align="start" sideOffset={40}>
+              <Menu.Popup side="right" align="start" sideOffset={44}>
                 {/* One queue, one place: the band and the tool are two
 									    doors onto the same tickets, and both at once would
 									    list them twice. Off is not here — that is the row's
@@ -146,7 +149,7 @@ export function SidebarToolRows({
                 >
                   {SUPPORT_PLACEMENT_OPTIONS.map((option) => (
                     <Menu.RadioItem key={option.value} value={option.value}>
-                      <span className="grow truncate">{option.label}</span>
+                      <MenuLabel>{option.label}</MenuLabel>
                       {check(tool.surface === option.value)}
                     </Menu.RadioItem>
                   ))}
@@ -163,7 +166,7 @@ export function SidebarToolRows({
             {/* The glyphs are drawn at the sidebar's 22px rail size; the
 							    menu's icon column is 20, the size every other row uses. */}
             <span className={cn(ICON_SLOT, MENU_ICON)}>{tool.icon}</span>
-            <span className="grow truncate">{tool.label}</span>
+            <MenuLabel>{tool.label}</MenuLabel>
             {check(tool.shown)}
           </ContextMenu.CheckboxItem>
         ),
@@ -209,7 +212,7 @@ export function SidebarToolsMenu({
                 onCheckedChange={(shown) => onToggleSource(source.id, shown)}
               >
                 <span className={ICON_SLOT}>{source.icon}</span>
-                <span className="grow truncate">{source.label}</span>
+                <MenuLabel>{source.label}</MenuLabel>
                 {check(source.shown)}
               </ContextMenu.CheckboxItem>
             ))}
@@ -219,7 +222,7 @@ export function SidebarToolsMenu({
       <ContextMenu.Separator />
       <ContextMenu.Item onClick={onCustomize}>
         <IconSliders size={20} className={MENU_ICON} />
-        <span className="grow truncate">Customize sidebar</span>
+        <MenuLabel>Customize sidebar</MenuLabel>
       </ContextMenu.Item>
     </ContextMenu.Popup>
   );

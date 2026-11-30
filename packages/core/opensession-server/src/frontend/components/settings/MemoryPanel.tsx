@@ -372,7 +372,7 @@ function MemoryRow({
                 ref={editRef}
                 rows={3}
                 maxLength={400}
-                className="min-h-[6em] resize-none overflow-hidden text-supporting leading-relaxed"
+                className="min-h-20 resize-none overflow-hidden text-supporting leading-relaxed"
                 value={draft}
                 autoFocus
                 onChange={(event) => setDraft(event.target.value)}
@@ -428,11 +428,7 @@ function MemoryRow({
                 ) : null}
               </div>
               <div
-                className={
-                  expanded
-                    ? "relative"
-                    : "relative max-h-[7.5em] overflow-hidden"
-                }
+                className={expanded ? "relative" : "relative overflow-hidden"}
               >
                 <div
                   ref={textRef}
@@ -455,24 +451,28 @@ function MemoryRow({
               <div className="flex min-h-9 items-center justify-between gap-2 phone:mt-1 phone:flex-wrap">
                 <div className="flex h-9 min-w-0 items-center">
                   {!expanded && (canExpand || row.entry.hasDetails) && (
-                    <button
-                      type="button"
-                      aria-expanded="false"
-                      className="focus-ring inline-flex h-9 min-h-9 items-center rounded-md border-0 bg-transparent px-0 text-meta font-semibold leading-none text-dim opacity-0 transition-opacity duration-micro hover:text-fg group-hover/memory:opacity-100 group-focus-within/memory:opacity-100 phone:h-11 phone:min-h-11 phone:opacity-100"
-                      onClick={() => void expand()}
-                    >
-                      Read all
-                    </button>
+                    <span className="flex opacity-0 transition-opacity duration-micro group-hover/memory:opacity-100 group-focus-within/memory:opacity-100 phone:opacity-100">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-expanded="false"
+                        className="-ml-2"
+                        onClick={() => void expand()}
+                      >
+                        Read all
+                      </Button>
+                    </span>
                   )}
                   {expanded && (canExpand || row.entry.hasDetails) && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       aria-expanded="true"
-                      className="focus-ring inline-flex h-9 min-h-9 items-center rounded-md border-0 bg-transparent px-0 text-meta font-semibold leading-none text-dim hover:text-fg phone:h-11 phone:min-h-11"
+                      className="-ml-2"
                       onClick={() => setExpanded(false)}
                     >
                       Show less
-                    </button>
+                    </Button>
                   )}
                 </div>
                 <div className="ml-auto flex h-10 shrink-0 items-center justify-end gap-1 opacity-0 transition-opacity duration-micro group-hover/memory:opacity-100 group-focus-within/memory:opacity-100 phone:opacity-100">
@@ -993,7 +993,6 @@ function CategoryPage({
       />
       <div className="sticky top-0 z-sticky mb-3 flex items-center justify-between gap-3 bg-surface px-5 py-2 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-11 before:bg-surface before:content-[''] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-[linear-gradient(to_bottom,var(--bg),transparent)] after:content-[''] phone:before:h-4">
         <Button
-          size="sm"
           variant="ghost"
           icon={<IconChevronLeft size={20} />}
           onClick={onBack}
@@ -1004,7 +1003,6 @@ function CategoryPage({
           {selectedIds.size >= 2 && (
             <>
               <Button
-                size="sm"
                 variant="ghost"
                 className="group"
                 aria-label={`Clear ${selectedIds.size} selected memories`}
@@ -1025,13 +1023,12 @@ function CategoryPage({
                   <IconX size={20} />
                 </span>
               </Button>
-              <Button size="sm" variant="soft" onClick={() => setMerging(true)}>
+              <Button variant="soft" onClick={() => setMerging(true)}>
                 Merge
               </Button>
             </>
           )}
           <Button
-            size="sm"
             className={selectedIds.size >= 2 ? "phone:hidden" : ""}
             icon={<IconPlus size={20} />}
             disabled={!canAdd}
@@ -1041,7 +1038,6 @@ function CategoryPage({
           </Button>
           {selectedIds.size >= 2 && (
             <Button
-              size="sm"
               className="hidden phone:inline-flex"
               icon={<IconPlus size={20} />}
               aria-label="Add memory"
@@ -1063,7 +1059,7 @@ function CategoryPage({
                   className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint"
                 />
                 <Input
-                  className="pl-9"
+                  className="pl-10"
                   type="search"
                   value={query}
                   placeholder="Search memories"

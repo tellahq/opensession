@@ -190,9 +190,9 @@ The UI is migrating to StyleX primitives with closed scales; read
   one theme. `--bg-hover` stays for the few real surfaces built on it (the
   segmented-control track, the scroll-fade `box-shadow` masks).
 - Keep a hover wash proportional to the control. A small icon button should
-  paint roughly the box its neighbours do, not its whole 40px target — see
-  `paletteIconBtn` in `lib/palette-classes.ts`, which paints on a
-  pseudo-element inset by 4px (`before:inset-1`).
+  paint roughly the box its neighbours do, not its whole 40px target. See
+  `PaletteIconButton` in `ui/palette-icon-button.tsx`, which paints its wash
+  on a `::before` inset by 4px.
 - Follow the existing spacing, type, radius, border, and icon scales. Prefer a
   nearby shared component or token over a new arbitrary value.
 - Reach for the breakpoint by name: `phone:` and `desktop:`, defined in

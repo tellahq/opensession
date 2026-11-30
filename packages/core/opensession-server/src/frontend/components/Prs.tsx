@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { createPortal } from "react-dom";
 import { z } from "zod";
 import type {
@@ -28,6 +29,8 @@ import {
   type WorktreeRow,
 } from "../lib/pr-rows";
 import { Button } from "../ui/button";
+import { ListRow } from "../ui/list-row";
+import { Dot, PulseDot } from "../ui/status";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { ResponsiveDialog } from "../ui/sheet";
 import { toast } from "../ui/toast";
@@ -45,6 +48,7 @@ import {
   PR_GROUP_LABEL,
   PR_LIST,
   PR_PAGE_COLUMN,
+  PR_PAGE_PADDING,
   PR_ROW,
   PR_SECTION_LABEL,
 } from "../lib/pr-list-classes";
@@ -181,16 +185,11 @@ function OverviewTile({
   return (
     <span className="min-w-0 rounded-xl bg-raised px-5 py-4">
       <span className="flex items-center gap-2 text-label font-medium text-dim">
-        {live !== undefined ? (
-          <span
-            aria-hidden="true"
-            className={
-              live
-                ? "size-1.5 shrink-0 rounded-full bg-green motion-safe:animate-pulse"
-                : "size-1.5 shrink-0 rounded-full bg-line"
-            }
-          />
-        ) : null}
+        {live === undefined ? null : live ? (
+          <PulseDot size={7} />
+        ) : (
+          <Dot tone="line" size="sm" />
+        )}
         {label}
       </span>
       {loading ? (
@@ -225,8 +224,7 @@ function OverviewStats({
   const today = stats?.today;
   const trend = weekTrend(stats);
   return (
-    <button
-      type="button"
+    <ListRow
       onClick={onOpenAnalytics}
       title={
         today
@@ -239,7 +237,7 @@ function OverviewStats({
       }
       aria-label="Open Analytics"
       aria-busy={!stats}
-      className="focus-ring grid w-full cursor-pointer grid-cols-2 items-stretch gap-3 rounded-xl text-left tabular-nums desktop:grid-cols-4"
+      className="grid grid-cols-2 items-stretch gap-3 rounded-xl p-0 tabular-nums desktop:grid-cols-4"
     >
       <OverviewTile
         label="Agents running"
@@ -264,9 +262,15 @@ function OverviewStats({
         detail={trend?.detail}
         loading={!stats}
       />
-    </button>
+    </ListRow>
   );
 }
+
+const styles = stylex.create({
+  /** A scope trigger gives way before the CTA beside it does. */
+  fit: { minWidth: 0 },
+  keep: { flexShrink: 0 },
+});
 
 function StateIcon({ state }: { state: WorktreeRow["state"] }) {
   if (state === "MERGED") return <IconGitMerge size={20} />;
@@ -480,11 +484,11 @@ export function Prs({
               render={
                 <Button
                   variant="ghost"
-                  className="min-w-0"
+                  xstyle={styles.fit}
                   icon={<IconPeople size={20} />}
                   caret
                 >
-                  <span className="max-w-[150px] truncate">
+                  <span className="max-w-40 truncate">
                     {person === "all" ? "Anyone" : personLabel(person)}
                   </span>
                 </Button>
@@ -497,7 +501,7 @@ export function Prs({
               >
                 <Menu.RadioItem value="all" closeOnClick>
                   {/* Sized to the faces below so every label shares one edge. */}
-                  <span className="size-[18px] shrink-0" />
+                  <span className="size-4.5 shrink-0" />
                   <span className="min-w-0 flex-1 truncate">Anyone</span>
                   <Menu.Check on={person === "all"} />
                 </Menu.RadioItem>
@@ -526,11 +530,11 @@ export function Prs({
               render={
                 <Button
                   variant="ghost"
-                  className="min-w-0"
+                  xstyle={styles.fit}
                   icon={<IconRepo size={20} />}
                   caret
                 >
-                  <span className="max-w-[150px] truncate">
+                  <span className="max-w-40 truncate">
                     {repo === "all" ? "All repos" : repoLabel(repo)}
                   </span>
                 </Button>
@@ -543,7 +547,7 @@ export function Prs({
               >
                 <Menu.RadioItem value="all" closeOnClick>
                   {/* Sized to the tiles below so every label shares one edge. */}
-                  <span className="size-[18px] shrink-0" />
+                  <span className="size-4.5 shrink-0" />
                   <span className="min-w-0 flex-1 truncate">All repos</span>
                   <Menu.Check on={repo === "all"} />
                 </Menu.RadioItem>
@@ -570,7 +574,7 @@ export function Prs({
               render={
                 <Button
                   variant="ghost"
-                  className="shrink-0"
+                  xstyle={styles.keep}
                   data-on={showArchived || undefined}
                   aria-label="More filters"
                   icon={<IconDotsHorizontal size={20} />}
@@ -617,12 +621,7 @@ export function Prs({
       className="min-h-0 w-full flex-1 overflow-y-auto bg-surface"
     >
       {topbarActionsEl ? createPortal(actions, topbarActionsEl) : null}
-      <div
-        className={cn(
-          PR_PAGE_COLUMN,
-          "pb-15 pt-7 max-[560px]:px-4 max-[560px]:pb-12 max-[560px]:pt-[18px]",
-        )}
-      >
+      <div className={cn(PR_PAGE_COLUMN, PR_PAGE_PADDING)}>
         {/* The page name and search live together in the top bar. The day's
             orientation figures take the same card row Analytics uses, while
             the pull-request sections remain the page's primary content. */}
@@ -670,7 +669,7 @@ export function Prs({
                       {rows.map((row) => {
                         const status = prStatusMark(row);
                         return (
-                          <button
+                          <ListRow
                             key={row.key}
                             className={PR_ROW}
                             onClick={() => setPreview(row)}
@@ -729,7 +728,7 @@ export function Prs({
                             <span className="justify-self-end text-meta tabular-nums text-faint">
                               {compactAge(row.updatedAt)}
                             </span>
-                          </button>
+                          </ListRow>
                         );
                       })}
                     </div>

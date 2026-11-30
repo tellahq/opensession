@@ -51,6 +51,8 @@ import { Button } from "../ui/button";
 import { Tooltip } from "../ui/tooltip";
 import { Fold } from "../ui/fold";
 import { TextShimmer } from "../ui/text-shimmer";
+import { MediaExpandButton } from "../ui/media-expand";
+import { ListRow } from "../ui/list-row";
 import { msgActivityShimmer } from "../lib/msg-classes";
 import { ExtBadge, fileExt } from "./lang-marks";
 import { openGalleryFrom } from "../lib/media-lightbox-gallery";
@@ -68,7 +70,6 @@ import {
   IconBranches,
   IconChevronRight,
   IconConnections,
-  IconExpand,
   IconFile,
   IconGlobe,
   IconListCircles,
@@ -523,8 +524,8 @@ export const ToolCallBlock = function ToolCallBlock({
       {/* Tool rows have no spare inline space for a timestamp, so reveal the
           call's wall-clock time on hover or keyboard focus. */}
       <Tooltip label={fullTime(entry.timestamp)}>
-        <button
-          type="button"
+        <ListRow
+          variant="step"
           aria-expanded={expanded}
           onClick={(e) => {
             // The session chip sits inside this button, and its click has to
@@ -542,16 +543,13 @@ export const ToolCallBlock = function ToolCallBlock({
           onMouseLeave={pending ? () => setDurationVisible(false) : undefined}
           onFocus={pending ? () => setDurationVisible(true) : undefined}
           onBlur={pending ? () => setDurationVisible(false) : undefined}
-          className={cn(
-            // Baseline, not centre: the 14px tool name, the 13px mono path and
-            // the 11px trailing meta all ride this row, and centring aligns
-            // their boxes rather than their text. Items with no text baseline
-            // (the glyph, the failure mark) opt back into centring.
-            "group flex w-full min-w-0 cursor-pointer items-baseline gap-2 rounded-control border-0 bg-transparent px-1 py-[3px] text-left font-sans transition-colors",
-            "hover:bg-hover/40",
-          )}
+          // Baseline, not centre: the 14px tool name, the 13px mono path and
+          // the 11px trailing meta all ride this row, and centring aligns
+          // their boxes rather than their text. Items with no text baseline
+          // (the glyph, the failure mark) opt back into centring.
+          className="group items-baseline"
         >
-          <span className="relative z-1 flex size-[22px] flex-shrink-0 self-center items-center justify-center text-faint">
+          <span className="relative z-1 flex size-step-glyph flex-shrink-0 self-center items-center justify-center text-faint">
             <span className="transition-opacity duration-micro group-hover:opacity-0">
               <ToolGlyph toolName={toolName} size={20} />
             </span>
@@ -754,11 +752,11 @@ export const ToolCallBlock = function ToolCallBlock({
           {!pending && !result && (
             <span className="flex-shrink-0 text-meta text-faint">–</span>
           )}
-        </button>
+        </ListRow>
       </Tooltip>
 
       <Fold open={expanded}>
-        <div className="relative z-1 mb-1.5 ml-[30px] mt-1 space-y-1.5">
+        <div className="relative z-1 mb-1.5 ml-step-glyph mt-1 space-y-1.5 pl-2">
           <ToolInputDetail toolName={canonical} input={callInput} />
           {shownResult &&
             (resultContent ||
@@ -824,11 +822,8 @@ export const ToolCallBlock = function ToolCallBlock({
                             playsInline
                             preload="metadata"
                           />
-                          <button
-                            type="button"
-                            className="md-video-expand"
-                            aria-label={opensAsset ? "Open asset" : "Expand"}
-                            title={opensAsset ? "Open asset" : "Expand"}
+                          <MediaExpandButton
+                            label={opensAsset ? "Open asset" : "Expand"}
                             onClick={(e) => {
                               if (opensAsset) {
                                 asset.open(videoAsset!);
@@ -840,9 +835,7 @@ export const ToolCallBlock = function ToolCallBlock({
                                 );
                               if (vid) openGalleryFrom(vid);
                             }}
-                          >
-                            <IconExpand size={20} />
-                          </button>
+                          />
                         </div>
                       );
                     })}

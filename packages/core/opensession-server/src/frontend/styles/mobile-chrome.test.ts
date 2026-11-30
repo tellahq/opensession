@@ -44,9 +44,9 @@ test("phone transcript chrome never changes the scroll viewport", () => {
 });
 
 test("phone top-bar actions use neutral ink", () => {
-  expect(MOBILE_TOP_BAR_CONTROL).toContain("phone:[&_svg]:size-[26px]");
+  expect(MOBILE_TOP_BAR_CONTROL).toContain("phone:[&_svg]:size-6.5");
   expect(MOBILE_BACK).toContain(style("control"));
-  expect(MOBILE_BACK).toContain("phone:[&_svg]:size-[34px]");
+  expect(MOBILE_BACK).toContain("phone:[&_svg]:size-8.5");
   // The control, Search and an active Filter take the foreground; a resting
   // Filter is dim. None of them is accent-coloured.
   expect(headerStyles).toMatch(/control: \{[^}]*color: phone\(color\.fg\)/);

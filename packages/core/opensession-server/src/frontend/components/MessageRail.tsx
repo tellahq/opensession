@@ -9,8 +9,11 @@ import type { SentMessage } from "../lib/sent-messages";
 import { RAIL_EDGE, RAIL_GUTTER, RAIL_W } from "../lib/message-rail";
 import { relativeTime } from "../lib/api";
 import { IconGitCommit, IconPencil, IconPullRequest } from "./icons";
+import * as stylex from "@stylexjs/stylex";
 import { Popover } from "../ui/popover";
 import { cn } from "../ui/cn";
+import { focusStyles } from "../ui/focus-styles";
+import { color, corner, media, radius, space } from "../ui/tokens.stylex";
 import { scrollToVirtualTranscriptEntry } from "../lib/transcript-virtual-navigation";
 
 /**
@@ -357,14 +360,7 @@ export function MessageRail({ messages, containerRef, leaveLatest }: Props) {
         delay={220}
         closeDelay={140}
         aria-label="Jump to a message"
-        className={cn(
-          "absolute top-1/2 z-4 hidden -translate-y-1/2 cursor-pointer",
-          "rounded-md border-0 bg-transparent p-0 focus-ring",
-          // Both conditions on one stacked variant, so neither can
-          // out-order the other. It matches the gutter the transcript
-          // reserves (lib/message-rail.ts).
-          "desktop:[@media(hover:hover)]:block",
-        )}
+        {...stylex.props(railStyles.trigger, focusStyles.ring)}
         style={{ left: RAIL_EDGE, width: RAIL_W, height: boxH }}
         onPointerEnter={(event) => {
           if (event.pointerType === "touch") return;
@@ -466,7 +462,7 @@ export function MessageRail({ messages, containerRef, leaveLatest }: Props) {
           // The card answers a question, it does not take one: every
           // target is on the rail, so the pointer never has to reach it
           // and the transcript underneath stays selectable.
-          className="pointer-events-none w-[320px] p-4"
+          className="pointer-events-none w-80 p-4"
         >
           {/* `m-0` on both: no Preflight ships (styles/tailwind.css), so a
 					    bare `<p>` keeps the UA's `margin-block: 1em`. That put a
@@ -497,3 +493,25 @@ export function MessageRail({ messages, containerRef, leaveLatest }: Props) {
     </Popover.Root>
   );
 }
+
+const railStyles = stylex.create({
+  // The rail is a scrubber, not a button: no plate, no padding, only the
+  // ticks inside it. It shows only where the transcript reserves its gutter
+  // (lib/message-rail.ts): a desktop width with a hover-capable pointer.
+  trigger: {
+    position: "absolute",
+    top: "50%",
+    zIndex: 4,
+    translate: "0 -50%",
+    display: {
+      default: "none",
+      [media.desktop]: { default: "none", [media.hover]: "block" },
+    },
+    cursor: "pointer",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: 0,
+    backgroundColor: color.transparent,
+    padding: space.s0,
+  },
+});

@@ -3,6 +3,7 @@ import { MINE_STATUS_META, type MineStatus } from "../../lib/sidebar-types";
 import { SheetBody, SheetIconButton, SheetItem } from "../../ui/sheet";
 import { PhoneTopBar, PhoneTopBarTitle } from "../../ui/top-bar";
 import { IconCheck, IconChevronLeft, IconChevronRight } from "../icons";
+import { Dot } from "../../ui/status";
 
 export type LanePickerValue = MineStatus | "mixed" | null;
 
@@ -12,13 +13,10 @@ export function lanePickerLabel(value: LanePickerValue): string {
 }
 
 export function LaneStatusMark({ value }: { value: LanePickerValue }) {
-  const color = MINE_STATUS_META.find((item) => item.key === value)?.dotColor;
+  const tone = MINE_STATUS_META.find((item) => item.key === value)?.tone;
   return (
-    <span className="grid size-[22px] shrink-0 place-items-center">
-      <span
-        className="size-2 rounded-full"
-        style={{ background: color ?? "var(--text-faint)" }}
-      />
+    <span className="grid size-5.5 shrink-0 place-items-center">
+      <Dot tone={tone ?? "faint"} />
     </span>
   );
 }
@@ -84,10 +82,7 @@ export function LanePickerPage({
       <SheetBody>
         {MINE_STATUS_META.map((item) => (
           <SheetItem key={item.key} onClick={() => onSelect(item.key)}>
-            <span
-              className="size-2 shrink-0 rounded-full"
-              style={{ background: item.dotColor }}
-            />
+            <Dot tone={item.tone} />
             {item.label}
             {current === item.key && (
               <IconCheck size={20} className="ml-auto text-dim" />
@@ -95,7 +90,7 @@ export function LanePickerPage({
           </SheetItem>
         ))}
         <SheetItem onClick={() => onSelect(null)}>
-          <span className="size-2 shrink-0 rounded-full border border-line-strong" />
+          <Dot tone="line" />
           Auto
           {current === null && (
             <IconCheck size={20} className="ml-auto text-dim" />

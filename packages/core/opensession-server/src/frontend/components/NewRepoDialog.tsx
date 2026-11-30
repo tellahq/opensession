@@ -61,7 +61,7 @@ export function NewRepoDialog({
       }}
       disablePointerDismissal={busy}
     >
-      <Modal.Content widthClassName="max-w-[28rem]" initialFocus={inputRef}>
+      <Modal.Content initialFocus={inputRef}>
         {/* The form's own sentence says what you get; a second line here
             only repeated it. */}
         <Modal.Header title="New repository" />

@@ -20,10 +20,10 @@ import {
   SettingsHeader,
   SettingsPanel,
   StatusChip,
-  rowMenuTriggerClasses,
+  RowMenuButton,
 } from "../ui/settings";
 import { Menu } from "../ui/menu";
-import { IconDotsHorizontal, IconPlug, IconTrash } from "./icons";
+import { IconPlug, IconTrash } from "./icons";
 import { displayName } from "../brand-logos";
 import { IconTile } from "./BrandTile";
 import { useCurrentUser } from "./UserPicker";
@@ -170,11 +170,9 @@ export function MyAccountsPanel() {
                       <StatusChip label="Connected" dot="var(--green)" />
                       <Menu.Root>
                         <Menu.Trigger
-                          className={rowMenuTriggerClasses}
                           aria-label={`Manage ${displayName(s.name)}`}
-                        >
-                          <IconDotsHorizontal size={20} />
-                        </Menu.Trigger>
+                          render={<RowMenuButton />}
+                        />
                         <Menu.Popup align="end" sideOffset={4}>
                           <Menu.Item onClick={() => connect(s.name)}>
                             <IconPlug size={20} className="text-faint" />

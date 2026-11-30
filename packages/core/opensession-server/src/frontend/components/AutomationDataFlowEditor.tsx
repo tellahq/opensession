@@ -104,7 +104,7 @@ export function AutomationDataFlowEditor({
               <div key={input.id} className="rounded-lg bg-surface p-3">
                 <div className="mb-2 flex min-h-10 items-center gap-2">
                   <Select
-                    className="max-w-[150px]"
+                    className="max-w-38"
                     value={input.source.type}
                     onChange={(e) => {
                       const source =
@@ -338,7 +338,7 @@ export function AutomationDataFlowEditor({
           outputs.map((output, index) => (
             <div key={output.id} className="rounded-lg bg-surface p-3">
               <div className="flex min-h-10 items-center gap-2">
-                <span className="w-[110px] shrink-0 text-label font-medium text-fg">
+                <span className="w-28 shrink-0 text-label font-medium text-fg">
                   {output.type === "report" ? "Report" : "Slack"}
                 </span>
                 {output.type === "report" ? (

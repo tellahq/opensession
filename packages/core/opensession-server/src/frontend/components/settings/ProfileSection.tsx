@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   fetchProfile,
   removeProfileImage,
@@ -13,6 +13,8 @@ import { errorMessage } from "../../lib/error-message";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
 import { Field, FieldGrid, Input } from "../../ui/input";
+import { ListRow } from "../../ui/list-row";
+import { pickFiles } from "../../lib/file-picker";
 import { OVERLAY_ACTION_HOST, OverlayAction } from "../../ui/overlay-action";
 import { SettingsForm, SettingsGroupLabel } from "../../ui/settings";
 import { ResponsiveDialog } from "../../ui/sheet";
@@ -89,7 +91,7 @@ export function ProfileSection() {
 function ProfileSkeleton() {
   return (
     <Skeleton label="Loading your profile">
-      <SettingsForm className="items-center gap-0 py-7">
+      <SettingsForm className="items-center gap-0 py-8">
         <SkeletonBar className="size-20 rounded-avatar" />
         <SkeletonBar className="mt-4 h-3 w-40" />
       </SettingsForm>
@@ -113,7 +115,6 @@ function ProfileCard({
   onChange: (next: Profile) => void;
 }) {
   const isPhone = useIsPhone();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(profile.name);
   const [email, setEmail] = useState(profile.email);
@@ -166,8 +167,6 @@ function ProfileCard({
       })
       .finally(async () => {
         setBusy(null);
-        // Clear the input or picking the same file twice does nothing.
-        if (fileRef.current) fileRef.current.value = "";
       });
   }
 
@@ -217,20 +216,13 @@ function ProfileCard({
 
   return (
     <>
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/png,image/jpeg,image/gif,image/webp"
-        className="hidden"
-        onChange={(e) => void pickPicture(e.target.files?.[0])}
-      />
-      <SettingsForm className="items-center gap-0 py-7">
+      <SettingsForm className="items-center gap-0 py-8">
         {/* The whole portrait opens the editor, with the badge as the mark
 				    that says so. A badge that is the only target makes a 28px hit
 				    area out of a 80px one, and the picture is what the eye goes to
 				    anyway. */}
-        <button
-          type="button"
+        <ListRow
+          variant="bare"
           onClick={() => setEditing(true)}
           aria-label="Edit profile"
           className="focus-ring relative flex rounded-avatar"
@@ -256,7 +248,7 @@ function ProfileCard({
               <IconPencil size={16} dense />
             )}
           </span>
-        </button>
+        </ListRow>
         {/* Your name and nothing under it. The GitHub login is already on
 				    the account row below, and a timezone is a setting rather than
 				    something you recognize yourself by. */}
@@ -303,10 +295,15 @@ function ProfileCard({
             <div
               className={cn(OVERLAY_ACTION_HOST, "relative mb-1 mt-1 w-max")}
             >
-              <button
-                type="button"
+              <ListRow
+                variant="bare"
                 disabled={busy !== null}
-                onClick={() => fileRef.current?.click()}
+                onClick={() =>
+                  void pickFiles({
+                    multiple: false,
+                    accept: "image/png,image/jpeg,image/gif,image/webp",
+                  }).then(([file]) => pickPicture(file))
+                }
                 aria-label={pictureAction}
                 title={pictureAction}
                 className="focus-ring group relative flex rounded-avatar disabled:pointer-events-none"
@@ -338,13 +335,13 @@ function ProfileCard({
                       {/* One word: the button already carries the whole
 											    sentence as its accessible name, and 72px of
 											    picture cannot hold two. */}
-                      <span className="text-[10px] font-medium leading-none">
+                      <span className="text-meta font-medium leading-none">
                         {profile.image ? "Change" : "Upload"}
                       </span>
                     </>
                   )}
                 </span>
-              </button>
+              </ListRow>
               {profile.image && (
                 <OverlayAction
                   disabled={busy !== null}

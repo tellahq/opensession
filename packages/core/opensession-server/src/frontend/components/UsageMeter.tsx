@@ -5,7 +5,9 @@ import type {
   ContextSectionKind,
 } from "@tellahq/opensession-protocol/events";
 import { Popover } from "../ui/popover";
+import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
+import { Dot } from "../ui/status";
 import { fmtTokens, fmtUsd } from "../lib/usage-format";
 
 /**
@@ -53,13 +55,17 @@ const SECTIONS: Array<{
   label: string;
   swatch: string;
 }> = [
-  { kind: "messages", label: "Messages", swatch: "bg-chart-1" },
-  { kind: "summary", label: "Earlier summary", swatch: "bg-chart-2" },
-  { kind: "system-prompt", label: "System prompt", swatch: "bg-chart-3" },
-  { kind: "instructions", label: "Project instructions", swatch: "bg-chart-4" },
-  { kind: "tools", label: "Tools", swatch: "bg-chart-5" },
-  { kind: "mcp-tools", label: "MCP tools", swatch: "bg-chart-6" },
-  { kind: "skills", label: "Skills", swatch: "bg-chart-7" },
+  { kind: "messages", label: "Messages", swatch: "text-chart-1" },
+  { kind: "summary", label: "Earlier summary", swatch: "text-chart-2" },
+  { kind: "system-prompt", label: "System prompt", swatch: "text-chart-3" },
+  {
+    kind: "instructions",
+    label: "Project instructions",
+    swatch: "text-chart-4",
+  },
+  { kind: "tools", label: "Tools", swatch: "text-chart-5" },
+  { kind: "mcp-tools", label: "MCP tools", swatch: "text-chart-6" },
+  { kind: "skills", label: "Skills", swatch: "text-chart-7" },
 ];
 
 /** The sections in display order, with a section this client does not know
@@ -81,7 +87,7 @@ export function contextRows(breakdown: ContextBreakdown | undefined) {
     rows.push({
       kind: "messages",
       label: "Other",
-      swatch: "bg-chart-8",
+      swatch: "text-chart-8",
       tokens: other,
     });
   return rows;
@@ -101,7 +107,7 @@ function ContextSections({ breakdown }: { breakdown: ContextBreakdown }) {
         {rows.map((row) => (
           <span
             key={row.label}
-            className={cn("h-full min-w-px", row.swatch)}
+            className={cn("h-full min-w-px bg-current", row.swatch)}
             style={{ flexGrow: row.tokens, flexBasis: 0 }}
           />
         ))}
@@ -113,10 +119,7 @@ function ContextSections({ breakdown }: { breakdown: ContextBreakdown }) {
             className="flex items-baseline justify-between gap-4"
           >
             <span className="flex min-w-0 items-center gap-1.5 text-dim">
-              <span
-                className={cn("size-2 flex-none rounded-full", row.swatch)}
-                aria-hidden
-              />
+              <Dot tone="current" className={row.swatch} />
               <span className="truncate">{row.label}</span>
             </span>
             <span className="flex-none tabular-nums">
@@ -286,11 +289,9 @@ export function UsageDetails({
 
 export function UsageMeter({
   usage,
-  className,
   showCacheRate = false,
 }: {
   usage: SessionUsage | undefined;
-  className?: string;
   showCacheRate?: boolean;
 }) {
   if (!usage || usage.turns === 0) return null;
@@ -307,19 +308,14 @@ export function UsageMeter({
         openOnHover
         delay={200}
         closeDelay={100}
-        className={cn(
-          // A quiet pill in the session subtitle: this is a readout you can
-          // open, not a plate you press.
-          "group flex min-h-8 items-center gap-1.5 rounded-full px-1.5 py-1 text-xs font-medium",
-          "text-dim hover:bg-hover hover:text-fg data-[popup-open]:bg-hover data-[popup-open]:text-fg",
-          "focus-ring-inset cursor-pointer select-none transition-colors",
-          className,
-        )}
+        // A quiet readout you can open, not a plate you press: a ghost
+        // Button set in the session subtitle's line, at its size and ink.
+        render={<Button variant="ghost" size="inline" />}
         aria-label="Conversation cost & context"
       >
-        <UsageCost usage={usage} className="text-fg" />
+        <UsageCost usage={usage} />
         {fill.limit > 0 && (
-          <ContextRing frac={fill.frac} tone={fill.tone.stroke} />
+          <ContextRing frac={fill.frac} tone={fill.tone.stroke} size={10} />
         )}
         {showCacheRate && (
           // Off by default, and the phone header's meter leaves it off: there

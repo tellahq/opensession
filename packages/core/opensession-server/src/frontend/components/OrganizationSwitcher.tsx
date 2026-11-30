@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useOrganizationName } from "../hooks/useOrganizationIcon";
 import { APP_LOGO_STATUS } from "../lib/app-header-classes";
 import { BASE_PATH } from "../lib/base";
-import { SIDEBAR_RAIL_GAP } from "../lib/sidebar-classes";
+import { SidebarToolRow } from "./sidebar/SidebarRowButton";
 import { Button } from "../ui/button";
 import { Menu, MENU_ICON } from "../ui/menu";
 import { Modal } from "../ui/modal";
@@ -29,6 +29,7 @@ import {
   type OrganizationAccount,
   type OrganizationList,
 } from "./OrganizationsDialog";
+import { cn } from "../ui/cn";
 
 /** A small icon button on the Organizations label: the row's box, squared. */
 const ORG_ACTION =
@@ -110,47 +111,51 @@ export function OrganizationSwitcher({
     });
   }
 
+  // The organization's picture with its connection dot, as the minibar's
+  // tile (30px) or the phone top bar's (40px).
+  const orgMark = (
+    <span
+      className={cn(
+        "relative inline-flex items-center justify-center",
+        variant === "minibar" ? "size-7.5" : "size-10",
+      )}
+    >
+      <OrganizationAppIcon
+        className={cn(
+          "size-full object-cover",
+          variant === "minibar" ? "rounded-md" : "rounded-control",
+        )}
+      />
+      <span
+        className={APP_LOGO_STATUS}
+        style={{
+          background: connected ? "var(--green)" : "var(--red)",
+        }}
+        title={status}
+      />
+    </span>
+  );
+
   return (
     <>
       <Menu.Root onOpenChange={(open) => open && loadMenu()}>
-        {variant === "minibar" ? (
+        {variant === "minibar" || variant === "topbar" ? (
           <Menu.Trigger
-            className="focus-ring relative flex size-10 shrink-0 items-center justify-center rounded-control bg-transparent p-0 text-fg transition-[background-color,scale] hover:bg-hover active:scale-press motion-reduce:transform-none"
-            aria-label={`Open organization menu, current: ${name}`}
-          >
-            <span className="relative inline-flex size-[30px] items-center justify-center">
-              <OrganizationAppIcon className="size-[30px] rounded-md object-cover" />
-              <span
-                className={APP_LOGO_STATUS}
-                style={{
-                  background: connected ? "var(--green)" : "var(--red)",
-                }}
-                title={status}
+            render={
+              <Button
+                variant="ghost"
+                size={variant === "minibar" ? "xl" : "md"}
+                icon={orgMark}
+                aria-label={`Open organization menu, current: ${name}`}
               />
-            </span>
-          </Menu.Trigger>
-        ) : variant === "topbar" ? (
-          <Menu.Trigger
-            className="focus-ring relative flex size-11 shrink-0 items-center justify-center rounded-control bg-transparent p-0 text-fg transition-[background-color,scale] active:scale-press active:bg-hover motion-reduce:transform-none"
-            aria-label={`Open organization menu, current: ${name}`}
-          >
-            <span className="relative inline-flex size-10 items-center justify-center">
-              <OrganizationAppIcon className="size-10 rounded-control object-cover" />
-              <span
-                className={APP_LOGO_STATUS}
-                style={{
-                  background: connected ? "var(--green)" : "var(--red)",
-                }}
-                title={status}
-              />
-            </span>
-          </Menu.Trigger>
+            }
+          />
         ) : (
           <Menu.Trigger
-            className={`group flex w-full items-center ${SIDEBAR_RAIL_GAP} rounded-control bg-transparent px-[calc(var(--sidebar-icon-left)-var(--sidebar-nav-x))] py-[var(--sidebar-tool-pad)] text-left text-body font-medium text-fg transition-[background-color,scale] hover:bg-hover active:scale-press phone:py-[13px] desktop:text-item-title motion-reduce:transform-none`}
+            render={<SidebarToolRow />}
             aria-label={`Open organization menu, current: ${name}`}
           >
-            <span className="relative inline-flex size-[22px] shrink-0 items-center justify-center">
+            <span className="relative inline-flex size-5.5 shrink-0 items-center justify-center">
               <OrganizationAppIcon className="size-5 rounded-sm object-cover" />
               <span
                 className={APP_LOGO_STATUS}
@@ -160,7 +165,7 @@ export function OrganizationSwitcher({
                 title={status}
               />
             </span>
-            <span className="min-w-0 truncate">{name}</span>
+            <span className="min-w-0 truncate text-fg">{name}</span>
             <IconChevronsUpDown
               size={20}
               className="-ml-1 shrink-0 text-faint transition-colors group-hover:text-dim"
@@ -173,7 +178,7 @@ export function OrganizationSwitcher({
           side={variant === "minibar" ? "right" : "bottom"}
           align="start"
           sideOffset={5}
-          className="w-[264px] max-w-[calc(100vw-16px)]"
+          className="min-w-menu-wide"
         >
           <div className="flex items-center gap-2.5 px-2 pt-2 pb-2.5">
             <span className="relative inline-flex size-8 shrink-0 items-center justify-center">
@@ -253,9 +258,7 @@ export function OrganizationSwitcher({
                         <IconTile name={account.label} size={20} />
                       )}
                     </span>
-                    <span className="min-w-0 flex-1 truncate">
-                      {active ? name : account.label}
-                    </span>
+                    <Menu.Label>{active ? name : account.label}</Menu.Label>
                     {account.unread > 0 && (
                       <span className="rounded-full bg-accent px-1.5 text-meta font-semibold tabular-nums text-on-accent">
                         {account.unread}
@@ -273,15 +276,15 @@ export function OrganizationSwitcher({
           <Menu.Separator />
           <Menu.Item onClick={() => onOpenSettings("members")}>
             <IconPeople size={20} className={MENU_ICON} />
-            <span className="min-w-0 flex-1 truncate">Members</span>
+            <Menu.Label>Members</Menu.Label>
           </Menu.Item>
           <Menu.Item onClick={() => setDownloadOpen(true)}>
             <IconArrowDown size={20} className={MENU_ICON} />
-            <span className="min-w-0 flex-1 truncate">Download apps</span>
+            <Menu.Label>Download apps</Menu.Label>
           </Menu.Item>
           <Menu.Item onClick={() => onOpenSettings()}>
             <IconGear size={20} className={MENU_ICON} />
-            <span className="min-w-0 flex-1 truncate">Settings</span>
+            <Menu.Label>Settings</Menu.Label>
           </Menu.Item>
         </Menu.Popup>
       </Menu.Root>

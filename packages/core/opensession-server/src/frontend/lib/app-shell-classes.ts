@@ -127,12 +127,14 @@ export const PANE_TOP_ROW =
  * navigation, not one session's actions.
  */
 export const NEW_LAYOUT_CHROME_CONTROLS =
-  "[&_:is(button,a)]:size-7.5 [&_:is(button,a)]:min-h-7.5 [&_:is(button,a)]:p-0 [&_svg]:size-[22px]";
+  "[&_:is(button,a)]:size-7.5 [&_:is(button,a)]:min-h-7.5 [&_:is(button,a)]:p-0 [&_svg]:size-5.5";
 
 /** The sidebar toggle while the sidebar is closed, at the size and the spot
- *  it has in the open sidebar's row (NEW_LAYOUT_CHROME_CONTROLS). */
+ *  it has in the open sidebar's row (NEW_LAYOUT_CHROME_CONTROLS). Set on the
+ *  slot around the toggle's Button, reaching into it as that row does. */
 export const NEW_LAYOUT_SIDEBAR_REOPEN =
-  "new-layout:top-[calc((var(--desktop-header-h)-30px+var(--row-drop,0px))/2)] new-layout:size-7.5 new-layout:[&_svg]:size-[22px]";
+  "new-layout:top-[calc((var(--desktop-header-h)-30px+var(--row-drop,0px))/2)] " +
+  "new-layout:[&_button]:size-7.5 new-layout:[&_button]:min-h-7.5 new-layout:[&_svg]:size-5.5";
 
 /** The strip's share of that row. The strip brings its own room at each end.
  *  With the sidebar collapsed, the floating re-open control sits over the
@@ -225,15 +227,16 @@ export const DETAIL_PANE =
   // or its left-side shadow bleeds back onto the sidebar while it rests just
   // off the right edge.
   "phone:[.app-body.mobile-detail_&]:[transform:translateX(0)] " +
-  "phone:[.app-body.mobile-detail_&]:shadow-[-10px_0_28px_rgba(0,0,0,0.35)] " +
+  "phone:[.app-body.mobile-detail_&]:smooth-shadow-lg " +
   // How much extra top room the phone's DOCKED tab bar takes, published to
   // everything inside the pane that has to start below it — the transcript
   // (VIEWER_MESSAGES), the view-tab panes, the review host. It is only set
   // when a strip is really shown: a lone session with no view tabs hides the
   // strip, and then the default 0 is the right answer. Two selectors because
-  // "a strip is shown" is either a view tab or a second session tab.
-  "phone:[&:has(.session-tab-view)]:[--strip-clearance:46px] " +
-  "phone:[&:has(.session-tab-reorder~.session-tab-reorder)]:[--strip-clearance:46px]";
+  // "a strip is shown" is either a view tab or a second session tab. 48 is
+  // the strip's 44px "+" (a Button's phone height) and its 2px padding.
+  "phone:[&:has(.session-tab-view)]:[--strip-clearance:48px] " +
+  "phone:[&:has(.session-tab-reorder~.session-tab-reorder)]:[--strip-clearance:48px]";
 
 /**
  * The drop target outlined while a tab is dragged to the pane's edge to split
@@ -256,7 +259,7 @@ export const tabSplitDropPreviewClass = (side: "left" | "right" | "panel") =>
   "bg-accent/16 " +
   // A hairline of white inside the accent edge, so the outline still reads
   // against a light screenshot or a pale diff behind it.
-  "shadow-[inset_0_0_0_1px_color-mix(in_srgb,white_16%,transparent)] " +
+  "ring-1 ring-inset ring-white/16 " +
   (side === "left" ? "left-2" : "right-2");
 
 /**
@@ -329,7 +332,7 @@ export const DETAIL_TOPBAR_TITLE =
   "text-item-title font-semibold text-fg " +
   // Collapsed desktop sidebar: clear the floating re-open control and the
   // fallback nav/search cluster beside it.
-  "desktop:[.app-body.sidebar-collapsed_&]:pl-[148px] " +
+  "desktop:[.app-body.sidebar-collapsed_&]:pl-collapsed-nav " +
   "phone:hidden";
 
 /**

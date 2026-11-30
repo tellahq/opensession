@@ -58,7 +58,7 @@ const TILE =
   // letter's line box taller than the tile and leaves its cap height visibly
   // high. A direct-child rule wins that page-level override, then flex centers
   // the tight line box without an extra baseline offset.
-  "repo-tile inline-flex size-[18px] shrink-0 items-center justify-center overflow-hidden rounded-sm text-meta font-bold [&>span]:!leading-none";
+  "repo-tile inline-flex size-4.5 shrink-0 items-center justify-center overflow-hidden rounded-sm text-meta font-bold [&>span]:!leading-none";
 
 export function RepoTile({
   name,

@@ -33,6 +33,9 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
+  // A one-line row (an avatar or a glyph beside a single line of text)
+  // centres its parts instead of hanging them from the top.
+  center: { alignItems: "center" },
   plain: {
     borderRadius: radius.md,
     paddingInline: space.s8,
@@ -49,7 +52,20 @@ const styles = stylex.create({
     paddingInline: space.s12,
     paddingBlock: space.s8,
   },
+  // A step in running work (a transcript's tool, thinking and work rows): a
+  // 26px line, 4px in from the glyph slot's edge. Steps stack by the dozen,
+  // so a phone keeps the line's own height and a caller that stands alone
+  // (a work fold's heading) asks for the touch target itself.
+  step: {
+    gap: space.s8,
+    borderRadius: radius.control,
+    paddingInline: space.s4,
+    paddingBlock: space.s2,
+    minHeight: null,
+  },
 });
+
+type ListRowVariant = "plain" | "card" | "step";
 
 /**
  * A whole list row that is one action: a thread, a comment, a file. Full
@@ -60,27 +76,61 @@ const styles = stylex.create({
  * `variant="card"` is the same row standing on its own fill, for a row that
  * sits in running text rather than in a list (a thread card in a transcript).
  *
+ * `variant="step"` is the dense row a transcript's work is made of: one
+ * line, a glyph slot (`size-step-glyph`) and its text, that opens the step's
+ * detail under it.
+ *
+ * `align="center"` is for a one-line row, whose leading mark and trailing
+ * meta centre on the line rather than hang from the top of a wrapped title.
+ *
  * `aria-current` marks the row that is open, in the selected fill the file
  * trees use, so a list and a tree of the same files agree on it.
+ *
+ * `variant="bare"` is a row whose whole look is a feature's own StyleX row
+ * family, passed as `className` (the sidebar's `sidebarRow`, `sidebarHeader`
+ * and swipe actions, the inbox and archive rows). The row keeps its
+ * semantics here and its look there, in one place, rather than in a raw
+ * `<button>` beside every call.
  */
 /** The row's look, for a row that has to be a link rather than a button. */
-export function listRowClass(variant: "plain" | "card" = "plain") {
+export function listRowClass(
+  variant: ListRowVariant = "plain",
+  align: "start" | "center" = "start",
+) {
   return (
-    stylex.props(styles.row, styles[variant], focusStyles.ringInset)
-      .className ?? ""
+    stylex.props(
+      styles.row,
+      align === "center" && styles.center,
+      styles[variant],
+      focusStyles.ringInset,
+    ).className ?? ""
   );
 }
 
 export function ListRow({
   className,
   variant = "plain",
+  align = "start",
   type = "button",
   ...props
-}: React.ComponentProps<"button"> & { variant?: "plain" | "card" }) {
+}: React.ComponentProps<"button"> & {
+  variant?: ListRowVariant | "bare";
+  align?: "start" | "center";
+}) {
   return (
     <button
       type={type}
-      {...sx([styles.row, styles[variant], focusStyles.ringInset], className)}
+      {...(variant === "bare"
+        ? { className }
+        : sx(
+            [
+              styles.row,
+              align === "center" && styles.center,
+              styles[variant],
+              focusStyles.ringInset,
+            ],
+            className,
+          ))}
       {...props}
     />
   );

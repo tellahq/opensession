@@ -87,6 +87,7 @@ import { UserAvatar } from "../UserAvatar";
 import { MenuCheck } from "../../ui/menu";
 import React, { useEffect, useState } from "react";
 import { InlineAlert } from "../../ui/state";
+import { ListRow } from "../../ui/list-row";
 
 // The session card, in the shape the workspace card already proved: what the
 // session is, where it stands, what it last said, and the stills it produced.
@@ -460,11 +461,12 @@ export function CardOverview({ ov }: { ov: WorkspaceOverview | null }) {
         // at the card edge rather than stopping inside its padding.
         <div className="mt-2 -mr-3 flex snap-x snap-mandatory gap-1.5 overflow-x-auto pr-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {media.slice(0, MAX_HOVERCARD_MEDIA).map((m, i) => (
-            <button
+            <ListRow
+              variant="bare"
               key={`${m.sessionId}:${m.at}:${i}`}
               type="button"
               onClick={() => openLightbox(media, i)}
-              className="relative block aspect-video w-[124px] shrink-0 snap-start overflow-hidden rounded-sm border border-line bg-surface p-0"
+              className="relative block aspect-video w-32 shrink-0 snap-start overflow-hidden rounded-sm border border-line bg-surface p-0"
               title={[m.sessionTitle, fullTime(m.at)]
                 .filter(Boolean)
                 .join(" · ")}
@@ -496,7 +498,7 @@ export function CardOverview({ ov }: { ov: WorkspaceOverview | null }) {
                     +{media.length - MAX_HOVERCARD_MEDIA + 1}
                   </span>
                 )}
-            </button>
+            </ListRow>
           ))}
         </div>
       )}
@@ -809,7 +811,7 @@ export function WsMobileSheet({
                     key={swatch.key}
                     onClick={closing(() => onSetColor(swatch.key))}
                   >
-                    <span className="flex size-[22px] shrink-0 items-center justify-center">
+                    <span className="flex size-5.5 shrink-0 items-center justify-center">
                       <span
                         className="size-3.5 rounded-full"
                         style={{ background: swatch.hex }}
@@ -826,7 +828,7 @@ export function WsMobileSheet({
                   </SheetItem>
                 ))}
                 <SheetItem onClick={closing(() => onSetColor(null))}>
-                  <span className="size-[22px] shrink-0" />
+                  <span className="size-5.5 shrink-0" />
                   <span className="min-w-0 flex-1 truncate">None</span>
                   <MenuCheck
                     on={color === null}

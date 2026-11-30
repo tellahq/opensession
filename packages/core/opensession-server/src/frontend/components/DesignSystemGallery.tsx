@@ -40,7 +40,7 @@ import {
   SettingsGroupLabel,
   SettingsHint,
   StatusChip,
-  rowMenuTriggerClasses,
+  RowMenuButton,
 } from "../ui/settings";
 import { ResponsiveDialog } from "../ui/sheet";
 import { dismissToast, toast, ToastHost } from "../ui/toast";
@@ -60,7 +60,6 @@ import {
   IconBolt,
   IconCheck,
   IconChecklist,
-  IconDotsHorizontal,
   IconFilter,
   IconPlus,
   IconRepo,
@@ -450,7 +449,7 @@ export function DesignSystemGallery() {
             onClose={() => setDialogOpen(false)}
             phone={isPhone}
             label="Sample responsive dialog"
-            modalClassName="w-[440px] max-w-[calc(100vw-32px)] p-5"
+            modalClassName="w-110 max-w-[calc(100vw-32px)] p-5"
             sheetClassName="p-5"
           >
             {(dismiss) => (
@@ -561,11 +560,9 @@ export function DesignSystemGallery() {
                 <StatusChip label="Connected" dot="var(--green)" />
                 <Menu.Root>
                   <Menu.Trigger
-                    className={rowMenuTriggerClasses}
                     aria-label="Manage acme/web"
-                  >
-                    <IconDotsHorizontal size={20} />
-                  </Menu.Trigger>
+                    render={<RowMenuButton />}
+                  />
                   <Menu.Popup align="end" sideOffset={4}>
                     <Menu.Item>Disconnect</Menu.Item>
                   </Menu.Popup>
