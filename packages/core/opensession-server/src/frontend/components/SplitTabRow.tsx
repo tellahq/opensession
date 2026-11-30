@@ -43,12 +43,14 @@ export function SplitTabRow({
       >
         {left}
       </div>
-      {/* Starts on the divider itself, so the first tab's side is the
-          divider carried straight up. */}
+      {/* Starts past the gap between the pages (SessionSplit's 6px), on the
+          right page's edge, so the first tab's side is that edge carried
+          straight up. */}
       <div
         className={cn(
           "flex min-w-0 flex-1 items-stretch",
           zoomedSide === "left" && "hidden",
+          !zoomedSide && "pl-1.5",
         )}
       >
         {right}

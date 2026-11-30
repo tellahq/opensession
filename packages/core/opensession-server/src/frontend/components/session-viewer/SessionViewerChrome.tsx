@@ -43,6 +43,11 @@ import type {
 import type { NavigationActions } from "../../lib/navigation";
 import type { PortalTarget } from "../../lib/portals";
 import type { SidePanelPage } from "../../lib/side-panel-open";
+import { useNewLayoutPref } from "../../lib/new-layout-pref";
+import {
+  setWorkspaceSummaryOpen,
+  summaryToggleAction,
+} from "../../lib/workspace-summary-open";
 import type { SessionSocketSend } from "../../hooks/useSessionSocket";
 import type { WorkflowRunSnapshot } from "../../../server/workflow-types";
 import { DiffPanel, type SessionDiffState } from "../DiffPanel";
@@ -527,6 +532,9 @@ export function SessionViewerChrome({
     reviewPage,
   } = workspaceActions;
   const showReview = reviewPage !== null;
+  // The new layout's summary card and side panel are one surface at two
+  // widths, opened from one header button (lib/workspace-summary-open).
+  const oneSummaryButton = useNewLayoutPref() && !isPhone && !showReview;
   const {
     models,
     model,
@@ -1347,13 +1355,33 @@ export function SessionViewerChrome({
                       // Too narrow for both, and the card gets out of the way
                       // until someone asks for it from the same button.
                       hasRoom={summaryHasRoom}
+                      // The new layout's panel button drives the card too,
+                      // except in Review, which opens the card on request.
+                      ownTrigger={!oneSummaryButton}
+                      onDock={
+                        oneSummaryButton
+                          ? () => openActivePanel("changes")
+                          : undefined
+                      }
                     />
                   )}
                   {/* Open, the panel's tab strip carries this toggle, so it
 					    stays in the window's top-right corner instead of moving
 					    to the main area's edge. */}
                   {!isPhone && panelAvailable && !activePanelOpen && (
-                    <SidePanelToggle onClick={() => openActivePanel()} />
+                    <SidePanelToggle
+                      pressed={oneSummaryButton && summaryVisible}
+                      onClick={() => {
+                        if (!oneSummaryButton) return openActivePanel();
+                        const action = summaryToggleAction({
+                          cardVisible: summaryVisible,
+                          cardRoom: summaryHasRoom,
+                          hasCard: hasRepoWork,
+                        });
+                        if (action === "dock") openActivePanel("changes");
+                        else setWorkspaceSummaryOpen(action === "open-card");
+                      }}
+                    />
                   )}
                 </>
               }
