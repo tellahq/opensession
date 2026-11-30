@@ -1395,7 +1395,7 @@ function McpPicker({
           {/* Bare on purpose: the picker's own panel is the surface, so a
               second well inside it would read as a box in a box. */}
           <Input
-            variant="bare"
+            appearance="bare"
             size="sm"
             value={search}
             onChange={(e) => setSearch(e.target.value)}

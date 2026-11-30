@@ -35,8 +35,9 @@ import { PlainStatusBadge } from "./PlainStatusBadge";
 import { composerBox, composerBoxExpanded } from "../lib/composer-classes";
 import { noAutofill } from "../lib/composer-autofill";
 import { noteSurface } from "../lib/tinted-surface";
-import { ComposerField } from "../ui/composer-field";
-import { HiddenFileInput } from "../ui/file-input";
+import { FilePicker } from "../ui/file-input";
+import { Textarea } from "../ui/input";
+import { PaletteIconButton } from "../ui/palette-icon-button";
 import { Badge } from "../ui/badge";
 import {
   plainEntryBody,
@@ -779,10 +780,14 @@ export function PlainReplyBox({
         }
         disabled={sending}
       />
-      <ComposerField
+      <Textarea
+        appearance="bare"
         ref={textareaRef}
         rows={1}
         {...noAutofill}
+        // `composer-textarea` is the class NAME hook the swipe guard and the
+        // viewer's global keys look for, as on the session composer.
+        xstyle={composer.field}
         className="composer-textarea text-fg placeholder:text-faint"
         placeholder={
           kind === "note"
@@ -806,16 +811,16 @@ export function PlainReplyBox({
       )}
       <div {...stylex.props(composer.toolbar)}>
         <Tooltip label="Add attachments">
-          <Button
-            variant="ghost"
+          <PaletteIconButton
             className="-ml-1.5"
-            icon={<IconPlus size={20} />}
             onClick={() => fileInputRef.current?.click()}
             disabled={sending}
             aria-label="Add attachments"
-          />
+          >
+            <IconPlus size={20} />
+          </PaletteIconButton>
         </Tooltip>
-        <HiddenFileInput
+        <FilePicker
           ref={fileInputRef}
           multiple
           onChange={(event) => {
