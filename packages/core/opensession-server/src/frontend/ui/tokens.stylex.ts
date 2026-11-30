@@ -447,6 +447,9 @@ export const geometry = stylex.defineConsts({
   /** A floating list: never narrower than a short label plus its glyph, and
    *  never taller than the room the positioner reports. */
   popupMinWidth: "220px",
+  /** A menu row's resting height, the macOS menu's own 28px. Two-line rows
+   *  grow past it; a phone row takes the touch target instead. */
+  popupRow: "28px",
   /** A menu grows to fit its rows up to this, then its labels truncate.
    *  Pickers whose rows carry a second line (models, new-session options)
    *  set a wider cap of their own. */
