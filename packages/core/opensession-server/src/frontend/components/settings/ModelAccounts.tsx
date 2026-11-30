@@ -259,24 +259,32 @@ function OwnerSelect({
       disabled={disabled}
       onValueChange={(next) => onChange(String(next))}
     >
-      <Select.Trigger
-        aria-label={label}
-        title={title}
-        icon={ownerIcon(shown)}
-        sizeTo={quiet ? undefined : items.map((i) => i.label)}
-        children={
-          quiet ? (
-            <span className="flex h-4 items-center leading-none">
-              {accountOwnerLabel(shown) ?? "Shared pool"}
-            </span>
-          ) : undefined
-        }
-        className={cn(
-          quiet &&
-            "w-auto border-transparent bg-transparent px-2 text-dim shadow-none transition-colors hover:border-transparent hover:bg-hover enabled:hover:shadow-none focus:border-transparent data-[popup-open]:border-transparent data-[popup-open]:bg-hover phone:min-h-11 [&>svg]:size-4",
-          className,
-        )}
-      />
+      {quiet ? (
+        // Inside a row the owner reads as a ghost Button, not a field.
+        <Select.Trigger
+          aria-label={label}
+          title={title}
+          render={
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={ownerIcon(shown)}
+              iconTone="full"
+              caret
+              className={className}
+            />
+          }
+        >
+          {accountOwnerLabel(shown) ?? "Shared pool"}
+        </Select.Trigger>
+      ) : (
+        <Select.Trigger
+          aria-label={label}
+          title={title}
+          icon={ownerIcon(shown)}
+          sizeTo={items.map((i) => i.label)}
+        />
+      )}
       <Select.Popup align="end">
         {items.map((i) => (
           <Select.Item key={i.value} value={i.value} icon={ownerIcon(i.value)}>
