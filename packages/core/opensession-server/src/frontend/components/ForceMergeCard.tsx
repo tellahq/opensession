@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Dot } from "../ui/status";
 import { ASK_CARD_SHELL } from "../lib/ask-card-classes";
 import { BASE_PATH } from "../lib/base";
 import { AGENT_NAME } from "../lib/brand";
@@ -88,10 +89,7 @@ function RequestCard({
   return (
     <section className={ASK_CARD_SHELL} aria-label="Force merge request">
       <div className="flex items-center gap-2">
-        <span
-          aria-hidden="true"
-          className="h-1.5 w-1.5 shrink-0 rounded-full bg-red shadow-halo-red"
-        />
+        <Dot tone="red" size="sm" className="shadow-halo-red" />
         <span className="text-label font-semibold text-dim">
           {AGENT_NAME} wants to force merge a pull request
         </span>
@@ -128,10 +126,7 @@ function RequestCard({
                 key={index}
                 className="flex min-w-0 items-baseline gap-2 text-supporting text-fg"
               >
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full bg-red"
-                />
+                <Dot tone="red" size="sm" className="-translate-y-px" />
                 <span className="min-w-0 [overflow-wrap:anywhere]">
                   {b.kind === "check" ? "Check " : ""}
                   {bypassLabel(b)}
