@@ -44,9 +44,7 @@ export const DATABASES_META_LINE = "m-0 truncate text-meta text-faint";
  * holds still while the rows travel.
  */
 export const DATABASES_PAGER =
-  // The extra right padding on desktop clears the app's floating desk
-  // button, which sits over the bottom-right corner of every page.
-  "flex shrink-0 items-center justify-between gap-3 border-t border-divider bg-surface px-4 py-1.5 text-meta tabular-nums text-faint phone:px-3 desktop:pr-desk-fab";
+  "flex shrink-0 items-center justify-between gap-3 border-t border-divider bg-surface px-4 py-1.5 text-meta tabular-nums text-faint phone:px-3";
 
 /** The query editor: a monospace well that grows with the statement. */
 export const DATABASES_QUERY_EDITOR =
