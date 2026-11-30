@@ -1185,7 +1185,6 @@ export function SessionViewerChrome({
               workspaceName={workspaceName}
               parentSession={parentSession}
               workerSessions={workerSessions}
-              models={models}
               openSession={openSession}
               archiving={archiving}
               onArchive={() => void handleArchive()}

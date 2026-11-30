@@ -218,7 +218,7 @@ export interface SessionViewerSubagentsBinding {
    * sub-session), and the worker sessions it in turn spawned. Powers the
    * header relationship chips. */
   parentSession?: RelatedSession | null;
-  workerSessions?: RelatedSession[];
+  workerSessions?: UnifiedSession[];
   /**
    * Whether the sub-agent pane (a Task drill-in from this session's transcript,
    * full-width) is foregrounded — driven by the top tab strip's sub-agent
