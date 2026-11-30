@@ -12,6 +12,7 @@ import {
 } from "./math-block";
 import { prStatusDisplay, type PrStatusInput } from "./pr-status";
 import { repoLabel } from "./repo-label";
+import type { ThreadState } from "./session-threads";
 import { cleanSessionTitle } from "./session-title";
 import { INTERNAL_ORIGINS, UUIDV7, internalUrlTarget } from "./session-url";
 import { sessionAssetRawUrl } from "./api/sessions";
@@ -396,8 +397,9 @@ const sessionTitleRequestListeners = new Set<(ids: string[]) => void>();
 let sessionTitleRequestFlushQueued = false;
 let workspaceTitles = new Map<string, string>();
 const sessionTitleListeners = new Set<() => void>();
-/** Sessions whose agent is mid-run, for the chip's live dot. */
-let runningSessions = new Set<string>();
+/** Where each polled session is, for the chip's state glyph. Idle sessions
+ *  are left out, so a lookup miss reads as idle. */
+let sessionStates = new Map<string, ThreadState>();
 const SESSION_TITLE_MAX = 38;
 
 function knownSessionMetadata(id: string): SessionName | undefined {
@@ -505,6 +507,8 @@ export function setResolvedSessionTitles(
   }
   if (!changed) return;
   syncRenderedSessionTitles();
+  // Archived is only learned here, for references outside the live list.
+  syncRenderedSessionStates();
   mdCache.clear();
   for (const listener of sessionTitleListeners) listener();
 }
@@ -525,9 +529,9 @@ export function resetResolvedSessionTitles(): void {
 }
 
 /**
- * Register id → name (whether that session is running, and its own tab title
- * for the tooltip) for session chips. Cheap no-op when nothing a chip renders
- * changed; the running set never clears the cache, because a run starting
+ * Register id → name (where that session is, and its own tab title for the
+ * tooltip) for session chips. Cheap no-op when nothing a chip renders
+ * changed; a state change never clears the cache, because a run starting
  * somewhere else is not a reason to re-render every transcript. Rendered chips
  * pick that up through the DOM sync below.
  */
@@ -536,7 +540,7 @@ export function setSessionTitles(
     readonly [
       string,
       string | null | undefined,
-      boolean?,
+      ThreadState?,
       (string | null)?,
       (readonly string[])?,
       string?,
@@ -544,11 +548,11 @@ export function setSessionTitles(
   >,
 ): void {
   const next = new Map<string, SessionName>();
-  const running = new Set<string>();
+  const states = new Map<string, ThreadState>();
   for (const [
     id,
     title,
-    isRunning,
+    state,
     tabTitle,
     aliases,
     parentSessionId,
@@ -564,13 +568,14 @@ export function setSessionTitles(
       inFlightSessionTitleRequests.delete(knownId);
       unavailableSessionIds.delete(knownId);
     }
-    if (isRunning) for (const knownId of ids) running.add(knownId);
+    if (state && state !== "idle")
+      for (const knownId of ids) states.set(knownId, state);
   }
-  runningSessions = running;
+  sessionStates = states;
   // Unconditional: a chip rendered from the markdown cache carries whatever
   // was true when it was cached, and this is what corrects it. One
   // querySelectorAll over a handful of anchors, once per session poll.
-  syncRenderedSessionRuns();
+  syncRenderedSessionStates();
   if (next.size === sessionTitles.size) {
     let same = true;
     for (const [id, name] of next) {
@@ -696,16 +701,22 @@ function personChip(person: { name: string; github?: string }): string {
   );
 }
 
-/** Keep already-rendered session chips in step with who is running now. */
-function syncRenderedSessionRuns(): void {
+/** Keep already-rendered session chips in step with where each session is
+ *  now. Authored chips too: their words are the author's, their state is not. */
+function syncRenderedSessionStates(): void {
   if (typeof document === "undefined") return;
   for (const anchor of document.querySelectorAll<HTMLAnchorElement>(
     "a.session-link[data-session-id]",
   )) {
     const id = anchor.dataset.sessionId;
     if (!id) continue;
-    if (runningSessions.has(id)) anchor.dataset.sessionRunning = "";
-    else delete anchor.dataset.sessionRunning;
+    const state = sessionChipState(id);
+    if (anchor.dataset.sessionState === state) continue;
+    anchor.dataset.sessionState = state;
+    const icon = anchor.querySelector<HTMLElement>(".session-link-icon");
+    if (icon) icon.innerHTML = sessionIconSvg(state);
+    if (anchor.dataset.sessionLabel !== "authored")
+      anchor.title = sessionTip(id);
   }
 }
 
@@ -723,10 +734,6 @@ function syncRenderedSessionTitles(): void {
     if (!label) continue;
     label.textContent = name ? sessionLabel(name.label) : sessionAgentName(id);
     delete anchor.dataset.sessionLabel;
-    if (name?.archived) anchor.dataset.sessionArchived = "";
-    else delete anchor.dataset.sessionArchived;
-    const icon = anchor.querySelector<HTMLElement>(".session-link-icon");
-    if (icon) icon.innerHTML = sessionIconSvg(name?.archived);
     anchor.title = sessionTip(id);
   }
 }
@@ -765,9 +772,12 @@ export function workspaceTitleFor(id: string): string | undefined {
   return workspaceTitles.get(id);
 }
 
-// The chip's leading glyph names the destination state: a conversation for
-// live work, the shared archive crate for archived history. Same 24-grid, 1.5
-// stroke and 18px box as the PR chip's branch glyph.
+// The chip's leading glyph says where that session is, so a reference answers
+// "is it done?" before you open it. Working, waiting on you, PR ready and
+// merged take the state dot every thread row leads with (THREAD_DOT, painted
+// by base-markdown.css over this glyph's box); an idle session keeps the
+// conversation glyph and archived history the shared archive crate. Same
+// 24-grid, 1.5 stroke and 18px box as the PR chip's branch glyph.
 const SESSION_CONVERSATION_SVG =
   `<svg viewBox="0 0 24 24" fill="none"><path d="M6.75 5.25H17.25C18.3546 5.25` +
   ` 19.25 6.14543 19.25 7.25V14.25C19.25 15.3546 18.3546 16.25 17.25 16.25H11.25` +
@@ -778,12 +788,25 @@ const SESSION_ARCHIVE_SVG =
   `<path d="M5.5 8.75V17.25C5.5 18.3546 6.39543 19.25 7.5 19.25H16.5C17.6046` +
   ` 19.25 18.5 18.3546 18.5 17.25V8.75"/><path d="M10 12.25H14"/></svg>`;
 
-function sessionIconSvg(archived?: boolean): string {
-  return archived ? SESSION_ARCHIVE_SVG : SESSION_CONVERSATION_SVG;
+type SessionChipState = ThreadState | "archived";
+
+/** The tooltip's word for each state; idle says nothing. */
+const SESSION_STATE_TIP: Record<Exclude<SessionChipState, "idle">, string> = {
+  working: "working",
+  blocked: "needs you",
+  ready: "ready to ship",
+  shipped: "shipped",
+  archived: "archived",
+};
+
+function sessionChipState(id: string): SessionChipState {
+  const live = sessionStates.get(id);
+  if (live) return live;
+  return knownSessionMetadata(id)?.archived ? "archived" : "idle";
 }
 
-function sessionChipIcon(archived?: boolean): string {
-  return `<span class="session-link-icon" aria-hidden="true">${sessionIconSvg(archived)}</span>`;
+function sessionIconSvg(state: SessionChipState): string {
+  return state === "archived" ? SESSION_ARCHIVE_SVG : SESSION_CONVERSATION_SVG;
 }
 
 /**
@@ -794,7 +817,7 @@ function sessionChipIcon(archived?: boolean): string {
 function sessionChip(
   id: string,
   label: string,
-  opts: { href?: string; tip?: string; archived?: boolean; authored?: boolean },
+  opts: { href?: string; tip?: string; authored?: boolean },
 ): string {
   // With an href it's a real link (cmd/middle-click open a tab); without one
   // the delegated click handler is the only way in, so it needs the button role
@@ -802,15 +825,16 @@ function sessionChip(
   const anchor = opts.href
     ? `href="${attr(opts.href)}" `
     : `role="button" tabindex="0" `;
+  // Baked from the current registry so a fresh chip is right on first paint;
+  // syncRenderedSessionStates corrects it from then on.
+  const state = sessionChipState(id);
   return (
     `<a ${anchor}class="session-link" data-session-id="${attr(id)}"` +
     `${opts.authored ? ' data-session-label="authored"' : ""}` +
-    `${opts.archived ? " data-session-archived" : ""}` +
-    // Baked from the current set so a fresh chip is right on first paint;
-    // syncRenderedSessionRuns corrects it from then on.
-    `${runningSessions.has(id) ? " data-session-running" : ""}` +
+    ` data-session-state="${state}"` +
     `${opts.tip ? ` title="${attr(opts.tip)}"` : ""}>` +
-    `${sessionChipIcon(opts.archived)}<span class="session-link-label">${label}</span></a>`
+    `<span class="session-link-icon" aria-hidden="true">${sessionIconSvg(state)}</span>` +
+    `<span class="session-link-label">${label}</span></a>`
   );
 }
 
@@ -829,7 +853,6 @@ function sessionLink(id: string, href?: string): string {
   return sessionChip(id, attr(label), {
     href,
     tip: sessionTip(id),
-    archived: name?.archived,
   });
 }
 
@@ -849,16 +872,13 @@ function automationChip(id: string, label?: string, href?: string): string {
   );
 }
 
-/** What the chip promises: which session opens, and whether it is working.
+/** What the chip promises: which session opens, and where it is.
  *  The label names the workspace, so the session's own title goes here when it
  *  differs. That is the only thing separating two chips into one workspace. */
 function sessionTip(id: string): string {
   const name = knownSessionName(id);
-  const status = runningSessions.has(id)
-    ? " · running"
-    : name?.archived
-      ? " · archived"
-      : "";
+  const state = sessionChipState(id);
+  const status = state === "idle" ? "" : ` · ${SESSION_STATE_TIP[state]}`;
   if (!name) return `Open ${sessionAgentName(id)}${status}`;
   const tab = name.tab ? ` · ${name.tab}` : "";
   return `Open ${name.label}${tab}${status}`;

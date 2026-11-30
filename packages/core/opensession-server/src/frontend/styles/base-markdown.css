@@ -1224,23 +1224,50 @@ a.asset-ref:focus-visible {
   font-family: var(--mono);
   font-size: 0.95em;
 }
-/* That session's agent is mid-run. The glyph becomes the same yellow dot the
-   sidebar uses for a live run, so the chip answers "is it still going?"
-   before you click. Static here: a dot breathing inside a paragraph pulls the
-   eye off the sentence. */
-.session-link[data-session-running] .session-link-icon svg {
-  display: none;
+/* Where that session is. Working, waiting on you, PR ready and merged swap
+   the glyph for the same dot every thread row leads with (THREAD_DOT in
+   components/threads/thread-classes.ts), so the chip answers "is it done?"
+   before you click. Idle keeps the conversation glyph and archived the crate
+   (markdown.ts picks the SVG). Static here: a dot breathing inside a
+   paragraph pulls the eye off the sentence. */
+.session-link[data-session-state="working"] {
+  --session-dot: var(--yellow);
+}
+.session-link[data-session-state="blocked"] {
+  --session-dot: var(--blue);
+}
+.session-link[data-session-state="ready"] {
+  --session-dot: var(--green);
+}
+.session-link[data-session-state="shipped"] {
+  --session-dot: var(--purple);
 }
 /* Painted into the glyph's own box instead of being a 7px box of its own, so
-   the running chip is the same size as the idle one and the dot lands where
+   a chip with a state is the same size as an idle one and the dot lands where
    the glyph did. */
-.session-link[data-session-running] .session-link-icon::before {
+.session-link:is(
+    [data-session-state="working"],
+    [data-session-state="blocked"],
+    [data-session-state="ready"],
+    [data-session-state="shipped"]
+  )
+  .session-link-icon
+  svg {
+  display: none;
+}
+.session-link:is(
+    [data-session-state="working"],
+    [data-session-state="blocked"],
+    [data-session-state="ready"],
+    [data-session-state="shipped"]
+  )
+  .session-link-icon::before {
   content: "";
   width: 16px;
   height: 16px;
   background: radial-gradient(
     circle at 50% 50%,
-    var(--yellow) 3.5px,
+    var(--session-dot) 3.5px,
     transparent 3.6px
   );
 }
