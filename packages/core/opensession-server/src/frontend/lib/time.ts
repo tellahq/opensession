@@ -24,14 +24,14 @@ export function shortTime(ts: string): string {
   })).format(d);
 }
 
-/** The real wall-clock time behind a message, written out: "Today at 14:32",
+/** The real wall-clock time behind a message, written out: "14:32" today,
  * "Yesterday at 09:05", "Jul 12 at 14:32", "Jul 12, 2025 at 14:32". The locale
  * picks 12h/24h; no seconds — a transcript reads in minutes, and durations are
  * the TurnFooter's job. Used by hover reveals and timestamp tooltips.
  *
  * Absolute only, deliberately: these strings render inside memoized bubbles
  * with stable entry refs, so a relative part ("5m ago") would freeze at
- * whatever it was when the bubble last rendered. Only the day words go stale,
+ * whatever it was when the bubble last rendered. Only the day part goes stale,
  * and only across midnight — the same tradeoff shortTime already makes. */
 export function fullTime(ts: string, now: Date = new Date()): string {
   const d = new Date(ts);
@@ -44,7 +44,8 @@ export function fullTime(ts: string, now: Date = new Date()): string {
   const midnight = (x: Date) =>
     new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const days = Math.round((midnight(now) - midnight(d)) / 86_400_000);
-  if (days === 0) return `Today at ${time}`;
+  // Today is the day you are reading in, so the clock alone says it.
+  if (days === 0) return time;
   if (days === 1) return `Yesterday at ${time}`;
   const date =
     d.getFullYear() === now.getFullYear()

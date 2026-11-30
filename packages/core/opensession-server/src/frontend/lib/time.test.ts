@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { elapsedSince, formatDuration } from "./time";
+import { elapsedSince, formatDuration, fullTime } from "./time";
 
 describe("formatDuration", () => {
   test("nothing under a second", () => {
@@ -38,5 +38,24 @@ describe("elapsedSince", () => {
   test("counts up in formatDuration's units", () => {
     expect(elapsedSince(0, 7_000)).toBe("7s");
     expect(elapsedSince(0, 90_000)).toBe("1m");
+  });
+});
+
+describe("fullTime", () => {
+  const now = new Date(2026, 10, 30, 15, 0);
+  const at = (day: number, month = 10, year = 2026) =>
+    new Date(year, month, day, 11, 3).toISOString();
+  const clock = new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(2026, 10, 30, 11, 3));
+
+  test("today is the clock alone", () => {
+    expect(fullTime(at(30), now)).toBe(clock);
+  });
+
+  test("other days name the day", () => {
+    expect(fullTime(at(29), now)).toBe(`Yesterday at ${clock}`);
+    expect(fullTime(at(12), now)).toMatch(new RegExp(`12 at ${clock}$`));
   });
 });
