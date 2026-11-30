@@ -9,7 +9,6 @@ import { Menu } from "../ui/menu";
 import { cn } from "../ui/cn";
 import { OptionSelect } from "../ui/select";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
-import { Spinner } from "../ui/spinner";
 import { ListRow } from "../ui/list-row";
 import { pickFiles } from "../lib/file-picker";
 import {
@@ -28,7 +27,6 @@ import {
   IconArrowUpToLine,
   IconBranches,
   IconChevronRight,
-  IconPlus,
   IconTrash,
 } from "./icons";
 import { RepoTile } from "./RepoTile";
@@ -131,7 +129,6 @@ export function ReposSection({
           <Button
             size="sm"
             variant="primary"
-            icon={pendingRepo ? <Spinner /> : <IconPlus size={20} />}
             disabled={pendingRepo !== null}
             onClick={() => setPickerOpen(true)}
           >

@@ -23,7 +23,7 @@ import {
   SettingsHint,
 } from "../ui/settings";
 import { toast } from "../ui/toast";
-import { IconCheck, IconLink, IconPencil, IconPlus, IconTrash } from "./icons";
+import { IconLink, IconPencil, IconTrash } from "./icons";
 import { setupRequest, type TeamMember } from "./setup-shared";
 import { UserAvatar } from "./UserAvatar";
 import { useAuthStatus } from "./UserPicker";
@@ -45,7 +45,6 @@ export function TeamSection({
   onChanged,
   title,
   addLabel = "Add member",
-  onboarding = false,
   syncGithubOrganization = false,
   compact = false,
   showCount = false,
@@ -55,8 +54,6 @@ export function TeamSection({
   title?: React.ReactNode;
   /** Action copy for the add flow. */
   addLabel?: string;
-  /** Use the roomier, quiet action treatment in first-run onboarding. */
-  onboarding?: boolean;
   /** Import an organization roster before showing the editable identity table. */
   syncGithubOrganization?: boolean;
   compact?: boolean;
@@ -135,8 +132,6 @@ export function TeamSection({
             <Button
               size="sm"
               variant="default"
-              className={onboarding || githubAuth ? "" : undefined}
-              icon={<IconPlus size={20} />}
               onClick={() => {
                 setEditing(null);
                 setDialogOpen(true);
@@ -145,18 +140,7 @@ export function TeamSection({
               {addLabel}
             </Button>
             {githubAuth && (
-              <Button
-                size="sm"
-                variant="default"
-                icon={
-                  inviteCopied ? (
-                    <IconCheck size={20} />
-                  ) : (
-                    <IconLink size={20} />
-                  )
-                }
-                onClick={copyInviteLink}
-              >
+              <Button size="sm" variant="default" onClick={copyInviteLink}>
                 {inviteCopied ? "Invite link copied" : "Copy invite link"}
               </Button>
             )}
