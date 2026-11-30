@@ -20,9 +20,10 @@ import {
  * each of them swaps to.
  *
  * They float over live content, so they are a lid: an opaque popup surface
- * with the lighter floating ring (--floating-ring). Glass let the words under a pill read through it
- * wherever the text runs the full column (the support thread), so every
- * floating pill is opaque; one surface, wherever it floats.
+ * with the floating ring (--floating-ring, softer than a menu's in light).
+ * Glass let the words under a pill read through it wherever the text runs the
+ * full column (the support thread), so every floating pill is opaque; one
+ * surface, wherever it floats.
  *
  * The padding is asymmetric on purpose. Every pill carries a leading icon,
  * and an icon brings its own whitespace to the edge, so the leading side is
