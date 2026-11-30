@@ -58,6 +58,8 @@ import { personKey } from "../lib/review-queue";
 import { AnsweredAskCard } from "./AnsweredAskCard";
 import { YouShouldKnowNotice } from "./YouShouldKnowNotice";
 import { AgentIdentity } from "./AgentIdentity";
+import { PageCommentCard } from "./PageCommentCard";
+import { parseBrowserComment } from "../lib/browser-annotation";
 import { AgentDeliveryMark } from "./AgentDeliveryMark";
 import { outgoingAgentMessage } from "../lib/agent-message";
 
@@ -1230,6 +1232,15 @@ export const MessageBubble = function MessageBubble({
     const bodyEntry = e.pastedTexts?.length
       ? { ...e, contentClamped: undefined, contentLength: undefined }
       : e;
+    // A comment made on a page or an asset shows where as a card over the
+    // bubble, with its screenshot (the one picture the layer sends), and the
+    // bubble keeps only what the person wrote.
+    const pageComment =
+      displayContent && !e.contentClamped
+        ? parseBrowserComment(displayContent)
+        : null;
+    const commentShot =
+      pageComment && e.images?.length === 1 ? e.images[0] : undefined;
     // Your own settled messages skip the label entirely — the right-aligned
     // bubble already says "you". Turns sent by someone else keep the
     // attribution label.
@@ -1288,13 +1299,28 @@ export const MessageBubble = function MessageBubble({
                   }
             }
           />
-          <EntryImages images={e.images} sessionId={sessionId} right above />
+          {pageComment ? (
+            <PageCommentCard
+              comment={pageComment}
+              screenshot={
+                commentShot
+                  ? resolveEntryImageSrc(commentShot, sessionId)
+                  : undefined
+              }
+            />
+          ) : null}
+          <EntryImages
+            images={commentShot ? undefined : e.images}
+            sessionId={sessionId}
+            right
+            above
+          />
           {displayContent && (
             <ClampedBody
               // Only your own words wear the accent; a teammate's stay neutral.
               className={cn(msgBubbleUser, "markdown", fromOther && "bg-panel")}
               pillWhenSingleLine
-              content={displayContent}
+              content={pageComment?.text ?? displayContent}
               entry={bodyEntry}
               sessionId={sessionId}
             />
