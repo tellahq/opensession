@@ -25,7 +25,7 @@ describe("notification lanes", () => {
 
   test("centres toast receipts above the composer", () => {
     expect(TOAST_NOTICE_LANE).toContain("inset-x-0");
-    expect(TOAST_NOTICE_LANE).toContain("bottom-[124px]");
+    expect(TOAST_NOTICE_LANE).toContain("bottom-composer-clearance");
     expect(TOAST_NOTICE_LANE).not.toContain("top-");
   });
 
