@@ -50,7 +50,7 @@ export function PrHeadChip({
         }
       >
         <span className={cn("inline-flex", PR_STATE_TEXT[tone])}>
-          <PrStateIcon state={pr.state} isDraft={pr.isDraft} />
+          <PrStateIcon state={pr.state} isDraft={pr.isDraft} size={14} />
         </span>
         <span className="tabular-nums">#{pr.number}</span>
       </Popover.Trigger>

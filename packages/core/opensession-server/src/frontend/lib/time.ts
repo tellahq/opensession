@@ -4,8 +4,8 @@ import type { TranscriptEntry } from "./types";
 // and these run for every bubble, turn and tool row a transcript mounts.
 // Built once on first use, in the same default locale those calls used.
 let clockFormat: Intl.DateTimeFormat | undefined;
-// 12- or 24-hour clock, from Settings → Appearance → Time format. Unset
-// follows the locale. lib/time-format-pref sets it at startup and on change.
+// 12- or 24-hour clock, from Settings → Appearance → Time format ("System"
+// resolves it from the time zone). Unset follows the browser's locale. lib/time-format-pref sets it at startup and on change.
 let hourCycle: "h12" | "h23" | undefined;
 let dayFormat: Intl.DateTimeFormat | undefined;
 let dayYearFormat: Intl.DateTimeFormat | undefined;

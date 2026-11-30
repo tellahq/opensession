@@ -1235,6 +1235,24 @@ export function IconExpand(p: IconProps) {
   );
 }
 
+/** IconExpand reversed: the two corners drawn in toward the middle. */
+const COLLAPSE_PATHS = [
+  "M14.25 5.75V9.75H18.25",
+  "M19.25 4.75L14.25 9.75",
+  "M9.75 18.25V14.25H5.75",
+  "M4.75 19.25L9.75 14.25",
+];
+
+export function IconCollapse(p: IconProps) {
+  return (
+    <Svg {...p}>
+      {COLLAPSE_PATHS.map((d) => (
+        <path key={d} {...stroke} d={d} />
+      ))}
+    </Svg>
+  );
+}
+
 // ── Glyphs as markup ───────────────────────────────────────────────────────
 // A few controls are built as an innerHTML string rather than as JSX, because
 // the surface they sit on is itself injected HTML with no element for React to

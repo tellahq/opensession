@@ -2,13 +2,20 @@
 export function PrStateIcon({
   state,
   isDraft,
+  size = 15,
 }: {
   state: string;
   isDraft?: boolean;
+  /** 15 beside body text. 14 among 20px stroke icons: the octicon fills its
+   *  16 grid edge to edge where the stroke set leaves a 4.75 margin on 24,
+   *  so 14 matches their 13px of ink and their line weight. */
+  size?: 14 | 15;
 }) {
   const common = {
-    width: 15,
-    height: 15,
+    width: size,
+    height: size,
+    // Its own size, not the 20px a toolbar row gives the stroke set's glyphs.
+    "data-own-size": "",
     viewBox: "0 0 16 16",
     fill: "currentColor" as const,
   };

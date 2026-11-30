@@ -16,12 +16,14 @@ import {
   setDiffPalette,
   type DiffPalette,
 } from "../../lib/diff-palette";
+import { setGlassPref, useGlassPref } from "../../lib/glass-pref";
 import { setNewLayoutPref, useNewLayoutPref } from "../../lib/new-layout-pref";
 import {
   setTimeFormatPref,
   useTimeFormatPref,
   type TimeFormatPref,
 } from "../../lib/time-format-pref";
+import { systemHourCycle } from "../../lib/timezone-region";
 import {
   getThemePref,
   effectiveTheme,
@@ -40,11 +42,21 @@ import { Select, SettingRow } from "./shared";
 
 // The look of the app, at the top of Settings → Preferences.
 
-const TIME_FORMAT_OPTIONS: { value: TimeFormatPref; label: string }[] = [
-  { value: "system", label: "System" },
-  { value: "12h", label: "12-hour" },
-  { value: "24h", label: "24-hour" },
-];
+/** "System (24-hour)": which clock System gives here, so picking it is not a
+ * guess. */
+function timeFormatOptions(): { value: TimeFormatPref; label: string }[] {
+  const system = systemHourCycle();
+  return [
+    {
+      value: "system",
+      label: system
+        ? `System (${system === "h23" ? "24-hour" : "12-hour"})`
+        : "System",
+    },
+    { value: "12h", label: "12-hour" },
+    { value: "24h", label: "24-hour" },
+  ];
+}
 
 const THEME_OPTIONS: { value: ThemePref; label: string }[] = [
   { value: "system", label: "System" },
@@ -207,6 +219,7 @@ export function AppearanceSection() {
   const [accent, setAccent] = useState<AccentTheme>(getAccentTheme);
   useEffect(() => onAccentThemeChanged(() => setAccent(getAccentTheme())), []);
   const newLayout = useNewLayoutPref();
+  const glass = useGlassPref();
   const timeFormat = useTimeFormatPref();
   const isPhone = useIsPhone();
   const [diffPalette, setDiffPaletteState] =
@@ -267,6 +280,17 @@ export function AppearanceSection() {
       <div className="mt-3">
         <SettingCard>
           <SettingRow
+            title="Glass"
+            desc="Glossy controls and a soft accent glow."
+            control={
+              <Switch
+                aria-label="Glass"
+                checked={glass}
+                onCheckedChange={setGlassPref}
+              />
+            }
+          />
+          <SettingRow
             title="Color-blind diffs"
             desc="Blue and orange instead of green and red."
             control={
@@ -283,12 +307,12 @@ export function AppearanceSection() {
           />
           <SettingRow
             title="Time format"
-            desc="System follows your computer."
+            desc="System follows where your computer is."
             control={
               <Select
                 label="Time format"
                 value={timeFormat}
-                options={TIME_FORMAT_OPTIONS}
+                options={timeFormatOptions()}
                 onChange={setTimeFormatPref}
               />
             }

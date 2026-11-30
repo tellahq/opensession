@@ -48,6 +48,8 @@ interface Props {
   leaveLatest: () => void;
   /** Set when older history is not loaded and can be. */
   onLoadAll?: () => void;
+  /** The workspace summary card stands in the pane's top-right corner. */
+  besideSummary?: boolean;
 }
 
 function highlightsSupported() {
@@ -196,6 +198,7 @@ export function TranscriptFind({
   containerRef,
   leaveLatest,
   onLoadAll,
+  besideSummary = false,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -359,7 +362,13 @@ export function TranscriptFind({
           exit={{ opacity: 0, y: -4 }}
           transition={{ type: "tween", duration: duration.micro, ease }}
           className={cn(
-            "absolute right-3 top-3 z-6 w-[min(380px,calc(100%-24px))]",
+            // On the sticky prompt pill's layer and after it in the DOM, so
+            // the bar the person is typing into is never under it.
+            "absolute right-3 top-3 z-float w-[min(380px,calc(100%-24px))]",
+            // A standing summary card holds the same corner from the header's
+            // layer, above this one: sit beside it (12px edge, 300px card,
+            // 12px gap) rather than under it.
+            besideSummary && "desktop:right-[324px]",
             "phone:top-[calc(var(--pane-header-h)+var(--strip-clearance,0px)+8px)]",
           )}
         >

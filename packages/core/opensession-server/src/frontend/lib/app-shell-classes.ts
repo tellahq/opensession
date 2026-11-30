@@ -111,7 +111,9 @@ const NEW_LAYOUT_PANE_ROW =
  * through the minibar and the sidebar beside it.
  */
 export const PANE_TOP_ROW =
-  "relative flex min-w-0 shrink-0 items-stretch bg-sidebar [html.material-backdrop_&]:bg-transparent " +
+  // A container, so a split's strips (SplitTabRow) can line up with the
+  // columns under them: the row is as wide as the pane.
+  "@container relative flex min-w-0 shrink-0 items-stretch bg-sidebar [html.material-backdrop_&]:bg-transparent " +
   "[&:not(:has(>:not(:empty)))]:hidden " +
   // The header's controls keep to the lights' line (NEW_LAYOUT_PANE_ROW).
   "[&_.wco-chrome]:pt-[var(--row-drop,0px)]";
@@ -135,9 +137,10 @@ export const NEW_LAYOUT_SIDEBAR_REOPEN =
 /** The strip's share of that row. The strip brings its own room at each end.
  *  With the sidebar collapsed, the floating re-open control sits over the
  *  row's first 48px. The desktop shell adds its navigation cluster there and
- *  insets further (base-platform.css). */
+ *  insets further (base-platform.css). The inset is a variable because a
+ *  split's left strip takes it out of its own width (SplitTabRow). */
 export const PANE_TOP_ROW_TABS =
-  "flex min-w-0 flex-1 items-stretch [.app-body.sidebar-collapsed_&]:pl-10";
+  "flex min-w-0 flex-1 items-stretch pl-(--tabs-inset) [--tabs-inset:0px] [.app-body.sidebar-collapsed_&]:[--tabs-inset:40px]";
 
 export const WORKSPACE_SHELL =
   // Above the sidebar's pinned labels (z 20), so their scroll-under washes
@@ -183,7 +186,7 @@ export const WORKSPACE_SHELL =
   // of its own there. Not with the sidebar collapsed, where the strip starts
   // further in and the corner is the panel's again.
   "new-layout:[--panel-tl:10px] " +
-  "[.app-body:not(.sidebar-collapsed)_&]:[&:has([data-pane-top-row-tabs]_.session-tab-reorder:first-child>[aria-selected=true])]:[--panel-tl:0px] " +
+  "[.app-body:not(.sidebar-collapsed)_&]:[&:has([data-pane-top-row-tabs]_[data-tab-strip]:not([data-trailing-strip])_.session-tab-reorder:first-child>[aria-selected=true])]:[--panel-tl:0px] " +
   // A page with no row is the whole panel: it keeps the same gap at the top
   // and rounds its own top corners.
   "new-layout:[&:not(:has([data-pane-top-row]>:not(:empty)))]:mt-1.5 new-layout:[&:not(:has([data-pane-top-row]>:not(:empty)))]:rounded-t-pane " +
