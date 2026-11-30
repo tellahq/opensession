@@ -325,6 +325,10 @@
   --shadow-halo-accent-inset: inset 0 0 0 3px var(--accent-soft);
   --shadow-glow-blue: 0 0 6px var(--blue);
   --shadow-avatar: var(--avatar-edge);
+  /* A drawn avatar's glass rim: a lit top edge and a shaded foot, which
+     the tile's own colours carry in either theme. */
+  --shadow-avatar-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(0 0 0 / 0.1);
   --shadow-composer: var(--composer-shadow);
   --shadow-header-control: var(--mobile-header-control-shadow);
   --text-xs: var(--type-label);

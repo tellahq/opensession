@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { albersAvatar } from "../lib/albers-avatar";
+import { albersAvatarUrl } from "../lib/albers-avatar";
 import { AVATAR_FONT } from "../lib/avatar-font";
 import { cn } from "../ui/cn";
 
@@ -92,7 +92,6 @@ export function UserAvatar({
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
   const picture = !!src && !failed;
-  const art = picture ? null : albersAvatar(name);
   return (
     <span
       className={cn(
@@ -110,7 +109,7 @@ export function UserAvatar({
       style={{
         width: size,
         height: size,
-        fontSize: Math.max(9, Math.round(size * 0.46)),
+        fontSize: Math.max(9, Math.round(size * 0.5)),
         boxShadow: glow
           ? "var(--avatar-edge), 0 1px 2px rgba(0, 0, 0, 0.08), 0 5px 14px -6px color-mix(in srgb, var(--accent) 42%, transparent)"
           : undefined,
@@ -140,16 +139,12 @@ export function UserAvatar({
               draws a round picture. */}
           <span
             aria-hidden
-            className="absolute inset-0 rounded-[inherit] [corner-shape:inherit] bg-cover"
-            style={{ backgroundImage: art?.background }}
+            className="absolute inset-0 rounded-[inherit] [corner-shape:inherit] bg-cover shadow-avatar-rim"
+            style={{ backgroundImage: albersAvatarUrl(name) }}
           />
-          {/* Set in the inner square, which sits low like the prints'. */}
           <span
-            className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 leading-none text-white [text-shadow:0_1px_2px_rgb(0_0_0_/_0.22)]"
-            style={{
-              top: `${(art?.letterY ?? 0.5) * 100}%`,
-              fontFamily: `"${AVATAR_FONT}", var(--sans)`,
-            }}
+            className="relative leading-none text-white [text-shadow:0_1px_2px_rgb(0_0_0_/_0.22)]"
+            style={{ fontFamily: `"${AVATAR_FONT}", var(--sans)` }}
           >
             {name.charAt(0).toUpperCase()}
           </span>
