@@ -7,6 +7,7 @@ import { Button } from "../ui/button";
 import { Menu, MENU_ICON } from "../ui/menu";
 import { Modal } from "../ui/modal";
 import { toast } from "../ui/toast";
+import { Tooltip } from "../ui/tooltip";
 import { IconTile } from "./BrandTile";
 import { setupRequest } from "./setup-shared";
 import { GithubMemberDialog } from "./SetupTeam";
@@ -18,7 +19,6 @@ import {
   IconGear,
   IconPeople,
   IconPlus,
-  IconServer,
   IconUserPlus,
 } from "./icons";
 import { OrganizationAppIcon } from "./OrganizationAppIcon";
@@ -29,6 +29,10 @@ import {
   type OrganizationAccount,
   type OrganizationList,
 } from "./OrganizationsDialog";
+
+/** A small icon button on the Organizations label: the row's box, squared. */
+const ORG_ACTION =
+  "w-7 shrink-0 justify-center px-0 text-dim data-[highlighted]:text-fg phone:w-11";
 
 /** Active organization identity and account switcher. */
 export function OrganizationSwitcher({
@@ -200,55 +204,72 @@ export function OrganizationSwitcher({
             <IconUserPlus size={20} className={MENU_ICON} />
             Invite member
           </Menu.Item>
-          <Menu.RadioGroup value={activeId} aria-label="Organizations">
-            {accounts.map((account) => {
-              const active = account.id === activeId;
-              return (
-                <Menu.RadioItem
-                  key={account.id}
-                  value={account.id}
-                  closeOnClick
-                  onClick={() => {
-                    if (!active) bridge?.switch?.(account.id);
-                  }}
-                >
-                  <span className="flex size-5 shrink-0 items-center justify-center">
-                    {active ? (
-                      <OrganizationAppIcon className="size-5 rounded-sm object-cover" />
-                    ) : (
-                      <IconTile name={account.label} size={20} />
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">
-                    {active ? name : account.label}
-                  </span>
-                  {account.unread > 0 && (
-                    <span className="rounded-full bg-accent px-1.5 text-meta font-semibold tabular-nums text-on-accent">
-                      {account.unread}
+          <Menu.Group>
+            {/* Adding and managing act on the list, so they sit on its
+                label as two small buttons rather than as rows of their own. */}
+            <div className="flex items-center gap-0.5 pr-0.5">
+              <Menu.GroupLabel className="min-w-0 flex-1 pb-0">
+                Organizations
+              </Menu.GroupLabel>
+              {bridge?.inlineAdd && bridge.add && (
+                <Tooltip label="Add organization">
+                  <Menu.Item
+                    aria-label="Add organization"
+                    className={ORG_ACTION}
+                    onClick={() => setAddOpen(true)}
+                  >
+                    <IconPlus size={20} />
+                  </Menu.Item>
+                </Tooltip>
+              )}
+              {canManage && (
+                <Tooltip label="Manage organizations">
+                  <Menu.Item
+                    aria-label="Manage organizations"
+                    className={ORG_ACTION}
+                    onClick={openManage}
+                  >
+                    <IconGear size={20} />
+                  </Menu.Item>
+                </Tooltip>
+              )}
+            </div>
+            <Menu.RadioGroup value={activeId}>
+              {accounts.map((account) => {
+                const active = account.id === activeId;
+                return (
+                  <Menu.RadioItem
+                    key={account.id}
+                    value={account.id}
+                    closeOnClick
+                    onClick={() => {
+                      if (!active) bridge?.switch?.(account.id);
+                    }}
+                  >
+                    <span className="flex size-5 shrink-0 items-center justify-center">
+                      {active ? (
+                        <OrganizationAppIcon className="size-5 rounded-sm object-cover" />
+                      ) : (
+                        <IconTile name={account.label} size={20} />
+                      )}
                     </span>
-                  )}
-                  {account.shortcut !== null && (
-                    <Menu.Shortcut>⌘⇧{account.shortcut}</Menu.Shortcut>
-                  )}
-                  <Menu.Check on={active} className="text-dim" />
-                </Menu.RadioItem>
-              );
-            })}
-          </Menu.RadioGroup>
-          {bridge?.inlineAdd && bridge.add && (
-            <Menu.Item onClick={() => setAddOpen(true)}>
-              <IconPlus size={20} className={MENU_ICON} />
-              <span className="min-w-0 flex-1 truncate">Add organization</span>
-            </Menu.Item>
-          )}
-          {canManage && (
-            <Menu.Item onClick={openManage}>
-              <IconServer size={20} className={MENU_ICON} />
-              <span className="min-w-0 flex-1 truncate">
-                Manage organizations
-              </span>
-            </Menu.Item>
-          )}
+                    <span className="min-w-0 flex-1 truncate">
+                      {active ? name : account.label}
+                    </span>
+                    {account.unread > 0 && (
+                      <span className="rounded-full bg-accent px-1.5 text-meta font-semibold tabular-nums text-on-accent">
+                        {account.unread}
+                      </span>
+                    )}
+                    {account.shortcut !== null && (
+                      <Menu.Shortcut>⌘⇧{account.shortcut}</Menu.Shortcut>
+                    )}
+                    <Menu.Check on={active} className="text-dim" />
+                  </Menu.RadioItem>
+                );
+              })}
+            </Menu.RadioGroup>
+          </Menu.Group>
           <Menu.Separator />
           <Menu.Item onClick={() => onOpenSettings("members")}>
             <IconPeople size={20} className={MENU_ICON} />
