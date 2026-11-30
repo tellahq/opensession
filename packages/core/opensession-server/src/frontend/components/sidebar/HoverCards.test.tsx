@@ -397,7 +397,7 @@ describe("the card's PR is the chip the rest of the app draws", () => {
   test("it is a control, and it still leaves for the provider", () => {
     const tag = chip(cardWithPr({}));
     expect(tag).toContain('target="_blank"');
-    expect(tag).toContain("min-h-[26px]");
+    expect(tag).toContain("min-h-6.5");
     expect(tag).not.toContain("text-dim");
   });
 

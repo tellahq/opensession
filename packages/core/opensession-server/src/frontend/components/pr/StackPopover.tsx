@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PR_STATE_TEXT, prStackChipClass } from "../../lib/pr-tone-classes";
+import { PR_STATE_TEXT } from "../../lib/pr-tone-classes";
 import type { PrTone } from "../../lib/pr-refs";
 import { stackLayersTopFirst } from "../../lib/pr-stack";
 import { prPath } from "../../lib/share-link";
@@ -118,17 +118,13 @@ export function PrStackChip({
         delay={200}
         closeDelay={120}
         render={
-          <button
-            type="button"
-            className={prStackChipClass(tone)}
+          <Button
+            icon={<IconStack size={20} />}
             aria-label={`Stack #${stack.number}: layer ${stack.position} of ${stack.size}`}
           />
         }
       >
-        <IconStack size={20} />
-        <span className="tabular-nums">
-          {stack.position}/{stack.size}
-        </span>
+        {`${stack.position}/${stack.size}`}
       </Popover.Trigger>
       <Popover.Popup
         side="bottom"

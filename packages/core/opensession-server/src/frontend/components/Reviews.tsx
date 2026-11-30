@@ -12,6 +12,13 @@ import { PrPanel } from "./PrPanel";
 import { providerFromUrl, avatarUrl } from "../lib/provider";
 import { EmptyState } from "../ui/state";
 import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { ListRow } from "../ui/list-row";
+import { Dot, WorkingPill, type DotTone } from "../ui/status";
+import { UnderlineTabs } from "../ui/tabs";
+import { ExpandingSearch } from "./ExpandingSearch";
+import { IconArrowUpRight, IconBranches, IconChevronLeft } from "./icons";
+import { PrStateIcon } from "./pr/PrStateIcon";
 
 interface Props {
   sessions: UnifiedSession[];
@@ -49,12 +56,11 @@ function stateRank(state: UnifiedSession["prState"]): number {
    `desktop:max-[1180px]` keeps it independent of how Tailwind happens to
    order two max-* variants against each other. */
 const ROW =
-  "grid w-full grid-cols-[92px_minmax(0,1fr)_156px_132px_116px_132px_78px] items-center gap-3.5 border-b border-line px-[22px] text-left max-[1180px]:grid-cols-[88px_minmax(0,1fr)_150px_118px_78px]";
+  "grid w-full grid-cols-[92px_minmax(0,1fr)_156px_132px_116px_132px_78px] items-center gap-3.5 border-b border-line px-5 text-left max-[1180px]:grid-cols-[88px_minmax(0,1fr)_150px_118px_78px]";
 
-const C_STATE =
-  "flex items-center gap-[7px] text-meta font-medium phone:order-1";
+const C_STATE = "flex items-center gap-1.5 text-meta font-medium phone:order-1";
 const C_TITLE =
-  "flex min-w-0 flex-col gap-[3px] phone:order-2 phone:flex-[1_1_calc(100%-90px)]";
+  "flex min-w-0 flex-col gap-1 phone:order-2 phone:flex-[1_1_calc(100%-90px)]";
 const C_CHECKS = "phone:order-3 phone:inline-flex";
 const C_CHANGES =
   "phone:order-4 phone:inline-flex phone:flex-row phone:items-center phone:gap-2";
@@ -84,16 +90,19 @@ const STATE_META = {
 
 type ChecksTone = "pass" | "fail" | "pending";
 
-/** Dot fill and label ink per CI rollup tone — replaces `rv-checks-${tone}`
- *  and `rv-check-dot-${tone}`, both of which were built at render time.
- *  `rv-check-dot-pending` stays on the markup as a bare hook: base.css names it
- *  in the reduced-motion exceptions, so dropping it would freeze the one dot
- *  that means "still running". */
-const CHECKS_TONE: Record<ChecksTone, { dot: string; label: string }> = {
-  pass: { dot: "bg-green", label: "text-green" },
-  fail: { dot: "bg-red", label: "text-red" },
+/** Dot tone and label ink per CI rollup tone. The pending dot keeps
+ *  `rv-check-dot-pending` as a bare hook: base.css names it in the
+ *  reduced-motion exceptions, so dropping it would freeze the one dot that
+ *  means "still running". */
+const CHECKS_TONE: Record<
+  ChecksTone,
+  { dot: DotTone; pulse?: string; label: string }
+> = {
+  pass: { dot: "green", label: "text-green" },
+  fail: { dot: "red", label: "text-red" },
   pending: {
-    dot: "bg-yellow rv-check-dot-pending animate-live",
+    dot: "yellow",
+    pulse: "rv-check-dot-pending animate-live",
     label: "text-yellow",
   },
 };
@@ -129,34 +138,6 @@ function needsReview(s: UnifiedSession): boolean {
   );
 }
 
-/** A GitHub-style icon for a PR's open/merged/closed/draft state. */
-function StateIcon({ kind }: { kind: StateKind }) {
-  const common = {
-    width: 15,
-    height: 15,
-    viewBox: "0 0 16 16",
-    fill: "currentColor" as const,
-  };
-  if (kind === "merged")
-    return (
-      <svg {...common} aria-hidden>
-        <path d="M5 3.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm0 2.122a2.25 2.25 0 1 0-1.5 0v5.256a2.251 2.251 0 1 0 1.5 0V7.5a3.5 3.5 0 0 0 3.5 3.5h1.128a2.251 2.251 0 1 0 0-1.5H8.5A2 2 0 0 1 6.5 7.5v-2.128ZM4.25 12a.75.75 0 1 1 0 1.5.75.75 0 0 1 0-1.5ZM12 9.25a.75.75 0 1 1 0 1.5.75.75 0 0 1 0-1.5Z" />
-      </svg>
-    );
-  if (kind === "closed")
-    return (
-      <svg {...common} aria-hidden>
-        <path d="M3.25 1A2.25 2.25 0 0 1 4 5.372v5.256a2.251 2.251 0 1 1-1.5 0V5.372A2.251 2.251 0 0 1 3.25 1Zm9.5 5.81-1.97 1.97a.75.75 0 1 1-1.06-1.06l1.97-1.97-1.97-1.97a.75.75 0 0 1 1.06-1.06l1.97 1.97 1.97-1.97a.75.75 0 1 1 1.06 1.06l-1.97 1.97 1.97 1.97a.75.75 0 1 1-1.06 1.06l-1.97-1.97ZM2.5 13.25a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0ZM3.25 4a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z" />
-      </svg>
-    );
-  // open + draft share the branch glyph
-  return (
-    <svg {...common} aria-hidden>
-      <path d="M1.5 3.25a2.25 2.25 0 1 1 3 2.122v5.256a2.251 2.251 0 1 1-1.5 0V5.372A2.25 2.25 0 0 1 1.5 3.25Zm5.677-.177L9.573.677A.25.25 0 0 1 10 .854V2.5h1A2.5 2.5 0 0 1 13.5 5v5.628a2.251 2.251 0 1 1-1.5 0V5a1 1 0 0 0-1-1h-1v1.646a.25.25 0 0 1-.427.177L7.177 3.427a.25.25 0 0 1 0-.354ZM3.75 2.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm0 9.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm8.25.75a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Z" />
-    </svg>
-  );
-}
-
 /** Compact CI rollup: a tone dot, count, and a thin proportional bar. */
 function ChecksCell({ s }: { s: UnifiedSession }) {
   const c = s.prChecks;
@@ -172,17 +153,15 @@ function ChecksCell({ s }: { s: UnifiedSession }) {
   const pct = (n: number) => `${(n / c.total) * 100}%`;
   return (
     <span
-      className="inline-flex items-center gap-[7px] text-meta"
+      className="inline-flex items-center gap-1.5 text-meta"
       title={`${c.passed} passed · ${c.failed} failed · ${c.pending} pending · ${c.total} total`}
     >
-      <span
-        className={`size-2 shrink-0 rounded-full ${CHECKS_TONE[tone].dot}`}
-      />
+      <Dot tone={CHECKS_TONE[tone].dot} className={CHECKS_TONE[tone].pulse} />
       <span className={`whitespace-nowrap ${CHECKS_TONE[tone].label}`}>
         {label}
       </span>
       <span
-        className="inline-flex h-1 w-[46px] shrink-0 overflow-hidden rounded-full bg-active phone:hidden"
+        className="inline-flex h-1 w-12 shrink-0 overflow-hidden rounded-full bg-active phone:hidden"
         aria-hidden
       >
         <span className="h-full bg-green" style={{ width: pct(c.passed) }} />
@@ -220,7 +199,7 @@ function ChangesCell({ s }: { s: UnifiedSession }) {
       className="inline-flex flex-col gap-1"
       title={`${files} file${files === 1 ? "" : "s"} changed`}
     >
-      <span className="inline-flex gap-[7px] text-meta tabular-nums">
+      <span className="inline-flex gap-1.5 text-meta tabular-nums">
         <span className="text-green">+{add}</span>
         <span className="text-red">−{del}</span>
       </span>
@@ -364,21 +343,13 @@ export function Reviews({
     return (
       <div className="flex h-full min-h-0 flex-col bg-surface">
         <div className="hidden shrink-0 items-center border-b border-divider px-3 py-2 phone:flex">
-          <button
-            className="inline-flex items-center gap-1.5 rounded-control border-0 bg-transparent px-2 py-1.5 text-sm font-medium text-fg hover:bg-hover"
+          <Button
+            variant="ghost"
+            icon={<IconChevronLeft size={20} />}
             onClick={() => onSelect("")}
           >
-            <svg
-              width="17"
-              height="17"
-              viewBox="0 0 16 16"
-              fill="currentColor"
-              aria-hidden
-            >
-              <path d="M9.78 12.78a.75.75 0 0 1-1.06 0L4.47 8.53a.75.75 0 0 1 0-1.06l4.25-4.25a.749.749 0 1 1 1.06 1.06L6.06 8l3.72 3.72a.75.75 0 0 1 0 1.06Z" />
-            </svg>
             Pull requests
-          </button>
+          </Button>
         </div>
         <div className="min-h-0 flex-1">
           <PrPanel
@@ -400,67 +371,44 @@ export function Reviews({
   return (
     <div className="relative flex min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col overflow-y-auto phone:overflow-x-hidden">
-        <div className="sticky top-0 z-3 bg-surface px-[22px] pt-4">
+        <div className="sticky top-0 z-3 bg-surface px-5 pt-4">
           <div className="mb-3 flex items-center justify-between gap-4">
             <h1 className="m-0 text-section-title font-title tracking-tight">
               Reviews
             </h1>
-            <div className="flex w-60 items-center gap-[7px] rounded-md border border-line bg-raised px-2.5 py-1.5 text-faint transition-[border-color,background-color] focus-within:border-line-strong focus-within:bg-panel">
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 16 16"
-                fill="currentColor"
-                aria-hidden
-              >
-                <path d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z" />
-              </svg>
-              <input
-                className="min-w-0 flex-1 border-0 bg-transparent text-label text-fg outline-none placeholder:text-faint"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search pull requests…"
-                spellCheck={false}
-              />
-            </div>
+            <ExpandingSearch
+              label="Search pull requests"
+              query={query}
+              onQueryChange={setQuery}
+            />
           </div>
-          {/* Full-bleed hairline under the tab strip; the active tab's -1px
+          {/* Full-bleed hairline under the tab strip; the active tab's
               underline sits on top of it. The negative margin cancels the
-              header's 22px padding. Five tabs + counts don't fit a phone, so
+              header's padding. Five tabs + counts don't fit a phone, so
               below 720px the strip scrolls edge to edge instead. */}
-          <div className="-mx-[22px] flex gap-0.5 border-b border-divider px-[22px] phone:overflow-x-auto phone:[scrollbar-width:none] phone:[&::-webkit-scrollbar]:hidden">
-            {TABS.map((t) => {
-              const on = filter === t.key;
-              return (
-                <button
-                  key={t.key}
-                  className={`-mb-px flex items-center gap-[7px] border-b-2 px-[13px] pt-2 pb-[11px] text-label font-medium transition-colors phone:shrink-0 phone:px-3.5 phone:pt-[11px] phone:pb-[13px] phone:text-item-title phone:whitespace-nowrap ${
-                    on
-                      ? "border-b-accent text-fg"
-                      : "border-b-transparent text-dim hover:text-fg"
-                  }`}
-                  onClick={() => setFilter(t.key)}
-                >
+          <div className="-mx-5 border-b border-divider px-5 phone:overflow-x-auto phone:[scrollbar-width:none] phone:[&::-webkit-scrollbar]:hidden">
+            <UnderlineTabs.Root
+              label="Filter pull requests"
+              value={filter}
+              onValueChange={(value) => {
+                const tab = TABS.find((t) => t.key === value);
+                if (tab) setFilter(tab.key);
+              }}
+              className="min-h-10"
+            >
+              {TABS.map((t) => (
+                <UnderlineTabs.Tab key={t.key} value={t.key} count={t.count}>
                   {t.label}
-                  <span
-                    className={`min-w-5 rounded-full px-[7px] py-px text-center text-meta font-semibold ${
-                      on
-                        ? "bg-accent-soft text-accent-ink"
-                        : "bg-active text-dim"
-                    }`}
-                  >
-                    {t.count}
-                  </span>
-                </button>
-              );
-            })}
+                </UnderlineTabs.Tab>
+              ))}
+            </UnderlineTabs.Root>
           </div>
           {/* The header row lives inside the sticky header, so it pins with it
-              as one block. Negative side margins cancel the 22px padding so its
+              as one block. Negative side margins cancel the header's padding so its
               divider spans the full width. */}
           {filtered.length > 0 && (
             <div
-              className={`${ROW} -mx-[22px] bg-surface py-[9px] text-meta font-semibold tracking-tight text-faint phone:hidden`}
+              className={`${ROW} -mx-5 bg-surface py-2 text-meta font-semibold tracking-tight text-faint phone:hidden`}
               role="row"
             >
               <span className={C_STATE}>Status</span>
@@ -495,9 +443,9 @@ export function Reviews({
             {filtered.map((s) => {
               const meta = stateMeta(s);
               return (
-                <button
+                <ListRow
                   key={s.prUrl}
-                  className={`${ROW} group cursor-pointer py-[11px] text-item-title text-fg hover:bg-hover phone:flex phone:flex-wrap phone:items-center phone:gap-x-3 phone:gap-y-[9px] phone:px-4 phone:py-3.5`}
+                  className={`${ROW} group rounded-none py-2.5 text-item-title text-fg phone:flex phone:flex-wrap phone:items-center phone:gap-x-3 phone:gap-y-2 phone:px-4 phone:py-3.5`}
                   onClick={() => onSelect(s.id)}
                   role="row"
                 >
@@ -505,7 +453,10 @@ export function Reviews({
                     className={`${C_STATE} ${STATE_TONE[meta.key]}`}
                     role="cell"
                   >
-                    <StateIcon kind={meta.key} />
+                    <PrStateIcon
+                      state={s.prState || "OPEN"}
+                      isDraft={s.prIsDraft}
+                    />
                     <span className="whitespace-nowrap">{meta.label}</span>
                   </span>
                   <span className={C_TITLE} role="cell">
@@ -527,15 +478,7 @@ export function Reviews({
                             window.open(s.prUrl, "_blank", "noopener");
                           }}
                         >
-                          <svg
-                            width="18"
-                            height="18"
-                            viewBox="0 0 16 16"
-                            fill="currentColor"
-                            aria-hidden
-                          >
-                            <path d="M3.75 2h3.5a.75.75 0 0 1 0 1.5h-3.5a.25.25 0 0 0-.25.25v8.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25v-3.5a.75.75 0 0 1 1.5 0v3.5A1.75 1.75 0 0 1 12.25 14h-8.5A1.75 1.75 0 0 1 2 12.25v-8.5C2 2.784 2.784 2 3.75 2Zm6.854-1h4.146a.25.25 0 0 1 .25.25v4.146a.25.25 0 0 1-.427.177L13.03 4.03 9.28 7.78a.751.751 0 0 1-1.06-1.06l3.75-3.75-1.543-1.543A.25.25 0 0 1 10.604 1Z" />
-                          </svg>
+                          <IconArrowUpRight dense size={16} />
                         </span>
                       )}
                     </span>
@@ -547,15 +490,7 @@ export function Reviews({
                       )}
                       {s.branch && (
                         <span className="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden text-meta text-dim [&>svg]:shrink-0 [&>svg]:opacity-70">
-                          <svg
-                            width="17"
-                            height="17"
-                            viewBox="0 0 16 16"
-                            fill="currentColor"
-                            aria-hidden
-                          >
-                            <path d="M9.5 3.25a2.25 2.25 0 1 1 3 2.122V6A2.5 2.5 0 0 1 10 8.5H6a1 1 0 0 0-1 1v1.128a2.251 2.251 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.5 0v1.836A2.493 2.493 0 0 1 6 7h4a1 1 0 0 0 1-1v-.628A2.25 2.25 0 0 1 9.5 3.25Zm-6 0a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Zm8.25-.75a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5ZM4.25 12a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Z" />
-                          </svg>
+                          <IconBranches dense size={14} />
                           <span className="truncate">{s.branch}</span>
                         </span>
                       )}
@@ -564,11 +499,7 @@ export function Reviews({
                           {s.linearIssue.identifier}
                         </Badge>
                       )}
-                      {s.isRunning && (
-                        <span className="shrink-0 text-meta text-yellow">
-                          ● running
-                        </span>
-                      )}
+                      {s.isRunning && <WorkingPill />}
                     </span>
                   </span>
                   <span className={C_CHECKS} role="cell">
@@ -593,14 +524,14 @@ export function Reviews({
                           );
                           return src ? (
                             <img
-                              className="size-[22px] shrink-0 rounded-avatar bg-active"
+                              className="size-5.5 shrink-0 rounded-avatar bg-active"
                               src={src}
                               alt=""
                               loading="lazy"
                             />
                           ) : (
                             <span
-                              className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-avatar bg-active text-meta font-semibold text-faint"
+                              className="inline-flex size-5.5 shrink-0 items-center justify-center rounded-avatar bg-active text-meta font-semibold text-faint"
                               aria-hidden
                             >
                               {s.prAuthor.charAt(0).toUpperCase()}
@@ -618,7 +549,7 @@ export function Reviews({
                   <span className={C_UPDATED} role="cell">
                     {relativeTime(s.prUpdatedAt || s.lastActivity)}
                   </span>
-                </button>
+                </ListRow>
               );
             })}
           </div>

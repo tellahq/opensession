@@ -72,6 +72,7 @@ type Variant =
   | "ghost"
   | "quiet"
   | "overlay"
+  | "media"
   | "success"
   | "danger"
   | "warning"
@@ -266,6 +267,9 @@ const styles = stylex.create({
   //   page beside content (a message's copy, react, comment and more) and
   //   should read past until reached for.
   // - `overlay`: an inverse ghost floating over a dark media scrim.
+  // - `media`: a video's transport (play, sound, full screen) over the
+  //   picture itself. Full white at rest: a moving, bright picture under a
+  //   thin scrim swallows the overlay's 60% ink.
   // - the tones: `danger`, `success` and `warning` are tinted plates that
   //   propose; `danger-strong` and `success-strong` are solid ones that
   //   commit.
@@ -369,6 +373,16 @@ const styles = stylex.create({
         color.onScrim,
     },
   },
+  media: {
+    backgroundColor: {
+      default: color.transparent,
+      ":hover": { default: null, [media.hover]: ink(color.onScrim, 15) },
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        ink(color.onScrim, 15),
+    },
+    borderColor: color.transparent,
+    color: color.onScrim,
+  },
   // The tones: a tinted plate that PROPOSES, a solid one that COMMITS. The
   // tint is the `-soft` token, so it layers over any surface; the hover
   // doubles it rather than adding an edge. Yellow has no strong half: it
@@ -466,6 +480,7 @@ const variantStyle = {
   ghost: styles.ghost,
   quiet: styles.quiet,
   overlay: styles.overlay,
+  media: styles.media,
   success: styles.success,
   danger: styles.danger,
   warning: styles.warning,

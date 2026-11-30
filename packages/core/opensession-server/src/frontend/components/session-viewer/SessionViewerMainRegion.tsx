@@ -730,26 +730,35 @@ export function SessionViewerMainRegion({
     entries,
   });
 
-  const scrollToBottom = (className?: string) => (
+  // The slot places the circle (and, in the phone lane beside Next up,
+  // grows it to the lane's 44px); the circle's look is the primitive's.
+  const scrollToBottom = (className?: string, touch = false) => (
     <Tooltip
       label="Scroll to the bottom"
       shortcut={transcriptDownKeys ?? undefined}
     >
-      <FloatingPillButton
-        glyphOnly
-        className={cn("group", className)}
-        aria-label="Scroll to the bottom"
-        onClick={() => {
-          cancelIndexAnchorHold();
-          scrollToLatest("auto");
-        }}
+      <span
+        className={cn(
+          "group inline-flex",
+          touch && "[&>button]:size-11",
+          className,
+        )}
       >
-        <IconArrowDown
-          size={20}
-          className="text-dim transition-transform group-hover:translate-y-px"
-          aria-hidden
-        />
-      </FloatingPillButton>
+        <FloatingPillButton
+          kind="icon"
+          aria-label="Scroll to the bottom"
+          onClick={() => {
+            cancelIndexAnchorHold();
+            scrollToLatest("auto");
+          }}
+        >
+          <IconArrowDown
+            size={20}
+            className="text-dim transition-transform group-hover:translate-y-px"
+            aria-hidden
+          />
+        </FloatingPillButton>
+      </span>
     </Tooltip>
   );
 
@@ -1235,17 +1244,16 @@ export function SessionViewerMainRegion({
                 atTop &&
                 !loadingHistory && (
                   <div className={TRANSCRIPT_PILL_TOP}>
-                    <FloatingPillButton
-                      onClick={loadAllHistory}
-                      className="group pointer-events-auto"
-                    >
-                      <IconArrowUp
-                        size={20}
-                        className="text-dim transition-transform group-hover:-translate-y-px"
-                        aria-hidden
-                      />
-                      Load all
-                    </FloatingPillButton>
+                    <span className="group pointer-events-auto inline-flex">
+                      <FloatingPillButton onClick={loadAllHistory}>
+                        <IconArrowUp
+                          size={20}
+                          className="text-dim transition-transform group-hover:-translate-y-px"
+                          aria-hidden
+                        />
+                        Load all
+                      </FloatingPillButton>
+                    </span>
                   </div>
                 )}
 
@@ -1350,7 +1358,7 @@ export function SessionViewerMainRegion({
                             <div className="grid w-full grid-cols-[2.75rem_minmax(0,max-content)_2.75rem] items-center justify-center gap-2 phone:[body.kb-open_&]:hidden">
                               {scrollAction && (
                                 <div className="pointer-events-auto col-start-1 row-start-1 justify-self-center">
-                                  {scrollToBottom("size-11")}
+                                  {scrollToBottom(undefined, true)}
                                 </div>
                               )}
                               <div className="pointer-events-auto col-start-2 row-start-1 flex min-w-0 justify-center">

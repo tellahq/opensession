@@ -48,8 +48,10 @@ export const PR_FEED_GROUP_LABEL = `${GROUP_LABEL} pb-2 text-label`;
 /**
  * A pull request row.
  *
- * `relative` is for the separator: the row's own `::after`, inset past the
- * state glyph and the tile so it starts at the title, and gone on the last row.
+ * `relative` is for the separator: the row's own `::after`, placed on the
+ * grid from the title's column to the last one, so it starts at the title
+ * and ends at the content edge without restating the column widths. It is
+ * gone on the last row.
  * It also clears out around the highlight — the hovered row hides its own and
  * `:has(+ button:hover)` hides the one above it — so a lit row reads as a clean
  * slab instead of a strip with a line cutting its corner.
@@ -66,14 +68,13 @@ export const PR_FEED_GROUP_LABEL = `${GROUP_LABEL} pb-2 text-label`;
  * two-line one did: `py-2.5` was set when a branch or a repo name sat under
  * every title, and once that went the rows read as a tighter list than the
  * rest of the app. `py-3` puts a row at the 44px the sidebar and the settings
- * rows already stand at. The column gap goes up with it, so the separator
- * offsets below are `px-3` plus the leading columns plus `gap-2.5`.
+ * rows already stand at. The column gap goes up with it.
  */
 export const PR_FEED_ROW =
   "group focus-ring relative grid w-full grid-cols-[24px_minmax(0,1fr)_130px_44px] " +
   "cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent px-3 py-3 " +
   "text-left transition-colors duration-micro ease-standard hover:bg-hover " +
-  "after:pointer-events-none after:absolute after:right-3 after:bottom-0 after:left-[46px] " +
+  "after:pointer-events-none after:absolute after:col-[2/-1] after:inset-x-0 after:bottom-0 " +
   "after:h-px after:bg-line after:transition-opacity after:duration-micro " +
   "last:after:opacity-0 hover:after:opacity-0 " +
   "[&:has(+button:hover)]:after:opacity-0 " +
@@ -83,7 +84,7 @@ export const PR_ROW =
   "group focus-ring relative grid w-full grid-cols-[22px_24px_minmax(0,1fr)_130px_44px] " +
   "cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent px-3 py-3 " +
   "text-left transition-colors duration-micro ease-standard hover:bg-hover " +
-  "after:pointer-events-none after:absolute after:right-3 after:bottom-0 after:left-[78px] " +
+  "after:pointer-events-none after:absolute after:col-[3/-1] after:inset-x-0 after:bottom-0 " +
   "after:h-px after:bg-line after:transition-opacity after:duration-micro " +
   "last:after:opacity-0 hover:after:opacity-0 " +
   "[&:has(+button:hover)]:after:opacity-0 " +

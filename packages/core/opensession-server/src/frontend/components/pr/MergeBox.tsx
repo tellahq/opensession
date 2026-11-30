@@ -1,8 +1,10 @@
 import type React from "react";
 import type { PrStatusMark } from "../../lib/pr-status";
-import { GIT_DOT, GIT_DOT_BG } from "../../lib/pr-tone-classes";
+import { GIT_DOT_TONE } from "../../lib/pr-tone-classes";
 import type { PrDetails, PrReviewer } from "../../lib/types";
 import { cn } from "../../ui/cn";
+import { ListRow } from "../../ui/list-row";
+import { Dot } from "../../ui/status";
 import { IconCheck, IconClock, IconX } from "../icons";
 import { type GitStatusRowsProps, useGitStatusRows } from "./GitStatus";
 import { PrStateIcon } from "./PrStateIcon";
@@ -59,7 +61,7 @@ export function MergeBox({
       aria-label="Merge status"
       className={
         inPopover
-          ? "w-[440px] min-w-0 max-w-full"
+          ? "w-110 min-w-0 max-w-full"
           : // The conversation's own measure, so the box and the description
             // under it share both edges.
             "mx-auto w-full min-w-0 max-w-page-narrow overflow-hidden rounded-xl bg-panel new-layout:mx-0 new-layout:max-w-none new-layout:rounded-none new-layout:border-y new-layout:border-divider new-layout:bg-transparent"
@@ -94,10 +96,7 @@ export function MergeBox({
             key={row.key}
             className="flex min-h-8 items-center gap-2 px-2 text-label text-fg"
           >
-            <span
-              className={`${GIT_DOT} ${GIT_DOT_BG[row.tone]}`}
-              aria-hidden
-            />
+            <Dot tone={GIT_DOT_TONE[row.tone]} size="sm" className="mx-0.5" />
             <span className="min-w-0 flex-1 truncate">{row.label}</span>
             {row.action}
           </div>
@@ -228,13 +227,9 @@ function ReadoutCell({
   const cell =
     "flex min-w-0 flex-col items-stretch justify-start border-l border-divider px-4 py-2.5 text-left first:border-l-0";
   return onClick ? (
-    <button
-      type="button"
-      className={`${cell} cursor-pointer border-y-0 border-r-0 bg-transparent hover:bg-hover`}
-      onClick={onClick}
-    >
+    <ListRow className={`${cell} gap-0 rounded-none`} onClick={onClick}>
       {body}
-    </button>
+    </ListRow>
   ) : (
     <div className={cell}>{body}</div>
   );

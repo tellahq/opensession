@@ -95,27 +95,16 @@ import {
   IconChevronDown,
   IconChevronRight,
   IconClock,
+  IconExpand,
   IconFile,
   IconGitCommit,
   IconListCircles,
   IconPlay,
   IconPlayRectangle,
   IconRobot,
-  IconSidebarRight,
   IconStack,
 } from "./icons";
 import { InlineAlert } from "../ui/state";
-import * as stylex from "@stylexjs/stylex";
-import { space } from "../ui/tokens.stylex";
-
-const styles = stylex.create({
-  /** The card's last row lines up with the rows' own inset. */
-  dock: {
-    marginTop: space.s4,
-    marginInline: space.s8,
-    alignSelf: "flex-start",
-  },
-});
 
 /**
  * The session header's compact stand-in for the right Workspace panel: one
@@ -505,6 +494,21 @@ export function WorkspaceSummary({
         // focus on a row in here instead of the composer.
         initialFocus={() => openedByPerson.current}
       >
+        {/* Expand, top right: the corner the docked panel's Show as card
+            sits in, so the two read as one control in two states. */}
+        {onDock && (
+          <div className="flex justify-end px-2">
+            <Tooltip label="Open in side panel">
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<IconExpand size={20} />}
+                aria-label="Open in side panel"
+                onClick={onDock}
+              />
+            </Tooltip>
+          </div>
+        )}
         {/* Mounted only while open. This keeps its data fetches off sessions
 				    whose summary is closed. */}
         <WorkspaceSummaryBody
@@ -517,17 +521,6 @@ export function WorkspaceSummary({
           close={dismissAfterRouting}
           contentRef={setContent}
         />
-        {onDock && (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<IconSidebarRight size={20} />}
-            xstyle={styles.dock}
-            onClick={onDock}
-          >
-            Open in side panel
-          </Button>
-        )}
       </Popover.Popup>
     </Popover.Root>
   );

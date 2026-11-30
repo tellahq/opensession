@@ -1,8 +1,8 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import { field } from "./field-styles";
-import { sx } from "./sx";
-import { color, media, space, text, weight } from "./tokens.stylex";
+import { sx, type Styles } from "./sx";
+import { color, leading, media, space, text, weight } from "./tokens.stylex";
 
 const styles = stylex.create({
   field: {
@@ -12,6 +12,21 @@ const styles = stylex.create({
     gap: space.s6,
   },
   label: { fontSize: text.label, fontWeight: weight.medium, color: color.dim },
+  /** A draft typed straight onto its surface (a composer, a reply box):
+   *  no well, no edge, no padding of its own, the body size. The surface it
+   *  sits on is the field; the caller places it. */
+  bare: {
+    display: "block",
+    width: "100%",
+    resize: "none",
+    borderStyle: "none",
+    backgroundColor: "transparent",
+    padding: space.s0,
+    outlineStyle: "none",
+    fontSize: { default: text.body, [media.phone]: text.inputPhone },
+    lineHeight: leading.body,
+    color: { default: color.fg, "::placeholder": color.faint },
+  },
   grid: {
     display: "grid",
     gridTemplateColumns: {
@@ -74,15 +89,32 @@ export function Input({ className, size = "md", ...props }: InputProps) {
 
 type TextareaProps = React.ComponentProps<"textarea"> & {
   size?: Size;
+  /** `bare` drops the well for a draft typed straight onto its surface
+   *  (a composer); `size` does not apply to it. */
+  appearance?: "field" | "bare";
+  /** StyleX styles merged after the appearance, for a surface that owns its
+   *  field's metrics (the session composer's `composer.field`). */
+  xstyle?: Styles;
 };
 
 /** Multi-line entry. Vertically resizable and padded like a paragraph rather
  *  than a single line, but the same well as `Input` in every other respect. */
-export function Textarea({ className, size = "md", ...props }: TextareaProps) {
+export function Textarea({
+  className,
+  size = "md",
+  appearance = "field",
+  xstyle,
+  ...props
+}: TextareaProps) {
   return (
     <textarea
       {...sx(
-        [field.base, field[size], size !== "inline" && field.textarea],
+        [
+          appearance === "bare"
+            ? styles.bare
+            : [field.base, field[size], size !== "inline" && field.textarea],
+          xstyle,
+        ],
         className,
       )}
       {...props}

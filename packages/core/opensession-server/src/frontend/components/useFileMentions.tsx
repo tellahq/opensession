@@ -11,6 +11,7 @@ import { createPortal } from "react-dom";
 import type { FileMention } from "../lib/api";
 import { UserAvatar } from "./UserAvatar";
 import { cn } from "../ui/cn";
+import { Badge } from "../ui/badge";
 import { FLOATING_OVERLAY_LAYER } from "../ui/popup-classes";
 import { IconTile } from "./BrandTile";
 import { displayName as brandDisplayName } from "../brand-logos";
@@ -603,7 +604,7 @@ export function useFileMentions({
                       onMouseEnter={() => setActiveIdx(i)}
                     >
                       {isEmoji ? (
-                        <span className="flex size-5 shrink-0 items-center justify-center text-[17px] leading-none">
+                        <span className="flex size-5 shrink-0 items-center justify-center text-dialog-title leading-none">
                           {item.display}
                         </span>
                       ) : isPerson ? (
@@ -623,9 +624,9 @@ export function useFileMentions({
                           {item.icon || <IconPlug size={20} />}
                         </span>
                       ) : item.repo ? (
-                        <span className="shrink-0 rounded-md bg-accent/16 px-[5px] py-px text-meta font-semibold text-accent">
+                        <Badge tone="accent" className="shrink-0">
                           {repoLabel(item.repo)}
-                        </span>
+                        </Badge>
                       ) : (
                         <span className="flex size-5 shrink-0 items-center justify-center text-faint">
                           {isSkill ? (

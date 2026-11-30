@@ -24,6 +24,8 @@ import { CommitIcon } from "./PrViews";
 import { FileRow, ReviewerRow } from "./PrRows";
 import { DiffStat } from "../DiffStat";
 import { InlineAlert } from "../../ui/state";
+import { Button } from "../../ui/button";
+import { ListRow } from "../../ui/list-row";
 
 /**
  * The Overview page's metadata column: status, reviewers, checks, commits, the
@@ -291,21 +293,19 @@ export function ReviewRail({
                   onClick={() => onOpenFile(file.path)}
                 />
               ))}
-              <div className="flex items-center gap-3 px-1.5 pt-1.5">
+              <div className="flex items-center gap-1 pt-1.5">
                 {files.length > 8 && (
-                  <button
-                    className="border-0 bg-transparent p-0 text-meta font-medium text-dim hover:text-fg"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setAllFiles((o) => !o)}
                   >
                     {allFiles ? "Show fewer" : `Show all ${files.length}`}
-                  </button>
+                  </Button>
                 )}
-                <button
-                  className="border-0 bg-transparent p-0 text-meta font-medium text-dim hover:text-fg"
-                  onClick={onOpenFiles}
-                >
+                <Button variant="ghost" size="sm" onClick={onOpenFiles}>
                   Open files changed
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -314,7 +314,7 @@ export function ReviewRail({
 
       {onStartSession && (
         <RailSection title="Sessions">
-          <button
+          <ListRow
             className={RAIL_ROW}
             onClick={onStartSession}
             title="Open a new session tab on this pull request"
@@ -326,7 +326,7 @@ export function ReviewRail({
               New session
             </span>
             <IconChevronRight size={20} className="shrink-0 text-faint" />
-          </button>
+          </ListRow>
         </RailSection>
       )}
     </aside>
@@ -355,7 +355,7 @@ function RailSection({
 }) {
   return (
     <section
-      className="scroll-mt-[72px] border-b border-line py-4 first:pt-0 last:border-b-0 phone:border-divider phone:py-1 phone:first:pt-1"
+      className="scroll-mt-12 border-b border-line py-4 first:pt-0 last:border-b-0 phone:border-divider phone:py-1 phone:first:pt-1"
       ref={ref}
     >
       <div className="mb-1.5 flex items-center gap-2 px-1 phone:sr-only">
@@ -398,8 +398,10 @@ function RollupRow({
   // control there (the diffstat's breakdown) is not nested in a button.
   return (
     <div className={`relative ${RAIL_ROW}`}>
-      <button
-        className="absolute inset-0 cursor-pointer rounded-control border-0 bg-transparent p-0"
+      {/* The row's own div carries the wash, so the toggle laid over it
+          keeps the row's focus ring and target but not a second one. */}
+      <ListRow
+        className="absolute inset-0 rounded-control p-0 hover:bg-transparent"
         onClick={onToggle}
         aria-expanded={open}
         aria-label={label}

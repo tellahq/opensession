@@ -71,7 +71,7 @@ function ReactionItems({
         <Menu.Item
           key={emoji}
           aria-label={`React ${emoji}`}
-          className="size-9 justify-center p-0 text-[18px] phone:size-11"
+          className="size-9 justify-center p-0 text-dialog-title phone:size-11"
           onClick={() => toggle(sessionId, entryId, emoji)}
         >
           {emoji}

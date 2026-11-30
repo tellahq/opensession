@@ -107,9 +107,9 @@ export function StackRail({
   children: React.ReactNode;
 }) {
   return (
-    <span className="flex w-[22px] shrink-0 flex-col items-center self-stretch">
+    <span className="flex w-5.5 shrink-0 flex-col items-center self-stretch">
       <span className={cn("w-px flex-1 bg-line", first && "invisible")} />
-      <span className="my-[3px] shrink-0">{children}</span>
+      <span className="my-1 shrink-0">{children}</span>
       <span className={cn("w-px flex-1 bg-line", last && "invisible")} />
     </span>
   );
