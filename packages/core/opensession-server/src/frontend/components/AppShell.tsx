@@ -21,7 +21,9 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className={WORKSPACE_SHELL}>
+    // `data-workspace-shell` is the Glass look's hook for the panel's glow
+    // (styles/base-material.css).
+    <div className={WORKSPACE_SHELL} data-workspace-shell>
       <main className={DETAIL_PANE} ref={paneRef}>
         {children}
         {/* Collapsed-sidebar controls float over the draggable header. Electron

@@ -57,7 +57,6 @@ import { personKey, reviewRequestTargetsPerson } from "../lib/review-queue";
 import { MarkdownBody, useMarkdownRepo } from "./MarkdownBody";
 import type { OverviewSessionRef } from "../lib/workspace-overview";
 import {
-  GIT_ACTION,
   GIT_ACTION_CARET,
   gitActionClass,
   GIT_DOT,
@@ -1356,14 +1355,14 @@ function GitStatusRows({
             {dirty} uncommitted file{dirty === 1 ? "" : "s"}
           </span>
           {send && (
-            <button
-              type="button"
-              className={GIT_ACTION}
+            <Button
+              variant="soft"
+              size="sm"
               onClick={commit}
               title={`Ask ${AGENT_NAME} to commit the uncommitted changes and push`}
             >
               Commit
-            </button>
+            </Button>
           )}
         </div>
       </div>

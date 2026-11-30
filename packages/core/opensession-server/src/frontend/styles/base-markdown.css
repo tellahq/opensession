@@ -1159,6 +1159,10 @@ a.asset-ref:focus-visible {
   font-size: 0.95em;
   background: var(--hover);
   border: 0;
+  /* A hairline over the wash closes the chip's shape, so it reads as one
+	   object in the sentence rather than a tint behind some words. Inset, so
+	   the chip stays exactly as tall as before and still fits the line. */
+  box-shadow: inset 0 0 0 1px var(--border);
   color: var(--text);
   /* Same corner as the asset chip above: at this height 9px (12.15 once
 	   --rf scales it) takes the full box, so the chip reads as a capsule
@@ -1244,9 +1248,19 @@ a.asset-ref:focus-visible {
 .session-link[data-session-state="shipped"] {
   --session-dot: var(--purple);
 }
-/* Painted into the glyph's own box instead of being a 7px box of its own, so
-   a chip with a state is the same size as an idle one and the dot lands where
-   the glyph did. */
+/* The dot takes the glyph's 16px box, so a chip with a state is the same size
+   as an idle one, but not the glyph's 1px lift: that puts an outline on the
+   cap band, and a small solid dot only reads as centred on the middle of the
+   words. */
+.session-link:is(
+    [data-session-state="working"],
+    [data-session-state="blocked"],
+    [data-session-state="ready"],
+    [data-session-state="shipped"]
+  )
+  .session-link-icon {
+  transform: none;
+}
 .session-link:is(
     [data-session-state="working"],
     [data-session-state="blocked"],
@@ -1265,13 +1279,10 @@ a.asset-ref:focus-visible {
   )
   .session-link-icon::before {
   content: "";
-  width: 16px;
-  height: 16px;
-  background: radial-gradient(
-    circle at 50% 50%,
-    var(--session-dot) 3.5px,
-    transparent 3.6px
-  );
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--session-dot);
 }
 
 /* An @-mention of a teammate, minted by markdown.ts. Third member of the chip
