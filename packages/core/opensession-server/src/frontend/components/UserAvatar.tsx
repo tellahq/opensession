@@ -109,7 +109,7 @@ export function UserAvatar({
       style={{
         width: size,
         height: size,
-        fontSize: Math.max(9, Math.round(size * 0.5)),
+        fontSize: Math.max(9, Math.round(size * 0.46)),
         boxShadow: glow
           ? "var(--avatar-edge), 0 1px 2px rgba(0, 0, 0, 0.08), 0 5px 14px -6px color-mix(in srgb, var(--accent) 42%, transparent)"
           : undefined,
@@ -143,7 +143,7 @@ export function UserAvatar({
             style={{ backgroundImage: albersAvatarUrl(name) }}
           />
           <span
-            className="relative leading-none text-white [text-shadow:0_1px_2px_rgb(0_0_0_/_0.22)]"
+            className="relative leading-none text-white"
             style={{ fontFamily: `"${AVATAR_FONT}", var(--sans)` }}
           >
             {name.charAt(0).toUpperCase()}
