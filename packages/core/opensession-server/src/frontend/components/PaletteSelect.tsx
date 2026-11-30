@@ -216,15 +216,16 @@ export function PaletteSelect({
             </Menu.Item>
           </>
         )}
-        {onToggleExtra && multiHint && (
-          // `w-0 min-w-full` keeps this line out of the popup's own width:
-          // the hint changes as you pick, so a popup sized to it would be
-          // one width teaching the gesture and another naming the repos.
-          // The rows decide how wide the menu is; the hint wraps inside it.
-          <div className="w-0 min-w-full px-2.5 pt-1.5 pb-0.5 text-supporting leading-snug text-faint">
-            {multiHint}
-          </div>
-        )}
+        {onToggleExtra &&
+          multiHint && (
+            // `w-0 min-w-full` keeps this line out of the popup's own width:
+            // the hint changes as you pick, so a popup sized to it would be
+            // one width teaching the gesture and another naming the repos.
+            // The rows decide how wide the menu is; the hint wraps inside it.
+            <div className="w-0 min-w-full px-2.5 pt-1.5 pb-0.5 text-supporting leading-snug text-faint">
+              {multiHint}
+            </div>
+          )}
       </Menu.Popup>
     </Menu.Root>
   );

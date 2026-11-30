@@ -65,7 +65,8 @@ const CLOCK_GLYPH = <IconClock size={22} />;
 const MOD = isApple ? "⌘" : "Ctrl";
 
 const FORMATS: (
-  { kind: FormatKind; label: string; icon: ReactNode; keys?: string[] } | "|"
+  | { kind: FormatKind; label: string; icon: ReactNode; keys?: string[] }
+  | "|"
 )[] = [
   {
     kind: "bold",
