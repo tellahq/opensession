@@ -27,9 +27,10 @@ import { randomUUID } from "../lib/random-uuid";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { duration } from "../ui/motion";
+import { SendButton } from "../ui/send-button";
 import { toast } from "../ui/toast";
 import { Tooltip } from "../ui/tooltip";
-import { IconArrowUp, IconX } from "./icons";
+import { IconX } from "./icons";
 
 /** How long a page gets to answer an inspect request before we go without. */
 const INSPECT_TIMEOUT_MS = 250;
@@ -357,21 +358,17 @@ export function BrowserAnnotationLayer({
             <Tooltip label="Cancel" shortcut={["Esc"]}>
               <Button
                 variant="ghost"
-                size="lg"
                 icon={<IconX size={20} />}
-                className="shrink-0 rounded-capsule"
+                className="shrink-0"
                 onClick={reset}
                 disabled={sending}
                 aria-label="Cancel comment"
               />
             </Tooltip>
             <Tooltip label="Send" shortcut={["↵"]}>
-              <Button
+              <SendButton
                 type="submit"
-                variant="primary"
-                size="lg"
-                icon={<IconArrowUp size={20} />}
-                className="shrink-0 rounded-capsule"
+                touch
                 disabled={!text.trim() || sending}
                 aria-label={sending ? "Sending comment" : "Send comment"}
               />

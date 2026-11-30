@@ -18,6 +18,7 @@ import {
   type MemoryRepoDto,
 } from "../../lib/memory-repo";
 import { Button } from "../../ui/button";
+import { ListRow } from "../../ui/list-row";
 import { Field, Input } from "../../ui/input";
 import { OptionSelect } from "../../ui/select";
 import {
@@ -166,10 +167,9 @@ function CommitRow({
   return (
     <div className="border-b border-line px-5 py-3 last:border-b-0">
       <div className="flex items-start gap-3 phone:flex-col phone:items-stretch">
-        <Button
-          variant="ghost"
+        <ListRow
           aria-expanded={open}
-          className="-mx-2 min-h-11 min-w-0 flex-1 items-start justify-start gap-2 whitespace-normal px-2 py-1 text-left font-normal"
+          className="-mx-2 flex-1 gap-2 px-2 py-1"
           onClick={toggle}
         >
           <IconChevronRight
@@ -190,7 +190,7 @@ function CommitRow({
               <span className="font-mono">{commit.sha.slice(0, 8)}</span>
             </span>
           </span>
-        </Button>
+        </ListRow>
         <div className="flex shrink-0 items-center gap-2">
           {commit.sessionId && (
             <Button

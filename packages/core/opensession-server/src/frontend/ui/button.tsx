@@ -112,7 +112,12 @@ const styles = stylex.create({
       [media.forcedColors]: { default: null, ":focus-visible": "Highlight" },
     },
     pointerEvents: { default: null, ":disabled": "none" },
-    opacity: { default: null, ":disabled": opacity.disabled },
+    // aria-disabled keeps a control focusable (a busy refresh, a held
+    // destination that vanished) but reads as disabled all the same.
+    opacity: {
+      default: null,
+      ":is(:disabled, [aria-disabled=true])": opacity.disabled,
+    },
   },
 
   // Heights bracket the app's chrome: 32 matches the viewer header buttons,
