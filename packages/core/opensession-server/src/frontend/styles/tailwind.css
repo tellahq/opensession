@@ -491,6 +491,12 @@
   --spacing-collapsed-nav: 148px;
   /* A status dot set inline with a row's text (StyleX `geometry.dotInline`). */
   --spacing-dot-inline: 7px;
+  /* The room a phone list leaves under its last row, so the floating
+	   new-session button never covers it (`mb-fab-clearance`). */
+  --spacing-fab-clearance: 80px;
+  /* How far above the window's bottom edge a toast rides, so it clears a
+	   session's composer (`bottom-composer-clearance`). */
+  --spacing-composer-clearance: 124px;
   /* The space above a settings group's label (StyleX
 	   `geometry.settingsGroupGap`), for a placeholder that stands in for a
 	   group before its label can be drawn. `mt-settings-group`. */
@@ -555,6 +561,13 @@
 	   a plain menu needs no class, the primitive already holds 220. */
   --container-menu: 220px;
   --container-menu-wide: 240px;
+  /* A toolbar's search field at rest (`w-search`), wide enough for its
+	   placeholder, shrinking first when the toolbar runs short. */
+  --container-search: 200px;
+  /* A popover that holds a list or a panel rather than a menu's rows (the
+	   notifications inbox): wide enough for a title and a reason line side
+	   by side. `w-popover`. */
+  --container-popover: 420px;
   /* A code-flow diagram: wider than any reading column, so a call graph of
 	   several files keeps its lanes side by side (`max-w-code-flow`). */
   --container-code-flow: 1100px;

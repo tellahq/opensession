@@ -7,7 +7,6 @@ import {
   SIDEBAR_RAIL,
   SIDEBAR_ROW_TITLE,
   SIDEBAR_WS_ACTION,
-  sidebarRow,
   sidebarRowActions,
   sidebarRowTime,
 } from "../lib/sidebar-classes";
@@ -27,6 +26,7 @@ import { Tooltip } from "../ui/tooltip";
 import { ReviewAskerFace } from "./ReviewAskerFace";
 import { PrRowCard, RowCardPopup, useRowHoverCard } from "./SidebarRowCards";
 import { useIsPhone } from "../hooks/useIsPhone";
+import { SidebarRowButton } from "./sidebar/SidebarRowButton";
 
 /**
  * A session-less open PR, rendered inside a project's status lanes (ported
@@ -96,16 +96,15 @@ export function PrRow({
             <Popover.Trigger
               {...card.triggerProps}
               render={
-                <button
-                  type="button"
-                  className={sidebarRow({
+                <SidebarRowButton
+                  row={{
                     layout: "rail",
                     selected,
                     // An unpinned row reveals one chip fewer (the pin only
                     // appears once there is something to unpin), so it gives
                     // that much of its right end back to the title.
                     chips: pinned ? 3 : 2,
-                  })}
+                  }}
                   data-sidebar-row=""
                   data-ws-row=""
                   data-selected={selected || undefined}

@@ -14,7 +14,6 @@ import {
   INBOX_SWIPE_DONE,
   INBOX_SWIPE_READ,
   INBOX_SWIPE_ROW,
-  INBOX_UNREAD_DOT,
 } from "../../lib/inbox-classes";
 import {
   markNotifications,
@@ -36,6 +35,8 @@ import {
   IconPeople,
   IconUndo,
 } from "../icons";
+import { ListRow } from "../../ui/list-row";
+import { Dot } from "../../ui/status";
 
 const KIND_ICON: Record<
   NotificationKind,
@@ -163,7 +164,8 @@ export function NotificationRow({
   return (
     <li className={INBOX_ROW_ITEM}>
       <div ref={frameRef} className={INBOX_SWIPE_ROW} style={frameStyle}>
-        <button
+        <ListRow
+          variant="bare"
           type="button"
           className={INBOX_SWIPE_READ}
           data-open={dragging || open > 0 ? "" : undefined}
@@ -175,8 +177,9 @@ export function NotificationRow({
         >
           <IconMail size={20} />
           <span>{thread.unread ? "Read" : "Unread"}</span>
-        </button>
-        <button
+        </ListRow>
+        <ListRow
+          variant="bare"
           type="button"
           className={INBOX_SWIPE_DONE}
           data-open={dragging || open < 0 ? "" : undefined}
@@ -188,7 +191,7 @@ export function NotificationRow({
         >
           {thread.done ? <IconUndo size={20} /> : <IconCheck size={20} />}
           <span>{thread.done ? "Inbox" : "Done"}</span>
-        </button>
+        </ListRow>
         <div
           ref={rowRef}
           className={cn(
@@ -212,7 +215,8 @@ export function NotificationRow({
           <span className={cn(INBOX_KIND_ICON, ink)} aria-hidden="true">
             {icon}
           </span>
-          <button
+          <ListRow
+            variant="bare"
             type="button"
             className={INBOX_ROW_OPEN}
             onClick={() => {
@@ -229,16 +233,16 @@ export function NotificationRow({
               {context && <span className="min-w-0 truncate">{context}</span>}
               <span className={INBOX_ROW_TIME}>
                 {relativeTime(new Date(thread.updatedAt).toISOString())}
-                {thread.unread && (
-                  <span className={INBOX_UNREAD_DOT} aria-hidden="true" />
-                )}
+                {/* Beside the time, as GitHub's inbox has it, so the
+                    content edge is free. */}
+                {thread.unread && <Dot tone="accent" />}
               </span>
             </span>
             <span className={INBOX_ROW_TITLE}>
               {thread.subject.title || "Untitled"}
             </span>
             {reason && <span className={INBOX_ROW_REASON}>{reason}</span>}
-          </button>
+          </ListRow>
           <div className={INBOX_ROW_ACTIONS}>
             <Tooltip label={readLabel} side="top">
               <Button

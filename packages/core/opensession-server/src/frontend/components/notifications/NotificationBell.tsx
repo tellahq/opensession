@@ -4,7 +4,6 @@ import { useNotifications } from "../../hooks/useNotifications";
 import { useShortcutKeys } from "../../hooks/useShortcutBindings";
 import {
   INBOX_BADGE_PHONE,
-  INBOX_BELL,
   INBOX_POPUP,
   INBOX_POPUP_FOOTER,
   INBOX_POPUP_HEADER,
@@ -60,18 +59,29 @@ export function NotificationBell() {
         if (next) setFilter(unread ? "unread" : "all");
       }}
     >
-      <Tooltip label="Notifications" side="bottom" shortcut={keys ?? undefined}>
-        <Popover.Trigger
-          ref={trigger}
-          className={INBOX_BELL}
-          aria-label={label}
+      {/* The count rides the button's corner from outside it, so the
+          button stays an icon-only Button. */}
+      <span className="relative inline-flex">
+        <Tooltip
+          label="Notifications"
+          side="bottom"
+          shortcut={keys ?? undefined}
         >
-          <IconBell size={22} />
-          {unread > 0 && (
-            <CountBadge count={unread} className={INBOX_BADGE_PHONE} />
-          )}
-        </Popover.Trigger>
-      </Tooltip>
+          <Popover.Trigger
+            ref={trigger}
+            render={
+              <Button
+                variant="ghost"
+                icon={<IconBell size={22} />}
+                aria-label={label}
+              />
+            }
+          />
+        </Tooltip>
+        {unread > 0 && (
+          <CountBadge count={unread} className={INBOX_BADGE_PHONE} />
+        )}
+      </span>
       <Popover.Popup
         side="bottom"
         align="start"

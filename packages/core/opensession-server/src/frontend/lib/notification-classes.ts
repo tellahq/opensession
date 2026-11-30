@@ -11,7 +11,7 @@ export const TRANSIENT_NOTICE_LANE =
   "phone:inset-x-0 phone:right-0 phone:px-3 phone:top-[calc(var(--header-h)+8px)]";
 
 export const TOAST_NOTICE_LANE =
-  "pointer-events-none inset-x-0 bottom-[124px] z-notice";
+  "pointer-events-none inset-x-0 bottom-composer-clearance z-notice";
 
 /**
  * Live status is product-wide rather than composer-aligned. On phones it clears

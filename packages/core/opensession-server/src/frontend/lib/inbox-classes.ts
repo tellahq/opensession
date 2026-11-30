@@ -1,5 +1,3 @@
-import { WINDOW_ROW_BUTTON } from "./window-row-classes";
-
 /**
  * The notification inbox: the bell's popover on desktop and the Inbox page at
  * both widths (components/notifications/). Rows follow the Archived list
@@ -10,7 +8,7 @@ import { WINDOW_ROW_BUTTON } from "./window-row-classes";
 
 /** The popover. Wide enough for a title and a reason line side by side. */
 export const INBOX_POPUP =
-  "flex max-h-[min(640px,calc(100vh-96px))] w-[420px] flex-col overflow-hidden";
+  "flex max-h-[min(640px,calc(100vh-96px))] w-popover flex-col overflow-hidden";
 
 export const INBOX_POPUP_HEADER =
   "flex shrink-0 items-center gap-2 px-4 pt-3.5 pb-2.5";
@@ -55,15 +53,12 @@ export const INBOX_ROW =
   "after:h-px after:bg-line after:transition-opacity after:duration-micro " +
   "hover:after:opacity-0 focus-within:after:opacity-0 " +
   "phone:z-1 phone:touch-pan-y phone:bg-surface phone:py-3.5 phone:pr-3.5 phone:pl-3.5 " +
-  "phone:transform-[translateX(var(--swipe-x,0))] phone:after:left-[50px]";
+  "phone:transform-[translateX(var(--swipe-x,0))] phone:after:left-12";
 
 /** The last row, and the row above a lit one, drop their separator. */
 export const INBOX_ROW_ITEM =
   "last:[&_.inbox-row]:after:opacity-0 [&:has(+li:hover)_.inbox-row]:after:opacity-0 " +
   "[&:has(+li:focus-within)_.inbox-row]:after:opacity-0";
-
-/** Beside the time, as GitHub's inbox has it, so the content edge is free. */
-export const INBOX_UNREAD_DOT = "size-2 shrink-0 rounded-full bg-accent";
 
 export const INBOX_KIND_ICON =
   "mt-0.5 flex size-6 shrink-0 items-center justify-center [&_svg]:size-5";
@@ -95,6 +90,3 @@ export const INBOX_ROW_TIME =
 
 /** Where the bell's CountBadge sits on the phone bar's wider glass segment. */
 export const INBOX_BADGE_PHONE = "phone:top-0.5 phone:right-1.5";
-
-/** The desktop bell, sized with its chrome-row neighbours. */
-export const INBOX_BELL = `${WINDOW_ROW_BUTTON} relative data-[popup-open]:bg-hover data-[popup-open]:text-fg`;

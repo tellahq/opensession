@@ -1,3 +1,4 @@
+import type { DotTone } from "../ui/status";
 import type { Place } from "./new-layout-place";
 import type { ToolSectionKey } from "./settings-sections";
 import React from "react";
@@ -181,12 +182,34 @@ export const MINE_STATUS_META: Array<{
   key: MineStatus;
   label: string;
   dotColor: string;
+  /** The same colour as a `Dot` tone (ui/status). */
+  tone: DotTone;
 }> = [
-  { key: "needsinput", label: "Needs input", dotColor: "var(--blue)" },
-  { key: "inprogress", label: "In progress", dotColor: "var(--yellow)" },
-  { key: "review", label: "Ready to merge", dotColor: "var(--green)" },
-  { key: "pending", label: "Backlog", dotColor: "var(--text-faint)" },
-  { key: "merged", label: "Done", dotColor: "var(--purple)" },
+  {
+    key: "needsinput",
+    label: "Needs input",
+    dotColor: "var(--blue)",
+    tone: "blue",
+  },
+  {
+    key: "inprogress",
+    label: "In progress",
+    dotColor: "var(--yellow)",
+    tone: "yellow",
+  },
+  {
+    key: "review",
+    label: "Ready to merge",
+    dotColor: "var(--green)",
+    tone: "green",
+  },
+  {
+    key: "pending",
+    label: "Backlog",
+    dotColor: "var(--text-faint)",
+    tone: "faint",
+  },
+  { key: "merged", label: "Done", dotColor: "var(--purple)", tone: "purple" },
 ];
 
 // ── Workspace rows ───────────────────────────────────────────────────────────

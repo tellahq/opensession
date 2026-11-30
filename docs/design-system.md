@@ -182,6 +182,13 @@ property, like the side panel plate) keep working unchanged.
      size, medium, dim. Settings groups, side panel sections and the
      workspace summary's bands all use it; a count beside it is faint. A
      side panel section is `section.panelStack` > label + `section.panelPlate`.
+   - A sidebar row, heading or tools row is `SidebarRowButton`,
+     `SidebarHeaderButton` or `SidebarToolRow`
+     (`components/sidebar/SidebarRowButton.tsx`): `ListRow variant="bare"`
+     wearing its `lib/sidebar-classes` family, picked by options, so a
+     popup trigger renders it (`render={<SidebarRowButton row={…} />}`)
+     instead of styling itself. A row's right-click menu is a `Menu` with
+     submenus, opened at the pointer.
    - A chevron that opens content below it in place is `IconChevronRight`,
      turned `rotate-90` when open, whether it leads or trails the label
      (`Disclosure`, a tool row, "Worked for", the summary's Changes). A

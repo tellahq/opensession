@@ -37,7 +37,7 @@ export function ExpandingSearch({
     <div
       className={cn(
         "relative flex shrink-0 transition-[width] duration-standard ease-standard motion-reduce:transition-none",
-        expanded ? "w-[200px] min-w-[90px] shrink-[100]" : "w-8 phone:w-11",
+        expanded ? "w-search min-w-24 shrink-[100]" : "w-8 phone:w-11",
       )}
     >
       <Input

@@ -15,7 +15,6 @@ import {
   SIDEBAR_STATUS_GROUP,
   sidebarAttnCount,
   sidebarChevron,
-  sidebarHeader,
 } from "../../lib/sidebar-classes";
 import { setSidebarFeedVisible } from "../../lib/sidebar-feeds";
 import type { FeedFilterValues } from "../../lib/sidebar-filter";
@@ -28,6 +27,7 @@ import type {
   UnifiedSession,
   Workspace,
 } from "../../lib/types";
+import { SidebarHeaderButton } from "./SidebarRowButton";
 
 interface FeedRenderersOptions {
   feedFilters: Record<string, FeedFilterValues>;
@@ -86,8 +86,8 @@ export function createSidebarFeedRenderers({
           data-status-group
           key={`support-prio-${group.p}`}
         >
-          <button
-            className={sidebarHeader({ kind: "lane", sticky: true, nested })}
+          <SidebarHeaderButton
+            header={{ kind: "lane", sticky: true, nested }}
             data-sticky-head
             onClick={() => toggleGroup(gkey)}
           >
@@ -110,7 +110,7 @@ export function createSidebarFeedRenderers({
                 transform: groupIsOpen ? "none" : "rotate(-90deg)",
               }}
             />
-          </button>
+          </SidebarHeaderButton>
           {items
             .filter((t) => groupIsOpen || supportThreadActive(t))
             .map(renderSupportRow)}
@@ -121,7 +121,7 @@ export function createSidebarFeedRenderers({
 
   // The Plain queue filter (assignee / label / has-session) — rides the
   // project band's header as a span-rendered menu trigger (the header itself
-  // is a button, so a nested <button> trigger is off the table). Free text
+  // is a button, so a nested button trigger is off the table). Free text
   // rides the sidebar-wide search box.
   // Is a feed item's workspace (or its linked session) the open surface?
   function feedItemActive(feed: FeedDescriptor, item: FeedItem) {
@@ -243,11 +243,8 @@ export function createSidebarFeedRenderers({
         <ContextMenu.Root>
           <ContextMenu.Trigger
             render={
-              <button
-                className={cn(
-                  sidebarHeader({ kind: "item", sticky: true }),
-                  "group transition-colors",
-                )}
+              <SidebarHeaderButton
+                header={{ kind: "item", sticky: true }}
                 data-sticky-head
                 onClick={() => toggleGroup(gkey)}
               />
@@ -256,7 +253,7 @@ export function createSidebarFeedRenderers({
             <span className={SIDEBAR_RAIL}>
               <RepoTile name={feed.id} className={SIDEBAR_REPO_TILE} />
             </span>
-            <span className="flex min-w-0 flex-[0_1_auto] items-baseline gap-1.5 desktop:gap-[9px]">
+            <span className="flex min-w-0 flex-[0_1_auto] items-baseline gap-1.5 desktop:gap-2">
               <span
                 className={cn(
                   SIDEBAR_GROUP_NAME,
