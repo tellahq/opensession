@@ -52,6 +52,13 @@ body:is(.resizing-sidebar, .resizing-panel, .resizing-tab-split) {
   user-select: none;
 }
 
+/* An iframe under a drag would take the moves and the release for itself, so
+   the page never hears the drop. lib/pointer-drag.ts sets this while any drag
+   runs. */
+body.pointer-dragging :is(iframe, webview, embed, object) {
+  pointer-events: none;
+}
+
 /* The reclaimed PWA back/forward cluster (see TitleBar.tsx) only exists in
    Window Controls Overlay mode — hidden everywhere else. */
 .wco-nav {

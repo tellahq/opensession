@@ -18,6 +18,11 @@ import {
 } from "../../lib/diff-palette";
 import { setNewLayoutPref, useNewLayoutPref } from "../../lib/new-layout-pref";
 import {
+  setTimeFormatPref,
+  useTimeFormatPref,
+  type TimeFormatPref,
+} from "../../lib/time-format-pref";
+import {
   getThemePref,
   effectiveTheme,
   onThemeChanged,
@@ -31,9 +36,15 @@ import {
 } from "../../ui/settings";
 import { Switch } from "../../ui/switch";
 import { Tooltip } from "../../ui/tooltip";
-import { SettingRow } from "./shared";
+import { Select, SettingRow } from "./shared";
 
 // The look of the app, at the top of Settings → Preferences.
+
+const TIME_FORMAT_OPTIONS: { value: TimeFormatPref; label: string }[] = [
+  { value: "system", label: "System" },
+  { value: "12h", label: "12-hour" },
+  { value: "24h", label: "24-hour" },
+];
 
 const THEME_OPTIONS: { value: ThemePref; label: string }[] = [
   { value: "system", label: "System" },
@@ -196,6 +207,7 @@ export function AppearanceSection() {
   const [accent, setAccent] = useState<AccentTheme>(getAccentTheme);
   useEffect(() => onAccentThemeChanged(() => setAccent(getAccentTheme())), []);
   const newLayout = useNewLayoutPref();
+  const timeFormat = useTimeFormatPref();
   const isPhone = useIsPhone();
   const [diffPalette, setDiffPaletteState] =
     useState<DiffPalette>(getDiffPalette);
@@ -266,6 +278,18 @@ export function AppearanceSection() {
                   setDiffPalette(next);
                   setDiffPaletteState(next);
                 }}
+              />
+            }
+          />
+          <SettingRow
+            title="Time format"
+            desc="System follows your computer."
+            control={
+              <Select
+                label="Time format"
+                value={timeFormat}
+                options={TIME_FORMAT_OPTIONS}
+                onChange={setTimeFormatPref}
               />
             }
           />

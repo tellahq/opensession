@@ -57,16 +57,9 @@ function toggle(sessionId: string, entryId: string, emoji: string) {
     );
 }
 
-/** The hover pair: add a reaction, comment. Like every action in a message's
- *  row they are quiet icon Buttons. `className` carries the host row's reveal
- *  (hover on pointers, always on touch). */
-export function MessageActionButtons({
-  message,
-  className,
-}: {
-  message: MessageRef;
-  className?: string;
-}) {
+/** The pair in a message's action row: add a reaction, comment. Like every
+ *  action in that row they are quiet icon Buttons, always shown. */
+export function MessageActionButtons({ message }: { message: MessageRef }) {
   const sessionId = useMessageCommentsSession();
   if (!sessionId) return null;
   return (
@@ -80,9 +73,6 @@ export function MessageActionButtons({
                 variant="quiet"
                 size="sm"
                 icon={<IconReactionAdd size={20} />}
-                // ui-audit-keep: the caller's hover reveal must stay lit
-                // while the reaction picker it opened is showing.
-                className={cn(className, "data-[popup-open]:opacity-100")}
               />
             }
           />
@@ -108,7 +98,6 @@ export function MessageActionButtons({
           size="sm"
           aria-label="Comment"
           icon={<IconMessage size={20} />}
-          className={className}
           onClick={() => openCommentsFor(sessionId, message)}
         />
       </Tooltip>

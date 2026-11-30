@@ -48,7 +48,7 @@ import { ResponsiveDialog } from "../ui/sheet";
 import { useConfirm } from "../ui/confirm";
 import { DataGrid, type DataGridSort } from "../ui/data-grid";
 import { SIDEBAR_RAIL } from "../lib/sidebar-classes";
-import { shortTime } from "../lib/time";
+import { shortTime, clockOptions } from "../lib/time";
 import { errorMessage } from "../lib/error-message";
 import { databaseDetail } from "./SessionDatabasesPanel";
 import {
@@ -112,6 +112,7 @@ function formatDate(value: string): string {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    ...clockOptions(),
   }).format(new Date(value));
 }
 

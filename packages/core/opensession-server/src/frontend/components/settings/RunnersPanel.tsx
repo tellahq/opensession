@@ -36,6 +36,7 @@ import {
   markTileShadow,
 } from "../../lib/mark-tile";
 import { IconServer } from "../icons";
+import { clockOptions } from "../../lib/time";
 
 const stateStyle: Record<RunnerInfo["state"], string> = {
   online: "bg-green-soft text-green",
@@ -325,7 +326,8 @@ export function RunnersPanel() {
           </div>
           <p className="mb-0 mt-2 text-supporting text-faint">
             This one-time code expires at{" "}
-            {new Date(pairing.expiresAt).toLocaleTimeString()}.
+            {new Date(pairing.expiresAt).toLocaleTimeString([], clockOptions())}
+            .
           </p>
           <p className="mb-0 mt-1 text-supporting text-faint">
             New machine? Install the command first: install.sh on macOS and

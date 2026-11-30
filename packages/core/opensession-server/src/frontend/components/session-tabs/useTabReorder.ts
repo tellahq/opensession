@@ -1,3 +1,4 @@
+import { holdInertFrames, pressEnded } from "../../lib/pointer-drag";
 import {
   useEffect,
   useRef,
@@ -130,13 +131,38 @@ export function useTabReorder({
       sent = point;
       onSplitDrag?.(id, point);
     };
+    // An iframe under the pointer would swallow the release, leaving Motion's
+    // drag (and the split preview) stuck to the mouse.
+    const releaseFrames = holdInertFrames();
     const move = (pointer: PointerEvent) => {
+      if (pressEnded(pointer)) {
+        // The release never reached the page. Hand Motion the pointerup it
+        // missed, at the last pressed point, so the tab drops where it was.
+        const at = dragPoint.current ?? {
+          x: pointer.clientX,
+          y: pointer.clientY,
+        };
+        window.dispatchEvent(
+          new PointerEvent("pointerup", {
+            pointerId: pointer.pointerId,
+            pointerType: pointer.pointerType,
+            isPrimary: pointer.isPrimary,
+            clientX: at.x,
+            clientY: at.y,
+            button: 0,
+            buttons: 0,
+          }),
+        );
+        return finish();
+      }
       dragPoint.current = { x: pointer.clientX, y: pointer.clientY };
       if (!splitDragFrame.current) {
         splitDragFrame.current = requestAnimationFrame(flush);
       }
     };
     const finish = () => {
+      if (stopPointerTracking.current !== finish) return;
+      releaseFrames();
       cancelSplitDragFrame();
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", finish);
