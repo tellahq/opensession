@@ -17,6 +17,7 @@ import {
 } from "../lib/markdown";
 import { registerServiceWorker } from "../lib/push";
 import { publishSessionRecords } from "../lib/session-records";
+import { threadState } from "../lib/session-threads";
 import { sessionReferenceTitle } from "../lib/session-title";
 import type { UnifiedSession } from "../lib/types";
 
@@ -49,7 +50,7 @@ export function useAppRegistries({
           [
             s.id,
             sessionReferenceTitle(s),
-            s.isRunning,
+            threadState(s),
             s.title,
             s.aliasIds,
             s.parentSessionId,

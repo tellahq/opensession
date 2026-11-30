@@ -419,12 +419,13 @@ describe("TranscriptBlocks compact tool runs", () => {
       );
     });
 
-    test("shows the running step with a spinner, not a missing result", () => {
+    test("shimmers the running step's title, with no spinner or missing result", () => {
       setTurnPrefs("open", "open");
       const html = renderToStaticMarkup(
         <TranscriptBlocks live entries={runningTurn} />,
       );
-      expect(html).toContain("animate-spin");
+      expect(html).toContain('data-text-shimmer=""');
+      expect(html).not.toContain("animate-spin");
       setTurnPrefs(null);
     });
 

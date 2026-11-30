@@ -58,6 +58,7 @@ import { outgoingAgentMessage } from "../lib/agent-message";
 
 import { fileChip } from "../ui/file-chip";
 import {
+  msgActivityShimmer,
   msgBody,
   msgBubbleHuman,
   msgBubbleUser,
@@ -529,10 +530,6 @@ function TeammateAvatar({ name }: { name: string }) {
   );
 }
 
-/** Hover reveal for a bubble's quiet actions; always shown on touch. */
-const bubbleReveal =
-  "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:transition-opacity [@media(hover:hover)]:group-hover/bubble:opacity-100 [@media(hover:hover)]:group-focus-within/bubble:opacity-100";
-
 /** Put a message you already sent back into the composer, so a typo is a fix
  * and a re-send rather than a re-type.
  *
@@ -540,9 +537,7 @@ const bubbleReveal =
  * keeps the turn it already read, and a session is shared — quietly rewriting
  * a line a teammate read, or that a PR body quotes, is a different promise
  * than editing your own note.
- *
- * Always on the page for touch pointers, where there is no hover to reveal it;
- * on a mouse it comes up with the rest of the row. */
+ */
 function EditAgainButton({ onClick }: { onClick: () => void }) {
   return (
     <Tooltip label="Edit and send again">
@@ -551,7 +546,6 @@ function EditAgainButton({ onClick }: { onClick: () => void }) {
         size="sm"
         onClick={onClick}
         aria-label="Edit and send again"
-        className={bubbleReveal}
         icon={<IconPencil size={20} />}
       />
     </Tooltip>
@@ -638,7 +632,6 @@ function CopyMessageButton({
         size="sm"
         onClick={onClick}
         aria-label={copied ? "Copied" : "Copy message"}
-        className={bubbleReveal}
         icon={<CopyCheck copied={copied} idle={<IconCopy size={20} />} />}
       />
     </Tooltip>
@@ -657,7 +650,6 @@ function CopyMessageLinkButton({ entryId }: { entryId: string }) {
         size="sm"
         onClick={() => copy(linkTo(entryId))}
         aria-label={copied ? "Copied" : "Copy link"}
-        className={bubbleReveal}
         icon={<CopyCheck copied={copied} idle={<IconLink size={20} />} />}
       />
     </Tooltip>
@@ -668,10 +660,9 @@ function CopyMessageLinkButton({ entryId }: { entryId: string }) {
  * An unsent message shows only its edit and delete: there is nothing yet to
  * react to, comment on, copy a link to, or send again.
  *
- * Those turns carry no label row to hang a MsgTime off, and a timestamp on
- * every one of them would just be noise while reading — so the time stays
- * hover-capable pointers only, where the assistant's equivalent lives in the ⋯
- * menu instead. The reveal is opacity-only over an absolutely positioned row —
+ * The row is always shown, the same as the one under an assistant reply: an
+ * action you have to hover to find is one you do not know is there. The time
+ * is shown on hover-capable pointers only. The row is absolutely positioned:
  * nothing here may change a block's height, or the virtual transcript's
  * measured rows would resize and jump the scroll. The ::selection
  * mask is the same WebKit fix as the label's: a drag-select sweeping past
@@ -709,14 +700,13 @@ function BubbleMeta({
     <div className={row}>
       {/* First, so the icons stay one unbroken group after it. */}
       {label && (
-        <span className="mr-1 hidden text-meta leading-none font-medium whitespace-nowrap text-faint select-none selection:bg-[rgba(0,0,0,0.01)] [@media(hover:hover)]:block [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:transition-opacity [@media(hover:hover)]:group-hover/bubble:opacity-100 [@media(hover:hover)]:group-focus-within/bubble:opacity-100">
+        <span className="mr-1 hidden text-meta leading-none font-medium whitespace-nowrap text-faint select-none selection:bg-[rgba(0,0,0,0.01)] [@media(hover:hover)]:block">
           {label}
         </span>
       )}
-      {message && (
-        <MessageActionButtons message={message} className={bubbleReveal} />
-      )}
+      {/* Copy, react, comment: the order under an assistant reply. */}
       {copy && <CopyMessageButton {...copy} />}
+      {message && <MessageActionButtons message={message} />}
       {linkEntryId && <CopyMessageLinkButton entryId={linkEntryId} />}
       {onEdit && <EditAgainButton onClick={onEdit} />}
     </div>
@@ -1235,7 +1225,7 @@ export const MessageBubble = function MessageBubble({
           </div>
         )}
         {/* One stack anchors the quiet actions below both the bubble and attachments. */}
-        <div className="group/bubble relative flex min-w-0 flex-col">
+        <div className="relative flex min-w-0 flex-col">
           {/* A teammate's turn shows its time in the label and offers only
               its link: copy and edit stay with your own words. */}
           <BubbleMeta
@@ -1371,7 +1361,12 @@ export function ReasoningStep({
     displays.some((display) => display.body) ||
     entries.some((entry) => entry.images?.length);
   const label = live.thinking ? (
-    <TextShimmer className="flex-shrink-0 text-item-title leading-5 font-medium text-dim">
+    <TextShimmer
+      className={cn(
+        "flex-shrink-0 text-item-title leading-5 font-medium",
+        msgActivityShimmer,
+      )}
+    >
       Thinking
     </TextShimmer>
   ) : (
