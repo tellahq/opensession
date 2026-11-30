@@ -26,7 +26,7 @@ import { Menu } from "../../ui/menu";
 import { toast } from "../../ui/toast";
 import { Tooltip } from "../../ui/tooltip";
 import {
-  IconChevronDown,
+  IconChevronRight,
   IconHeadphones,
   IconMic,
   IconMessage,
@@ -153,28 +153,35 @@ function Dock() {
       )}
     >
       <div className="flex items-center gap-2">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-green-soft text-green">
-          <IconHeadphones size={20} />
-        </span>
+        {/* The green headphones and the name are one link, pulled back by
+            the Button's icon lead so the disc sits on the card's edge. */}
         <Button
           size="sm"
           variant="ghost"
           title="Go to the huddle's conversation"
-          className="min-w-0 flex-1 justify-start px-1 font-semibold text-fg"
+          className="-ml-2 min-w-0"
+          iconTone="full"
+          icon={
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-green-soft text-green">
+              <IconHeadphones size={20} />
+            </span>
+          }
           onClick={() => {
             if (call.sessionId) navigation.openSession(call.sessionId);
           }}
         >
-          <span className="truncate">{call.label}</span>
+          <span className="truncate font-semibold text-fg">{call.label}</span>
         </Button>
         <Button
           size="sm"
           variant="ghost"
+          className="ml-auto"
           aria-label={collapsed ? "Expand huddle" : "Collapse huddle"}
+          aria-expanded={!collapsed}
           icon={
-            <IconChevronDown
+            <IconChevronRight
               size={20}
-              className={cn(collapsed && "rotate-180")}
+              className={cn("transition-transform", !collapsed && "rotate-90")}
             />
           }
           onClick={() => setCollapsed(!collapsed)}
@@ -195,7 +202,9 @@ function Dock() {
               >
                 <span
                   className={cn(
-                    "rounded-full ring-2 ring-transparent ring-offset-1 ring-offset-raised transition-shadow",
+                    // The ring follows the avatar's own squircle, not a
+                    // circle drawn around a square.
+                    "flex rounded-avatar ring-2 ring-transparent ring-offset-1 ring-offset-raised transition-shadow",
                     speaking.has(m.peerId) && "ring-green",
                   )}
                 >
