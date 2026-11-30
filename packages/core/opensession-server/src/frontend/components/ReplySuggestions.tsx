@@ -45,9 +45,9 @@ import { IconArrowUpRight, IconCopy } from "./icons";
  * same plane throws: `soft`'s own 20px offset under a 28px pill would put the
  * cast's core below the pill and read as a grey underline rather than a lift.
  *
- * The hairline is --floating-ring, the lighter edge every pill over the
- * transcript shares (Next unread, the scroll and Load all pills), so the row
- * reads as one family rather than a set of grey outlines. The `md` cast still
+ * The hairline is --floating-ring, the edge every pill over the transcript
+ * shares (Next unread, the scroll and Load all pills), so the row reads as one
+ * family: lighter than a menu's in light, firm in dark. The `md` cast still
  * holds a 28px pill's ends on a white page.
  *
  * Solid rather than glass also means the answer underneath is covered rather
