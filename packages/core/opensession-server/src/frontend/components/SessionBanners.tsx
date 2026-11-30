@@ -95,10 +95,12 @@ export function SessionLoopBanner({
       <span {...stylex.props(styles.schedule)}>{loopScheduleLabel(loop)}</span>
       <span {...stylex.props(styles.prompt)}>{loop.prompt}</span>
       {onStop && (
+        // A plain ghost sm Button; -my-px lets its 26px sit inside the
+        // chip's border, and on a phone the chip grows to its 44px target.
         <Button
           size="sm"
           variant="ghost"
-          className="min-h-[22px] shrink-0 px-2"
+          className="-my-px shrink-0"
           disabled={stopping}
           onClick={() => {
             setStopping(true);
