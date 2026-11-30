@@ -631,12 +631,7 @@ export function WsCardBody({
         {/* The single main action follows what the workspace needs next.
 				    Unsnooze is always immediate; Snooze stays on the row and menu. */}
         {snoozed ? (
-          <Button
-            size="sm"
-            variant="soft"
-            icon={<IconMoon size={20} />}
-            onClick={onToggleSnooze}
-          >
+          <Button size="sm" variant="soft" onClick={onToggleSnooze}>
             Unsnooze
           </Button>
         ) : row.status === "needsinput" && row.sessions.length > 0 ? (

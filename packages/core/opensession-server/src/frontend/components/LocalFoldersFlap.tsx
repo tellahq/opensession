@@ -144,6 +144,8 @@ function LocalFoldersFlap({ sessionId, folders, grants, waiting }: FlapProps) {
       <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 -mx-1.5">
         {waiting.map((grant) => (
           <Button
+            // ui-audit-keep: folder chips in the composer flap, the same
+            // compact chip as the attachments beside the composer.
             key={grant.id}
             variant="ghost"
             size="sm"
