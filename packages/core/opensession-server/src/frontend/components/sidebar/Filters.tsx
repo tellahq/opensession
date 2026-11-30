@@ -395,10 +395,19 @@ export function FilterPopover({
 const REPO_CHIP_BODY =
   "inline-flex min-w-0 items-center gap-1.5 rounded-full px-0.5 py-0.5 text-label leading-title hover:bg-hover data-[popup-open]:bg-hover";
 
-function RepoChipButton(
-  props: Omit<React.ComponentProps<typeof ListRow>, "variant" | "className">,
-) {
-  return <ListRow variant="bare" className={REPO_CHIP_BODY} {...props} />;
+function RepoChipButton({
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof ListRow>, "variant">) {
+  // `className` is what Menu.Trigger hands in (its `focus-ring`): kept
+  // beside the chip's look rather than replacing it.
+  return (
+    <ListRow
+      variant="bare"
+      {...props}
+      className={cn(REPO_CHIP_BODY, className)}
+    />
+  );
 }
 
 // The removable "active repo filter" chip. Rendered in three variants:

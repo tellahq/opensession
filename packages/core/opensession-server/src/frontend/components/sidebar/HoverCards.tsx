@@ -611,22 +611,27 @@ export function WsCardBody({
   // The PR's link when the card's main action is to merge or review it.
   const prAction =
     !snoozed && row.status === "review" ? prSession?.prUrl : undefined;
+  // Once merged or closed, the review and checks no longer matter: the state
+  // rides inside the PR chip and the footer is that one pill.
+  const settled =
+    prSession?.prState === "MERGED"
+      ? "merged"
+      : prSession?.prState === "CLOSED"
+        ? "closed"
+        : undefined;
+  const statusBits = prAction || !settled ? prStatusBits : [];
 
   return (
     <>
       <WsOverviewInfo row={row} ov={ov} />
       {details}
 
-      <CardFooter>
+      {/* The details end on list rows that pad themselves. */}
+      <CardFooter className={details ? "mt-2" : undefined}>
         {/* The single main action follows what the workspace needs next.
 				    Unsnooze is always immediate; Snooze stays on the row and menu. */}
         {snoozed ? (
-          <Button
-            size="sm"
-            variant="soft"
-            icon={<IconMoon size={20} />}
-            onClick={onToggleSnooze}
-          >
+          <Button size="sm" variant="soft" onClick={onToggleSnooze}>
             Unsnooze
           </Button>
         ) : row.status === "needsinput" && row.sessions.length > 0 ? (
@@ -670,11 +675,12 @@ export function WsCardBody({
             url={prSession.prUrl}
             number={prSession.prNumber}
             tone={sessionPrTone(prSession)}
+            state={settled}
           />
         )}
-        {prStatusBits.length > 0 && (
+        {statusBits.length > 0 && (
           <span className="min-w-0 truncate text-meta text-faint">
-            {prStatusBits.join(" · ")}
+            {statusBits.join(" · ")}
           </span>
         )}
       </CardFooter>
