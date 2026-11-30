@@ -774,11 +774,32 @@ const SIGNALS: Signal[] = [
     instead:
       "render the trigger as the control it is: render={<Button …/>} for a button, a ListRow or a settings row primitive for a row, so its height, corner, ink and open wash come from the primitive",
     exempt: ["styles/", "ui/"],
-    count: (source) =>
-      occurrences(
-        stripComments(source),
-        /<(?:Menu|Popover|ContextMenu|PreviewCard|HoverCard|Select|Tooltip)\.Trigger\b[^>]*?\sclassName=/g,
-      ),
+    count: (source) => {
+      // The trigger's own attributes only: an expression attribute can hold
+      // `=>` or a whole element (`render={<Button className=… />}`), so walk
+      // to the tag's closing `>` at brace depth 0 instead of the first `>`.
+      const code = stripComments(source);
+      const open =
+        /<(?:Menu|Popover|ContextMenu|PreviewCard|HoverCard|Select|Tooltip)\.Trigger\b/g;
+      let n = 0;
+      for (const m of code.matchAll(open)) {
+        let depth = 0;
+        let quote = "";
+        let own = "";
+        for (let i = m.index! + m[0].length; i < code.length; i++) {
+          const ch = code[i]!;
+          if (quote) {
+            if (ch === quote) quote = "";
+          } else if (depth === 0 && (ch === '"' || ch === "'")) quote = ch;
+          else if (ch === "{") depth++;
+          else if (ch === "}") depth--;
+          else if (depth === 0 && ch === ">") break;
+          if (depth === 0 && !quote) own += ch;
+        }
+        if (/\sclassName=/.test(own)) n++;
+      }
+      return n;
+    },
   },
   {
     id: "off-scale-z",
