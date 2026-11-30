@@ -27,6 +27,7 @@ import { randomUUID } from "../lib/random-uuid";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { duration } from "../ui/motion";
+import { Textarea } from "../ui/input";
 import { SendButton } from "../ui/send-button";
 import { toast } from "../ui/toast";
 import { Tooltip } from "../ui/tooltip";
@@ -328,7 +329,8 @@ export function BrowserAnnotationLayer({
           }}
         >
           <div className="flex items-end gap-1">
-            <textarea
+            <Textarea
+              appearance="bare"
               ref={inputRef}
               value={text}
               rows={1}
@@ -353,7 +355,7 @@ export function BrowserAnnotationLayer({
                   void send();
                 }
               }}
-              className="block min-h-9 w-full flex-1 resize-none appearance-none border-0 bg-transparent px-2.5 py-2 text-body leading-snug text-fg outline-none [scrollbar-width:none] placeholder:text-faint phone:min-h-11 phone:text-input-phone [&::-webkit-scrollbar]:hidden"
+              className="min-h-9 flex-1 px-2.5 py-2 leading-snug [scrollbar-width:none] phone:min-h-11 [&::-webkit-scrollbar]:hidden"
             />
             <Tooltip label="Cancel" shortcut={["Esc"]}>
               <Button

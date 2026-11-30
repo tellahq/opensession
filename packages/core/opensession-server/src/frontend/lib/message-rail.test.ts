@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   RAIL_EDGE,
   RAIL_GUTTER,
@@ -14,12 +16,17 @@ import {
 describe("message rail gutter", () => {
   test("the reserved padding is the room the rail actually needs", () => {
     // Tailwind only compiles class names it can find written out, so the
-    // padding cannot be built from the numbers. This is what keeps the two
-    // from drifting: widen the rail and this fails.
+    // padding is the theme's named step rather than built from the numbers.
+    // This is what keeps the two from drifting: widen the rail and this fails.
     expect(RAIL_GUTTER).toBe(RAIL_W + RAIL_EDGE);
     expect(RAIL_GUTTER_CLASS).toBe(
-      `desktop:[@media(hover:hover)]:px-[${RAIL_GUTTER}px]`,
+      "desktop:[@media(hover:hover)]:px-rail-gutter",
     );
+    const theme = readFileSync(
+      join(import.meta.dir, "../styles/tailwind.css"),
+      "utf8",
+    );
+    expect(theme).toContain(`--spacing-rail-gutter: ${RAIL_GUTTER}px;`);
   });
 
   test("the transcript and the composer keep the same gutter", () => {

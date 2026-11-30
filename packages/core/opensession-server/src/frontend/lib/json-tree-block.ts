@@ -19,6 +19,7 @@
 import { z } from "zod";
 import { chevronRightIconMarkup } from "../components/icons";
 import type { FenceUpgrader } from "./fence-upgraders";
+import { buttonMarkup } from "../ui/markup";
 
 /** A fence with more lines than this is worth folding. */
 export const JSON_TREE_MIN_LINES = 30;
@@ -213,9 +214,14 @@ export function renderJsonNodeHtml(
   }
   const expanded = depth < JSON_TREE_COLLAPSE_DEPTH;
   const pathAttr = escapeHtml(JSON.stringify(path));
-  const caret =
-    `<button type="button" class="md-json-caret" aria-expanded="${expanded}"` +
-    ` aria-label="${expanded ? "Collapse" : "Expand"}">${chevronRightIconMarkup()}</button>`;
+  const caret = buttonMarkup(
+    "md-json-caret",
+    {
+      "aria-expanded": String(expanded),
+      "aria-label": expanded ? "Collapse" : "Expand",
+    },
+    chevronRightIconMarkup(),
+  );
   const summary =
     `<span class="md-json-punct">${open}</span>` +
     `<span class="md-json-count">${containerSummary(node)}</span>` +
@@ -242,8 +248,16 @@ export function renderJsonHeadHtml(root: JsonContainer): string {
   return (
     `<div class="md-json-head">` +
     `<div class="md-json-views" role="group" aria-label="View">` +
-    `<button type="button" class="md-json-view" data-view="tree" aria-pressed="true">Tree</button>` +
-    `<button type="button" class="md-json-view" data-view="raw" aria-pressed="false">Raw</button>` +
+    buttonMarkup(
+      "md-json-view",
+      { "data-view": "tree", "aria-pressed": "true" },
+      "Tree",
+    ) +
+    buttonMarkup(
+      "md-json-view",
+      { "data-view": "raw", "aria-pressed": "false" },
+      "Raw",
+    ) +
     `</div>` +
     `<span class="md-json-summary">${containerSummary(root)}</span>` +
     `</div>`
