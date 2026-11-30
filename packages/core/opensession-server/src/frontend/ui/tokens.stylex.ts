@@ -146,6 +146,8 @@ export const controlHeight = stylex.defineConsts({
   lg: "36px",
   xl: "40px",
   touch: "44px",
+  /** A floating action button on a phone: the thumb-corner circle. */
+  fab: "56px",
 });
 
 /**
@@ -820,6 +822,8 @@ export const blur = stylex.defineConsts({
   headerControl: "var(--mobile-header-control-blur)",
   /** The phone settings sheet's search bar glass. */
   sheetSearch: "blur(16px) saturate(1.35)",
+  /** A glass control over a picture (Button `glass`, the lightbox's discs). */
+  glassControl: "blur(24px) saturate(1.5)",
 });
 
 export const media = stylex.defineConsts({

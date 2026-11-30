@@ -8,6 +8,7 @@ import type {
 } from "@stylexjs/stylex";
 import { cn } from "./cn";
 import {
+  blur,
   color,
   controlHeight,
   corner,
@@ -73,12 +74,13 @@ type Variant =
   | "quiet"
   | "overlay"
   | "media"
+  | "glass"
   | "success"
   | "danger"
   | "warning"
   | "danger-strong"
   | "success-strong";
-type Size = "inline" | "xs" | "sm" | "md" | "lg" | "xl";
+type Size = "inline" | "xs" | "sm" | "md" | "lg" | "xl" | "fab";
 
 /** `color-mix` ink at a fixed strength over whatever surface is behind it. */
 const ink = (c: string, pct: number) =>
@@ -208,6 +210,26 @@ const styles = stylex.create({
     borderRadius: radius.pill,
   },
 
+  // A floating action button: icon-only, a true circle, 44px on desktop and
+  // the 56px thumb target on a phone. It floats over the page, so it lifts a
+  // tier past a resting control (`fabLift`, applied after the variant).
+  fab: {
+    minHeight: {
+      default: controlHeight.touch,
+      [media.phone]: controlHeight.fab,
+    },
+    lineHeight: leading.label,
+    paddingInline: space.s16,
+    fontSize: text.label,
+    borderRadius: radius.pill,
+  },
+  fabLift: {
+    boxShadow: { default: shadow.xs, [media.phone]: shadow.md },
+  },
+  // `press={false}`: no scale tick, for a button sitting inside a plate that
+  // does not shrink with it (a glass pill around a ghost).
+  noPress: { scale: { default: null, ":active": null } },
+
   // The air between glyph and label (see the doc block for the measurement).
   leadGap: { gap: space.s6 },
   plainGap: { gap: space.s4 },
@@ -220,6 +242,7 @@ const styles = stylex.create({
   iconLead_md: { paddingInlineStart: space.s10 },
   iconLead_lg: { paddingInlineStart: space.s12 },
   iconLead_xl: { paddingInlineStart: space.s12 },
+  iconLead_fab: { paddingInlineStart: space.s12 },
   // Trailing caret + label: the same 4px shave, on the caret's side.
   caretTrail_inline: {},
   caretTrail_xs: { paddingInlineEnd: space.s6 },
@@ -227,6 +250,7 @@ const styles = stylex.create({
   caretTrail_md: { paddingInlineEnd: space.s10 },
   caretTrail_lg: { paddingInlineEnd: space.s12 },
   caretTrail_xl: { paddingInlineEnd: space.s12 },
+  caretTrail_fab: { paddingInlineEnd: space.s12 },
   // Icon-only on desktop: a squircle, not a circle. The control radius, like
   // the minibar tiles, so every small icon button shares one shape. Phones
   // keep the circle, the platform's toolbar shape.
@@ -262,6 +286,12 @@ const styles = stylex.create({
     width: { default: controlHeight.xl, [media.phone]: controlHeight.touch },
     paddingInline: space.s0,
   },
+  // A FAB stays a circle at every width: it was never a toolbar squircle.
+  iconOnly_fab: {
+    flexShrink: 0,
+    width: { default: controlHeight.touch, [media.phone]: controlHeight.fab },
+    paddingInline: space.s0,
+  },
 
   // ── Variants ──
   //
@@ -283,6 +313,9 @@ const styles = stylex.create({
   // - `media`: a video's transport (play, sound, full screen) over the
   //   picture itself. Full white at rest: a moving, bright picture under a
   //   thin scrim swallows the overlay's 60% ink.
+  // - `glass`: a frosted disc over a picture or a scrim (the lightbox's
+  //   close, arrows and tools), where a solid plate would hide what is
+  //   behind it and a ghost would vanish into it.
   // - the tones: `danger`, `success` and `warning` are tinted plates that
   //   propose; `danger-strong` and `success-strong` are solid ones that
   //   commit.
@@ -396,6 +429,30 @@ const styles = stylex.create({
     borderColor: color.transparent,
     color: color.onScrim,
   },
+  // Frosted page colour over whatever is behind it. The hover lays the
+  // standard wash on top of the glass rather than replacing it, and the lit
+  // state firms the glass up.
+  glass: {
+    backgroundColor: {
+      default: ink(color.page, 60),
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        ink(color.page, 85),
+    },
+    backgroundImage: {
+      default: null,
+      ":hover": {
+        default: null,
+        [media.hover]: `linear-gradient(${color.hover}, ${color.hover})`,
+      },
+    },
+    borderColor: {
+      default: ink(color.fg, 10),
+      ":is([aria-pressed=true])": ink(color.fg, 30),
+    },
+    color: color.fg,
+    backdropFilter: blur.glassControl,
+    boxShadow: shadow.sm,
+  },
   // The tones: a tinted plate that PROPOSES, a solid one that COMMITS. The
   // tint is the `-soft` token, so it layers over any surface; the hover
   // doubles it rather than adding an edge. Yellow has no strong half: it
@@ -465,6 +522,7 @@ const sizeStyle = {
   md: styles.md,
   lg: styles.lg,
   xl: styles.xl,
+  fab: styles.fab,
 } as const;
 const iconLeadPad = {
   inline: styles.iconLead_inline,
@@ -473,6 +531,7 @@ const iconLeadPad = {
   md: styles.iconLead_md,
   lg: styles.iconLead_lg,
   xl: styles.iconLead_xl,
+  fab: styles.iconLead_fab,
 } as const;
 const caretTrailPad = {
   inline: styles.caretTrail_inline,
@@ -481,6 +540,7 @@ const caretTrailPad = {
   md: styles.caretTrail_md,
   lg: styles.caretTrail_lg,
   xl: styles.caretTrail_xl,
+  fab: styles.caretTrail_fab,
 } as const;
 const iconOnlyPad = {
   inline: styles.iconOnly_inline,
@@ -489,6 +549,7 @@ const iconOnlyPad = {
   md: styles.iconOnly_md,
   lg: styles.iconOnly_lg,
   xl: styles.iconOnly_xl,
+  fab: styles.iconOnly_fab,
 } as const;
 const variantStyle = {
   default: styles.default,
@@ -498,6 +559,7 @@ const variantStyle = {
   quiet: styles.quiet,
   overlay: styles.overlay,
   media: styles.media,
+  glass: styles.glass,
   success: styles.success,
   danger: styles.danger,
   warning: styles.warning,
@@ -598,6 +660,11 @@ export type ButtonProps = React.ComponentPropsWithoutRef<"button"> & {
    */
   render?: React.ReactElement<ButtonRenderProps>;
   /**
+   * `false` drops the press scale, for a button inside a plate that does
+   * not shrink with it (a ghost in a glass pill). Defaults to on.
+   */
+  press?: boolean;
+  /**
    * Layout-only StyleX overrides (margin, flex, grid placement, width). The
    * type rejects anything that would change how the button looks; reach for
    * `variant` and `size` for that.
@@ -627,6 +694,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       caret,
       trailing,
       render,
+      press = true,
       xstyle,
       skin,
       className,
@@ -690,7 +758,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       icon != null && hasLabel && iconLeadPad[size],
       (caret || trailing != null) && hasLabel && caretTrailPad[size],
       iconOnly && iconOnlyPad[size],
-      iconOnly && styles.iconOnlyCorner,
+      iconOnly && size !== "fab" && styles.iconOnlyCorner,
+      size === "fab" && styles.fabLift,
+      !press && styles.noPress,
       skin,
       xstyle,
     );
