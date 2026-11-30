@@ -169,6 +169,18 @@ async function searchResultViews(
   return results;
 }
 
+/** Slack's refusal to create a channel, in one sentence. */
+export function createChannelError(error?: string): string {
+  if (error === "name_taken") return "That name is taken";
+  if (error === "invalid_name" || error === "invalid_name_specials")
+    return "Use letters, numbers, hyphens and underscores";
+  if (error === "restricted_action")
+    return "Your workspace lets only some people create channels";
+  if (error === "missing_scope")
+    return "Reconnect Slack in Settings, Account to create private channels here";
+  return "Couldn't create the channel";
+}
+
 /** Slack's refusal to schedule a message, in one sentence. */
 export function scheduleError(error?: string): string {
   if (error === "time_in_past") return "Pick a time in the future";
@@ -406,6 +418,9 @@ function demoDetails(channelId: string): ChannelDetails | undefined {
   };
 }
 
+/** Channels made in the demo since it started. */
+const demoCreated: Array<{ id: string; name: string; private: boolean }> = [];
+
 /** Demo channels joined (true) or left (false) since the demo started. */
 const demoMembership = new Map<string, boolean>();
 
@@ -442,6 +457,12 @@ function demoConversations() {
   return {
     directMessages: true,
     conversations: [
+      ...demoCreated.map((channel) => ({
+        id: channel.id,
+        name: channel.name,
+        kind: channel.private ? ("private" as const) : ("channel" as const),
+        unread: false,
+      })),
       ...demoBrowse()
         .filter((channel) => channel.member)
         .map((channel) => ({
@@ -1270,6 +1291,148 @@ export async function handleSlackChannelRoutes(
     return Response.json({ ok: true });
   }
 
+  // Forward a message to another conversation as the person: their note
+  // and the message's link, which Slack shows as the original.
+  const forwardMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/forward$/);
+  if (forwardMatch && req.method === "POST") {
+    const target = decodeURIComponent(forwardMatch[1]!);
+    const { ForwardBody, forwardText } =
+      await import("../../shared/slack-share");
+    const parsed = ForwardBody.safeParse(await req.json().catch(() => null));
+    if (!parsed.success)
+      return Response.json({ error: "from and ts required" }, { status: 400 });
+    const { from, ts, comment } = parsed.data;
+    if (process.env.OPENSESSION_DEMO === "1") {
+      const original = demoHistory(from).find((m) => m.ts === ts);
+      if (!original)
+        return Response.json({ error: "message_not_found" }, { status: 404 });
+      const now = Date.now();
+      demoHistory(target).push({
+        ts: `${Math.floor(now / 1000)}.${String(now % 1000).padStart(6, "0")}`,
+        text: forwardText(
+          comment,
+          `https://example.slack.com/archives/${from}/p${ts.replace(".", "")}`,
+        ),
+        source: comment,
+        mine: true,
+        userId: "UDEMOYOU",
+        userName: "You",
+        isBot: false,
+        replyCount: 0,
+        reactions: [],
+        attachments: [
+          {
+            author: { name: original.userName },
+            text: original.text,
+            footer: "Forwarded message",
+          },
+        ],
+      });
+      return Response.json({ ok: true });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall, slackApiGet } =
+      await import("../../agents/slack/slack-api");
+    const link = await slackApiGet(
+      "chat.getPermalink",
+      { channel: from, message_ts: ts },
+      grantToken,
+    ).catch(() => null);
+    if (!link?.ok || typeof link.permalink !== "string")
+      return Response.json(
+        { error: "Couldn't find that message to forward" },
+        { status: 502 },
+      );
+    const res = await slackApiCall(
+      "chat.postMessage",
+      {
+        channel: target,
+        text: forwardText(comment, link.permalink),
+        unfurl_links: true,
+      },
+      grantToken,
+    ).catch(() => null);
+    if (!res?.ok)
+      return Response.json(
+        {
+          error:
+            res?.error === "not_in_channel"
+              ? "Join that channel to forward there"
+              : "Couldn't forward the message",
+        },
+        { status: 502 },
+      );
+    return Response.json({ ok: true });
+  }
+
+  // Create a channel as the person, public or private.
+  if (path === "/api/slack/channels" && req.method === "POST") {
+    const { CreateChannelBody, slackChannelName, channelNameProblem } =
+      await import("../../shared/slack-share");
+    const parsed = CreateChannelBody.safeParse(
+      await req.json().catch(() => null),
+    );
+    const name = parsed.success ? slackChannelName(parsed.data.name) : "";
+    const problem = channelNameProblem(name);
+    if (!parsed.success || problem)
+      return Response.json(
+        { error: problem ?? "Give it a name" },
+        { status: 400 },
+      );
+    if (process.env.OPENSESSION_DEMO === "1") {
+      if (
+        demoBrowse().some((c) => c.name === name) ||
+        demoCreated.some((c) => c.name === name)
+      )
+        return Response.json({ error: "That name is taken" }, { status: 409 });
+      const id = `CDEMO${String(demoCreated.length + 20).padStart(4, "0")}`;
+      demoCreated.push({ id, name, private: parsed.data.private });
+      return Response.json({ id, name });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall } = await import("../../agents/slack/slack-api");
+    const res = await slackApiCall(
+      "conversations.create",
+      { name, is_private: parsed.data.private },
+      grantToken,
+    ).catch(() => null);
+    const id = res?.channel?.id;
+    if (!res?.ok || typeof id !== "string")
+      return Response.json(
+        { error: createChannelError(res?.error) },
+        {
+          status:
+            res?.error === "name_taken"
+              ? 409
+              : res?.error === "missing_scope"
+                ? 403
+                : 502,
+        },
+      );
+    const { forgetConversationList } =
+      await import("../../agents/slack/conversations");
+    forgetConversationList(caller);
+    return Response.json({ id, name });
+  }
+
   // A message's link in Slack, for Copy link and Open in Slack.
   const linkMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/permalink$/);
   if (linkMatch && req.method === "GET") {
@@ -1306,6 +1469,13 @@ export async function handleSlackChannelRoutes(
       const demo = demoConversations().conversations.find(
         (c) => c.id === channelId,
       );
+      if (demoCreated.some((c) => c.id === channelId) && demo)
+        return Response.json({
+          ...demo,
+          topic: "",
+          memberCount: 1,
+          isMember: true,
+        });
       if (demo && demo.kind !== "channel")
         return Response.json({ ...demo, topic: "", memberCount: 8 });
       const channel = demoBrowse().find((c) => c.id === channelId);
@@ -1702,6 +1872,11 @@ const demoHistories = new Map<string, any[]>();
 function demoHistory(channelId: string): any[] {
   let history = demoHistories.get(channelId);
   if (history) return history;
+  if (demoCreated.some((c) => c.id === channelId)) {
+    history = [];
+    demoHistories.set(channelId, history);
+    return history;
+  }
   const now = Math.floor(Date.now() / 1000);
   const people = [
     { userName: "Ada Lovelace", userId: "UDEMOADA" },
