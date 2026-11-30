@@ -4,6 +4,7 @@
  * without the reader hunting through the Databases view; the row opens the
  * database in that view, which is where the rows themselves are.
  */
+import { ListRow } from "../ui/list-row";
 import React, { useEffect, useEffectEvent, useState } from "react";
 import { fetchSessionDatabases } from "../lib/api";
 import type { DatabaseMeta, WSServerMessage } from "../lib/types";
@@ -71,10 +72,11 @@ export function SessionDatabasesPanel({
         Databases
       </div>
       {databases.map((meta) => (
-        <button
+        <ListRow
           key={meta.id}
-          type="button"
-          className="-mx-2 flex min-h-11 w-[calc(100%+16px)] cursor-pointer items-center gap-2 rounded-control border-0 bg-transparent px-2 py-1.5 text-left hover:bg-hover"
+          // Outdented by its own padding, so the name sits on the heading's
+          // left edge.
+          className="-mx-2 w-[calc(100%+16px)] items-center"
           onClick={() => onOpen(meta.id)}
         >
           <span className="min-w-0 flex-1">
@@ -86,7 +88,7 @@ export function SessionDatabasesPanel({
             </span>
           </span>
           <IconChevronRight size={20} className="shrink-0 text-faint" />
-        </button>
+        </ListRow>
       ))}
     </Card>
   );

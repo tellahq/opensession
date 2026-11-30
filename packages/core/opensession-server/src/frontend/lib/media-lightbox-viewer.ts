@@ -96,7 +96,7 @@ export const REGION_HANDLES: {
     sx: 0,
     sy: -1,
     cursor: "cursor-ns-resize",
-    mark: "h-[3px] w-5 rounded-full bg-white",
+    mark: "h-handle-stroke w-5 rounded-full bg-white",
   },
   {
     id: "s",
@@ -105,7 +105,7 @@ export const REGION_HANDLES: {
     sx: 0,
     sy: 1,
     cursor: "cursor-ns-resize",
-    mark: "h-[3px] w-5 rounded-full bg-white",
+    mark: "h-handle-stroke w-5 rounded-full bg-white",
   },
   {
     id: "w",
@@ -114,7 +114,7 @@ export const REGION_HANDLES: {
     sx: -1,
     sy: 0,
     cursor: "cursor-ew-resize",
-    mark: "h-5 w-[3px] rounded-full bg-white",
+    mark: "h-5 w-handle-stroke rounded-full bg-white",
   },
   {
     id: "e",
@@ -123,7 +123,7 @@ export const REGION_HANDLES: {
     sx: 1,
     sy: 0,
     cursor: "cursor-ew-resize",
-    mark: "h-5 w-[3px] rounded-full bg-white",
+    mark: "h-5 w-handle-stroke rounded-full bg-white",
   },
 ];
 
