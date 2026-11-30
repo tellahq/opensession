@@ -191,3 +191,130 @@ export function browserCommentMessage(comment: BrowserComment): string {
   const header = lines.map((line) => `> ${line}`).join("\n");
   return `${header}\n\n${comment.text.trim()}`;
 }
+
+/** A comment message read back for display: browserCommentMessage in reverse. */
+export interface SentBrowserComment {
+  /** The session asset it was made on, or null for a Browser page. */
+  asset: string | null;
+  /** The page's address, for a Browser page. */
+  url: string | null;
+  mark: BrowserMark;
+  view: { width: number; height: number };
+  /** The element under the mark, when the page named one. */
+  element: { selector: string; text: string } | null;
+  /** The header's location lines, as the agent reads them. */
+  where: string[];
+  /** What the person wrote. */
+  text: string;
+}
+
+const NUM = String.raw`(-?\d+(?:\.\d+)?)`;
+const POINT_LINE = new RegExp(
+  String.raw`^Point at \(${NUM}, ${NUM}\) in an? ${NUM}×${NUM} view`,
+);
+const AREA_LINE = new RegExp(
+  String.raw`^Area ${NUM}×${NUM} at \(${NUM}, ${NUM}\) in an? ${NUM}×${NUM} view`,
+);
+const ELEMENT_LINE = /^Element `([^`]*)`(?:: "(.*)")?$/;
+
+/** The mark and view a header's location line names, or null. */
+function parseLocation(
+  line: string,
+): Pick<SentBrowserComment, "mark" | "view"> | null {
+  const point = POINT_LINE.exec(line);
+  if (point) {
+    return {
+      mark: { kind: "point", x: Number(point[1]), y: Number(point[2]) },
+      view: { width: Number(point[3]), height: Number(point[4]) },
+    };
+  }
+  const area = AREA_LINE.exec(line);
+  if (!area) return null;
+  return {
+    mark: {
+      kind: "area",
+      rect: {
+        x: Number(area[3]),
+        y: Number(area[4]),
+        width: Number(area[1]),
+        height: Number(area[2]),
+      },
+    },
+    view: { width: Number(area[5]), height: Number(area[6]) },
+  };
+}
+
+/**
+ * The comment a message carries, or null when it is not one. Only the exact
+ * header browserCommentMessage writes counts, so an ordinary quote that
+ * happens to start the same way stays a quote.
+ */
+export function parseBrowserComment(
+  message: string,
+): SentBrowserComment | null {
+  const content = message.replace(/^\s+/, "");
+  const split = content.indexOf("\n\n");
+  if (split < 0) return null;
+  const header = content.slice(0, split).split("\n");
+  if (header.length < 2 || header.length > 3) return null;
+  if (!header.every((line) => line.startsWith("> "))) return null;
+  const [target, location, elementLine] = header.map((line) => line.slice(2));
+  const assetMatch = /^Comment on asset `([^`]+)`$/.exec(target ?? "");
+  const urlMatch = /^Browser comment on (\S+)$/.exec(target ?? "");
+  if (!assetMatch && !urlMatch) return null;
+  const placed = parseLocation(location ?? "");
+  if (!placed) return null;
+  const { mark, view } = placed;
+  let element: SentBrowserComment["element"] = null;
+  if (elementLine !== undefined) {
+    const found = ELEMENT_LINE.exec(elementLine);
+    if (!found) return null;
+    element = { selector: found[1] ?? "", text: found[2] ?? "" };
+  }
+  const text = content.slice(split + 2).trim();
+  if (!text) return null;
+  return {
+    asset: assetMatch?.[1] ?? null,
+    url: urlMatch?.[1] ?? null,
+    mark,
+    view,
+    element,
+    where: header.slice(1).map((line) => line.slice(2)),
+    text,
+  };
+}
+
+/**
+ * Where a thumbnail of the comment's screenshot shows: the marked spot,
+ * zoomed until it fills about half the thumbnail, never smaller than the
+ * whole picture covering it. Returned as the picture's drawn size and offset
+ * in thumbnail pixels.
+ */
+export function commentThumbCrop(
+  comment: Pick<SentBrowserComment, "mark" | "view">,
+  thumb: { width: number; height: number },
+) {
+  const { view } = comment;
+  const cover = Math.max(thumb.width / view.width, thumb.height / view.height);
+  // A point has no size of its own: frame a button-sized neighbourhood.
+  const spot =
+    comment.mark.kind === "area"
+      ? comment.mark.rect
+      : { width: 120, height: 80 };
+  const fit = Math.min(
+    thumb.width / Math.max(1, spot.width * 2),
+    thumb.height / Math.max(1, spot.height * 2),
+  );
+  const scale = Math.min(Math.max(cover, fit), cover * 6);
+  const center = markCenter(comment.mark);
+  const width = view.width * scale;
+  const height = view.height * scale;
+  const clamp = (value: number, min: number) =>
+    Math.min(0, Math.max(min, value));
+  return {
+    width,
+    height,
+    left: clamp(thumb.width / 2 - center.x * scale, thumb.width - width),
+    top: clamp(thumb.height / 2 - center.y * scale, thumb.height - height),
+  };
+}

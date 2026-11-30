@@ -130,6 +130,7 @@ export function deriveSidebarInventory({
     workspaces,
     openPrs,
     nestedSubagentIds: workspaceSubagentIds,
+    subagentsByWorkspaceId,
     selectedWorkspaceId,
     selectedSessionId: selectedId,
     reads,
