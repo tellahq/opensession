@@ -8,7 +8,6 @@ import {
   ARCHIVED_PAGE_COLUMN,
   ARCHIVED_PHONE_SEARCH_DOCK,
   ARCHIVED_ROW,
-  ARCHIVED_ROW_ACTION,
   ARCHIVED_SWIPE_ACTION,
   ARCHIVED_SWIPE_ROW,
   ARCHIVED_ROW_META,
@@ -39,13 +38,8 @@ import { Card } from "../ui/card";
 import { Input } from "../ui/input";
 import { ContextMenu, Menu, MENU_ICON } from "../ui/menu";
 import { EmptyState, ListSkeleton } from "../ui/state";
-import {
-  IconChevronRight,
-  IconFilter,
-  IconPeople,
-  IconRepo,
-  IconUnarchive,
-} from "./icons";
+import { Tooltip } from "../ui/tooltip";
+import { IconFilter, IconPeople, IconRepo, IconUnarchive } from "./icons";
 import { RepoTile } from "./RepoTile";
 import { UserAvatar } from "./UserAvatar";
 
@@ -791,21 +785,20 @@ export function Archived({
                               <span className={ARCHIVED_ROW_TIME}>
                                 {relativeTime(s.lastActivity)}
                               </span>
-                              <IconChevronRight
-                                size={20}
-                                className="shrink-0"
-                              />
+                              <Tooltip label="Restore">
+                                <Button
+                                  size="sm"
+                                  variant="quiet"
+                                  // Above the row's open overlay; the negative
+                                  // margin keeps the row one text line tall.
+                                  className="relative z-1 -my-1"
+                                  icon={<IconUnarchive size={20} />}
+                                  aria-label="Restore session"
+                                  disabled={busy === s.id}
+                                  onClick={(e) => void handleUnarchive(e, s.id)}
+                                />
+                              </Tooltip>
                             </span>
-                            <Button
-                              size="sm"
-                              className={ARCHIVED_ROW_ACTION}
-                              icon={<IconUnarchive size={20} />}
-                              aria-label="Restore session"
-                              disabled={busy === s.id}
-                              onClick={(e) => void handleUnarchive(e, s.id)}
-                            >
-                              Restore
-                            </Button>
                           </ContextMenu.Trigger>
                           <ContextMenu.Popup>
                             <ContextMenu.Item

@@ -1,8 +1,9 @@
-import type { ModelOption } from "../lib/api";
+import type { UnifiedSession } from "../lib/types";
+import { Button } from "../ui/button";
 import { Menu } from "../ui/menu";
-import { cn } from "../ui/cn";
+import { Tooltip } from "../ui/tooltip";
 import { IconArrowDownRight } from "./icons";
-import { shortModelLabel } from "./ModelEffortSelect";
+import { ThreadCardSummary } from "./threads/ThreadCards";
 
 /**
  * The DOWNWARD half of a session's orchestrator/executor tree: the workers this
@@ -16,6 +17,7 @@ import { shortModelLabel } from "./ModelEffortSelect";
  * the name.
  */
 
+/** A session a header links to: the parent crumb on a worker's header. */
 export interface RelatedSession {
   id: string;
   title: string;
@@ -23,74 +25,58 @@ export interface RelatedSession {
   isRunning?: boolean;
 }
 
-function shortModel(
-  model: string | undefined,
-  models: ModelOption[],
-): string | null {
-  if (!model) return null;
-  return shortModelLabel(model, models);
-}
-
-const chip =
-  "inline-flex max-w-[220px] items-center gap-1 rounded-control px-1.5 py-[2px] text-label font-medium text-dim transition-colors hover:bg-hover hover:text-fg";
-
 export function SessionRelations({
   workers,
-  models,
   onOpen,
 }: {
-  workers?: RelatedSession[];
-  models: ModelOption[];
+  workers: UnifiedSession[];
   onOpen: (id: string) => void;
 }) {
-  const hasWorkers = !!workers && workers.length > 0;
-  if (!hasWorkers) return null;
-  const workerLabel = `${workers!.length} delegated worker${workers!.length > 1 ? "s" : ""}`;
+  if (workers.length === 0) return null;
+  const workerLabel = `${workers.length} delegated worker${workers.length > 1 ? "s" : ""}`;
+  const newestFirst = [...workers].sort(
+    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
+  );
 
   return (
-    <div className="flex items-center gap-1.5">
-      {hasWorkers && (
-        <Menu.Root>
-          {/* Count only: the arrow already says "delegated to", so the word
-					    "workers" was two thirds of the chip carrying no information.
-					    The glyph and the number take that room instead, and the
-					    accessible name still spells it out. */}
-          <Menu.Trigger
-            className={cn(
-              chip,
-              "data-[popup-open]:bg-hover data-[popup-open]:text-fg",
-            )}
-            aria-label={workerLabel}
-            title={workerLabel}
-          >
-            <IconArrowDownRight className="size-5 shrink-0" />
-            <span className="tabular-nums">{workers!.length}</span>
-          </Menu.Trigger>
-          <Menu.Popup align="start">
-            {/* GroupLabel MUST live inside a Group — bare it throws Base UI
-						    error #31 and white-screens the app on open. */}
-            <Menu.Group>
-              <Menu.GroupLabel>Delegated workers</Menu.GroupLabel>
-              {workers!.map((w) => (
-                <Menu.Item key={w.id} onClick={() => onOpen(w.id)}>
-                  <span
-                    className={cn(
-                      "h-1.5 w-1.5 shrink-0 rounded-full",
-                      w.isRunning ? "bg-yellow" : "bg-line-strong",
-                    )}
-                  />
-                  <span className="truncate">{w.title}</span>
-                  {shortModel(w.model, models) && (
-                    <span className="ml-auto shrink-0 pl-2 text-meta text-faint">
-                      {shortModel(w.model, models)}
-                    </span>
-                  )}
-                </Menu.Item>
-              ))}
-            </Menu.Group>
-          </Menu.Popup>
-        </Menu.Root>
-      )}
-    </div>
+    <Menu.Root>
+      {/* Count only: the arrow already says "delegated to", and the
+          accessible name spells it out. The Button primitive, like the
+          header's other controls, so its height, pill, ink and open wash
+          match theirs instead of a hand-made chip's. */}
+      <Tooltip label={workerLabel} side="bottom">
+        <Menu.Trigger
+          render={
+            <Button
+              variant="ghost"
+              size="md"
+              aria-label={workerLabel}
+              icon={<IconArrowDownRight size={20} />}
+            />
+          }
+        >
+          {workers.length}
+        </Menu.Trigger>
+      </Tooltip>
+      <Menu.Popup align="start" className="w-[min(360px,calc(100vw-24px))]">
+        {/* GroupLabel MUST live inside a Group: bare it throws Base UI
+            error #31 and white-screens the app on open. */}
+        <Menu.Group>
+          <Menu.GroupLabel>Delegated workers</Menu.GroupLabel>
+          {/* The same row the thread cards and Started here draw: the robot
+              with its state dot, the title and the status line, so a worker
+              reads the same wherever it is listed. */}
+          {newestFirst.map((worker) => (
+            <Menu.Item
+              key={worker.id}
+              className="gap-3 py-1.5"
+              onClick={() => onOpen(worker.id)}
+            >
+              <ThreadCardSummary thread={worker} />
+            </Menu.Item>
+          ))}
+        </Menu.Group>
+      </Menu.Popup>
+    </Menu.Root>
   );
 }

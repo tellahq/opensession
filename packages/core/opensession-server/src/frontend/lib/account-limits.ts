@@ -11,6 +11,7 @@
 import { z } from "zod";
 import { liveUtilization } from "./account-usage";
 import { ownerMatchesPerson } from "./automation-audience";
+import { clockOptions } from "./time";
 
 /** One limit an account runs against, as the account list carries it. */
 export interface AccountLimit {
@@ -187,6 +188,7 @@ function resetTitle(resetsAt: string | null): string | undefined {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    ...clockOptions(),
   })}`;
 }
 

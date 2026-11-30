@@ -358,14 +358,9 @@ export function AppSessionPane({
                   : null;
               })()
             : null,
-          workerSessions: sessions
-            .filter((session) => session.parentSessionId === viewerSession.id)
-            .map((session) => ({
-              id: session.id,
-              title: session.title,
-              model: session.model,
-              isRunning: session.isRunning,
-            })),
+          workerSessions: sessions.filter(
+            (session) => session.parentSessionId === viewerSession.id,
+          ),
         }}
       />
     </SessionPaneProviders>

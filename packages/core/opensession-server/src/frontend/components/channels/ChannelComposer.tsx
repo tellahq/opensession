@@ -57,6 +57,7 @@ import { UserAvatar } from "../UserAvatar";
 import { schedulePresets } from "../../../shared/slack-scheduled";
 
 import { EmojiPicker } from "./EmojiPicker";
+import { clockOptions } from "../../lib/time";
 
 const CLOCK_GLYPH = <IconClock size={22} />;
 
@@ -637,6 +638,7 @@ export function ChannelComposer({
                             {new Date(preset.at * 1000).toLocaleTimeString([], {
                               hour: "numeric",
                               minute: "2-digit",
+                              ...clockOptions(),
                             })}
                           </span>
                         </Menu.Item>

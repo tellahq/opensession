@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { elapsedSince, formatDuration, fullTime } from "./time";
+import {
+  clockOptions,
+  elapsedSince,
+  formatDuration,
+  fullTime,
+  setClockHourCycle,
+} from "./time";
 
 describe("formatDuration", () => {
   test("nothing under a second", () => {
@@ -57,5 +63,20 @@ describe("fullTime", () => {
   test("other days name the day", () => {
     expect(fullTime(at(29), now)).toBe(`Yesterday at ${clock}`);
     expect(fullTime(at(12), now)).toMatch(new RegExp(`12 at ${clock}$`));
+  });
+});
+
+describe("the clock setting", () => {
+  const now = new Date(2026, 10, 30, 15, 0);
+  const afternoon = new Date(2026, 10, 30, 14, 5).toISOString();
+
+  test("24-hour and 12-hour override the locale, unset hands it back", () => {
+    setClockHourCycle("h23");
+    expect(fullTime(afternoon, now)).toMatch(/^14.05$/);
+    expect(clockOptions()).toEqual({ hourCycle: "h23" });
+    setClockHourCycle("h12");
+    expect(fullTime(afternoon, now)).toMatch(/^2.05\s?PM$/i);
+    setClockHourCycle(undefined);
+    expect(clockOptions()).toEqual({});
   });
 });

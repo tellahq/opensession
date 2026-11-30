@@ -1,3 +1,4 @@
+import { clockOptions } from "./time";
 // A person's local time on their profile card, as Slack words it.
 
 /** "4:21 PM", the time now where `tz` is. Undefined for an unknown zone. */
@@ -7,6 +8,7 @@ export function localTime(tz: string, now = new Date()): string | undefined {
       timeZone: tz,
       hour: "numeric",
       minute: "2-digit",
+      ...clockOptions(),
     });
   } catch {
     return undefined;
