@@ -19,6 +19,7 @@ import { ListRow } from "../../ui/list-row";
 import { OverflowFadeText } from "../../ui/overflow-fade-text";
 import { Popover } from "../../ui/popover";
 import {
+  IconArrowRight,
   IconArrowUpRight,
   IconBranches,
   IconClock,
@@ -172,6 +173,8 @@ export function WorkspaceTitlePopover({
 /**
  * The workspace's facts (repository, age, spend, branches), shared by the
  * title card and, in the new layout, the sidebar workspace row's hover card.
+ * The hover card is `compact`: the row already shows its age, spend lives in
+ * the usage views, and the branch and its target share one row.
  */
 export function WorkspaceFacts({
   session,
@@ -179,6 +182,7 @@ export function WorkspaceFacts({
   startedFrom,
   repoControl,
   active,
+  compact = false,
   className,
   onOpenSession,
 }: {
@@ -191,6 +195,8 @@ export function WorkspaceFacts({
   repoControl?: ReactNode;
   /** Whether the surface is open: the target branch is fetched only then. */
   active: boolean;
+  /** Repository, branch and what started here only. */
+  compact?: boolean;
   className?: string;
   /** Close the surface when one of the started sessions opens. */
   onOpenSession?: () => void;
@@ -229,6 +235,12 @@ export function WorkspaceFacts({
   const target = git?.baseBranch || repo?.defaultBranch;
   const scope =
     rows.length > 1 ? `Across ${rows.length} sessions` : "This session";
+  // Nothing to list (a repo-less chat that started nothing): no section, so
+  // the caller's divider does not end the card on an empty band.
+  const hasFacts = compact
+    ? Boolean(repoId || branch)
+    : Boolean(repoId || created || usages.length > 0 || branch);
+  if (!hasFacts && started.length === 0) return null;
 
   return (
     <div className={className}>
@@ -261,12 +273,32 @@ export function WorkspaceFacts({
             </span>
           </Fact>
         )}
-        {created && (
+        {compact && branch && (
+          <Fact icon={<IconBranches size={20} />} label="Branch">
+            <span
+              className="flex min-w-0 items-center gap-1 text-dim"
+              title={target ? `${branch} into ${target}` : branch}
+            >
+              <span className="truncate">{branch}</span>
+              {target && (
+                <>
+                  <IconArrowRight
+                    size={16}
+                    dense
+                    className="flex-none text-faint"
+                  />
+                  <span className="flex-none">{target}</span>
+                </>
+              )}
+            </span>
+          </Fact>
+        )}
+        {!compact && created && (
           <Fact icon={<IconClock size={20} />} label="Created">
             <span title={fullTime(created)}>{relativeTime(created)}</span>
           </Fact>
         )}
-        {usages.length > 0 && (
+        {!compact && usages.length > 0 && (
           <>
             <Fact icon={<IconDollarCircle size={20} />} label="Agent cost">
               <span title={scope}>{fmtUsd(cost)}</span>
@@ -277,7 +309,7 @@ export function WorkspaceFacts({
           </>
         )}
       </dl>
-      {branch && (
+      {!compact && branch && (
         <>
           <div className="my-3 h-px bg-line" />
           <dl className="m-0 flex flex-col">

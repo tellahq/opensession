@@ -6,6 +6,7 @@ import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { PANEL_BODY } from "../lib/session-panel-classes";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
+import { Tooltip } from "../ui/tooltip";
 import { PulseDot } from "../ui/status";
 import { IconChevronLeft } from "./icons";
 import { errorMessage } from "../lib/error-message";
@@ -121,6 +122,18 @@ export function SubagentPane({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="border-b border-divider bg-raised px-2.5 pt-2 pb-2.5">
         <div className="flex items-center gap-2">
+          {stack.length > 1 && (
+            <Tooltip label={`Back to ${stack[stack.length - 2].label}`}>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Back to ${stack[stack.length - 2].label}`}
+                icon={<IconChevronLeft size={20} />}
+                className="-my-1 -ml-1 shrink-0"
+                onClick={onBack}
+              />
+            </Tooltip>
+          )}
           <Badge tone="accent">sub-agent</Badge>
           <span
             className="overflow-hidden text-ellipsis whitespace-nowrap text-label font-semibold text-fg"
@@ -144,19 +157,6 @@ export function SubagentPane({
             </span>
           )}
         </div>
-        {stack.length > 1 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<IconChevronLeft size={20} />}
-            className="mt-2 -ml-2 max-w-full"
-            onClick={onBack}
-          >
-            <span className="min-w-0 truncate">
-              {stack[stack.length - 2].label}
-            </span>
-          </Button>
-        )}
         {meta?.description && (
           <div className="mt-1.5 text-supporting leading-snug text-dim">
             {meta.description}
