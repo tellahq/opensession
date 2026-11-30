@@ -690,6 +690,7 @@ export function SessionViewerMainRegion({
     actionClearance,
     summaryStep,
     summaryStepStyle,
+    summaryVisible,
     tabStripVisible,
     setViewerInput,
     leaveLatest,
@@ -1224,6 +1225,7 @@ export function SessionViewerMainRegion({
                   entries={entries}
                   containerRef={messagesRef}
                   leaveLatest={leaveLatest}
+                  besideSummary={summaryVisible}
                   onLoadAll={
                     !transcriptIndexExpected &&
                     historyTruncated &&
