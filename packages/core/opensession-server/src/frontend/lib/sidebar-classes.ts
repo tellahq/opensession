@@ -410,9 +410,12 @@ export const sidebarStyles = stylex.create({
   chipEdge: { right: scale.chipEdge },
   chipSecond: { right: scale.chipSecond },
   chipOn: { backgroundColor: color.pressed, color: color.fg },
+  // A standing chip is the add mark, whose + badge hangs past the inbox
+  // glyph. At the 7px edge the badge nearly touched the row's end, so the
+  // chip sits 3px further in (KeepInSidebarMark centres glyph and badge).
   chipStanding: {
     display: "flex",
-    right: { default: scale.chipEdge, [media.phone]: space.s0 },
+    right: { default: space.s10, [media.phone]: space.s0 },
     width: { default: scale.rowActionVar, [media.phone]: scale.touchTarget },
     height: { default: scale.rowActionVar, [media.phone]: scale.touchTarget },
   },
