@@ -30,13 +30,24 @@ const COLUMN =
   "[&>.session-tabs]:shrink-0 [&>:not(.session-tabs)]:min-h-0 [&>:not(.session-tabs)]:flex-1";
 
 /**
- * The divider IS the seam — one hairline on the same token as every other
- * divider, with the panes butted straight onto it. The grab area is an
- * ::after spilling 4px over both panes, so it takes no layout width of its
- * own. It lights up while hovered and stays lit for the whole drag.
+ * The right page lies over the left one: it casts a shadow across the
+ * divider, so the split reads as two pages rather than one sheet with a rule
+ * down it. Each column is its own stacking context, the right one above the
+ * left so the cast lands on it (the left one's own layers, such as its scroll
+ * fades, stay inside it), and both below the divider so the grab area stays
+ * on top.
+ */
+const RIGHT_COLUMN = "z-1 [box-shadow:var(--split-edge-shadow)]";
+
+/**
+ * The divider IS the seam: the right page's left edge, with the panes butted
+ * straight onto it. It is drawn in the tab outline's colour (`--tab-edge`), so
+ * in the new layout the right strip's first tab rises straight up from it. The grab area is an ::after spilling 4px over both panes, so
+ * it takes no layout width of its own. It lights up while hovered and stays
+ * lit for the whole drag.
  */
 const DIVIDER =
-  "relative z-5 cursor-col-resize touch-none bg-line transition-[background-color] " +
+  "relative z-5 cursor-col-resize touch-none bg-[var(--tab-edge,var(--border))] transition-[background-color] " +
   "after:absolute after:inset-y-0 after:-left-1 after:-right-1 after:content-[''] " +
   "hover:bg-accent [body.resizing-tab-split_&]:bg-accent";
 
@@ -142,7 +153,11 @@ export function SessionSplit({
     };
     return (
       <div
-        className={cn(COLUMN, zoomedSide && zoomedSide !== side && "hidden")}
+        className={cn(
+          COLUMN,
+          side === "left" ? "z-0" : !zoomedSide && RIGHT_COLUMN,
+          zoomedSide && zoomedSide !== side && "hidden",
+        )}
         onFocusCapture={focus}
         onPointerDownCapture={focus}
       >

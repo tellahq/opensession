@@ -33,7 +33,7 @@ export const color = stylex.defineConsts({
   /** The composer's quiet edge: its border token at 35%. */
   composerLine: "color-mix(in srgb, var(--composer-border) 35%, transparent)",
   popupRing: "var(--popup-ring)",
-  /** The lighter edge of small chrome floating over a transcript. */
+  /** The edge of small chrome over a transcript: softer in light only. */
   floatingRing: "var(--floating-ring)",
   // Interaction washes: translucent ink, so one value reads on any surface.
   hover: "var(--hover)",
