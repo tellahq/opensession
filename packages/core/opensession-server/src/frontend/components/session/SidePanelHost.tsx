@@ -19,7 +19,6 @@ import {
   PANEL_BODY,
   PANEL_DROP_PREVIEW,
   PANEL_ENTER,
-  PANEL_NEW_ROW,
   PANEL_NEW_ROWS,
   PANEL_OVERLAY,
   PANEL_SHELL,
@@ -46,6 +45,7 @@ import {
 } from "../icons";
 import { ShellPanel } from "../TerminalPanel";
 import { Button } from "../../ui/button";
+import { TabSelect } from "../../ui/tabs";
 import { SidePanelToggle } from "./SidePanelToggle";
 
 interface SidePanelHostProps {
@@ -238,10 +238,8 @@ export function SidePanelHost({
           return (
             <ContextMenu.Root key={tab} disabled={!closable && !movable}>
               <ContextMenu.Trigger render={<PanelTab active={active} />}>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
+                <TabSelect
+                  selected={active}
                   className={PANEL_TAB_SELECT}
                   onClick={() => select(tab)}
                   title={name}
@@ -249,7 +247,7 @@ export function SidePanelHost({
                   {tabIcon(tab)}
                   <span className="truncate @max-[380px]:hidden">{name}</span>
                   {count(tab)}
-                </button>
+                </TabSelect>
                 {closable && (
                   // Shown on hover, like the main strip's close, and keeping
                   // its slot otherwise so tabs do not shift under the
@@ -347,7 +345,8 @@ export function SidePanelHost({
         {availableTabs.map((tab) => (
           <ListRow
             key={tab}
-            className={PANEL_NEW_ROW}
+            align="center"
+            className="text-label text-fg"
             onClick={() => select(tab)}
           >
             <span className="text-dim">{tabIcon(tab)}</span>

@@ -203,7 +203,7 @@ export function WorkspaceSettingsDialog({
 
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content widthClassName="max-w-xl">
+      <Modal.Content width="xl">
         <Modal.Header title="Workspace settings" />
         {fields}
         <Modal.Footer>{actions}</Modal.Footer>

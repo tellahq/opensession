@@ -139,7 +139,7 @@ import { NewSessionPrPicker } from "./NewSessionPrPicker";
 import { askSurface } from "../lib/tinted-surface";
 import { toast } from "../ui/toast";
 import { cn } from "../ui/cn";
-import { FilePicker } from "../ui/file-input";
+import { pickFiles } from "../lib/file-picker";
 import { SendButton } from "../ui/send-button";
 import { PhoneTopBar, PhoneTopBarAction } from "../ui/top-bar";
 import { PaletteIconButton } from "../ui/palette-icon-button";
@@ -710,7 +710,6 @@ export function NewSession({
   const phoneDictating = isPhone && dictating;
   // Hidden file picker driven by the "Add file" button — the mobile
   // path, since there's no clipboard paste there.
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // (The prompt is focused on open by Modal.Content's initialFocus — a mount
   // effect here would run a frame before the dialog's popup exists.)
@@ -738,7 +737,7 @@ export function NewSession({
   function handleCardKeyDown(e: React.KeyboardEvent) {
     if (!busy && matchesShortcut(e, "composer-attach")) {
       e.preventDefault();
-      fileInputRef.current?.click();
+      pickAttachments();
     }
   }
 
@@ -916,6 +915,12 @@ export function NewSession({
     adoptDraftAttachments();
     const rejected = results.flatMap((result) => result.rejected);
     if (rejected.length) alert(`Couldn't attach:\n${rejected.join("\n")}`);
+  }
+
+  function pickAttachments() {
+    void pickFiles().then((files) => {
+      if (files.length) void addAttachments(files);
+    });
   }
 
   const addDroppedAttachments = useEffectEvent((picked: FileList | File[]) => {
@@ -1648,15 +1653,6 @@ export function NewSession({
           {/* Footer toolbar */}
           <div className={cn(FOOTER, edges.bottom && EDGE_DIVIDER)}>
             <div className={cn(FOOTER_LEFT, phoneDictating && "hidden")}>
-              <FilePicker
-                ref={fileInputRef}
-                multiple
-                onChange={(e) => {
-                  if (e.target.files?.length)
-                    void addAttachments(e.target.files);
-                  e.target.value = "";
-                }}
-              />
               {/* Ask lives in the overflow menu while it is off. On, it
                 surfaces here and names itself in the green the card and the
                 composer's Ask pill also wear, because read-only running
@@ -1726,7 +1722,7 @@ export function NewSession({
                 >
                   <Menu.Item
                     className="gap-2"
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={() => pickAttachments()}
                   >
                     <IconPaperclip className="shrink-0 text-dim" size={20} />
                     <span className="min-w-0 flex-1 truncate">
@@ -2198,7 +2194,7 @@ export function NewSession({
       <Modal.Content
         data-global-file-composer="new-session"
         variant="palette"
-        widthClassName="w-[min(820px,100%)] phone:w-full"
+
         // The bottom pad is the keyboard's own height (lib/keyboard-inset).
         // The sheet is anchored to the bottom of the LAYOUT viewport, which iOS
         // does not shrink for the keyboard, so without it the composer sits

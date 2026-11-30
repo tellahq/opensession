@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { useNavigation } from "../hooks/useNavigation";
 import { useShortcutKeys } from "../hooks/useShortcutBindings";
 import { availableHeldChats, type UnreadChat } from "../lib/unread-chats";
@@ -10,6 +11,11 @@ import { Button } from "../ui/button";
 import { ListRow } from "../ui/list-row";
 import { Popover } from "../ui/popover";
 import { IconArrowRight, IconX } from "./icons";
+
+const styles = stylex.create({
+  // Shrinks with the pill so a long title truncates inside it.
+  fill: { minWidth: 0, maxWidth: "100%" },
+});
 
 export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
   const { unreadChats, allChatsRead, openNextChat } = useNavigation();
@@ -32,11 +38,10 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
   // The width cap sits on the pill, not the button inside it: a percentage cap
   // on the button left the pill sized to the whole untruncated title, so a
   // long name drew a wide empty capsule around truncated text.
-  // The press scale stays off: the button would shrink inside a glass that
-  // does not.
+  // The press scale stays off (`press={false}`): the button would shrink
+  // inside a glass that does not.
   // On desktop the edge is --floating-ring, the line every pill over the
   // transcript shares: lighter than a menu's in light, the same in dark.
-  const surface = "min-w-0 max-w-full active:scale-100";
   const glass = (control: React.ReactNode) => (
     <span
       className={cn(
@@ -105,9 +110,8 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
         aria-disabled="true"
         variant="ghost"
         size={phone ? "lg" : "md"}
-        // ui-audit-keep: no press scale; the button would shrink inside a
-        // glass pill that does not.
-        className={surface}
+        press={false}
+        xstyle={styles.fill}
         onPointerLeave={() => setHeld(null)}
         onBlur={() => setHeld(null)}
         onClick={() => setHeld(null)}
@@ -149,11 +153,10 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
             icon={repo(next.repo)}
             iconTone="full"
             trailing={arrow}
+            press={false}
+            xstyle={styles.fill}
           />
         }
-        // ui-audit-keep: no press scale; the button would shrink inside a
-        // glass pill that does not.
-        className={surface}
         aria-label={`Next unread: ${nextLabel}`}
         aria-description={
           phone

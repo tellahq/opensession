@@ -126,7 +126,6 @@ import {
   HEADER_SESSIONBAR,
   HEADER_SESSIONBAR_MODEL,
   HEADER_SESSIONBAR_SEP,
-  HEADER_SESSIONBAR_USAGE,
 } from "../../lib/app-header-classes";
 import {
   infoTopbarClass,
@@ -1790,7 +1789,7 @@ export function SessionViewerChrome({
                 <span className={HEADER_SESSIONBAR_SEP} aria-hidden="true">
                   ·
                 </span>
-                <UsageMeter usage={usage} className={HEADER_SESSIONBAR_USAGE} />
+                <UsageMeter usage={usage} />
               </>
             )}
           </span>,

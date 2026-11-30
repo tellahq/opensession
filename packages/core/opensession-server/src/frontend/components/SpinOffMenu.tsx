@@ -279,10 +279,7 @@ export function SpinOffDialog({
       }}
       disablePointerDismissal={starting}
     >
-      <Modal.Content
-        widthClassName="max-w-[28rem]"
-        initialFocus={needsBranch ? branchRef : undefined}
-      >
+      <Modal.Content initialFocus={needsBranch ? branchRef : undefined}>
         <Modal.Header
           title={flavor ? flavorMeta[flavor].title : ""}
           description={flavor ? flavorMeta[flavor].description : undefined}

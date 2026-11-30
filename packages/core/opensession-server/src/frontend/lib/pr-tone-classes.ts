@@ -87,7 +87,7 @@ export const PR_BAR =
   // thing the strip is for — was the part that got squeezed out.
   "@container flex min-h-[var(--desktop-header-h)] items-center gap-2.5 px-3 py-2 " +
   // The globe (staging) icon rides inside the strip, flush to its padding.
-  "[&>.staging-icon]:-ml-0.5 [&>.staging-icon]:shrink-0 " +
+  "[&>[data-staging-icon]]:-ml-0.5 [&>[data-staging-icon]]:shrink-0 " +
   // Phone: a row of the bottom sheet.
   "phone:[.viewer-panel_&]:min-h-12 phone:[.viewer-panel_&]:px-3.5";
 

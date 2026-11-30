@@ -6,6 +6,7 @@ import { cn } from "../ui/cn";
 import { Button } from "../ui/button";
 import { Menu, MenuLabel } from "../ui/menu";
 import { UserAvatar } from "./UserAvatar";
+import { Dot } from "../ui/status";
 import { clockOptions } from "../lib/time";
 
 /**
@@ -149,28 +150,23 @@ export function useTeamPresence({
 export function StatusDot({
   state,
   ring,
-  size = 7,
 }: {
   state: PresenceState;
   ring: string;
-  /** Scale the dot to the face it sits on. */
-  size?: number;
 }) {
   if (state === "away") return null;
+  // Working is solid; around but idle is the same dot, hollow, filled with
+  // the surface so the picture does not show through it.
   return (
-    <span
-      className="absolute bottom-0 right-0 rounded-full"
-      style={{ width: size, height: size, boxShadow: `0 0 0 1.5px ${ring}` }}
-      aria-hidden="true"
-    >
-      <span
-        className={cn(
-          "block size-full rounded-full",
-          state === "working" ? "bg-green" : "border border-green",
-        )}
-        style={state === "working" ? undefined : { background: ring }}
-      />
-    </span>
+    <Dot
+      tone="green"
+      hollow={state !== "working"}
+      className="absolute right-0 bottom-0"
+      style={{
+        boxShadow: `0 0 0 1.5px ${ring}`,
+        ...(state === "working" ? null : { background: ring }),
+      }}
+    />
   );
 }
 

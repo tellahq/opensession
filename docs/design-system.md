@@ -216,9 +216,30 @@ property, like the side panel plate) keep working unchanged.
      Base UI menu is `PlainMenuItem` (`ui/menu`); the header title that
      opens the workspace card is `HeaderTitleButton`; a segment of the
      phone bar's grouped capsule is `TopBarSegment` (`ui/top-bar`).
+   - A dialog's width is `Modal.Content`'s `width`, one closed scale on
+     Tailwind's container steps: `sm` 24rem, `md` 28rem (the default), `lg`
+     32rem, `xl` 36rem, `2xl` 42rem, `3xl` 48rem, `media` for a picture or
+     a stream, `full` for a whole-screen phone palette. There is no width
+     class. A count in a row's text (a conversation's unread) is
+     `<CountBadge inline label=…>`; a figure you open inside a meta line
+     (the phone session bar's cost) is Button `size="inline"`.
    - A session tab is `--container-tab` (200px) wide at most, and the new
      layout's session tabs are exactly that (`w-tab`). What a collapsed
      sidebar leaves over a pane's left edge is `pl-collapsed-nav`.
+   - A floating action button is Button `size="fab"`: icon-only, a true
+     circle, 44px on desktop and 56px on a phone, one shadow tier up. The
+     new-session + is `primary`, the Desk trigger `default`; their
+     placement stays in `lib/fab-classes`.
+   - A control floating over a picture or a scrim (the lightbox's close,
+     arrows and tools) is Button `variant="glass"`: frosted page colour,
+     the standard hover wash laid over it, a firmer glass when lit.
+   - A button inside a plate that does not shrink with it (a ghost in a
+     glass pill) passes `press={false}` instead of cancelling the scale.
+   - A tab that also closes is a caller's plate holding `TabSelect`
+     (`ui/tabs`, the `role="tab"` half) and an `xs` close Button.
+   - A full-screen layer that must stay non-modal (the lightbox beside a
+     live composer) is `screenLayer.root` (`ui/screen-layer`); everything
+     that takes the page over is `Modal` or `ResponsiveDialog`.
 
 ### Open decisions
 
@@ -261,7 +282,7 @@ disc every composer commits with (the session composer's own discs keep
 their press wrapper and spread `sendDisc` directly). The
 class-string helpers (`fieldClasses`,
 `selectTriggerClasses`, `popupSurfaceClasses`, `collapsiblePanelClasses`,
-`listRowClass`, `SETTING_ROW`, `rowMenuTriggerClasses` and friends) now
+`listRowClass`, `SETTING_ROW` and friends) now
 return StyleX class names, so the raw controls that use them moved too.
 
 Hooks the settings port replaced: the phone sheet tells a panel's header to

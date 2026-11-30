@@ -487,7 +487,7 @@
   /* What a collapsed desktop sidebar leaves floating over a pane's left edge
 	   (the re-open control and the nav cluster beside it): a pane's top row
 	   starts past it (`pl-collapsed-nav`). base-platform.css adds the window
-	   controls' width to the same 148px. */
+	   controls' width to it. */
   --spacing-collapsed-nav: 148px;
   /* A status dot set inline with a row's text (StyleX `geometry.dotInline`). */
   --spacing-dot-inline: 7px;
@@ -545,6 +545,13 @@
   /* A phone sheet's title bar inset: its 44px discs sit concentric with the
 	   sheet's corner (the new-session sheet). */
   --spacing-sheet-inset: 18px;
+  /* Where reply suggestions start: the composer's content inset
+	   (`--composer-inset-left`, 15px, 13px on a phone; lib/composer-classes)
+	   plus the 4px the row keeps for the pills' cast shadow.
+	   `pl-suggestions-inset phone:pl-suggestions-inset-phone`;
+	   ReplySuggestions.test.tsx holds the sum. */
+  --spacing-suggestions-inset: 19px;
+  --spacing-suggestions-inset-phone: 17px;
 
   /* Column measures, the same names StyleX reads as `geometry.page*`: a
 	   page's narrow reading column (a conversation, a PR), its default, its

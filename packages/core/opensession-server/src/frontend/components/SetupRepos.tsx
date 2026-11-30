@@ -152,7 +152,7 @@ export function ReposSection({
         <InlineAlert className="mb-3">{pickerError}</InlineAlert>
       )}
       <Modal.Root open={pickerOpen} onOpenChange={setPickerOpen}>
-        <Modal.Content widthClassName="max-w-xl" initialFocus={pickerInput}>
+        <Modal.Content width="xl" initialFocus={pickerInput}>
           <Modal.Header
             title="Add repository"
             description="Clone one, register a checkout on the server, or start a new one."
@@ -847,7 +847,7 @@ export function AddProjectDialog({
       }}
       disablePointerDismissal={pendingRepo !== null}
     >
-      <Modal.Content widthClassName="max-w-xl" initialFocus={inputRef}>
+      <Modal.Content width="xl" initialFocus={inputRef}>
         <Modal.Header title={ADD_PROJECT_TITLE[shown]} />
         <AddRepoPicker
           key={shown}

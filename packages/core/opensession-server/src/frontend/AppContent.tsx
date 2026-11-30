@@ -1851,18 +1851,19 @@ export function AppContent({
 
             {/* Mobile-only floating + on your root list page. */}
             {!mobileDetail && !borrowedSidebar && (
-              <button
+              <Button
+                variant="primary"
+                size="fab"
+                icon={<IconPlus size={24} aria-hidden="true" />}
                 className={MOBILE_FAB}
                 onClick={() => openPalette()}
                 aria-label="New session"
-              >
-                <IconPlus size={24} aria-hidden="true" />
-              </button>
+              />
             )}
 
             {/* The Desk trigger — desktop: a quiet floating button in the
 				    bottom-right corner; phones: a second FAB beside the new-session +
-				    on the root page (see .desk-fab). ⌘J and the command palette still
+				    on the root page. ⌘J and the command palette still
 				    summon it too. */}
             {deskShown && (!isPhone || !mobileDetail) && (
               <Tooltip
@@ -1870,7 +1871,9 @@ export function AppContent({
                 side="left"
                 shortcut={["⌘", "J"]}
               >
-                <button
+                <Button
+                  variant="default"
+                  size="fab"
                   className={DESK_FAB}
                   style={
                     deskFabPosition
@@ -1889,14 +1892,19 @@ export function AppContent({
                       ? "Desk call in progress. Open the Desk"
                       : "Open the Desk"
                   }
-                >
-                  <IconDesk size={24} />
-                  {/* The call keeps running behind a minimised Desk; the dot
-                      says so until the call ends or Desk is back up. */}
-                  {deskCallShown && (
-                    <PulseDot className="absolute top-0 right-0 ring-2 ring-[var(--composer-surface)]" />
-                  )}
-                </button>
+                  icon={
+                    <>
+                      <IconDesk size={24} />
+                      {/* The call keeps running behind a minimised Desk; the
+                          dot says so until the call ends or Desk is back up.
+                          It rides the button's corner: the glyph slot is not
+                          positioned, the fixed button is. */}
+                      {deskCallShown && (
+                        <PulseDot className="absolute top-0 right-0 ring-2 ring-button" />
+                      )}
+                    </>
+                  }
+                />
               </Tooltip>
             )}
 

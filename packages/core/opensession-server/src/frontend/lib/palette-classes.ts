@@ -1,25 +1,13 @@
-import { cn } from "../ui/cn";
-import { paletteIconButtonClass } from "../ui/palette-icon-button";
-
 /**
- * Shared Tailwind class maps for the `palette-*` family — the quiet icon
- * button and the model/effort pill that the composer toolbar and the
- * new-session palette footer both build their rows out of.
+ * Shared Tailwind class maps for the `palette-*` family: the model/effort
+ * pill that the composer toolbar and the new-session palette footer both
+ * build their rows out of. Their quiet icon button is `PaletteIconButton`
+ * (ui/palette-icon-button).
  *
  * Every class is spelled out in full, literal text: Tailwind scans source as
  * text, so an interpolated class is never generated. Combine these through
  * `cn()`, so a caller's utility replaces the one it overrides.
  */
-
-/* ── The quiet icon button ────────────────────────────────────────
-   The `PaletteIconButton` primitive (ui/palette-icon-button) owns it: a 40px
-   target around the glyph, painting a 32px circular wash. This string is the
-   same optics for a control that has to stay a plain element, plus the
-   phone's 20px glyph. */
-export const paletteIconBtn = cn(
-  paletteIconButtonClass(),
-  "phone:[&_svg]:size-5",
-);
 
 /* ── The model/effort pill ────────────────────────────────────────
    ModelEffortSelect's trigger, in the composer toolbar and in the new-session

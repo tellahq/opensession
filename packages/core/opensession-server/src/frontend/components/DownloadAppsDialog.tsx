@@ -38,7 +38,7 @@ export function DownloadAppsDialog({
 
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content widthClassName="max-w-3xl">
+      <Modal.Content width="3xl">
         <Modal.Header
           title={
             showInstallHelp ? (

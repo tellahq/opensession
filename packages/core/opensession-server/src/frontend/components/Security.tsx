@@ -520,11 +520,7 @@ function NewScanModal({
         if (!starting) onOpenChange(next);
       }}
     >
-      <Modal.Content
-        widthClassName="max-w-136"
-        className={FORM_FIELDS}
-        initialFocus={repoRef}
-      >
+      <Modal.Content width="xl" className={FORM_FIELDS} initialFocus={repoRef}>
         <Modal.Header
           title="New scan"
           description="Start a search for findings across your repositories."
@@ -712,11 +708,7 @@ function ProfileModal({
         if (!saving) onOpenChange(next);
       }}
     >
-      <Modal.Content
-        widthClassName="max-w-136"
-        className={FORM_FIELDS}
-        initialFocus={nameRef}
-      >
+      <Modal.Content width="xl" className={FORM_FIELDS} initialFocus={nameRef}>
         <Modal.Header
           title={initial ? `Edit "${initial.name}"` : "New scan profile"}
           description="A profile tells every scan that uses it how to read your code."

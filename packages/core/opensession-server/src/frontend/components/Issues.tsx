@@ -13,6 +13,7 @@ import {
   PR_GROUP_LABEL,
   PR_LIST,
   PR_PAGE_COLUMN,
+  PR_PAGE_PADDING,
   PR_ROW,
   PR_SECTION_LABEL,
 } from "../lib/pr-list-classes";
@@ -208,12 +209,7 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
       {topbarActionsEl && !isPhone
         ? createPortal(actions, topbarActionsEl)
         : null}
-      <div
-        className={cn(
-          PR_PAGE_COLUMN,
-          "pt-8 pb-12 max-[560px]:px-4 max-[560px]:pt-5",
-        )}
-      >
+      <div className={cn(PR_PAGE_COLUMN, PR_PAGE_PADDING)}>
         {/* The phone's bar has no actions slot, and a pane without a bar has
             none either: the controls sit above the list instead. */}
         {(!topbarActionsEl || isPhone) && (

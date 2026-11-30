@@ -296,7 +296,6 @@ export function Feed({
               <StatusDot
                 state={presenceState(member)}
                 ring="var(--bg-surface)"
-                size={7}
               />
             </span>
             <span

@@ -179,9 +179,9 @@ export const PANEL_TAB =
 /** The selected tab keeps the hover wash, so the strip reads as one choice. */
 export const PANEL_TAB_ACTIVE = "bg-hover text-fg";
 
-/** The tab's own select button: everything but the close ×. */
-export const PANEL_TAB_SELECT =
-  "focus-ring flex min-w-0 max-w-40 items-center gap-1.5 rounded-full";
+/** The tab's own select button (ui/tabs `TabSelect`): everything but the
+ *  close ×, capped so a long browser title truncates. */
+export const PANEL_TAB_SELECT = "max-w-40";
 
 /**
  * A tab's ×. It shows on hover, like the main strip's, and keeps its slot
@@ -201,10 +201,6 @@ export const PANEL_TAB_CLOSE_ACTIVE = "opacity-100";
 /** The new-tab page's list: what the panel can open, one row each. */
 export const PANEL_NEW_ROWS =
   "grid gap-px overflow-hidden rounded-lg bg-panel p-1";
-
-export const PANEL_NEW_ROW =
-  "focus-ring flex min-h-9 w-full items-center gap-2.5 rounded-md px-2 py-1.5 " +
-  "text-left text-label text-fg transition-colors hover:bg-hover";
 
 /**
  * The scrim behind the panel once it stops being a column and starts being an

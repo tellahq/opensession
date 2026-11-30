@@ -344,7 +344,6 @@ import {
   HEADER_SESSIONBAR,
   HEADER_SESSIONBAR_MODEL,
   HEADER_SESSIONBAR_SEP,
-  HEADER_SESSIONBAR_USAGE,
   MOBILE_CONTROL_GLASS,
 } from "../lib/app-header-classes";
 import type { SessionViewerProps } from "../lib/session-viewer-bindings";

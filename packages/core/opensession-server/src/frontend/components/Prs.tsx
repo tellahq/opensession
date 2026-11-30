@@ -48,6 +48,7 @@ import {
   PR_GROUP_LABEL,
   PR_LIST,
   PR_PAGE_COLUMN,
+  PR_PAGE_PADDING,
   PR_ROW,
   PR_SECTION_LABEL,
 } from "../lib/pr-list-classes";
@@ -620,12 +621,7 @@ export function Prs({
       className="min-h-0 w-full flex-1 overflow-y-auto bg-surface"
     >
       {topbarActionsEl ? createPortal(actions, topbarActionsEl) : null}
-      <div
-        className={cn(
-          PR_PAGE_COLUMN,
-          "pb-12 pt-6 max-[560px]:px-4 max-[560px]:pt-4",
-        )}
-      >
+      <div className={cn(PR_PAGE_COLUMN, PR_PAGE_PADDING)}>
         {/* The page name and search live together in the top bar. The day's
             orientation figures take the same card row Analytics uses, while
             the pull-request sections remain the page's primary content. */}

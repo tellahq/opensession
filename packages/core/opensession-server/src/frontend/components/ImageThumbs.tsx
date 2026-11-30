@@ -58,7 +58,7 @@ export function ImageThumbs({
           <MediaButton
             // The radius is only visible through the focus ring, which has to
             // follow the thumbnail's corner rather than cut across it.
-            className="rounded-control leading-0"
+            className="rounded-control"
             onClick={(event) =>
               openLightbox(
                 images.map((image, imageIndex) => {

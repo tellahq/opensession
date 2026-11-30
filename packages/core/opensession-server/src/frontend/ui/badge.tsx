@@ -173,6 +173,9 @@ const countStyles = stylex.create({
     pointerEvents: "none",
     boxShadow: shadow.cutout,
   },
+  // In a row's flow (a conversation's unread count) rather than on an icon's
+  // corner: nothing to cut out of.
+  inline: { position: "static", boxShadow: "none" },
   accent: { backgroundColor: color.accent, color: color.onAccent },
   warning: { backgroundColor: color.yellow, color: color.onYellow },
 });
@@ -183,6 +186,11 @@ export type CountBadgeProps = {
   max?: number;
   /** Accent for something unread; warning for something waiting on you. */
   tone?: "accent" | "warning";
+  /** In the text flow, at the end of a row, instead of on a control's
+   *  corner. An inline count names itself with `label`. */
+  inline?: boolean;
+  /** What an inline count counts ("3 unread"), for a screen reader. */
+  label?: string;
   /** Placement only, for a control whose corner sits elsewhere. */
   className?: string;
 };
@@ -196,12 +204,19 @@ export function CountBadge({
   count,
   max = 99,
   tone = "accent",
+  inline = false,
+  label,
   className,
 }: CountBadgeProps) {
   return (
     <span
-      aria-hidden="true"
-      {...sx([countStyles.base, countStyles[tone]], className)}
+      {...(label
+        ? { role: "img", "aria-label": label }
+        : { "aria-hidden": true })}
+      {...sx(
+        [countStyles.base, inline && countStyles.inline, countStyles[tone]],
+        className,
+      )}
     >
       {count > max ? `${max}+` : count}
     </span>

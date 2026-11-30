@@ -506,7 +506,7 @@ function ConnectDialog({
         onOpenChange(next);
       }}
     >
-      <Modal.Content widthClassName="max-w-lg" initialFocus={firstFieldRef}>
+      <Modal.Content width="lg" initialFocus={firstFieldRef}>
         <Modal.Header
           title={`${exists ? "Configure" : "Connect"} ${provider.label}`}
           description={
@@ -998,7 +998,7 @@ function ProjectEnvironmentDialog({
 
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content widthClassName="max-w-lg">
+      <Modal.Content width="lg">
         <Modal.Header
           title={
             target

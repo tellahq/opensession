@@ -15,7 +15,7 @@ import { noAutofill } from "../lib/composer-autofill";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { composerBox, composerBoxExpanded } from "../lib/composer-classes";
-import { FilePicker } from "../ui/file-input";
+import { pickFiles } from "../lib/file-picker";
 import { Textarea } from "../ui/input";
 import { SearchSelect } from "../ui/combobox";
 import { toast } from "../ui/toast";
@@ -154,7 +154,6 @@ export function ShippedChangeComposer({
   const [awaitingSlack, setAwaitingSlack] = useState(false);
   const [canUploadImages, setCanUploadImages] = useState(true);
   const [composingAfterSent, setComposingAfterSent] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [slackUsers, setSlackUsers] = useState<SlackMentionUser[]>([]);
   // Name -> Slack id for every person mentioned, so the sent text notifies
@@ -506,15 +505,6 @@ export function ShippedChangeComposer({
           </div>
         )}
         <div className="mt-2.5 flex items-center gap-1.5 phone:mt-2">
-          <FilePicker
-            ref={fileInputRef}
-            accept="image/*"
-            multiple
-            onChange={(event) => {
-              void addImages(Array.from(event.target.files || []));
-              event.currentTarget.value = "";
-            }}
-          />
           <Button
             variant="ghost"
             aria-label="Add images"
@@ -523,7 +513,9 @@ export function ShippedChangeComposer({
             disabled={
               status !== "idle" || uploading || screenshots.length >= 10
             }
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() =>
+              void pickFiles({ accept: "image/*" }).then(addImages)
+            }
           />
           <div className="flex-1" />
           {/* Searchable: the list is every public channel plus the person's

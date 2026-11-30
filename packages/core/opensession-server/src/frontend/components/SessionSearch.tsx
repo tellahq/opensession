@@ -961,7 +961,7 @@ export function SessionSearch({
     >
       <Modal.Content
         variant="palette"
-        widthClassName="w-[min(640px,100%)]"
+        width="2xl"
         className="h-[min(500px,76vh)] max-[560px]:h-[min(560px,82vh)]"
         aria-label="Command menu"
         initialFocus={inputRef}

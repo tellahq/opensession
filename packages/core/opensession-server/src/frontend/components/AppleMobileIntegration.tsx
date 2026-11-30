@@ -116,7 +116,7 @@ function AppleMobileSetupDialog({
 
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content widthClassName="max-w-2xl">
+      <Modal.Content width="2xl">
         <Modal.Header
           title={
             <span className="flex items-center gap-2.5">
