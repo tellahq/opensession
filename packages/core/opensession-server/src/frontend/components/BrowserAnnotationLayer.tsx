@@ -288,7 +288,7 @@ export function BrowserAnnotationLayer({
     >
       {!pending && !press ? (
         <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center">
-          <div className="rounded-capsule bg-popup-glass px-3 py-1.5 text-label text-fg [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--popup-ring)] smooth-shadow-ring-md">
+          <div className="rounded-capsule bg-popup-glass px-3 py-1.5 text-label text-fg [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-md">
             {hint}
           </div>
         </div>
