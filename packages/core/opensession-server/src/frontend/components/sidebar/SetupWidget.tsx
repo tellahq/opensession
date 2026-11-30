@@ -15,7 +15,7 @@ import {
   IconBranches,
   IconCheck,
   IconCheckCircleFilled,
-  IconChevronDown,
+  IconChevronRight,
   IconConnections,
   IconGlobe,
   IconMessage,
@@ -226,11 +226,11 @@ export function SetupWidget({
               className="ml-1 shrink-0 text-accent"
             />
             <span className="min-w-0 flex-1 truncate">{completedLabel}</span>
-            <IconChevronDown
+            <IconChevronRight
               size={20}
               className={cn(
                 "mr-0.5 shrink-0 transition-transform duration-micro",
-                completedOpen && "rotate-180",
+                completedOpen && "rotate-90",
               )}
             />
           </button>

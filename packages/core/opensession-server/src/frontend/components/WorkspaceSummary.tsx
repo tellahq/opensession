@@ -1263,11 +1263,11 @@ export function WorkspaceSummaryBody({
               <span className="text-red">−{removed}</span>
             </span>
           )}
-          <IconChevronDown
+          <IconChevronRight
             size={20}
             className={cn(
               "shrink-0 text-faint transition-transform motion-reduce:transition-none",
-              workOpen && "rotate-180",
+              workOpen && "rotate-90",
             )}
           />
         </button>

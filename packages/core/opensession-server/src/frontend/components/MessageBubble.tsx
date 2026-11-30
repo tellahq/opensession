@@ -33,7 +33,7 @@ import { openGalleryFrom } from "../lib/media-lightbox-gallery";
 import { unplacedMedia } from "../lib/placed-media";
 import {
   IconArrowUpRight,
-  IconChevronDown,
+  IconChevronRight,
   IconCopy,
   IconExpand,
   IconFileText2,
@@ -206,11 +206,11 @@ export function ClampedBody({
             onClick={showAll ? () => setShowAll(false) : expand}
             className="items-center rounded-[inherit] text-label font-normal text-dim"
           >
-            <IconChevronDown
+            <IconChevronRight
               size={20}
               className={cn(
                 "shrink-0 text-faint transition-transform",
-                !showAll && "-rotate-90",
+                showAll && "rotate-90",
               )}
             />
             <span className="min-w-0 truncate">
@@ -1391,11 +1391,11 @@ export function ReasoningStep({
           <IconLightbulb size={20} />
         </span>
         {hasBody && (
-          <IconChevronDown
+          <IconChevronRight
             size={20}
             className={cn(
               "absolute block text-dim opacity-0 transition-[opacity,transform] duration-micro group-hover:opacity-100",
-              open && "rotate-180",
+              open && "rotate-90",
             )}
           />
         )}
