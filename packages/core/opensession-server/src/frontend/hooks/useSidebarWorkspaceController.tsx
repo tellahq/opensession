@@ -281,29 +281,26 @@ export function useSidebarWorkspaceController({
 
   // Archive just the open session and pick what becomes active. A workspace
   // with another tab stays on that workspace. When its last tab goes away, the
-  // rendered list decides what opens next.
-  function archiveOpenSessionWithNext() {
+  // rendered list decides what opens next. Returns false when the sidebar
+  // knows no such session, so nothing was archived.
+  function archiveOpenSessionWithNext(id = selectedId): boolean {
     const row = wsRowOrder.find((candidate) =>
-      candidate.sessions.some((session) => session.id === selectedId),
+      candidate.sessions.some((session) => session.id === id),
     );
     if (!row) {
       // The open session can be hidden by the current person/repo/search lens.
       // Archiving the active session must not depend on it being rendered.
-      const session = sessions.find((s) => s.id === selectedId && !s.archived);
-      if (session)
-        onArchive(session, openNextSidebarItem(`session:${session.id}`));
-      return;
+      const session = sessions.find((s) => s.id === id && !s.archived);
+      if (!session) return false;
+      onArchive(session, openNextSidebarItem(`session:${session.id}`));
+      return true;
     }
-    const session = row.sessions.find(
-      (candidate) => candidate.id === selectedId,
-    );
-    if (!session) return;
-    const siblings = row.sessions.filter(
-      (candidate) => candidate.id !== selectedId,
-    );
+    const session = row.sessions.find((candidate) => candidate.id === id);
+    if (!session) return false;
+    const siblings = row.sessions.filter((candidate) => candidate.id !== id);
     if (siblings.length > 0) {
       const sessionIdx = row.sessions.findIndex(
-        (candidate) => candidate.id === selectedId,
+        (candidate) => candidate.id === id,
       );
       const sibling =
         siblings[Math.min(sessionIdx, siblings.length - 1)] ?? null;
@@ -316,13 +313,14 @@ export function useSidebarWorkspaceController({
             }
           : null,
       );
-      return;
+      return true;
     }
     onArchive(session, openNextSidebarItem(`workspace:${row.key}`));
+    return true;
   }
 
   React.useImperativeHandle(ref, () => ({
-    archiveSelected: archiveOpenSessionWithNext,
+    archiveSession: archiveOpenSessionWithNext,
   }));
 
   const reportedUnreadChats = useRef<string | null>(null);

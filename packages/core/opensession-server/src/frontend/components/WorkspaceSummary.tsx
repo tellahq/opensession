@@ -98,7 +98,6 @@ import {
   IconChevronDown,
   IconChevronRight,
   IconClock,
-  IconExpand,
   IconFile,
   IconGitCommit,
   IconListCircles,
@@ -240,9 +239,6 @@ interface Props {
    * same preference this card follows.
    */
   ownTrigger?: boolean;
-  /** Open the same rows docked in the side panel, where there is room for
-   *  what they lead to. Adds the card's last row. */
-  onDock?: () => void;
 }
 
 /**
@@ -319,7 +315,6 @@ export function WorkspaceSummary({
   forcePopover = false,
   hasRoom = true,
   ownTrigger = true,
-  onDock,
   ...body
 }: Props) {
   /** The standing preference: whether this person keeps the card up. */
@@ -496,21 +491,6 @@ export function WorkspaceSummary({
         // focus on a row in here instead of the composer.
         initialFocus={() => openedByPerson.current}
       >
-        {/* Expand, top right: the corner the docked panel's Show as card
-            sits in, so the two read as one control in two states. */}
-        {onDock && (
-          <div className="flex justify-end px-2">
-            <Tooltip label="Open in side panel">
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={<IconExpand size={20} />}
-                aria-label="Open in side panel"
-                onClick={onDock}
-              />
-            </Tooltip>
-          </div>
-        )}
         {/* Mounted only while open. This keeps its data fetches off sessions
 				    whose summary is closed. */}
         <WorkspaceSummaryBody
