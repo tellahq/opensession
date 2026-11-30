@@ -786,11 +786,11 @@ describe("TranscriptBlocks compact tool runs", () => {
     expect(html).toContain("The other session is publishing.");
   });
 
-  test("keeps how long the answer took on its row, just before ⋯", () => {
+  test("keeps how long the turn worked on its row, ahead of the icons", () => {
     setTurnPrefs(null);
-    // The duration is the span right before the ⋯ button.
+    // The duration leads the row, right before the copy button.
     const footerDuration =
-      /text-faint"[^>]*>3s<\/span><button[^>]*aria-label="More message actions"/;
+      /text-faint"[^>]*>3s<\/span><div[^>]*><button[^>]*aria-label="Copy message"/;
     const answer: TranscriptEntry = {
       id: "answer",
       type: "assistant",

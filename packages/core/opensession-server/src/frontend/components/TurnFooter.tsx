@@ -85,7 +85,7 @@ interface Props {
  * reads past. The full file list, with paths rather than bare names, is in the
  * ⋯ menu, which is also where a narrow row's "+N more" resolves.
  *
- * How long the answer took sits just before ⋯, and its wall-clock time is that
+ * How long the turn worked leads the row, and its wall-clock time is that
  * number's tooltip: when the agent picks a task back up on its own, several
  * answers follow each other with no person's message between them, and the
  * duration tells them apart without a date under every one.
@@ -132,6 +132,11 @@ export const TurnFooter = function TurnFooter({
         </div>
       )}
       <div className="mx-auto mb-[18px] flex w-full max-w-[var(--session-col)] flex-wrap items-center gap-x-0.5 gap-y-1.5">
+        {duration && (
+          <Tooltip label={fullTime(entry.timestamp)}>
+            <span className={ANSWER_DURATION}>{duration}</span>
+          </Tooltip>
+        )}
         {chips.map((path) => (
           <AssetChip key={path} path={path} />
         ))}
@@ -158,11 +163,6 @@ export const TurnFooter = function TurnFooter({
               text: entry.content,
             }}
           />
-          {duration && (
-            <Tooltip label={fullTime(entry.timestamp)}>
-              <span className={ANSWER_DURATION}>{duration}</span>
-            </Tooltip>
-          )}
           <Menu.Root>
             <Menu.Trigger
               aria-label="More message actions"
@@ -314,10 +314,10 @@ function turnFooterPropsEqual(prev: Props, next: Props): boolean {
   return true;
 }
 
-/** Faint meta between the icons and ⋯, padded like a quiet button so the
- * gaps either side match the gaps between icons. */
+/** Faint meta ahead of the icons. Inset like the first icon's glyph on a
+ * desktop, flush on a phone, where the icons step back to the reply's edge. */
 const ANSWER_DURATION =
-  "px-1.5 text-meta leading-4 font-medium whitespace-nowrap text-faint";
+  "mr-1.5 pl-1 phone:pl-0 text-meta leading-4 font-medium whitespace-nowrap text-faint";
 
 /** The whole row is always on the page, and muted rather than hidden: an
  * action you can see is one you know exists, and `text-faint` on a transparent
