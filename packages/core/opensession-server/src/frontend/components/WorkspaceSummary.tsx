@@ -1126,34 +1126,27 @@ export function WorkspaceSummaryBody({
         }
         exclusive={false}
       >
-        <Popover.Trigger
-          render={
-            <Button
-              variant="ghost"
-              size="sm"
-              className={WS_SUMMARY_ROW}
-              title="Show commit details"
-            >
-              <span className={WS_SUMMARY_RAIL}>
-                <IconGitCommit size={20} className={WS_SUMMARY_ICON} />
-              </span>
-              <span className={WS_SUMMARY_LABEL}>{commit.title}</span>
-              <span
-                className={cn(
-                  WS_SUMMARY_STATE,
-                  "flex items-baseline gap-2 text-dim tabular-nums",
-                )}
-              >
-                <span>
-                  {commit.filesChanged} file
-                  {commit.filesChanged === 1 ? "" : "s"}
-                </span>
-                <span className="text-green">+{commit.additions}</span>
-                <span className="text-red">−{commit.deletions}</span>
-              </span>
-            </Button>
-          }
-        />
+        {/* The card's row, like every other row in it: the trigger renders
+            its own button. */}
+        <Popover.Trigger className={WS_SUMMARY_ROW} title="Show commit details">
+          <span className={WS_SUMMARY_RAIL}>
+            <IconGitCommit size={20} className={WS_SUMMARY_ICON} />
+          </span>
+          <span className={WS_SUMMARY_LABEL}>{commit.title}</span>
+          <span
+            className={cn(
+              WS_SUMMARY_STATE,
+              "flex items-baseline gap-2 text-dim tabular-nums",
+            )}
+          >
+            <span>
+              {commit.filesChanged} file
+              {commit.filesChanged === 1 ? "" : "s"}
+            </span>
+            <span className="text-green">+{commit.additions}</span>
+            <span className="text-red">−{commit.deletions}</span>
+          </span>
+        </Popover.Trigger>
         {commitDetailsPopup({ kind: "workspace", commit })}
       </Popover.Root>
     );
@@ -1170,24 +1163,17 @@ export function WorkspaceSummaryBody({
         }
         exclusive={false}
       >
-        <Popover.Trigger
-          render={
-            <Button
-              variant="ghost"
-              size="sm"
-              className={WS_SUMMARY_ROW}
-              title="Show commit details"
-            >
-              <span className={WS_SUMMARY_RAIL}>
-                <IconGitCommit size={20} className={WS_SUMMARY_ICON} />
-              </span>
-              <span className={WS_SUMMARY_LABEL}>{commit.messageHeadline}</span>
-              <code className="shrink-0 text-meta text-faint">
-                {commit.oid.slice(0, 7)}
-              </code>
-            </Button>
-          }
-        />
+        {/* The card's row, like every other row in it: the trigger renders
+            its own button. */}
+        <Popover.Trigger className={WS_SUMMARY_ROW} title="Show commit details">
+          <span className={WS_SUMMARY_RAIL}>
+            <IconGitCommit size={20} className={WS_SUMMARY_ICON} />
+          </span>
+          <span className={WS_SUMMARY_LABEL}>{commit.messageHeadline}</span>
+          <code className="shrink-0 text-meta text-faint">
+            {commit.oid.slice(0, 7)}
+          </code>
+        </Popover.Trigger>
         {commitDetailsPopup({ kind: "pr", commit })}
       </Popover.Root>
     );
