@@ -5,6 +5,9 @@ import { TranscriptBlocks } from "./TranscriptBlocks";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { PANEL_BODY } from "../lib/session-panel-classes";
 import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import { PulseDot } from "../ui/status";
+import { IconChevronLeft } from "./icons";
 import { errorMessage } from "../lib/error-message";
 
 export interface SubagentRef {
@@ -34,14 +37,6 @@ interface Props {
  * transcript fills in. Sub-agents that spawn their own sub-agents are
  * navigable via the breadcrumb stack.
  */
-/** The pane's own liveness dot: 1.6s, slower than the sidebar's 1.4s. The
- * reduced-motion exception rides on the element — base.css blanks every
- * animation with !important and hands specific "still working" signals back,
- * and a name in that list stops matching the moment a migration renames the
- * element. */
-const LIVE_DOT =
-  "size-dot-inline shrink-0 rounded-full bg-green animate-live " +
-  "motion-reduce:[animation-duration:1.4s]! motion-reduce:[animation-iteration-count:infinite]!";
 
 export function SubagentPane({
   sessionId,
@@ -143,16 +138,24 @@ export function SubagentPane({
           )}
           {/* No close button: the tab's × owns that, like Review and Assets. */}
           {data?.sessionRunning && (
-            <span className={LIVE_DOT} title="Session running" />
+            // Yellow, the app's in-progress tone, like every running dot.
+            <span className="inline-flex" title="Session running">
+              <PulseDot size={7} />
+            </span>
           )}
         </div>
         {stack.length > 1 && (
-          <button
-            className="mt-2 max-w-full overflow-hidden border-none bg-transparent p-0 text-ellipsis whitespace-nowrap text-supporting text-dim hover:text-fg"
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<IconChevronLeft size={20} />}
+            className="mt-2 -ml-2 max-w-full"
             onClick={onBack}
           >
-            ← {stack[stack.length - 2].label}
-          </button>
+            <span className="min-w-0 truncate">
+              {stack[stack.length - 2].label}
+            </span>
+          </Button>
         )}
         {meta?.description && (
           <div className="mt-1.5 text-supporting leading-snug text-dim">

@@ -6,12 +6,11 @@ import { EmptyState } from "../ui/state";
 import {
   TAB_GROUP,
   TAB_ITEM,
-  TAB_NEW,
   TAB_SCROLL,
   TAB_TITLE,
-  tabClass,
-  tabCloseClass,
+  tabCloseSlotClass,
 } from "../lib/session-tab-classes";
+import { SessionTab } from "./session-tabs/SessionTab";
 import { IconPlus, IconX } from "./icons";
 
 /**
@@ -169,7 +168,7 @@ export function ShellPanel({
   return (
     <div className="flex flex-col h-full min-h-0">
       <div
-        className="relative flex h-10 min-w-0 shrink-0 items-center gap-[3px] border-b border-divider bg-surface px-2"
+        className="relative flex h-10 min-w-0 shrink-0 items-center gap-0.5 border-b border-divider bg-surface px-2"
         role="tablist"
         aria-label="Terminals"
       >
@@ -184,41 +183,41 @@ export function ShellPanel({
                   className={TAB_ITEM}
                   data-next-active={nextActive || undefined}
                 >
-                  <div
-                    role="tab"
-                    aria-selected={active}
-                    className={`group/tab ${tabClass({ active, waiting: false, colored: false })}`}
+                  <SessionTab
+                    active={active}
+                    waiting={false}
+                    colored={false}
                     onClick={() => setActiveId(t.id)}
                   >
                     <span className={TAB_TITLE}>Terminal {t.n}</span>
-                    <button
-                      type="button"
-                      className={tabCloseClass(false)}
-                      aria-label={`Close terminal ${t.n}`}
-                      title="Close terminal (kills its PTY)"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        closeTab(t.id);
-                      }}
-                    >
-                      <IconX size={16} dense aria-hidden="true" />
-                    </button>
-                  </div>
+                    <span className={tabCloseSlotClass(false)}>
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        icon={<IconX size={16} dense aria-hidden="true" />}
+                        aria-label={`Close terminal ${t.n}`}
+                        title="Close terminal (kills its PTY)"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          closeTab(t.id);
+                        }}
+                      />
+                    </span>
+                  </SessionTab>
                 </div>
               );
             })}
           </div>
         </div>
         {tabs.length < MAX_SHELL_TABS && (
-          <button
-            type="button"
-            className={TAB_NEW}
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<IconPlus size={20} aria-hidden="true" />}
             onClick={addTab}
             title="New terminal tab"
             aria-label="New terminal tab"
-          >
-            <IconPlus size={20} aria-hidden="true" />
-          </button>
+          />
         )}
       </div>
       {tabs.length === 0 ? (

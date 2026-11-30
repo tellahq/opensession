@@ -1,6 +1,6 @@
-import { popup } from "../../ui/popup-styles";
+import { MenuLabel, PlainMenuItem } from "../../ui/menu";
 import { FullPageFileDropOverlay } from "../FullPageFileDropOverlay";
-import { floatingPill } from "../../ui/floating-pill";
+import { FloatingPillButton } from "../../ui/floating-pill-button";
 import type { TabStripPlacement } from "../../lib/split-tabs";
 import { useSessionVoice } from "../../hooks/useSessionVoice";
 import { useScrollEdge } from "../../hooks/useScrollEdge";
@@ -246,7 +246,6 @@ const styles = stylex.create({
     maxWidth: geometry.sessionColumnPadded,
     paddingInline: space.s20,
   },
-  menuLabel: { flexGrow: 1, whiteSpace: "nowrap" },
   hidden: { display: "none" },
 });
 
@@ -731,33 +730,35 @@ export function SessionViewerMainRegion({
     entries,
   });
 
-  const scrollToBottom = (className?: string) => (
+  // The slot places the circle (and, in the phone lane beside Next up,
+  // grows it to the lane's 44px); the circle's look is the primitive's.
+  const scrollToBottom = (className?: string, touch = false) => (
     <Tooltip
       label="Scroll to the bottom"
       shortcut={transcriptDownKeys ?? undefined}
     >
-      <button
-        {...sx(
-          [
-            floatingPill.icon,
-            floatingPill.pressable,
-            floatingPill.pressableWide,
-          ],
-          cn("group", className),
+      <span
+        className={cn(
+          "group inline-flex",
+          touch && "[&>button]:size-11",
+          className,
         )}
-        type="button"
-        aria-label="Scroll to the bottom"
-        onClick={() => {
-          cancelIndexAnchorHold();
-          scrollToLatest("auto");
-        }}
       >
-        <IconArrowDown
-          size={20}
-          className="text-dim transition-transform group-hover:translate-y-px"
-          aria-hidden
-        />
-      </button>
+        <FloatingPillButton
+          kind="icon"
+          aria-label="Scroll to the bottom"
+          onClick={() => {
+            cancelIndexAnchorHold();
+            scrollToLatest("auto");
+          }}
+        >
+          <IconArrowDown
+            size={20}
+            className="text-dim transition-transform group-hover:translate-y-px"
+            aria-hidden
+          />
+        </FloatingPillButton>
+      </span>
     </Tooltip>
   );
 
@@ -1243,21 +1244,16 @@ export function SessionViewerMainRegion({
                 atTop &&
                 !loadingHistory && (
                   <div className={TRANSCRIPT_PILL_TOP}>
-                    <button
-                      type="button"
-                      onClick={loadAllHistory}
-                      {...sx(
-                        [floatingPill.pill, floatingPill.pressable],
-                        "group pointer-events-auto",
-                      )}
-                    >
-                      <IconArrowUp
-                        size={20}
-                        className="text-dim transition-transform group-hover:-translate-y-px"
-                        aria-hidden
-                      />
-                      Load all
-                    </button>
+                    <span className="group pointer-events-auto inline-flex">
+                      <FloatingPillButton onClick={loadAllHistory}>
+                        <IconArrowUp
+                          size={20}
+                          className="text-dim transition-transform group-hover:-translate-y-px"
+                          aria-hidden
+                        />
+                        Load all
+                      </FloatingPillButton>
+                    </span>
                   </div>
                 )}
 
@@ -1362,7 +1358,7 @@ export function SessionViewerMainRegion({
                             <div className="grid w-full grid-cols-[2.75rem_minmax(0,max-content)_2.75rem] items-center justify-center gap-2 phone:[body.kb-open_&]:hidden">
                               {scrollAction && (
                                 <div className="pointer-events-auto col-start-1 row-start-1 justify-self-center">
-                                  {scrollToBottom("size-11")}
+                                  {scrollToBottom(undefined, true)}
                                 </div>
                               )}
                               <div className="pointer-events-auto col-start-2 row-start-1 flex min-w-0 justify-center">
@@ -1528,9 +1524,8 @@ export function SessionViewerMainRegion({
                     // code surfaces that are waiting for it.
                     menuExtra={({ close }) => (
                       <>
-                        <button
-                          type="button"
-                          {...stylex.props(popup.item, popup.plainItem)}
+                        <PlainMenuItem
+                          icon={<BrandMark name="slack" size={16} />}
                           disabled={!!slackComposer}
                           title="Review a message before sending it to Slack"
                           onClick={() => {
@@ -1538,13 +1533,8 @@ export function SessionViewerMainRegion({
                             void handleOpenSlackComposer();
                           }}
                         >
-                          <span {...stylex.props(popup.itemGlyph)}>
-                            <BrandMark name="slack" size={16} />
-                          </span>
-                          <span {...stylex.props(styles.menuLabel)}>
-                            Send to Slack…
-                          </span>
-                        </button>
+                          <MenuLabel>Send to Slack…</MenuLabel>
+                        </PlainMenuItem>
                         {session.source === "opensession" && !session.desk && (
                           <CoordinatorMenuItems
                             session={session}
@@ -1558,20 +1548,18 @@ export function SessionViewerMainRegion({
                           />
                         )}
                         {isAsk && session.source === "opensession" && (
-                          <button
-                            type="button"
-                            {...stylex.props(popup.item, popup.plainItem)}
+                          <PlainMenuItem
+                            icon={<IconEye size={20} />}
                             disabled={promoting}
                             title="Ask mode: this session can read the code but not change it"
                             onClick={() => void handlePromote(close)}
                           >
-                            <span {...stylex.props(popup.itemGlyph)}>
-                              <IconEye size={20} />
-                            </span>
-                            {promoting
-                              ? "Switching to code…"
-                              : "Switch to code"}
-                          </button>
+                            <MenuLabel>
+                              {promoting
+                                ? "Switching to code…"
+                                : "Switch to code"}
+                            </MenuLabel>
+                          </PlainMenuItem>
                         )}
                       </>
                     )}

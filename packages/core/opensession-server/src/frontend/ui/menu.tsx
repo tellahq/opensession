@@ -321,6 +321,30 @@ export function MenuSubmenuArrow() {
   );
 }
 
+/**
+ * A menu row as a plain `<button>`, for a popover that is not a Base UI menu
+ * (the composer's "+" menu, whose rows carry touch handling Base UI cannot).
+ * The same row a `Menu.Item` draws: the glyph column, then the words.
+ */
+export function PlainMenuItem({
+  icon,
+  className,
+  type = "button",
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<"button"> & { icon?: React.ReactNode }) {
+  return (
+    <button
+      type={type}
+      {...props}
+      {...sx([popup.item, popup.plainItem], className)}
+    >
+      {icon != null && <span {...stylex.props(popup.itemGlyph)}>{icon}</span>}
+      {children}
+    </button>
+  );
+}
+
 /** Right-aligned keyboard-shortcut hint on a menu row ("⌘ W"). Place it after
  * the row's `grow` label so it pins to the trailing edge. Exported on its own
  * as well as on the Menu namespaces: the composer's "+" menu is a hand-rolled

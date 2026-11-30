@@ -25,25 +25,6 @@ import { useLinksInBrowserTab } from "../lib/links-in-browser-tab";
 // mounts once per layout variant, so a listener here would register several
 // times. All that happens here is advertising whatever it is bound to.
 
-/* The pill in the workspace panel. Sized to the Merge button it sits beside
-   (13px/600, 5px 11px, 7px corner) so the two read as one row. The base carries
-   geometry only — each state below brings its own border and ink, so nothing
-   has two competing colour utilities on it.
-
-   Same three-state colouring as the header globe, because it reports the same
-   thing: green once the deploy is up and the link actually works, amber while
-   one is in flight. */
-const LINK_BASE =
-  "inline-flex items-center gap-[5px] whitespace-nowrap rounded-md border px-[11px] py-[5px] text-label font-semibold no-underline";
-const LINK_READY = "border-green/40 text-green hover:bg-green-soft";
-/* A deploy is in flight. A rebuild still opens the previous deploy, so it stays
-   a live link; a first build is not testable yet, so LINK_BUILDING below
-   swallows the click (see onClick) on top of this. */
-const LINK_DEPLOYING = "border-yellow/40 text-yellow hover:bg-yellow/10";
-const LINK_BUILDING = `${LINK_DEPLOYING} cursor-default opacity-55`;
-/* Nothing to link to yet: quiet, and no hover wash to imply it opens. */
-const LINK_PENDING = "border-line text-dim cursor-default";
-
 /* The header globe rides in the session header's icon cluster, so it takes the
    same 32px square box as the share / ⋯ / panel buttons. Its state colouring
    (dim → amber → green) is its own — that's what the control communicates. */
@@ -85,16 +66,15 @@ const SUMMARY_MARK_PAIR = "mr-1";
    outside the thin globe circle so it reads as a halo, not a second outline.
    The bar variant's globe is only 15px, so its ring shrinks to hug it. */
 const RING_BASE =
-  "pointer-events-none absolute top-1/2 left-1/2 rounded-full border border-transparent border-t-current opacity-90 animate-spin";
+  "pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-transparent border-t-current opacity-90 animate-spin";
 /* base.css freezes every animation under prefers-reduced-motion and then hands
    the progress spinners their duration back — this is one of them (a stopped
    spinner makes a live deploy look hung), so it restates it for itself now that
    it no longer carries the class base.css lists. */
 const RING_MOTION =
   "motion-reduce:[animation-duration:0.7s]! motion-reduce:[animation-iteration-count:infinite]!";
-// The 22px ring haloes the 17/25px glyphs; the bar's 15px globe gets a 16px one.
-const RING_LG = "size-[22px] -mt-[11px] -ml-[11px]";
-const RING_SM = "size-4 -mt-2 -ml-2";
+// The 22px ring haloes the globe glyph.
+const RING = "size-5.5";
 
 /**
  * Header link to the PR's preview environment (a per-branch deploy, e.g. a
@@ -114,14 +94,13 @@ const RING_SM = "size-4 -mt-2 -ml-2";
  */
 export function StagingLink({
   session,
-  variant = "bar",
+  variant,
   refreshTick,
 }: {
   session: UnifiedSession;
-  /** "bar" = the labelled Preview environment link; "header" = a compact
-   *  state-colored icon; "action" = a cell in the mobile workspace grid;
-   *  "summary" = a row in the header's workspace summary card. */
-  variant?: "bar" | "header" | "action" | "summary";
+  /** "header" = a compact state-colored icon; "summary" = a mark in the
+   *  header's workspace summary card. */
+  variant: "header" | "summary";
   /** Bumped when GitHub reports PR/check/deployment activity for this session. */
   refreshTick?: number;
 }) {
@@ -177,53 +156,29 @@ export function StagingLink({
         </Tooltip>
       );
     }
-    if (variant === "action") {
-      return (
-        <span
-          className="flex min-w-0 items-center gap-2 rounded-md px-2.5 py-2 text-left text-supporting font-semibold text-faint"
-          title="Preview environment starting… the link appears once it's up"
-        >
-          <span className="inline-flex size-5 shrink-0 items-center justify-center">
-            {shimmerGlobe(20)}
-          </span>
-          <span className="min-w-0 flex-1 truncate">Preview environment</span>
-        </span>
-      );
-    }
-    if (variant === "summary") {
-      return (
-        <Tooltip
-          label="Preview environment starting… the link appears once it's up"
-          side="bottom"
-          multiline
-        >
-          <span
-            // PrStatusBar uses this marker to add breathing room only when
-            // the preview mark is absent.
-            data-summary-preview
-            // Nothing to open yet, so the mark drops its pointer and its
-            // plate rather than offering a target that does nothing.
-            className={cn(
-              SUMMARY_MARK,
-              SUMMARY_MARK_PAIR,
-              WS_SUMMARY_ICON,
-              "cursor-default",
-            )}
-            aria-label="Preview environment starting"
-          >
-            {shimmerGlobe(20)}
-          </span>
-        </Tooltip>
-      );
-    }
     return (
-      <span
-        className={`${LINK_BASE} ${LINK_PENDING}`}
-        title="Preview environment starting… the link appears once it's up"
+      <Tooltip
+        label="Preview environment starting… the link appears once it's up"
+        side="bottom"
+        multiline
       >
-        {shimmerGlobe(20)}
-        Preview environment
-      </span>
+        <span
+          // PrStatusBar uses this marker to add breathing room only when
+          // the preview mark is absent.
+          data-summary-preview
+          // Nothing to open yet, so the mark drops its pointer and its
+          // plate rather than offering a target that does nothing.
+          className={cn(
+            SUMMARY_MARK,
+            SUMMARY_MARK_PAIR,
+            WS_SUMMARY_ICON,
+            "cursor-default",
+          )}
+          aria-label="Preview environment starting"
+        >
+          {shimmerGlobe(20)}
+        </span>
+      </Tooltip>
     );
   }
 
@@ -326,14 +281,17 @@ export function StagingLink({
    * menu, the same gesture the PR chip beside it already answers to, instead of
    * a modifier that only the tooltip could ever have told you about.
    */
-  const withCopyMenu = (trigger: React.ReactNode) => (
+  const withCopyMenu = (anchor: React.ReactElement) => (
     <ContextMenu.Root>
-      {/* An inline-flex box, not `contents`: the popup positions from the
-			    cursor but Base UI still measures the trigger, and a box-less element
-			    measures as a zero rect at the origin. */}
-      <ContextMenu.Trigger render={<span className="inline-flex shrink-0" />}>
-        {trigger}
-      </ContextMenu.Trigger>
+      {/* The anchor is the trigger, so the popup measures a real box. The
+			    tooltip wraps the trigger and forwards its props to the same anchor. */}
+      <Tooltip
+        label={tooltip("right-click to copy the link")}
+        side="bottom"
+        multiline
+      >
+        <ContextMenu.Trigger render={anchor} />
+      </Tooltip>
       <ContextMenu.Popup>
         <ContextMenu.Item
           render={
@@ -364,86 +322,25 @@ export function StagingLink({
 
   if (variant === "header") {
     return withCopyMenu(
-      <Tooltip
-        label={tooltip("right-click to copy the link")}
-        side="bottom"
-        multiline
-      >
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener"
-          onClick={onClick}
-          aria-disabled={building || undefined}
-          // `staging-icon` is a hook, not styling: PrStatusBar's strip nudges
-          // this globe flush-left through `.pr-bar > .staging-icon`.
-          className={`staging-icon ${ICON_BASE} ${iconState}`}
-        >
-          {/* The globe glyph only fills ~60% of its box (thin circle in a 24
-					    viewBox), so it still needs a hair more than the play/sidebar
-					    icons to read at the same weight in the top bar. */}
-          {globe(24, RING_LG)}
-        </a>
-      </Tooltip>,
-    );
-  }
-  if (variant === "action") {
-    return (
       <a
         href={href}
         target="_blank"
         rel="noopener"
         onClick={onClick}
         aria-disabled={building || undefined}
-        className={`flex min-w-0 items-center gap-2 rounded-md px-2.5 py-2 text-left text-supporting font-semibold no-underline outline-none transition-colors hover:bg-hover focus-visible:bg-hover ${building ? "cursor-default text-faint" : "text-fg"}`}
-        /* A phone grid cell: no right-click, so no copy to advertise. */
-        title={`${tooltip("")} · ${href}`}
+        // `staging-icon` is a hook, not styling: PrStatusBar's strip nudges
+        // this globe flush-left through `.pr-bar > .staging-icon`.
+        className={`staging-icon ${ICON_BASE} ${iconState}`}
       >
-        <span className="inline-flex size-5 shrink-0 items-center justify-center text-faint">
-          {globe(20, RING_LG)}
-        </span>
-        <span className="min-w-0 flex-1 truncate">{label}</span>
-      </a>
+        {/* The globe glyph only fills ~60% of its box (thin circle in a 24
+					    viewBox), so it still needs a hair more than the play/sidebar
+					    icons to read at the same weight in the top bar. */}
+        {globe(24, RING)}
+      </a>,
     );
   }
-  if (variant === "summary") {
-    return withCopyMenu(
-      // The band is at the top of a floating card, so the tip hangs below it
-      // rather than over the header the card came from.
-      <Tooltip
-        label={tooltip("right-click to copy the link")}
-        side="bottom"
-        multiline
-      >
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener"
-          onClick={onClick}
-          aria-disabled={building || undefined}
-          data-summary-preview
-          // The label the mark used to carry is now the tooltip's first line,
-          // and the deploy's own state rides in there with it: an icon cannot
-          // say "Redeploying" and the band has no room for a word that is only
-          // true for a minute at a time.
-          aria-label={label}
-          className={cn(
-            SUMMARY_MARK,
-            SUMMARY_MARK_PAIR,
-            // Same three-state colouring as the header globe, because it is
-            // the same control moved into the card: green once the preview is
-            // up and testable, amber while a deploy is in flight. "Up" is the
-            // state you act on here, so it is not the state that goes quiet.
-            spinning ? "text-yellow" : "text-green",
-            building ? "cursor-default" : SUMMARY_MARK_HOVER,
-          )}
-        >
-          {globe(20, RING_LG)}
-        </a>
-      </Tooltip>,
-    );
-  }
-
+  // The band is at the top of a floating card, so the tip hangs below it
+  // rather than over the header the card came from.
   return withCopyMenu(
     <a
       href={href}
@@ -451,12 +348,24 @@ export function StagingLink({
       rel="noopener"
       onClick={onClick}
       aria-disabled={building || undefined}
-      className={`${LINK_BASE} ${building ? LINK_BUILDING : rebuilding ? LINK_DEPLOYING : LINK_READY}`}
-      title={`${tooltip("right-click to copy the link")} · ${href}`}
+      data-summary-preview
+      // The label the mark used to carry is now the tooltip's first line,
+      // and the deploy's own state rides in there with it: an icon cannot
+      // say "Redeploying" and the band has no room for a word that is only
+      // true for a minute at a time.
+      aria-label={label}
+      className={cn(
+        SUMMARY_MARK,
+        SUMMARY_MARK_PAIR,
+        // Same three-state colouring as the header globe, because it is
+        // the same control moved into the card: green once the preview is
+        // up and testable, amber while a deploy is in flight. "Up" is the
+        // state you act on here, so it is not the state that goes quiet.
+        spinning ? "text-yellow" : "text-green",
+        building ? "cursor-default" : SUMMARY_MARK_HOVER,
+      )}
     >
-      {globe(20, RING_SM)}
-      {label}
-      <IconArrowUpRight size={20} className="-ml-px opacity-80" />
+      {globe(20, RING)}
     </a>,
   );
 }

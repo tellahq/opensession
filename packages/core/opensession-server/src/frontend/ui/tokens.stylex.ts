@@ -135,9 +135,12 @@ export const color = stylex.defineConsts({
  * Control heights. Four on desktop and one touch target: a control is 26
  * (chips, inline actions), 32 (the default), 36 (a page's primary row) or 40
  * (a tile on the new layout's minibar), and anything a finger operates on a
- * phone is 44. Nothing in between.
+ * phone is 44. Nothing in between. Below them, 20 is a glyph control nested
+ * inside another control (a tab's close), which takes 26 on a phone because
+ * its host cannot grow to 44.
  */
 export const controlHeight = stylex.defineConsts({
+  xs: "20px",
   sm: "26px",
   md: "32px",
   lg: "36px",
