@@ -158,8 +158,10 @@ export const WS_SUMMARY_BAND =
   "[border-radius:calc(16px*var(--rf))] [corner-shape:squircle]";
 
 /** The band's inner padding, once it has a fill to hold. An untinted band is
- *  invisible, so it stays flush and the rows keep the list's own pitch. */
-export const WS_SUMMARY_BAND_PAD = "py-1";
+ *  invisible, so it stays flush and the rows keep the list's own pitch. 8px
+ *  above and below, the same as the row's right padding, so the action pill
+ *  sits evenly inset rather than pressed against the band's top and bottom. */
+export const WS_SUMMARY_BAND_PAD = "py-2";
 
 /**
  * The leading column every row opens with, whatever it holds: a glyph, an
