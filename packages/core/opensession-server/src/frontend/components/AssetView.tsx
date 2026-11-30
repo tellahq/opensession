@@ -111,7 +111,7 @@ function AssetPager({
               onClick={() => onSelect(dot)}
               aria-label={`Show ${dot + 1} of ${count}`}
               aria-current={dot === index ? "true" : undefined}
-              className="group flex shrink-0 rounded-full p-1"
+              className="group flex shrink-0 cursor-pointer rounded-full p-1 leading-none"
             >
               <Dot
                 tone="current"
@@ -732,7 +732,6 @@ export function AssetPreview({
           onClick={onBackdropClick}
         >
           <MediaButton
-            zoom
             className="flex max-h-full max-w-full"
             onClick={(event) => {
               event.stopPropagation();

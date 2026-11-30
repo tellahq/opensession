@@ -56,7 +56,6 @@ export function ImageThumbs({
       {images.map((src, i) => (
         <div key={i} className={cn(OVERLAY_ACTION_HOST, "relative leading-0")}>
           <MediaButton
-            zoom
             // The radius is only visible through the focus ring, which has to
             // follow the thumbnail's corner rather than cut across it.
             className="rounded-control leading-0"

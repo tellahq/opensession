@@ -1,44 +1,39 @@
-import * as React from "react";
+import type * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import { focusStyles } from "./focus-styles";
 import { sx } from "./sx";
-import { color, space } from "./tokens.stylex";
+import { color, corner, radius, space } from "./tokens.stylex";
 
 const styles = stylex.create({
-  base: {
+  button: {
     display: "block",
-    minWidth: 0,
+    flexShrink: 0,
+    cursor: "zoom-in",
     borderWidth: 0,
-    padding: space.s0,
+    borderStyle: "none",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
     backgroundColor: color.transparent,
-    color: "inherit",
-    textAlign: "start",
-    cursor: "pointer",
+    padding: space.s0,
+    lineHeight: 0,
   },
-  zoom: { cursor: "zoom-in" },
 });
 
 /**
- * A picture you press to see it bigger or open it: a thumbnail, a frame in a
- * strip, a screenshot in a card. The picture is the whole control, so there is
- * no plate, padding or hover wash of the button's own; the image inside
- * carries the look. The focus ring follows the element's corner, so a caller
- * gives the button the same `rounded-*` as the picture it holds, and places it
- * with `className` (layout only).
- *
- * `zoom` is for a press that opens the lightbox on the same picture, where the
- * zoom cursor says what will happen.
+ * A picture that opens bigger: the button around a thumbnail that opens it in
+ * the lightbox. No plate and no wash, since the picture is the control; the
+ * zoom cursor and the focus ring say it can be pressed. Its corner is the
+ * card step, so round the image inside it the same (`rounded-lg`).
  */
 export function MediaButton({
-  zoom = false,
-  type = "button",
   className,
+  type = "button",
   ...props
-}: React.ComponentProps<"button"> & { zoom?: boolean }) {
+}: React.ComponentProps<"button">) {
   return (
     <button
       type={type}
-      {...sx([styles.base, zoom && styles.zoom, focusStyles.ring], className)}
+      {...sx([styles.button, focusStyles.ring], className)}
       {...props}
     />
   );

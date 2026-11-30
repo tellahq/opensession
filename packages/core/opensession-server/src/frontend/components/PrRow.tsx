@@ -21,7 +21,7 @@ import {
   IconX,
 } from "./icons";
 import { cn } from "../ui/cn";
-import { ContextMenu } from "../ui/menu";
+import { ContextMenu, MenuLabel } from "../ui/menu";
 import { Popover } from "../ui/popover";
 import { Tooltip } from "../ui/tooltip";
 import { ReviewAskerFace } from "./ReviewAskerFace";
@@ -209,22 +209,20 @@ export function PrRow({
         </ContextMenu.Trigger>
         <ContextMenu.Popup>
           <ContextMenu.Item onClick={onOpen}>
-            <span className="grow">Open review</span>
+            <MenuLabel>Open review</MenuLabel>
           </ContextMenu.Item>
           <ContextMenu.Item
             render={<a href={item.pr.url} target="_blank" rel="noopener" />}
           >
             <IconArrowUpRight size={20} />
-            <span className="grow">
-              Open on {providerFromUrl(item.pr.url).name}
-            </span>
+            <MenuLabel>Open on {providerFromUrl(item.pr.url).name}</MenuLabel>
           </ContextMenu.Item>
           <ContextMenu.Separator />
           <ContextMenu.Item tone="danger" disabled={closing} onClick={onClose}>
             <IconX size={20} />
-            <span className="grow">
+            <MenuLabel>
               {closing ? "Closing…" : "Close pull request…"}
-            </span>
+            </MenuLabel>
           </ContextMenu.Item>
         </ContextMenu.Popup>
       </ContextMenu.Root>

@@ -191,7 +191,7 @@ property, like the side panel plate) keep working unchanged.
      Button restyle.
    - A picture you press (a thumbnail, a frame in a strip, a screenshot in
      a card) is `MediaButton` (`ui/media-button`): no plate of its own, the
-     picture is the control, `zoom` when it opens the lightbox. A one-line
+     picture is the control, with the zoom cursor. A one-line
      `ListRow` centres its parts with `align="center"`. A row-shaped menu
      or popover trigger renders a row component (`render={<ListRow />}` or
      a feature's own row, like `WorkspaceSummaryRow`), never a className.

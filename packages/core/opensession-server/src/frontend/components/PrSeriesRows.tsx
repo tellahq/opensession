@@ -2,6 +2,7 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { repoLabel } from "../lib/repo-label";
 import { Button } from "../ui/button";
+import { ListRow } from "../ui/list-row";
 import { Tooltip } from "../ui/tooltip";
 import { providerFromUrl } from "../lib/provider";
 import {
@@ -50,14 +51,11 @@ import { PrRefStagingMark, usePrRefStaging } from "./PrRefStagingMark";
 
 /** Ref-only, so no per-row Merge: the row opens that PR's Review tab, which has
  *  the real detail (checks, mergeability) merging needs. */
-/** A row's fix: the band's action one size down, to fit a 31px row. */
-const ROW_ACTION =
-  "inline-flex h-6 shrink-0 items-center rounded-control border px-2 text-meta font-semibold whitespace-nowrap " +
-  "transition-[background-color,filter] duration-micro focus-ring disabled:cursor-default disabled:opacity-60";
-const ROW_ACTION_TONE = {
-  red: "border-red-deep bg-red text-white hover:brightness-[1.08]",
-  "status-red":
-    "border-line bg-popup text-red hover:bg-[color-mix(in_srgb,var(--red)_6%,var(--popup-surface))]",
+/** A row's fix: the band's action one size down, to fit a 31px row. A red
+ *  state commits (solid), a status that only reports proposes (tinted). */
+const ROW_ACTION_VARIANT = {
+  red: "danger-strong",
+  "status-red": "danger",
 } as const;
 
 export function PrSeriesRow({
@@ -110,11 +108,10 @@ export function PrSeriesRow({
         </span>
         {action ? (
           // Holds the action's room so the title truncates before it.
-          <span
-            aria-hidden="true"
-            className={cn(ROW_ACTION, "invisible border-transparent")}
-          >
-            {prompted ? action.pending : action.label}
+          <span aria-hidden="true" className="invisible flex shrink-0">
+            <Button size="sm" tabIndex={-1}>
+              {prompted ? action.pending : action.label}
+            </Button>
           </span>
         ) : (
           <span className={cn(WS_SUMMARY_STATE, PR_STATE_TEXT[tone])}>
@@ -142,13 +139,10 @@ export function PrSeriesRow({
             />
           )}
           {action && (
-            <button
-              type="button"
-              className={cn(
-                ROW_ACTION,
-                ROW_ACTION_TONE[action.tone],
-                "absolute right-4 top-1/2 -translate-y-1/2",
-              )}
+            <Button
+              size="sm"
+              variant={ROW_ACTION_VARIANT[action.tone]}
+              className="absolute right-4 top-1/2 -translate-y-1/2"
               title={refLabel(prRef)}
               disabled={prompted}
               onClick={() => {
@@ -157,7 +151,7 @@ export function PrSeriesRow({
               }}
             >
               {prompted ? action.pending : action.label}
-            </button>
+            </Button>
           )}
         </div>
       ) : (
@@ -191,8 +185,7 @@ export function PrSeriesRow({
       );
     }
     return withPreview(
-      <button
-        type="button"
+      <ListRow
         className={className}
         data-tone={tone}
         title={title}
@@ -200,13 +193,12 @@ export function PrSeriesRow({
         onClick={() => onOpen?.(target)}
       >
         {body}
-      </button>,
+      </ListRow>,
     );
   }
   return (
     <div className={`${PR_ROW} ${PR_ROW_BG[tone]}`} data-tone={tone}>
-      <button
-        type="button"
+      <ListRow
         className={PR_ROW_MAIN}
         onClick={() => onOpen?.(target)}
         title={`${refLabel(prRef)} · open in the PR tab`}
@@ -219,7 +211,7 @@ export function PrSeriesRow({
         <span className={`${PR_ROW_STATE} ${PR_STATE_TEXT[tone]}`}>
           {refState(prRef)}
         </span>
-      </button>
+      </ListRow>
       {prRef.url && (
         <Tooltip label={`Open on ${provider.name}`}>
           <Button

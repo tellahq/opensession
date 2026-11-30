@@ -787,7 +787,7 @@ export function MediaLightboxGallery({
           <MediaButton
             key={`${thumb.src}-${thumbIndex}`}
             data-lightbox-thumb={thumbIndex}
-            className="grid size-11 shrink-0 snap-center place-items-center"
+            className="grid size-11 shrink-0 cursor-pointer snap-center place-items-center"
             onClick={() => go(thumbIndex)}
             aria-label={`Show ${thumb.kind} ${thumbIndex + 1} of ${items.length}`}
             aria-current={active ? "true" : undefined}

@@ -1,4 +1,5 @@
 import { FileTree, useFileTree } from "@pierre/trees/react";
+import * as stylex from "@stylexjs/stylex";
 import React, {
   useEffect,
   useEffectEvent,
@@ -400,7 +401,7 @@ export function PrFileTree({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="ml-auto"
+                      xstyle={styles.end}
                       aria-label="Review progress"
                       icon={<IconDotsHorizontal size={20} />}
                     />
@@ -591,7 +592,7 @@ export function PrFileTree({
           aria-valuenow={Math.round(renderedWidth)}
           tabIndex={0}
           className={cn(
-            "absolute inset-y-0 z-sticky w-[9px] cursor-col-resize",
+            "absolute inset-y-0 z-sticky w-2 cursor-col-resize",
             "touch-none after:absolute after:inset-y-1 after:left-1 after:w-px after:bg-transparent after:transition-[background-color] after:content-[''] hover:after:bg-accent focus-visible:outline-none focus-visible:after:bg-accent [body.resizing-pr-file-tree_&]:after:bg-accent",
             side === "right" ? "-left-1" : "-right-1",
           )}
@@ -617,3 +618,8 @@ const FLAT_TREE = {
   right:
     "new-layout:m-0 new-layout:max-h-none new-layout:self-stretch new-layout:rounded-none! new-layout:border-l new-layout:border-divider new-layout:bg-surface new-layout:shadow-none new-layout:[backdrop-filter:none]",
 } as const;
+
+const styles = stylex.create({
+  /** The progress menu sits at the toolbar's far end. */
+  end: { marginInlineStart: "auto" },
+});

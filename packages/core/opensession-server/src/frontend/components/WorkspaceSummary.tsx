@@ -1700,7 +1700,6 @@ export function WorkspaceSummaryBody({
               {media.map((item, index) => (
                 <MediaButton
                   key={`${item.sessionId}:${item.at}:${index}`}
-                  zoom
                   // One width for every frame, a lone one included. A single
                   // picture taken up to the card's width reads as a hero in a
                   // list of quiet rows, and pushes everything under it a

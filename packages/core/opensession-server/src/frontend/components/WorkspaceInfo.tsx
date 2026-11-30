@@ -1444,7 +1444,7 @@ function MediaStrip({ items }: { items: StripItem[] }) {
           onClick={(event) => item.onOpen(event.currentTarget)}
           title={item.title}
           className={cn(
-            "group/frame flex shrink-0 snap-start flex-col gap-1 rounded-[calc(14px*var(--rf)-12px)]",
+            "group/frame flex shrink-0 snap-start flex-col gap-1 rounded-[calc(14px*var(--rf)-12px)] leading-normal",
             items.length === 1
               ? "w-full"
               : items.length === 2

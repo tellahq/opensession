@@ -1,12 +1,13 @@
+import { Spinner } from "../ui/spinner";
 import type { CheckVisual } from "../lib/pr-checks";
 
 export function CheckStatusIcon({ kind }: { kind: CheckVisual }) {
   if (kind === "pending")
     return (
-      <span
-        className="m-[1.5px] block size-[13px] animate-spin rounded-full border border-current/30 border-t-current"
-        aria-hidden
-      />
+      // The 16px glyph box of its siblings, with the ring inside it.
+      <span className="flex size-4 items-center justify-center" aria-hidden>
+        <Spinner />
+      </span>
     );
   if (kind === "success")
     return (

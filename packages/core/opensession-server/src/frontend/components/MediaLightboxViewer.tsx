@@ -170,7 +170,7 @@ export function MediaLightboxViewer({
                   {/* The pin is the dot; the 40px around it is what the
                       pointer or finger gets. */}
                   <MediaButton
-                    className="grid size-10 shrink-0 place-items-center rounded-full phone:size-11"
+                    className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full phone:size-11"
                     onClick={() =>
                       setOpenAnnotation(open ? null : annotation.id)
                     }

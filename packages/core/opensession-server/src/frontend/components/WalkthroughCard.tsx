@@ -151,7 +151,6 @@ export function WalkthroughCard({
                     shot[side] && (
                       <figure className="m-0 min-w-0" key={side}>
                         <MediaButton
-                          zoom
                           // The hairline is the edge of the picture, not a
                           // frame around a section: a screenshot of a white
                           // UI ends nowhere on a white card. The demo video

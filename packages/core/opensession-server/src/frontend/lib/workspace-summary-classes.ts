@@ -234,9 +234,10 @@ export const WS_SUMMARY_STRIP =
   "[scroll-padding-left:8px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
 /** One frame in that strip: the picture, with its filename under it. The
- *  element is a `MediaButton`, which owns the bare button and its focus ring. */
+ *  element is a `MediaButton`, which owns the bare button and its focus ring;
+ *  `leading-normal` gives the caption back the line box the button zeroes. */
 export const WS_SUMMARY_FRAME =
-  "group/frame flex shrink-0 snap-start flex-col gap-1";
+  "group/frame flex shrink-0 snap-start flex-col gap-1 leading-normal";
 
 /** The picture itself. It carries a hairline because a capture's own edge is
  *  whatever it happened to end on, so a light screenshot would otherwise have
