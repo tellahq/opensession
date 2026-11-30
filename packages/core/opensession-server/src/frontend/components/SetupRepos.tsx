@@ -253,13 +253,11 @@ function RepositoryRow({
         className="flex w-full cursor-pointer items-center gap-3 border-none bg-transparent px-5 py-3.5 text-left transition-[background-color] hover:bg-hover"
       >
         <RepoTile name={repo.id} size={28} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-item-title font-medium text-fg">
-            {repo.label}
-          </span>
-          <span className="block truncate font-mono text-meta text-dim">
-            {repo.path}
-          </span>
+        <span
+          className="min-w-0 flex-1 truncate text-item-title font-medium text-fg"
+          title={repo.path}
+        >
+          {repo.label}
         </span>
         <StateChip tone={lifecycle.tone} label={lifecycle.label} />
         <IconChevronRight size={20} className="shrink-0 text-faint" />

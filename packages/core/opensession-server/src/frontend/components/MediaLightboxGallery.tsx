@@ -612,7 +612,7 @@ export function MediaLightboxGallery({
   });
 
   if (!item) return null;
-  // When it was taken, the way the rest of the app says it — "Today at 14:32",
+  // When it was taken, the way the rest of the app says it — "14:32" today,
   // "Jul 12 at 09:05" — rather than a raw locale stamp with seconds in it.
   const caption = [item.sessionTitle, item.at ? fullTime(item.at) : null]
     .filter(Boolean)
