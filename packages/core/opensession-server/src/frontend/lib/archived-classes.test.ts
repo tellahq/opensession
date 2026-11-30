@@ -22,7 +22,7 @@ test("archived day headings sit above the row title scale", () => {
 test("archived phone rows reveal Restore instead of reserving a button", () => {
   expect(ARCHIVED_ROW_TRAIL).toContain("phone:hidden");
   expect(ARCHIVED_ROW_TRAIL).not.toContain("opacity-0");
-  expect(ARCHIVED_ROW).toContain("phone:px-[18px]");
+  expect(ARCHIVED_ROW).toContain("phone:px-5");
   expect(ARCHIVED_ROW).toContain("phone:py-4");
   expect(ARCHIVED_ROW).not.toContain("phone:pr-[54px]");
   expect(ARCHIVED_SWIPE_ROW).toContain("[--swipe-action-w:0px]");
