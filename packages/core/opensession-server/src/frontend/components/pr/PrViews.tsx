@@ -166,7 +166,7 @@ export function ConversationView({
               className="min-w-0 rounded-xl border border-line/60 bg-surface smooth-shadow-sm new-layout:rounded-none new-layout:border-0 new-layout:border-t new-layout:border-divider new-layout:bg-transparent new-layout:shadow-none"
               key={`${comment.url || comment.createdAt || index}`}
             >
-              <div className="flex items-center gap-2 border-b border-divider px-4 py-3 new-layout:border-0 new-layout:px-0 new-layout:pb-0 new-layout:pt-4">
+              <div className="flex items-center gap-2 border-b border-divider px-4 py-3 new-layout:gap-3 new-layout:border-0 new-layout:px-0 new-layout:pb-0 new-layout:pt-4">
                 <PrAvatar
                   login={comment.author || "Unknown"}
                   provider={provider}
@@ -208,7 +208,7 @@ export function ConversationView({
                 )}
               </div>
               <div
-                className="markdown px-4 py-4 text-body leading-relaxed text-dim new-layout:pl-9 new-layout:pr-0 new-layout:pt-2 new-layout:text-fg"
+                className="markdown px-4 py-4 text-body leading-relaxed text-dim new-layout:pl-10 new-layout:pr-0 new-layout:pt-2 new-layout:text-fg"
                 dangerouslySetInnerHTML={{
                   __html: renderPrCommentMarkdown(body, { repo }),
                 }}

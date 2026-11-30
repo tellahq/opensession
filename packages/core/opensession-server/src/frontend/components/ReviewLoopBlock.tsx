@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTurnActivityPrefs } from "./TurnBlock";
 import { IconChevronRight, IconCheckCircle, IconX } from "./icons";
 import { cn } from "../ui/cn";
+import { ListRow } from "../ui/list-row";
+import { Spinner } from "../ui/spinner";
 import { formatDuration } from "../lib/time";
 import type { ReviewLoopResult } from "../lib/review-loop";
 import type { ReviewSettledOutcome } from "@tellahq/opensession-protocol/notices";
@@ -208,12 +210,13 @@ function LoopDisclosure({
       className="mx-auto mb-3 w-full max-w-[var(--session-col)]"
       aria-label={title}
     >
-      <button
-        type="button"
+      {/* A quiet transcript row: it brightens its ink on hover rather than
+          taking a wash, like the turn folds around it. */}
+      <ListRow
         aria-expanded={open}
         aria-label={label}
         onClick={onToggle}
-        className="-mx-2 flex w-fit max-w-[calc(100%+16px)] min-w-0 cursor-pointer items-baseline gap-1.5 rounded-control border-0 bg-transparent px-2 py-1 text-left font-sans text-item-title leading-5 text-faint transition-colors hover:text-dim phone:min-h-11 phone:items-center"
+        className="-mx-2 w-fit max-w-[calc(100%+16px)] items-baseline gap-1.5 rounded-control px-2 py-1 font-sans text-item-title leading-5 text-faint hover:bg-transparent hover:text-dim phone:items-center"
       >
         <span className="min-w-0 truncate">{text}</span>
         {meta && <span className="flex-none">· {meta}</span>}
@@ -226,12 +229,14 @@ function LoopDisclosure({
           <IconChevronRight size={20} className="block" />
         </span>
         {live && (
-          <span
-            className="ml-1 size-[11px] flex-none self-center animate-spin rounded-full border border-b-line-strong border-l-line-strong border-r-line-strong border-t-dim"
+          <Spinner
+            className="ml-1 self-center text-dim"
+            role="status"
+            aria-hidden={false}
             aria-label={liveLabel}
           />
         )}
-      </button>
+      </ListRow>
       {open && <div className="mt-0.5 [&>*:last-child]:mb-0">{children}</div>}
     </section>
   );
@@ -289,12 +294,12 @@ function ReviewLoopResultRow({
   const passed = result.status === "passed";
   return (
     <div
-      className="-ml-1 mt-1 flex w-full min-w-0 items-baseline gap-2 rounded-control bg-transparent py-[3px] font-sans"
+      className="-ml-1 mt-1 flex w-full min-w-0 items-baseline gap-2 rounded-control bg-transparent py-1 font-sans"
       aria-label={passed ? "Review passed" : "Review failed"}
     >
       <span
         className={cn(
-          "relative z-1 flex size-[22px] flex-none self-center items-center justify-center",
+          "relative z-1 flex size-5.5 flex-none self-center items-center justify-center",
           passed ? "text-faint" : "text-red",
         )}
       >
