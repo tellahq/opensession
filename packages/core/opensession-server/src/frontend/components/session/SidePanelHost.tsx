@@ -32,6 +32,7 @@ import { cn } from "../../ui/cn";
 import { ContextMenu, MENU_ICON, MenuLabel } from "../../ui/menu";
 import { Tooltip } from "../../ui/tooltip";
 import {
+  IconCollapse,
   IconExpand,
   IconFile,
   IconGlobe,
@@ -43,6 +44,7 @@ import {
   IconX,
 } from "../icons";
 import { ShellPanel } from "../TerminalPanel";
+import { Button } from "../../ui/button";
 import { SidePanelToggle } from "./SidePanelToggle";
 
 interface SidePanelHostProps {
@@ -51,6 +53,13 @@ interface SidePanelHostProps {
   available: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /**
+   * The new layout's summary card and this panel are one surface at two
+   * widths. Set there: closing also puts the card away, so it does not
+   * spring back over the chat, and Changes can fold back into the card.
+   */
+  onShowAsCard?: () => void;
+  onClose?: () => void;
   portalTarget?: HTMLElement | null;
   style?: CSSProperties;
   resizeHandle: ReactNode;
@@ -135,6 +144,8 @@ export function SidePanelHost({
   available,
   open,
   onOpenChange,
+  onShowAsCard,
+  onClose,
   portalTarget,
   style,
   resizeHandle,
@@ -294,7 +305,21 @@ export function SidePanelHost({
       )}
       {/* The header's toggle moves here while the panel is open, so it keeps
           its top-right spot instead of riding the main area's edge. */}
-      <SidePanelToggle inPanel onClick={() => onOpenChange(false)} />
+      {onShowAsCard && current === "changes" && (
+        <Tooltip label="Show as card">
+          <Button
+            variant="ghost"
+            size="md"
+            icon={<IconCollapse size={22} />}
+            aria-label="Show as card"
+            onClick={onShowAsCard}
+          />
+        </Tooltip>
+      )}
+      <SidePanelToggle
+        inPanel
+        onClick={() => (onClose ? onClose() : onOpenChange(false))}
+      />
     </div>
   );
 

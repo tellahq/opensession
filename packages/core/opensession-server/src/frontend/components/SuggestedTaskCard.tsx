@@ -21,8 +21,10 @@ import { getCurrentUser } from "./UserPicker";
  * spawned; the pencil opens the composer prefilled with the same
  * instructions, which is also where to read them before starting.
  *
- * The card stays quiet: a title and a line under it, one plain button and
- * the pencil. It sits in an answer, so it must not outshout the prose.
+ * The card stays quiet: no kicker, a title and at most two lines under it,
+ * one plain button and the pencil, at a card's width rather than the
+ * column's. It sits in an answer, so it must not outshout the prose; the
+ * answer itself says it is a suggestion, and the composer shows the repo.
  *
  * The pencil is an anchor to the same `/new?prompt=` link the tool result
  * carries, so cmd-click, middle-click and copy-link keep their meaning; a
@@ -88,19 +90,22 @@ export function SuggestedTaskCard({
   }
 
   return (
-    <Card as="article" data-suggested-task className="px-3.5 py-3">
+    <Card
+      as="article"
+      data-suggested-task
+      aria-label="Suggested task"
+      className="max-w-card px-3.5 py-3"
+    >
       <div className="flex items-start gap-3 phone:flex-col phone:items-stretch">
         <div className="min-w-0 flex-1">
-          <div className="text-meta leading-4 text-faint">
-            Suggested task
-            {task.repo ? ` · ${task.repo}` : ""}
-            {task.mode === "ask" ? " · read-only" : ""}
-          </div>
-          <div className="mt-0.5 text-item-title font-medium leading-5 text-fg">
+          <div className="text-item-title font-medium leading-5 text-fg">
             {task.title}
           </div>
           {task.description && (
-            <p className="m-0 mt-0.5 text-label leading-5 text-dim">
+            <p
+              className="m-0 mt-0.5 line-clamp-2 text-label leading-5 text-dim"
+              title={task.description}
+            >
               {task.description}
             </p>
           )}
