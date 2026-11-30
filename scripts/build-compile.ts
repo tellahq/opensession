@@ -142,7 +142,9 @@ function dirBytes(p: string): number {
 // single-executable install. The latter are requested directly by index.html,
 // the sign-in gate, the PWA manifest and the service worker, so treating them
 // as optional leaves a clean installation with broken images and HTTP 500s.
-const ASSET_RE = /\.(?:js|css|map|wasm)$/;
+// Files the bundle imports (guide SVGs, the avatar initials font) come out
+// content-hashed beside the JS, so they travel with it.
+const ASSET_RE = /\.(?:js|css|map|wasm|svg|woff2)$/;
 const STATIC_ASSET_RE = /\.(?:png|webp|mp4)$/;
 
 function staticFrontendAssets(

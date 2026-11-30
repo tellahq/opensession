@@ -10,6 +10,7 @@ import { TooltipProvider } from "./ui/tooltip";
 import { AppContent } from "./AppContent";
 import { startLocalFolderBridge } from "./lib/local-folders/bridge";
 import { startTimeFormatPref } from "./lib/time-format-pref";
+import { startAvatarFont } from "./lib/avatar-font";
 import { startGlassPref } from "./lib/glass-pref";
 import type { AppProps } from "./lib/app-types";
 
@@ -53,6 +54,7 @@ if (!embeddedDemo) {
   // Before the first render, so no clock paints in the wrong format.
   startTimeFormatPref();
   startGlassPref();
+  startAvatarFont();
   // Folders on this computer connected to sessions (lib/local-folders) stay
   // reachable while any window is open. Opens no socket unless one is.
   if (!transcriptMotionFixture && !designSystemGallery)
