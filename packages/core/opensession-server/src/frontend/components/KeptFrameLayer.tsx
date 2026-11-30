@@ -28,6 +28,7 @@ import {
 import { useFrameFocus } from "../hooks/useFrameFocus";
 import { useFrameLocation } from "../hooks/useFrameLocation";
 import { duration, ease } from "../ui/motion";
+import { Spinner } from "../ui/spinner";
 import { BROWSER_FRAME, BrowserLoading } from "./BrowserPane";
 
 /**
@@ -183,7 +184,7 @@ function KeptFrameBox({
       ) : null}
       {thumb && deploying ? (
         <span className={WS_SUMMARY_FRAME_DEPLOYING}>
-          <span className={WS_SUMMARY_FRAME_SPINNER} aria-hidden="true" />
+          <Spinner className={WS_SUMMARY_FRAME_SPINNER} />
           Deploying
         </span>
       ) : null}
