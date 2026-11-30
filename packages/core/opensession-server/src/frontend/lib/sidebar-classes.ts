@@ -736,7 +736,8 @@ export const sidebarStyles = stylex.create({
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: radius.pill,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
     // Dim, like the window row's other icon buttons (Back, Forward, the
     // bell), so the row reads as one set.
     color: {

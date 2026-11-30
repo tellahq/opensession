@@ -10,6 +10,7 @@ import { cn } from "./cn";
 import {
   color,
   controlHeight,
+  corner,
   focus,
   leading,
   media,
@@ -40,8 +41,8 @@ import {
  *  - dim the leading icon relative to the label (opacity-50 on
  *    neutral weights, a lighter tint on the primary) — the label stays the
  *    dominant read, the icon is support;
- *  - icon-only buttons go square with symmetric padding and the icon
- *    dead-centered, UNdimmed — there the icon *is* the label;
+ *  - icon-only buttons go square with symmetric padding, a squircle corner
+ *    and the icon dead-centered, UNdimmed — there the icon *is* the label;
  *  - press feedback is a whole-button scale tick (active:scale-97).
  *
  * `caret` is the mirror of `icon` for menu triggers: one trailing chevron,
@@ -126,11 +127,10 @@ const styles = stylex.create({
   // Heights bracket the app's chrome: 32 matches the viewer header buttons,
   // 26 the chip/inline tier.
   //
-  // One shape across every size and variant: a pill, and a circle when the
-  // button is icon-only. It matches the composer's send disc, the
-  // new-session Create and the tabs, so every pressable plate in the app
-  // reads as one family. A true pill also opts out of base.css's squircle (a
-  // squircle at 50% is a lobed blob).
+  // A labelled button is a pill at every size and variant. It matches the
+  // new-session Create and the tabs. A true pill also opts out of base.css's
+  // squircle (a squircle at 50% is a lobed blob). An icon-only button is a
+  // squircle instead (`iconOnlyCorner`), like the minibar tiles.
   //
   // Padding sits half a step wider than it did as a rect: a pill's ends eat
   // into the label's air.
@@ -198,6 +198,13 @@ const styles = stylex.create({
   caretTrail_md: { paddingInlineEnd: space.s10 },
   caretTrail_lg: { paddingInlineEnd: space.s12 },
   caretTrail_xl: { paddingInlineEnd: space.s12 },
+  // Icon-only on desktop: a squircle, not a circle. The control radius, like
+  // the minibar tiles, so every small icon button shares one shape. Phones
+  // keep the circle, the platform's toolbar shape.
+  iconOnlyCorner: {
+    borderRadius: { default: radius.pill, [media.desktop]: radius.control },
+    ["cornerShape"]: { default: null, [media.desktop]: corner.squircle },
+  },
   // Icon-only: a square hit target, symmetric. It never shrinks: a row
   // short of room squeezed a circle into an oval.
   iconOnly_sm: {
@@ -622,6 +629,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       icon != null && hasLabel && iconLeadPad[size],
       (caret || trailing != null) && hasLabel && caretTrailPad[size],
       iconOnly && iconOnlyPad[size],
+      iconOnly && styles.iconOnlyCorner,
       skin,
       xstyle,
     );
