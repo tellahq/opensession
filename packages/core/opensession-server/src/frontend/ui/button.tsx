@@ -83,7 +83,10 @@ const ink = (c: string, pct: number) =>
 
 const styles = stylex.create({
   base: {
-    display: "inline-flex",
+    // A Button a primitive hides with the `hidden` attribute (a
+    // questionnaire's inactive Previous/Next) must not paint: the display
+    // rule here would otherwise beat the UA's `[hidden]` rule.
+    display: { default: "inline-flex", ":is([hidden])": "none" },
     alignItems: "center",
     justifyContent: "center",
     borderStyle: "solid",
