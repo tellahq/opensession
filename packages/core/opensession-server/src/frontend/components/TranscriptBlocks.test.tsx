@@ -237,7 +237,7 @@ describe("TranscriptBlocks sent message actions", () => {
         />
       </MessageLinkProvider>,
     );
-    expect(html.match(/aria-label="Copy link"/g)).toHaveLength(2);
+    expect(html.match(/aria-label="More message actions"/g)).toHaveLength(2);
   });
 
   test("does not animate a sent message when delivery settles", () => {
@@ -419,12 +419,13 @@ describe("TranscriptBlocks compact tool runs", () => {
       );
     });
 
-    test("shows the running step with a spinner, not a missing result", () => {
+    test("shimmers the running step's title, with no spinner or missing result", () => {
       setTurnPrefs("open", "open");
       const html = renderToStaticMarkup(
         <TranscriptBlocks live entries={runningTurn} />,
       );
-      expect(html).toContain("animate-spin");
+      expect(html).toContain('data-text-shimmer=""');
+      expect(html).not.toContain("animate-spin");
       setTurnPrefs(null);
     });
 
