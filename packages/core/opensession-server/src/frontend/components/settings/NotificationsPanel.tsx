@@ -114,7 +114,7 @@ const ALERT_ROWS: {
     group: "huddles",
     title: "Huddle invites",
   },
-  { group: "reminders", title: "Reminders", desc: "From Desk tasks." },
+  { group: "reminders", title: "Reminders", desc: "From your tasks." },
 ];
 
 export function NotificationsPanel() {

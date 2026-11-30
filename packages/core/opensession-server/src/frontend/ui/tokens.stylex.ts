@@ -465,6 +465,21 @@ export const material = stylex.defineConsts({
     "var(--glass-knob-shadow, 0 1px 3px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.07))",
   /** The lit top edge of a floating surface: popups and floating pills. */
   rim: "var(--glass-rim, 0 0 #0000)",
+  /** How far a pressed control sinks, and the curve it moves on: a spring
+   *  that overshoots on the way back up under Glass, the shared ease when
+   *  flat. Only the scale takes it; colours keep `motion.ease`. */
+  pressScale: "var(--glass-press-scale, 0.96)",
+  pressEase: "var(--glass-press-ease, var(--ease))",
+  pressDuration: "var(--glass-press-duration, var(--dur-micro))",
+  /** Light under the pointer: a soft spot at `--glass-x`/`--glass-y`, which
+   *  lib/glass-light.ts sets on the control the pointer is over. A neutral
+   *  control and a coloured plate take different light; both are
+   *  transparent when flat. Read at the element, so the position is its
+   *  own. */
+  controlLight:
+    "radial-gradient(circle 64px at var(--glass-x, -999px) var(--glass-y, -999px), var(--glass-control-light, transparent), transparent)",
+  plateLight:
+    "radial-gradient(circle 64px at var(--glass-x, -999px) var(--glass-y, -999px), var(--glass-plate-light, transparent), transparent)",
 });
 
 /**

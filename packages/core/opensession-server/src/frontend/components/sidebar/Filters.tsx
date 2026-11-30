@@ -13,6 +13,11 @@ import {
   type WsTimePref,
 } from "../../lib/workspace-time";
 import { useIsPhone } from "../../hooks/useIsPhone";
+import {
+  getNextChatButtonPref,
+  onNextChatButtonChanged,
+  setNextChatButtonPref,
+} from "../../lib/next-chat-pref";
 import { Menu } from "../../ui/menu";
 import { SETTING_GLYPH } from "../../ui/setting-row-styles";
 import {
@@ -137,6 +142,11 @@ export function FilterPopover({
   );
   const [wsTime, setWsTime] = useState<WsTimePref>(getWsTimePref);
   useEffect(() => onWsTimeChanged(() => setWsTime(getWsTimePref())), []);
+  const [nextChat, setNextChat] = useState(getNextChatButtonPref);
+  useEffect(
+    () => onNextChatButtonChanged(() => setNextChat(getNextChatButtonPref())),
+    [],
+  );
 
   if (!anchor) return null;
 
@@ -344,6 +354,15 @@ export function FilterPopover({
               options={LAST_USED_TIME_OPTIONS}
               onSelect={setWsTimePref}
             />
+            {/* The Next button above the composer walks this list's
+                unread rows, so whether it shows is answered here. */}
+            <Menu.CheckboxItem
+              checked={nextChat}
+              onCheckedChange={setNextChatButtonPref}
+            >
+              <Menu.Label>Show Next button</Menu.Label>
+              <SwitchIndicator on={nextChat} />
+            </Menu.CheckboxItem>
           </Menu.Popup>
         </Menu.Root>
         {/* Bringing a project in is the one action here rather than a view
