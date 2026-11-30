@@ -40,15 +40,6 @@ import { OrganizationSwitcher } from "../OrganizationSwitcher";
 import { UserAvatar } from "../UserAvatar";
 import { useCurrentUser } from "../UserPicker";
 
-// The rail's tiles are squircles, not the Button's circle: a column of
-// places reads as app tiles (the organization trigger above them has the
-// same corner), where a column of circles reads as a stack of badges.
-const RAIL_TILE = "rounded-control";
-
-// Lit while you are in the place. Ghost buttons already light for hover and
-// for their own open menu; this is the resting state of the current one.
-const PLACE_ACTIVE = "bg-selected text-fg hover:bg-selected";
-
 // Something new in the place: a dot on the glyph's top right corner.
 const PLACE_UNREAD_DOT =
   "pointer-events-none absolute -top-0.5 -right-0.5 size-2 rounded-full bg-accent";
@@ -82,8 +73,8 @@ function PlaceButton({
         variant="ghost"
         size="xl"
         icon={<PlaceGlyph icon={icon} unread={unread} />}
-        className={cn(RAIL_TILE, active && PLACE_ACTIVE)}
         aria-label={unread ? `${label}, new activity` : label}
+        // Lights the tile: Button's lit state covers the place you are in.
         aria-current={active ? "page" : undefined}
         // Called bare: a navigation action handed the click event would read
         // it as its own optional argument.
@@ -294,7 +285,6 @@ export function Minibar({
                         unread={inMore.some(unread)}
                       />
                     }
-                    className={RAIL_TILE}
                     aria-label="More"
                   />
                 }
@@ -331,7 +321,6 @@ export function Minibar({
             variant="ghost"
             size="xl"
             icon={<UserAvatar name={currentUser} size={30} />}
-            className={RAIL_TILE}
             aria-label="Your settings"
             onClick={() => navigation.openSettings("myAccounts")}
           />
