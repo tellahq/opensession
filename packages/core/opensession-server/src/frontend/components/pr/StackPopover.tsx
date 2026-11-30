@@ -1,13 +1,10 @@
 import { useState } from "react";
-import {
-  PR_ROW_OUT,
-  PR_STATE_TEXT,
-  prStackChipClass,
-} from "../../lib/pr-tone-classes";
+import { PR_STATE_TEXT, prStackChipClass } from "../../lib/pr-tone-classes";
 import type { PrTone } from "../../lib/pr-refs";
 import { stackLayersTopFirst } from "../../lib/pr-stack";
 import { prPath } from "../../lib/share-link";
 import type { PrDetails, PrStackLayer } from "../../lib/types";
+import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
 import { Popover } from "../../ui/popover";
 import { IconArrowUpRight, IconStack } from "../icons";
@@ -81,15 +78,14 @@ function StackRow({
           #{layer.number} · {layer.headRefName}
         </span>
       </a>
-      <a
-        className={cn(PR_ROW_OUT, "self-center phone:size-11")}
-        href={layer.url}
-        target="_blank"
-        rel="noopener"
+      <Button
+        variant="quiet"
+        size="sm"
+        icon={<IconArrowUpRight size={20} />}
+        className="self-center"
+        render={<a href={layer.url} target="_blank" rel="noopener" />}
         aria-label={`Open #${layer.number} on GitHub`}
-      >
-        <IconArrowUpRight size={20} />
-      </a>
+      />
     </li>
   );
 }

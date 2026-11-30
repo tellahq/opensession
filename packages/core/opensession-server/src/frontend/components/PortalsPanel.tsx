@@ -274,16 +274,19 @@ export function PortalsPage({
                           />
                         ) : null}
                         {target ? (
-                          <a
-                            href={target.url}
-                            target="_blank"
-                            rel="noopener"
-                            className="focus-ring inline-flex size-11 shrink-0 items-center justify-center rounded-control text-faint opacity-0 transition-[color,opacity] phone:opacity-100 hover:text-fg group-hover:opacity-100 focus-visible:opacity-100"
+                          <Button
+                            variant="quiet"
+                            icon={<IconArrowUpRight size={20} />}
+                            render={
+                              <a
+                                href={target.url}
+                                target="_blank"
+                                rel="noopener"
+                              />
+                            }
                             aria-label={`Open ${service.name} in a separate browser window`}
                             title="Open in browser"
-                          >
-                            <IconArrowUpRight size={20} />
-                          </a>
+                          />
                         ) : null}
                         {service.managed && onPortalAction ? (
                           <div className="flex basis-full items-center justify-end gap-1 pb-1">

@@ -371,6 +371,3 @@ export const prRepoTabClass = (selected: boolean) =>
 /** Unlink (×) inside the selected linked-PR tab. */
 export const PR_REPO_TAB_X =
   "-mr-1 inline-flex items-center text-dim hover:text-fg";
-
-export const PR_ROW_OUT =
-  "inline-flex size-6 shrink-0 items-center justify-center rounded-md text-dim hover:bg-current/16 hover:text-fg";
