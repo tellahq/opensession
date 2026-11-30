@@ -454,10 +454,9 @@
   --type-root: 14px;
   --type-meta: 11px;
   --type-label: 13px;
-  /* A row's or a setting's name is set at the label size: weight and ink
-	   carry the difference. A 14px rung between 13px labels and 15px prose was
-	   a third size in every list, and the app read as cluttered with it. */
-  --type-item-title: 13px;
+  /* A row's or a setting's name. 13px, the label size, read as small next to
+	   other apps' lists (2026-11-30), so rows keep their own 14px rung. */
+  --type-item-title: 14px;
   --type-body: 15px;
   --type-dialog-title: 17px;
   --type-section-title: 19px;
@@ -1078,7 +1077,7 @@ html[data-accent="green"] {
     --type-root: 15px;
     --type-meta: 13px;
     --type-label: 14px;
-    --type-item-title: 14px;
+    --type-item-title: 15px;
     --type-body: 17px;
     --type-dialog-title: 19px;
     --type-section-title: 24px;

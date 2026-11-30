@@ -1247,8 +1247,7 @@ a.asset-ref:focus-visible {
 /* The dot takes the glyph's 16px box, so a chip with a state is the same size
    as an idle one, but not the glyph's 1px lift: that puts an outline on the
    cap band, and a small solid dot only reads as centred on the middle of the
-   words. A hairline of its own colour, darkened, keeps the lighter tones
-   (yellow on the light wash) from going soft at the edge. */
+   words. */
 .session-link:is(
     [data-session-state="working"],
     [data-session-state="blocked"],
@@ -1280,7 +1279,6 @@ a.asset-ref:focus-visible {
   height: 8px;
   border-radius: 50%;
   background: var(--session-dot);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--session-dot) 72%, black);
 }
 
 /* An @-mention of a teammate, minted by markdown.ts. Third member of the chip

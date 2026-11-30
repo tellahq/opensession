@@ -51,7 +51,6 @@ const GIT_ACTION_BOX =
   "inline-flex min-h-[22px] shrink-0 items-center whitespace-nowrap rounded-md px-2 text-label phone:min-h-11 phone:px-3 font-semibold transition-[color,background-color] disabled:cursor-default disabled:opacity-60";
 const GIT_ACTION_NEUTRAL =
   "bg-control text-dim enabled:hover:bg-active enabled:hover:text-fg data-[popup-open]:bg-active data-[popup-open]:text-fg";
-export const GIT_ACTION = `${GIT_ACTION_BOX} ${GIT_ACTION_NEUTRAL}`;
 /** What the plate adds when the action opens a menu rather than doing the
  *  thing: one trailing chevron, on the Button primitive's caret terms. That is
  *  14px beside a 12px label, `gap-1`, and 4px shaved off the caret's side so
@@ -246,10 +245,9 @@ const CHIP_SIZE: Record<ChipSize, string> = {
   sib: "min-h-8 cursor-pointer rounded-control px-2.5 text-label",
   // Inert markup inside the row button — the whole row is the target.
   row: "min-h-[22px] cursor-[inherit] rounded-md px-[7px] text-label",
-  // A hover card's footer. Sized and rounded-xs to the action that can sit
-  // beside it, which is a <Button size="sm">: 26px, and `rounded-control`
-  // like every size in that scale, which goes pill on a box this short.
-  card: "min-h-[26px] shrink-0 cursor-pointer rounded-control px-2 text-label",
+  // A hover card's footer. Sized and rounded to the action that can sit
+  // beside it, which is a <Button size="sm">: 26px and a pill.
+  card: "min-h-[26px] shrink-0 cursor-pointer rounded-full px-2.5 text-label",
 };
 
 /** Toned chips take a soft tinted fill rather than the neutral control
