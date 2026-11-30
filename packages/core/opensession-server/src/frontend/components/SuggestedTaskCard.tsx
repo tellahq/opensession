@@ -112,6 +112,7 @@ export function SuggestedTaskCard({
           <Button
             variant="primary"
             size="sm"
+            // ui-audit-keep: the two halves of a split button share one plate.
             className="flex-1 rounded-r-none"
             icon={<IconPlay />}
             disabled={!navigation || starting}
@@ -122,6 +123,7 @@ export function SuggestedTaskCard({
           <Button
             variant="primary"
             size="sm"
+            // ui-audit-keep: the two halves of a split button share one plate.
             className="rounded-l-none border-l-on-accent/25"
             icon={<IconPencil />}
             aria-label="Edit before starting"

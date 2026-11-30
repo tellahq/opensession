@@ -498,6 +498,8 @@ export function PrFileTree({
                         <Button
                           variant="quiet"
                           size="sm"
+                          // ui-audit-keep: a reviewed group's check is green,
+                          // the same mark the file rows show.
                           className={cn("shrink-0", done && "text-green")}
                           aria-label={
                             done

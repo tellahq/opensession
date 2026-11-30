@@ -422,10 +422,19 @@ function ownClassNameAt(attrs: string): number {
   return -1;
 }
 
+/**
+ * A deliberate exception, written inside the Button's opening tag with its
+ * reason: `// ui-audit-keep: the two halves of a split button share one
+ * plate.` A marker with no reason does not count.
+ */
+const KEEP_MARKER = "__ui_audit_keep__";
+const KEEP_COMMENT =
+  /\/\/[ \t]*ui-audit-keep:[ \t]*\S[^\n]*|\/\*\s*ui-audit-keep:\s*[^\s*][\s\S]*?\*\//g;
+
 /** Visual utilities passed to `<Button className=…>` outside ui/. */
 export function countButtonRestyles(source: string): number {
   let n = 0;
-  const clean = stripComments(source);
+  const clean = stripComments(source.replace(KEEP_COMMENT, ` ${KEEP_MARKER} `));
   for (const tag of clean.matchAll(/<Button\b/g)) {
     // The JSX opening tag runs to the first `>` at brace depth 0.
     let i = tag.index! + 7;
@@ -448,6 +457,7 @@ export function countButtonRestyles(source: string): number {
     }
     if (end < 0) continue;
     const attrs = clean.slice(tag.index!, end);
+    if (attrs.includes(KEEP_MARKER)) continue;
     const at = ownClassNameAt(attrs);
     if (at < 0) continue;
     // Only the className attribute's own literals.

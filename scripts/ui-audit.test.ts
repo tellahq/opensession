@@ -95,3 +95,25 @@ test("button-restyle counts look-changing utilities, not placement", () => {
   // Aligning a full-width Button's content to one edge is layout too.
   expect(countButtonRestyles(src)).toBe(6);
 });
+
+test("button-restyle skips a Button that carries a reasoned keep marker", () => {
+  const kept = `
+    <Button
+      // ui-audit-keep: the two halves of a split button share one plate.
+      className="rounded-r-none"
+    />
+    <Button /* ui-audit-keep: a standing choice. */ className="bg-red-soft" />
+  `;
+  expect(countButtonRestyles(kept)).toBe(0);
+  const bare = `
+    <Button
+      // ui-audit-keep:
+      className="rounded-r-none"
+    />
+    <Button
+      // a plain comment
+      className="bg-red-soft"
+    />
+  `;
+  expect(countButtonRestyles(bare)).toBe(2);
+});
