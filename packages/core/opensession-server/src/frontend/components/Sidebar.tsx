@@ -28,9 +28,13 @@ import { useCanonicalNames } from "../lib/session-owner";
 import {
   SIDEBAR_DENSITY_VARS,
   SIDEBAR_GROUP,
+  SIDEBAR_GROUP_NAME,
   SIDEBAR_INDEPENDENT_SECTION,
+  SIDEBAR_LANE_NAME,
   SIDEBAR_LIST,
   SIDEBAR_NAV_X,
+  SIDEBAR_STATUS_GROUP,
+  sidebarHeader,
 } from "../lib/sidebar-classes";
 import { createSidebarCollapseController } from "../lib/sidebar-collapse-controller";
 import {
@@ -147,6 +151,7 @@ import { WorkspaceContextMenu } from "./sidebar/WorkspaceContextMenu";
 import { useTeamPresence } from "./TeamPresence";
 import { githubLoginFor } from "./UserAvatar";
 import { useCurrentUser } from "./UserPicker";
+import { useViewingUnkept } from "../lib/viewing-unkept";
 
 // Re-exported for App.tsx, which holds the sidebar ref.
 export type { SidebarHandle } from "../lib/sidebar-types";
@@ -858,6 +863,14 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   // (its flag waits for the first list request to settle, which the local
   // `productEmpty` above cannot know); this decides where it can be shown.
   const draftRow = !!showDraftRow && !isPhone && !sessionsError;
+  // The open session when it is not in your sidebar heads the list as a
+  // Viewing row with the add mark. When the list already shows it (a
+  // teammate's row the lens keeps), that row carries the same mark instead.
+  const viewing = useViewingUnkept();
+  const viewingSession =
+    viewing && !wsRows.some(rowOwnsSelection)
+      ? (sessions.find((s) => s.id === viewing.session.id) ?? viewing.session)
+      : null;
 
   // The repo band a workspace row files under. The workspace's own repo wins:
   // it's what the work is *about*, while a session's repo is only the checkout it
@@ -1607,6 +1620,44 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
 						    class on the wrapper would not beat. */}
                     <span className="text-red">Couldn't load sessions</span>
                   </EmptyState>
+                )}
+                {viewing && viewingSession && (
+                  <div className={SIDEBAR_GROUP}>
+                    <div className={SIDEBAR_STATUS_GROUP} data-status-group>
+                      <div
+                        className={sidebarHeader({ kind: "lane", inert: true })}
+                      >
+                        <span
+                          className={cn(SIDEBAR_GROUP_NAME, SIDEBAR_LANE_NAME)}
+                        >
+                          Viewing
+                        </span>
+                      </div>
+                      <SidebarItem
+                        session={viewingSession}
+                        selected={viewingSession.id === selectedId}
+                        unread={false}
+                        mine={
+                          !!viewingSession.startedBy &&
+                          viewingSession.startedBy.toLowerCase() ===
+                            currentUser.toLowerCase()
+                        }
+                        alwaysShowAddToSidebar
+                        onKeepInSidebar={viewing.keep}
+                        onClick={() => openSidebarSession(viewingSession)}
+                        onArchive={(current) =>
+                          archiveWithNext(viewingSession, current)
+                        }
+                        pinned={sessionPinState(viewingSession).pinned}
+                        onTogglePin={sessionPinState(viewingSession).toggle}
+                        shipsDirectlyToMain={shipsDirectlyToMain(
+                          viewingSession.repo,
+                          viewingSession.branch,
+                        )}
+                        onRename={(title) => onRename(viewingSession, title)}
+                      />
+                    </div>
+                  </div>
                 )}
                 {workspaceListEmpty &&
                   !sessionsLoading &&
