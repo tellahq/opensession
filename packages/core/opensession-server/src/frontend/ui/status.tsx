@@ -245,12 +245,16 @@ export function Dot({
   hollow = false,
   title,
   className,
+  style,
 }: {
   tone: DotTone;
   size?: "sm" | "md" | "badge";
   hollow?: boolean;
   title?: string;
   className?: string;
+  /** For a data colour no tone names (a chart series, a repo's hue): pass
+   *  `tone="current"` and set `color` here. */
+  style?: React.CSSProperties;
 }) {
   return (
     <span
@@ -264,6 +268,7 @@ export function Dot({
           hollow && [toneInk[tone], toneDot.hollow],
         ],
         className,
+        style,
       )}
     />
   );

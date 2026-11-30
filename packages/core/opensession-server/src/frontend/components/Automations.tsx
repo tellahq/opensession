@@ -58,6 +58,9 @@ import { Input, Select, Textarea } from "../ui/input";
 import { Modal, useEnterOnMount } from "../ui/modal";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { WorkingPill } from "../ui/status";
+import { ListRow } from "../ui/list-row";
+import { Badge } from "../ui/badge";
+import { LIBRARY_PAGE } from "../lib/library-classes";
 import { Switch } from "../ui/switch";
 import { formatDuration } from "../lib/time";
 import { errorMessage } from "../lib/error-message";
@@ -85,8 +88,6 @@ const FORM_ACTIONS = "flex justify-end gap-2.5";
 const SECTION_LABEL = "mb-1.5 text-label font-semibold text-faint";
 /** .automation-session-link */
 const LINK = "cursor-pointer text-link no-underline hover:underline";
-/** .automation-cron — the cron/event chip in the Configuration grid. */
-const CHIP = "rounded-sm bg-active px-1.75 py-px text-meta";
 
 interface Props {
   onOpenSession: (sessionId: string) => void;
@@ -298,12 +299,11 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
       {/* Drawer open: the list compresses to a narrow rail (Reviews-style), and
         on phones it steps aside entirely — Back returns to it. */}
       <div
-        className={cn(
-          "flex min-w-0 justify-center overflow-y-auto",
+        className={
           sel
-            ? "flex-[0_0_340px] border-r border-line px-2.5 pt-4 pb-10 max-[900px]:hidden"
-            : "flex-1 px-8 pt-11 pb-22 phone:px-4 phone:pt-5 phone:pb-12",
-        )}
+            ? "flex min-w-0 flex-[0_0_340px] justify-center overflow-y-auto border-r border-line px-2.5 pt-4 pb-10 max-[900px]:hidden"
+            : LIBRARY_PAGE
+        }
       >
         {/* The Library page shape Goals and Security use: the settings
             reading column with a SettingsHeader on top. */}
@@ -362,9 +362,8 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
                   <div
                     key={a.id}
                     className={cn(
-                      "relative flex w-full min-w-0 items-center gap-3 border-b border-line px-2.5 py-2.75 text-left text-item-title text-fg",
-                      "max-[560px]:gap-2.5 max-[560px]:px-1 max-[560px]:py-3",
-                      sel?.id === a.id ? "bg-active" : "hover:bg-hover",
+                      "relative flex w-full min-w-0 items-center gap-3 border-b border-line px-2.5 py-3 text-left text-item-title text-fg",
+                      "max-[560px]:gap-2.5 max-[560px]:px-1",
                     )}
                   >
                     {/* Two controls in one row: opening the automation, and
@@ -372,17 +371,19 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
                     switch. The open target is a button stretched under the
                     content instead, which keeps the whole row clickable and
                     keyboard-reachable without nesting one inside the other.
-                    Content above it is inert unless it has its own tooltip. */}
-                    <button
-                      className="focus-ring-inset absolute inset-0 rounded-sm outline-none"
+                    Content above it is inert unless it has its own tooltip.
+                    The row's wash and its selected fill are this button's. */}
+                    <ListRow
+                      className="absolute inset-0 min-h-0 rounded-none p-0"
+                      aria-current={sel?.id === a.id || undefined}
                       onClick={() => onSelect(a.id)}
                     >
                       <span className="sr-only">Open {a.name}</span>
-                    </button>
+                    </ListRow>
                     <TriggerIcon automation={a} />
                     <span
                       className={cn(
-                        "pointer-events-none relative flex min-w-0 flex-1 flex-col gap-0.75",
+                        "pointer-events-none relative flex min-w-0 flex-1 flex-col gap-0.5",
                         !a.enabled && "opacity-55",
                       )}
                     >
@@ -394,7 +395,7 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
                       </span>
                     </span>
                     {running ? (
-                      <WorkingPill className="pointer-events-none relative max-[560px]:max-w-[92px] max-[560px]:overflow-hidden max-[560px]:text-ellipsis" />
+                      <WorkingPill className="pointer-events-none relative max-[560px]:max-w-23 max-[560px]:overflow-hidden max-[560px]:text-ellipsis" />
                     ) : a.lastRunStatus === "ok" ||
                       a.lastRunStatus === "error" ? (
                       // Its own click target rather than an inert glyph: keeping
@@ -514,7 +515,7 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
               icon={<IconX size={20} />}
             />
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-4.5 pb-10">
+          <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-4 pb-10">
             {editMode ? (
               <div className={FORM_INLINE}>
                 <AutomationForm
@@ -566,9 +567,9 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
                       {sel.slackWatch?.channel ? (
                         <>
                           watches{" "}
-                          <span className={`${CHIP} text-yellow`}>
+                          <Badge tone="warning">
                             #{sel.slackWatch.channel}
-                          </span>{" "}
+                          </Badge>{" "}
                           · one run per top-level message
                         </>
                       ) : (
@@ -577,9 +578,7 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
                             <>
                               {scheduleLabel(sel.schedule) &&
                                 `${scheduleLabel(sel.schedule)} · `}
-                              <span className={CHIP} title="Cron, UTC">
-                                {sel.schedule}
-                              </span>
+                              <Badge title="Cron, UTC">{sel.schedule}</Badge>
                             </>
                           )}
                           {sel.schedule && sel.eventKey && " · "}
@@ -805,17 +804,15 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
  * reading the line under the name.
  */
 function TriggerIcon({ automation }: { automation: Automation }) {
-  // Normalize each glyph's drawn height, not just its SVG box. These icons
-  // occupy different proportions of the shared 24px viewBox.
-  const { Icon, scale } = automation.slackWatch
-    ? { Icon: IconHash, scale: "scale-[1.15]" }
+  const Icon = automation.slackWatch
+    ? IconHash
     : automation.schedule
-      ? { Icon: IconClock, scale: "scale-[1.15]" }
+      ? IconClock
       : automation.eventKey
-        ? { Icon: IconBolt, scale: "scale-[1.15]" }
+        ? IconBolt
         : automation.webhookEnabled === false
-          ? { Icon: IconPlayOutline, scale: "scale-110" }
-          : { Icon: IconPlug, scale: "scale-[1.15]" };
+          ? IconPlayOutline
+          : IconPlug;
   return (
     <span
       className={cn(
@@ -823,7 +820,10 @@ function TriggerIcon({ automation }: { automation: Automation }) {
         !automation.enabled && "opacity-55",
       )}
     >
-      <Icon size={20} className={cn("max-w-none", scale)} />
+      {/* The standalone glyph size in a 20px slot: these glyphs draw small
+          in the 24px grid, so the inline size read a step lighter than the
+          name beside it. */}
+      <Icon size={22} className="max-w-none" />
     </span>
   );
 }
@@ -1121,7 +1121,7 @@ function CreateAutomationModal({
       }}
     >
       <Modal.Content
-        widthClassName="max-w-[40rem]"
+        widthClassName="max-w-160"
         initialFocus={step === "type" ? describeRef : undefined}
       >
         {step === "type" ? (
@@ -1180,16 +1180,12 @@ function ChooserRow({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      className="flex w-full cursor-pointer items-start gap-3 rounded-control px-2.5 py-2.25 text-left transition-colors hover:bg-hover"
-      onClick={onClick}
-    >
-      {/* Normalize the drawn height, not the SVG box, the way the list rows do. */}
+    <ListRow className="gap-3 px-2.5 py-2" onClick={onClick}>
+      {/* The glyph at the list rows' size. */}
       <span className="flex size-5 shrink-0 items-center justify-center text-faint">
-        <Icon size={20} className="max-w-none scale-[1.15]" />
+        <Icon size={22} className="max-w-none" />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.75">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-item-title font-semibold leading-5 text-fg">
           {title}
         </span>
@@ -1200,7 +1196,7 @@ function ChooserRow({
       {meta && (
         <span className="mt-0.5 shrink-0 text-meta text-faint">{meta}</span>
       )}
-    </button>
+    </ListRow>
   );
 }
 
@@ -1395,15 +1391,16 @@ function McpPicker({
         </InlineAlert>
       )}
       <div className="bg-surface rounded-lg overflow-hidden">
-        <div className="flex items-center gap-2 border-b border-divider px-3 py-2">
-          {/* Chrome-less on purpose: the picker's own panel is the surface, so
-              a second well inside it would read as a box in a box. */}
-          <input
+        <div className="flex items-center gap-2 border-b border-divider px-3 py-1">
+          {/* Bare on purpose: the picker's own panel is the surface, so a
+              second well inside it would read as a box in a box. */}
+          <Input
+            appearance="bare"
+            size="sm"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search MCPs…"
-            className="flex-1 bg-transparent border-0 outline-none text-label text-fg placeholder:text-faint phone:text-input-phone"
-            style={{ border: "none", padding: 0, background: "transparent" }}
+            className="min-w-0 flex-1"
           />
           <span className="text-faint text-meta shrink-0">
             {all ? "all connectors" : `${selected.length} selected`}
@@ -1419,7 +1416,7 @@ function McpPicker({
             every configured server (pre-least-privilege default)
           </span>
         </label>
-        <div className="max-h-[180px] overflow-y-auto">
+        <div className="max-h-45 overflow-y-auto">
           {shown.map((s) => (
             <label
               key={s.name}

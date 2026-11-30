@@ -21,6 +21,7 @@ import {
 } from "../lib/app-shell-classes";
 import { useScrollEdge } from "../hooks/useScrollEdge";
 import { InlineAlert } from "../ui/state";
+import { Dot } from "../ui/status";
 
 /**
  * Analytics: what happened on/because of Open Session over a date range —
@@ -38,6 +39,13 @@ const VIZ_STYLE = `
 .analytics-viz{--viz-1:#3987e5;--viz-2:#008300;--viz-3:#d55181;--viz-4:#c98500;--viz-5:#199e70;--viz-6:#d95926;--viz-7:#9085e9;--viz-8:#e66767;--viz-other:#757575;}
 html[data-theme="light"] .analytics-viz{--viz-1:#2a78d6;--viz-2:#008300;--viz-3:#e87ba4;--viz-4:#eda100;--viz-5:#1baf7a;--viz-6:#eb6834;--viz-7:#4a3aa7;--viz-8:#e34948;}
 `;
+/**
+ * The dashboard's column: wider than a reading page (`max-w-page-wide`), so
+ * four stat cards and a chart's legend sit on one row. The top bar's contents
+ * keep to it too, so the title lands on the cards' left edge.
+ */
+const ANALYTICS_COLUMN = "mx-auto w-full max-w-270 px-4 md:px-6";
+
 const slot = (i: number) => `var(--viz-${i})`;
 const OTHER_COLOR = "var(--viz-other)";
 
@@ -400,10 +408,7 @@ function BarChart({
               key={r.label}
               className="flex items-center gap-1.5 whitespace-nowrap text-meta leading-4.5"
             >
-              <span
-                className="size-2 shrink-0 rounded-full"
-                style={{ background: r.color }}
-              />
+              <Dot tone="current" style={{ color: r.color }} />
               <span className="text-dim">{r.label}</span>
               <span className="ml-auto pl-3 font-medium tabular-nums text-fg">
                 {formatValue(r.value)}
@@ -451,9 +456,10 @@ function Legend({
         // they stay readable, a step back in ink and dot.
         const muted = selected !== null && !active;
         const swatch = (
-          <span
-            className="size-2 rounded-full"
-            style={{ background: s.color, opacity: muted ? 0.4 : 1 }}
+          <Dot
+            tone="current"
+            className={muted ? "opacity-40" : undefined}
+            style={{ color: s.color }}
           />
         );
         if (!onSelect) {
@@ -468,20 +474,18 @@ function Legend({
           );
         }
         return (
-          <button
+          <Button
             key={value}
-            type="button"
+            variant="ghost"
+            size="sm"
+            icon={swatch}
+            iconTone="full"
             aria-pressed={active}
             onClick={() => onSelect(value)}
             title={active ? clearLabel : `Show only ${s.label}`}
-            className={cn(
-              "flex items-center gap-1.5 rounded-capsule px-1.5 py-1 text-meta hover:bg-hover",
-              active ? "bg-active text-fg" : muted ? "text-faint" : "text-dim",
-            )}
           >
-            {swatch}
             {s.label}
-          </button>
+          </Button>
         );
       })}
     </div>
@@ -809,10 +813,7 @@ function PersonRepoBars({
                 >
                   <td>
                     <span className="flex items-center gap-1.5 whitespace-nowrap text-dim">
-                      <span
-                        className="size-2 shrink-0 rounded-full"
-                        style={{ background: colorOf(s.repo) }}
-                      />
+                      <Dot tone="current" style={{ color: colorOf(s.repo) }} />
                       {s.repo ? repoLabel(s.repo) : "No repo"}
                     </span>
                   </td>
@@ -1169,7 +1170,12 @@ export function Analytics() {
 				    control on their right. Analytics is a compact dashboard rather
 				    than a reading page, so its name lives here from the first frame
 				    instead of taking a second large-title row in the content. */}
-        <div className="mx-auto flex w-full max-w-[1080px] flex-wrap items-center justify-between gap-3 px-4 md:px-6">
+        <div
+          className={cn(
+            ANALYTICS_COLUMN,
+            "flex flex-wrap items-center justify-between gap-3",
+          )}
+        >
           <TopBarTitle
             className={cn(
               // A phone page's own title takes the section-title step, as
@@ -1203,7 +1209,7 @@ export function Analytics() {
       <div className="analytics-scroll min-h-0 flex-1 overflow-y-auto">
         {/* No top padding: every block in here opens with its own `mt-4`,
 				    which is the gap under the bar. */}
-        <div className="mx-auto w-full max-w-[1080px] px-4 pb-10 md:px-6">
+        <div className={cn(ANALYTICS_COLUMN, "pb-10")}>
           {error && (
             <InlineAlert appearance="plain" className="mt-4">
               {error}
@@ -1891,9 +1897,9 @@ export function Analytics() {
                                 "-mx-2 w-auto items-center gap-2.5 text-label no-underline",
                               )}
                             >
-                              <span
-                                className="size-2 shrink-0 rounded-full"
-                                style={{ background: state.color }}
+                              <Dot
+                                tone="current"
+                                style={{ color: state.color }}
                               />
                               <span className="shrink-0 tabular-nums text-faint">
                                 {repoLabel(pr.repo)}#{pr.number}

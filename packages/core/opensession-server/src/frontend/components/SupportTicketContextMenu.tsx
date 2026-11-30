@@ -155,7 +155,7 @@ function TicketMenuBody({
           <IconPerson size={20} className={MENU_ICON} />
           <MenuLabel>Assign</MenuLabel>
           {thread.assignee && (
-            <ContextMenu.Shortcut className="max-w-[120px] truncate">
+            <ContextMenu.Shortcut className="max-w-30 truncate">
               {thread.assignee.name}
             </ContextMenu.Shortcut>
           )}
@@ -185,7 +185,7 @@ function TicketMenuBody({
           <IconTag size={20} className={MENU_ICON} />
           <MenuLabel>Labels</MenuLabel>
           {labels.length > 0 && (
-            <ContextMenu.Shortcut className="max-w-[120px] truncate">
+            <ContextMenu.Shortcut className="max-w-30 truncate">
               {labels.length > 1
                 ? `${labels[0].name} +${labels.length - 1}`
                 : labels[0].name}
