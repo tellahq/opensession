@@ -98,6 +98,16 @@ const styles = stylex.create({
     paddingBlock: geometry.busyRowPadBlock,
     color: color.dim,
   },
+  // The busy row's column and side padding, nudged by the summary card's
+  // step like the transcript's rows, so the grey dot lands on the working
+  // dot's spot.
+  syncColumn: {
+    marginInline: "auto",
+    display: "flex",
+    width: "100%",
+    maxWidth: geometry.sessionColumn,
+    paddingInline: space.s4,
+  },
   dotSlot: {
     marginLeft: `calc(-1 * ${space.s8})`,
     display: "grid",
@@ -168,17 +178,19 @@ export function ConversationLoading() {
   );
 }
 
-// How long the cached tail may sit on screen before the catch-up spinner
-// appears. Most watch handshakes answer well inside this, and a ring that
+// How long the cached tail may sit on screen before the catch-up dot
+// appears. Most watch handshakes answer well inside this, and a dot that
 // flashes and goes on every thread open is worse than none.
-const SYNC_SPINNER_DELAY_S = 0.25;
+const SYNC_DOT_DELAY_S = 0.25;
 
 /**
  * A thread opened from its cached entries while the server is still answering
  * the resume watch. The entries are real and readable, just possibly behind;
- * this is the one hint that newer messages may be on the way. It floats over
- * the scroller's bottom padding rather than joining the transcript, so it
- * never reads as a row of the conversation and never moves one.
+ * this is the one hint that newer messages may be on the way. It is the busy
+ * row's dot in grey, at the busy row's place in the reading column, so
+ * "working" and "catching up" read as one family. It floats over the
+ * scroller's bottom padding rather than joining the transcript, so it never
+ * moves a row.
  */
 export function TranscriptSyncing() {
   const reducedMotion = useReducedMotion();
@@ -193,13 +205,22 @@ export function TranscriptSyncing() {
       transition={{
         type: "tween",
         duration: reducedMotion ? 0 : duration.micro,
-        delay: reducedMotion ? 0 : SYNC_SPINNER_DELAY_S,
+        delay: reducedMotion ? 0 : SYNC_DOT_DELAY_S,
         ease,
       }}
       className={TRANSCRIPT_SYNC_SPOT}
     >
-      <Spinner {...stylex.props(styles.faint)} />
-      <span className="sr-only">Checking for new messages</span>
+      <div
+        {...sx(
+          styles.syncColumn,
+          "desktop:translate-x-[var(--ws-summary-step,0px)]",
+        )}
+      >
+        <span {...stylex.props(styles.dotSlot)}>
+          <PulseDot size={9} quiet />
+        </span>
+        <span className="sr-only">Checking for new messages</span>
+      </div>
     </motion.div>
   );
 }

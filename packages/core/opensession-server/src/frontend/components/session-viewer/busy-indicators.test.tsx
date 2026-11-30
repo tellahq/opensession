@@ -34,19 +34,22 @@ describe("BusyInline", () => {
 });
 
 describe("TranscriptSyncing", () => {
-  test("floats a bare ring over the bottom edge, announced but not a row", () => {
+  test("floats a grey busy dot over the bottom edge, announced but not a row", () => {
     const html = renderToStaticMarkup(<TranscriptSyncing />);
 
-    // A sibling overlay of the scroller: absolute, centred on the reading
-    // column, and never a hit target. A transcript row here would read as
-    // part of the conversation and move the rows under it.
+    // A sibling overlay of the scroller: absolute, spanning the pane, and
+    // never a hit target. A transcript row here would read as part of the
+    // conversation and move the rows under it.
     expect(html).toContain('role="status"');
-    expect(html).toContain("pointer-events-none absolute left-1/2");
+    expect(html).toContain("pointer-events-none absolute inset-x-0");
     // Clear of the composer's overlap and any action band, not the bare edge.
     expect(html).toContain(
       "bottom-[calc(var(--session-under,0px)+var(--suggestions-under,0px)+8px)]",
     );
-    expect(html).toContain("spinner__styles.ring");
+    // The working dot's shape in grey, not a spinner.
+    expect(html).toContain("data-pulse");
+    expect(html).toContain("status__styles.quiet");
+    expect(html).not.toContain("data-progress");
     expect(html).toContain("Checking for new messages");
     expect(html).not.toContain("Loading transcript");
   });
