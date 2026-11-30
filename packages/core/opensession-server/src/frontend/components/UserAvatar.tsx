@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { albersAvatarUrl } from "../lib/albers-avatar";
 import { cn } from "../ui/cn";
 
 /**
@@ -42,8 +43,9 @@ export function profileImageFor(name?: string | null): string | null {
 
 /**
  * Squircle user picture: their uploaded profile picture, else their GitHub
- * avatar, else their initial (the agent persona, Anonymous, or an image that
- * fails to load). `children` render on top of the squircle — the presence
+ * avatar, else a picture drawn from their name (lib/albers-avatar: nested
+ * squares in one of Albers' palettes), for the agent persona, Anonymous, a
+ * person with no picture, or an image that fails to load. `children` render on top of the squircle — the presence
  * facepile uses that for its count badge.
  *
  * `login` overrides the directory lookup for callers that already hold the
@@ -93,20 +95,19 @@ export function UserAvatar({
     <span
       className={cn(
         // The hairline separates a photo from the surface behind it. The
-        // initial fallback is already its own flat tile, so it takes no
-        // edge — the variable stays defined (transparent) because callers
-        // compose it into a larger box-shadow (TeamPresence's pile ring).
+        // drawn fallback is flat colour to its edge, so it takes no edge —
+        // the variable stays defined (transparent) because callers compose
+        // it into a larger box-shadow (TeamPresence's pile ring).
         picture && edge
           ? "[--avatar-edge:inset_0_0_0_1px_color-mix(in_srgb,var(--text)_14%,transparent)]"
           : "[--avatar-edge:0_0_0_0_transparent]",
         "relative inline-flex shrink-0 items-center justify-center",
-        "rounded-avatar bg-active font-bold text-dim shadow-avatar select-none",
+        "rounded-avatar shadow-avatar select-none",
         className,
       )}
       style={{
         width: size,
         height: size,
-        fontSize: Math.max(9, Math.round(size * 0.46)),
         boxShadow: glow
           ? "var(--avatar-edge), 0 1px 2px rgba(0, 0, 0, 0.08), 0 5px 14px -6px color-mix(in srgb, var(--accent) 42%, transparent)"
           : undefined,
@@ -130,7 +131,15 @@ export function UserAvatar({
           onError={() => setFailed(true)}
         />
       ) : (
-        name.charAt(0).toUpperCase()
+        <span
+          role="img"
+          aria-label={name}
+          // Same frame-following as the photo: the picture takes the
+          // frame's radius and corner shape, so a caller's round frame
+          // draws a round picture.
+          className="absolute inset-0 rounded-[inherit] [corner-shape:inherit] bg-cover"
+          style={{ backgroundImage: albersAvatarUrl(name) }}
+        />
       )}
       {children}
     </span>
