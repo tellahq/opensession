@@ -552,6 +552,34 @@ export function countButtonRestyles(
   return n;
 }
 
+/** The tag with every `{…}` expression emptied, so only depth-0 attributes
+ *  remain readable. Strings inside braces go with them. */
+function topLevel(attrs: string): string {
+  let out = "";
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = 0; i < attrs.length; i++) {
+    const ch = attrs[i]!;
+    if (quote) {
+      if (ch === "\\") i++;
+      else if (ch === quote) quote = null;
+      if (depth === 0) out += ch;
+      continue;
+    }
+    if (ch === "{") {
+      if (depth === 0) out += "{";
+      depth++;
+    } else if (ch === "}") {
+      depth--;
+      if (depth === 0) out += "}";
+    } else if (depth === 0) {
+      if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+      out += ch;
+    } else if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+  }
+  return out;
+}
+
 /**
  * A small Button (`size="sm"`) carrying both an icon and a label. At 26px the
  * 20px glyph crowds the 13px label: a labelled button with an icon is `md`
@@ -562,7 +590,10 @@ export function countSmallIconLabelButtons(source: string): number {
   const clean = stripComments(source.replace(KEEP_COMMENT, ` ${KEEP_MARKER} `));
   for (const { attrs, end } of buttonTags(clean)) {
     if (attrs.includes(KEEP_MARKER) || /\/\s*$/.test(attrs)) continue;
-    if (!/\bsize="sm"/.test(attrs) || !/\bicon=\{/.test(attrs)) continue;
+    // The Button's own attributes only: an `icon={<Dot size="sm" />}` sizes
+    // the glyph, not the Button.
+    const own = topLevel(attrs);
+    if (!/\bsize="sm"/.test(own) || !/\bicon=\{/.test(own)) continue;
     const close = clean.indexOf("</Button>", end);
     if (close > end && clean.slice(end, close).trim()) n++;
   }

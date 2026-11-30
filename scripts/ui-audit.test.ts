@@ -145,6 +145,7 @@ test("sm-icon-label counts small Buttons with both an icon and a label", () => {
     <Button size="sm" icon={<IconPlus size={20} />} aria-label="Add" />
     <Button size="sm">Add</Button>
     <Button size="md" icon={<IconPlus size={20} />}>Add</Button>
+    <Button icon={<Dot tone="green" size="sm" />}>#12</Button>
     <Button
       size="sm"
       // ui-audit-keep: a dense property chip
