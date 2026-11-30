@@ -269,6 +269,10 @@ export function Goals({ onOpenSession, selectedId, onSelect }: Props) {
                         className={cn(
                           "flex size-5 shrink-0 items-center justify-center [&_svg]:size-3.5",
                           g.lastRunStatus === "ok" ? "text-green" : "text-red",
+                          // History, not state: it quiets with the rest of a
+                          // goal that is not running, so a paused goal does
+                          // not read as a success.
+                          g.status !== "active" && "opacity-55",
                         )}
                         title={
                           g.lastRunStatus === "ok"

@@ -1263,11 +1263,11 @@ export function WorkspaceSummaryBody({
               <span className="text-red">−{removed}</span>
             </span>
           )}
-          <IconChevronDown
+          <IconChevronRight
             size={20}
             className={cn(
               "shrink-0 text-faint transition-transform motion-reduce:transition-none",
-              workOpen && "rotate-180",
+              workOpen && "rotate-90",
             )}
           />
         </button>
@@ -1434,18 +1434,17 @@ export function WorkspaceSummaryBody({
             {reviewMode ? (
               <span>Review</span>
             ) : (
+              // The section's name is its link: a plain ghost Button, pulled
+              // back by its own padding so the word stays on the label column.
               <Button
                 variant="ghost"
                 size="sm"
-                className="group/review h-full min-h-0 gap-0 rounded-sm p-0 [font-size:inherit] [font-weight:inherit] hover:bg-transparent active:scale-100"
+                className="-ml-3"
+                trailing={<IconChevronRight size={20} />}
                 onClick={() => go(onOpenPr)}
                 aria-label="Open review"
               >
-                <span>Review</span>
-                <IconChevronRight
-                  size={20}
-                  className="text-faint opacity-50 transition-[color,opacity,transform] group-hover/review:translate-x-0.5 group-hover/review:text-fg group-hover/review:opacity-100 phone:opacity-100"
-                />
+                Review
               </Button>
             )}
             {!pickerReviewer && (

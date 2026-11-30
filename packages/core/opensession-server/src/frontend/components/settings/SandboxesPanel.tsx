@@ -168,7 +168,6 @@ function MacHostsEditor({
             placeholder={String(DEFAULT_MAX_VMS)}
           />
           <Button
-            size="sm"
             variant="ghost"
             icon={<IconX size={20} />}
             aria-label="Remove Mac"

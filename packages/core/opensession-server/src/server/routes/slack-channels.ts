@@ -11,6 +11,7 @@
 import { z } from "zod";
 import type { BrowseChannel } from "../../shared/slack-browse";
 import type { SlackPerson } from "../../shared/slack-person";
+import type { ScheduledMessage } from "../../shared/slack-scheduled";
 import {
   sortMembers,
   type ChannelDetails,
@@ -168,6 +169,28 @@ async function searchResultViews(
   return results;
 }
 
+/** Slack's refusal to create a channel, in one sentence. */
+export function createChannelError(error?: string): string {
+  if (error === "name_taken") return "That name is taken";
+  if (error === "invalid_name" || error === "invalid_name_specials")
+    return "Use letters, numbers, hyphens and underscores";
+  if (error === "restricted_action")
+    return "Your workspace lets only some people create channels";
+  if (error === "missing_scope")
+    return "Reconnect Slack in Settings, Account to create private channels here";
+  return "Couldn't create the channel";
+}
+
+/** Slack's refusal to schedule a message, in one sentence. */
+export function scheduleError(error?: string): string {
+  if (error === "time_in_past") return "Pick a time in the future";
+  if (error === "time_too_far") return "Slack schedules up to 120 days ahead";
+  if (error === "not_in_channel") return "Join the channel to schedule here";
+  if (error === "missing_scope")
+    return "Reconnect Slack in Settings, Account to schedule messages here";
+  return "Couldn't schedule the message";
+}
+
 /** Slack's refusal to open a conversation, in one sentence. */
 export function openConversationError(error?: string): string {
   if (error === "missing_scope")
@@ -300,6 +323,34 @@ function demoPerson(userId: string): SlackPerson | undefined {
   return people[userId];
 }
 
+/** The demo's scheduled messages, as the reader schedules and cancels. */
+const demoScheduled: ScheduledMessage[] = [];
+let demoScheduledSeeded = false;
+
+function demoScheduledList(): ScheduledMessage[] {
+  if (!demoScheduledSeeded) {
+    demoScheduledSeeded = true;
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(9, 0, 0, 0);
+    demoScheduled.push(
+      {
+        id: "QDEMO0001",
+        channelId: "CDEMO0002",
+        postAt: Math.floor(tomorrow.getTime() / 1000),
+        text: "Morning! Release notes are in the doc, please give them a read.",
+      },
+      {
+        id: "QDEMO0002",
+        channelId: "DDEMO0002",
+        postAt: Math.floor(Date.now() / 1000) + 2 * 3600,
+        text: "Reminder: the design review moved to Thursday.",
+      },
+    );
+  }
+  return [...demoScheduled].sort((a, b) => a.postAt - b.postAt);
+}
+
 /** Demo conversations started since the demo began. */
 const demoOpened: Array<{
   id: string;
@@ -367,6 +418,9 @@ function demoDetails(channelId: string): ChannelDetails | undefined {
   };
 }
 
+/** Channels made in the demo since it started. */
+const demoCreated: Array<{ id: string; name: string; private: boolean }> = [];
+
 /** Demo channels joined (true) or left (false) since the demo started. */
 const demoMembership = new Map<string, boolean>();
 
@@ -403,6 +457,12 @@ function demoConversations() {
   return {
     directMessages: true,
     conversations: [
+      ...demoCreated.map((channel) => ({
+        id: channel.id,
+        name: channel.name,
+        kind: channel.private ? ("private" as const) : ("channel" as const),
+        unread: false,
+      })),
       ...demoBrowse()
         .filter((channel) => channel.member)
         .map((channel) => ({
@@ -716,6 +776,156 @@ export async function handleSlackChannelRoutes(
         { status: 502 },
       );
     }
+  }
+
+  // Scheduled messages: list them, and cancel one.
+  if (
+    path === "/api/slack/scheduled" &&
+    (req.method === "GET" || req.method === "DELETE")
+  ) {
+    const { CancelScheduledBody } =
+      await import("../../shared/slack-scheduled");
+    const cancel =
+      req.method === "DELETE"
+        ? CancelScheduledBody.safeParse(await req.json().catch(() => null))
+        : undefined;
+    if (cancel && !cancel.success)
+      return Response.json({ error: "id required" }, { status: 400 });
+    if (process.env.OPENSESSION_DEMO === "1") {
+      if (cancel?.data) {
+        const at = demoScheduled.findIndex((m) => m.id === cancel.data.id);
+        if (at >= 0) demoScheduled.splice(at, 1);
+        return Response.json({ ok: true });
+      }
+      return Response.json({ messages: demoScheduledList() });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall, slackApiGet } =
+      await import("../../agents/slack/slack-api");
+    if (cancel?.data) {
+      const res = await slackApiCall(
+        "chat.deleteScheduledMessage",
+        {
+          channel: cancel.data.channelId,
+          scheduled_message_id: cancel.data.id,
+        },
+        grantToken,
+      ).catch(() => null);
+      return res?.ok
+        ? Response.json({ ok: true })
+        : Response.json(
+            {
+              error:
+                res?.error === "invalid_scheduled_message_id"
+                  ? "That message was already sent or cancelled"
+                  : "Couldn't cancel the scheduled message",
+            },
+            { status: 502 },
+          );
+    }
+    const data = await slackApiGet(
+      "chat.scheduledMessages.list",
+      { limit: 100 },
+      grantToken,
+    ).catch(() => null);
+    if (!data?.ok)
+      return Response.json(
+        { error: "Couldn't load scheduled messages" },
+        { status: 502 },
+      );
+    const { renderSlackText } = await import("../../agents/slack/message-view");
+    const { customEmojiMap, emojifySlackText } =
+      await import("../../agents/slack/emoji");
+    const custom = await customEmojiMap(grantToken);
+    const emojify = (t: string) => emojifySlackText(t, custom);
+    const messages: ScheduledMessage[] = [];
+    for (const m of data.scheduled_messages || []) {
+      if (typeof m?.id !== "string" || typeof m?.channel_id !== "string")
+        continue;
+      const message: ScheduledMessage = {
+        id: m.id,
+        channelId: m.channel_id,
+        postAt: Number(m.post_at) || 0,
+        text: await renderSlackText(String(m.text || ""), emojify),
+      };
+      if (typeof m.thread_ts === "string" && m.thread_ts)
+        message.threadTs = m.thread_ts;
+      messages.push(message);
+    }
+    messages.sort((a, b) => a.postAt - b.postAt);
+    return Response.json({ messages });
+  }
+
+  // Schedule a message in a conversation as the person.
+  const scheduleMatch = path.match(
+    /^\/api\/slack\/channels\/([^/]+)\/schedule$/,
+  );
+  if (scheduleMatch && req.method === "POST") {
+    const channelId = decodeURIComponent(scheduleMatch[1]!);
+    const { ScheduleMessageBody } =
+      await import("../../shared/slack-scheduled");
+    const parsed = ScheduleMessageBody.safeParse(
+      await req.json().catch(() => null),
+    );
+    if (!parsed.success)
+      return Response.json(
+        { error: "text and postAt required" },
+        { status: 400 },
+      );
+    const body = parsed.data;
+    if (body.postAt * 1000 < Date.now() + 30_000)
+      return Response.json(
+        { error: "Pick a time in the future" },
+        { status: 400 },
+      );
+    if (process.env.OPENSESSION_DEMO === "1") {
+      demoScheduled.push({
+        id: `QDEMO${String(demoScheduled.length + 10).padStart(4, "0")}`,
+        channelId,
+        postAt: body.postAt,
+        text: body.text,
+        ...(body.thread_ts ? { threadTs: body.thread_ts } : {}),
+      });
+      return Response.json({ ok: true });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall } = await import("../../agents/slack/slack-api");
+    const res = await slackApiCall(
+      "chat.scheduleMessage",
+      body.thread_ts
+        ? {
+            channel: channelId,
+            text: body.text,
+            post_at: body.postAt,
+            thread_ts: body.thread_ts,
+          }
+        : { channel: channelId, text: body.text, post_at: body.postAt },
+      grantToken,
+    ).catch(() => null);
+    if (!res?.ok)
+      return Response.json(
+        { error: scheduleError(res?.error) },
+        { status: res?.error === "missing_scope" ? 403 : 502 },
+      );
+    return Response.json({ ok: true });
   }
 
   // Search across Slack as the caller (agents/slack/search.ts).
@@ -1081,6 +1291,148 @@ export async function handleSlackChannelRoutes(
     return Response.json({ ok: true });
   }
 
+  // Forward a message to another conversation as the person: their note
+  // and the message's link, which Slack shows as the original.
+  const forwardMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/forward$/);
+  if (forwardMatch && req.method === "POST") {
+    const target = decodeURIComponent(forwardMatch[1]!);
+    const { ForwardBody, forwardText } =
+      await import("../../shared/slack-share");
+    const parsed = ForwardBody.safeParse(await req.json().catch(() => null));
+    if (!parsed.success)
+      return Response.json({ error: "from and ts required" }, { status: 400 });
+    const { from, ts, comment } = parsed.data;
+    if (process.env.OPENSESSION_DEMO === "1") {
+      const original = demoHistory(from).find((m) => m.ts === ts);
+      if (!original)
+        return Response.json({ error: "message_not_found" }, { status: 404 });
+      const now = Date.now();
+      demoHistory(target).push({
+        ts: `${Math.floor(now / 1000)}.${String(now % 1000).padStart(6, "0")}`,
+        text: forwardText(
+          comment,
+          `https://example.slack.com/archives/${from}/p${ts.replace(".", "")}`,
+        ),
+        source: comment,
+        mine: true,
+        userId: "UDEMOYOU",
+        userName: "You",
+        isBot: false,
+        replyCount: 0,
+        reactions: [],
+        attachments: [
+          {
+            author: { name: original.userName },
+            text: original.text,
+            footer: "Forwarded message",
+          },
+        ],
+      });
+      return Response.json({ ok: true });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall, slackApiGet } =
+      await import("../../agents/slack/slack-api");
+    const link = await slackApiGet(
+      "chat.getPermalink",
+      { channel: from, message_ts: ts },
+      grantToken,
+    ).catch(() => null);
+    if (!link?.ok || typeof link.permalink !== "string")
+      return Response.json(
+        { error: "Couldn't find that message to forward" },
+        { status: 502 },
+      );
+    const res = await slackApiCall(
+      "chat.postMessage",
+      {
+        channel: target,
+        text: forwardText(comment, link.permalink),
+        unfurl_links: true,
+      },
+      grantToken,
+    ).catch(() => null);
+    if (!res?.ok)
+      return Response.json(
+        {
+          error:
+            res?.error === "not_in_channel"
+              ? "Join that channel to forward there"
+              : "Couldn't forward the message",
+        },
+        { status: 502 },
+      );
+    return Response.json({ ok: true });
+  }
+
+  // Create a channel as the person, public or private.
+  if (path === "/api/slack/channels" && req.method === "POST") {
+    const { CreateChannelBody, slackChannelName, channelNameProblem } =
+      await import("../../shared/slack-share");
+    const parsed = CreateChannelBody.safeParse(
+      await req.json().catch(() => null),
+    );
+    const name = parsed.success ? slackChannelName(parsed.data.name) : "";
+    const problem = channelNameProblem(name);
+    if (!parsed.success || problem)
+      return Response.json(
+        { error: problem ?? "Give it a name" },
+        { status: 400 },
+      );
+    if (process.env.OPENSESSION_DEMO === "1") {
+      if (
+        demoBrowse().some((c) => c.name === name) ||
+        demoCreated.some((c) => c.name === name)
+      )
+        return Response.json({ error: "That name is taken" }, { status: 409 });
+      const id = `CDEMO${String(demoCreated.length + 20).padStart(4, "0")}`;
+      demoCreated.push({ id, name, private: parsed.data.private });
+      return Response.json({ id, name });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall } = await import("../../agents/slack/slack-api");
+    const res = await slackApiCall(
+      "conversations.create",
+      { name, is_private: parsed.data.private },
+      grantToken,
+    ).catch(() => null);
+    const id = res?.channel?.id;
+    if (!res?.ok || typeof id !== "string")
+      return Response.json(
+        { error: createChannelError(res?.error) },
+        {
+          status:
+            res?.error === "name_taken"
+              ? 409
+              : res?.error === "missing_scope"
+                ? 403
+                : 502,
+        },
+      );
+    const { forgetConversationList } =
+      await import("../../agents/slack/conversations");
+    forgetConversationList(caller);
+    return Response.json({ id, name });
+  }
+
   // A message's link in Slack, for Copy link and Open in Slack.
   const linkMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/permalink$/);
   if (linkMatch && req.method === "GET") {
@@ -1117,6 +1469,13 @@ export async function handleSlackChannelRoutes(
       const demo = demoConversations().conversations.find(
         (c) => c.id === channelId,
       );
+      if (demoCreated.some((c) => c.id === channelId) && demo)
+        return Response.json({
+          ...demo,
+          topic: "",
+          memberCount: 1,
+          isMember: true,
+        });
       if (demo && demo.kind !== "channel")
         return Response.json({ ...demo, topic: "", memberCount: 8 });
       const channel = demoBrowse().find((c) => c.id === channelId);
@@ -1513,6 +1872,11 @@ const demoHistories = new Map<string, any[]>();
 function demoHistory(channelId: string): any[] {
   let history = demoHistories.get(channelId);
   if (history) return history;
+  if (demoCreated.some((c) => c.id === channelId)) {
+    history = [];
+    demoHistories.set(channelId, history);
+    return history;
+  }
   const now = Math.floor(Date.now() / 1000);
   const people = [
     { userName: "Ada Lovelace", userId: "UDEMOADA" },
@@ -1904,8 +2268,13 @@ function demoSearch(query: string, sort: "score" | "timestamp") {
 }
 
 /** The demo's mentions of its reader, newest first. */
+/** When the demo's mentions are dated from, fixed at the first ask so a
+ *  poll does not see them as new. */
+let demoActivityAt = 0;
+
 function demoActivity() {
-  const now = Math.floor(Date.now() / 1000);
+  demoActivityAt ||= Math.floor(Date.now() / 1000);
+  const now = demoActivityAt;
   const people = {
     ada: { userName: "Ada Lovelace", userId: "UDEMOADA" },
     grace: { userName: "Grace Hopper", userId: "UDEMOGRACE" },

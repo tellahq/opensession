@@ -381,25 +381,32 @@ export function Databases({
 
   const openNewForm = () => setForm({ kind: "new", name: "", description: "" });
 
+  // An empty page keeps the header the list column wears, so the page is
+  // named in the same place with or without databases.
   if (!databases.length)
     return (
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center p-8">
-        <EmptyState
-          icon={<IconDatabase size={22} />}
-          title="No databases yet"
-          action={
-            <Button size="md" variant="primary" onClick={openNewForm}>
-              New database
-            </Button>
-          }
-        >
-          Ask a session to keep data in a database, or create an empty one here
-          and point a session at it.
-        </EmptyState>
-        {error && (
-          <InlineAlert className="mt-2 max-w-[420px]">{error}</InlineAlert>
-        )}
-        {formDialog}
+      <div className="flex min-h-0 flex-1 flex-col">
+        <TopBar as="header" className={DATABASES_COLUMN_HEADER}>
+          <h1 className={DATABASES_COLUMN_TITLE}>Databases</h1>
+        </TopBar>
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center p-8">
+          <EmptyState
+            icon={<IconDatabase size={22} />}
+            title="No databases yet"
+            action={
+              <Button size="md" variant="primary" onClick={openNewForm}>
+                New database
+              </Button>
+            }
+          >
+            Ask a session to keep data in a database, or create an empty one
+            here and point a session at it.
+          </EmptyState>
+          {error && (
+            <InlineAlert className="mt-2 max-w-[420px]">{error}</InlineAlert>
+          )}
+          {formDialog}
+        </div>
       </div>
     );
 

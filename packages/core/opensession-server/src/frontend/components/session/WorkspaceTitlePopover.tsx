@@ -11,6 +11,7 @@ import { openThreadTab } from "../../lib/thread-tabs";
 import { fullTime } from "../../lib/time";
 import type { SessionUsage, UnifiedSession } from "../../lib/types";
 import { fmtTokens, fmtUsd, totalTokens } from "../../lib/usage-format";
+import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
 import { HEADER_NAME_EDITABLE } from "../../ui/header-title";
 import { ListRow } from "../../ui/list-row";
@@ -238,16 +239,23 @@ export function WorkspaceFacts({
                 <span className="truncate">{repo?.label || repoId}</span>
               )}
               {repo?.ghRepo && (
-                <a
-                  href={`https://github.com/${repo.ghRepo}`}
-                  target="_blank"
-                  rel="noreferrer"
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  icon={<IconArrowUpRight size={20} />}
+                  // The 44px phone target overhangs the 32px fact row
+                  // instead of growing it past its neighbours.
+                  className="-mr-1 flex-none phone:-my-1.5"
+                  render={
+                    <a
+                      href={`https://github.com/${repo.ghRepo}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    />
+                  }
                   aria-label={`Open ${repo.ghRepo} on GitHub`}
                   title={`Open ${repo.ghRepo} on GitHub`}
-                  className="-mr-1 inline-flex size-6 flex-none items-center justify-center rounded-sm text-dim transition-colors hover:bg-hover hover:text-fg"
-                >
-                  <IconArrowUpRight size={20} />
-                </a>
+                />
               )}
             </span>
           </Fact>

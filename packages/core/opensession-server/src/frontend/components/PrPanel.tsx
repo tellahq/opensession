@@ -1274,7 +1274,7 @@ export function PrPanel({
             <Button
               variant="ghost"
               size="sm"
-              className="min-w-0 max-w-[180px] px-2 phone:max-w-[104px]"
+              className="min-w-0 max-w-[180px] phone:max-w-[104px]"
               aria-label={`Switch review target. Current: ${active?.label || "repository"}`}
               caret
             >
@@ -2019,21 +2019,20 @@ export function PrPanel({
       )}
       {pr.staging?.url && !headerCompact && (
         <Tooltip label={stagingLabel(pr.staging)}>
-          <a
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-control text-dim no-underline hover:bg-hover hover:text-fg"
-            href={pr.staging.url}
-            target="_blank"
-            rel="noopener"
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<IconGlobe size={20} />}
+            className="shrink-0"
+            render={<a href={pr.staging.url} target="_blank" rel="noopener" />}
             aria-label={stagingLabel(pr.staging)}
-          >
-            <IconGlobe size={20} />
-          </a>
+          />
         </Tooltip>
       )}
       {mergeStatus}
       {canCommentOnReview(pr.state, caps.reviewComments) && (
         <Button
-          variant="success-strong"
+          variant="primary"
           size="sm"
           className="shrink-0"
           onClick={() => setReviewOpen(true)}

@@ -99,7 +99,7 @@ export function NewMessageDialog({
               onClick={() =>
                 setPicked(picked.filter((p) => p.id !== person.id))
               }
-              className="min-h-0 w-auto items-center gap-1.5 rounded-md bg-hover py-0.5 pr-1.5 pl-0.5 text-label text-fg hover:bg-pressed phone:min-h-11"
+              className="w-auto items-center gap-1.5 rounded-md bg-hover py-0.5 pr-1.5 pl-0.5 text-label text-fg hover:bg-pressed"
             >
               <UserAvatar
                 name={person.realName || person.name}

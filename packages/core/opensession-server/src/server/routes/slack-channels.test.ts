@@ -230,3 +230,15 @@ test("starting a conversation takes one to eight Slack people", async () => {
   expect(OpenConversationBody.safeParse({ users: ["C1"] }).success).toBe(false);
   expect(openConversationError("missing_scope")).toContain("Reconnect Slack");
 });
+
+test("scheduling refusals read as one plain sentence", async () => {
+  const { scheduleError } = await import("./slack-channels");
+  expect(scheduleError("time_in_past")).toBe("Pick a time in the future");
+  expect(scheduleError("weird")).toBe("Couldn't schedule the message");
+});
+
+test("channel creation refusals read as one plain sentence", async () => {
+  const { createChannelError } = await import("./slack-channels");
+  expect(createChannelError("name_taken")).toBe("That name is taken");
+  expect(createChannelError("weird")).toBe("Couldn't create the channel");
+});

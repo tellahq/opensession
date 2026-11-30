@@ -1,5 +1,6 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import { useNavigation } from "../../hooks/useNavigation";
+import { useChannelNotifications } from "../../hooks/useChannelNotifications";
 import { useNotifications } from "../../hooks/useNotifications";
 import type { Route } from "../../lib/app-route";
 import {
@@ -201,6 +202,10 @@ export function Minibar({
   // A pinned page lights instead of the place it belongs to: one lit tile
   // says where you are.
   const pinnedHere = inBar.find((item) => item.onPage?.(route));
+  useChannelNotifications(
+    route.view === "channels" ? route.id : undefined,
+    (id, thread) => navigation.openChannels(id, thread),
+  );
   const channelsUnread = hasUnreadConversation(
     useSlackConversations().payload?.conversations,
     useHiddenChannels(),

@@ -3,6 +3,7 @@ import { BASE_PATH } from "../lib/base";
 import { fetchSessionReports } from "../lib/api";
 import type { ReportMeta, WSServerMessage } from "../lib/types";
 import { type NewSessionPrefill } from "../lib/new-session-link";
+import { Button } from "../ui/button";
 import { OptionSelect } from "../ui/select";
 import { ReportFrame } from "./ReportFrame";
 import { errorMessage } from "../lib/error-message";
@@ -92,12 +93,14 @@ export function SessionReportsPanel({
               {formatDate(selected.createdAt)}
             </div>
           </div>
-          <a
-            className="shrink-0 rounded-sm px-1.5 py-0.5 text-meta text-dim hover:bg-hover hover:text-fg"
-            href={fullReportUrl}
+          <Button
+            variant="quiet"
+            size="sm"
+            className="shrink-0"
+            render={<a href={fullReportUrl} />}
           >
             Open full report
-          </a>
+          </Button>
         </div>
         {reports.length > 1 && (
           <OptionSelect

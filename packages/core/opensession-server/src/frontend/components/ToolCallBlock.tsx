@@ -64,7 +64,7 @@ import {
   IconArrowUpRight,
   IconBook,
   IconBranches,
-  IconChevronDown,
+  IconChevronRight,
   IconConnections,
   IconExpand,
   IconFile,
@@ -549,11 +549,11 @@ export const ToolCallBlock = function ToolCallBlock({
             <span className="transition-opacity duration-micro group-hover:opacity-0">
               <ToolGlyph toolName={toolName} size={20} />
             </span>
-            <IconChevronDown
+            <IconChevronRight
               size={20}
               className={cn(
                 "absolute block text-dim opacity-0 transition-[opacity,transform] duration-micro group-hover:opacity-100",
-                expanded && "rotate-180",
+                expanded && "rotate-90",
               )}
             />
           </span>

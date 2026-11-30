@@ -33,7 +33,6 @@ export function InboxFilterControl({
   return (
     <Segmented
       label="Show"
-      size="sm"
       value={value}
       onValueChange={(next) => {
         if (next === "all" || next === "unread" || next === "done")

@@ -74,10 +74,10 @@ export function HuddleChat({ messages }: { messages: HuddleChatMessage[] }) {
           maxLength={2000}
           placeholder="Message the huddle"
           aria-label="Message the huddle"
-          className="min-w-0 flex-1 phone:text-base"
+          className="min-w-0 flex-1"
           onChange={(event) => setDraft(event.target.value)}
         />
-        <Button size="sm" variant="soft" type="submit" disabled={!draft.trim()}>
+        <Button variant="soft" type="submit" disabled={!draft.trim()}>
           Send
         </Button>
       </form>

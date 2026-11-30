@@ -53,7 +53,6 @@ export function GithubRepoAccess({
         <Button
           size="sm"
           variant="ghost"
-          className="aria-disabled:opacity-40"
           aria-disabled={refreshing}
           aria-busy={refreshing}
           onClick={() => {

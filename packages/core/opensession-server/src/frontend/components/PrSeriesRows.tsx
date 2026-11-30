@@ -1,6 +1,7 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { repoLabel } from "../lib/repo-label";
+import { Button } from "../ui/button";
 import { Tooltip } from "../ui/tooltip";
 import { providerFromUrl } from "../lib/provider";
 import {
@@ -16,7 +17,6 @@ import {
   PR_ROW,
   PR_ROW_BG,
   PR_ROW_MAIN,
-  PR_ROW_OUT,
   PR_ROW_STATE,
   PR_ROW_TITLE,
   PR_STATE_TEXT,
@@ -222,15 +222,13 @@ export function PrSeriesRow({
       </button>
       {prRef.url && (
         <Tooltip label={`Open on ${provider.name}`}>
-          <a
-            className={PR_ROW_OUT}
-            href={prRef.url}
-            target="_blank"
-            rel="noopener"
+          <Button
+            variant="quiet"
+            size="sm"
+            icon={<IconArrowUpRight size={20} />}
+            render={<a href={prRef.url} target="_blank" rel="noopener" />}
             aria-label={`Open ${repoLabel(prRef.repo)} pull request #${prRef.number} on ${provider.name}`}
-          >
-            <IconArrowUpRight size={20} />
-          </a>
+          />
         </Tooltip>
       )}
     </div>

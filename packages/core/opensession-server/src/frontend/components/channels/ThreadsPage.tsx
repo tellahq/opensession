@@ -57,7 +57,7 @@ function ThreadCard({
       {/* The conversation it is in, on the message text's left edge. */}
       <ListRow
         onClick={onOpen}
-        className="min-h-0 w-auto items-center gap-2 self-start px-1.5 py-1 hover:bg-hover"
+        className="w-auto items-center gap-2 self-start px-1.5 py-1"
       >
         <ConversationGlyph conversation={conversation} size={20} />
         <span className="flex min-w-0 flex-col">
@@ -80,7 +80,7 @@ function ThreadCard({
         {hidden > 0 && (
           <ListRow
             onClick={onOpen}
-            className="my-0.5 min-h-0 w-auto items-center self-start py-1 pr-2 pl-16 text-meta font-semibold text-link hover:underline"
+            className="my-0.5 w-auto items-center self-start py-1 pr-2 pl-16 text-meta font-semibold text-link hover:underline"
           >
             Show {hidden} more {hidden === 1 ? "reply" : "replies"}
           </ListRow>

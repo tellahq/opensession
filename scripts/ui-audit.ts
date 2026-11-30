@@ -396,6 +396,32 @@ export function countStylexRawValues(source: string): number {
 const BUTTON_LAYOUT_UTILITY =
   /^-?(?:m[trblxyse]?-|ml-auto|mr-auto|mx-auto|flex-(?:1|auto|none|initial)$|shrink|grow|basis-|self-|justify-self-|order-|col-|row-|w-|min-w-|max-w-|hidden$|absolute$|relative$|sticky$|fixed$|static$|inset-|top-|right-|bottom-|left-|z-|group(?:\/|$)|peer(?:\/|$)|(?:phone:|desktop:|max-\[\d+px\]:)(?:hidden|inline-flex|flex)$|sr-only$|pointer-events-|cursor-|touch-|select-|animate-|transition|duration-|ease-|delay-)/;
 
+/**
+ * Where the tag's own `className=` starts, or -1. Only depth 0 counts: an
+ * `icon={<IconChevronDown className="rotate-180" />}` styles the glyph, not
+ * the Button, and must not be read as the Button's className.
+ */
+function ownClassNameAt(attrs: string): number {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = 0; i < attrs.length; i++) {
+    const ch = attrs[i]!;
+    if (quote) {
+      if (ch === "\\") i++;
+      else if (ch === quote) quote = null;
+    } else if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+    else if (ch === "{") depth++;
+    else if (ch === "}") depth--;
+    else if (
+      depth === 0 &&
+      attrs.startsWith("className=", i) &&
+      !/\w/.test(attrs[i - 1] ?? "")
+    )
+      return i;
+  }
+  return -1;
+}
+
 /** Visual utilities passed to `<Button className=…>` outside ui/. */
 export function countButtonRestyles(source: string): number {
   let n = 0;
@@ -422,7 +448,7 @@ export function countButtonRestyles(source: string): number {
     }
     if (end < 0) continue;
     const attrs = clean.slice(tag.index!, end);
-    const at = attrs.search(/\bclassName=/);
+    const at = ownClassNameAt(attrs);
     if (at < 0) continue;
     // Only the className attribute's own literals.
     let value = attrs.slice(at + "className=".length);

@@ -40,14 +40,15 @@ function FlowNode({
     node.file !== sectionFile &&
     node.status !== "same" &&
     onOpenLocation && (
+      // A meta-sized text action: quiet sm, its path truncating inside.
       <Button
         variant="quiet"
-        size="md"
-        className="ml-auto max-w-52 shrink-0 truncate px-1.5 font-sans text-meta phone:max-w-32"
+        size="sm"
+        className="ml-auto max-w-52 shrink-0 phone:max-w-32"
         onClick={() => onOpenLocation?.(node.file!)}
         title={`Open ${node.file} in the file diff`}
       >
-        {shortPath(node.file)}
+        <span className="truncate">{shortPath(node.file)}</span>
       </Button>
     );
   return (
@@ -183,14 +184,18 @@ export function CodeFlow({
           <article key={file} className="overflow-hidden rounded-xl bg-panel">
             <header className="flex min-h-10 items-center border-b border-divider bg-raised px-3 phone:px-2">
               {file !== "Project structure" && onOpenLocation ? (
+                // The file's name is its link: a ghost sm Button pulled back
+                // by its padding, so the name sits where the plain one does.
                 <Button
                   variant="ghost"
-                  size="md"
-                  className="min-w-0 max-w-full justify-start truncate px-1 font-mono text-xs font-semibold text-fg hover:text-link"
+                  size="sm"
+                  className="-ml-3 min-w-0 max-w-full"
                   onClick={() => onOpenLocation(file)}
                   title={`Open ${file} in the file diff`}
                 >
-                  {file}
+                  <span className="truncate font-mono text-xs font-semibold text-fg">
+                    {file}
+                  </span>
                 </Button>
               ) : (
                 <span className="font-mono text-xs font-semibold text-fg">

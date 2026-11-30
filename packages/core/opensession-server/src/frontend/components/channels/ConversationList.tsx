@@ -1,10 +1,13 @@
 import { useChannelActivity } from "../../hooks/useChannelActivity";
 import { useActivitySeen } from "../../lib/channel-activity";
 import { unseenCount } from "../../lib/channel-activity-model";
+import { mentionCounts } from "../../lib/channel-notify-model";
+import { useReadMarks } from "../../lib/channel-read-marks";
 import { useState } from "react";
 import { usePeopleStatus } from "../../hooks/usePeopleStatus";
 import type {
   Conversation,
+  SearchResult,
   SlackPersonStatus,
 } from "../../lib/api/slack-channels";
 import {
@@ -119,13 +122,15 @@ const PAGES = [
 function PageRows({
   activeId,
   onOpen,
+  mentions,
 }: {
   activeId?: string;
   onOpen: (id: string) => void;
+  /** Messages that mention you, for Activity's count. */
+  mentions: readonly SearchResult[];
 }) {
   const drafts = useChannelDrafts().length;
-  const activity = useChannelActivity();
-  const unseen = unseenCount(activity.items ?? [], useActivitySeen());
+  const unseen = unseenCount(mentions, useActivitySeen());
   return (
     <div className="flex flex-col gap-0.5 pb-3">
       {PAGES.map((page) => {
@@ -170,6 +175,7 @@ const SUB_ARROW = <IconChevronRight size={20} className="text-faint" />;
 function ConversationRow({
   conversation,
   status,
+  mentionCount,
   active,
   sections,
   inSection,
@@ -180,6 +186,8 @@ function ConversationRow({
   conversation: Conversation;
   /** A direct message: the person's presence and status emoji. */
   status?: SlackPersonStatus;
+  /** A channel: unread mentions of you, as Slack's red badge. */
+  mentionCount?: number;
   active: boolean;
   /** It sits under Hidden. */
   hidden: boolean;
@@ -225,12 +233,16 @@ function ConversationRow({
           </span>
         )}
         <span className="flex-1" />
-        {!!conversation.unreadCount && (
+        {!!(conversation.unreadCount || mentionCount) && (
           <span
             className="ml-auto rounded-full bg-accent px-1.5 text-meta leading-4.5 font-semibold text-on-accent tabular-nums"
-            aria-label={`${conversation.unreadCount} unread`}
+            aria-label={
+              conversation.unreadCount
+                ? `${conversation.unreadCount} unread`
+                : `${mentionCount} ${mentionCount === 1 ? "mention" : "mentions"}`
+            }
           >
-            {conversation.unreadCount}
+            {conversation.unreadCount || mentionCount}
           </span>
         )}
       </ContextMenu.Trigger>
@@ -288,6 +300,7 @@ function ConversationRow({
 function Group({
   group,
   people,
+  mentions,
   onNewMessage,
   index,
   sectionCount,
@@ -302,6 +315,8 @@ function Group({
   group: SidebarGroup;
   /** The people in direct messages: presence and status emoji. */
   people: ReadonlyMap<string, SlackPersonStatus>;
+  /** Channels' unread mentions of you, for their badge. */
+  mentions: ReadonlyMap<string, number>;
   onNewMessage: () => void;
   index: number;
   sectionCount: number;
@@ -418,6 +433,7 @@ function Group({
                   ? people.get(conversation.userId)
                   : undefined
               }
+              mentionCount={mentions.get(conversation.id)}
               active={conversation.id === activeId}
               sections={sections}
               inSection={section?.id}
@@ -500,6 +516,13 @@ export function ConversationList({
   const [naming, setNaming] = useState<Naming | null>(null);
   const [confirm, confirmDialog] = useConfirm();
   const [newMessage, setNewMessage] = useState(false);
+  // Mentions of you: Activity's count and each channel's badge.
+  const activity = useChannelActivity();
+  const mentionBadges = mentionCounts(
+    activity.items ?? [],
+    conversations,
+    useReadMarks(),
+  );
   // Hidden direct messages are not worth a Slack call each.
   const people = usePeopleStatus(
     conversations.flatMap((c) =>
@@ -510,14 +533,22 @@ export function ConversationList({
   if (loading)
     return (
       <div className="pb-4">
-        <PageRows activeId={activeId} onOpen={onOpen} />
+        <PageRows
+          activeId={activeId}
+          onOpen={onOpen}
+          mentions={activity.items ?? []}
+        />
         <ListSkeleton rows={8} variant="bare" className="px-2" />
       </div>
     );
   if (error && !conversations.length)
     return (
       <div className="pb-4">
-        <PageRows activeId={activeId} onOpen={onOpen} />
+        <PageRows
+          activeId={activeId}
+          onOpen={onOpen}
+          mentions={activity.items ?? []}
+        />
         <InlineAlert appearance="plain" className="mx-3 my-4">
           {error}
         </InlineAlert>
@@ -532,12 +563,17 @@ export function ConversationList({
   };
   return (
     <div className="pb-4">
-      <PageRows activeId={activeId} onOpen={onOpen} />
+      <PageRows
+        activeId={activeId}
+        onOpen={onOpen}
+        mentions={activity.items ?? []}
+      />
       {groups.map((group, index) => (
         <Group
           key={group.key}
           group={group}
           people={people}
+          mentions={mentionBadges}
           onNewMessage={() => setNewMessage(true)}
           index={index}
           sectionCount={sections.length}

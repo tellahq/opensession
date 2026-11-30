@@ -351,8 +351,10 @@ test("summary hover follows the bubble instead of an inset button", () => {
   );
   expect(html).toContain("rounded-xl p-0");
   expect(html).toContain("rounded-[inherit]");
-  expect(html).toContain("active:scale-100");
-  expect(html).toContain("phone:min-h-12");
+  // The summary is a ListRow: the shared row wash and 44px phone target,
+  // not a Button patched out of its press scale and height.
+  expect(html).toContain("list-row__styles.row");
+  expect(html).not.toContain("phone:min-h-12");
 });
 
 test("delivery marks distinguish queue, send, handling, failure and missing evidence", async () => {

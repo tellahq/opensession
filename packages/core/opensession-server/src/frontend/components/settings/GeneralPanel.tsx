@@ -39,7 +39,7 @@ import { setupRequest, type SetupGithub } from "../setup-shared";
 import { SetupRestart } from "../SetupRestart";
 import { DefaultRepoRow, SharedCheckoutSetting } from "./ReposPanel";
 
-const NAME_INPUT_CLASS = "w-[220px] max-w-full";
+const NAME_INPUT_CLASS = "w-55 max-w-full";
 
 /**
  * The organization's name and mark.

@@ -20,6 +20,7 @@ import {
 } from "./comments/MessageActions";
 import { Tooltip } from "../ui/tooltip";
 import { Button } from "../ui/button";
+import { ListRow } from "../ui/list-row";
 import { CopyCheck, useCopy } from "../ui/copy";
 import { BASE_PATH } from "../lib/base";
 import { resolveEntryImageSrc } from "../lib/osBlob";
@@ -32,7 +33,7 @@ import { openGalleryFrom } from "../lib/media-lightbox-gallery";
 import { unplacedMedia } from "../lib/placed-media";
 import {
   IconArrowUpRight,
-  IconChevronDown,
+  IconChevronRight,
   IconCopy,
   IconExpand,
   IconFileText2,
@@ -194,27 +195,28 @@ export function ClampedBody({
     <>
       {summary ? (
         <>
-          <Button
-            variant="ghost"
-            size="sm"
+          {/* An expandable content row: the bubble's own corners, the
+              row's wash and its 44px phone target. */}
+          <ListRow
             disabled={fetching}
             aria-expanded={showAll}
             aria-controls={bodyId}
             aria-label={`${showAll ? "Collapse" : "Expand"} message: ${summary.text}`}
             title={`${summary.label}\n${summary.text}`}
             onClick={showAll ? () => setShowAll(false) : expand}
-            icon={
-              <IconChevronDown
-                size={20}
-                className={showAll ? undefined : "-rotate-90"}
-              />
-            }
-            className="w-full min-h-7.5 min-w-0 justify-start rounded-[inherit] border-0 px-2.5 py-0.5 text-left text-label font-normal text-dim active:scale-100 active:bg-pressed phone:min-h-12"
+            className="items-center rounded-[inherit] text-label font-normal text-dim"
           >
+            <IconChevronRight
+              size={20}
+              className={cn(
+                "shrink-0 text-faint transition-transform",
+                showAll && "rotate-90",
+              )}
+            />
             <span className="min-w-0 truncate">
               {fetching ? "Loading message…" : summary.text}
             </span>
-          </Button>
+          </ListRow>
           <div
             id={bodyId}
             hidden={!showAll}
@@ -1389,11 +1391,11 @@ export function ReasoningStep({
           <IconLightbulb size={20} />
         </span>
         {hasBody && (
-          <IconChevronDown
+          <IconChevronRight
             size={20}
             className={cn(
               "absolute block text-dim opacity-0 transition-[opacity,transform] duration-micro group-hover:opacity-100",
-              open && "rotate-180",
+              open && "rotate-90",
             )}
           />
         )}

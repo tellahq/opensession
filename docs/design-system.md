@@ -182,6 +182,13 @@ property, like the side panel plate) keep working unchanged.
      size, medium, dim. Settings groups, side panel sections and the
      workspace summary's bands all use it; a count beside it is faint. A
      side panel section is `section.panelStack` > label + `section.panelPlate`.
+   - A chevron that opens content below it in place is `IconChevronRight`,
+     turned `rotate-90` when open, whether it leads or trails the label
+     (`Disclosure`, a tool row, "Worked for", the summary's Changes). A
+     chevron whose content opens above it (a composer flap, a notice's
+     Learn more) points at that content. A menu trigger's caret points
+     down and does not turn. Turning the glyph is the glyph's, not a
+     Button restyle.
 
 ### Open decisions
 

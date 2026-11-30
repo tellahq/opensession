@@ -54,6 +54,7 @@ import { BrowseChannelsPage } from "./BrowseChannelsPage";
 import { DraftsPage } from "./DraftsPage";
 import { SearchPage } from "./SearchPage";
 import { FileDropZone } from "./FileDropZone";
+import { ForwardDialog } from "./ForwardDialog";
 import { ThreadsPage } from "./ThreadsPage";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
@@ -90,6 +91,7 @@ function MessageList({
   const stick = useRef(true);
   const items = layoutMessages(state.messages, undefined, state.unreadFrom);
   const [confirm, confirmDialog] = useConfirm();
+  const [forwarding, setForwarding] = useState<ChannelMessage | null>(null);
 
   // Opened from a search result: page back to the message if it is older
   // than what loaded, then bring it to the middle and mark it.
@@ -264,6 +266,9 @@ function MessageList({
                 onOpenThread={
                   onOpenThread ? () => onOpenThread(item.message.ts) : undefined
                 }
+                onForward={
+                  state.asUser ? () => setForwarding(item.message) : undefined
+                }
                 onMarkUnread={
                   state.asUser && onOpenThread
                     ? () => state.markUnread(item.message)
@@ -276,6 +281,11 @@ function MessageList({
         )}
       </div>
       {confirmDialog}
+      <ForwardDialog
+        message={forwarding}
+        from={conversationId}
+        onClose={() => setForwarding(null)}
+      />
     </div>
   );
 }
@@ -399,6 +409,7 @@ function ThreadPanel({
             disabledHint={NO_GRANT_HINT}
             broadcastLabel={`Also send to ${channelLabel}`}
             onSend={replies.send}
+            onSchedule={replies.schedule}
             onEditLast={() => editLast(replies)}
             autoFocus={!phone}
             acceptFiles
@@ -637,7 +648,7 @@ function ConversationView({
               <ListRow
                 onClick={() => setDetailsTab("about")}
                 aria-label={`${label} details`}
-                className="-ml-1.5 min-h-0 w-auto shrink items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-hover phone:min-h-11"
+                className="-ml-1.5 w-auto shrink items-center gap-2 rounded-lg px-1.5 py-1"
               >
                 <ConversationGlyph conversation={head} size={22} />
                 <h1 className="m-0 min-w-0 truncate text-dialog-title font-bold text-fg">
@@ -662,7 +673,7 @@ function ConversationView({
                 (info.kind === "channel" || info.kind === "private") && (
                   <ListRow
                     onClick={() => setDetailsTab("members")}
-                    className="min-h-0 w-auto items-center gap-1 rounded-lg px-1.5 py-1 text-body text-dim tabular-nums hover:bg-hover hover:text-fg phone:min-h-11"
+                    className="w-auto items-center gap-1 rounded-lg px-1.5 py-1 text-body text-dim tabular-nums hover:text-fg"
                     aria-label={`${info.memberCount} ${info.memberCount === 1 ? "member" : "members"}`}
                   >
                     <IconPeople size={20} />
@@ -733,6 +744,7 @@ function ConversationView({
                 onSend={(text, _broadcast, files) =>
                   main.send(text, false, files)
                 }
+                onSchedule={main.schedule}
                 onEditLast={() => editLast(main)}
                 acceptFiles
                 ref={composer}

@@ -63,8 +63,8 @@ export function SandboxScriptDialog({
     <>
       {value ? (
         <Button
-          variant="ghost"
-          className="mr-auto text-red"
+          variant="danger"
+          className="mr-auto"
           disabled={saving}
           onClick={() => void save(null)}
         >

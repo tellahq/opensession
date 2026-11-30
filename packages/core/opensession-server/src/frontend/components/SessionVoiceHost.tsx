@@ -96,7 +96,7 @@ export function SessionVoiceHost({
                 variant="danger"
                 size="sm"
                 icon={<IconCall size={22} />}
-                className="size-11 shrink-0 text-red hover:text-red"
+                className="size-11 shrink-0"
                 aria-label="End voice call"
                 title="End voice call"
                 onClick={sessionVoice.stop}

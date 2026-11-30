@@ -23,6 +23,7 @@ import {
   IconArrowRight,
   IconLink,
   IconMail,
+  IconForward,
   IconMessage,
   IconPencil,
   IconReactionAdd,
@@ -249,6 +250,7 @@ export function ChannelMessageRow({
   onCancelEdit,
   onDelete,
   onMarkUnread,
+  onForward,
   onJump,
   inThread = false,
   highlight = false,
@@ -272,6 +274,8 @@ export function ChannelMessageRow({
   onDelete?: () => void;
   /** In a conversation: leave this message and later ones unread. */
   onMarkUnread?: () => void;
+  /** Send it on to another conversation. */
+  onForward?: () => void;
   /** A search result: open its conversation at it. */
   onJump?: () => void;
   /** A search result that is a thread reply. */
@@ -409,7 +413,7 @@ export function ChannelMessageRow({
         {onOpenThread && replies > 0 && (
           <ListRow
             onClick={onOpenThread}
-            className="group/replies mt-1 -ml-1 min-h-0 w-full max-w-[600px] items-center gap-2 rounded-md border border-transparent px-1 py-1 text-label hover:border-line hover:bg-panel"
+            className="group/replies mt-1 -ml-1 w-full max-w-[600px] items-center gap-2 rounded-md border border-transparent px-1 py-1 text-label hover:border-line hover:bg-panel"
           >
             {!!message.replyUsers?.length && (
               <span className="flex gap-1" aria-hidden>
@@ -530,6 +534,12 @@ export function ChannelMessageRow({
                 <IconShare size={20} className={MENU_ICON} />
                 <Menu.Label>Open in Slack</Menu.Label>
               </Menu.Item>
+              {onForward && (
+                <Menu.Item onClick={onForward}>
+                  <IconForward size={20} className={MENU_ICON} />
+                  <Menu.Label>Forward message</Menu.Label>
+                </Menu.Item>
+              )}
               {onMarkUnread && (
                 <Menu.Item onClick={onMarkUnread}>
                   <IconMail size={20} className={MENU_ICON} />

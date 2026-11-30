@@ -430,7 +430,6 @@ export function PlainThreadActions({
             size="sm"
             variant="default"
             icon={<IconCheck size={20} />}
-            className="hover:text-green"
             disabled={busy}
             onClick={() => setStatus("done")}
             title="Mark this thread Done in Plain"

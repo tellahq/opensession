@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type { UnifiedSession } from "../lib/types";
 import {
@@ -21,15 +21,14 @@ import { useIsPhone } from "../hooks/useIsPhone";
 import { ResponsiveDialog } from "../ui/sheet";
 import { toast } from "../ui/toast";
 import { Menu } from "../ui/menu";
-import { Tooltip } from "../ui/tooltip";
-import { Input } from "../ui/input";
+import { ExpandingSearch } from "./ExpandingSearch";
 import { EmptyState, LoadingState } from "../ui/state";
 import { cn } from "../ui/cn";
 import { MarkdownBody } from "./MarkdownBody";
 import { useCurrentUser } from "./UserPicker";
 import { UserAvatar } from "./UserAvatar";
 import { RepoTile, repoLabel } from "./RepoTile";
-import { IconIssue, IconRepo, IconSearch, IconX } from "./icons";
+import { IconIssue, IconRepo, IconX } from "./icons";
 
 interface Props {
   sessions: UnifiedSession[];
@@ -59,18 +58,11 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
   const [issues, setIssues] = useState<OpenIssue[] | null>(null);
   const [error, setError] = useState(false);
   const [query, setQuery] = useState("");
-  const [searchActive, setSearchActive] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const searchExpanded = searchActive || query.length > 0;
   const [repo, setRepo] = useState("all");
   const [preview, setPreview] = useState<OpenIssue | null>(null);
   // Sessions asked for from this page whose row has not caught up yet.
   const [started, setStarted] = useState<Set<string>>(() => new Set());
   const [starting, setStarting] = useState(false);
-
-  useEffect(() => {
-    if (searchActive) searchInputRef.current?.focus();
-  }, [searchActive]);
 
   const load = React.useCallback(() => {
     return fetchOpenIssues()
@@ -158,52 +150,11 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
   // pull request list puts in the top bar.
   const actions = (
     <>
-      <div
-        className={cn(
-          "relative h-8 shrink-0 transition-[width] duration-standard ease-standard motion-reduce:transition-none",
-          searchExpanded ? "w-[200px] min-w-[90px] shrink-[100]" : "w-8",
-        )}
-      >
-        <Input
-          ref={searchInputRef}
-          className={cn(
-            "absolute inset-0 h-8 pl-8 [&::-webkit-search-cancel-button]:hidden",
-            "transition-opacity duration-micro ease-standard motion-reduce:transition-none",
-            searchExpanded ? "opacity-100" : "pointer-events-none opacity-0",
-          )}
-          type="search"
-          aria-label="Search issues"
-          placeholder="Search issues…"
-          value={query}
-          tabIndex={searchExpanded ? 0 : -1}
-          onFocus={() => setSearchActive(true)}
-          onBlur={() => setSearchActive(false)}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== "Escape") return;
-            event.preventDefault();
-            setQuery("");
-            setSearchActive(false);
-            event.currentTarget.blur();
-          }}
-          spellCheck={false}
-        />
-        <Tooltip label="Search" side="bottom">
-          <Button
-            variant="ghost"
-            icon={<IconSearch size={20} />}
-            className={cn(
-              "absolute inset-y-0 left-0 z-sticky",
-              searchExpanded && "pointer-events-none text-faint",
-            )}
-            aria-label="Search issues"
-            aria-expanded={searchExpanded}
-            aria-hidden={searchExpanded || undefined}
-            tabIndex={searchExpanded ? -1 : 0}
-            onClick={() => setSearchActive(true)}
-          />
-        </Tooltip>
-      </div>
+      <ExpandingSearch
+        label="Search issues"
+        query={query}
+        onQueryChange={setQuery}
+      />
 
       {repoOptions.length > 1 && (
         <div className="ml-auto flex min-w-0 items-center gap-2">

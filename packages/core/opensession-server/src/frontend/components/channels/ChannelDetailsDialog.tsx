@@ -22,7 +22,7 @@ import { PersonPopover } from "./PersonCard";
 
 export type DetailsTab = "about" | "members";
 
-const CLOSE_GLYPH = <IconX size={22} />;
+const CLOSE_GLYPH = <IconX size={20} />;
 
 /**
  * Slack's channel details: what the channel is for (topic and description,
@@ -100,7 +100,7 @@ export function ChannelDetailsDialog({
           {conversation.name}
         </h2>
         <Button
-          variant="ghost"
+          variant="quiet"
           size="md"
           icon={CLOSE_GLYPH}
           aria-label="Close"
@@ -267,9 +267,7 @@ function MemberList({ details }: { details: ChannelDetails }) {
             userId={member.id}
             name={member.name}
             avatarUrl={member.image}
-            trigger={
-              <ListRow className="items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-hover phone:min-h-11" />
-            }
+            trigger={<ListRow className="items-center" />}
           >
             <UserAvatar
               name={member.name}

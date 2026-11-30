@@ -13,6 +13,7 @@ import { PageLayout } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { rankChannels } from "../../../shared/slack-browse";
 import { IconCheck, IconHash } from "../icons";
+import { CreateChannelDialog } from "./CreateChannelDialog";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
@@ -35,6 +36,7 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [filter, setFilter] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
   useEffect(() => {
     let alive = true;
     setError(null);
@@ -82,7 +84,21 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
   );
 
   return (
-    <PageLayout title="Browse channels" filters={filters}>
+    <PageLayout
+      title="Browse channels"
+      filters={filters}
+      actions={
+        <Button variant="primary" onClick={() => setCreating(true)}>
+          Create channel
+        </Button>
+      }
+    >
+      <CreateChannelDialog
+        open={creating}
+        taken={channels?.map((c) => c.name) ?? []}
+        onClose={() => setCreating(false)}
+        onCreated={(id) => navigate({ view: "channels", id })}
+      />
       {channels === null && !error ? (
         <LoadingState className="py-12" />
       ) : error ? (

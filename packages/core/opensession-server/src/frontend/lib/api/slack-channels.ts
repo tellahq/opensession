@@ -1,6 +1,11 @@
 import { z } from "zod";
 import type { BrowseChannel } from "../../../shared/slack-browse";
 import type {
+  CreateChannelBody,
+  ForwardBody,
+} from "../../../shared/slack-share";
+import type { ScheduledMessage } from "../../../shared/slack-scheduled";
+import type {
   ChannelDetails,
   ChannelTextBody,
 } from "../../../shared/slack-channel-details";
@@ -224,6 +229,7 @@ export function deleteMessage(
 }
 
 export type { BrowseChannel } from "../../../shared/slack-browse";
+export type { ScheduledMessage } from "../../../shared/slack-scheduled";
 export type {
   ChannelDetails,
   ChannelMember,
@@ -411,5 +417,61 @@ export function openConversation(users: readonly string[]): Promise<{
     method: "POST",
     body: { users },
     label: "Couldn't start the conversation",
+  });
+}
+
+/** Messages Slack will send later, soonest first. */
+export function fetchScheduled(): Promise<{ messages: ScheduledMessage[] }> {
+  return request("/slack/scheduled", {
+    label: "Couldn't load scheduled messages",
+  });
+}
+
+/** Have Slack send `text` in `id` at `postAt` (Unix seconds). */
+export function scheduleMessage(
+  id: string,
+  text: string,
+  postAt: number,
+  thread?: string,
+): Promise<{ ok: boolean }> {
+  return request(`${channelPath(id)}/schedule`, {
+    method: "POST",
+    body: thread ? { text, postAt, thread_ts: thread } : { text, postAt },
+    label: "Couldn't schedule the message",
+  });
+}
+
+/** Cancel a scheduled message before it goes. */
+export function cancelScheduled(
+  channelId: string,
+  id: string,
+): Promise<{ ok: boolean }> {
+  return request("/slack/scheduled", {
+    method: "DELETE",
+    body: { channelId, id },
+    label: "Couldn't cancel the scheduled message",
+  });
+}
+
+/** Forward the message at `ts` in `from` to `target`, with a note. */
+export function forwardMessage(
+  target: string,
+  body: ForwardBody,
+): Promise<{ ok: boolean }> {
+  return request(`${channelPath(target)}/forward`, {
+    method: "POST",
+    body,
+    label: "Couldn't forward the message",
+  });
+}
+
+/** Create a channel; its id and the name Slack gave it. */
+export function createChannel(
+  body: CreateChannelBody,
+): Promise<{ id: string; name: string }> {
+  return request("/slack/channels", {
+    method: "POST",
+    body,
+    label: "Couldn't create the channel",
   });
 }

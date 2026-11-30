@@ -33,6 +33,7 @@ import { SendButton } from "../../ui/send-button";
 import { Checkbox } from "../../ui/checkbox";
 import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
+import { Menu } from "../../ui/menu";
 import { toast } from "../../ui/toast";
 import { Tooltip } from "../../ui/tooltip";
 import { FileChips } from "../FileChips";
@@ -40,6 +41,7 @@ import { ImageThumbs } from "../ImageThumbs";
 import {
   IconAtSign,
   IconBold,
+  IconClock,
   IconCode,
   IconCodeBlock,
   IconItalic,
@@ -52,7 +54,11 @@ import {
   IconStrikethrough,
 } from "../icons";
 import { UserAvatar } from "../UserAvatar";
+import { schedulePresets } from "../../../shared/slack-scheduled";
+
 import { EmojiPicker } from "./EmojiPicker";
+
+const CLOCK_GLYPH = <IconClock size={22} />;
 
 const MOD = isApple ? "⌘" : "Ctrl";
 
@@ -130,6 +136,7 @@ export function ChannelComposer({
   disabledHint,
   broadcastLabel,
   onSend,
+  onSchedule,
   autoFocus,
   draftOf,
   compact = false,
@@ -146,6 +153,8 @@ export function ChannelComposer({
   /** In a thread: the label of "also send to the channel". */
   broadcastLabel?: string;
   onSend: (text: string, broadcast: boolean, files: File[]) => Promise<boolean>;
+  /** Offer "Schedule for later" beside send (text only, as Slack). */
+  onSchedule?: (text: string, postAt: number) => Promise<boolean>;
   autoFocus?: boolean;
   /** Keep what is typed as this conversation's (or thread's) draft. */
   draftOf?: { channelId: string; thread?: string };
@@ -302,6 +311,19 @@ export function ChannelComposer({
       draft.slice(0, context.start) + replacement + draft.slice(caret);
     setHighlight(0);
     setText(value, context.start + replacement.length, undefined, picked);
+  }
+
+  async function scheduleAt(postAt: number) {
+    const text = draft.trim();
+    if (!canSend || !onSchedule || attachments.length) return;
+    setSending(true);
+    const done = await onSchedule(encodeSlackMentions(text, mentions), postAt);
+    setSending(false);
+    if (done) {
+      setDraft("", new Map());
+      setCaret(0);
+      setMentions(new Map());
+    }
   }
 
   async function send() {
@@ -586,14 +608,52 @@ export function ChannelComposer({
               </Button>
             </div>
           ) : (
-            <Tooltip label="Send now" shortcut={["↵"]}>
-              <SendButton
-                touch
-                aria-label="Send message"
-                disabled={!canSend}
-                onClick={() => void send()}
-              />
-            </Tooltip>
+            <div className="flex items-center gap-0.5">
+              {onSchedule && (
+                <Menu.Root>
+                  <Tooltip label="Schedule for later">
+                    <Menu.Trigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="md"
+                          icon={CLOCK_GLYPH}
+                          aria-label="Schedule for later"
+                          disabled={!canSend || attachments.length > 0}
+                        />
+                      }
+                    />
+                  </Tooltip>
+                  <Menu.Popup align="end" side="top">
+                    <Menu.Group>
+                      <Menu.GroupLabel>Schedule message</Menu.GroupLabel>
+                      {schedulePresets().map((preset) => (
+                        <Menu.Item
+                          key={preset.label}
+                          onClick={() => void scheduleAt(preset.at)}
+                        >
+                          <Menu.Label>{preset.label}</Menu.Label>
+                          <span className="text-meta text-faint">
+                            {new Date(preset.at * 1000).toLocaleTimeString([], {
+                              hour: "numeric",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                        </Menu.Item>
+                      ))}
+                    </Menu.Group>
+                  </Menu.Popup>
+                </Menu.Root>
+              )}
+              <Tooltip label="Send now" shortcut={["↵"]}>
+                <SendButton
+                  touch
+                  aria-label="Send message"
+                  disabled={!canSend}
+                  onClick={() => void send()}
+                />
+              </Tooltip>
+            </div>
           )}
         </div>
       </div>
