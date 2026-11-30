@@ -22,7 +22,8 @@ import {
 } from "../SessionReplyComposer";
 import { TranscriptBlocks } from "../TranscriptBlocks";
 import { WorkspaceSummaryBody } from "../WorkspaceSummary";
-import { THREAD_DOT } from "./thread-classes";
+import { THREAD_DOT, THREAD_DOT_WORKING } from "./thread-classes";
+import { Dot } from "../../ui/status";
 
 /** How many of the thread's latest entries the view reads. */
 const TAIL = 400;
@@ -74,24 +75,21 @@ export function ThreadPanelView({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-1 border-b border-divider px-2 py-1.5">
-        <Button
-          size="sm"
-          variant="ghost"
-          icon={<IconChevronLeft size={20} />}
-          className="shrink-0"
-          onClick={onBack}
-        >
-          Threads
-        </Button>
+        <Tooltip label="Back to threads">
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label="Back to threads"
+            icon={<IconChevronLeft size={20} />}
+            className="shrink-0"
+            onClick={onBack}
+          />
+        </Tooltip>
         <span className="flex min-w-0 flex-1 items-center gap-2 px-1">
           {state && (
-            <span
-              aria-hidden="true"
-              className={cn(
-                "size-2 shrink-0 rounded-full",
-                THREAD_DOT[state],
-                working && "motion-safe:animate-pulse",
-              )}
+            <Dot
+              tone={THREAD_DOT[state]}
+              className={cn(working && THREAD_DOT_WORKING)}
             />
           )}
           <span

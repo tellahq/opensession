@@ -120,7 +120,7 @@ function OrderSection<T extends string>({
                 </span>
                 {/* Shared geometry keeps every tool and repository label
 								    on the same vertical line. */}
-                <span className="flex size-5 shrink-0 items-center justify-center text-dim [&_svg]:size-[20px]">
+                <span className="flex size-5 shrink-0 items-center justify-center text-dim [&_svg]:size-5">
                   {item.icon}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
@@ -224,10 +224,7 @@ export function SidebarCustomizeDialog({
 
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content
-        widthClassName="max-w-[32rem]"
-        className="max-h-[80dvh] gap-3"
-      >
+      <Modal.Content width="xl" className="max-h-[80dvh] gap-3">
         <Modal.Header title="Customize sidebar" />
         {sections}
       </Modal.Content>

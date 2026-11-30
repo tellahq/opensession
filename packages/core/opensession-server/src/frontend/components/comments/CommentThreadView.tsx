@@ -14,7 +14,10 @@ import { openLightbox } from "../../lib/media-lightbox";
 import { usePeople } from "../../lib/people";
 import type { CommentThread, ThreadComment } from "../../lib/types";
 import { Button } from "../../ui/button";
+import { Tooltip } from "../../ui/tooltip";
 import { cn } from "../../ui/cn";
+import { Textarea } from "../../ui/input";
+import { MediaButton } from "../../ui/media-button";
 import { Menu, MENU_ICON } from "../../ui/menu";
 import { TextShimmer } from "../../ui/text-shimmer";
 import { toast } from "../../ui/toast";
@@ -51,10 +54,10 @@ function same(a?: string, b?: string): boolean {
   return !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-/** A quiet "…" trigger: visible on hover, keyboard focus, or while open,
- *  and always on touch, where there is no hover. */
-const QUIET_TRIGGER =
-  "flex size-6.5 shrink-0 items-center justify-center rounded-control border-0 bg-transparent text-dim transition-opacity hover:bg-hover hover:text-fg data-[popup-open]:bg-hover data-[popup-open]:text-fg phone:size-11";
+/** Holds a comment's "…" trigger: visible on hover, keyboard focus, or while
+ *  open, and always on touch, where there is no hover. */
+const QUIET_REVEAL =
+  "ml-auto flex shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover/comment:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100";
 
 function CommentBody({
   comment,
@@ -79,10 +82,8 @@ function CommentBody({
       {!!comment.images?.length && (
         <div className="mt-2 flex flex-wrap gap-2">
           {comment.images.map((src, index) => (
-            <button
+            <MediaButton
               key={src}
-              type="button"
-              className="focus-ring block cursor-zoom-in rounded-lg leading-0"
               onClick={(event) =>
                 openLightbox(
                   comment.images!.map((image) => ({
@@ -101,7 +102,7 @@ function CommentBody({
                 loading="lazy"
                 className="max-h-60 max-w-full rounded-lg object-contain"
               />
-            </button>
+            </MediaButton>
           ))}
         </div>
       )}
@@ -146,7 +147,7 @@ function CommentItem({
       className="group/comment flex flex-col gap-1"
       data-comment-id={comment.id}
     >
-      <div className="flex min-h-7 items-center gap-2">
+      <div className="flex min-h-7 items-center gap-3">
         {!comment.agent && <UserAvatar name={comment.user} size={20} />}
         <span className="min-w-0 truncate text-supporting font-semibold text-fg">
           {comment.user}
@@ -162,15 +163,18 @@ function CommentItem({
           </span>
         ) : (mine || canDelete) && !editing ? (
           <Menu.Root>
-            <Menu.Trigger
-              aria-label="Comment actions"
-              className={cn(
-                QUIET_TRIGGER,
-                "ml-auto opacity-0 focus-visible:opacity-100 group-hover/comment:opacity-100 data-[popup-open]:opacity-100 pointer-coarse:opacity-100",
-              )}
-            >
-              <IconDotsHorizontal size={20} />
-            </Menu.Trigger>
+            <span className={QUIET_REVEAL}>
+              <Menu.Trigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label="Comment actions"
+                    icon={<IconDotsHorizontal size={20} />}
+                  />
+                }
+              />
+            </span>
             <Menu.Popup align="end">
               {mine && (
                 <Menu.Item onClick={() => setEditing(true)}>
@@ -209,7 +213,7 @@ function CommentItem({
           }}
         />
       ) : (
-        <div className="pl-7">
+        <div className="pl-8">
           <CommentBody comment={comment} sessionId={sessionId} />
         </div>
       )}
@@ -236,8 +240,8 @@ function EditComment({
     await onSave(text).finally(() => setBusy(false));
   }
   return (
-    <div className="flex flex-col gap-2 pl-7">
-      <textarea
+    <div className="flex flex-col gap-2 pl-8">
+      <Textarea
         autoFocus
         value={value}
         disabled={busy}
@@ -254,7 +258,7 @@ function EditComment({
             void save();
           }
         }}
-        className="block min-h-16 w-full resize-y rounded-control border border-line bg-surface px-2.5 py-2 text-body leading-snug text-fg outline-none focus-visible:border-accent phone:text-input-phone"
+        className="min-h-16"
       />
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="ghost" onClick={onCancel} disabled={busy}>
@@ -377,19 +381,26 @@ export function CommentThreadView({
 
   const actions = (
     <>
-      <Button
-        size="sm"
-        variant="ghost"
-        icon={resolved ? <IconUndo size={20} /> : <IconCheck size={20} />}
-        onClick={() => void setStatus(resolved ? "open" : "resolved")}
-        aria-label={resolved ? "Reopen" : "Resolve"}
-      >
-        {resolved ? "Reopen" : "Resolve"}
-      </Button>
+      <Tooltip label={resolved ? "Reopen" : "Resolve"}>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={resolved ? <IconUndo size={20} /> : <IconCheck size={20} />}
+          onClick={() => void setStatus(resolved ? "open" : "resolved")}
+          aria-label={resolved ? "Reopen" : "Resolve"}
+        />
+      </Tooltip>
       <Menu.Root>
-        <Menu.Trigger aria-label="Thread actions" className={QUIET_TRIGGER}>
-          <IconDotsHorizontal size={20} />
-        </Menu.Trigger>
+        <Menu.Trigger
+          render={
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-label="Thread actions"
+              icon={<IconDotsHorizontal size={20} />}
+            />
+          }
+        />
         <Menu.Popup align="end">
           {onSendToSession && (
             <Menu.Item onClick={() => onSendToSession(thread)}>
@@ -497,7 +508,6 @@ export function CommentThreadView({
       {thread.comments.some((c) => c.agent) && onSendToSession && !resolved && (
         <div>
           <Button
-            size="sm"
             variant="soft"
             icon={<IconArrowUpRight size={20} />}
             onClick={() => onSendToSession(thread)}

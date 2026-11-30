@@ -164,6 +164,16 @@ const styles = stylex.create({
     backgroundColor: color.blue,
     boxShadow: `0 0 0 ${space.s2} ${color.panelSurface}`,
   },
+  // The select half of a tab whose plate also holds a close: no look of its
+  // own, the plate around it carries the wash, type and ink.
+  tabSelect: {
+    ...focusRing,
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+    borderRadius: radius.pill,
+  },
   truncate: {
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -294,3 +304,31 @@ function PlateTab({
 }
 
 export const PlateTabs = { Root: PlateRoot, Tab: PlateTab };
+
+/**
+ * The select half of a closable tab. A tab that can close is two controls on
+ * one plate, a select and a ×, and a button cannot hold a button, so the
+ * plate is the caller's (the side panel's `PanelTab`) and this is the part
+ * that picks the tab: a `role="tab"` button with no surface of its own, the
+ * tab ring and the icon-to-word gap. The close beside it is Button
+ * `size="xs"`.
+ */
+export function TabSelect({
+  selected,
+  className,
+  ...props
+}: Omit<React.ComponentProps<"button">, "role" | "aria-selected"> & {
+  selected: boolean;
+  /** Placement only (a max width). */
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      {...props}
+      {...sx(styles.tabSelect, className)}
+    />
+  );
+}

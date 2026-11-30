@@ -1,4 +1,5 @@
 import type { PortalTarget } from "../lib/portals";
+import { Dot } from "../ui/status";
 import { Button } from "../ui/button";
 import { BrowserPane } from "./BrowserPane";
 import { IconExpand, IconX } from "./icons";
@@ -28,12 +29,7 @@ export function PortalPane({
       keepAliveKey={keepAliveKey}
       commentSessionId={commentSessionId}
       sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads"
-      leading={
-        <span
-          className="mr-1 h-2 w-2 shrink-0 rounded-full bg-green"
-          aria-hidden="true"
-        />
-      }
+      leading={<Dot tone="green" className="mr-1" />}
       actions={
         <>
           {onExpand ? (

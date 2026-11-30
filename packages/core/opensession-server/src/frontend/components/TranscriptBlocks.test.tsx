@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { OVERLAY_ACTION_HOST } from "../ui/overlay-action";
 import type { TranscriptEntry } from "../lib/types";
 import { MessageLinkProvider } from "../lib/message-link";
 import { MessageCommentsSession } from "../lib/message-comments";
@@ -8,7 +9,6 @@ import {
   setThinkingMessagesPref,
   setTurnPrefs,
 } from "./TranscriptBlocks.test-setup";
-import { OVERLAY_ACTION_HOST } from "../ui/overlay-action";
 
 const { TranscriptBlocks } = await import("./TranscriptBlocks");
 
@@ -83,8 +83,8 @@ describe("TranscriptBlocks shipped change action", () => {
     expect(html).toContain("Send to Slack");
     expect(html).toContain('data-brand="slack"');
     expect(html).toContain("%2Ftmp%2Ftoggle-after.png");
-    expect(html).toContain('aria-label="Open screenshot preview"');
-    expect(html).toContain('aria-label="Remove screenshot"');
+    expect(html).toContain('aria-label="Open image preview"');
+    expect(html).toContain('aria-label="Remove image"');
     // The preview carries the marker the action reveals on, and the action
     // its white plate.
     expect(html).toContain(OVERLAY_ACTION_HOST);
@@ -304,7 +304,7 @@ describe("TranscriptBlocks sent message actions", () => {
     const rowClass = html.match(
       /class="([^"]+)"[^>]*data-eid="outbox-client-prompt"/,
     )?.[1];
-    expect(rowClass?.split(" ")).toContain("mb-8.75");
+    expect(rowClass?.split(" ")).toContain("mb-8");
   });
 });
 
@@ -2352,7 +2352,7 @@ describe("TranscriptBlocks review loops", () => {
     expect(html).toContain("1 round · 5/5 · 8 checks passed");
     expect(html).toContain('class="mt-0.5 [&amp;&gt;*:last-child]:mb-0"');
     expect(html).toContain(
-      "flex size-[22px] flex-none self-center items-center justify-center",
+      "flex size-5.5 flex-none self-center items-center justify-center",
     );
     expect(html).toContain("rotate-90");
     expect(html).not.toMatch(WORKED_TITLE);
@@ -2580,10 +2580,10 @@ describe("TranscriptBlocks review loops", () => {
     const row = (id: string) =>
       html.match(new RegExp(`<div class="([^"]*)" data-eid="${id}"`))?.[1];
     // Tool rows sit flush, so the message carries the gap on both sides
-    // rather than a turn's 18px below and nothing above.
+    // rather than a turn's 16px below and nothing above.
     expect(row("mid")).toContain("my-2");
-    expect(row("mid")).not.toContain("mb-4.5");
-    expect(row("wrap")).toContain("mb-4.5");
+    expect(row("mid")).not.toContain("mb-4");
+    expect(row("wrap")).toContain("mb-4");
   });
 });
 

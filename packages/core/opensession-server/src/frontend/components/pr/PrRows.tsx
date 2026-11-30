@@ -3,6 +3,7 @@ import { avatarUrl, type Provider } from "../../lib/provider";
 import { reviewerVerdict } from "../../lib/review-lines";
 import type { PrFile, PrReviewer } from "../../lib/types";
 import { IconCheck, IconClock, IconFile, IconMessage, IconX } from "../icons";
+import { ListRow } from "../../ui/list-row";
 
 export function ReviewerRow({
   reviewer,
@@ -83,9 +84,8 @@ export function FileRow({
   const slash = file.path.lastIndexOf("/");
   const base = slash >= 0 ? file.path.slice(slash + 1) : file.path;
   return (
-    <button
-      type="button"
-      className="flex w-full items-center gap-2 rounded-control border border-transparent px-1.5 py-1 text-left hover:border-line hover:bg-hover/50 disabled:cursor-default disabled:hover:border-transparent disabled:hover:bg-transparent"
+    <ListRow
+      className="items-center gap-2 rounded-control px-1.5 py-1 disabled:cursor-default disabled:hover:bg-transparent"
       onClick={onClick}
       disabled={!onClick}
       title={file.path}
@@ -100,6 +100,6 @@ export function FileRow({
           <span className="text-red">−{file.deletions}</span>
         )}
       </span>
-    </button>
+    </ListRow>
   );
 }

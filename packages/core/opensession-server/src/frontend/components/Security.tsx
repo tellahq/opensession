@@ -20,7 +20,9 @@ import { Segmented, SegmentedOption } from "../ui/segmented";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { cn } from "../ui/cn";
-import { Menu } from "../ui/menu";
+import { MENU_ICON, Menu, MenuLabel } from "../ui/menu";
+import { StatusDot } from "../ui/status";
+import { LIBRARY_PAGE } from "../lib/library-classes";
 import { Modal } from "../ui/modal";
 import { CheckStatusIcon } from "./CheckStatusIcon";
 import { IconDotsHorizontal, IconPencil, IconPlus, IconTrash } from "./icons";
@@ -39,7 +41,6 @@ import {
   SettingsHeader,
   SettingsPanel,
   StatusChip,
-  rowMenuTriggerClasses,
 } from "../ui/settings";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 
@@ -161,7 +162,7 @@ export function Security({ onOpenSession }: Props) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 justify-center overflow-y-auto px-8 pt-11 pb-22 phone:px-4 phone:pt-5 phone:pb-12">
+    <div className={LIBRARY_PAGE}>
       <SettingsPanel className="self-start">
         <SettingsHeader
           title="Security"
@@ -238,22 +239,26 @@ export function Security({ onOpenSession }: Props) {
                   <SettingRowControl>
                     <Menu.Root>
                       <Menu.Trigger
-                        className={rowMenuTriggerClasses}
-                        aria-label={`Manage ${p.name}`}
-                      >
-                        <IconDotsHorizontal size={20} />
-                      </Menu.Trigger>
+                        render={
+                          <Button
+                            variant="quiet"
+                            size="sm"
+                            icon={<IconDotsHorizontal size={20} />}
+                            aria-label={`Manage ${p.name}`}
+                          />
+                        }
+                      />
                       <Menu.Popup align="end" sideOffset={4}>
                         <Menu.Item onClick={() => setEditProfile(p)}>
-                          <IconPencil size={20} />
-                          Edit profile
+                          <IconPencil size={20} className={MENU_ICON} />
+                          <MenuLabel>Edit profile</MenuLabel>
                         </Menu.Item>
                         <Menu.Item
                           onClick={() => handleDeleteProfile(p)}
                           tone="danger"
                         >
                           <IconTrash size={20} />
-                          Delete profile
+                          <MenuLabel>Delete profile</MenuLabel>
                         </Menu.Item>
                       </Menu.Popup>
                     </Menu.Root>
@@ -342,11 +347,7 @@ export function Security({ onOpenSession }: Props) {
                             className="flex min-w-0 items-center gap-2 text-label text-dim"
                           >
                             {ref.status === "running" ? (
-                              <span
-                                className="size-2 shrink-0 rounded-full"
-                                style={{ background: "var(--yellow)" }}
-                                title="Running"
-                              />
+                              <StatusDot state="running" title="Running" />
                             ) : (
                               <RunGlyph
                                 ok={ref.status === "ok"}
@@ -391,18 +392,22 @@ export function Security({ onOpenSession }: Props) {
                       <StatusChip {...scanStatus(s.status)} />
                       <Menu.Root>
                         <Menu.Trigger
-                          className={rowMenuTriggerClasses}
-                          aria-label="Manage scan"
-                        >
-                          <IconDotsHorizontal size={20} />
-                        </Menu.Trigger>
+                          render={
+                            <Button
+                              variant="quiet"
+                              size="sm"
+                              icon={<IconDotsHorizontal size={20} />}
+                              aria-label="Manage scan"
+                            />
+                          }
+                        />
                         <Menu.Popup align="end" sideOffset={4}>
                           <Menu.Item
                             onClick={() => handleDeleteScan(s)}
                             tone="danger"
                           >
                             <IconTrash size={20} />
-                            Remove scan
+                            <MenuLabel>Remove scan</MenuLabel>
                           </Menu.Item>
                         </Menu.Popup>
                       </Menu.Root>
@@ -515,11 +520,7 @@ function NewScanModal({
         if (!starting) onOpenChange(next);
       }}
     >
-      <Modal.Content
-        widthClassName="max-w-[34rem]"
-        className={FORM_FIELDS}
-        initialFocus={repoRef}
-      >
+      <Modal.Content width="xl" className={FORM_FIELDS} initialFocus={repoRef}>
         <Modal.Header
           title="New scan"
           description="Start a search for findings across your repositories."
@@ -611,7 +612,7 @@ function NewScanModal({
             )}
           >
             <Checkbox
-              className="mt-[3px]"
+              className="mt-0.5"
               checked={canInteractive && interactive}
               disabled={!canInteractive}
               onCheckedChange={setInteractive}
@@ -707,11 +708,7 @@ function ProfileModal({
         if (!saving) onOpenChange(next);
       }}
     >
-      <Modal.Content
-        widthClassName="max-w-[34rem]"
-        className={FORM_FIELDS}
-        initialFocus={nameRef}
-      >
+      <Modal.Content width="xl" className={FORM_FIELDS} initialFocus={nameRef}>
         <Modal.Header
           title={initial ? `Edit "${initial.name}"` : "New scan profile"}
           description="A profile tells every scan that uses it how to read your code."

@@ -102,11 +102,15 @@ function Popup({
   finalFocus,
   footer,
   aside,
+  container,
   children,
 }: {
   className?: string;
   /** Override the portal layer when this menu opens inside a higher popup. */
   positionerClassName?: string;
+  /** Mount inside this element instead of the page root: a menu opened from
+   *  an element in full screen, where nothing outside it is drawn. */
+  container?: HTMLElement | null;
   side?: React.ComponentProps<typeof BaseMenu.Positioner>["side"];
   align?: React.ComponentProps<typeof BaseMenu.Positioner>["align"];
   sideOffset?: number;
@@ -148,7 +152,10 @@ function Popup({
       // workspace summary card portals into the header's actions row, whose
       // low stacking layer would trap its menus under the Browser thumbnail
       // drawn over the card. Mount at the page root so the menu paints above.
-      container={typeof document !== "undefined" ? document.body : undefined}
+      container={
+        container ??
+        (typeof document !== "undefined" ? document.body : undefined)
+      }
     >
       <BaseMenu.Positioner
         side={side}
@@ -311,6 +318,30 @@ export function MenuSubmenuArrow() {
       aria-hidden
       {...stylex.props(popup.submenuArrow)}
     />
+  );
+}
+
+/**
+ * A menu row as a plain `<button>`, for a popover that is not a Base UI menu
+ * (the composer's "+" menu, whose rows carry touch handling Base UI cannot).
+ * The same row a `Menu.Item` draws: the glyph column, then the words.
+ */
+export function PlainMenuItem({
+  icon,
+  className,
+  type = "button",
+  children,
+  ...props
+}: React.ComponentPropsWithoutRef<"button"> & { icon?: React.ReactNode }) {
+  return (
+    <button
+      type={type}
+      {...props}
+      {...sx([popup.item, popup.plainItem], className)}
+    >
+      {icon != null && <span {...stylex.props(popup.itemGlyph)}>{icon}</span>}
+      {children}
+    </button>
   );
 }
 

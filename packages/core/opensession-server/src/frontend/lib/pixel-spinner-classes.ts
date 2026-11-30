@@ -7,12 +7,13 @@
  * text utility and nothing here needs to know about it. */
 export const PIXEL_GRID = "grid grid-cols-3 gap-px [--glow-color:currentColor]";
 
-/** One pixel at rest. `rounded-xs` is exactly the radius the legacy rule spelled
+/** One pixel at rest: 3px (`size-0.75`), the grid's own measure, which
+ * draws the 3×3 at 11px. `rounded-xs` is exactly the radius the legacy rule spelled
  * (`--radius-xs` is `calc(2px * var(--rf))`) and, unlike `rounded-full`, still
  * matches base.css's squircle rule — so these keep their corner shape, not just
  * their radius. */
 export const PIXEL =
-  "size-[3px] rounded-xs bg-current/34 " +
+  "size-0.75 rounded-xs bg-current/34 " +
   "transition-[background,box-shadow,opacity] duration-micro ease-standard";
 
 /** The wave, as animation LONGHANDS rather than an `animate-[…]` shorthand.

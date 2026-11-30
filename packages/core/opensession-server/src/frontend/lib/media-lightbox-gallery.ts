@@ -18,19 +18,10 @@ export const GALLERY_SELECTOR =
 export const LIGHTBOX_SCRIM_CLASS =
   "pointer-events-none absolute inset-0 bg-bg/55 backdrop-blur-md backdrop-saturate-150";
 
-/** The tools sit in one inverse pill above the input, so they read as a
- *  single object over the frosted page rather than loose labels on it. */
-export const LIGHTBOX_TOOLBAR_CLASS =
-  "pointer-events-auto flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-fg p-1 text-bg smooth-shadow-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
-
-/** One tool in that pill. Ghost buttons re-inked for the inverse fill. */
-export const LIGHTBOX_TOOL_CLASS =
-  "shrink-0 cursor-pointer text-bg/80 hover:bg-bg/15 hover:text-bg aria-pressed:bg-bg/15 aria-pressed:text-bg";
-
-/** Close and the page arrows: frosted glass discs, so the page shows
- *  through them the way it does through the scrim. */
-export const LIGHTBOX_ROUND_BUTTON_CLASS =
-  "z-sticky size-10 shrink-0 rounded-full border-fg/10 bg-bg/60 text-fg backdrop-blur-xl backdrop-saturate-150 smooth-shadow-sm hover:bg-bg/85 phone:size-11";
+/** Close, the page arrows and the desktop tools are Button `glass` at
+ *  `size="xl"`: frosted discs, so the page shows through them the way it
+ *  does through the scrim. This only lifts them over the stage. */
+export const LIGHTBOX_ROUND_BUTTON_CLASS = "relative z-sticky shrink-0";
 
 /** The session input a desktop viewer keeps above its scrim: the child of
  *  the marked host that holds Composer's box (`.composer`), lifted by

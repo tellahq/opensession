@@ -25,7 +25,7 @@ export function DeleteSessionDialog({
       }}
       disablePointerDismissal={deleting}
     >
-      <Modal.Content role="alertdialog" widthClassName="max-w-[25rem]">
+      <Modal.Content role="alertdialog" width="sm">
         <Modal.Header
           title="Delete session"
           description={

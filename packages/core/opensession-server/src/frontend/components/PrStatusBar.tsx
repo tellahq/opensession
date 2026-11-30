@@ -34,19 +34,15 @@ import { isApple } from "../lib/platform";
 import { sessionPrPresentation } from "../lib/session-prs";
 import { errorMessage } from "../lib/error-message";
 import {
-  prChipClass,
-  prChipExternalClass,
   PR_BAR,
   PR_BAR_BG,
   PR_BAR_CHECKING,
   PR_BAR_ERROR,
   PR_BAR_STACK,
   PR_BAR_STATE,
-  PR_CHIP_SEAM,
+  PR_DOT_TONE,
   PR_HEAD,
   PR_HEAD_ERROR,
-  PR_SIB_DOT,
-  PR_SIB_DOT_BG,
   PR_BAR_STATE_TEXT,
   PR_STATE_TEXT,
   PR_SUMMARY_BAND_BG,
@@ -66,6 +62,7 @@ import { TextShimmer } from "../ui/text-shimmer";
 import { duration, ease } from "../ui/motion";
 import { sendPrPrompt, usePromptPending } from "../lib/pr-prompt-pending";
 import { Skeleton, SkeletonBar } from "../ui/state";
+import { Dot } from "../ui/status";
 import { Button, type ButtonProps } from "../ui/button";
 import { cn } from "../ui/cn";
 import { useSessionPendingCreation } from "../hooks/useSessionPendingCreation";
@@ -228,7 +225,6 @@ interface PrBarButtonProps extends Omit<
     | "danger-strong"
     | "success-strong"
   >;
-  size: NonNullable<ButtonProps["size"]>;
   icon?: React.ReactNode;
   caret?: boolean;
   /** The session is carrying this action out: the glyph drops away and the
@@ -263,7 +259,6 @@ const LAYOUT_TRANSITION = {
  *  label can crossfade and the width glide. */
 function PrBarButton({
   variant,
-  size,
   icon,
   caret,
   working = false,
@@ -280,7 +275,6 @@ function PrBarButton({
   return (
     <Button
       variant={variant}
-      size={size}
       caret={caret}
       render={
         <motion.button
@@ -407,6 +401,19 @@ function PrCopyItems({ pr }: { pr: PrDetails }) {
   );
 }
 
+/** A headline that links to the PR: a plain click stays in context in Open
+ *  Session's Review tab, and a modified or middle click keeps the anchor's
+ *  native destination. */
+function openInReview(
+  event: React.MouseEvent<HTMLAnchorElement>,
+  open?: () => void,
+) {
+  if (!open || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+    return;
+  event.preventDefault();
+  open();
+}
+
 /**
  * The PR chip links to Open Session's review by default. GitHub remains a
  * separate outbound action, while the context menu holds copy actions.
@@ -424,23 +431,19 @@ function PrNumberChip({
   const prChord = useShortcutLabel("open-pr");
 
   return (
-    <div className="inline-flex items-center">
+    <div className="inline-flex items-center gap-1">
       <ContextMenu.Root>
         <ContextMenu.Trigger
           render={
-            <button
-              type="button"
-              className={`${prChipClass(tone, "primary")} ${PR_CHIP_SEAM}`}
+            <Button
+              icon={<Dot tone={PR_DOT_TONE[tone]} size="sm" />}
+              iconTone="full"
               onClick={onOpenPrTab}
               title={`Review #${pr.number}: ${pr.title}`}
             />
           }
         >
-          {/* Cap band plus the same half pixel as the action button beside
-					    it, so the pair reads level. */}
-          <span className="translate-y-[0.5px] [text-box:trim-both_cap_alphabetic]">
-            #{pr.number}
-          </span>
+          {`#${pr.number}`}
         </ContextMenu.Trigger>
         <ContextMenu.Popup>
           <PrCopyItems pr={pr} />
@@ -453,15 +456,12 @@ function PrNumberChip({
             : `Open on ${provider.name}`
         }
       >
-        <a
-          className={`${prChipExternalClass(tone)} ${PR_CHIP_SEAM}`}
-          href={pr.url}
-          target="_blank"
-          rel="noopener"
+        <Button
+          variant="ghost"
+          icon={<IconArrowUpRight size={20} />}
+          render={<a href={pr.url} target="_blank" rel="noopener" />}
           aria-label={`Open pull request #${pr.number} on ${provider.name}`}
-        >
-          <IconArrowUpRight size={20} />
-        </a>
+        />
       </Tooltip>
     </div>
   );
@@ -503,27 +503,27 @@ function PrRefChips({
     <div className="inline-flex min-w-0 items-center gap-1">
       {inline.map((ref) => (
         <Tooltip key={`${ref.repo} ${ref.branch}`} label={refLabel(ref)}>
-          <button
-            type="button"
-            className={prChipClass(refTone(ref), "sib")}
+          <Button
+            icon={<Dot tone={PR_DOT_TONE[refTone(ref)]} size="sm" />}
+            iconTone="full"
             onClick={() => onOpen?.(ref)}
           >
             {refChipText(ref, primaryRepo)}
-          </button>
+          </Button>
         </Tooltip>
       ))}
       {rest.length > 0 && (
         <Menu.Root>
           <Menu.Trigger
             render={
-              <button
-                type="button"
-                className={prChipClass(restTone, "sib")}
+              <Button
+                icon={<Dot tone={PR_DOT_TONE[restTone]} size="sm" />}
+                iconTone="full"
                 aria-label={`${rest.length} more pull request${rest.length === 1 ? "" : "s"}`}
               />
             }
           >
-            +{rest.length}
+            {`+${rest.length}`}
           </Menu.Trigger>
           <Menu.Popup>
             {rest.map((ref) => (
@@ -531,9 +531,7 @@ function PrRefChips({
                 key={`${ref.repo} ${ref.branch}`}
                 onClick={() => onOpen?.(ref)}
               >
-                <span
-                  className={`${PR_SIB_DOT} ${PR_SIB_DOT_BG[refTone(ref)]}`}
-                />
+                <Dot tone={PR_DOT_TONE[refTone(ref)]} size="sm" />
                 <MenuLabel>
                   {repoLabel(ref.repo)} #{ref.number}
                 </MenuLabel>
@@ -940,26 +938,15 @@ export function PrStatusBar({
   if (variant === "header" && !pr && siblings.length === 0)
     return fallback ?? null;
 
-  // Primary action for the current headline (right side of the strip). In the
-  // session header it sizes up to the header's other bordered controls, so the
-  // chip and the action read as a matched pair.
-  // The summary card's band is one line, so its action is the small
-  // Button's size (26px, the 13px label): at the strip's 30px it set the
-  // band's height on its own, and a 24px pill with an 11px label read as a
-  // step below every other button.
-  // In the new layout the header's action sits in the PR chip's hover card,
-  // a step smaller than the header's own controls.
-  const actionSize: PrBarButtonProps["size"] =
-    variant === "summary" || (variant === "header" && newLayout) ? "sm" : "md";
+  // Primary action for the current headline (right side of the strip). It is
+  // the default Button size everywhere it appears, the header, its hover card
+  // and the summary card's band: at the small size its 20px glyph crowded the
+  // 26px pill and the 13px label beside it (Kent, 2026-11-30).
   function withMergeUndo(button: React.ReactNode) {
     if (mergePhase !== "scheduled") return button;
     return (
       <span className="inline-flex shrink-0 items-center gap-1">
-        <MergeUndoControl
-          compact={actionSize === "sm"}
-          deadline={mergeDeadline}
-          onUndo={handleMerge}
-        />
+        <MergeUndoControl deadline={mergeDeadline} onUndo={handleMerge} />
         {button}
       </span>
     );
@@ -983,11 +970,11 @@ export function PrStatusBar({
           ? "danger-strong"
           : "default";
       return (
-        <PrBarButton size={actionSize} variant={tone} working disabled>
+        <PrBarButton variant={tone} working disabled>
           <TextShimmer
             className={
               tone === "danger-strong"
-                ? "text-[color-mix(in_srgb,white_70%,var(--red))] [--text-shimmer-highlight:white]"
+                ? "text-white/70 [--text-shimmer-highlight:white]"
                 : "[--text-shimmer-highlight:var(--text)]"
             }
           >
@@ -1008,7 +995,6 @@ export function PrStatusBar({
           <div className="flex items-center gap-2">
             {onNewSession && (
               <PrBarButton
-                size={actionSize}
                 className="@max-[440px]:gap-0 @max-[440px]:px-1.5"
                 // The quieter plate: carrying the work on is the choice
                 // beside the filed-away one, not the same weight as it.
@@ -1026,7 +1012,6 @@ export function PrStatusBar({
             {isArchived ? (
               <Tooltip label="Unarchive session" side="bottom">
                 <PrBarButton
-                  size={actionSize}
                   variant="default"
                   icon={<IconArchive size={20} />}
                   aria-label="Unarchive session"
@@ -1044,7 +1029,6 @@ export function PrStatusBar({
               </Tooltip>
             ) : canArchive ? (
               <PrBarButton
-                size={actionSize}
                 // The merged strip's own purple, filled: archiving is what
                 // a landed PR is for, and the band around it already says
                 // purple, so the button is that colour rather than a neutral.
@@ -1068,7 +1052,6 @@ export function PrStatusBar({
       case "ahead":
         return (
           <PrBarButton
-            size={actionSize}
             variant="primary"
             icon={<IconArrowUp size={20} />}
             disabled={!!busy}
@@ -1081,7 +1064,6 @@ export function PrStatusBar({
       case "behind-base":
         return (
           <PrBarButton
-            size={actionSize}
             variant="primary"
             icon={<IconArrowDown size={20} />}
             disabled={!!busy}
@@ -1102,7 +1084,6 @@ export function PrStatusBar({
       case "conflicts":
         return send ? (
           <PrBarButton
-            size={actionSize}
             variant="danger-strong"
             onClick={() =>
               promptSession(
@@ -1122,7 +1103,6 @@ export function PrStatusBar({
       case "failing":
         return send ? (
           <PrBarButton
-            size={actionSize}
             variant="danger-strong"
             icon={<IconSparkle size={20} />}
             onClick={() =>
@@ -1138,7 +1118,6 @@ export function PrStatusBar({
       case "changes-requested":
         return send ? (
           <PrBarButton
-            size={actionSize}
             variant="default"
             onClick={() =>
               promptSession(
@@ -1154,11 +1133,7 @@ export function PrStatusBar({
       // branch may well have a PR already. Retry is the only honest action.
       case "unavailable":
         return (
-          <PrBarButton
-            size={actionSize}
-            variant="warning"
-            onClick={() => void reloadPr()}
-          >
+          <PrBarButton variant="warning" onClick={() => void reloadPr()}>
             Retry
           </PrBarButton>
         );
@@ -1167,7 +1142,6 @@ export function PrStatusBar({
         if (directShip)
           return (
             <PrBarButton
-              size={actionSize}
               variant="default"
               icon={<IconRocket size={20} />}
               title={`Push to ${ship?.target ?? "the default branch"} after the checks pass`}
@@ -1178,7 +1152,6 @@ export function PrStatusBar({
           );
         return (
           <PrBarButton
-            size={actionSize}
             variant="default"
             icon={<IconPullRequest size={20} />}
             onClick={() =>
@@ -1200,7 +1173,6 @@ export function PrStatusBar({
           mergeScheduled || mergePhase === "running" || busy === "merge";
         const mergeButton = (
           <PrBarButton
-            size={actionSize}
             variant="success-strong"
             icon={!merging ? <IconGitMerge size={20} /> : undefined}
             disabled={!!busy || merging}
@@ -1247,7 +1219,7 @@ export function PrStatusBar({
         const canForce = choices.all.includes("force");
         if (mergePhase !== "idle" || busy === "merge")
           return withMergeUndo(
-            <PrBarButton size={actionSize} variant="success-strong" disabled>
+            <PrBarButton variant="success-strong" disabled>
               Merging…
             </PrBarButton>,
           );
@@ -1268,7 +1240,6 @@ export function PrStatusBar({
               <Menu.Trigger
                 render={
                   <PrBarButton
-                    size={actionSize}
                     variant="warning"
                     caret
                     disabled={!!busy}
@@ -1286,7 +1257,6 @@ export function PrStatusBar({
         return (
           <span className="inline-flex shrink-0 items-center gap-1">
             <PrBarButton
-              size={actionSize}
               variant="success-strong"
               disabled={!!busy}
               onClick={handleAutoMerge}
@@ -1300,7 +1270,6 @@ export function PrStatusBar({
                   render={
                     <Button
                       variant="quiet"
-                      size={actionSize}
                       disabled={!!busy}
                       aria-label="Merge options"
                       title="Merge options"
@@ -1373,23 +1342,6 @@ export function PrStatusBar({
         )}
       </>
     );
-    function openInReview(
-      event: React.MouseEvent<HTMLAnchorElement>,
-      open?: () => void,
-    ) {
-      // Keep the anchor's native destination for modified and middle clicks.
-      // A plain click stays in context in Open Session's Review tab.
-      if (
-        !open ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey
-      )
-        return;
-      event.preventDefault();
-      open();
-    }
     // The provider mark makes the modified-click destination visible without
     // competing with the state or the primary action.
     const prNumber = pr && provider && (
@@ -1500,13 +1452,9 @@ export function PrStatusBar({
             align="start"
             multiline={Boolean(prLoadError)}
           >
-            <button
-              type="button"
-              className={labelClass}
-              onClick={() => onOpenPrTab?.()}
-            >
-              {headlineBody}
-            </button>
+            <Button variant="ghost" size="sm" onClick={() => onOpenPrTab?.()}>
+              {headlineLabel}
+            </Button>
           </Tooltip>
         )}
         {/* The number only takes the room left over (a zero basis that
@@ -1542,8 +1490,10 @@ export function PrStatusBar({
           // that is the target for taking its link away. Same menu as the
           // strip's `#1234` chip.
           <ContextMenu.Root>
-            <ContextMenu.Trigger render={<div className={summaryRowClass} />}>
-              {rowBody}
+            <ContextMenu.Trigger>
+              {/* The trigger is the band's right-click area, not a control:
+                  the row inside it carries the layout. */}
+              <div className={summaryRowClass}>{rowBody}</div>
             </ContextMenu.Trigger>
             <ContextMenu.Popup>
               <PrCopyItems pr={pr} />
@@ -1674,13 +1624,15 @@ export function PrStatusBar({
           <PrChecksPopover
             checks={pr.checks}
             trigger={
-              <button
-                type="button"
+              <a
                 className={`${PR_BAR_STATE} ${PR_STATE_TEXT[headline.tone]}`}
-                onClick={onOpenChecksTab}
+                href={pr.url}
+                target="_blank"
+                rel="noopener"
+                onClick={(event) => openInReview(event, onOpenChecksTab)}
               >
                 {headlineLabel}
-              </button>
+              </a>
             }
           />
         )}
@@ -1721,13 +1673,15 @@ export function PrStatusBar({
         <PrChecksPopover
           checks={checksPr.checks}
           trigger={
-            <button
-              type="button"
+            <a
               className={`${PR_BAR_STATE} ${PR_BAR_STATE_TEXT[headlineTone]}`}
-              onClick={onOpenChecksTab}
+              href={checksPr.url}
+              target="_blank"
+              rel="noopener"
+              onClick={(event) => openInReview(event, onOpenChecksTab)}
             >
               {headlineLabel}
-            </button>
+            </a>
           }
         />
       ) : (
@@ -1736,12 +1690,26 @@ export function PrStatusBar({
             label={prLoadError || "Open the PR tab"}
             multiline={Boolean(prLoadError)}
           >
-            <button
-              className={`${PR_BAR_STATE} ${PR_BAR_STATE_TEXT[headlineTone]}`}
-              onClick={() => onOpenPrTab?.()}
-            >
-              {headlineLabel}
-            </button>
+            {pr ? (
+              <a
+                className={`${PR_BAR_STATE} ${PR_BAR_STATE_TEXT[headlineTone]}`}
+                href={pr.url}
+                target="_blank"
+                rel="noopener"
+                onClick={(event) =>
+                  openInReview(
+                    event,
+                    onOpenPrTab ? () => onOpenPrTab() : undefined,
+                  )
+                }
+              >
+                {headlineLabel}
+              </a>
+            ) : (
+              <Button variant="ghost" size="sm" onClick={() => onOpenPrTab?.()}>
+                {headlineLabel}
+              </Button>
+            )}
           </Tooltip>
         )
       )}

@@ -4,10 +4,10 @@ import {
   SIDEBAR_RAIL,
   SIDEBAR_ROW_TITLE,
   SIDEBAR_WS_DRAFT,
-  sidebarRow,
 } from "../../lib/sidebar-classes";
 import { cn } from "../../ui/cn";
 import { IconPencil, IconPlus } from "../icons";
+import { SidebarRowButton } from "./SidebarRowButton";
 
 /**
  * The session that hasn't started yet.
@@ -40,8 +40,8 @@ export function DraftRow({
   const [draft, setDraft] = useState(() => hasDraft("new-session"));
   useEffect(() => onDraftsChanged(() => setDraft(hasDraft("new-session"))), []);
   return (
-    <button
-      className={sidebarRow({ layout: "rail", selected: active, chips: 3 })}
+    <SidebarRowButton
+      row={{ layout: "rail", selected: active, chips: 3 }}
       data-sidebar-row=""
       data-selected={active || undefined}
       onClick={onClick}
@@ -60,6 +60,6 @@ export function DraftRow({
           <IconPencil size={20} />
         </span>
       )}
-    </button>
+    </SidebarRowButton>
   );
 }

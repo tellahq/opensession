@@ -25,6 +25,7 @@ import {
   "IconShapes" as IconModels,
   IconX,
 } from "../icons";
+import { ListRow } from "../../ui/list-row";
 
 function SetupStepIcon({ id }: { id: SetupWidgetItem["id"] }) {
   switch (id) {
@@ -59,7 +60,8 @@ function SetupStep({
   onNewSession: () => void;
 }) {
   return (
-    <button
+    <ListRow
+      variant="bare"
       type="button"
       className={cn(
         "focus-ring flex min-h-9 w-full items-center gap-1.5 rounded-control px-1.5 text-left text-label font-medium transition-[background-color,color,scale] duration-micro hover:bg-hover active:scale-press phone:min-h-11",
@@ -92,7 +94,7 @@ function SetupStep({
           <IconCheck size={20} />
         </span>
       )}
-    </button>
+    </ListRow>
   );
 }
 
@@ -167,7 +169,7 @@ export function SetupWidget({
       aria-labelledby="sidebar-setup-title"
       className={cn(
         "z-shell-overlay flex-none rounded-2xl border border-divider-soft bg-popup-glass p-2 [backdrop-filter:var(--popup-blur)] smooth-shadow-sm",
-        placement === "desktop" ? "mx-2 mb-2" : "mx-3 mt-3 mb-20",
+        placement === "desktop" ? "mx-2 mb-2" : "mx-3 mt-3 mb-fab-clearance",
       )}
       style={placement === "phone" ? { order: 100 } : undefined}
       onPointerEnter={() => void setup.refetch()}
@@ -215,7 +217,8 @@ export function SetupWidget({
 
       {completed.length > 0 && (
         <div>
-          <button
+          <ListRow
+            variant="bare"
             type="button"
             aria-expanded={completedOpen}
             className="focus-ring flex min-h-10 w-full items-center gap-2 rounded-control px-2 text-left text-label font-medium text-dim transition-[background-color,color,scale] duration-micro hover:bg-hover hover:text-fg active:scale-press phone:min-h-11"
@@ -233,7 +236,7 @@ export function SetupWidget({
                 completedOpen && "rotate-90",
               )}
             />
-          </button>
+          </ListRow>
           {completedOpen && (
             <div className="flex flex-col">
               {completed.map((item) => (

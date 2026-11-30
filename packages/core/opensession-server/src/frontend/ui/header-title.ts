@@ -4,12 +4,10 @@ import {
   color,
   geometry,
   media,
-  motion,
   radius,
   corner,
   space,
   text,
-  weight,
 } from "./tokens.stylex";
 
 /**
@@ -51,46 +49,24 @@ export const headerTitle = stylex.create({
       ":hover": { default: null, [media.hover]: color.hover },
     },
   },
-  /** A crumb before the name: the session a worker was spawned from. Dim
-   *  like the level above, lit on hover because it is the way back up. */
+  /** A crumb before the name: the session a worker was spawned from, as a
+   *  ghost Button's placement (its look is the Button's). Capped and the
+   *  first to give way, so the name keeps its room. */
   crumbUp: {
     maxWidth: geometry.titleCrumbMaxWidth,
     flexShrink: 1,
-    cursor: "pointer",
-    textOverflow: "ellipsis",
-    fontSize: text.label,
-    fontWeight: weight.medium,
-    color: {
-      default: color.dim,
-      ":hover": { default: null, [media.hover]: color.fg },
-    },
-    backgroundColor: {
-      default: null,
-      ":hover": { default: null, [media.hover]: color.hover },
-    },
-    transitionProperty: "color, background-color",
-    transitionDuration: motion.micro,
-    transitionTimingFunction: motion.ease,
   },
-  /** The rename field, sized to sit in place of the name. */
+  /** The rename field (`<Input size="inline">`) in place of the name: the
+   *  name's type, capped so a long one scrolls inside the field. */
   rename: {
-    marginBlock: `calc(-1 * ${space.s2})`,
     minWidth: 0,
     maxWidth: geometry.titleRenameMaxWidth,
-    borderRadius: radius.md,
-    ["cornerShape"]: corner.squircle,
-    borderWidth: geometry.hairline,
-    borderStyle: "solid",
-    borderColor: color.accent,
-    backgroundColor: color.page,
-    paddingInline: space.s4,
-    paddingBlock: geometry.hairline,
-    font: "inherit",
     fontSize: text.itemTitle,
-    color: "inherit",
-    outline: "none",
   },
 });
+
+/** The rename field's sizing as one class string, for `Input`'s className. */
+export const HEADER_RENAME = classString(headerTitle.rename);
 
 /** The name as one class string, for primitives that take a `className`. */
 export const HEADER_NAME = classString(headerTitle.name);

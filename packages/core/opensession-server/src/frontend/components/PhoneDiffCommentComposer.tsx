@@ -11,6 +11,8 @@ import { renderPrCommentMarkdown } from "../lib/markdown";
 import { errorMessage } from "../lib/error-message";
 import { Button } from "../ui/button";
 import { Modal } from "../ui/modal";
+import { Textarea } from "../ui/input";
+import { InlineAlert } from "../ui/state";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { useConfirm } from "../ui/confirm";
 import { IconX } from "./icons";
@@ -79,7 +81,7 @@ export function PhoneDiffCommentComposer({
     >
       <Modal.Content
         variant="palette"
-        widthClassName="w-full"
+        width="full"
         initialFocus={input}
         viewportClassName="items-stretch px-0 !pt-[env(safe-area-inset-top)] pb-[var(--kb-inset,0px)]"
         className="h-full min-h-0 rounded-none bg-surface pb-[env(safe-area-inset-bottom)]"
@@ -133,14 +135,14 @@ export function PhoneDiffCommentComposer({
               {disabledHint || "Unavailable right now"}
             </p>
           ) : mode === "write" ? (
-            <textarea
+            <Textarea
               ref={input}
               {...noAutofill}
               aria-label="Comment"
               placeholder={placeholder}
               value={text}
               disabled={sending}
-              className="min-h-11 w-full flex-1 resize-none rounded-md border border-line-strong bg-raised p-3 text-input-phone text-fg outline-none focus:border-accent"
+              className="min-h-11 flex-1 resize-none"
               onChange={(event) => {
                 setText(event.target.value);
                 textStore.write(event.target.value);
@@ -162,11 +164,7 @@ export function PhoneDiffCommentComposer({
               }}
             />
           )}
-          {error && (
-            <p role="alert" className="text-label text-red">
-              {error}
-            </p>
-          )}
+          {error && <InlineAlert appearance="plain">{error}</InlineAlert>}
         </div>
         <div className="flex shrink-0 justify-end px-4 py-3">
           <Button

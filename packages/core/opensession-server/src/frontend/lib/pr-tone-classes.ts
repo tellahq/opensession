@@ -1,6 +1,7 @@
 import type { GitDotTone } from "./pr-git-tasks";
 import type { PrTone } from "./pr-refs";
 import type { checkClass } from "./pr-status-derive";
+import type { DotTone } from "../ui/status";
 
 /**
  * The shared vocabulary of the PR surfaces, as finished utility classes.
@@ -20,21 +21,18 @@ import type { checkClass } from "./pr-status-derive";
  * shared constant keeps them one thing rather than two copies that drift.
  */
 
-/** Fill for the small state dot on a git-status row. `muted` keeps the dot's
- *  own default (faint), which is what "no tone class" used to mean. */
-export const GIT_DOT_BG: Record<GitDotTone, string> = {
-  green: "bg-green",
-  yellow: "bg-yellow",
-  red: "bg-red",
-  blue: "bg-blue",
-  purple: "bg-purple",
-  muted: "bg-faint",
+/** The small state dot on a git-status row, as a `<Dot size="sm">` tone: a
+ *  state dot, not a step marker, so a stack of them doesn't read as a
+ *  checklist that never completes. `muted` is the faint ink. */
+export const GIT_DOT_TONE: Record<GitDotTone, DotTone> = {
+  green: "green",
+  yellow: "yellow",
+  red: "red",
+  blue: "blue",
+  purple: "purple",
+  muted: "faint",
 };
 
-/** A state dot, not a step marker: small and filled with the row's own state
- *  colour, so a stack of them doesn't read as a checklist that never
- *  completes. Pair with a GIT_DOT_BG entry. */
-export const GIT_DOT = "mx-0.5 size-1.5 shrink-0 rounded-full";
 export const GIT_ROW = "flex items-center gap-2 px-2 py-1 text-label text-fg";
 export const GIT_LABEL = "flex-1 overflow-hidden text-ellipsis";
 /** Follow-up line under the rows. Carries no colour: the caller adds
@@ -89,9 +87,9 @@ export const PR_BAR =
   // thing the strip is for — was the part that got squeezed out.
   "@container flex min-h-[var(--desktop-header-h)] items-center gap-2.5 px-3 py-2 " +
   // The globe (staging) icon rides inside the strip, flush to its padding.
-  "[&>.staging-icon]:-ml-0.5 [&>.staging-icon]:shrink-0 " +
+  "[&>[data-staging-icon]]:-ml-0.5 [&>[data-staging-icon]]:shrink-0 " +
   // Phone: a row of the bottom sheet.
-  "phone:[.viewer-panel_&]:min-h-[50px] phone:[.viewer-panel_&]:px-3.5";
+  "phone:[.viewer-panel_&]:min-h-12 phone:[.viewer-panel_&]:px-3.5";
 
 /** The strip's tone band. Purple and yellow had no soft token and were frozen
  *  as dark-theme rgba() literals, so both themes got the dark hue; mixing from
@@ -133,7 +131,7 @@ export const PR_BAR_CHECKING = "text-label font-semibold text-dim animate-live";
 
 /** The headline — the one derived line the strip is for. */
 export const PR_BAR_STATE =
-  "cursor-pointer overflow-hidden text-ellipsis whitespace-nowrap text-label font-semibold hover:underline";
+  "focus-ring cursor-pointer overflow-hidden rounded-sm text-ellipsis whitespace-nowrap text-label font-semibold no-underline hover:underline";
 
 /** Ink for the headline and for a series row's state. */
 export const PR_STATE_TEXT: Record<PrTone, string> = {
@@ -157,7 +155,7 @@ export const PR_BAR_STATE_TEXT: Record<PrTone, string> = {
   purple: "text-fg",
 };
 
-export const PR_BAR_ERROR = "max-w-[180px] truncate text-meta text-red";
+export const PR_BAR_ERROR = "max-w-45 truncate text-meta text-red";
 
 /** Compact chip + primary action in the session header, shown while the
  *  workspace panel is closed. */
@@ -165,51 +163,28 @@ export const PR_HEAD =
   "flex min-w-0 items-center gap-2 [.viewer-header-actions_&]:mx-1.5";
 /** The header's error/prompted lines are tighter than the strip's — the header
  *  has a title to leave room for. */
-export const PR_HEAD_ERROR = "max-w-[120px] truncate text-meta text-red";
+export const PR_HEAD_ERROR = "max-w-30 truncate text-meta text-red";
 
-/** Where a PR chip is rendered. `primary` is the strip's and the header's
- *  chip (half of the split button, hence the squared end), at the default
- *  32px control height in both; `sib` is a sibling chip in the header, `row`
- *  a sibling chip inside a series row, `card` the one a hover card ends on. */
-type ChipSize = "primary" | "sib" | "row" | "card";
+/** Where a PR chip is drawn as inert text rather than as its own control:
+ *  `row` a sibling chip inside a series row (the whole row is the target),
+ *  `card` the link a hover card ends on. The strip's and the header's chips
+ *  are Buttons with a tone dot, so they are not here. */
+type ChipSize = "row" | "card";
 
 const CHIP_BASE =
   "inline-flex items-center gap-0.5 whitespace-nowrap border font-semibold tabular-nums no-underline transition-[background-color]";
 
 const CHIP_SIZE: Record<ChipSize, string> = {
-  primary:
-    "min-h-8 cursor-pointer rounded-s-control rounded-e-none px-2.5 text-label",
-  // A sibling chip in the header was authored as a smaller pill, but the
-  // header's own `.pr-head .pr-num-chip` override sat later in the stylesheet
-  // and won the tie, so what ships is the primary chip's size minus its
-  // shadow. Kept as it ships; making it genuinely smaller is a visual change,
-  // not a migration.
-  sib: "min-h-8 cursor-pointer rounded-control px-2.5 text-label",
   // Inert markup inside the row button — the whole row is the target.
-  row: "min-h-[22px] cursor-[inherit] rounded-md px-[7px] text-label",
+  row: "min-h-5.5 cursor-[inherit] rounded-md px-2 text-label",
   // A hover card's footer. Sized and rounded to the action that can sit
   // beside it, which is a <Button size="sm">: 26px and a pill.
-  card: "min-h-[26px] shrink-0 cursor-pointer rounded-full px-2.5 text-label",
+  card: "min-h-6.5 shrink-0 cursor-pointer rounded-full px-2.5 text-label",
 };
 
-/** Toned chips take a soft tinted fill rather than the neutral control
- *  surface, so a green "Ready to merge" chip sits as a green pill on the green
- *  strip. Each entry carries its whole colour set — ink, edge, fill and hover
- *  — because two colour utilities on one element resolve by Tailwind's output
- *  order, not by the order they are written. */
-const CHIP_TONE: Record<PrTone, string> = {
-  muted:
-    "border-line bg-control text-dim hover:bg-current/10 active:bg-current/16",
-  green: "border-green/22 bg-tone-green text-green hover:bg-tone-hover",
-  purple: "border-purple/22 bg-tone-purple text-purple hover:bg-tone-hover",
-  red: "border-red/22 bg-tone-red text-red hover:bg-tone-hover",
-  yellow: "border-yellow/22 bg-tone-yellow text-yellow hover:bg-tone-hover",
-};
-
-/** The same chip on a plain row: the primary chip fills with its tone because
- *  it sits on a matching band, and on a bare row that fill reads as a badge and
- *  out-shouts the strip. Toned ink and edge, no fill, no hover — the state on
- *  the right is where the colour carries. */
+/** Toned ink and edge, no fill: on a plain row or a popup's surface a tinted
+ *  fill reads as a badge and out-shouts the state beside it, which is where
+ *  the colour carries. */
 const CHIP_TONE_FLAT: Record<PrTone, string> = {
   muted: "border-line bg-control text-dim",
   green: "border-green/22 bg-control text-green",
@@ -219,63 +194,27 @@ const CHIP_TONE_FLAT: Record<PrTone, string> = {
 };
 
 export function prChipClass(tone: PrTone, size: ChipSize): string {
-  // A card's chip goes flat for the same reason a row's does: it sits on the
-  // popup's own surface rather than on a band already in its colour, and a
-  // tinted fill there reads as a badge beside the card's one real action.
-  const flat = size === "row" || size === "card";
-  // Only the neutral chip keeps the control shadow: a toned pill is already
-  // separated from the strip by its fill, and a sibling chip is too small to
-  // carry one.
-  const shadow = tone === "muted" && size === "primary";
   // Unlike a row's chip, a card's is the link itself, so it answers the
   // pointer. Mixed from its own ink so a green chip washes green.
   const hover =
     size === "card" ? " hover:bg-current/10 active:bg-current/16" : "";
-  return `${CHIP_BASE} ${CHIP_SIZE[size]} ${flat ? CHIP_TONE_FLAT[tone] : CHIP_TONE[tone]}${shadow ? " smooth-shadow-sm" : ""}${hover}`;
+  return `${CHIP_BASE} ${CHIP_SIZE[size]} ${CHIP_TONE_FLAT[tone]}${hover}`;
 }
 
-/** The outbound half of the split button: same tone, square inner corner, and
- *  it presses rather than washes. */
-export function prChipExternalClass(tone: PrTone): string {
-  const geometry =
-    // -ml-px collapses the shared seam to a single hairline.
-    "-ml-px inline-flex items-center justify-center rounded-e-control rounded-s-none border no-underline transition-[background-color,scale] active:scale-press";
-  const colour =
-    tone === "muted"
-      ? // No ink of its own: the neutral half is an <a>, so its arrow takes
-        // the link colour, and the hover wash mixes from it.
-        "border-line bg-control smooth-shadow-sm hover:bg-current/10"
-      : CHIP_TONE[tone];
-  return `${geometry} size-8 ${colour}`;
-}
-
-/** The stack chip — `position/size` with the layers glyph, sitting left of the
- *  PR chip. A pill rather than half of a split button: it opens one popup, so
- *  both of its ends are its own. The PR chip's height, and it
- *  runs tighter than a PR chip because the glyph already fills its left. */
-export function prStackChipClass(tone: PrTone): string {
-  return `${CHIP_BASE} min-h-8 pr-2 pl-1 cursor-pointer rounded-control text-label ${CHIP_TONE[tone]}`;
-}
-
-/** The split button's two halves lift over each other on hover/focus so the
- *  shared seam doesn't clip the active one's edge. */
-export const PR_CHIP_SEAM =
-  "hover:relative hover:z-1 focus-visible:relative focus-visible:z-1";
-
-/** Sibling PRs in the header's overflow menu: a dot in each PR's own tone. */
-export const PR_SIB_DOT = "size-dot-inline shrink-0 rounded-full";
-export const PR_SIB_DOT_BG: Record<PrTone, string> = {
-  green: "bg-green",
-  purple: "bg-purple",
-  red: "bg-red",
-  yellow: "bg-yellow",
-  muted: "bg-dim",
+/** Sibling PRs in the header's overflow menu: a `<Dot size="sm">` in each
+ *  PR's own tone. */
+export const PR_DOT_TONE: Record<PrTone, DotTone> = {
+  green: "green",
+  purple: "purple",
+  red: "red",
+  yellow: "yellow",
+  muted: "faint",
 };
 
 /** A series row: repo · number · title · state. It repeats the primary row one
  * weight down and paints the whole row in its own state colour. */
 export const PR_ROW =
-  "flex min-h-[38px] items-center gap-0.5 border-t border-divider pr-2 hover:brightness-[1.08]";
+  "flex min-h-9 items-center gap-0.5 border-t border-divider pr-2";
 export const PR_ROW_BG: Record<PrTone, string> = {
   green: "bg-green-soft",
   purple: "bg-purple/10",
@@ -284,19 +223,14 @@ export const PR_ROW_BG: Record<PrTone, string> = {
   muted: "bg-panel",
 };
 export const PR_ROW_MAIN =
-  "flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-3 py-1 text-left text-label";
+  "min-w-0 flex-1 items-center gap-2 rounded-none px-3 py-1 text-label";
 /** The title takes what's left and gives it up first — the state on the right
  *  is the part you scan for. */
 export const PR_ROW_TITLE = "min-w-0 truncate text-dim";
 export const PR_ROW_STATE =
   "ml-auto shrink-0 whitespace-nowrap text-label font-semibold";
-/* ── Per-repo tabs (a multi-repo session's PR panel) ─────────────────────
- *
- * Selected and unselected each carry their whole colour set. Layering the
- * selected one over a default would leave two border-color utilities on one
- * element, and which wins is Tailwind's output order rather than the order
- * they are written. Phone keeps the bigger tap target it already had.
- */
+/* The bar above a multi-repo session's PR panel that holds its review
+ * target picker. */
 export const PR_REPO_TABS =
   "flex gap-1 overflow-x-auto border-b border-divider px-3 py-2";
 /* The row inside ReviewToolbar when a branch has no pull request yet. Desktop
@@ -304,10 +238,3 @@ export const PR_REPO_TABS =
  * by its edge-to-edge review chrome. */
 export const PR_NO_PR_BAR =
   "flex shrink-0 items-center gap-2 overflow-x-auto px-3 py-2 whitespace-nowrap [scrollbar-width:none] phone:border-b phone:border-divider [&>*]:shrink-0 [&::-webkit-scrollbar]:hidden";
-const PR_REPO_TAB =
-  "inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 py-[3px] text-label phone:px-3 phone:py-2";
-export const prRepoTabClass = (selected: boolean) =>
-  `${PR_REPO_TAB} ${selected ? "border-line bg-panel text-fg" : "border-transparent bg-transparent text-dim hover:text-fg"}`;
-/** Unlink (×) inside the selected linked-PR tab. */
-export const PR_REPO_TAB_X =
-  "-mr-1 inline-flex items-center text-dim hover:text-fg";

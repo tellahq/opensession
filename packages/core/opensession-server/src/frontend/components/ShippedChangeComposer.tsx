@@ -14,12 +14,14 @@ import { imageFilesFromPaste, uploadFile } from "../lib/images";
 import { noAutofill } from "../lib/composer-autofill";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
-import { OVERLAY_ACTION_HOST, OverlayAction } from "../ui/overlay-action";
+import { composerBox, composerBoxExpanded } from "../lib/composer-classes";
+import { pickFiles } from "../lib/file-picker";
+import { Textarea } from "../ui/input";
 import { SearchSelect } from "../ui/combobox";
 import { toast } from "../ui/toast";
 import { Tooltip } from "../ui/tooltip";
 import { BrandMark } from "./BrandMark";
-import { openLightbox } from "../lib/media-lightbox";
+import { ImageThumbs } from "./ImageThumbs";
 import { IconPlus, IconUndo, IconX } from "./icons";
 import { Spinner } from "../ui/spinner";
 
@@ -152,7 +154,6 @@ export function ShippedChangeComposer({
   const [awaitingSlack, setAwaitingSlack] = useState(false);
   const [canUploadImages, setCanUploadImages] = useState(true);
   const [composingAfterSent, setComposingAfterSent] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [slackUsers, setSlackUsers] = useState<SlackMentionUser[]>([]);
   // Name -> Slack id for every person mentioned, so the sent text notifies
@@ -439,7 +440,7 @@ export function ShippedChangeComposer({
       </div>
       {/* `pwa-composer-edge` keeps this card aligned with the shared composer. */}
       <div
-        className="pwa-composer-edge rounded-composer border border-[color:var(--composer-border)] bg-[var(--composer-surface)] px-3.5 pt-3.5 pb-2.5 shadow-composer transition-[border-color,box-shadow] focus-within:border-accent desktop:border-transparent desktop:[--smooth-ring-color:var(--composer-border)] desktop:smooth-shadow-ring-soft phone:px-3 phone:pt-3 phone:pb-2"
+        className={cn("pwa-composer-edge", composerBox, composerBoxExpanded)}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
@@ -447,10 +448,11 @@ export function ShippedChangeComposer({
             void addImages(Array.from(event.dataTransfer.files));
         }}
       >
-        <textarea
+        <Textarea
+          appearance="bare"
           ref={textareaRef}
           {...mentions.inputProps}
-          className="block min-h-14 max-h-32 w-full resize-none border-0 bg-transparent p-0 text-body leading-body text-fg outline-none [field-sizing:content] placeholder:text-faint phone:text-input-phone"
+          className="min-h-14 max-h-32 [field-sizing:content]"
           aria-label="Slack message"
           placeholder="Type @ to mention someone"
           {...noAutofill}
@@ -487,72 +489,34 @@ export function ShippedChangeComposer({
         />
         {mentions.popup}
         {screenshots.length > 0 && (
-          <div className="mt-0.5 flex gap-2 overflow-x-auto pt-2 pr-2 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {screenshots.map((path, index) => (
-              <div
-                key={path}
-                className={cn(OVERLAY_ACTION_HOST, "relative shrink-0")}
-              >
-                <button
-                  type="button"
-                  aria-label="Open screenshot preview"
-                  className="focus-ring block overflow-hidden rounded-md"
-                  onClick={(event) =>
-                    openLightbox(
-                      screenshots.map((item) => ({
-                        kind: "image",
-                        src: mediaUrl(item),
-                      })),
-                      index,
-                      event.currentTarget,
-                    )
-                  }
-                >
-                  <img
-                    className="h-16 w-24 rounded-md border border-line-strong object-cover object-top"
-                    src={mediaUrl(path)}
-                    alt=""
-                  />
-                </button>
-                <OverlayAction
-                  aria-label="Remove screenshot"
-                  disabled={status !== "idle"}
-                  icon={<IconX className="text-red" size={20} />}
-                  onClick={() => {
-                    draftDirtyRef.current = true;
-                    setScreenshots((current) =>
-                      current.filter((_, i) => i !== index),
-                    );
-                  }}
-                />
-              </div>
-            ))}
+          // The composer's own attachment row: open in the lightbox, remove
+          // with the corner ✕.
+          <div className="mt-2">
+            <ImageThumbs
+              images={screenshots.map(mediaUrl)}
+              disabled={status !== "idle"}
+              onRemove={(index) => {
+                draftDirtyRef.current = true;
+                setScreenshots((current) =>
+                  current.filter((_, i) => i !== index),
+                );
+              }}
+            />
           </div>
         )}
         <div className="mt-2.5 flex items-center gap-1.5 phone:mt-2">
-          <input
-            ref={fileInputRef}
-            className="sr-only"
-            type="file"
-            accept="image/*"
-            multiple
-            onChange={(event) => {
-              void addImages(Array.from(event.target.files || []));
-              event.currentTarget.value = "";
-            }}
-          />
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             aria-label="Add images"
             title="Add images"
-            className="focus-ring inline-flex size-8 shrink-0 items-center justify-center rounded-control text-dim transition-[background-color,color,scale] hover:bg-hover hover:text-fg active:scale-press disabled:opacity-40 phone:size-10"
+            icon={uploading ? <Spinner size="md" /> : <IconPlus size={20} />}
             disabled={
               status !== "idle" || uploading || screenshots.length >= 10
             }
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {uploading ? <Spinner size="md" /> : <IconPlus size={20} />}
-          </button>
+            onClick={() =>
+              void pickFiles({ accept: "image/*" }).then(addImages)
+            }
+          />
           <div className="flex-1" />
           {/* Searchable: the list is every public channel plus the person's
 					    private ones, configured ones first, so it runs to hundreds of rows. */}

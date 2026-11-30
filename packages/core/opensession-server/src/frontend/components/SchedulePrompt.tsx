@@ -10,10 +10,12 @@ import {
   type ScheduledPrompt,
 } from "../lib/api";
 import { getCurrentUser } from "./UserPicker";
-import { IconChevronDown, IconClock, IconX } from "./icons";
+import { IconClock, IconX } from "./icons";
 import { composer } from "../ui/composer-styles";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
+import { Input } from "../ui/input";
+import { Modal } from "../ui/modal";
+import { ComposerPressButton } from "../ui/composer-press-button";
 import { errorMessage } from "../lib/error-message";
 import { InlineAlert } from "../ui/state";
 import { clockOptions } from "../lib/time";
@@ -26,20 +28,6 @@ function inTime(iso: string): string {
   if (diff < 86_400_000) return `in ${Math.round(diff / 3_600_000)}h`;
   return `in ${Math.round(diff / 86_400_000)}d`;
 }
-
-/** The caret half of a split send button: rounded on its outer edge only, with
- *  a thin inset divider (short of the top/bottom edges, Slack-style) rather
- *  than a full-height seam. */
-const caretButton =
-  "relative inline-flex w-[30px] items-center justify-center rounded-r-lg bg-accent text-on-accent transition-[background-color] before:absolute before:top-1/2 before:left-0 before:h-4 before:w-px before:-translate-y-1/2 before:bg-white/45 before:content-[''] enabled:hover:bg-accent-hover disabled:cursor-default disabled:opacity-35";
-
-/** Date / time field in the custom-time dialog. `bg-transparent` is deliberate:
- *  the stylesheet asked for `var(--bg-surface)`, a token that has never been
- *  defined, so the declaration was invalid at computed-value time and the fill
- *  fell back to `transparent` — these fields have always shown the dialog's own
- *  surface. Without it they would pick up the UA's opaque field colour. */
-const scheduleField =
-  "min-w-0 rounded-control border border-line bg-transparent px-3 py-[9px] text-item-title font-medium text-fg outline-none focus:border-line-strong";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const fmtTime = (d: Date) =>
@@ -57,18 +45,16 @@ const toDateInput = (d: Date) =>
  * server-side through the normal prompt path (steer / queue / fresh turn), so
  * they behave exactly like typing at that moment.
  *
- * Renders as the caret half of the send split button — a chevron that opens a
- * small menu of contextual quick picks ("Tomorrow at 9:00 AM", …) plus a
- * "Custom time" entry that opens a date/time dialog. The caret is disabled in
- * lockstep with the send button (empty draft → nothing to schedule), so the
- * whole split button greys out together.
+ * Renders as a row in the send button's menu that opens a small menu of
+ * contextual quick picks ("Tomorrow at 9:00 AM", …) plus a "Custom time"
+ * entry that opens a date/time dialog. The picks are disabled while the draft
+ * is empty: there is nothing to schedule.
  */
 export function SchedulePromptButton({
   sessionId,
   text,
   disabled,
   onScheduled,
-  variant = "caret",
 }: {
   sessionId: string;
   /** Current composer draft — the message that gets scheduled. */
@@ -76,7 +62,8 @@ export function SchedulePromptButton({
   disabled?: boolean;
   /** Called after a successful schedule so the composer can clear its draft. */
   onScheduled?: () => void;
-  variant?: "caret" | "menu-item";
+  /** The one form: a row in the send button's menu. */
+  variant?: "menu-item";
 }) {
   const [open, setOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
@@ -105,9 +92,9 @@ export function SchedulePromptButton({
     return () => clearInterval(id);
   }, [load]);
 
-  // Close menu on outside click; Escape closes menu or dialog.
+  // Close the menu on an outside click or Escape. The dialog closes itself.
   useEffect(() => {
-    if (!open && !customOpen) return;
+    if (!open) return;
     const onDown = (e: MouseEvent) => {
       if (
         open &&
@@ -117,10 +104,7 @@ export function SchedulePromptButton({
         setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        setCustomOpen(false);
-      }
+      if (e.key === "Escape") setOpen(false);
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
@@ -128,7 +112,7 @@ export function SchedulePromptButton({
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, customOpen]);
+  }, [open]);
 
   // Contextual quick picks (Slack-style): later today, tomorrow, next Monday —
   // all at sensible hours, de-duped and always in the future.
@@ -207,51 +191,31 @@ export function SchedulePromptButton({
   }
 
   return (
-    <div
-      ref={rootRef}
-      // Positioned: the send-later menu below hangs off it.
-      className={
-        variant === "menu-item"
-          ? "relative block w-full"
-          : "relative inline-flex items-stretch"
-      }
-    >
-      <button
+    // Positioned: the send-later menu below hangs off it.
+    <div ref={rootRef} className="relative block w-full">
+      {/* The menu's own rows are composer press buttons: hand-built rather
+          than a Base UI menu, so opening them keeps the phone keyboard up. */}
+      <ComposerPressButton
         type="button"
-        {...(variant === "menu-item"
-          ? // The shared menu row; `relative` anchors the pending count.
-            sx([popup.item, popup.plainItem], "relative")
-          : { className: caretButton })}
-        onClick={() => setOpen(!open)}
+        // The shared menu row; `relative` anchors the pending count.
+        {...sx([popup.item, popup.plainItem], "relative")}
+        onPress={() => setOpen(!open)}
         disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
         title="Schedule for later"
         aria-label="Schedule for later"
       >
-        {variant === "menu-item" ? (
-          <>
-            <span {...stylex.props(popup.itemGlyph)}>
-              <IconClock size={20} />
-            </span>
-            <span>Schedule message</span>
-          </>
-        ) : (
-          <IconChevronDown
-            size={20}
-            className={cn("transition-transform", open && "rotate-180")}
-          />
-        )}
+        <span {...stylex.props(popup.itemGlyph)}>
+          <IconClock size={20} />
+        </span>
+        <span>Schedule message</span>
         {pending.length > 0 && (
           <CountBadge count={pending.length} tone="warning" />
         )}
-      </button>
+      </ComposerPressButton>
 
       {open && (
-        // 172px, not the 236px `.composer-schedule-menu` asked for: that rule
-        // had been dead since the popup surface moved below it in the
-        // stylesheet (equal specificity, later wins), so the menu has always
-        // been 172px.
         <div
           {...stylex.props(
             popup.surface,
@@ -267,7 +231,7 @@ export function SchedulePromptButton({
               {pending.map((p) => (
                 <div
                   key={p.id}
-                  className="flex min-w-0 items-baseline gap-2 px-[9px] py-[5px] text-meta"
+                  className="flex min-w-0 items-center gap-2 px-2 py-0.5 text-meta"
                 >
                   <span
                     className="shrink-0 font-semibold text-yellow"
@@ -297,109 +261,77 @@ export function SchedulePromptButton({
             </div>
           )}
 
-          <div className="px-[9px] pt-1.5 pb-1 text-meta font-medium text-faint">
+          <div {...stylex.props(popup.groupLabel, popup.groupLabelSpaced)}>
             Schedule message
           </div>
           {quickOptions().map((o) => (
-            <button
+            <ComposerPressButton
               key={o.at.toISOString()}
               type="button"
               role="menuitem"
-              // text-label: the picks read a step larger than the "+" menu's
-              // rows, which is what .composer-schedule-menu used to say.
               {...stylex.props(popup.item, popup.plainItem)}
-              onClick={() => schedule(o.at)}
+              onPress={() => void schedule(o.at)}
               disabled={saving || !hasText}
             >
               {o.label}
-            </button>
+            </ComposerPressButton>
           ))}
-          <div className="mx-1.5 my-1 h-px bg-line" />
-          <button
+          <div role="separator" {...stylex.props(popup.separator)} />
+          <ComposerPressButton
             type="button"
             role="menuitem"
             {...stylex.props(popup.item, popup.plainItem)}
-            onClick={openCustom}
+            onPress={openCustom}
             disabled={!hasText}
           >
             Custom time
-          </button>
+          </ComposerPressButton>
           {error && !customOpen && (
-            <InlineAlert appearance="plain" className="px-[9px] pt-1 pb-0.5">
+            <InlineAlert appearance="plain" className="px-2 pt-1 pb-0.5">
               {error}
             </InlineAlert>
           )}
         </div>
       )}
 
-      {customOpen && (
-        // The class name stays: SessionViewer and Sidebar look for an open
-        // overlay by this selector before taking a global key.
-        <div
-          className="composer-schedule-modal-backdrop fixed inset-0 z-sheet-scrim flex items-center justify-center bg-black/40 p-5"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget) setCustomOpen(false);
-          }}
-        >
-          <div className="w-[420px] max-w-[92vw] rounded-xl border border-line-strong bg-raised p-5 smooth-shadow-lg">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="text-dialog-title font-semibold text-fg">
-                  Schedule message
-                </div>
-                <div className="mt-[3px] text-meta text-dim">
-                  Time zone: {tz}
-                </div>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="-mt-0.5 -mr-1"
-                onClick={() => setCustomOpen(false)}
-                aria-label="Close"
-                icon={<IconX size={20} />}
-              />
-            </div>
-            <div className="mt-4 flex gap-2">
-              <input
-                type="date"
-                value={date}
-                min={toDateInput(new Date())}
-                onChange={(e) => setDate(e.target.value)}
-                className={cn(scheduleField, "flex-1")}
-              />
-              <input
-                type="time"
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-                className={cn(scheduleField, "flex-none basis-[130px]")}
-              />
-            </div>
-            {error && (
-              <InlineAlert appearance="plain" className="px-[9px] pt-1 pb-0.5">
-                {error}
-              </InlineAlert>
-            )}
-            <div className="mt-5 flex justify-end gap-2">
-              <Button
-                variant="soft"
-                size="lg"
-                onClick={() => setCustomOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                size="lg"
-                onClick={scheduleCustom}
-                disabled={saving || !date || !time}
-              >
-                {saving ? "Scheduling…" : "Schedule message"}
-              </Button>
-            </div>
+      <Modal.Root open={customOpen} onOpenChange={setCustomOpen}>
+        {/* The class name stays: SessionViewer and Sidebar look for an open
+            overlay by this selector before taking a global key. */}
+        <Modal.Content className="composer-schedule-modal-backdrop">
+          <Modal.Header
+            title="Schedule message"
+            description={`Time zone: ${tz}`}
+          />
+          <div className="flex gap-2">
+            <Input
+              type="date"
+              aria-label="Date"
+              value={date}
+              min={toDateInput(new Date())}
+              onChange={(e) => setDate(e.target.value)}
+              className="min-w-0 flex-1"
+            />
+            <Input
+              type="time"
+              aria-label="Time"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              className="w-32 flex-none"
+            />
           </div>
-        </div>
-      )}
+          {error && <InlineAlert appearance="plain">{error}</InlineAlert>}
+          <Modal.Footer>
+            <Modal.Close render={<Button variant="ghost">Cancel</Button>} />
+            <Button
+              variant="primary"
+              onClick={scheduleCustom}
+              disabled={saving || !date || !time}
+            >
+              {saving ? "Scheduling…" : "Schedule message"}
+            </Button>
+          </Modal.Footer>
+        </Modal.Content>
+      </Modal.Root>
     </div>
   );
 }

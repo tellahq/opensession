@@ -170,7 +170,7 @@ function NoteSeen({ thread }: { thread: CommentThread }) {
     waiting.length ? `Not seen by ${seenByLabel(waiting)}` : "",
   ].filter(Boolean);
   return (
-    <div className="pl-7">
+    <div className="pl-avatar-indent">
       <Tooltip
         multiline
         side="bottom"
@@ -235,7 +235,7 @@ function ReadOnlyNote({ thread }: { thread: CommentThread }) {
               {commentTime(comment.ts)}
             </span>
           </div>
-          <div className="whitespace-pre-wrap break-words pl-7 text-body leading-relaxed text-fg">
+          <div className="whitespace-pre-wrap break-words pl-avatar-indent text-body leading-relaxed text-fg">
             {comment.text}
           </div>
         </div>

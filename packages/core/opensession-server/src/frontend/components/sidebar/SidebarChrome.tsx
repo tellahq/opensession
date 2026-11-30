@@ -6,7 +6,6 @@ import {
   SIDEBAR_NAV_X,
   SIDEBAR_WORKSPACES_HEAD,
   sidebarBandChevron,
-  sidebarHeaderButton,
   sidebarWorkspacesBand,
   sidebarWorkspacesTitle,
 } from "../../lib/sidebar-classes";
@@ -32,6 +31,8 @@ import { RepoFilterChip } from "./Filters";
 import type { SidebarToolsNavItem } from "./SidebarToolsNav";
 import { SidebarToolsNav } from "./SidebarToolsNav";
 import { useNewLayoutPref } from "../../lib/new-layout-pref";
+import { ListRow } from "../../ui/list-row";
+import { Button } from "../../ui/button";
 
 interface SidebarChromeState {
   density: string;
@@ -207,20 +208,20 @@ export function SidebarChrome({
                 </span>
               </div>
               <Tooltip label="Back to your workspaces">
-                <button
-                  className="relative flex size-10 shrink-0 items-center justify-center rounded-md border-0 bg-transparent text-dim transition-[color,scale] before:absolute before:inset-2 before:rounded-md before:transition-colors before:content-[''] hover:text-fg hover:before:bg-hover active:scale-press phone:size-11 motion-reduce:transform-none [&>*]:relative [&>*]:z-1"
+                <Button
+                  variant="ghost"
+                  icon={<IconX size={20} aria-hidden="true" />}
                   onClick={() => setFilter({ person: "me" })}
                   aria-label="Back to your workspaces"
-                >
-                  <IconX size={20} aria-hidden="true" />
-                </button>
+                />
               </Tooltip>
             </>
           ) : (
-            <button
+            <ListRow
+              variant="bare"
               className={cn(
                 SIDEBAR_BAND_HOOK,
-                "focus-ring-inset flex min-w-0 items-center gap-[5px] [font:inherit]",
+                "focus-ring-inset flex min-w-0 items-center gap-1 [font:inherit]",
                 // On phones the caption is hidden and the chevron only paints on
                 // hover, so while the band is open this button is a 22px row of
                 // nothing between the tool cards and the first project. That row
@@ -264,7 +265,7 @@ export function SidebarChrome({
                   transform: workspacesOpen ? "none" : "rotate(-90deg)",
                 }}
               />
-            </button>
+            </ListRow>
           )}
           {/* Repo filter chip, inline behind the title when it fits. */}
           {filter.repo !== "all" && repoInline && (
@@ -294,44 +295,40 @@ export function SidebarChrome({
             ref={actionsRef}
           >
             <Tooltip label="Workspace options">
-              <button
+              <Button
                 ref={setFilterButton}
-                // The open state paints the stronger wash and the hover layers
-                // OVER it, so the button does not have to withhold its hover
-                // to keep from washing itself back out while open. A set
-                // filter is already spelled out in the header (the repo chip)
-                // and in the popover itself, so the button stays a plain
-                // glyph: full contrast under the pointer or while open.
-                className={sidebarHeaderButton({
-                  phone: isPhone,
-                  filter: { open: filterOpen },
-                })}
+                variant="ghost"
+                // Lit while its popover is open, as every Button whose popup
+                // is open is. A set filter is already spelled out in the
+                // header (the repo chip) and in the popover itself, so the
+                // button stays a plain glyph.
+                data-popup-open={filterOpen ? "" : undefined}
+                aria-expanded={filterOpen}
                 // A Base UI tooltip is a DESCRIPTION, not a name, so an
                 // icon-only trigger still needs one of its own. The phone twin
                 // below always carried this; the desktop button did not.
                 aria-label="Workspace options"
                 onClick={() => setFilterOpen((o) => !o)}
-              >
-                {/* 22, the scale's standalone step: these are section-header
-              actions, not the primary buttons or window chrome that take
-              24. At 24 the plus drew a 16px span against the 15.5 of the
-              search glyph in the titlebar row right above, and the filter
-              is filled bars, so the pair read a step larger than the row
-              they sit under. */}
-                <IconDotsHorizontal size={22} />
-              </button>
+                // 22, the scale's standalone step: these are section-header
+                // actions, not the primary buttons or window chrome that take
+                // 24. At 24 the plus drew a 16px span against the 15.5 of the
+                // search glyph in the titlebar row right above, and the
+                // filter is filled bars, so the pair read a step larger than
+                // the row they sit under.
+                icon={<IconDotsHorizontal size={22} />}
+              />
             </Tooltip>
             {/* ⌘S, not the ⌘⌥N this used to advertise: that chord opens a
             sibling session inside the workspace you have open, while
             this button (onNewSession → the palette) starts one in a new
             workspace. */}
             <Tooltip label="New session" shortcut={newSessionKeys ?? undefined}>
-              <button
-                className={sidebarHeaderButton({ phone: isPhone })}
+              <Button
+                variant="ghost"
+                icon={<IconPlus size={22} />}
+                aria-label="New session"
                 onClick={navigation.openNewWorkspace}
-              >
-                <IconPlus size={22} />
-              </button>
+              />
             </Tooltip>
           </div>
           {/* Off-layout probe: measures the chip's natural width so the effect

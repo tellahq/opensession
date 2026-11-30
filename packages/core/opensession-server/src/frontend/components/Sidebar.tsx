@@ -152,6 +152,7 @@ import { useTeamPresence } from "./TeamPresence";
 import { githubLoginFor } from "./UserAvatar";
 import { useCurrentUser } from "./UserPicker";
 import { useViewingUnkept } from "../lib/viewing-unkept";
+import { ListRow } from "../ui/list-row";
 
 // Re-exported for App.tsx, which holds the sidebar ref.
 export type { SidebarHandle } from "../lib/sidebar-types";
@@ -1427,6 +1428,45 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
       />
     );
 
+  // The scrollport, which is also the right-click target for the sidebar's
+  // own menu (the ContextMenu below renders as it).
+  const scrollport = (
+    <div
+      // One element sets the rail's whole vertical scale and carries the
+      // attribute the compact values key off, so density is a property the
+      // rows inherit rather than a flag every family has to be handed.
+      data-density={density}
+      className={cn(
+        "flex w-full min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        SIDEBAR_DENSITY_VARS,
+        SIDEBAR_NAV_X,
+        // Keyboard navigation calls scrollIntoView on the next row. Teach
+        // that native scroll where the pinned lane caption ends, otherwise
+        // it aligns the row with the scrollport and parks it underneath
+        // Active, making a two-row lane look as though it contains one.
+        "desktop:scroll-pt-[var(--sidebar-cap-h)]",
+        // The whole sidebar scrolls as one on phones, so the tools (and the
+        // Workspaces header) scroll away with the list instead of staying
+        // pinned above a separately-scrolling list. The top bar floats over
+        // it (.app-header-overlay), so pad the scroll's top by the bar height.
+        // The tools clear the pills at rest and the list scrolls under them.
+        // Fade the list into the bar with a mask, and keep the last section
+        // clear of the home indicator.
+        isPhone &&
+          "pt-[var(--header-h)] pb-[max(24px,env(safe-area-inset-bottom,0px))] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0,#000_var(--header-h))] [mask-image:linear-gradient(to_bottom,transparent_0,#000_var(--header-h))]",
+      )}
+      ref={sidebarScrollRef}
+      onDragOver={handleRepoAutoScroll}
+      onDragLeave={(event) => {
+        if (
+          !(event.relatedTarget instanceof Node) ||
+          !event.currentTarget.contains(event.relatedTarget)
+        )
+          stopRepoAutoScroll();
+      }}
+    />
+  );
+
   return (
     <>
       {/* Desktop: fixed chrome above the scrollport. It is a sibling of the
@@ -1444,50 +1484,13 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
 		    way up to open its own menu. Phones are left alone because row sheets
 		    own the long-press gesture there. */}
       <ContextMenu.Root disabled={isPhone}>
-        <ContextMenu.Trigger
-          render={
-            <div
-              // One element sets the rail's whole vertical scale and carries the
-              // attribute the compact values key off, so density is a property the
-              // rows inherit rather than a flag every family has to be handed.
-              data-density={density}
-              className={cn(
-                "flex w-full min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-                SIDEBAR_DENSITY_VARS,
-                SIDEBAR_NAV_X,
-                // Keyboard navigation calls scrollIntoView on the next row. Teach
-                // that native scroll where the pinned lane caption ends, otherwise
-                // it aligns the row with the scrollport and parks it underneath
-                // Active, making a two-row lane look as though it contains one.
-                "desktop:scroll-pt-[var(--sidebar-cap-h)]",
-                // The whole sidebar scrolls as one on phones, so the tools (and the
-                // Workspaces header) scroll away with the list instead of staying
-                // pinned above a separately-scrolling list. The top bar floats over
-                // it (.app-header-overlay), so pad the scroll's top by the bar height.
-                // The tools clear the pills at rest and the list scrolls under them.
-                // Fade the list into the bar with a mask, and keep the last section
-                // clear of the home indicator.
-                isPhone &&
-                  "pt-[var(--header-h)] pb-[max(24px,env(safe-area-inset-bottom,0px))] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0,#000_var(--header-h))] [mask-image:linear-gradient(to_bottom,transparent_0,#000_var(--header-h))]",
-              )}
-              ref={sidebarScrollRef}
-              onDragOver={handleRepoAutoScroll}
-              onDragLeave={(event) => {
-                if (
-                  !(event.relatedTarget instanceof Node) ||
-                  !event.currentTarget.contains(event.relatedTarget)
-                )
-                  stopRepoAutoScroll();
-              }}
-            />
-          }
-        >
+        <ContextMenu.Trigger render={scrollport}>
           {isPhone && sidebarChrome}
 
           <div className="block max-w-full min-w-0 flex-none">
             {/* Fallback row: only when the chip doesn't fit inline. */}
             {listsSessions && filter.repo !== "all" && !repoInline && (
-              <div className="mx-4 mt-[-2px] mb-2 flex min-w-0 md:mr-2 md:ml-4">
+              <div className="mx-4 -mt-0.5 mb-2 flex min-w-0 md:mr-2 md:ml-4">
                 <RepoFilterChip
                   repo={filter.repo}
                   repos={repos}
@@ -1505,14 +1508,15 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
               headerActionsEl &&
               createPortal(
                 <>
-                  <button
+                  <ListRow
+                    variant="bare"
                     ref={setMobileFilterButton}
                     className={mobileFilterBtn(filterOpen)}
                     onClick={() => setFilterOpen((o) => !o)}
                     aria-label="Workspace options"
                   >
                     <IconDotsHorizontal size={22} />
-                  </button>
+                  </ListRow>
                 </>,
                 headerActionsEl,
               )}
@@ -1597,7 +1601,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                     rows={8}
                     label="Loading sessions"
                     className="py-2"
-                    rowClassName="px-2.5 py-[9px] phone:px-2 phone:py-[13px]"
+                    rowClassName="px-2.5 py-2 phone:px-2 phone:py-3"
                   />
                 )}
                 {/* A list that failed to fetch is an empty list with a reason, not a
@@ -1607,7 +1611,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
 				    sidebar's own column in a border and outshouted the rows. */}
                 {sessionsError && sessions.length === 0 && !sessionsLoading && (
                   <EmptyState
-                    className="mx-4 my-7 gap-1.5 py-0"
+                    className="mx-4 my-8 gap-1.5 py-0"
                     action={
                       <Button size="sm" onClick={onRetrySessions}>
                         Try again
@@ -1663,9 +1667,9 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                   !sessionsLoading &&
                   !sessionsError &&
                   hasWorkspaceFilter && (
-                    <div className="mx-4 my-7 text-center text-label leading-snug text-faint">
+                    <EmptyState className="mx-4 my-8 py-0">
                       No matching workspaces
-                    </div>
+                    </EmptyState>
                   )}
                 {/* One row even with nothing in the list: the session you have not
 				    started yet, whose input is the main panel. It stands in for the
@@ -1685,40 +1689,40 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                   !hasWorkspaceFilter &&
                   !draftRow &&
                   (!isPhone || !productEmpty) && (
-                    <div className="mx-4 my-7 text-center text-label leading-snug text-faint">
+                    <EmptyState className="mx-4 my-8 py-0">
                       No workspaces yet
-                    </div>
+                    </EmptyState>
                   )}
                 {productEmpty &&
                   !sessionsLoading &&
                   !sessionsError &&
                   !hasWorkspaceFilter &&
                   isPhone && (
-                    <div className="flex min-h-[360px] flex-col items-center justify-center px-7 py-12 text-center">
-                      <IconMessages size={28} className="mb-3 text-dim" />
-                      <div className="text-section-title leading-title font-semibold tracking-title text-fg">
-                        No sessions
-                      </div>
-                      <p className="m-0 mt-1 max-w-[26ch] text-body leading-body text-dim text-pretty">
-                        Start one and it shows up here.
-                      </p>
-                      <div className="mt-4 flex flex-col items-center gap-1">
-                        <Button
-                          variant="soft"
-                          size="md"
-                          onClick={navigation.openNewWorkspace}
-                        >
-                          New session
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={navigation.openArchived}
-                        >
-                          Archived
-                        </Button>
-                      </div>
-                    </div>
+                    <EmptyState
+                      className="py-12"
+                      icon={<IconMessages size={22} />}
+                      title="No sessions"
+                      action={
+                        <>
+                          <Button
+                            variant="soft"
+                            size="sm"
+                            onClick={navigation.openNewWorkspace}
+                          >
+                            New session
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={navigation.openArchived}
+                          >
+                            Archived
+                          </Button>
+                        </>
+                      }
+                    >
+                      Start one and it shows up here.
+                    </EmptyState>
                   )}
 
                 <PersonalBand

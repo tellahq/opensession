@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { cn } from "../ui/cn";
+import { InlineTrigger } from "../ui/inline-trigger";
 import { Popover } from "../ui/popover";
 import { lineBreakdown } from "../lib/review-groups";
 
@@ -42,27 +43,22 @@ export function DiffStat({
       }),
     [files, totalAdditions, totalDeletions],
   );
-  const counts = (dotted: boolean) => {
-    const dots = dotted
-      ? "underline decoration-dotted underline-offset-[3px]"
-      : "";
-    return (
-      <>
-        <span className={cn("text-diff-add", countClassName, dots)}>
-          +{totalAdditions}
-        </span>
-        <span className={cn("text-diff-del", countClassName, dots)}>
-          −{totalDeletions}
-        </span>
-      </>
-    );
-  };
+  const counts = (
+    <>
+      <span className={cn("text-diff-add", countClassName)}>
+        +{totalAdditions}
+      </span>
+      <span className={cn("text-diff-del", countClassName)}>
+        −{totalDeletions}
+      </span>
+    </>
+  );
   const wrapper = cn(
     "inline-flex items-center gap-1.5 tabular-nums",
     className,
   );
 
-  if (rows.length < 2) return <span className={wrapper}>{counts(false)}</span>;
+  if (rows.length < 2) return <span className={wrapper}>{counts}</span>;
 
   return (
     <Popover.Root>
@@ -71,12 +67,9 @@ export function DiffStat({
         delay={150}
         closeDelay={120}
         aria-label={`${totalAdditions} lines added, ${totalDeletions} removed. Show breakdown by file type`}
-        className={cn(
-          wrapper,
-          "cursor-default rounded-sm border-0 bg-transparent p-0 font-[inherit] text-[length:inherit] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
-        )}
+        render={<InlineTrigger hinted className={className} />}
       >
-        {counts(true)}
+        {counts}
       </Popover.Trigger>
       <Popover.Popup
         side="bottom"

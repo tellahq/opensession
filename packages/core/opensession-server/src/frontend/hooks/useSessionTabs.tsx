@@ -465,7 +465,7 @@ export function useSessionTabs({
             id: `home:${wsKey}`,
             label: "New session",
             active: true,
-            dotClass: null,
+            dotTone: null,
             closable: false,
           },
         ]

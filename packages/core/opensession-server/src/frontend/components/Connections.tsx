@@ -29,15 +29,14 @@ import {
   SettingsHint,
   SettingsPanel,
   StatusChip,
-  rowMenuTriggerClasses,
+  RowMenuButton,
 } from "../ui/settings";
 import {
   IconArrowUpRight,
-  IconDotsHorizontal,
+  IconCheck,
   IconPlug,
   IconTrash,
   IconSliders,
-  IconHistory,
   IconPlus,
 } from "./icons";
 import { displayName } from "../brand-logos";
@@ -324,22 +323,12 @@ export function Connections() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  icon={
-                    <IconHistory
-                      size={20}
-                      className={refreshing ? "animate-spin" : ""}
-                    />
-                  }
                   onClick={() => load(true)}
                   disabled={refreshing}
                 >
                   {refreshing ? "Checking…" : "Re-check"}
                 </Button>
-                <Button
-                  size="sm"
-                  icon={<IconPlus size={20} />}
-                  onClick={() => setShowAdd(true)}
-                >
+                <Button size="sm" onClick={() => setShowAdd(true)}>
                   Add server
                 </Button>
               </>
@@ -418,15 +407,14 @@ export function Connections() {
                     </div>
                     <StatusChip label={meta.label} dot={meta.dot} />
                     <Menu.Root>
-                      <Menu.Trigger
-                        className={cn(
-                          rowMenuTriggerClasses,
-                          "opacity-0 transition-[color,opacity,background] group-hover:opacity-100 data-[popup-open]:opacity-100",
-                        )}
-                        aria-label={`Manage ${s.name}`}
-                      >
-                        <IconDotsHorizontal size={20} />
-                      </Menu.Trigger>
+                      {/* Revealed with the row on a pointer; always there
+                          on a phone and while focused or open. */}
+                      <span className="flex opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100 phone:opacity-100">
+                        <Menu.Trigger
+                          aria-label={`Manage ${s.name}`}
+                          render={<RowMenuButton />}
+                        />
+                      </span>
                       <Menu.Popup align="end" sideOffset={4}>
                         {(s.transport === "http" ||
                           oauthByName[s.name]?.capable) && (
@@ -630,7 +618,7 @@ function generateGithubAppName(): string {
 function WizardCheck({ children }: { children: React.ReactNode }) {
   return (
     <li className="flex items-start gap-2 text-supporting leading-snug text-dim">
-      <span className="mt-[3px] shrink-0 text-green">✓</span>
+      <IconCheck size={16} dense className="mt-px shrink-0 text-green" />
       <span className="min-w-0">{children}</span>
     </li>
   );
@@ -772,7 +760,7 @@ function GithubAppWizard({
       open={open}
       onOpenChange={(next) => !saving && onOpenChange(next)}
     >
-      <Modal.Content widthClassName="max-w-[34rem]" initialFocus={stepFocusRef}>
+      <Modal.Content width="xl" initialFocus={stepFocusRef}>
         <Modal.Header
           title="Set up a GitHub App"
           description={`Step ${step} of 4 · ${titles[step - 1]}`}
@@ -869,13 +857,13 @@ function GithubAppWizard({
               are unique on GitHub, so tweak it if it's taken.
             </div>
             <Modal.Footer>
-              <button
-                type="button"
-                className="mr-auto text-supporting text-dim underline hover:text-fg"
+              <Button
+                variant="ghost"
+                className="mr-auto"
                 onClick={() => setStep(2)}
               >
                 I already have an app
-              </button>
+              </Button>
               <Button variant="ghost" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
@@ -1049,7 +1037,6 @@ function GithubAppWizard({
                   <Button
                     size="sm"
                     variant="primary"
-                    icon={<IconArrowUpRight size={20} />}
                     render={
                       <a
                         href={flow.verificationUri}
@@ -1419,7 +1406,7 @@ export function GithubAccounts({
         <SettingCard className={cardClassName}>
           <SettingRow className="items-start gap-x-3">
             {connected ? (
-              <span className="flex size-[30px] shrink-0 items-center justify-center">
+              <span className="flex size-7.5 shrink-0 items-center justify-center">
                 <UserAvatar
                   name={account.name || account.login}
                   login={account.login}
@@ -1467,11 +1454,9 @@ export function GithubAccounts({
               {connected && (
                 <Menu.Root>
                   <Menu.Trigger
-                    className={rowMenuTriggerClasses}
                     aria-label={`Manage @${account.login}`}
-                  >
-                    <IconDotsHorizontal size={20} />
-                  </Menu.Trigger>
+                    render={<RowMenuButton />}
+                  />
                   <Menu.Popup align="end" sideOffset={4}>
                     {/* Reconnect re-runs the device flow, which exists only with
                         a configured App. */}
@@ -1519,7 +1504,6 @@ export function GithubAccounts({
                         <Button
                           size="sm"
                           variant="ghost"
-                          icon={<IconArrowUpRight size={20} />}
                           render={
                             <a
                               href={data.appInstallUrl}
@@ -1535,13 +1519,14 @@ export function GithubAccounts({
                     {/* A config-set app can be cleared live; an env-set one only
                         gets named, since it needs a restart to change. */}
                     {data.appConfigSource === "config" ? (
-                      <button
-                        type="button"
-                        className="self-start text-meta text-dim underline hover:text-fg"
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="-ml-2 self-start"
                         onClick={removeApp}
                       >
                         Remove app
-                      </button>
+                      </Button>
                     ) : (
                       <div className="text-meta leading-snug text-faint">
                         Set via{" "}
@@ -1648,7 +1633,7 @@ export function GithubAccounts({
           {signedIn ? (
             // Same 30px slot as the brand tile, so the row's text column does
             // not shift when the tile gives way to the avatar.
-            <span className="flex size-[30px] shrink-0 items-center justify-center">
+            <span className="flex size-7.5 shrink-0 items-center justify-center">
               <UserAvatar name={own!.name} login={own!.github} size={28} />
             </span>
           ) : (
@@ -1743,11 +1728,9 @@ export function GithubAccounts({
               // having told us yet.
               <Menu.Root>
                 <Menu.Trigger
-                  className={rowMenuTriggerClasses}
                   aria-label={`Manage @${own!.github}`}
-                >
-                  <IconDotsHorizontal size={20} />
-                </Menu.Trigger>
+                  render={<RowMenuButton />}
+                />
                 <Menu.Popup align="end" sideOffset={4}>
                   <Menu.Item
                     onClick={startConnect}
@@ -1781,7 +1764,7 @@ export function GithubAccounts({
               <SettingRow key={m.github} className="gap-x-3 py-3">
                 {/* Keep the smaller settings-avatar step inside the same slot
                     as the GitHub tile so every row's text stays aligned. */}
-                <span className="flex size-[30px] shrink-0 items-center justify-center">
+                <span className="flex size-7.5 shrink-0 items-center justify-center">
                   <UserAvatar name={m.name} login={m.github} size={28} />
                 </span>
                 <SettingRowText>
@@ -1825,11 +1808,9 @@ export function GithubAccounts({
                       // two states look identical.
                       <Menu.Root>
                         <Menu.Trigger
-                          className={rowMenuTriggerClasses}
                           aria-label={`Manage @${m.github}`}
-                        >
-                          <IconDotsHorizontal size={20} />
-                        </Menu.Trigger>
+                          render={<RowMenuButton />}
+                        />
                         <Menu.Popup align="end" sideOffset={4}>
                           <Menu.Item
                             onClick={() => disconnect(m.github)}

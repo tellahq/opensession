@@ -11,7 +11,9 @@ import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { duration, ease } from "../ui/motion";
 import { SettingCardSkeleton } from "../ui/settings";
+import { ListRow } from "../ui/list-row";
 import { LoadingState } from "../ui/state";
+import { Dot } from "../ui/status";
 import { BrandMark } from "./BrandTile";
 import { GithubAccounts } from "./Connections";
 import { RepoTile } from "./RepoTile";
@@ -52,12 +54,12 @@ interface PanelSize {
 
 const PANEL_MAX_WIDTH: Record<FirstMileStepId, number> = {
   welcome: 560,
-  organization: 750,
-  ai: 750,
-  github: 750,
-  "github-account": 750,
-  repos: 750,
-  ready: 900,
+  organization: 760,
+  ai: 760,
+  github: 760,
+  "github-account": 760,
+  repos: 760,
+  ready: 920,
 };
 
 // Organization and model setup come first. GitHub App creation no longer
@@ -235,7 +237,7 @@ function FirstMileSummary({
                 size={24}
                 className="rounded-full"
               />
-              <span className="absolute -right-0.5 -bottom-0.5 flex size-2.5 items-center justify-center rounded-full bg-fg text-bg ring-1 ring-bg">
+              <span className="absolute -right-0.5 -bottom-0.5 flex size-3 items-center justify-center rounded-full bg-fg text-bg ring-1 ring-bg">
                 <BrandMark name="github" size={7} />
               </span>
             </span>
@@ -320,7 +322,7 @@ function FirstMileSummary({
     <div className="grid justify-center gap-4 desktop:grid-cols-[repeat(auto-fit,200px)] phone:grid-cols-2 phone:gap-3">
       {tiles.map((tile) => {
         const className = cn(
-          "flex aspect-square min-w-0 flex-col justify-between rounded-2xl bg-popup-glass p-5 text-left [backdrop-filter:var(--popup-blur)] smooth-shadow-sm desktop:size-[200px] phone:p-3.5",
+          "flex aspect-square min-w-0 flex-col justify-between rounded-2xl bg-popup-glass p-5 text-left [backdrop-filter:var(--popup-blur)] smooth-shadow-sm desktop:size-50 phone:p-3.5",
           tile.step &&
             "focus-ring cursor-pointer transition-[transform,filter] duration-micro hover:brightness-[0.98] active:scale-press motion-reduce:transform-none",
         );
@@ -334,11 +336,7 @@ function FirstMileSummary({
                   tile.ready ? "bg-blue text-white" : "bg-faint/10 text-faint",
                 )}
               >
-                {tile.ready ? (
-                  <IconCheck size={20} />
-                ) : (
-                  <span className="size-2 rounded-full bg-current" />
-                )}
+                {tile.ready ? <IconCheck size={20} /> : <Dot tone="current" />}
               </div>
             </div>
             <div className="min-w-0">
@@ -368,15 +366,15 @@ function FirstMileSummary({
           </>
         );
         return tile.step ? (
-          <button
-            type="button"
+          <ListRow
+            variant="bare"
             key={tile.title}
             onClick={() => onSelect(tile.step)}
             aria-label={`Edit ${tile.title}`}
             className={className}
           >
             {content}
-          </button>
+          </ListRow>
         ) : (
           <div key={tile.title} className={className}>
             {content}
@@ -758,9 +756,9 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
         className="wco-chrome relative z-float flex h-11 shrink-0 items-start justify-center"
       >
         {steps.map((item, stepIndex) => (
-          <button
+          <ListRow
+            variant="bare"
             key={item.id}
-            type="button"
             disabled={panelTransitioning}
             onClick={() => {
               if (item.id === "github-account") setPersonalGithubVisited(true);
@@ -781,7 +779,7 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
                     : "w-2 bg-faint/35 group-hover:bg-faint/60",
               )}
             />
-          </button>
+          </ListRow>
         ))}
       </nav>
 
@@ -803,10 +801,10 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
             panelSize
               ? "max-w-none"
               : step.id === "ready"
-                ? "max-w-[900px]"
+                ? "max-w-page-wide"
                 : step.id === "welcome"
                   ? "max-w-card"
-                  : "max-w-[750px]",
+                  : "max-w-page-narrow",
             edgeSurface
               ? "bg-transparent [backdrop-filter:none]"
               : "bg-popup-glass [--smooth-ring-color:var(--dialog-ring)] [backdrop-filter:var(--popup-blur)] smooth-shadow-ring-lg",
@@ -847,13 +845,13 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
             >
               <header
                 ref={panelHeaderRef}
-                className="shrink-0 px-10 pb-2 pt-9 text-center phone:px-5 phone:pt-6"
+                className="shrink-0 px-10 pb-2 pt-10 text-center phone:px-5 phone:pt-6"
               >
                 {step.id === "welcome" && (
                   <img
                     src={`${BASE_PATH}/mac-app-icon.png`}
                     alt=""
-                    className="mx-auto mb-7 size-16 [filter:drop-shadow(0_18px_28px_rgba(0,0,0,0.16))] phone:mb-6"
+                    className="mx-auto mb-8 size-16 [filter:drop-shadow(0_18px_28px_rgba(0,0,0,0.16))] phone:mb-6"
                   />
                 )}
                 <h1
@@ -879,7 +877,9 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
                     ref={panelScrollContentRef}
                     className={cn(
                       "mx-auto w-full [&_[data-setting-title]]:text-dialog-title [&_[data-setting-title]]:phone:text-body [&_[data-settings-group-label]]:text-body [&_[data-settings-group-label]]:text-fg [&_[data-settings-hint]]:leading-body [&_[data-settings-hint]]:text-faint [&_[data-onboarding-caption]]:leading-body",
-                      step.id === "ready" ? "max-w-[1160px]" : "max-w-[780px]",
+                      step.id === "ready"
+                        ? "max-w-page-wide"
+                        : "max-w-page-narrow",
                       step.id !== "github-account" &&
                         "[&_[data-settings-surface]:not(.personal-github-card)]:border-0 [&_[data-settings-surface]:not(.personal-github-card)]:bg-transparent! [&_[data-settings-surface]:not(.personal-github-card)]:shadow-none [&_[data-settings-surface]:not(.personal-github-card)]:[backdrop-filter:none]",
                       "[&_input]:h-9 [&_input]:min-h-9 [&_input]:px-3 [&_input]:text-base [&_select]:min-h-9 [&_textarea]:min-h-9",
@@ -895,7 +895,7 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
                       />
                     )}
                     {step.id === "github-account" && (
-                      <div className="w-full px-9 phone:px-5">
+                      <div className="w-full px-8 phone:px-5">
                         <GithubAccounts
                           personal
                           showHeading={false}
@@ -908,7 +908,7 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
                               rows={1}
                               icon={30}
                               label="Loading GitHub account"
-                              className="[&_[data-settings-surface]]:min-h-[72px] [&_[data-settings-surface]]:border-line! [&_[data-settings-surface]]:bg-button!"
+                              className="[&_[data-settings-surface]]:min-h-18 [&_[data-settings-surface]]:border-line! [&_[data-settings-surface]]:bg-button!"
                             />
                           }
                         />

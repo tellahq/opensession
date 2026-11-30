@@ -41,7 +41,7 @@ function Inline({ node }: { node: SlackInline }): ReactNode {
           src={node.url}
           alt={node.name}
           title={node.name}
-          className="inline-block size-[18px] align-text-bottom"
+          className="inline-block size-4.5 align-text-bottom"
         />
       );
     case "tag":

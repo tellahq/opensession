@@ -93,7 +93,6 @@ import {
 import {
   IconPaperclip,
   IconArrowUp,
-  IconChevronDown,
   IconChevronRight,
   IconChecklist,
   IconCrosshair,
@@ -140,29 +139,27 @@ import { NewSessionPrPicker } from "./NewSessionPrPicker";
 import { askSurface } from "../lib/tinted-surface";
 import { toast } from "../ui/toast";
 import { cn } from "../ui/cn";
+import { pickFiles } from "../lib/file-picker";
 import { SendButton } from "../ui/send-button";
 import { PhoneTopBar, PhoneTopBarAction } from "../ui/top-bar";
-import { paletteIconBtnOn } from "../lib/palette-classes";
+import { PaletteIconButton } from "../ui/palette-icon-button";
+import { Button } from "../ui/button";
+import { InlineAlert } from "../ui/state";
+import * as stylex from "@stylexjs/stylex";
+import { media, space } from "../ui/tokens.stylex";
 import {
-  ASK_BTN_ON,
   ASK_SURFACE,
-  CHEVRON,
   CARD_RADIUS,
-  CREATE_BTN,
   CREATE_KBD,
   EDGE_DIVIDER,
-  ERROR,
   FOOTER,
-  FOOTER_ICON_BTN,
   FOOTER_LEFT,
   FOOTER_RIGHT,
   HEADER,
   INLINE_CARD,
   MOBILE_PICKER,
-  MOBILE_TRIGGER,
   MODEL_PILL,
   MULTI_MODIFIER,
-  TRIGGER_STRONG,
   type CreateStatus,
 } from "../lib/new-session-classes";
 import {
@@ -179,6 +176,19 @@ import {
   type SessionStartPoint,
   type Worktree,
 } from "../lib/new-session-state";
+
+const styles = stylex.create({
+  /** The footer's labelled controls keep their size; the model pill gives. */
+  footerFixed: { flexShrink: 0 },
+  /** Create holds its size; on a phone's inline card it spans the row
+   *  under the other controls. */
+  create: {
+    flexShrink: 0,
+    order: { default: null, [media.phone]: 2 },
+    marginTop: { default: null, [media.phone]: space.s2 },
+    width: { default: null, [media.phone]: "100%" },
+  },
+});
 
 export type { NewSessionCreateDraft } from "../lib/new-session-state";
 
@@ -698,9 +708,8 @@ export function NewSession({
   // controls, so while dictating the pill takes the whole row.
   const [dictating, setDictating] = useState(false);
   const phoneDictating = isPhone && dictating;
-  // Hidden <input type="file"> driven by the "Add file" button — the mobile
+  // Hidden file picker driven by the "Add file" button — the mobile
   // path, since there's no clipboard paste there.
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // (The prompt is focused on open by Modal.Content's initialFocus — a mount
   // effect here would run a frame before the dialog's popup exists.)
@@ -728,7 +737,7 @@ export function NewSession({
   function handleCardKeyDown(e: React.KeyboardEvent) {
     if (!busy && matchesShortcut(e, "composer-attach")) {
       e.preventDefault();
-      fileInputRef.current?.click();
+      pickAttachments();
     }
   }
 
@@ -906,6 +915,12 @@ export function NewSession({
     adoptDraftAttachments();
     const rejected = results.flatMap((result) => result.rejected);
     if (rejected.length) alert(`Couldn't attach:\n${rejected.join("\n")}`);
+  }
+
+  function pickAttachments() {
+    void pickFiles().then((files) => {
+      if (files.length) void addAttachments(files);
+    });
   }
 
   const addDroppedAttachments = useEffectEvent((picked: FileList | File[]) => {
@@ -1410,7 +1425,14 @@ export function NewSession({
         )}
         <div className={MOBILE_PICKER}>
           <PaletteSelect
-            className={cn(TRIGGER_STRONG, MOBILE_TRIGGER)}
+            icon={
+              repo === NO_REPO ? (
+                <IconMessage size={20} />
+              ) : (
+                <RepoTile name={repo} />
+              )
+            }
+            caret={forceMode !== "scratch"}
             title="Project"
             value={repo}
             options={[
@@ -1483,12 +1505,9 @@ export function NewSession({
             ariaLabel="Project"
             isPhone={isPhone}
           >
-            {repo === NO_REPO ? (
-              <IconMessage className="shrink-0" size={20} />
-            ) : (
-              <RepoTile name={repo} />
-            )}
-            <span className="truncate">
+            {/* The palette's title: full ink, where the ghost button's own
+                label is dim. */}
+            <span className="truncate text-fg">
               {repo === NO_REPO
                 ? "No repo"
                 : repoOptionLabel(repo) || repo || "No repositories"}
@@ -1502,9 +1521,6 @@ export function NewSession({
               >
                 +{extraRepos.length}
               </span>
-            )}
-            {forceMode !== "scratch" && (
-              <IconChevronDown className={CHEVRON} size={22} />
             )}
           </PaletteSelect>
           <NewRepoDialog
@@ -1626,28 +1642,17 @@ export function NewSession({
           />
 
           {status.kind === "failed" && (
-            <div className={ERROR}>{status.message}</div>
+            <InlineAlert className="mx-4 mb-2">{status.message}</InlineAlert>
           )}
           {sandboxModelWarning && (
-            <div className={ERROR} role="alert">
+            <InlineAlert className="mx-4 mb-2">
               {sandboxModelWarning}
-            </div>
+            </InlineAlert>
           )}
 
           {/* Footer toolbar */}
           <div className={cn(FOOTER, edges.bottom && EDGE_DIVIDER)}>
             <div className={cn(FOOTER_LEFT, phoneDictating && "hidden")}>
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                hidden
-                onChange={(e) => {
-                  if (e.target.files?.length)
-                    void addAttachments(e.target.files);
-                  e.target.value = "";
-                }}
-              />
               {/* Ask lives in the overflow menu while it is off. On, it
                 surfaces here and names itself in the green the card and the
                 composer's Ask pill also wear, because read-only running
@@ -1655,17 +1660,18 @@ export function NewSession({
                 turns the mode back off. */}
               {!forceMode && permission === "ask" && (
                 <Tooltip label="Ask mode on · reads, changes nothing. Click to write code instead">
-                  <button
-                    type="button"
-                    className={ASK_BTN_ON}
+                  <Button
+                    variant="success"
+                    icon={<IconEye size={20} />}
+                    iconTone="full"
+                    xstyle={styles.footerFixed}
                     onClick={togglePermission}
                     disabled={busy}
                     aria-pressed
                     aria-label="Ask mode"
                   >
-                    <IconEye size={20} />
                     Ask
-                  </button>
+                  </Button>
                 </Tooltip>
               )}
               {/* One "+" carries attachments and the rarely changed execution
@@ -1684,23 +1690,27 @@ export function NewSession({
               <Menu.Root>
                 <Tooltip label="Attach files and session options">
                   <Menu.Trigger
-                    type="button"
-                    className={cn(
-                      FOOTER_ICON_BTN,
-                      (branchPicked ||
-                        !!selectedPullRequest ||
-                        sandboxProvider ||
-                        pstackMode ||
-                        coordinator ||
-                        !!goal ||
-                        (showShipChoice && shipMode !== repoShipMode) ||
-                        (repoPortal && startPortal) ||
-                        modelEngine(effectiveModelId) !== "pi" ||
-                        selectedMcpServers.length > 0) &&
-                        paletteIconBtnOn,
-                    )}
                     disabled={busy}
                     aria-label="Attach files and session options"
+                    render={
+                      <PaletteIconButton
+                        touch
+                        on={
+                          !!(
+                            branchPicked ||
+                            !!selectedPullRequest ||
+                            sandboxProvider ||
+                            pstackMode ||
+                            coordinator ||
+                            !!goal ||
+                            (showShipChoice && shipMode !== repoShipMode) ||
+                            (repoPortal && startPortal) ||
+                            modelEngine(effectiveModelId) !== "pi" ||
+                            selectedMcpServers.length > 0
+                          )
+                        }
+                      />
+                    }
                   >
                     <IconPlus size={22} />
                   </Menu.Trigger>
@@ -1712,7 +1722,7 @@ export function NewSession({
                 >
                   <Menu.Item
                     className="gap-2"
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={() => pickAttachments()}
                   >
                     <IconPaperclip className="shrink-0 text-dim" size={20} />
                     <span className="min-w-0 flex-1 truncate">
@@ -2012,7 +2022,7 @@ export function NewSession({
                     </Menu.SubmenuTrigger>
                     <Menu.Popup className="max-w-[min(360px,calc(100vw-1rem))]">
                       {availableMcpServers.length > 0 && (
-                        <div className="max-w-[300px] px-2 pb-1 text-supporting leading-snug text-faint">
+                        <div className="max-w-75 px-2 pb-1 text-supporting leading-snug text-faint">
                           Picked services are the only ones the session gets.
                         </div>
                       )}
@@ -2085,7 +2095,7 @@ export function NewSession({
 
             <div className={FOOTER_RIGHT}>
               <VoiceInput
-                className={FOOTER_ICON_BTN}
+                touch
                 disabled={busy}
                 editTargetRef={promptRef}
                 controlRef={voiceControlRef}
@@ -2106,10 +2116,24 @@ export function NewSession({
               />
 
               {!phoneBar && (
-                <button
-                  className={CREATE_BTN}
+                <Button
+                  variant="primary"
+                  size="lg"
+                  xstyle={styles.create}
                   onClick={createOrSendDictation}
                   disabled={!canCreate}
+                  // The hint has to match the preference: a bare ↩ next to a
+                  // field that only creates on ⌘↩ is what made Enter look
+                  // broken in the first place. A phone has no such keys.
+                  trailing={
+                    isPhone ? undefined : sendKey === "mod-enter" ? (
+                      <span className={cn(CREATE_KBD, "text-xs")}>
+                        {MOD_ENTER_GLYPH}
+                      </span>
+                    ) : (
+                      <IconReturn className={CREATE_KBD} size={20} />
+                    )
+                  }
                 >
                   {status.kind === "reconnecting"
                     ? "Reconnecting…"
@@ -2118,22 +2142,7 @@ export function NewSession({
                       : isStaging(staging)
                         ? "Attaching…"
                         : "Create"}
-                  {/* The hint has to match the preference: a bare ↩ next to a
-                    field that only creates on ⌘↩ is what made Enter look
-                    broken in the first place. */}
-                  {sendKey === "mod-enter" ? (
-                    <span className={`${CREATE_KBD} mx-0 phone:hidden text-xs`}>
-                      {MOD_ENTER_GLYPH}
-                    </span>
-                  ) : (
-                    /* Snug the return glyph up to the label and nudge it off
-                      the button edge. */
-                    <IconReturn
-                      className={`${CREATE_KBD} -mx-[3px] phone:hidden`}
-                      size={20}
-                    />
-                  )}
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -2185,7 +2194,7 @@ export function NewSession({
       <Modal.Content
         data-global-file-composer="new-session"
         variant="palette"
-        widthClassName="w-[min(820px,100%)] phone:w-full"
+
         // The bottom pad is the keyboard's own height (lib/keyboard-inset).
         // The sheet is anchored to the bottom of the LAYOUT viewport, which iOS
         // does not shrink for the keyboard, so without it the composer sits
@@ -2208,7 +2217,7 @@ export function NewSession({
           // into, and its corner sits concentric with the pill-shaped
           // controls along its bottom edge.
           CARD_RADIUS,
-          "max-h-[calc(89dvh-1rem)] phone:max-h-[calc(100dvh-12px)] phone:[body.kb-open_&]:max-h-[min(43dvh,100%)] phone:rounded-t-sheet phone:rounded-b-none phone:[&_textarea]:min-h-[160px] phone:[&_textarea]:text-input-phone",
+          "max-h-[calc(89dvh-1rem)] phone:max-h-[calc(100dvh-12px)] phone:[body.kb-open_&]:max-h-[min(43dvh,100%)] phone:rounded-t-sheet phone:rounded-b-none phone:[&_textarea]:min-h-40 phone:[&_textarea]:text-input-phone",
           ASK_SURFACE,
           mode === "ask" && "before:opacity-100 after:opacity-100",
         )}

@@ -4,6 +4,7 @@ import type { PendingFileProgress } from "../lib/attachments";
 import * as stylex from "@stylexjs/stylex";
 import { fileChip, FileChipRemove } from "../ui/file-chip";
 import { cn } from "../ui/cn";
+import { SkeletonBar } from "../ui/state";
 import { sx } from "../ui/sx";
 
 interface Props {
@@ -73,8 +74,8 @@ export function FileChips({
             >
               <span {...sx(fileChip.badge, "bg-hover")} />
               <span {...stylex.props(fileChip.meta)}>
-                <span className="h-3 w-[92px] rounded-sm bg-hover" />
-                <span className="h-2.5 w-[46px] rounded-sm bg-hover" />
+                <SkeletonBar className="w-24" />
+                <SkeletonBar line="supporting" className="w-12" />
               </span>
               {cancelButton(i)}
             </div>
@@ -103,7 +104,7 @@ export function FileChips({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={percent}
-              className="absolute inset-x-0 bottom-0 h-[3px] bg-fg/8"
+              className="absolute inset-x-0 bottom-0 h-1 bg-fg/8"
             >
               <span
                 className={cn(

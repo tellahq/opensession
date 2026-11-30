@@ -22,6 +22,7 @@ import type { CommentThread } from "../../lib/types";
 import { useCommentDraft } from "../../lib/comment-draft";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
+import { ListRow } from "../../ui/list-row";
 import { duration, ease } from "../../ui/motion";
 import { ResponsiveDialog } from "../../ui/sheet";
 import { toast } from "../../ui/toast";
@@ -561,7 +562,6 @@ export function InlineComments({
       {openCount > 0 || threads.length > 0 ? (
         <Button
           variant="soft"
-          size="sm"
           icon={<IconMessages size={20} />}
           onClick={() => setListOpen(true)}
           aria-label={`Comments, ${openCount} open`}
@@ -784,11 +784,10 @@ function CommentsList({
             shown.map((thread) => {
               const last = thread.comments[thread.comments.length - 1]!;
               return (
-                <button
+                <ListRow
                   key={thread.id}
-                  type="button"
                   onClick={() => onOpen(thread)}
-                  className="focus-ring flex w-full flex-col gap-1.5 rounded-control px-2.5 py-2.5 text-left hover:bg-hover"
+                  className="flex-col gap-1.5 rounded-control px-2.5 py-2.5"
                 >
                   {thread.anchor ? (
                     <ThreadPassage thread={thread} className="line-clamp-2" />
@@ -811,7 +810,7 @@ function CommentsList({
                     {commentTime(last.ts)}
                     {thread.assignee ? ` · Assigned to ${thread.assignee}` : ""}
                   </span>
-                </button>
+                </ListRow>
               );
             })
           )}

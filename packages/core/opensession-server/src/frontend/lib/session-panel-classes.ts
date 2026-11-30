@@ -66,7 +66,7 @@
  * decoration.
  */
 export const PANEL_SHELL =
-  "viewer-panel @container relative flex min-h-0 w-[var(--panel-w,32%)] min-w-[320px] shrink-0 flex-col " +
+  "viewer-panel @container relative flex min-h-0 w-[var(--panel-w,32%)] min-w-80 shrink-0 flex-col " +
   "max-w-[max(480px,calc(100vw-620px))] border-l border-divider bg-panel-surface [--bg-panel:var(--panel-plate)] " +
   // A width change the person did not drag (opening Review or Browser, which
   // take half the window, or going back to a tool tab) glides rather than
@@ -78,7 +78,7 @@ export const PANEL_SHELL =
   // desktop, the bar's height on a phone) with PANEL_OVERLAY dimming behind it.
   "max-[920px]:fixed max-[920px]:top-[var(--header-h)] max-[920px]:right-0 max-[920px]:bottom-0 " +
   "max-[920px]:z-shell-overlay max-[920px]:w-[min(480px,94vw)] max-[920px]:max-w-none max-[920px]:min-w-0 " +
-  "max-[920px]:shadow-[-12px_0_32px_rgba(0,0,0,0.5)]";
+  "max-[920px]:smooth-shadow-lg";
 
 /**
  * The panel sliding in when an action opens it: it grows from nothing at the
@@ -104,8 +104,8 @@ export const PANEL_ENTER =
  * (0,3,0 over 0,2,0); this makes the two states mutually exclusive instead.
  */
 export const PANEL_RESIZE =
-  "absolute top-0 left-[-3px] z-6 h-full w-[7px] cursor-col-resize phone:hidden " +
-  "after:absolute after:inset-y-0 after:left-[3px] after:w-0.5 after:bg-transparent " +
+  "absolute top-0 -left-1 z-6 h-full w-2 cursor-col-resize phone:hidden " +
+  "after:absolute after:inset-y-0 after:left-1 after:w-0.5 after:bg-transparent " +
   "after:transition-[background-color] after:content-[''] " +
   "[body:not(.resizing-panel)_&]:hover:after:bg-line-strong " +
   "[body.resizing-panel_&]:after:bg-faint";
@@ -179,9 +179,9 @@ export const PANEL_TAB =
 /** The selected tab keeps the hover wash, so the strip reads as one choice. */
 export const PANEL_TAB_ACTIVE = "bg-hover text-fg";
 
-/** The tab's own select button: everything but the close ×. */
-export const PANEL_TAB_SELECT =
-  "focus-ring flex min-w-0 max-w-[160px] items-center gap-1.5 rounded-full";
+/** The tab's own select button (ui/tabs `TabSelect`): everything but the
+ *  close ×, capped so a long browser title truncates. */
+export const PANEL_TAB_SELECT = "max-w-40";
 
 /**
  * A tab's ×. It shows on hover, like the main strip's, and keeps its slot
@@ -201,10 +201,6 @@ export const PANEL_TAB_CLOSE_ACTIVE = "opacity-100";
 /** The new-tab page's list: what the panel can open, one row each. */
 export const PANEL_NEW_ROWS =
   "grid gap-px overflow-hidden rounded-lg bg-panel p-1";
-
-export const PANEL_NEW_ROW =
-  "focus-ring flex min-h-9 w-full items-center gap-2.5 rounded-md px-2 py-1.5 " +
-  "text-left text-label text-fg transition-colors hover:bg-hover";
 
 /**
  * The scrim behind the panel once it stops being a column and starts being an

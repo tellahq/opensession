@@ -197,6 +197,25 @@ const toneDot = stylex.create({
   faint: { backgroundColor: color.faint },
   line: { backgroundColor: color.lineStrong },
   current: { backgroundColor: "currentColor" },
+  // The tone as a ring instead of a fill: a presence that is away.
+  hollow: {
+    backgroundColor: color.transparent,
+    borderStyle: "solid",
+    borderWidth: 2,
+    borderColor: color.current,
+  },
+});
+
+const toneInk = stylex.create({
+  green: { color: color.green },
+  yellow: { color: color.yellow },
+  blue: { color: color.blue },
+  red: { color: color.red },
+  purple: { color: color.purple },
+  accent: { color: color.accent },
+  faint: { color: color.faint },
+  line: { color: color.lineStrong },
+  current: {},
 });
 
 export type DotTone =
@@ -217,23 +236,40 @@ export type DotTone =
  * same meaning draws the same dot from list to list. `sm` is 6px (inline
  * with meta text), `md` 8px (a row's leading dot), `badge` 10px (pinned to
  * an avatar's corner; give it a ring in the surface's colour via className).
+ * `hollow` draws the tone as a 2px ring rather than a fill, for a presence
+ * that is away.
  */
 export function Dot({
   tone,
   size = "md",
+  hollow = false,
   title,
   className,
+  style,
 }: {
   tone: DotTone;
   size?: "sm" | "md" | "badge";
+  hollow?: boolean;
   title?: string;
   className?: string;
+  /** For a data colour no tone names (a chart series, a repo's hue): pass
+   *  `tone="current"` and set `color` here. */
+  style?: React.CSSProperties;
 }) {
   return (
     <span
       aria-hidden={title ? undefined : true}
       title={title}
-      {...sx([toneDot.dot, toneDot[size], toneDot[tone]], className)}
+      {...sx(
+        [
+          toneDot.dot,
+          toneDot[size],
+          toneDot[tone],
+          hollow && [toneInk[tone], toneDot.hollow],
+        ],
+        className,
+        style,
+      )}
     />
   );
 }

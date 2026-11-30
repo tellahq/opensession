@@ -1,5 +1,4 @@
 import { Button } from "../ui/button";
-import { IconArrowUpRight } from "./icons";
 
 export function GithubRepoAccess({
   installations,
@@ -44,7 +43,6 @@ export function GithubRepoAccess({
         {installUrl && (
           <Button
             size="sm"
-            icon={<IconArrowUpRight size={20} />}
             render={<a href={installUrl} target="_blank" rel="noreferrer" />}
           >
             Choose repositories

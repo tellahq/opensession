@@ -13,13 +13,14 @@ import {
   sidebarBandChevron,
   sidebarBandHeading,
   sidebarChevron,
-  sidebarHeader,
 } from "../../lib/sidebar-classes";
 import type { Group } from "../../lib/sidebar-types";
 import type { UnifiedSession } from "../../lib/types";
 import { cn } from "../../ui/cn";
 import { IconChevronDown, IconSliders } from "../icons";
 import { AutomationReportRow } from "./AutomationReportRow";
+import { ListRow } from "../../ui/list-row";
+import { SidebarHeaderButton } from "./SidebarRowButton";
 
 export function AutomationsBand({
   groups,
@@ -51,11 +52,12 @@ export function AutomationsBand({
       className={cn(
         SIDEBAR_INDEPENDENT_SECTION,
         "mt-2",
-        hasPeople ? "pb-2" : "pb-7",
+        hasPeople ? "pb-2" : "pb-8",
       )}
     >
       <div className={sidebarBandHeading()} data-sticky-head>
-        <button
+        <ListRow
+          variant="bare"
           className={SIDEBAR_BAND_TOGGLE}
           onClick={onToggleBand}
           title={open ? "Collapse automations" : "Expand automations"}
@@ -75,7 +77,7 @@ export function AutomationsBand({
             size={20}
             style={{ transform: open ? "none" : "rotate(-90deg)" }}
           />
-        </button>
+        </ListRow>
       </div>
       {open && (
         <div className={SIDEBAR_INDEPENDENT_SCROLL}>
@@ -85,8 +87,8 @@ export function AutomationsBand({
             const report = overview?.latestReport;
             return (
               <React.Fragment key={group.key}>
-                <button
-                  className={sidebarHeader({ kind: "item" })}
+                <SidebarHeaderButton
+                  header={{ kind: "item" }}
                   onClick={() => onToggleGroup(group.key)}
                 >
                   {/* The dot is 7px but the header's leading column is a rail,
@@ -131,7 +133,7 @@ export function AutomationsBand({
                   >
                     <IconSliders size={20} />
                   </span>
-                </button>
+                </SidebarHeaderButton>
                 {/* The automation's work is stepped inside its heading. The
                     step still holds for a collapsed group's report; the
                     heading chevron is what says the group is closed. */}

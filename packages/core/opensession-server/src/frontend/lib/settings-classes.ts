@@ -565,7 +565,7 @@ export const SETTINGS_SHEET_CAPTION = sx(styles.sheetCaption);
  */
 export const SETTINGS_SHEET_ROW = cn(
   sx(styles.sheetRow),
-  "after:absolute after:bottom-0 after:left-[54px] after:right-0 after:h-px after:bg-divider-soft after:content-[''] last:after:hidden",
+  "after:absolute after:bottom-0 after:left-sheet-row-inset after:right-0 after:h-px after:bg-divider-soft after:content-[''] last:after:hidden",
 );
 export const SETTINGS_SHEET_GLYPH = sx(styles.sheetGlyph);
 export const SETTINGS_SHEET_LABEL = cn(TITLE_HOOK, sx(styles.sheetLabel));

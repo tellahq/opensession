@@ -10,13 +10,14 @@ import {
   sidebarBandChevron,
   sidebarBandHeading,
   sidebarChevron,
-  sidebarHeader,
 } from "../../lib/sidebar-classes";
 import type { SidebarPersonSessions } from "../../lib/sidebar-people";
 import type { UnifiedSession } from "../../lib/types";
 import { cn } from "../../ui/cn";
 import { UserAvatar } from "../UserAvatar";
 import { IconChevronDown } from "../icons";
+import { ListRow } from "../../ui/list-row";
+import { SidebarHeaderButton } from "./SidebarRowButton";
 
 /**
  * Teammates with a running or just-finished session. Each member is an
@@ -41,9 +42,10 @@ export function PeopleBand({
   if (groups.length === 0) return null;
 
   return (
-    <div className={cn(SIDEBAR_INDEPENDENT_SECTION, "mt-2 pb-7")}>
+    <div className={cn(SIDEBAR_INDEPENDENT_SECTION, "mt-2 pb-8")}>
       <div className={sidebarBandHeading()} data-sticky-head>
-        <button
+        <ListRow
+          variant="bare"
           className={SIDEBAR_BAND_TOGGLE}
           onClick={onToggleBand}
           title={open ? "Collapse team" : "Expand team"}
@@ -61,7 +63,7 @@ export function PeopleBand({
             size={20}
             style={{ transform: open ? "none" : "rotate(-90deg)" }}
           />
-        </button>
+        </ListRow>
       </div>
       {open && (
         <div className={SIDEBAR_INDEPENDENT_SCROLL}>
@@ -70,8 +72,8 @@ export function PeopleBand({
             const personOpen = isGroupOpen(groupKey);
             return (
               <React.Fragment key={group.key}>
-                <button
-                  className={sidebarHeader({ kind: "item" })}
+                <SidebarHeaderButton
+                  header={{ kind: "item" }}
                   onClick={(event) => {
                     const header = event.currentTarget;
                     onToggleGroup(groupKey);
@@ -100,7 +102,7 @@ export function PeopleBand({
                       transform: personOpen ? "none" : "rotate(-90deg)",
                     }}
                   />
-                </button>
+                </SidebarHeaderButton>
                 {personOpen && (
                   <div className={SIDEBAR_AUTOMATION_RUNS}>
                     {group.activeSessions.map(renderSession)}

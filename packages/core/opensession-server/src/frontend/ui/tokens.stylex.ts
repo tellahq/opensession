@@ -135,14 +135,19 @@ export const color = stylex.defineConsts({
  * Control heights. Four on desktop and one touch target: a control is 26
  * (chips, inline actions), 32 (the default), 36 (a page's primary row) or 40
  * (a tile on the new layout's minibar), and anything a finger operates on a
- * phone is 44. Nothing in between.
+ * phone is 44. Nothing in between. Below them, 20 is a glyph control nested
+ * inside another control (a tab's close), which takes 26 on a phone because
+ * its host cannot grow to 44.
  */
 export const controlHeight = stylex.defineConsts({
+  xs: "20px",
   sm: "26px",
   md: "32px",
   lg: "36px",
   xl: "40px",
   touch: "44px",
+  /** A floating action button on a phone: the thumb-corner circle. */
+  fab: "56px",
 });
 
 /**
@@ -295,6 +300,8 @@ export const opacity = stylex.defineConsts({
   glyphOnTone: "0.8",
   /** A trailing glyph that only firms up under the pointer. */
   glyphResting: "0.45",
+  /** The next card peeking out under a swipe deck's top one. */
+  peek: "0.6",
   /** A day outside the range a calendar allows. */
   outOfRange: "0.45",
   /** The body under an alert's title, a step behind it. */
@@ -526,6 +533,16 @@ export const geometry = stylex.defineConsts({
    *  and never taller than the viewport leaves room for. */
   dialogWidth: "90vw",
   dialogMaxWidth: "28rem",
+  /** The other steps of `Modal.Content`'s `width`, Tailwind's container
+   *  scale: sm 24rem, lg 32rem, xl 36rem, 2xl 42rem, 3xl 48rem. `media` is a
+   *  picture or a stream shown as large as the window allows. */
+  dialogSm: "24rem",
+  dialogLg: "32rem",
+  dialogXl: "36rem",
+  dialog2xl: "42rem",
+  dialog3xl: "48rem",
+  dialogMedia: "min(1600px, 96vw)",
+  dialogMediaWidth: "96vw",
   dialogMaxHeight: "85dvh",
   /** A palette, and how far below the top it rests (less on a short
    *  window). */
@@ -617,6 +634,9 @@ export const geometry = stylex.defineConsts({
   sessionColumnPadded: "calc(var(--session-col) + 40px)",
   /** The pinned prompt pill: one line, at most 480px or 70% of the column. */
   stickyPromptMaxWidth: "min(480px, 70%)",
+  /** A reply suggestion over the transcript's foot: its height is what the
+   *  transcript clears below the last turn (SUGGESTIONS_CLEARANCE). */
+  floatingChip: "28px",
   /** Just below a phone pane's floating header and its docked tab strip. */
   belowPaneHeader: "calc(var(--pane-header-h) + var(--strip-clearance, 0px))",
   /** The phone workspace page holds this much below its identity, so the
@@ -708,6 +728,9 @@ export const geometry = stylex.defineConsts({
   /** A month grid: 36px day columns, 44px on a phone (still inside 390px). */
   monthWidth: "252px",
   monthWidthPhone: "308px",
+  /** The next card peeking out under a swipe deck's top one: a touch
+   *  narrower, so its sides tuck in under the card. */
+  deckPeekScale: "0.97",
 });
 
 /** The one breakpoint (720px, inclusive on the phone side) and hover gating. */
@@ -799,6 +822,8 @@ export const blur = stylex.defineConsts({
   headerControl: "var(--mobile-header-control-blur)",
   /** The phone settings sheet's search bar glass. */
   sheetSearch: "blur(16px) saturate(1.35)",
+  /** A glass control over a picture (Button `glass`, the lightbox's discs). */
+  glassControl: "blur(24px) saturate(1.5)",
 });
 
 export const media = stylex.defineConsts({
@@ -886,6 +911,9 @@ export const sidebarScale = stylex.defineConsts({
    *  it, and the two slots it takes (the row's edge, and one chip in from
    *  it plus the 4px between them). */
   rowActionVar: "var(--sidebar-row-action, 26px)",
+  /** The add mark's chip: 6px past the row chip, since its glyph and badge
+   *  together are 24px, not 20px, and need room inside the wash. */
+  keepMarkVar: "calc(var(--sidebar-row-action, 26px) + 6px)",
   chipGlyph: "15px",
   chipEdge: "7px",
   chipSecond: "calc(var(--sidebar-row-action, 26px) + 11px)",
@@ -915,12 +943,6 @@ export const sidebarScale = stylex.defineConsts({
   bandAction: "28px",
   filterDot: "6px",
   filterDotInset: "5px",
-  /** The Workspaces header's icon buttons and their glyph metric, stepped up
-   *  on phones where the whole sidebar is a tap surface. */
-  headerButton: "34px",
-  headerButtonPhone: "38px",
-  headerGlyph: "20px",
-  headerGlyphPhone: "22px",
   /** The automation cog: a 24px slot that eats the heading's 4px padding so
    *  its target runs the row's full height. */
   cogWidth: "24px",

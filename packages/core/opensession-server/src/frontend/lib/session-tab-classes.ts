@@ -1,3 +1,4 @@
+import type { DotTone } from "../ui/status";
 import { MOBILE_CONTROL_GLASS_EFFECTS } from "./app-header-classes";
 
 /**
@@ -31,9 +32,6 @@ import { MOBILE_CONTROL_GLASS_EFFECTS } from "./app-header-classes";
  * exception list; they now carry that exception themselves — see `tabDotClass`.
  */
 
-/** 8px, the compact trailing controls' corner. Authored the way base.css
- * authors every corner; there is no 8px step in the radius scale. */
-const PILL = "rounded-md";
 /** Tabs are round pills on desktop and phone alike. */
 const TAB_CORNERS = "rounded-full";
 
@@ -57,7 +55,7 @@ export const TAB_STRIP_SELECTOR = "[data-tab-strip]";
  * carried over.
  */
 export const TAB_STRIP =
-  "session-tabs group/strip relative flex min-w-0 shrink-0 items-center gap-[3px] px-2 " +
+  "session-tabs group/strip relative flex min-w-0 shrink-0 items-center gap-0.5 px-2 " +
   "desktop:bg-surface phone:bg-transparent " +
   "phone:pointer-events-none phone:*:pointer-events-auto " +
   // Every desktop tab bar has one closing hairline. A pseudo-element avoids
@@ -68,7 +66,7 @@ export const TAB_STRIP =
   // Desktop: a compact band. The active tab's own surface supplies the
   // selection boundary, so the line closes the bar rather than underlining it.
   //
-  // The non-split bar takes its 11px header overlap at the call site. The
+  // The non-split bar takes its 12px header overlap at the call site. The
   // session header above is a fixed 48px row whose title is centred in it, and
   // the tab labels are centred in this 40px band, so the two words sit far
   // apart while neither box looks generous. Neither row can be trimmed on its
@@ -80,12 +78,12 @@ export const TAB_STRIP =
   // When overflowing tabs pass under the pinned +, pointing at the control
   // softens enough of the edge to reach the adjacent label. TAB_SCROLL gates
   // the mask itself on data-overflow, so tabs that fit never fade.
-  "desktop:[&:has(.session-tab-new:hover)]:[--tabs-control-fade-end:64px] " +
+  "desktop:[&:has([data-tab-new]:hover)]:[--tabs-control-fade-end:64px] " +
   // Phone: pulled out of flow and pinned flush under the header's bottom edge,
   // so it reads as fixed chrome rather than a strip the transcript scrolls by.
   // The header's scroll-edge blur continues behind these glass controls.
   "phone:absolute phone:inset-x-0 phone:top-[var(--pane-header-h)] phone:z-6 " +
-  "phone:m-0 phone:py-[5px] " +
+  "phone:m-0 phone:py-0.5 " +
   // A lone session with no view tabs has nothing to switch between, so the
   // strip is pure chrome on a phone — every tab is a .session-tab-reorder
   // wrapper, so "2+ sessions" reads as two adjacent wrappers.
@@ -104,7 +102,7 @@ export const TAB_SCROLL =
   // intrinsic-width desktop strip would erase the tabs from its flex basis and
   // collapse the whole scroller. A split instead fills its available width so
   // TAB_BASE can safely use that definite query size.
-  "flex min-w-0 flex-[1_1_auto] items-center gap-[3px] overflow-x-auto overscroll-x-contain " +
+  "flex min-w-0 flex-[1_1_auto] items-center gap-0.5 overflow-x-auto overscroll-x-contain " +
   "data-[split]:[container-type:inline-size] data-[split]:desktop:flex-[1_1_auto] " +
   "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden " +
   // Hug the content on desktop so the pinned "+" sits right after the last tab
@@ -213,8 +211,7 @@ export const TAB_ITEM_ATTACHED_DRAGGING =
  * out after the shrunken box. Sizing to content pushes the overflow out to the
  * scroll, which is the thing that scrolls.
  */
-export const TAB_GROUP =
-  "relative inline-flex flex-none items-center gap-[3px]";
+export const TAB_GROUP = "relative inline-flex flex-none items-center gap-0.5";
 
 /** Each tab's Reorder.Item wrapper. `relative` lets whileDrag's z-index lift
  *  the dragged tab over its siblings. Desktop uses a short rule between quiet
@@ -247,7 +244,7 @@ export const TAB_DROP_SLOT =
   "after:absolute after:inset-y-0 after:left-0 after:w-0.5 after:rounded-xs after:bg-accent after:content-['']";
 
 /** Trailing controls pinned after the scroll on desktop. */
-export const TAB_ACTIONS = "ml-auto flex flex-none items-center gap-[3px]";
+export const TAB_ACTIONS = "ml-auto flex flex-none items-center gap-0.5";
 
 /* ── A tab ──────────────────────────────────────────────────────────────── */
 
@@ -259,7 +256,7 @@ export const TAB_ACTIONS = "ml-auto flex flex-none items-center gap-[3px]";
  * instead of differing by a pixel.
  */
 const TAB_BASE =
-  "relative inline-flex max-w-[min(200px,100cqw)] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap " +
+  "relative inline-flex max-w-[min(var(--container-tab),100cqw)] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap " +
   `${TAB_CORNERS} border-0 px-2.5 py-1.5 text-label shadow-none ` +
   "transition-[background-color,color] " +
   `phone:border phone:border-[color:var(--mobile-header-control-border)] ` +
@@ -282,7 +279,7 @@ export type TabState = {
  * not, so selecting one moves nothing.
  */
 const TAB_ATTACHED_BASE =
-  "relative inline-flex max-w-[180px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap " +
+  "relative inline-flex max-w-tab shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap " +
   "[corner-shape:round] border px-2.5 text-label shadow-none transition-[background-color,color] " +
   // Close sits as far in from the right edge as the label from the left.
   "[--tab-close-inset:6px]";
@@ -313,8 +310,10 @@ function attachedTabClass({ active, waiting, colored }: TabState): string {
 /**
  * The selected tab is the only ordinary desktop tab with a surface. Phone tabs
  * are all glass: the selected one is the bright plate, the rest a dimmer wash.
- * Custom colours stay visible as an explicit exception, but use a quieter mix
- * while inactive.
+ * Custom colours stay visible as an explicit exception, on the hue's tint
+ * steps: the edge step (22) while active, soft (10) while not, one step up
+ * under the pointer. The tint is translucent, so on a phone it lies over the
+ * glass instead of replacing it.
  */
 export function tabClass(state: TabState): string {
   if (state.attached) return attachedTabClass(state);
@@ -322,12 +321,8 @@ export function tabClass(state: TabState): string {
   const ink = active || waiting ? "text-fg" : "text-dim hover:text-fg";
   const surface = colored
     ? active
-      ? "bg-[color-mix(in_srgb,var(--tab-color)_22%,var(--bg-panel))] " +
-        "hover:bg-[color-mix(in_srgb,var(--tab-color)_28%,var(--bg-panel))] " +
-        "phone:bg-[color-mix(in_srgb,var(--tab-color)_22%,var(--mobile-tab-surface-selected))]"
-      : "bg-[color:var(--tab-color)]/10 " +
-        "hover:bg-[color:var(--tab-color)]/16 " +
-        "phone:bg-[color-mix(in_srgb,var(--tab-color)_9%,var(--mobile-tab-surface))]"
+      ? "bg-[color:var(--tab-color)]/22 hover:bg-[color:var(--tab-color)]/34"
+      : "bg-[color:var(--tab-color)]/10 hover:bg-[color:var(--tab-color)]/16"
     : active
       ? "bg-panel hover:bg-hover phone:bg-[var(--mobile-tab-surface-selected)]"
       : "bg-transparent hover:bg-hover phone:bg-[var(--mobile-tab-surface)]";
@@ -336,11 +331,12 @@ export function tabClass(state: TabState): string {
 }
 
 /** The label uses the close control's space while the tab is idle. Hovering
- *  reveals close over the title, with a wider fade keeping both legible. */
+ *  reveals close over the title, with a wider fade keeping both legible. The
+ *  tab's own cap (`--container-tab`) bounds it: the title is the flex item
+ *  that gives way. */
 const TAB_TITLE_BASE =
-  "session-tab-title block min-w-0 max-w-[150px] overflow-hidden " +
-  "data-[overflow]:[mask-image:linear-gradient(to_right,#000_0,#000_calc(100%_-_10px),transparent_100%)] " +
-  "desktop:max-w-[166px]";
+  "session-tab-title block min-w-0 overflow-hidden " +
+  "data-[overflow]:[mask-image:linear-gradient(to_right,#000_0,#000_calc(100%_-_10px),transparent_100%)]";
 
 export const TAB_TITLE =
   `${TAB_TITLE_BASE} ` +
@@ -385,176 +381,100 @@ export const TAB_FACE = "shrink-0";
 /** "+2" when more people are here than the strip shows faces for. */
 export const TAB_FACES_MORE = "text-meta leading-none text-dim";
 
-/** Inline rename input, sized to sit in place of the title. */
-export const TAB_RENAME =
-  "my-[-1px] max-w-[150px] rounded-xs border border-accent bg-surface px-[3px] font-[inherit] text-[inherit] outline-none";
+/** The inline rename field (`<Input size="inline">`) gives way inside the
+ *  tab's cap like the title it replaces. */
+export const TAB_RENAME = "min-w-0";
 
-/* ── Liveness dots ──────────────────────────────────────────────────────── */
+/* ── Dots ───────────────────────────────────────────────────────────────── */
+
+/*
+ * A session tab's running / needs-you dot is the sidebar's `StatusDot`
+ * (ui/status), so a session reads the same in the strip as in the list. A
+ * view tab's dot (the PR state on Review) is a `Dot` (ui/status) in the tone
+ * its pane names.
+ */
 
 /**
- * The running / needs-you dot. "Needs you" is blue throughout — the sidebar
- * already resolved it that way.
- *
- * base.css's reduced-motion block kills every animation with `!important` and
- * then hands a handful of liveness signals back BY CLASS NAME — these two dots
- * among them. That list is the one thing a migration can break silently: the
- * rule stays valid, it just stops matching, and the "still running" pulse
- * freezes for anyone with the preference set with nothing to detect it. So the
- * exception rides the element instead of the list, where it travels with the
- * component; it wins on equal specificity because the utility sheet is linked
- * last, and `!` matches the block it is arguing with.
- *
- * `pulse` is defined by BOTH legacy.css and the utility sheet, and keyframes
- * don't cascade by specificity: the later definition wins document-wide, so
- * every legacy `animation: pulse` has in fact been running the utility sheet's
- * 1 → 0.5 fade rather than the authored 1 → 0.35. Naming the same keyframes
- * here keeps exactly what ships; this is not the place to change it.
+ * What the dot means on a Review view-tab: the PR's state, plus the conflict
+ * case, which is a mergeability flag rather than a state of its own. Panes
+ * name it as a Dot tone (`ViewTab.dotTone`). Same tones as lib/sidebar-hover
+ * gives these states in the row hover cards.
  */
-const DOT_BASE = "size-1.5 shrink-0 rounded-full";
-
-export const tabDotClass = (waiting: boolean) =>
-  waiting
-    ? `${DOT_BASE} bg-blue shadow-glow-blue animate-waiting ` +
-      "motion-reduce:[animation-duration:1.2s]! motion-reduce:[animation-iteration-count:infinite]!"
-    : `${DOT_BASE} bg-yellow animate-live ` +
-      "motion-reduce:[animation-duration:1.4s]! motion-reduce:[animation-iteration-count:infinite]!";
-
-/** A view tab's status dot (PR state). Shared with the right panel's tabs,
- *  which render the same mark. The caller adds the tone's fill. */
-export const PANEL_TAB_DOT = "size-dot-inline rounded-full";
-
-/**
- * What that dot means on a Review view-tab: the PR's state, plus the conflict
- * case, which is a mergeability flag rather than a state of its own.
- *
- * A lookup of literal strings because the old spelling was
- * `` `pr-dot-${prState.toLowerCase()}` `` — a class assembled at runtime, which
- * no utility can ever be (Tailwind only compiles names it can find in source).
- * Same tones the rule set, and the same ones lib/sidebar-hover gives these
- * states in the row hover cards.
- */
-export const PR_DOT_TONE = {
-  OPEN: "bg-green",
-  MERGED: "bg-purple",
-  CLOSED: "bg-red",
-  CONFLICT: "bg-yellow",
-};
+export const PR_STATE_DOT_TONE = {
+  OPEN: "green",
+  MERGED: "purple",
+  CLOSED: "red",
+  CONFLICT: "yellow",
+} as const satisfies Record<string, DotTone>;
 
 /* ── Per-tab close, and the trailing controls ───────────────────────────── */
 
-const CLOSE_BASE =
-  "-my-0.5 -mr-[3px] inline-flex size-4 shrink-0 cursor-pointer items-center justify-center " +
-  "rounded-full border-0 bg-transparent p-0 text-dim " +
-  "hover:bg-pressed hover:text-fg [@media_(hover:none)]:size-[26px] [@media_(hover:none)]:-mr-1";
+/*
+ * Every control here is a `Button`: close is `size="xs"` (a glyph nested in
+ * the tab, 26px on a phone), the ⋯, the "+" and history are ghost `sm` icon
+ * buttons. What stays here is where they sit and when they show, carried by
+ * a slot around the Button so the Button keeps its own look.
+ */
+
+const FINE = "[@media_(hover:hover)_and_(pointer:fine)]";
 
 /** Desktop close controls share one absolute position, so revealing one never
- * changes its width and never asks Motion to shuffle every sibling. */
-const CLOSE_OVERLAY_POSITION =
-  "[@media_(hover:hover)_and_(pointer:fine)]:absolute " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:right-[var(--tab-close-inset,4px)] [@media_(hover:hover)_and_(pointer:fine)]:top-1/2 " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:z-1 [@media_(hover:hover)_and_(pointer:fine)]:m-0 " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:-translate-y-1/2 " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:transition-opacity";
+ * changes its width and never asks Motion to shuffle every sibling. Touch
+ * keeps close in flow, always shown. */
+const CLOSE_SLOT =
+  "-my-0.5 -mr-1 inline-flex shrink-0 " +
+  `${FINE}:absolute ${FINE}:right-[var(--tab-close-inset,4px)] ${FINE}:top-1/2 ` +
+  `${FINE}:z-1 ${FINE}:m-0 ${FINE}:-translate-y-1/2 ${FINE}:transition-opacity`;
 
-const CLOSE_OVERLAY_HIDDEN =
-  "[@media_(hover:hover)_and_(pointer:fine)]:pointer-events-none " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:opacity-0 " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:group-hover/tab:pointer-events-auto " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:group-hover/tab:opacity-100 " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:focus-visible:pointer-events-auto " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:focus-visible:opacity-100";
+const CLOSE_SLOT_HIDDEN =
+  `${FINE}:pointer-events-none ${FINE}:opacity-0 ` +
+  `${FINE}:group-hover/tab:pointer-events-auto ${FINE}:group-hover/tab:opacity-100 ` +
+  `${FINE}:has-[:focus-visible]:pointer-events-auto ${FINE}:has-[:focus-visible]:opacity-100`;
 
-/** Phones have no hover, so close stays in flow with a finger-sized hit area. */
-const CLOSE_TOUCH = "size-[26px] -mr-1";
-
-export const tabCloseClass = (phone: boolean) =>
-  `${CLOSE_BASE} ${phone ? CLOSE_TOUCH : `${CLOSE_OVERLAY_POSITION} ${CLOSE_OVERLAY_HIDDEN}`}`;
+/** Where a tab's close sits: over the title's end on desktop, revealed with
+ *  the tab (or always, `shown`), in flow on a phone. */
+export const tabCloseSlotClass = (phone: boolean, shown = false) =>
+  phone
+    ? "-my-0.5 -mr-1 inline-flex shrink-0"
+    : `${CLOSE_SLOT} ${shown ? "" : CLOSE_SLOT_HIDDEN}`;
 
 /**
  * The new layout's active session tab carries the session's ⋯ menu, then
- * close, both always shown and in flow after the title. The ⋯ is a real
- * button with a 28px squircle plate, nearly the tab's own height; close is
- * just its glyph, inking up on hover with no plate of its own.
+ * close, both always shown and in flow after the title.
  */
 /** New-layout session tabs share one width, open or not, so selecting a tab
  *  never resizes it and never slides its neighbours. The open tab's title
  *  gives up the room its ⋯ and close take. */
-export const TAB_SESSION_FIXED = "w-[200px] max-w-none";
+export const TAB_SESSION_FIXED = "w-tab max-w-none";
 export const TAB_INLINE_CONTROLS =
   "-mr-1 ml-auto flex flex-none items-center gap-0.5";
-export const TAB_MENU_CONTROL =
-  "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center " +
-  "rounded-md border-0 bg-transparent p-0 text-dim " +
-  "transition-[background-color,color] hover:bg-hover hover:text-fg " +
-  "data-[popup-open]:bg-pressed data-[popup-open]:text-fg";
-export const TAB_CLOSE_INLINE =
-  "inline-flex size-5 shrink-0 cursor-pointer items-center justify-center " +
-  "border-0 bg-transparent p-0 text-dim transition-colors hover:text-fg";
 
 /**
- * The trailing controls use quiet chrome with no pill fill or shadow. History
- * reveals with the strip, on focus, and while its menu is open.
+ * History reveals with the strip, on focus, and while its menu is open. A
+ * slot around the Button, which keeps its own hover and open wash.
  */
-const CTRL_REVEAL =
-  "[@media_(hover:hover)_and_(pointer:fine)]:pointer-events-none " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:opacity-0 " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:transition-opacity " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:group-hover/strip:pointer-events-auto " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:group-hover/strip:opacity-100 " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:focus-visible:pointer-events-auto " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:focus-visible:opacity-100 " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:data-[menu-open]:pointer-events-auto " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:data-[menu-open]:opacity-100 " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:data-[popup-open]:pointer-events-auto " +
-  "[@media_(hover:hover)_and_(pointer:fine)]:data-[popup-open]:opacity-100";
-
-const CTRL_BASE =
-  "inline-flex min-h-[36px] shrink-0 cursor-pointer items-center whitespace-nowrap " +
-  `border border-transparent bg-transparent px-3.5 py-1.5 ${PILL} ` +
-  "font-[inherit] leading-none text-dim transition-[background-color,color] " +
-  "hover:bg-hover hover:text-fg";
-
-/** Desktop trailing controls match the tabs' 28px box and medium radius. */
-const CTRL_DESKTOP =
-  "desktop:size-7 desktop:min-h-auto desktop:self-center desktop:rounded-md desktop:p-0";
-
-/**
- * New-tab "+". Always visible once there is a strip, so adding a sibling does
- * not depend on discovering a hover state. It keeps a comfortable square hit
- * area on touch and matches the tabs on desktop.
- */
-export const TAB_NEW = `session-tab-new ${CTRL_BASE} ${CTRL_DESKTOP} justify-center text-[15px] desktop:text-[22px]`;
-
-/**
- * Archived-sessions menu. Same desktop footprint as the "+" it sits beside:
- * the two are one pair of quiet square controls after the last tab. Stays lit
- * while its menu is open (`data-popup-open`).
- */
-export const TAB_HISTORY =
-  `${CTRL_BASE} ${CTRL_DESKTOP} justify-center ` +
-  "data-[popup-open]:bg-hover data-[popup-open]:text-fg " +
-  CTRL_REVEAL;
+export const TAB_HISTORY_SLOT =
+  "inline-flex shrink-0 self-center " +
+  `${FINE}:pointer-events-none ${FINE}:opacity-0 ${FINE}:transition-opacity ` +
+  `${FINE}:group-hover/strip:pointer-events-auto ${FINE}:group-hover/strip:opacity-100 ` +
+  `${FINE}:has-[:focus-visible]:pointer-events-auto ${FINE}:has-[:focus-visible]:opacity-100 ` +
+  `${FINE}:has-[[data-popup-open]]:pointer-events-auto ${FINE}:has-[[data-popup-open]]:opacity-100`;
 
 /* ── Tab colour swatches ─────────────────────────────────────────────────────
-   The row of colour chips in a tab's context menu. Each chip carries its colour
-   as an inline style (the palette is data, see lib/tab-colors), so what's left
-   here is the ring, the box and the grow-on-hover.
+   The row of colour chips in a tab's context menu. Each one is a ghost
+   icon Button whose glyph is the chip; the colour the tab wears is the
+   pressed one (`aria-pressed`), lit by the Button's own wash. The chip
+   carries its colour as an inline style (the palette is data, see
+   lib/tab-colors).
 
-   `rounded-full` is right on these and only these: the rule spelled a bare
-   `border-radius: 50%` with no `corner-shape`, so a chip is a true circle
-   rather than one of the app's squircles. The hairline stays the untokenized
-   15% white it has always been — it reads as a highlight on a saturated chip,
-   not as a chrome border, so `border-line` would be a visual change rather
-   than a translation. */
+   `rounded-full` is right on these: a chip is a true circle rather than one
+   of the app's squircles. The hairline stays the untokenized 15% white it
+   has always been: it reads as a highlight on a saturated chip, not as a
+   chrome border. */
 export const TAB_SWATCH =
-  "size-[22px] rounded-full border border-[rgba(255,255,255,0.15)] transition-transform hover:scale-grow";
-
-/** The chip for the colour the tab currently wears: a ring in the page ink,
- *  gapped off the chip by the panel it sits on. */
-export const TAB_SWATCH_ON =
-  "shadow-[0_0_0_2px_var(--bg-panel),0_0_0_3px_var(--text)]";
+  "size-5 rounded-full border border-[rgba(255,255,255,0.15)]";
 
 /** The "no colour" chip: an empty ring with a diagonal strike. */
 export const TAB_SWATCH_NONE =
-  "relative bg-active after:absolute after:inset-[3px] after:rotate-45 after:border-t " +
+  "relative bg-active after:absolute after:inset-1 after:rotate-45 after:border-t " +
   "after:border-t-faint after:content-['']";

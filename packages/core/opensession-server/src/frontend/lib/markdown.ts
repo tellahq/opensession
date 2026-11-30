@@ -14,6 +14,7 @@ import { prStatusDisplay, type PrStatusInput } from "./pr-status";
 import { repoLabel } from "./repo-label";
 import type { ThreadState } from "./session-threads";
 import { cleanSessionTitle } from "./session-title";
+import { buttonMarkup } from "../ui/markup";
 import { INTERNAL_ORIGINS, UUIDV7, internalUrlTarget } from "./session-url";
 import { sessionAssetRawUrl } from "./api/sessions";
 import { type TellaVideoEmbed, tellaVideoEmbed } from "./tella-embed";
@@ -62,7 +63,11 @@ function sessionMediaFigure(token: Tokens.Paragraph): string | null {
   const caption = String(image.text ?? "").trim();
   const media = VIDEO_HREF_RE.test(image.href)
     ? `<div class="md-video-wrap">${videoMarkup(image.href)}` +
-      `<button type="button" class="md-video-expand" data-md-expand="video" aria-label="Expand" title="Expand">${expandIconMarkup()}</button>` +
+      buttonMarkup(
+        "md-video-expand",
+        { "data-md-expand": "video", "aria-label": "Expand", title: "Expand" },
+        expandIconMarkup(),
+      ) +
       `</div>`
     : `<a href="${attr(image.href)}" target="_blank" rel="noopener noreferrer" class="md-image-link">` +
       `<img class="md-image" src="${attr(image.href)}" alt="${attr(caption)}" loading="lazy" />` +

@@ -42,6 +42,7 @@ import { Tooltip } from "../ui/tooltip";
 import { IconFilter, IconPeople, IconRepo, IconUnarchive } from "./icons";
 import { RepoTile } from "./RepoTile";
 import { UserAvatar } from "./UserAvatar";
+import { ListRow } from "../ui/list-row";
 
 interface Props {
   sessions: UnifiedSession[];
@@ -438,7 +439,7 @@ export function Archived({
   // the list, as on Feed, while Search floats at the thumb edge below it.
   const searchAction = (
     <Input
-      className="w-[200px] min-w-[90px] shrink-[100] phone:w-full phone:px-3.5"
+      className="w-search min-w-24 shrink-[100] phone:w-full phone:px-3.5"
       type="search"
       aria-label="Search archived sessions"
       placeholder="Search archived…"
@@ -462,7 +463,6 @@ export function Archived({
         render={
           <Button
             variant="ghost"
-            size="sm"
             icon={
               owner === "everyone" ? (
                 <IconPeople size={20} />
@@ -477,7 +477,7 @@ export function Archived({
             aria-label={`Owner, ${ownerLabel}`}
             className="shrink-0"
           >
-            <span className="max-w-[150px] truncate">{ownerLabel}</span>
+            <span className="max-w-40 truncate">{ownerLabel}</span>
           </Button>
         }
       />
@@ -514,7 +514,6 @@ export function Archived({
           render={
             <Button
               variant="ghost"
-              size="sm"
               icon={
                 repo === "all" ? (
                   <IconRepo size={20} />
@@ -526,7 +525,7 @@ export function Archived({
               aria-label={`Repository, ${repo === "all" ? "All repos" : repoLabel(repo)}`}
               className="shrink-0"
             >
-              <span className="max-w-[150px] truncate">
+              <span className="max-w-40 truncate">
                 {repo === "all" ? "All repos" : repoLabel(repo)}
               </span>
             </Button>
@@ -539,7 +538,7 @@ export function Archived({
           >
             <Menu.RadioItem value="all" closeOnClick>
               {/* Sized to the tiles below so every label shares one edge. */}
-              <span className="size-[18px] shrink-0" />
+              <span className="size-4.5 shrink-0" />
               <span className="min-w-0 flex-1">All repos</span>
               <Menu.Check on={repo === "all"} />
             </Menu.RadioItem>
@@ -568,7 +567,6 @@ export function Archived({
           render={
             <Button
               variant="ghost"
-              size="sm"
               icon={<IconFilter size={20} />}
               aria-label={`Reason, ${REASON_LABEL[reason]}`}
               className="shrink-0"
@@ -621,7 +619,7 @@ export function Archived({
       <div
         className={cn(
           ARCHIVED_PAGE_COLUMN,
-          "pb-[60px] pt-7 phone:px-3.5 phone:pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] phone:pt-2 phone:[body.kb-open_&]:pb-[5rem] phone:[body.kb-open_&]:pt-[max(env(safe-area-inset-top,0px),8px)]",
+          "pb-12 pt-8 phone:px-3.5 phone:pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] phone:pt-2 phone:[body.kb-open_&]:pb-[5rem] phone:[body.kb-open_&]:pt-[max(env(safe-area-inset-top,0px),8px)]",
         )}
       >
         {!isPhone && !desktopPortaled ? (
@@ -708,6 +706,22 @@ export function Archived({
                     const rowStyle: RestoreRowStyle | undefined = swipeOffset
                       ? { "--swipe-x": `${swipeOffset}px` }
                       : undefined;
+                    // The row, which is its right-click menu's target too.
+                    const row = (
+                      <div
+                        className={cn(
+                          ARCHIVED_ROW,
+                          dragging &&
+                            "phone:transition-none phone:will-change-transform",
+                          swipeOffset && "phone:will-change-transform",
+                        )}
+                        style={rowStyle}
+                        onTouchStart={(e) => restoreTouchStart(s.id, e)}
+                        onTouchMove={(e) => restoreTouchMove(s.id, e)}
+                        onTouchEnd={(e) => restoreTouchEnd(s.id, e)}
+                        onTouchCancel={restoreTouchCancel}
+                      />
+                    );
                     return (
                       <li
                         key={s.id}
@@ -715,7 +729,8 @@ export function Archived({
                         data-swipe-row=""
                         style={actionStyle}
                       >
-                        <button
+                        <ListRow
+                          variant="bare"
                           type="button"
                           className={ARCHIVED_SWIPE_ACTION}
                           data-open={dragging || swipeOffset ? "" : undefined}
@@ -727,27 +742,12 @@ export function Archived({
                         >
                           <IconUnarchive size={20} />
                           <span>Restore</span>
-                        </button>
+                        </ListRow>
                         <ContextMenu.Root>
-                          <ContextMenu.Trigger
-                            render={
-                              <div
-                                className={cn(
-                                  ARCHIVED_ROW,
-                                  dragging &&
-                                    "phone:transition-none phone:will-change-transform",
-                                  swipeOffset && "phone:will-change-transform",
-                                )}
-                                style={rowStyle}
-                                onTouchStart={(e) => restoreTouchStart(s.id, e)}
-                                onTouchMove={(e) => restoreTouchMove(s.id, e)}
-                                onTouchEnd={(e) => restoreTouchEnd(s.id, e)}
-                                onTouchCancel={restoreTouchCancel}
-                              />
-                            }
-                          >
+                          <ContextMenu.Trigger render={row}>
                             <RepoTile name={sessionRepo(s)} />
-                            <button
+                            <ListRow
+                              variant="bare"
                               type="button"
                               className={ARCHIVED_ROW_OPEN}
                               onClick={() => {
@@ -780,7 +780,7 @@ export function Archived({
                                   {relativeTime(s.lastActivity)}
                                 </span>
                               )}
-                            </button>
+                            </ListRow>
                             <span className={ARCHIVED_ROW_TRAIL}>
                               <span className={ARCHIVED_ROW_TIME}>
                                 {relativeTime(s.lastActivity)}

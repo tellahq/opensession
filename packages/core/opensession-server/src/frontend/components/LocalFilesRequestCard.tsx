@@ -6,6 +6,8 @@ import { MAX_FILE_UPLOAD_BYTES, formatBytes, uploadFile } from "../lib/images";
 import type { WSServerMessage } from "../lib/types";
 import { useSessionSocket } from "../hooks/useSessionSocket";
 import { Button } from "../ui/button";
+import { pickFiles } from "../lib/file-picker";
+import { Dot } from "../ui/status";
 
 type FileRequest = NonNullable<
   Extract<WSServerMessage, { type: "local_files_request" }>["fileRequest"]
@@ -104,7 +106,6 @@ function RequestCard({
   const [phase, setPhase] = useState<"idle" | "uploading" | "sending">("idle");
   const [files, setFiles] = useState<Picked[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const controllerRef = useRef<AbortController | null>(null);
 
   // The request closing (answered elsewhere, expired) unmounts the card, and
@@ -178,10 +179,7 @@ function RequestCard({
   return (
     <section className={ASK_CARD_SHELL} aria-label="File request">
       <div className="flex items-center gap-2">
-        <span
-          aria-hidden="true"
-          className="h-1.5 w-1.5 shrink-0 rounded-full bg-green shadow-halo-green"
-        />
+        <Dot tone="green" size="sm" className="shadow-halo-green" />
         <span className="text-label font-semibold text-dim">
           {AGENT_NAME} is asking for {request.multiple ? "files" : "a file"}
         </span>
@@ -250,7 +248,9 @@ function RequestCard({
             <Button
               variant="primary"
               size="lg"
-              onClick={() => inputRef.current?.click()}
+              onClick={() =>
+                void pickFiles({ multiple: request.multiple }).then(send)
+              }
             >
               {request.multiple ? "Choose files…" : "Choose a file…"}
             </Button>
@@ -266,17 +266,6 @@ function RequestCard({
           </Button>
         )}
       </div>
-      <input
-        ref={inputRef}
-        type="file"
-        multiple={request.multiple}
-        hidden
-        onChange={(event) => {
-          const picked = Array.from(event.target.files || []);
-          event.target.value = "";
-          void send(picked);
-        }}
-      />
     </section>
   );
 }

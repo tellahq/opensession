@@ -2,7 +2,9 @@ import React, { use, useCallback, useEffect, useState } from "react";
 import { NavigationContext } from "../hooks/useNavigation";
 import { ListRow } from "../ui/list-row";
 import { Popover } from "../ui/popover";
+import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
+import { Dot, type DotTone } from "../ui/status";
 import {
   fetchSessionSandbox,
   openSandboxDesktop,
@@ -81,32 +83,44 @@ export function SandboxBadge({
           : runner.lifecycle === "needs_attention"
             ? "Needs attention"
             : "Preparing";
-    const dot =
+    const dot: DotTone =
       runner.lifecycle === "awake"
-        ? "bg-green"
+        ? "green"
         : runner.lifecycle === "offline" ||
             runner.lifecycle === "needs_attention"
-          ? "bg-faint"
-          : "bg-yellow";
+          ? "faint"
+          : "yellow";
+    // The state dot leads the runner glyph inside the Button's icon slot.
+    const runnerGlyph = (
+      <span className="flex items-center gap-1.5">
+        <Dot tone={dot} />
+        <IconConnections size={20} />
+      </span>
+    );
     return (
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger
-          className="flex h-8 flex-none items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-meta font-medium text-dim outline-none transition-[color,background-color,border-color,scale] hover:border-line-strong hover:text-fg focus-visible:border-line-strong active:scale-press"
-          aria-label={`Runner · ${runner.name} · ${label}`}
-        >
-          <span className={cn("size-2 rounded-full", dot)} aria-hidden="true" />
-          <IconConnections size={20} className="text-faint" />
-          <span>{runner.name}</span>
-        </Popover.Trigger>
+          render={
+            <Button
+              variant="default"
+              size="md"
+              iconTone="full"
+              icon={runnerGlyph}
+              aria-label={`Runner · ${runner.name} · ${label}`}
+            >
+              {runner.name}
+            </Button>
+          }
+        />
         <Popover.Popup
           side="bottom"
           align="start"
           initialFocus
-          className="w-[300px] p-2.5"
+          className="w-75 p-2.5"
         >
           <div className="px-2 pb-2 pt-1">
             <div className="flex items-center gap-2 text-xs font-semibold text-fg">
-              <span className={cn("size-2 rounded-full", dot)} />
+              <Dot tone={dot} />
               <span>{label}</span>
               <span className="ml-auto font-medium text-faint">Runtime</span>
             </div>
@@ -151,12 +165,12 @@ export function SandboxBadge({
     waking: "Waking",
     needs_attention: "Needs attention",
   };
-  const dot =
+  const dot: DotTone =
     lifecycle === "awake"
-      ? "bg-green"
+      ? "green"
       : lifecycle === "sleeping" || lifecycle === "waking"
-        ? "bg-yellow"
-        : "bg-faint";
+        ? "yellow"
+        : "faint";
 
   const checkpointAge = (() => {
     const at = status?.checkpoint?.at;
@@ -245,26 +259,38 @@ export function SandboxBadge({
       });
   }
 
+  // The state dot leads the sandbox glyph inside the Button's icon slot.
+  const sandboxGlyph = (
+    <span className="flex items-center gap-1.5">
+      <Dot tone={dot} />
+      <IconBox size={20} />
+    </span>
+  );
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
-        className="flex h-8 flex-none items-center gap-1.5 rounded-md border border-line bg-surface px-2 text-meta font-medium text-dim outline-none transition-[color,background-color,border-color,scale] hover:border-line-strong hover:text-fg focus-visible:border-line-strong active:scale-press"
-        data-testid="sandbox-badge"
-        aria-label={`${sandboxProviderLabel(sandbox.provider)} Sandbox · ${lifecycleLabel[lifecycle]}`}
-      >
-        <span className={cn("size-2 rounded-full", dot)} aria-hidden="true" />
-        <IconBox size={20} className="text-faint" />
-        <span>{sandboxProviderLabel(sandbox.provider)}</span>
-      </Popover.Trigger>
+        render={
+          <Button
+            variant="default"
+            size="md"
+            iconTone="full"
+            icon={sandboxGlyph}
+            data-testid="sandbox-badge"
+            aria-label={`${sandboxProviderLabel(sandbox.provider)} Sandbox · ${lifecycleLabel[lifecycle]}`}
+          >
+            {sandboxProviderLabel(sandbox.provider)}
+          </Button>
+        }
+      />
       <Popover.Popup
         side="bottom"
         align="start"
         initialFocus
-        className="w-[300px] p-2.5"
+        className="w-75 p-2.5"
       >
         <div className="px-2 pb-2 pt-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-fg">
-            <span className={cn("size-2 rounded-full", dot)} />
+            <Dot tone={dot} />
             <span>{lifecycleLabel[lifecycle]}</span>
             <span className="ml-auto font-medium text-faint">Runtime</span>
           </div>

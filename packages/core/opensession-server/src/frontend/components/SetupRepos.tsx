@@ -9,7 +9,8 @@ import { Menu } from "../ui/menu";
 import { cn } from "../ui/cn";
 import { OptionSelect } from "../ui/select";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
-import { Spinner } from "../ui/spinner";
+import { ListRow } from "../ui/list-row";
+import { pickFiles } from "../lib/file-picker";
 import {
   SettingCard,
   SettingRow,
@@ -18,7 +19,7 @@ import {
   SettingRowTitle,
   SettingsGroupLabel,
   SettingsHint,
-  rowMenuTriggerClasses,
+  RowMenuButton,
 } from "../ui/settings";
 import { toast } from "../ui/toast";
 import { useConfirm } from "../ui/confirm";
@@ -26,8 +27,6 @@ import {
   IconArrowUpToLine,
   IconBranches,
   IconChevronRight,
-  IconDotsHorizontal,
-  IconPlus,
   IconTrash,
 } from "./icons";
 import { RepoTile } from "./RepoTile";
@@ -130,7 +129,6 @@ export function ReposSection({
           <Button
             size="sm"
             variant="primary"
-            icon={pendingRepo ? <Spinner /> : <IconPlus size={20} />}
             disabled={pendingRepo !== null}
             onClick={() => setPickerOpen(true)}
           >
@@ -151,10 +149,7 @@ export function ReposSection({
         <InlineAlert className="mb-3">{pickerError}</InlineAlert>
       )}
       <Modal.Root open={pickerOpen} onOpenChange={setPickerOpen}>
-        <Modal.Content
-          widthClassName="max-w-[34rem]"
-          initialFocus={pickerInput}
-        >
+        <Modal.Content width="xl" initialFocus={pickerInput}>
           <Modal.Header
             title="Add repository"
             description="Clone one, register a checkout on the server, or start a new one."
@@ -247,10 +242,9 @@ function RepositoryRow({
 
   if (onOpen)
     return (
-      <button
-        type="button"
+      <ListRow
         onClick={onOpen}
-        className="flex w-full cursor-pointer items-center gap-3 border-none bg-transparent px-5 py-3.5 text-left transition-[background-color] hover:bg-hover"
+        className="items-center gap-3 rounded-none px-5 py-3.5"
       >
         <RepoTile name={repo.id} size={28} />
         <span
@@ -261,7 +255,7 @@ function RepositoryRow({
         </span>
         <StateChip tone={lifecycle.tone} label={lifecycle.label} />
         <IconChevronRight size={20} className="shrink-0 text-faint" />
-      </button>
+      </ListRow>
     );
 
   return (
@@ -437,11 +431,9 @@ function RepoActionsMenu({
     <>
       <Menu.Root>
         <Menu.Trigger
-          className={rowMenuTriggerClasses}
           aria-label={`Manage ${repo.label}`}
-        >
-          <IconDotsHorizontal size={20} />
-        </Menu.Trigger>
+          render={<RowMenuButton />}
+        />
         <Menu.Popup align="end" sideOffset={4}>
           <Menu.Item onClick={openBranchDialog}>
             <IconBranches size={20} className="text-dim" />
@@ -578,7 +570,6 @@ export function RepoTileButton({
   // The avatar is offered only once we know there is one: the route 404s for
   // a repo with no GitHub remote, and GitHub can be unreachable.
   const [avatarOk, setAvatarOk] = useState(false);
-  const fileInput = React.useRef<HTMLInputElement>(null);
 
   async function run<Result>(work: () => Promise<Result>) {
     if (busy) return;
@@ -606,15 +597,20 @@ export function RepoTileButton({
     });
   }
 
+  // The tile is the control: a picture button cut to the tile's own corner.
+  const tileButton = (
+    <ListRow
+      variant="bare"
+      className={cn(
+        "focus-ring flex shrink-0",
+        repo?.iconSource === "github" ? "rounded-full" : "rounded-sm",
+      )}
+    />
+  );
+
   return (
     <Popover.Root>
-      <Popover.Trigger
-        className={cn(
-          "shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent,#6b8afd)]",
-          repo?.iconSource === "github" ? "rounded-full" : "rounded-sm",
-        )}
-        aria-label={`Change ${id}'s icon`}
-      >
+      <Popover.Trigger aria-label={`Change ${id}'s icon`} render={tileButton}>
         <RepoTile
           name={id}
           size={28}
@@ -622,7 +618,7 @@ export function RepoTileButton({
           className="ring-1 ring-inset ring-line"
         />
       </Popover.Trigger>
-      <Popover.Popup className="w-[248px] p-3" initialFocus>
+      <Popover.Popup className="w-62 p-3" initialFocus>
         <div className="mb-2 text-meta font-medium text-dim">Icon</div>
         {/* Faded while automatic is on: these choices aren't in effect.
 				    Still live, though — picking one is how you leave automatic,
@@ -677,24 +673,18 @@ export function RepoTileButton({
             label="Upload an image"
             active={repo?.iconSource === "upload"}
             disabled={busy}
-            onClick={() => fileInput.current?.click()}
+            onClick={() =>
+              void pickFiles({ multiple: false, accept: "image/*" }).then(
+                ([file]) => {
+                  if (file) upload(file);
+                },
+              )
+            }
           >
             <span className="flex h-full w-full items-center justify-center rounded-control border border-dashed border-line text-dim">
               <IconArrowUpToLine size={20} />
             </span>
           </TileChoice>
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              // Cleared so picking the same file twice still fires.
-              e.target.value = "";
-              if (file) upload(file);
-            }}
-          />
         </div>
         {/* The default, as a switch: it's a mode, not a thirteenth
 				    choice. Off pins whatever it was giving, so leaving
@@ -746,21 +736,20 @@ function TileChoice({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
+    <ListRow
+      variant="bare"
       title={label}
       aria-label={label}
       aria-pressed={!!active}
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "h-7 w-7 rounded-control outline-none transition-transform",
-        "hover:scale-110 focus-visible:ring-2 focus-visible:ring-[var(--accent,#6b8afd)]",
+        "focus-ring size-7 rounded-control transition-transform hover:scale-grow",
         active && "ring-2 ring-fg ring-offset-2 ring-offset-panel",
       )}
     >
       {children}
-    </button>
+    </ListRow>
   );
 }
 
@@ -769,7 +758,7 @@ function TileChoice({
 function LetterTile({ id, color }: { id: string; color?: string }) {
   return (
     <span
-      className="flex h-full w-full items-center justify-center rounded-control text-[15px] font-bold"
+      className="flex h-full w-full items-center justify-center rounded-control text-item-title font-bold"
       style={{
         background: repoIconFill(color ?? repoColor(id)),
         color: REPO_TILE_INK,
@@ -855,7 +844,7 @@ export function AddProjectDialog({
       }}
       disablePointerDismissal={pendingRepo !== null}
     >
-      <Modal.Content widthClassName="max-w-[34rem]" initialFocus={inputRef}>
+      <Modal.Content width="xl" initialFocus={inputRef}>
         <Modal.Header title={ADD_PROJECT_TITLE[shown]} />
         <AddRepoPicker
           key={shown}
@@ -1010,7 +999,7 @@ function AddRepoPicker({
     // No surface of its own: the dialog is already the card this sits on.
     <div>
       {pendingRepo && (
-        <div className="flex min-h-[240px] flex-col items-center justify-center text-center">
+        <div className="flex min-h-60 flex-col items-center justify-center text-center">
           <LoadingState className="max-w-full [&>div]:max-w-full">
             <span className="max-w-full break-all">
               {PENDING_VERB[pendingRepo.action].slice(0, -1)}{" "}
@@ -1278,7 +1267,7 @@ function RemoteRepoPicker({
             autoCapitalize="none"
             spellCheck={false}
           />
-          <div className="mt-2 max-h-[320px] overflow-y-auto">
+          <div className="mt-2 max-h-80 overflow-y-auto">
             {filtered.length === 0 ? (
               <EmptyState placement="row" className="px-1">
                 {browse.repos.length > 0 || browse.source !== "app"
@@ -1400,7 +1389,7 @@ function RemoteRepoPicker({
               code.storage is configured but its repo list failed: {csError}
             </InlineAlert>
           ) : (
-            <div className="mt-1 max-h-[240px] overflow-y-auto">
+            <div className="mt-1 max-h-60 overflow-y-auto">
               {csFiltered.length === 0 ? (
                 <EmptyState placement="row" className="px-1">
                   {filter.trim()

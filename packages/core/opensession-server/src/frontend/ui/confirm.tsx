@@ -55,6 +55,9 @@ export type ConfirmRequest = {
   /** Solid red confirm, and focus parked on Cancel. */
   destructive?: boolean;
   onConfirm: () => void;
+  /** A milder third answer between Cancel and the confirm ("Hide" beside
+   *  "Hide and stop"), as a soft button. Rare: most alerts ask one question. */
+  alternative?: { label: string; onClick: () => void };
 };
 
 export function ConfirmDialog({
@@ -76,12 +79,13 @@ export function ConfirmDialog({
     cancelLabel = "Cancel",
     destructive,
     onConfirm,
+    alternative,
   } = request;
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
       <Modal.Content
         role="alertdialog"
-        widthClassName="max-w-[25rem]"
+        width="sm"
         initialFocus={destructive ? cancelRef : confirmRef}
       >
         <div {...stylex.props(styles.text)}>
@@ -99,6 +103,20 @@ export function ConfirmDialog({
           >
             {cancelLabel}
           </Button>
+          {alternative && (
+            <Button
+              type="button"
+              size="lg"
+              variant="soft"
+              xstyle={styles.action}
+              onClick={() => {
+                onOpenChange(false);
+                alternative.onClick();
+              }}
+            >
+              {alternative.label}
+            </Button>
+          )}
           <Button
             ref={confirmRef}
             type="button"

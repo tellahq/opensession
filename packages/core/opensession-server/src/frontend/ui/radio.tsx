@@ -32,6 +32,15 @@ export function Radio({ className, ...props }: RadioProps) {
   );
 }
 
+/**
+ * A radio whose look is its content: a theme preview, a colour swatch. The
+ * group's arrow keys, focus and checked state are the primitive's; the
+ * caller draws the choice and styles it off `data-checked`.
+ */
+export function RadioTile({ className, ...props }: RadioProps) {
+  return <BaseRadio.Root {...props} className={className} />;
+}
+
 /** Coordinates a visible set of `Radio` controls. */
 export function RadioGroup({ className, ...props }: RadioGroupProps) {
   return <BaseRadioGroup className={className} {...props} />;

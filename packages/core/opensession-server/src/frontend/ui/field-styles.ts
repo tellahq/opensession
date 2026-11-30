@@ -3,6 +3,7 @@ import {
   color,
   controlHeight,
   corner,
+  geometry,
   leading,
   media,
   motion,
@@ -96,6 +97,22 @@ export const field = stylex.create({
     paddingInline: space.s12,
     fontSize: { default: text.body, [media.phone]: text.inputPhone },
     lineHeight: { default: leading.body, [INPUT]: leading.none },
+  },
+  /**
+   * A label renamed where it stands (a tab, a header title): no height of its
+   * own, the host's type and line, and an accent hairline that its negative
+   * margin keeps from moving the row. The host sets the type and the width.
+   */
+  inline: {
+    width: "auto",
+    marginBlock: `calc(-1 * ${space.s2})`,
+    borderRadius: radius.md,
+    borderColor: color.accent,
+    paddingInline: space.s4,
+    paddingBlock: geometry.hairline,
+    font: "inherit",
+    color: "inherit",
+    resize: "none",
   },
   /** Multi-line entry, padded like a paragraph. */
   textarea: { resize: "vertical", paddingBlock: space.s8 },

@@ -2,7 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { z } from "zod";
 import type { WSServerMessage } from "../lib/types";
 import { PRODUCT_NAME } from "../lib/brand";
+import * as stylex from "@stylexjs/stylex";
 import { dismissToast, toast } from "../ui/toast";
+import { Modal } from "../ui/modal";
+import { Spinner } from "../ui/spinner";
+import { dialogText } from "../ui/dialog-styles";
+import { IconCheck } from "./icons";
 import { fetchHealthStatus, type HealthStatus } from "../lib/health";
 import { useIsPhone } from "../hooks/useIsPhone";
 import {
@@ -274,36 +279,39 @@ export function RestartOverlay({ connected, addHandler }: Props) {
 
   if (phase !== "crashed") return null;
 
+  // An alert nobody can dismiss: the page reloads itself once the server
+  // answers, so there is nothing to choose and no way out to offer.
   return (
-    <div
-      className="fixed inset-0 z-modal-scrim flex items-center justify-center bg-black/82 p-6 backdrop-blur-[4px]"
-      role="alertdialog"
-      aria-live="assertive"
-    >
-      <div className="flex max-w-[340px] flex-col items-center gap-3.5 rounded-lg border border-line bg-panel px-[26px] py-7 text-center">
-        <div
-          className={`size-[30px] rounded-full border-2 ${
-            backOnline
-              ? "border-green border-t-green"
-              : "animate-spin border-line-strong border-t-accent"
-          }`}
-        />
-        {/* Deliberately not "is restarting": that's the calm pill's copy, and
-            this state is the one that reloads your page. */}
-        <div className="text-item-title font-semibold text-fg">
-          {backOnline ? "Back online" : `${PRODUCT_NAME} isn't responding`}
-        </div>
-        <div className="text-label leading-body text-dim">
-          {backOnline
-            ? "Refreshing…"
-            : "The page will refresh automatically once the server is back."}
-        </div>
-        {!backOnline && restartBy && (
-          <div className="mt-1.5 max-w-full truncate text-label font-medium leading-snug text-dim opacity-80">
-            Triggered by {restartBy}
-          </div>
+    <Modal.Root open disablePointerDismissal onOpenChange={() => {}}>
+      <Modal.Content
+        role="alertdialog"
+        aria-live="assertive"
+        width="sm"
+        className="items-center text-center"
+      >
+        {backOnline ? (
+          <IconCheck size={24} className="text-green" />
+        ) : (
+          <Spinner size="lg" />
         )}
-      </div>
-    </div>
+        <div className="flex flex-col gap-1.5">
+          {/* Deliberately not "is restarting": that's the calm pill's copy,
+              and this state is the one that reloads your page. */}
+          <Modal.Title {...stylex.props(dialogText.title)}>
+            {backOnline ? "Back online" : `${PRODUCT_NAME} isn't responding`}
+          </Modal.Title>
+          <Modal.Description>
+            {backOnline
+              ? "Refreshing…"
+              : "The page will refresh automatically once the server is back."}
+          </Modal.Description>
+          {!backOnline && restartBy && (
+            <div className="max-w-full truncate text-label text-faint">
+              Triggered by {restartBy}
+            </div>
+          )}
+        </div>
+      </Modal.Content>
+    </Modal.Root>
   );
 }

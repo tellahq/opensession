@@ -1,4 +1,5 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { fetchSupportThreads } from "../lib/api";
 import { errorMessage } from "../lib/error-message";
@@ -9,11 +10,9 @@ import {
 } from "../lib/support-ticket-changes";
 import {
   SIDEBAR_GROUP_NAME,
-  SIDEBAR_HOVER_LAYER,
   SIDEBAR_LANE_COUNT,
   SIDEBAR_LANE_NAME,
   SIDEBAR_RAIL,
-  SIDEBAR_RAIL_GAP,
   sidebarHeader,
 } from "../lib/sidebar-classes";
 import {
@@ -33,7 +32,10 @@ import { shortTime } from "../lib/time";
 import type { SupportThread, UnifiedSession } from "../lib/types";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
-import { Menu, MENU_ICON } from "../ui/menu";
+import { Menu, MENU_ICON, MenuLabel } from "../ui/menu";
+import { ListRow } from "../ui/list-row";
+import { Dot } from "../ui/status";
+import { REPORTS_COLUMN } from "../lib/reports-classes";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { toast } from "../ui/toast";
 import { ConversationPane } from "./ConversationPane";
@@ -61,10 +63,7 @@ import { useCurrentUser } from "./UserPicker";
 /** The column. Paper like the pane it sits in, separated by the chrome seam —
  *  the Reports page's list column, whose doc argues that shape at length. On a
  *  phone the two panes are separate pages, so it is the whole width there. */
-const COLUMN =
-  "flex min-h-0 flex-col " +
-  "phone:w-full phone:flex-1 " +
-  "desktop:w-[320px] desktop:shrink-0 desktop:border-r desktop:border-divider";
+const COLUMN = REPORTS_COLUMN;
 
 const COLUMN_TITLE =
   "m-0 text-item-title font-semibold text-fg phone:text-section-title";
@@ -75,25 +74,27 @@ const LIST =
   "min-h-0 flex-1 overflow-y-auto px-1.5 pt-2 pb-3 " +
   "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
-/** A ticket. Two lines, so it sets its own vertical rhythm rather than taking
- *  the sidebar's one-line row padding; everything else — corner, rail gap,
- *  hover layer, `bg-selected` for the open one — is the shared row grammar. */
-const ROW =
-  "group mt-0.5 flex w-full cursor-pointer items-start rounded-control border-0 " +
-  "bg-transparent py-2.5 pr-3 pl-2.5 text-left data-active:bg-selected " +
-  `${SIDEBAR_RAIL_GAP} ${SIDEBAR_HOVER_LAYER}`;
+/** A ticket: a `ListRow` (corner, hover wash, `aria-current` for the open
+ *  one). Two lines, so it sets its own vertical rhythm, a step denser than a
+ *  report's because a queue is scanned rather than read. */
+const ROW = "group mt-0.5 py-2.5 pr-3 pl-2.5";
 
 const ROW_HEAD = "flex min-w-0 items-baseline gap-2";
 
 const ROW_NAME =
   "min-w-0 flex-1 truncate text-label font-medium text-dim " +
-  "group-hover:text-fg group-data-active:text-fg phone:text-[15px]";
+  "group-hover:text-fg group-data-active:text-fg";
 
 const ROW_TIME = "shrink-0 text-right text-meta tabular-nums text-faint";
 
 const ROW_SUBJECT =
-  "mt-1 block truncate text-label text-faint " +
-  "group-data-active:text-dim phone:text-[14px]";
+  "mt-1 block truncate text-label text-faint " + "group-data-active:text-dim";
+
+/** The label filter sits at the bar's far end and gives way before the
+ *  title does. */
+const layout = stylex.create({
+  end: { marginInlineStart: "auto", minWidth: 0 },
+});
 
 interface Props {
   /** The open ticket, or null for the list on its own. */
@@ -213,17 +214,14 @@ export function SupportInbox({
         thread={t}
         onChange={(change) => void changeTicket(t, change)}
       >
-        <button
-          type="button"
+        <ListRow
           className={ROW}
           data-active={(threadId === t.id && !isPhone) || undefined}
+          aria-current={(threadId === t.id && !isPhone) || undefined}
           onClick={() => onSelectThread(t.id)}
         >
           <span className={SIDEBAR_RAIL}>
-            <span
-              className="size-dot-inline rounded-full"
-              style={{ backgroundColor: dot }}
-            />
+            <Dot tone="current" style={{ color: dot }} />
           </span>
           <span className="min-w-0 flex-1">
             <span className={ROW_HEAD}>
@@ -241,7 +239,7 @@ export function SupportInbox({
               {t.title || t.previewText || "No subject"}
             </span>
           </span>
-        </button>
+        </ListRow>
       </SupportTicketContextMenu>
     );
   }
@@ -259,41 +257,33 @@ export function SupportInbox({
                   render={
                     <Button
                       variant="ghost"
-                      size="sm"
-                      className="ml-auto min-w-0"
+                      xstyle={layout.end}
                       data-on={label ? true : undefined}
                       icon={<IconTag size={20} />}
                       iconTone={label ? "full" : "muted"}
                       caret
                     >
-                      <span className="max-w-[140px] truncate">
+                      <span className="max-w-35 truncate">
                         {label || "All labels"}
                       </span>
                     </Button>
                   }
                 />
-                <Menu.Popup
-                  align="end"
-                  className="max-h-[min(480px,70vh)] max-w-[300px]"
-                >
+                <Menu.Popup align="end" className="max-h-[min(480px,70vh)]">
                   <Menu.RadioGroup
                     value={label}
                     onValueChange={(value) => setLabel(String(value))}
                   >
                     <Menu.RadioItem value="" closeOnClick>
-                      <span className="size-[18px] shrink-0" />
-                      <span className="min-w-0 flex-1 truncate">
-                        All labels
-                      </span>
+                      <span className="size-4.5 shrink-0" />
+                      <MenuLabel>All labels</MenuLabel>
                       <Menu.Shortcut>{threads?.length}</Menu.Shortcut>
                       <Menu.Check on={!label} />
                     </Menu.RadioItem>
                     {labelOptions.map((o) => (
                       <Menu.RadioItem key={o.name} value={o.name} closeOnClick>
                         <IconTag size={20} className={MENU_ICON} />
-                        <span className="min-w-0 flex-1 truncate">
-                          {o.name}
-                        </span>
+                        <MenuLabel>{o.name}</MenuLabel>
                         <Menu.Shortcut>{o.count}</Menu.Shortcut>
                         <Menu.Check on={label === o.name} />
                       </Menu.RadioItem>

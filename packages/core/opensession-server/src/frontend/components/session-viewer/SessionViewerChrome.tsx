@@ -114,7 +114,6 @@ import {
   TopBarTitle,
 } from "../../ui/top-bar";
 import { cn } from "../../ui/cn";
-import { TAB_MENU_CONTROL } from "../../lib/session-tab-classes";
 import { useTabMenuSlot } from "../../lib/tab-menu-slot";
 import { toast } from "../../ui/toast";
 import { copySessionTranscript } from "../../lib/transcript-copy";
@@ -127,7 +126,6 @@ import {
   HEADER_SESSIONBAR,
   HEADER_SESSIONBAR_MODEL,
   HEADER_SESSIONBAR_SEP,
-  HEADER_SESSIONBAR_USAGE,
 } from "../../lib/app-header-classes";
 import {
   infoTopbarClass,
@@ -1122,9 +1120,13 @@ export function SessionViewerChrome({
                   // buttons by construction instead of by hand-matching.
                   render={
                     menuInTab ? (
-                      <button type="button" className={TAB_MENU_CONTROL}>
-                        <IconDotsHorizontal size={20} aria-hidden="true" />
-                      </button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={
+                          <IconDotsHorizontal size={20} aria-hidden="true" />
+                        }
+                      />
                     ) : infoPageOpen || isPhone ? (
                       <TopBarAction
                         floating
@@ -1138,9 +1140,7 @@ export function SessionViewerChrome({
                       />
                     )
                   }
-                  className={cn(
-                    !menuInTab && overflowOpen && "bg-hover text-fg",
-                  )}
+                  // The open wash is the Button's own (data-popup-open).
                   title="More actions"
                   aria-label="More actions"
                 />
@@ -1789,7 +1789,7 @@ export function SessionViewerChrome({
                 <span className={HEADER_SESSIONBAR_SEP} aria-hidden="true">
                   ·
                 </span>
-                <UsageMeter usage={usage} className={HEADER_SESSIONBAR_USAGE} />
+                <UsageMeter usage={usage} />
               </>
             )}
           </span>,

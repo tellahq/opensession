@@ -71,6 +71,23 @@ export function SettingRow({
   );
 }
 
+/** A row that is one press: it opens a menu of its own (render it as the
+ *  menu's trigger), or does the one thing it names. Its contents are the
+ *  caller's; the box, wash and type are the settings row's. */
+export function SettingRowButton({
+  className,
+  type = "button",
+  ...props
+}: React.ComponentProps<"button">) {
+  return (
+    <button
+      type={type}
+      {...props}
+      {...sx([settingRow.row, settingRow.pressable], className)}
+    />
+  );
+}
+
 /** A setting that is on or off. The label is part of the target, so the whole
  *  row flips it. */
 export function SwitchRow({

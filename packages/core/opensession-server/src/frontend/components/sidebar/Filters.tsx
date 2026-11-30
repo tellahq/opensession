@@ -14,17 +14,17 @@ import {
 } from "../../lib/workspace-time";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { Menu } from "../../ui/menu";
-import {
-  SETTING_GLYPH,
-  SETTING_ROW,
-  SETTING_ROW_PRESSABLE,
-} from "../../ui/setting-row-styles";
+import { SETTING_GLYPH } from "../../ui/setting-row-styles";
 import {
   type SettingOption,
+  SettingRowButton,
+  SwitchRow,
   ValueOptions,
   ValueRow,
 } from "../../ui/setting-row";
 import { SwitchIndicator } from "../../ui/switch";
+import { ListRow } from "../../ui/list-row";
+import { Popover } from "../../ui/popover";
 import { cn } from "../../ui/cn";
 import { RepoTile, repoLabel } from "../RepoTile";
 import {
@@ -43,28 +43,21 @@ import {
   repoFilterOptions,
 } from "./filter-options";
 import React, { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 
 // ── Filter popover ─────────────────────────────────────────────────────────
 // A small floating panel (anchored under the filter button) holding the view
 // controls for the session list: how it is grouped, which repo and person it
 // is scoped to, what it hides, how it is sorted, and how tight its rows are.
-// Rendered in a portal so it can overflow the narrow sidebar.
-
-/** Full-screen transparent catcher that closes the popover on outside click.
- *  The row menus portal above it (Base UI positions them at z-modal), so a
- *  press inside an open menu never reaches this. */
-const BACKDROP = "fixed inset-0 z-sheet-scrim";
-
-/** The panel itself, portalled and fixed-positioned at the anchor: the app's
- *  popup surface, so it reads as the same object as every menu it opens.
- *
- *  Padding is 8px, keeping the rows inside close to the panel edge without
- *  crowding its `rounded-popup` corners. `gap-0.5` keeps two adjacent hover
- *  washes from fusing into one block. */
-const FILTER_POPOVER =
-  "fixed z-sheet-popup flex flex-col gap-0.5 rounded-popup bg-popup-glass [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--popup-ring)] " +
-  "p-2 smooth-shadow-ring-md animate-hovercard-in";
+// It is a Popover anchored to whichever filter button opened it (the header's
+// on desktop, the top bar's on a phone), so it portals out of the narrow
+// sidebar, closes on an outside press or Escape, and reads as the same object
+// as every menu it opens.
+//
+// Padding is 8px, keeping the rows inside close to the panel edge without
+// crowding its `rounded-popup` corners. `gap-0.5` keeps two adjacent hover
+// washes from fusing into one block. 288px holds the longest row ("Last used
+// time" and its answer) without wrapping.
+const FILTER_POPOVER = "flex w-72 flex-col gap-0.5 p-2";
 
 /** The same control as a row inside the Advanced menu: label, current value,
  *  and its options one level in. Reads as a menu row rather than a panel row,
@@ -146,10 +139,6 @@ export function FilterPopover({
   useEffect(() => onWsTimeChanged(() => setWsTime(getWsTimePref())), []);
 
   if (!anchor) return null;
-  const r = anchor.getBoundingClientRect();
-  const width = 290;
-  const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
-  const top = r.bottom + 6;
 
   const repoOptions = repoFilterOptions(repos.map((id) => ({ id })));
   const personOptions = personFilterOptions({ people, currentUser });
@@ -164,10 +153,31 @@ export function FilterPopover({
     (filter.autoCreated === "hide" ? 0 : 1) +
     (filter.emptyProjects === "show" ? 0 : 1);
 
-  return createPortal(
-    <>
-      <div className={BACKDROP} onClick={onClose} />
-      <div className={FILTER_POPOVER} style={{ left, top, width }}>
+  return (
+    <Popover.Root
+      open
+      onOpenChange={(open, details) => {
+        if (open) return;
+        // A press on the button that opened it is that button's toggle: let
+        // its click close the panel, or the press would close and reopen it.
+        if (
+          details.reason === "outside-press" &&
+          details.event.target instanceof Node &&
+          anchor.contains(details.event.target)
+        )
+          return;
+        onClose();
+      }}
+    >
+      <Popover.Popup
+        anchor={anchor}
+        side="bottom"
+        align="start"
+        sideOffset={6}
+        initialFocus
+        aria-label="Workspace options"
+        className={FILTER_POPOVER}
+      >
         {/* The section mode and project nesting are independent answers. */}
         <ValueRow
           label="Group by"
@@ -180,16 +190,11 @@ export function FilterPopover({
             if (option) onChange({ groupBy: option.value });
           }}
         />
-        <button
-          type="button"
-          className={cn(SETTING_ROW, SETTING_ROW_PRESSABLE)}
-          onClick={() => onChange({ byProject: !filter.byProject })}
-        >
-          <span className="shrink-0 text-dim">Group by project</span>
-          <span className="ml-auto">
-            <SwitchIndicator on={filter.byProject} />
-          </span>
-        </button>
+        <SwitchRow
+          label="Group by project"
+          checked={filter.byProject}
+          onCheckedChange={(byProject) => onChange({ byProject })}
+        />
         {/* The projects, and under them the one setting about the set of
 				    them rather than about which one you are in. It is in two
 				    places on purpose: here, under the list of projects it is
@@ -208,7 +213,7 @@ export function FilterPopover({
                 onChange({ emptyProjects: hide ? "hide" : "show" })
               }
             >
-              <span className="grow truncate">Hide when empty</span>
+              <Menu.Label>Hide when empty</Menu.Label>
               <SwitchIndicator on={filter.emptyProjects === "hide"} />
             </Menu.CheckboxItem>
           }
@@ -232,9 +237,7 @@ export function FilterPopover({
 				    how the list reads rather than what is in it, so they are not
 				    part of that count. */}
         <Menu.Root>
-          <Menu.Trigger
-            className={cn(SETTING_ROW, SETTING_ROW_PRESSABLE, "mt-1")}
-          >
+          <Menu.Trigger render={<SettingRowButton />}>
             <span className="shrink-0 text-dim">Advanced</span>
             <span className="ml-auto flex min-w-0 items-center gap-2 text-fg">
               {advancedChanged > 0 && (
@@ -298,7 +301,7 @@ export function FilterPopover({
                 onChange({ autoCreated: shown ? "show" : "hide" })
               }
             >
-              <span className="grow truncate">Show auto created</span>
+              <Menu.Label>Show auto created</Menu.Label>
               <SwitchIndicator on={filter.autoCreated === "show"} />
             </Menu.CheckboxItem>
             {/* A registered project with no work in it still draws a band,
@@ -316,7 +319,7 @@ export function FilterPopover({
                 onChange({ emptyProjects: hide ? "hide" : "show" })
               }
             >
-              <span className="grow truncate">Hide empty projects</span>
+              <Menu.Label>Hide empty projects</Menu.Label>
               <SwitchIndicator on={filter.emptyProjects === "hide"} />
             </Menu.CheckboxItem>
             {/* Display preferences stay beside the filters they affect and also
@@ -347,7 +350,7 @@ export function FilterPopover({
             setting, so it sits last, under a rule. */}
         <div className="mx-2 my-1 h-px bg-line" role="separator" />
         <Menu.Root>
-          <Menu.Trigger className={cn(SETTING_ROW, SETTING_ROW_PRESSABLE)}>
+          <Menu.Trigger render={<SettingRowButton />}>
             <span className={SETTING_GLYPH}>
               <IconFolderPlus size={20} />
             </span>
@@ -383,10 +386,19 @@ export function FilterPopover({
             </Menu.Item>
           </Menu.Popup>
         </Menu.Root>
-      </div>
-    </>,
-    document.body,
+      </Popover.Popup>
+    </Popover.Root>
   );
+}
+
+/** The chip's body: the repo, and the menu that switches it. */
+const REPO_CHIP_BODY =
+  "inline-flex min-w-0 items-center gap-1.5 rounded-full px-0.5 py-0.5 text-label leading-title hover:bg-hover data-[popup-open]:bg-hover";
+
+function RepoChipButton(
+  props: Omit<React.ComponentProps<typeof ListRow>, "variant" | "className">,
+) {
+  return <ListRow variant="bare" className={REPO_CHIP_BODY} {...props} />;
 }
 
 // The removable "active repo filter" chip. Rendered in three variants:
@@ -416,27 +428,25 @@ export const RepoFilterChip = React.forwardRef<
       <span className="min-w-0 truncate text-dim">{repoLabel(repo)}</span>
     </>
   );
-  const bodyClass =
-    "inline-flex min-w-0 items-center gap-[7px] rounded-full px-[3px] py-0.5 text-label leading-title hover:bg-hover data-[popup-open]:bg-hover";
 
   return (
     <span
       ref={ref}
       className={cn(
-        "inline-flex min-w-0 max-w-full items-center gap-px rounded-full border border-line bg-panel px-1 py-[3px] text-label leading-title",
+        "inline-flex min-w-0 max-w-full items-center gap-px rounded-full border border-line bg-panel px-1 py-0.5 text-label leading-title",
         variant === "inline" && "shrink-0 max-w-none",
         variant === "probe" &&
-          "pointer-events-none absolute left-[-9999px] top-0 max-w-none invisible",
+          "pointer-events-none absolute -left-full top-0 max-w-none invisible",
       )}
       aria-hidden={probe || undefined}
     >
       {/* Body opens the repo menu; the × clears the filter. The probe is
 			    measured, never pressed, so it renders the same box without one. */}
       {probe ? (
-        <span className={bodyClass}>{body}</span>
+        <span className={REPO_CHIP_BODY}>{body}</span>
       ) : (
         <Menu.Root>
-          <Menu.Trigger className={bodyClass} title="Switch repo">
+          <Menu.Trigger render={<RepoChipButton />} title="Switch repo">
             {body}
           </Menu.Trigger>
           <Menu.Popup align="start" sideOffset={5}>
@@ -477,15 +487,15 @@ export const RepoFilterChip = React.forwardRef<
           </Menu.Popup>
         </Menu.Root>
       )}
-      <button
-        type="button"
-        className="inline-flex size-[19px] shrink-0 items-center justify-center rounded-full text-item-title leading-none text-faint hover:bg-hover hover:text-fg"
+      <ListRow
+        variant="bare"
+        className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-item-title leading-none text-faint hover:bg-hover hover:text-fg"
         title="Clear repo filter"
         tabIndex={probe ? -1 : undefined}
         onClick={probe ? undefined : onClear}
       >
         ×
-      </button>
+      </ListRow>
     </span>
   );
 });

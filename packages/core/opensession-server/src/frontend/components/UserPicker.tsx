@@ -9,6 +9,7 @@ import { effectiveTheme, onThemeChanged } from "../lib/theme";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { DeviceCode } from "../ui/device-code";
+import { ListRow } from "../ui/list-row";
 import { InlineAlert } from "../ui/state";
 import { PulseDot } from "../ui/status";
 import { AUTH_STATUS_EVENT, authGatesOut } from "../lib/auth-ready";
@@ -175,7 +176,7 @@ function AuthCard({
     // shell capability keeps this working if WCO geometry disappears.
     <div className="relative flex h-screen items-center justify-center overflow-hidden p-6 [html.wco_&]:[-webkit-app-region:drag] [html.wco_&]:[app-region:drag] [html.desktop-shell_&]:[-webkit-app-region:drag] [html.desktop-shell_&]:[app-region:drag]">
       <AuthBackdrop />
-      <div className="relative w-[400px] max-w-full rounded-2xl bg-popup-glass p-8 text-center shadow-(--auth-card-edge) [backdrop-filter:var(--popup-blur)] phone:p-6 [html.wco_&]:[-webkit-app-region:no-drag] [html.wco_&]:[app-region:no-drag] [html.desktop-shell_&]:[-webkit-app-region:no-drag] [html.desktop-shell_&]:[app-region:no-drag]">
+      <div className="relative w-100 max-w-full rounded-2xl bg-popup-glass p-8 text-center shadow-(--auth-card-edge) [backdrop-filter:var(--popup-blur)] phone:p-6 [html.wco_&]:[-webkit-app-region:no-drag] [html.wco_&]:[app-region:no-drag] [html.desktop-shell_&]:[-webkit-app-region:no-drag] [html.desktop-shell_&]:[app-region:no-drag]">
         <AuthMark />
         {/* Medium, not semibold: at 19px on the card's own paper the heavier
 				    step read as a slab rather than a heading. */}
@@ -361,7 +362,8 @@ export function UserGate({ children }: { children: React.ReactNode }) {
       >
         {(roster.length ? roster.map(({ name }) => name) : ["Local User"]).map(
           (name) => (
-            <button
+            <ListRow
+              variant="bare"
               key={name}
               // The raised-control optics of Button's `default` variant, at
               // tile proportions: a hairline is allowed here because the tile
@@ -371,7 +373,7 @@ export function UserGate({ children }: { children: React.ReactNode }) {
             >
               <UserAvatar name={name} size={36} />
               {roster.length ? name : "Continue locally"}
-            </button>
+            </ListRow>
           ),
         )}
       </div>
@@ -519,7 +521,7 @@ function GithubSignIn({
               step and a translucent paper block rather than the shared input chrome. */}
           <DeviceCode
             code={flow.userCode}
-            className="border-0 bg-surface/85 px-4 py-2.5 font-sans text-page-title [box-shadow:none]! hover:bg-surface/85"
+            className="border-0 bg-surface/85 px-4 py-2.5 font-sans text-page-title [box-shadow:none]!"
           />
           <a
             href={flow.verificationUri}

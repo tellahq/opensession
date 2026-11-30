@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import type { TranscriptEntry } from "../lib/types";
+import * as stylex from "@stylexjs/stylex";
 import { Button } from "../ui/button";
+import { space } from "../ui/tokens.stylex";
 import { Menu } from "../ui/menu";
 import { Popover } from "../ui/popover";
 import {
@@ -131,7 +133,7 @@ export const TurnFooter = function TurnFooter({
           ))}
         </div>
       )}
-      <div className="mx-auto mb-[18px] flex w-full max-w-[var(--session-col)] flex-wrap items-center gap-x-0.5 gap-y-1.5">
+      <div className="mx-auto mb-4 flex w-full max-w-[var(--session-col)] flex-wrap items-center gap-x-0.5 gap-y-1.5">
         {duration && (
           <Tooltip label={fullTime(entry.timestamp)}>
             <span className={ANSWER_DURATION}>{duration}</span>
@@ -178,7 +180,7 @@ export const TurnFooter = function TurnFooter({
               side="bottom"
               align="start"
               sideOffset={4}
-              className="max-w-[380px]"
+              className="max-w-90"
             >
               {onFork && (
                 <Menu.Item onClick={() => onFork(entry.id)}>
@@ -366,30 +368,36 @@ function AssetChip({ path }: { path: string }) {
   const body = (
     <>
       <ExtBadge name={name} />
-      <span className={cn("max-w-[180px] truncate text-dim", FOOTER_TEXT)}>
+      <span className={cn("max-w-45 truncate text-dim", FOOTER_TEXT)}>
         {name}
       </span>
       <IconArrowUpRight size={20} className="size-4 flex-shrink-0 text-faint" />
     </>
   );
-  if (!asset.available) return <span className={cn(CHIP, "pr-1")}>{body}</span>;
+  if (!asset.available) return <span className={CHIP_LABEL}>{body}</span>;
   return (
     <Tooltip label="Open this file">
-      <button
-        type="button"
+      <Button
+        variant="soft"
+        size="sm"
+        xstyle={chipPlace.chip}
         onClick={() => asset.open(path)}
-        className={cn(CHIP, "cursor-pointer pr-1 hover:bg-hover")}
       >
         {body}
-      </button>
+      </Button>
     </Tooltip>
   );
 }
 
-/** The shared chip shell: the footer's file and asset chips are the same
- * object with different tails (± counts, or a way in). */
-const CHIP =
-  "ml-1 flex h-6 min-w-0 items-center gap-1.5 overflow-hidden rounded-control border-0 bg-fg/[0.03] py-0 pl-1 text-left";
+/** A chip's place in the footer row: a step off its neighbour, and free to
+ * shrink so its name truncates rather than pushing the row wider. */
+const chipPlace = stylex.create({
+  chip: { marginInlineStart: space.s4, minWidth: 0 },
+});
+
+/** A file chip that has nothing to open is its label, without the plate a
+ * chip you can press wears (`Button variant="soft"`), set on the same line. */
+const CHIP_LABEL = "ml-1 flex h-6 min-w-0 items-center gap-1.5 px-1.5";
 
 /**
  * One file the turn wrote, with the ±lines it moved there, and on click the
@@ -420,7 +428,7 @@ function FileChip({
   const body = (
     <>
       <ExtBadge name={name} />
-      <span className={cn("max-w-[180px] truncate text-dim", FOOTER_TEXT)}>
+      <span className={cn("max-w-45 truncate text-dim", FOOTER_TEXT)}>
         {name}
       </span>
       <LineStats additions={file.additions} deletions={file.deletions} />
@@ -429,7 +437,7 @@ function FileChip({
   if (!diff)
     return (
       <Tooltip label={path}>
-        <span className={cn(CHIP, "pr-1.5")}>{body}</span>
+        <span className={CHIP_LABEL}>{body}</span>
       </Tooltip>
     );
   return (
@@ -438,11 +446,8 @@ function FileChip({
         openOnHover
         delay={300}
         closeDelay={120}
-        className={cn(
-          CHIP,
-          "cursor-pointer pr-1.5 hover:bg-hover data-[popup-open]:bg-hover",
-        )}
         aria-label={`Show what this turn wrote to ${name}`}
+        render={<Button variant="soft" size="sm" xstyle={chipPlace.chip} />}
       >
         {body}
       </Popover.Trigger>

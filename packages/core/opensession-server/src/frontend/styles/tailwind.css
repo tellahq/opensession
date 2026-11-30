@@ -118,6 +118,13 @@
   --color-fg: var(--text);
   --color-dim: var(--text-dim);
   --color-faint: var(--text-faint);
+  /* Faint ink warmed toward the note composer's yellow wash: a neutral grey
+	   placeholder reads cool and dirty on it. */
+  --color-faint-on-yellow: color-mix(
+    in srgb,
+    var(--text-faint) 84%,
+    var(--yellow)
+  );
 
   /* Accent + status */
   --color-accent: var(--accent);
@@ -331,6 +338,14 @@
     inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(0 0 0 / 0.1);
   --shadow-composer: var(--composer-shadow);
   --shadow-header-control: var(--mobile-header-control-shadow);
+  /* Marks laid on a picture (the lightbox's annotation pins, the crop
+	   region's handles): a dark contact shadow and a light hairline, so they
+	   read on a white screenshot and a black one alike. `scrim-surround`
+	   dims everything outside a selected region. */
+  --shadow-on-media:
+    0 1px 4px rgb(0 0 0 / 0.28), 0 0 0 1px rgb(255 255 255 / 0.18);
+  --shadow-scrim-surround: 0 0 0 9999px rgb(0 0 0 / 0.5);
+  --drop-shadow-on-media: 0 0 2px rgb(0 0 0 / 0.5);
   --text-xs: var(--type-label);
   --text-sm: var(--type-label);
   /* Tailwind's stock body alias, kept level with --text-body on purpose: it is
@@ -473,8 +488,74 @@
 	   expands to the WCAG-friendly 44px touch convention on coarse pointers. */
   --spacing-hit-target: 40px;
   --spacing-hit-target-touch: 44px;
+  /* What a collapsed desktop sidebar leaves floating over a pane's left edge
+	   (the re-open control and the nav cluster beside it): a pane's top row
+	   starts past it (`pl-collapsed-nav`). base-platform.css adds the window
+	   controls' width to it. */
+  --spacing-collapsed-nav: 148px;
   /* A status dot set inline with a row's text (StyleX `geometry.dotInline`). */
   --spacing-dot-inline: 7px;
+  /* The room a phone list leaves under its last row, so the floating
+	   new-session button never covers it (`mb-fab-clearance`). */
+  --spacing-fab-clearance: 80px;
+  /* How far above the window's bottom edge a toast rides, so it clears a
+	   session's composer (`bottom-composer-clearance`). */
+  --spacing-composer-clearance: 124px;
+  /* The space above a settings group's label (StyleX
+	   `geometry.settingsGroupGap`), for a placeholder that stands in for a
+	   group before its label can be drawn. `mt-settings-group`. */
+  --spacing-settings-group: 36px;
+  /* Where a phone settings sheet row's divider starts: the row's 14px
+	   inset, its 28px glyph and the 12px gap, so the rule runs under the
+	   label rather than the glyph. `after:left-sheet-row-inset`. */
+  --spacing-sheet-row-inset: 54px;
+  /* Room a scrolling dialog body leaves under its content for an action
+	   bar pinned to the dialog's bottom edge, with its buttons in a row
+	   (desktop) or stacked (phone). `pb-pinned-actions`. */
+  --spacing-pinned-actions: 96px;
+  --spacing-pinned-actions-stacked: 128px;
+  /* A transcript step's glyph slot: the 22px box a tool, thinking, status or
+	   notice row leads with (`size-step-glyph`), and the indent that lines a
+	   step's detail up with its text: the row's 4px inset, the slot and the
+	   8px gap (`ml-step-indent`). */
+  --spacing-step-glyph: 22px;
+  --spacing-step-indent: 34px;
+  /* The gutter the transcript keeps clear on each side for the message rail
+	   (`px-rail-gutter`): RAIL_GUTTER in lib/message-rail.ts, which
+	   message-rail.test.ts holds equal to this. */
+  --spacing-rail-gutter: 37px;
+  /* Clear of a standing summary card in a pane's top-right corner: its 300px
+	   (`--spacing-summary-card`), the 12px edge and a 12px gap
+	   (`right-summary-clear`). */
+  --spacing-summary-clear: 324px;
+  /* Text under a 20px avatar's name line: the avatar and its 8px gap
+	   (`pl-avatar-indent`), as a comment's body sits under its author. */
+  --spacing-avatar-indent: 28px;
+  /* Room a bottom bar leaves at its right end for the floating Desk button
+	   (44px, 18px in from the corner; lib/desk-fab-position.ts), plus air.
+	   `pr-desk-fab`. */
+  --spacing-desk-fab: 80px;
+  /* Where a channel message's text starts: the row's 20px inset, the 36px
+	   avatar column and the 8px gap after it (ChannelMessageRow). Something
+	   set under a message's text, like a thread's "Show more replies", lines
+	   up on it. `pl-message-text`. */
+  --spacing-message-text: 64px;
+  /* The workspace summary card's fixed width: its rows truncate rather than
+	   reflow, and Review reserves the same column beside it. */
+  --spacing-summary-card: 300px;
+  /* The stroke of a crop region's handles in the lightbox: the edge bars,
+	   matching the corner marks' 3px borders. */
+  --spacing-handle-stroke: 3px;
+  /* A phone sheet's title bar inset: its 44px discs sit concentric with the
+	   sheet's corner (the new-session sheet). */
+  --spacing-sheet-inset: 18px;
+  /* Where reply suggestions start: the composer's content inset
+	   (`--composer-inset-left`, 15px, 13px on a phone; lib/composer-classes)
+	   plus the 4px the row keeps for the pills' cast shadow.
+	   `pl-suggestions-inset phone:pl-suggestions-inset-phone`;
+	   ReplySuggestions.test.tsx holds the sum. */
+  --spacing-suggestions-inset: 19px;
+  --spacing-suggestions-inset-phone: 17px;
 
   /* Column measures, the same names StyleX reads as `geometry.page*`: a
 	   page's narrow reading column (a conversation, a PR), its default, its
@@ -491,6 +572,19 @@
 	   a plain menu needs no class, the primitive already holds 220. */
   --container-menu: 220px;
   --container-menu-wide: 240px;
+  /* A toolbar's search field at rest (`w-search`), wide enough for its
+	   placeholder, shrinking first when the toolbar runs short. */
+  --container-search: 200px;
+  /* A popover that holds a list or a panel rather than a menu's rows (the
+	   notifications inbox): wide enough for a title and a reason line side
+	   by side. `w-popover`. */
+  --container-popover: 420px;
+  /* A code-flow diagram: wider than any reading column, so a call graph of
+	   several files keeps its lanes side by side (`max-w-code-flow`). */
+  --container-code-flow: 1100px;
+  /* A session tab's width in the tab strip: the cap on every tab, and the
+	   fixed width of the new layout's session tabs (`w-tab`, `max-w-tab`). */
+  --container-tab: 200px;
 
   /* Motion. Without these the utility layer runs its own motion system: a
 	   bare `transition-colors` emits Tailwind's stock cubic-bezier(0.4, 0, 0.2, 1),

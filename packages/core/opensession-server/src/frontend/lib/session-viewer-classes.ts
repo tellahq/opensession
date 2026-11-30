@@ -78,7 +78,7 @@ export const VIEWER_HEADER =
   "[[data-pane-top-row-tabs]~*_&]:pl-2 desktop:[.app-body.sidebar-collapsed_[data-pane-top-row-tabs]~*_&]:pl-2 " +
   // Collapsed desktop sidebar: the floating re-open + nav cluster overlays the
   // pane's left edge, so the row's text starts past it.
-  "desktop:[.app-body.sidebar-collapsed_&]:pl-[148px] " +
+  "desktop:[.app-body.sidebar-collapsed_&]:pl-collapsed-nav " +
   // On phones the bar is a set of floating pills inside the app header, not a
   // row of its own.
   "phone:[.app-header-actions_&]:h-auto phone:[.app-header-actions_&]:gap-1.5 " +
@@ -118,7 +118,7 @@ export const VIEWER_HEADER_ACTIONS =
   // lets this outrank the primitive's own padding, exactly as the legacy rule
   // did. `inline-flex` and `items-center` are not carried because the primitive
   // is already both on every viewport.
-  "phone:[&_button]:min-h-11 phone:[&_button]:px-[11px] phone:[&_button]:py-[7px] " +
+  "phone:[&_button]:min-h-11 phone:[&_button]:px-3 phone:[&_button]:py-2 " +
   "phone:[&_button]:text-label";
 
 /* ── Panes ──────────────────────────────────────────────────────────────── */
@@ -221,7 +221,7 @@ export const VIEWER_INPUT =
   // edge also fades an overlay scrollbar. Leave its narrow gutter unpainted;
   // raising the scroller would incorrectly lift transcript content too.
   "[background:linear-gradient(var(--bg),var(--bg))_left_bottom/calc(100%_-_14px)_calc(100%_-_var(--session-under))_no-repeat] " +
-  "before:pointer-events-none before:absolute before:left-0 before:right-[14px] before:-z-1 before:content-[''] " +
+  "before:pointer-events-none before:absolute before:left-0 before:right-3.5 before:-z-1 before:content-[''] " +
   "before:-top-8 before:h-[calc(32px_+_var(--session-under))] " +
   "before:scrim-to-b " +
   // Phone: clear the home indicator rather than jamming the composer against
@@ -358,13 +358,13 @@ export const ACTION_WITH_REPLIES_CLEARANCE =
  * left: the pills are a short row that never reaches the other side, so
  * padding that one too would just take room off the end of the scroll.
  *
- * 19 and 17 rather than the sum spelled out: Tailwind compiles the class names
- * it can find written out, and `--composer-inset-left` is declared on the
+ * Named measures (`--spacing-suggestions-inset`, styles/tailwind.css) rather
+ * than the sum spelled out: `--composer-inset-left` is declared on the
  * composer box itself, so it is not in scope here. ReplySuggestions.test.tsx
  * holds the two together.
  */
 export const VIEWER_SUGGESTIONS_ROW =
-  "min-w-0 flex-1 -my-1 -ml-1 py-1 pr-1 pl-[19px] phone:pl-[17px]";
+  "min-w-0 flex-1 -my-1 -ml-1 py-1 pr-1 pl-suggestions-inset phone:pl-suggestions-inset-phone";
 
 /* ── Floating transcript pills ──────────────────────────────────────────────
  *
@@ -461,7 +461,7 @@ export const infoTopbarClass = (scrolled: boolean) =>
     : "bg-transparent");
 
 const INFO_TOPBAR_TITLE =
-  "pointer-events-none absolute right-14 bottom-0 left-14 block h-[52px] " +
+  "pointer-events-none absolute inset-x-12 bottom-0 block h-13 px-2 " +
   "overflow-hidden text-ellipsis whitespace-nowrap text-center text-item-title font-semibold leading-13 tracking-tight text-fg " +
   // `transform`, not Tailwind's `translate` property: that is what the
   // transition beside it names.

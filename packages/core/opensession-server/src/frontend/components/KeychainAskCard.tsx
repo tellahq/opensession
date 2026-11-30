@@ -8,6 +8,7 @@ import {
 } from "../lib/keychain-ask-store";
 import { useKeychainAsks } from "../hooks/useKeychainAsks";
 import { Button } from "../ui/button";
+import { Dot } from "../ui/status";
 
 type Decision = Parameters<typeof answerKeychainAsk>[1];
 
@@ -81,10 +82,7 @@ function AskCard({
   return (
     <section className={ASK_CARD_SHELL} aria-label="Keychain request">
       <div className="flex items-center gap-2">
-        <span
-          aria-hidden="true"
-          className="h-1.5 w-1.5 shrink-0 rounded-full bg-green shadow-halo-green"
-        />
+        <Dot tone="green" size="sm" className="shadow-halo-green" />
         <span className="text-label font-semibold text-dim">
           {login
             ? `${AGENT_NAME} wants the password for your login`

@@ -8,8 +8,7 @@ import {
 } from "../../lib/pr-git-tasks";
 import { deriveStatus } from "../../lib/pr-status-derive";
 import {
-  GIT_DOT,
-  GIT_DOT_BG,
+  GIT_DOT_TONE,
   GIT_LABEL,
   GIT_NOTE,
   GIT_ROW,
@@ -20,6 +19,7 @@ import type {
   WSClientMessage,
 } from "../../lib/types";
 import { Button } from "../../ui/button";
+import { Dot } from "../../ui/status";
 import { MergeUndoControl } from "./MergeUndoControl";
 import { deferredMergeKey } from "../../lib/deferred-merge";
 import { useDeferredMergeDeadline } from "../../hooks/useDeferredMerge";
@@ -275,7 +275,7 @@ export function GitStatusRows(props: GitStatusRowsProps) {
     <>
       {rows.map((row) => (
         <div key={row.key} className={GIT_ROW}>
-          <span className={`${GIT_DOT} ${GIT_DOT_BG[row.tone]}`} aria-hidden />
+          <Dot tone={GIT_DOT_TONE[row.tone]} size="sm" className="mx-0.5" />
           <span className={GIT_LABEL}>{row.label}</span>
           {row.action}
         </div>

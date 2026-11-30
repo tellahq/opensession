@@ -8,6 +8,7 @@ import {
   media,
   motion,
   radius,
+  sidebarScale,
   space,
 } from "../../ui/tokens.stylex";
 import { Tooltip } from "../../ui/tooltip";
@@ -43,11 +44,12 @@ const styles = stylex.create({
     cursor: "pointer",
     alignItems: "center",
     justifyContent: "center",
-    // The badge hangs 4px past the glyph's right and bottom edges. Padding
-    // those sides centres glyph and badge together, so the badge stays
-    // inside the chip's hover wash instead of crossing its corner.
-    paddingRight: space.s4,
-    paddingBottom: space.s4,
+    // The badge hangs 4px past the glyph's right and bottom edges, and the
+    // inbox's ink starts ~4px inside its box. Padding the badge's sides by
+    // 8px centres the ink (glyph plus badge) in the hover wash, with an even
+    // ~6px around it, rather than the box.
+    paddingRight: space.s8,
+    paddingBottom: space.s8,
     borderRadius: radius.md,
     ["cornerShape"]: corner.squircle,
     color: {
@@ -61,6 +63,18 @@ const styles = stylex.create({
     transitionProperty: "color, scale",
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
+  },
+  // Merged after the row's chip so it wins on size. Phones keep the standing
+  // chip's 44px touch box; the hover-only marks never show there.
+  box: {
+    width: {
+      default: sidebarScale.keepMarkVar,
+      [media.phone]: sidebarScale.touchTarget,
+    },
+    height: {
+      default: sidebarScale.keepMarkVar,
+      [media.phone]: sidebarScale.touchTarget,
+    },
   },
 });
 
@@ -92,7 +106,7 @@ export function KeepInSidebarMark({
         tabIndex={0}
         aria-label={label}
         data-sidebar-keep=""
-        {...stylex.props(styles.mark, focusStyles.ring, xstyle)}
+        {...stylex.props(styles.mark, focusStyles.ring, xstyle, styles.box)}
         onClick={keep}
         onMouseEnter={onMouseEnter}
         onMouseDown={(event) => event.stopPropagation()}

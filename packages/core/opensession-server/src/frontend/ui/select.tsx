@@ -116,6 +116,15 @@ function Trigger(triggerProps: TriggerProps) {
     children,
     ...props
   } = triggerProps;
+  // A trigger rendered as another control (`render={<Button … />}`, a
+  // select that reads as a ghost button inside a row) is that control: it
+  // draws none of the field's chrome, only the value.
+  if (props.render)
+    return (
+      <BaseSelect.Trigger {...props}>
+        {children ?? <BaseSelect.Value placeholder={placeholder} />}
+      </BaseSelect.Trigger>
+    );
   // Presence, not truthiness: an icon-bearing list keeps the slot for the
   // values that have no glyph, so the labels stay on one x.
   const iconSlot = "icon" in triggerProps;

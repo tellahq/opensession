@@ -7,7 +7,6 @@ import {
   SIDEBAR_RAIL,
   SIDEBAR_ROW_TITLE,
   SIDEBAR_WS_ACTION,
-  sidebarRow,
   sidebarRowActions,
   sidebarRowTime,
 } from "../lib/sidebar-classes";
@@ -21,12 +20,13 @@ import {
   IconX,
 } from "./icons";
 import { cn } from "../ui/cn";
-import { ContextMenu } from "../ui/menu";
+import { ContextMenu, MenuLabel } from "../ui/menu";
 import { Popover } from "../ui/popover";
 import { Tooltip } from "../ui/tooltip";
 import { ReviewAskerFace } from "./ReviewAskerFace";
 import { PrRowCard, RowCardPopup, useRowHoverCard } from "./SidebarRowCards";
 import { useIsPhone } from "../hooks/useIsPhone";
+import { SidebarRowButton } from "./sidebar/SidebarRowButton";
 
 /**
  * A session-less open PR, rendered inside a project's status lanes (ported
@@ -96,16 +96,15 @@ export function PrRow({
             <Popover.Trigger
               {...card.triggerProps}
               render={
-                <button
-                  type="button"
-                  className={sidebarRow({
+                <SidebarRowButton
+                  row={{
                     layout: "rail",
                     selected,
                     // An unpinned row reveals one chip fewer (the pin only
                     // appears once there is something to unpin), so it gives
                     // that much of its right end back to the title.
                     chips: pinned ? 3 : 2,
-                  })}
+                  }}
                   data-sidebar-row=""
                   data-ws-row=""
                   data-selected={selected || undefined}
@@ -209,22 +208,20 @@ export function PrRow({
         </ContextMenu.Trigger>
         <ContextMenu.Popup>
           <ContextMenu.Item onClick={onOpen}>
-            <span className="grow">Open review</span>
+            <MenuLabel>Open review</MenuLabel>
           </ContextMenu.Item>
           <ContextMenu.Item
             render={<a href={item.pr.url} target="_blank" rel="noopener" />}
           >
             <IconArrowUpRight size={20} />
-            <span className="grow">
-              Open on {providerFromUrl(item.pr.url).name}
-            </span>
+            <MenuLabel>Open on {providerFromUrl(item.pr.url).name}</MenuLabel>
           </ContextMenu.Item>
           <ContextMenu.Separator />
           <ContextMenu.Item tone="danger" disabled={closing} onClick={onClose}>
             <IconX size={20} />
-            <span className="grow">
+            <MenuLabel>
               {closing ? "Closing…" : "Close pull request…"}
-            </span>
+            </MenuLabel>
           </ContextMenu.Item>
         </ContextMenu.Popup>
       </ContextMenu.Root>

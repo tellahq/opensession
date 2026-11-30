@@ -485,19 +485,21 @@ function countRestyleUtilities(classes: string): number {
  * inline or through a string constant: one from this file, or an exported
  * one from anywhere in the frontend (`shared`).
  */
-export function countButtonRestyles(
-  source: string,
-  shared: ReadonlyMap<string, string> = new Map(),
-): number {
-  let n = 0;
-  const constants = new Map([...shared, ...stringConstants(source)]);
-  const clean = stripComments(source.replace(KEEP_COMMENT, ` ${KEEP_MARKER} `));
+type ButtonTag = {
+  /** The opening tag without its closing `>`. */
+  attrs: string;
+  /** Index just past the opening tag's `>`. */
+  end: number;
+};
+
+/** Every `<Button` opening tag in comment-stripped source. Each runs to the
+ *  first `>` at brace depth 0, outside a string. */
+function buttonTags(clean: string): ButtonTag[] {
+  const out: ButtonTag[] = [];
   for (const tag of clean.matchAll(/<Button\b/g)) {
-    // The JSX opening tag runs to the first `>` at brace depth 0.
     let i = tag.index! + 7;
     let depth = 0;
     let quote: string | null = null;
-    let end = -1;
     while (i < clean.length) {
       const ch = clean[i]!;
       if (quote) {
@@ -507,13 +509,23 @@ export function countButtonRestyles(
       else if (ch === "{") depth++;
       else if (ch === "}") depth--;
       else if (ch === ">" && depth === 0) {
-        end = i;
+        out.push({ attrs: clean.slice(tag.index!, i), end: i + 1 });
         break;
       }
       i++;
     }
-    if (end < 0) continue;
-    const attrs = clean.slice(tag.index!, end);
+  }
+  return out;
+}
+
+export function countButtonRestyles(
+  source: string,
+  shared: ReadonlyMap<string, string> = new Map(),
+): number {
+  let n = 0;
+  const constants = new Map([...shared, ...stringConstants(source)]);
+  const clean = stripComments(source.replace(KEEP_COMMENT, ` ${KEEP_MARKER} `));
+  for (const { attrs } of buttonTags(clean)) {
     if (attrs.includes(KEEP_MARKER)) continue;
     const at = ownClassNameAt(attrs);
     if (at < 0) continue;
@@ -536,6 +548,54 @@ export function countButtonRestyles(
       const classes = resolveConstant(id, constants);
       if (classes !== undefined) n += countRestyleUtilities(classes);
     }
+  }
+  return n;
+}
+
+/** The tag with every `{…}` expression emptied, so only depth-0 attributes
+ *  remain readable. Strings inside braces go with them. */
+function topLevel(attrs: string): string {
+  let out = "";
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = 0; i < attrs.length; i++) {
+    const ch = attrs[i]!;
+    if (quote) {
+      if (ch === "\\") i++;
+      else if (ch === quote) quote = null;
+      if (depth === 0) out += ch;
+      continue;
+    }
+    if (ch === "{") {
+      if (depth === 0) out += "{";
+      depth++;
+    } else if (ch === "}") {
+      depth--;
+      if (depth === 0) out += "}";
+    } else if (depth === 0) {
+      if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+      out += ch;
+    } else if (ch === '"' || ch === "'" || ch === "`") quote = ch;
+  }
+  return out;
+}
+
+/**
+ * A small Button (`size="sm"`) carrying both an icon and a label. At 26px the
+ * 20px glyph crowds the 13px label: a labelled button with an icon is `md`
+ * or larger, and `sm` is for text-only and icon-only buttons.
+ */
+export function countSmallIconLabelButtons(source: string): number {
+  let n = 0;
+  const clean = stripComments(source.replace(KEEP_COMMENT, ` ${KEEP_MARKER} `));
+  for (const { attrs, end } of buttonTags(clean)) {
+    if (attrs.includes(KEEP_MARKER) || /\/\s*$/.test(attrs)) continue;
+    // The Button's own attributes only: an `icon={<Dot size="sm" />}` sizes
+    // the glyph, not the Button.
+    const own = topLevel(attrs);
+    if (!/\bsize="sm"/.test(own) || !/\bicon=\{/.test(own)) continue;
+    const close = clean.indexOf("</Button>", end);
+    if (close > end && clean.slice(end, close).trim()) n++;
   }
   return n;
 }
@@ -714,11 +774,32 @@ const SIGNALS: Signal[] = [
     instead:
       "render the trigger as the control it is: render={<Button …/>} for a button, a ListRow or a settings row primitive for a row, so its height, corner, ink and open wash come from the primitive",
     exempt: ["styles/", "ui/"],
-    count: (source) =>
-      occurrences(
-        stripComments(source),
-        /<(?:Menu|Popover|ContextMenu|PreviewCard|HoverCard|Select|Tooltip)\.Trigger\b[^>]*?\sclassName=/g,
-      ),
+    count: (source) => {
+      // The trigger's own attributes only: an expression attribute can hold
+      // `=>` or a whole element (`render={<Button className=… />}`), so walk
+      // to the tag's closing `>` at brace depth 0 instead of the first `>`.
+      const code = stripComments(source);
+      const open =
+        /<(?:Menu|Popover|ContextMenu|PreviewCard|HoverCard|Select|Tooltip)\.Trigger\b/g;
+      let n = 0;
+      for (const m of code.matchAll(open)) {
+        let depth = 0;
+        let quote = "";
+        let own = "";
+        for (let i = m.index! + m[0].length; i < code.length; i++) {
+          const ch = code[i]!;
+          if (quote) {
+            if (ch === quote) quote = "";
+          } else if (depth === 0 && (ch === '"' || ch === "'")) quote = ch;
+          else if (ch === "{") depth++;
+          else if (ch === "}") depth--;
+          else if (depth === 0 && ch === ">") break;
+          if (depth === 0 && !quote) own += ch;
+        }
+        if (/\sclassName=/.test(own)) n++;
+      }
+      return n;
+    },
   },
   {
     id: "off-scale-z",
@@ -835,6 +916,13 @@ const SIGNALS: Signal[] = [
       "Button's variant and size, xstyle for placement, or a new variant in ui/button.tsx",
     exempt: ["ui/"],
     count: countButtonRestyles,
+  },
+  {
+    id: "sm-icon-label",
+    instead:
+      'size="md" for a Button with an icon and a label; sm is for text-only and icon-only',
+    exempt: ["ui/"],
+    count: countSmallIconLabelButtons,
   },
   {
     id: "button-skin",
