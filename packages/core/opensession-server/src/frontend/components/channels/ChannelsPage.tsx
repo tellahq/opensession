@@ -399,6 +399,7 @@ function ThreadPanel({
             disabledHint={NO_GRANT_HINT}
             broadcastLabel={`Also send to ${channelLabel}`}
             onSend={replies.send}
+            onSchedule={replies.schedule}
             onEditLast={() => editLast(replies)}
             autoFocus={!phone}
             acceptFiles
@@ -733,6 +734,7 @@ function ConversationView({
                 onSend={(text, _broadcast, files) =>
                   main.send(text, false, files)
                 }
+                onSchedule={main.schedule}
                 onEditLast={() => editLast(main)}
                 acceptFiles
                 ref={composer}

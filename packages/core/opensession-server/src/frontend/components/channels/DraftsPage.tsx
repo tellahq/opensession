@@ -1,6 +1,14 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import type { Route } from "../../lib/app-route";
-import { fetchSent, type SentMessage } from "../../lib/api/slack-channels";
+import {
+  cancelScheduled,
+  fetchScheduled,
+  fetchSent,
+  type ScheduledMessage,
+  type SentMessage,
+} from "../../lib/api/slack-channels";
+import { scheduledWhen } from "../../../shared/slack-scheduled";
+import { toast } from "../../ui/toast";
 import { deleteDraft, useChannelDrafts } from "../../lib/channel-drafts";
 import { shortWhen } from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
@@ -16,14 +24,15 @@ import { PageLayout } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { UnderlineTabs } from "../../ui/tabs";
 import { Tooltip } from "../../ui/tooltip";
-import { IconPencil, IconSend, IconTrash } from "../icons";
+import { IconClock, IconPencil, IconSend, IconTrash, IconX } from "../icons";
 import { ConversationGlyph } from "./ConversationList";
 import { SlackText } from "./SlackText";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
-type Tab = "drafts" | "sent";
+type Tab = "drafts" | "scheduled" | "sent";
 
 const TRASH_GLYPH = <IconTrash size={20} />;
+const CANCEL_GLYPH = <IconX size={20} />;
 
 /** One draft or sent message: where it goes, what it says, and when. The
  *  row's wash runs past the page's text edge so the text lines up with the
@@ -97,8 +106,8 @@ function MessageListRow({
 }
 
 /**
- * Drafts & sent: what you left unsent in a message box, and what you sent
- * lately, newest first. A draft opens its conversation (or thread) with the
+ * Drafts & sent: what you left unsent in a message box, what Slack will send
+ * later, and what you sent lately, newest first. A draft opens its conversation (or thread) with the
  * text back in the box.
  */
 export function DraftsPage({ navigate }: { navigate: Navigate }) {
@@ -106,6 +115,8 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
   const drafts = useChannelDrafts();
   const [sent, setSent] = useState<SentMessage[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [scheduled, setScheduled] = useState<ScheduledMessage[] | null>(null);
+  const [scheduledError, setScheduledError] = useState<string | null>(null);
   const { payload } = useSlackConversations();
   const conversations = payload?.conversations;
 
@@ -116,12 +127,37 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
       .catch((e) => setError(errorMessage(e, "Couldn't load sent messages")));
   }
 
-  const loadOnce = useEffectEvent(() => {
-    if (sent === null) void loadSent();
+  function loadScheduled() {
+    setScheduledError(null);
+    return fetchScheduled()
+      .then((body) => setScheduled(body.messages))
+      .catch((e) =>
+        setScheduledError(errorMessage(e, "Couldn't load scheduled messages")),
+      );
+  }
+
+  // Scheduled is asked for each time it opens: Slack sends them meanwhile.
+  const loadTab = useEffectEvent((which: Tab) => {
+    if (which === "sent" && sent === null) void loadSent();
+    if (which === "scheduled") void loadScheduled();
   });
   useEffect(() => {
-    if (tab === "sent") loadOnce();
+    loadTab(tab);
   }, [tab]);
+
+  async function cancel(message: ScheduledMessage) {
+    const ok = await cancelScheduled(message.channelId, message.id)
+      .then(() => true)
+      .catch((e) => {
+        toast(errorMessage(e, "Couldn't cancel the scheduled message"), {
+          variant: "error",
+        });
+        return false;
+      });
+    if (!ok) return;
+    setScheduled((list) => list?.filter((m) => m.id !== message.id) ?? null);
+    toast("Scheduled message cancelled");
+  }
 
   const open = (channelId: string, thread?: string) =>
     navigate(
@@ -137,12 +173,24 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
         <UnderlineTabs.Root
           value={tab}
           onValueChange={(value) =>
-            setTab(value === "sent" ? "sent" : "drafts")
+            setTab(
+              value === "sent"
+                ? "sent"
+                : value === "scheduled"
+                  ? "scheduled"
+                  : "drafts",
+            )
           }
           label="Drafts and sent messages"
         >
           <UnderlineTabs.Tab value="drafts" count={drafts.length || undefined}>
             Drafts
+          </UnderlineTabs.Tab>
+          <UnderlineTabs.Tab
+            value="scheduled"
+            count={scheduled?.length || undefined}
+          >
+            Scheduled
           </UnderlineTabs.Tab>
           <UnderlineTabs.Tab value="sent">Sent</UnderlineTabs.Tab>
         </UnderlineTabs.Root>
@@ -189,6 +237,53 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
             title="No drafts"
           >
             Anything you leave unsent in a message box waits here.
+          </EmptyState>
+        )
+      ) : tab === "scheduled" ? (
+        scheduled === null && !scheduledError ? (
+          <LoadingState className="py-12" />
+        ) : scheduledError ? (
+          <InlineAlert appearance="plain" onRetry={() => void loadScheduled()}>
+            {scheduledError}
+          </InlineAlert>
+        ) : scheduled?.length ? (
+          <ul className="m-0 flex list-none flex-col p-0 pb-10">
+            {scheduled.map((message) => {
+              const { label, conversation } = conversationLabel(
+                conversations,
+                message.channelId,
+              );
+              return (
+                <MessageListRow
+                  key={message.id}
+                  conversation={conversation}
+                  label={label}
+                  inThread={!!message.threadTs}
+                  text={message.text}
+                  when={scheduledWhen(message.postAt)}
+                  onOpen={() => open(message.channelId, message.threadTs)}
+                  trailing={
+                    <Tooltip label="Cancel">
+                      <Button
+                        variant="ghost"
+                        size={isTouchPrimary ? "xl" : "md"}
+                        icon={CANCEL_GLYPH}
+                        aria-label={`Cancel scheduled message to ${label}`}
+                        onClick={() => void cancel(message)}
+                      />
+                    </Tooltip>
+                  }
+                />
+              );
+            })}
+          </ul>
+        ) : (
+          <EmptyState
+            className="py-12"
+            icon={<IconClock size={22} />}
+            title="Nothing scheduled"
+          >
+            Use the clock beside send to have a message go out later.
           </EmptyState>
         )
       ) : sent === null && !error ? (
