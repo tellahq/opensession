@@ -63,7 +63,7 @@ export const TURN_FOOTER_LIFT = "-mt-2.5";
 interface Props {
   /** The turn's final answer entry — copy copies its markdown, fork forks from it. */
   entry: TranscriptEntry;
-  /** Null when the work fold above the answer already shows it. */
+  /** How long the turn worked, the fold above's number; null under a second. */
   durationMs: number | null;
   /** Where the caller puts the row. TURN_FOOTER_LIFT when nothing contains it. */
   className?: string;
@@ -85,10 +85,10 @@ interface Props {
  * reads past. The full file list, with paths rather than bare names, is in the
  * ⋯ menu, which is also where a narrow row's "+N more" resolves.
  *
- * The one hover reveal is the answer's time, at the end of the row. When the
- * agent picks a task back up on its own, several answers can follow each other
- * with no person's message between them, and which one came when is worth a
- * glance without opening ⋯. Always on, a date under every answer is noise.
+ * How long the turn worked leads the row, and its wall-clock time is that
+ * number's tooltip: when the agent picks a task back up on its own, several
+ * answers follow each other with no person's message between them, and the
+ * duration tells them apart without a date under every one.
  */
 export const TurnFooter = function TurnFooter({
   entry,
@@ -121,7 +121,7 @@ export const TurnFooter = function TurnFooter({
   const chips = assets.filter((path) => !inline.includes(path));
 
   return (
-    <div data-turn-footer className={cn("group/turn-footer w-full", className)}>
+    <div className={cn("w-full", className)}>
       {/* A little wider than the chat column: a page or picture reads better
           with the room, and the column still caps it on a narrow window. */}
       {sessionId && inline.length > 0 && (
@@ -134,9 +134,7 @@ export const TurnFooter = function TurnFooter({
       <div className="mx-auto mb-[18px] flex w-full max-w-[var(--session-col)] flex-wrap items-center gap-x-0.5 gap-y-1.5">
         {duration && (
           <Tooltip label={fullTime(entry.timestamp)}>
-            <span className="mr-1.5 pl-1 text-meta font-medium leading-4 text-faint">
-              {duration}
-            </span>
+            <span className={ANSWER_DURATION}>{duration}</span>
           </Tooltip>
         )}
         {chips.map((path) => (
@@ -250,7 +248,6 @@ export const TurnFooter = function TurnFooter({
           </Menu.Root>
         </div>
         <TouchedFileChips files={files} max={isPhone ? 1 : MAX_CHIPS} />
-        <AnswerTime ts={entry.timestamp} />
         <MessageThreadSummary
           className="basis-full"
           message={{ entryId: entry.id, author: "Agent", text: entry.content }}
@@ -317,31 +314,10 @@ function turnFooterPropsEqual(prev: Props, next: Props): boolean {
   return true;
 }
 
-/**
- * The answer's wall-clock time, shown while the pointer is on the answer or on
- * this row. The answer is its own block, so its hover reaches here through the
- * `[data-eid]` element right before this row's: the bubble itself inside a
- * fold, the block's wrapper in a virtual row that groups several blocks, or
- * the whole row when the answer has one to itself (row > arming region >
- * footer). Each selector fixes the depth: an ancestor such as a hovered
- * grouped row would otherwise light up the next answer's time as well.
- * Opacity only, so the measured virtual row never resizes. Touch screens have
- * no hover to reveal it with and keep it in the ⋯ menu.
- */
-function AnswerTime({ ts }: { ts: string }) {
-  const label = fullTime(ts);
-  if (!label) return null;
-  return <span className={ANSWER_TIME}>{label}</span>;
-}
-
-const ANSWER_TIME = cn(
-  "ml-1.5 hidden text-meta leading-4 font-medium whitespace-nowrap text-faint select-none selection:bg-[rgba(0,0,0,0.01)]",
-  "[@media(hover:hover)]:block [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:transition-opacity",
-  "[@media(hover:hover)]:group-hover/turn-footer:opacity-100 [@media(hover:hover)]:group-focus-within/turn-footer:opacity-100",
-  "[@media(hover:hover)]:[[data-eid]:hover+[data-turn-footer]_&]:opacity-100",
-  "[@media(hover:hover)]:[[data-eid]:hover+*>[data-turn-footer]_&]:opacity-100",
-  "[@media(hover:hover)]:[[data-eid]:hover+*>*>[data-turn-footer]_&]:opacity-100",
-);
+/** Faint meta ahead of the icons. Inset like the first icon's glyph on a
+ * desktop, flush on a phone, where the icons step back to the reply's edge. */
+const ANSWER_DURATION =
+  "mr-1.5 pl-1 phone:pl-0 text-meta leading-4 font-medium whitespace-nowrap text-faint";
 
 /** The whole row is always on the page, and muted rather than hidden: an
  * action you can see is one you know exists, and `text-faint` on a transparent

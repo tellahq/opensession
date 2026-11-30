@@ -66,12 +66,9 @@ export function ExpandingSearch({
       />
       <Tooltip label="Search" side="bottom">
         <Button
-          variant="ghost"
+          variant={expanded ? "quiet" : "ghost"}
           icon={<IconSearch size={20} />}
-          className={cn(
-            "relative z-sticky",
-            expanded && "pointer-events-none text-faint",
-          )}
+          className={cn("relative z-sticky", expanded && "pointer-events-none")}
           aria-label={label}
           aria-expanded={expanded}
           aria-hidden={expanded || undefined}

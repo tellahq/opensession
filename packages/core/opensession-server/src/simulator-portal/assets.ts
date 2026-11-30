@@ -2,6 +2,11 @@ import { readdir } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import { isCompiledBinary } from "../runner-host/exe";
 import {
+  stylexBuildPlugin,
+  stylexCss,
+  type StylexRule,
+} from "../server/stylex-transform";
+import {
   EMBEDDED_SIMULATOR_VIEWER,
   type EmbeddedSimulatorViewer,
 } from "./embedded-viewer";
@@ -66,7 +71,10 @@ export function embeddedSimulatorViewerAssets(
 
 /**
  * Bundle the viewer from the source checkout: Bun builds the app and the
- * Tailwind CLI compiles the utilities sheet. Used by source installs at Portal
+ * Tailwind CLI compiles the utilities sheet. The ui/ primitives are StyleX,
+ * which has no runtime (`stylex.create` throws uncompiled), so the bundle
+ * compiles it and its rules join main.css, ahead of the utilities sheet as in
+ * the app. Used by source installs at Portal
  * start and by scripts/build-compile.ts to produce the embedded set.
  */
 export async function buildSimulatorViewerFromSource(): Promise<
@@ -89,6 +97,7 @@ export async function buildSimulatorViewerFromSource(): Promise<
       timeout: 60_000,
     },
   );
+  const stylexRules: StylexRule[] = [];
   const [bundle, stylesheet, diagnostics, code] = await Promise.all([
     Bun.build({
       entrypoints: [resolve(frontend, "simulator/main.tsx")],
@@ -96,6 +105,7 @@ export async function buildSimulatorViewerFromSource(): Promise<
       minify: true,
       naming: "[name].[ext]",
       define: { "process.env.NODE_ENV": '"production"' },
+      plugins: [stylexBuildPlugin(stylexRules)],
     }),
     new Response(css.stdout).text(),
     new Response(css.stderr).text(),
@@ -108,8 +118,18 @@ export async function buildSimulatorViewerFromSource(): Promise<
   if (!bundle.success)
     throw new Error(`Simulator viewer build failed: ${bundle.logs.join("\n")}`);
   const files = new Map<string, Blob>();
-  for (const output of bundle.outputs)
-    files.set(`/${basename(output.path)}`, output);
+  const sxCss = await stylexCss(stylexRules);
+  for (const output of bundle.outputs) {
+    const served = `/${basename(output.path)}`;
+    files.set(
+      served,
+      served === "/main.css" && sxCss
+        ? new Blob([await output.text(), "\n", sxCss], {
+            type: viewerContentType(served),
+          })
+        : output,
+    );
+  }
   files.set(
     "/utilities.css",
     new Blob([stylesheet], { type: viewerContentType("/utilities.css") }),

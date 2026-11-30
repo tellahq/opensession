@@ -195,7 +195,7 @@ export function SimulatorViewer() {
           </p>
         </div>
         <Button
-          className="min-h-11 shrink-0"
+          className="shrink-0"
           variant="ghost"
           disabled={!ready}
           onClick={() => send({ type: "home" })}
@@ -324,7 +324,7 @@ export function SimulatorViewer() {
       ) : null}
       {!connected && error ? (
         <Button
-          className="min-h-11 shrink-0"
+          className="shrink-0"
           onClick={() => {
             setError("");
             setAttempt((value) => value + 1);
@@ -344,7 +344,7 @@ export function SimulatorViewer() {
         }}
       >
         <Input
-          className="min-h-11 min-w-0 flex-1 text-base"
+          className="min-w-0 flex-1"
           aria-label="Text to type in the simulator"
           placeholder="Type in simulator"
           disabled={!ready}
@@ -352,7 +352,7 @@ export function SimulatorViewer() {
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
-        <Button className="min-h-11" type="submit" disabled={!ready || !text}>
+        <Button type="submit" disabled={!ready || !text}>
           Send
         </Button>
       </form>

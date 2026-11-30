@@ -5,6 +5,7 @@ import {
   corner,
   geometry,
   layer,
+  leading,
   media,
   motion,
   opacity,
@@ -80,11 +81,19 @@ export const popup = stylex.create({
     borderRadius: radius.popupRow,
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s8,
-    paddingBlock: space.s6,
-    // A finger's row on a phone, the way the platform's own menus size it.
-    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    paddingBlock: space.s4,
+    // The desktop row is the native menu's 28px; a finger's row on a phone,
+    // the way the platform's own menus size it.
+    minHeight: {
+      default: geometry.popupRow,
+      [media.phone]: controlHeight.touch,
+    },
     textAlign: "left",
     fontSize: text.label,
+    lineHeight: leading.label,
+    // Regular, not the app's medium: a menu is a list to scan, and native
+    // menus set their rows at 400. At 500 a column of rows read as heavy.
+    fontWeight: weight.regular,
     color: color.fg,
     textDecoration: "none",
     outline: "none",

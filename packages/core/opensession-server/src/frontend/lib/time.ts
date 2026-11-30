@@ -1,3 +1,5 @@
+import type { TranscriptEntry } from "./types";
+
 // toLocale*String with options builds a fresh Intl.DateTimeFormat per call,
 // and these run for every bubble, turn and tool row a transcript mounts.
 // Built once on first use, in the same default locale those calls used.
@@ -78,6 +80,26 @@ export function formatDuration(ms: number): string | null {
   if (mins < 60) return `${mins}m`;
   const hours = Math.floor(mins / 60);
   return mins % 60 ? `${hours}h ${mins % 60}m` : `${hours}h`;
+}
+
+/** How long a turn's work ran: from its first entry to the last one, or to
+ * that one's tool result when it is a call. The "Worked for …" fold and the
+ * answer's row under it both read this, so they never give two numbers. */
+export function workSpan(
+  items: readonly TranscriptEntry[],
+  toolResults: ReadonlyMap<string, TranscriptEntry>,
+): { ms: number; completedAt: string } | null {
+  const first = items[0];
+  const lastItem = items[items.length - 1];
+  if (!first || !lastItem) return null;
+  const lastResult = lastItem.toolUseId
+    ? toolResults.get(lastItem.toolUseId)
+    : undefined;
+  const completedAt = (lastResult || lastItem).timestamp;
+  return {
+    ms: Date.parse(completedAt) - Date.parse(first.timestamp),
+    completedAt,
+  };
 }
 
 /** Live elapsed time since `fromMs`, for tickers that count a run up. Reads
