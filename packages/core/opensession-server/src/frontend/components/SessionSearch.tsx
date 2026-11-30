@@ -546,7 +546,6 @@ function FilterMenu<Value extends string>({
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             icon={icon}
             caret
             data-session-filter
@@ -1008,7 +1007,7 @@ export function SessionSearch({
         </div>
 
         <div
-          className="flex flex-wrap items-center gap-2 border-b border-divider px-4 py-2.5"
+          className="flex flex-wrap items-center gap-2 border-b border-divider px-4 py-2"
           aria-label="Session filters"
         >
           <FilterMenu
@@ -1036,7 +1035,6 @@ export function SessionSearch({
             <Button
               type="button"
               variant="quiet"
-              size="sm"
               className="ml-auto"
               data-session-filter-clear
               onClick={() => {
