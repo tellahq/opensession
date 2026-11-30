@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 import { BASE_PATH } from "../../lib/base";
 import { brandLogo } from "../../brand-logos";
 import { sessionSourceName } from "../../lib/brand";
-import type { ModelOption } from "../../lib/api";
 import type { NavigationActions } from "../../lib/navigation";
 import { sessionWasAgentStarted } from "../../lib/sidebar-placement";
 import { SOURCE_CHIP, sourceChipTone } from "../../lib/source-chip-classes";
@@ -40,8 +39,7 @@ interface SessionHeaderProps {
   hasWorkspace: boolean;
   workspaceName?: string;
   parentSession?: RelatedSession | null;
-  workerSessions?: RelatedSession[];
-  models: ModelOption[];
+  workerSessions?: UnifiedSession[];
   openSession?: (id: string) => void;
   archiving: boolean;
   onArchive: () => void;
@@ -73,7 +71,6 @@ export function SessionHeader({
   workspaceName,
   parentSession,
   workerSessions,
-  models,
   openSession,
   archiving,
   onArchive,
@@ -294,11 +291,7 @@ export function SessionHeader({
         {/* The parent edge is the crumb before the title; this is the other
             direction, the workers this session delegated to. */}
         {openSession && !!workerSessions?.length && (
-          <SessionRelations
-            workers={workerSessions}
-            models={models}
-            onOpen={openSession}
-          />
+          <SessionRelations workers={workerSessions} onOpen={openSession} />
         )}
         {/* An archived session says so right after its name, ahead of the ⋯
             menu, so the way back sits beside the thing it restores. */}
