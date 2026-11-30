@@ -105,33 +105,50 @@ export function MessageActionButtons({ message }: { message: MessageRef }) {
           <ReactionItems sessionId={sessionId} entryId={message.entryId} />
         </Menu.Popup>
       </Menu.Root>
-      <Tooltip label="Comment">
-        <Button
-          variant="quiet"
-          size="sm"
-          aria-label="Comment"
-          icon={<IconMessage size={20} />}
-          onClick={() => openCommentsFor(sessionId, message)}
-        />
-      </Tooltip>
+      <CommentButton message={message} />
     </>
   );
 }
 
+/** Open the comments on a message, as a quiet icon in its action row. */
+export function CommentButton({ message }: { message: MessageRef }) {
+  const sessionId = useMessageCommentsSession();
+  if (!sessionId) return null;
+  return (
+    <Tooltip label="Comment">
+      <Button
+        variant="quiet"
+        size="sm"
+        aria-label="Comment"
+        icon={<IconMessage size={20} />}
+        onClick={() => openCommentsFor(sessionId, message)}
+      />
+    </Tooltip>
+  );
+}
+
 /** React and comment as items in a message's ⋯ menu, for a row that keeps
- *  only its most used actions as icons: the emoji row first, then Comment.
- *  Renders nothing outside a session. */
-export function MessageMenuItems({ message }: { message: MessageRef }) {
+ *  only its most used actions as icons: the emoji row first, then Comment
+ *  unless the row already shows it. Renders nothing outside a session. */
+export function MessageMenuItems({
+  message,
+  comment = true,
+}: {
+  message: MessageRef;
+  comment?: boolean;
+}) {
   const sessionId = useMessageCommentsSession();
   if (!sessionId) return null;
   return (
     <>
       <ReactionItems sessionId={sessionId} entryId={message.entryId} />
       <Menu.Separator />
-      <Menu.Item onClick={() => openCommentsFor(sessionId, message)}>
-        <IconMessage size={20} className="text-faint" />
-        Comment
-      </Menu.Item>
+      {comment && (
+        <Menu.Item onClick={() => openCommentsFor(sessionId, message)}>
+          <IconMessage size={20} className="text-faint" />
+          Comment
+        </Menu.Item>
+      )}
     </>
   );
 }
