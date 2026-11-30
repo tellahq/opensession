@@ -6,6 +6,7 @@ import { cn } from "../ui/cn";
 import { Menu } from "../ui/menu";
 import { IconChevronDown } from "./icons";
 import { UserAvatar } from "./UserAvatar";
+import { clockOptions } from "../lib/time";
 
 /**
  * The team, as a face row. One derivation (`useTeamPresence`) feeds every
@@ -120,6 +121,7 @@ export function useTeamPresence({
         ? new Intl.DateTimeFormat([], {
             hour: "2-digit",
             minute: "2-digit",
+            ...clockOptions(),
             timeZone: person.timezone,
           }).format(new Date())
         : undefined,

@@ -8,6 +8,7 @@
 // which owns hydration and ordered per-key delta writes.
 import { fetchSnoozes, saveSnoozesApi } from "./api";
 import * as userMap from "./user-map";
+import { clockOptions } from "./time";
 
 const CHANGE_EVENT = "opensession-snoozes-changed";
 export const SNOOZE_SOMEDAY = "someday";
@@ -64,7 +65,11 @@ export interface SnoozePreset {
 }
 
 function fmtTime(d: Date): string {
-  return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return d.toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+    ...clockOptions(),
+  });
 }
 
 function fmtDay(d: Date): string {

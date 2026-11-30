@@ -22,7 +22,7 @@ import { TopBar, TopBarActions } from "../ui/top-bar";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { SIDEBAR_RAIL } from "../lib/sidebar-classes";
 import { reportUrgencyDot, reportUrgencyLabel } from "../lib/report-urgency";
-import { shortTime } from "../lib/time";
+import { shortTime, clockOptions } from "../lib/time";
 import { errorMessage } from "../lib/error-message";
 import {
   REPORTS_COLUMN,
@@ -57,6 +57,7 @@ function formatDate(value: string): string {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    ...clockOptions(),
   }).format(new Date(value));
 }
 

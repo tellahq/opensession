@@ -3,6 +3,7 @@
 // minutes of their last one tucked under it without a second name and photo.
 
 import type { ChannelMessage } from "./api/slack-channels";
+import { clockOptions } from "./time";
 
 /** A follow-up this close to the author's previous message joins it. */
 const GROUP_WINDOW_S = 5 * 60;
@@ -39,6 +40,7 @@ export function messageTime(ts: string): string {
   return tsDate(ts).toLocaleTimeString([], {
     hour: "2-digit",
     minute: "2-digit",
+    ...clockOptions(),
   });
 }
 
@@ -125,7 +127,11 @@ export function shortWhen(date: Date, now = new Date()): string {
     new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const diff = Math.round((day(now) - day(date)) / 86_400_000);
   if (diff === 0)
-    return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    return date.toLocaleTimeString([], {
+      hour: "numeric",
+      minute: "2-digit",
+      ...clockOptions(),
+    });
   if (diff === 1) return "Yesterday";
   const format: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
   if (date.getFullYear() !== now.getFullYear()) format.year = "numeric";
