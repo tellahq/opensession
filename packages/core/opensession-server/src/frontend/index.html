@@ -83,6 +83,13 @@
             accents.indexOf(accent) >= 0 ? accent : "sky",
           );
           h.style.colorScheme = eff;
+          // Glass material, per person; mirrors lib/glass-pref.ts.
+          var who =
+            localStorage.getItem("opensession-user") ||
+            localStorage.getItem("backstage-user") ||
+            "Anonymous";
+          if (localStorage.getItem("opensession-glass:" + who) === "on")
+            h.setAttribute("data-material", "glass");
           var m = document.querySelector('meta[name="theme-color"]');
           // --bg-raised (sidebar + WCO titlebar surface): the desktop PWA paints
           // the window-controls caption band with theme-color, so match the

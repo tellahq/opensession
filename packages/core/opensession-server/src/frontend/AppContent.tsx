@@ -142,10 +142,7 @@ import { tabSplitPreviewStyle } from "./lib/tab-split-preview";
 import { effectiveTheme } from "./lib/theme";
 import type { UnifiedSession } from "./lib/types";
 import { getWorkspaceLastSession } from "./lib/workspace-last-session";
-import {
-  sessionlessWorkspacePanes,
-  viewTabKind,
-} from "./lib/workspace-pane-tabs";
+import { sessionlessWorkspacePanes } from "./lib/workspace-pane-tabs";
 import { Button } from "./ui/button";
 import { cn } from "./ui/cn";
 import { EmptyState, LoadingState } from "./ui/state";
@@ -821,7 +818,6 @@ export function AppContent({
     subagentActive,
     paneViewTabs,
     openWsPanes,
-    selectViewTab,
     openReview,
     closeReviewTab,
     closeConversationTab,
@@ -928,6 +924,8 @@ export function AppContent({
       deskFabPosition,
       toStoredSplit,
       focusedSide,
+      focusSide,
+      zoomedSide,
       activeIdFor,
       renderTabBar,
       tabOrderKey,
@@ -1123,6 +1121,7 @@ export function AppContent({
     focused: boolean,
     splitMode: boolean,
     requestedSurfaceId?: string,
+    sharesPane = false,
   ) => (
     <AppSessionPane
       surface={{
@@ -1130,6 +1129,7 @@ export function AppContent({
         socket,
         focused,
         splitMode,
+        sharesPane,
         requestedSurfaceId,
       }}
       pending={{
@@ -1666,18 +1666,8 @@ export function AppContent({
                         <SessionSplit
                           focusedSide={focusedSide}
                           ratio={activeTabSplit.ratio}
-                          onFocusSide={(side) => {
-                            const id = activeIdFor(side);
-                            if (!id) return;
-                            if (viewTabKind(id)) selectViewTab(id);
-                            else {
-                              setActiveViewTab(null);
-                              navigate(
-                                { view: "session", id },
-                                { replace: true },
-                              );
-                            }
-                          }}
+                          zoomedSide={zoomedSide}
+                          onFocusSide={focusSide}
                           onRatioChange={(ratio) =>
                             tabOrderKey &&
                             saveTabSplit(tabOrderKey, {
@@ -1700,6 +1690,7 @@ export function AppContent({
                                   focused,
                                   true,
                                   id ?? session.id,
+                                  !zoomedSide,
                                 )}
                               </>
                             );

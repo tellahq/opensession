@@ -4,6 +4,7 @@ import {
   controlHeight,
   corner,
   geometry,
+  material,
   media,
   motion,
   radius,
@@ -42,7 +43,7 @@ export const floatingPill = stylex.create({
     color: color.fg,
     backgroundColor: color.popup,
     "--smooth-ring-color": color.floatingRing,
-    boxShadow: shadow.ringSm,
+    boxShadow: `${material.rim}, ${shadow.ringSm}`,
   },
   /** A bare spinner ring carries no side bearing, so it asks for 2px more. */
   loading: { gap: space.s8 },
@@ -57,7 +58,7 @@ export const floatingPill = stylex.create({
     color: color.fg,
     backgroundColor: color.popup,
     "--smooth-ring-color": color.floatingRing,
-    boxShadow: shadow.ringSm,
+    boxShadow: `${material.rim}, ${shadow.ringSm}`,
   },
   /**
    * The pinned prompt a long turn answers (StickyActivePrompt): the person's

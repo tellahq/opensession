@@ -13,6 +13,7 @@ import {
   corner,
   focus,
   leading,
+  material,
   media,
   motion,
   opacity,
@@ -261,14 +262,15 @@ const styles = stylex.create({
   default: {
     backgroundColor: color.button,
     borderColor: {
-      default: color.line,
-      ":hover": { default: null, [media.hover]: color.lineStrong },
+      default: material.controlEdge,
+      ":hover": { default: null, [media.hover]: material.controlEdgeHover },
     },
     color: {
       default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
     },
-    boxShadow: shadow.xs,
+    backgroundImage: material.controlGloss,
+    boxShadow: material.controlShadow,
   },
   // Solid ink, for the one dominant action on a surface. The label is
   // `onAccent`, not white: on an ink fill white-on-white is what dark mode
@@ -281,8 +283,8 @@ const styles = stylex.create({
     },
     borderColor: color.transparent,
     color: color.onAccent,
-    backgroundImage: shadow.plateSheen,
-    boxShadow: shadow.xs,
+    backgroundImage: material.plateGloss,
+    boxShadow: `${material.plateRim}, ${shadow.xs}, ${material.accentGlow}`,
   },
   // A plate with no hairline: the quiet neutral button. The step is
   // RELATIVE (ink over whatever is behind it), so it holds its shape on a
@@ -379,8 +381,8 @@ const styles = stylex.create({
     backgroundColor: color.red,
     borderColor: color.transparent,
     color: color.onScrim,
-    backgroundImage: shadow.plateSheen,
-    boxShadow: shadow.xs,
+    backgroundImage: material.plateGloss,
+    boxShadow: `${material.plateRim}, ${shadow.xs}, ${material.redGlow}`,
     filter: {
       default: null,
       ":hover": { default: null, [media.hover]: "brightness(110%)" },
@@ -390,8 +392,8 @@ const styles = stylex.create({
     backgroundColor: color.green,
     borderColor: color.transparent,
     color: color.onScrim,
-    backgroundImage: shadow.plateSheen,
-    boxShadow: shadow.xs,
+    backgroundImage: material.plateGloss,
+    boxShadow: `${material.plateRim}, ${shadow.xs}`,
     filter: {
       default: null,
       ":hover": { default: null, [media.hover]: "brightness(110%)" },

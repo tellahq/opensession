@@ -9,6 +9,7 @@ import {
   controlHeight,
   corner,
   focus,
+  material,
   media,
   motion as timing,
   radius,
@@ -132,7 +133,8 @@ const styles = stylex.create({
     borderWidth: 1,
     borderColor: color.segmentedKnobEdge,
     backgroundColor: color.segmentedKnob,
-    boxShadow: shadow.sm,
+    backgroundImage: material.controlGloss,
+    boxShadow: material.knobShadow,
   },
 });
 

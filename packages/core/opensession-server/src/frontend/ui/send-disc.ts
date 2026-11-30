@@ -3,6 +3,7 @@ import {
   color,
   controlHeight,
   leading,
+  material,
   media,
   motion,
   opacity,
@@ -29,6 +30,7 @@ export const sendDisc = stylex.create({
     cursor: { default: null, ":disabled": "default" },
     opacity: { default: null, ":disabled": opacity.disabled },
     scale: { default: null, ":enabled:active": motion.pressScale },
+    backgroundImage: material.discGloss,
     transitionProperty: "background-color, border-color, color, filter, scale",
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
@@ -40,11 +42,13 @@ export const sendDisc = stylex.create({
       ":enabled:hover": { default: null, [media.hover]: color.accentHover },
     },
     color: color.onAccent,
+    boxShadow: `${material.plateRim}, ${material.accentGlow}`,
   },
   /** Stop: the only full-strength red plate. */
   stop: {
     backgroundColor: color.red,
     color: color.onRed,
+    boxShadow: `${material.plateRim}, ${material.redGlow}`,
     filter: {
       default: null,
       ":enabled:hover": { default: null, [media.hover]: "brightness(110%)" },
@@ -61,5 +65,8 @@ export const sendDisc = stylex.create({
   inset: {
     backgroundClip: { default: null, [media.phone]: "content-box" },
     padding: { default: null, [media.phone]: space.s4 },
+    // A shadow follows the border box, not the clipped fill, so the rim and
+    // glow would ring the target rather than the disc.
+    boxShadow: { default: null, [media.phone]: "none" },
   },
 });

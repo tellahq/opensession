@@ -416,6 +416,46 @@ export const shadow = stylex.defineConsts({
 });
 
 /**
+ * The Glass material (Settings, Appearance, Glass). Each value reads a
+ * property that styles/base-material.css sets only under
+ * `html[data-material="glass"]`, and falls back to the flat look, so a
+ * primitive reads one token and stays unchanged with Glass off.
+ *
+ * A glow is mixed at the element that casts it, from that element's own
+ * fill, because a custom property defined on <html> resolves its var()s
+ * there: `--glass-glow` is only the strength, 0% when flat.
+ */
+export const material = stylex.defineConsts({
+  /** Light caught on a filled plate: primary, send, stop, a switch that is
+   *  on. Flat keeps the plate's quiet sheen. */
+  plateGloss:
+    "var(--glass-plate-gloss, linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.035) 35%, rgb(255 255 255 / 0.01) 55%, rgb(0 0 0 / 0.05)))",
+  /** The send disc's face: nothing when flat. */
+  discGloss: "var(--glass-plate-gloss, none)",
+  /** A plate's rim: a lit top edge and a shaded floor. */
+  plateRim: "var(--glass-plate-rim, 0 0 #0000)",
+  /** The coloured light a filled plate casts on what is under it. */
+  accentGlow:
+    "0 4px 14px -4px color-mix(in srgb, var(--accent) var(--glass-glow, 0%), transparent)",
+  redGlow:
+    "0 4px 14px -4px color-mix(in srgb, var(--red) var(--glass-glow, 0%), transparent)",
+  /** A raised neutral control (Button `default`, the segmented knob). */
+  controlGloss: "var(--glass-control-gloss, none)",
+  /** A raised control's hairline, and the firmer one under the pointer.
+   *  Glass draws the edge in its shadow stack instead. */
+  controlEdge: "var(--glass-control-edge, var(--border))",
+  controlEdgeHover: "var(--glass-control-edge, var(--border-strong))",
+  controlShadow:
+    "var(--glass-control-shadow, 0 1px 2px -1px color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent), 0 2px 5px -3px color-mix(in srgb, var(--tw-shadow-color, black) 7%, transparent))",
+  knobShadow:
+    "var(--glass-knob-plate-shadow, 0 1px 3px -1px color-mix(in srgb, var(--tw-shadow-color, black) 6%, transparent), 0 4px 10px -4px color-mix(in srgb, var(--tw-shadow-color, black) 9%, transparent))",
+  switchKnobShadow:
+    "var(--glass-knob-shadow, 0 1px 3px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.07))",
+  /** The lit top edge of a floating surface: popups and floating pills. */
+  rim: "var(--glass-rim, 0 0 #0000)",
+});
+
+/**
  * Fixed control geometry measured off a native reference rather than picked
  * from the scales. The switch is macOS 26's NSSwitch: a 54x24 track with a
  * 2px inset and a 32x20 capsule knob; `sm` is the same switch at 44x20.

@@ -576,6 +576,8 @@ export function useSessionViewStateController({
 
 interface HeaderLayoutControllerOptions {
   topbarEl?: HTMLElement | null;
+  /** A split column (SessionViewerChromeBinding.sharesPane). */
+  sharesPane?: boolean;
   activePanelOpen: boolean;
   desktopPanelPage: string;
   setPanelTerminalMounted: Dispatch<SetStateAction<boolean>>;
@@ -595,6 +597,7 @@ export function useSessionHeaderLayoutController(
 ) {
   const {
     topbarEl,
+    sharesPane = false,
     activePanelOpen,
     desktopPanelPage,
     setPanelTerminalMounted,
@@ -626,8 +629,13 @@ export function useSessionHeaderLayoutController(
   // panel is open (its Changes tab carries the same summary) and comes back
   // when the panel closes. The stored preference is left alone, and the
   // header button still opens the card as an overlay.
+  // A split column is measured against the whole pane, and the card stands
+  // at the window's right edge, over the other column, so neither column
+  // makes room for it (or steps its conversation aside).
   const summaryHasRoom =
-    (paneW === 0 || paneW >= WS_SUMMARY_ROOM_W) && !activePanelOpen;
+    (paneW === 0 || paneW >= WS_SUMMARY_ROOM_W) &&
+    !activePanelOpen &&
+    !sharesPane;
   const summaryVisible =
     summaryOpen && summaryHasRoom && !isPhone && hasRepoWork;
   const summaryStep = summaryVisible ? workspaceSummaryShift(paneW) : 0;

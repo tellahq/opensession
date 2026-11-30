@@ -19,6 +19,8 @@ interface AppSessionPaneProps {
     socket: ReturnType<typeof useWebSocket>;
     focused: boolean;
     splitMode: boolean;
+    /** A split column with the other column beside it (not Focus pane). */
+    sharesPane: boolean;
     requestedSurfaceId?: string;
   };
   pending: {
@@ -115,7 +117,14 @@ interface AppSessionPaneProps {
 }
 
 export function AppSessionPane({
-  surface: { viewerSession, socket, focused, splitMode, requestedSurfaceId },
+  surface: {
+    viewerSession,
+    socket,
+    focused,
+    splitMode,
+    sharesPane,
+    requestedSurfaceId,
+  },
   pending: { route, nextChatAvailable, pendingSessionId, pendingNewWorkspace },
   data: {
     pendingInitialPrompts,
@@ -259,6 +268,7 @@ export function AppSessionPane({
           focused,
           hideHeader: splitMode && !focused,
           hideRightPanel: splitMode && !focused,
+          sharesPane,
           topbarEl: focused ? topbarEl : null,
           headerActionsEl: focused ? headerActionsEl : null,
           headerModelEl: focused ? headerModelEl : null,
