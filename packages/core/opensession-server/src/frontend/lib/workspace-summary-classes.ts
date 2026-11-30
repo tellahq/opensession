@@ -50,21 +50,23 @@ export const WS_SUMMARY_SURFACE =
 export const WS_SUMMARY_CARD =
   // Narrower than 300px only when the conversation column is: the card stays
   // inside it (WorkspaceSummary's collision boundary) and its rows truncate.
-  "flex max-h-[var(--available-height,min(72vh,640px))] w-[300px] max-w-[var(--available-width,300px)] flex-col overflow-y-auto py-2 " +
+  "flex max-h-[var(--available-height,min(72vh,640px))] w-summary-card max-w-[var(--available-width,var(--spacing-summary-card))] flex-col overflow-y-auto py-2 " +
   WS_SUMMARY_SURFACE;
 
 /** Wide Review keeps its scroller full width so the native scrollbar stays at
  * the window edge, beyond the summary card. These child clearances reserve the
- * summary column with an 8px visible gap. They stay 8px apart because the file
- * canvas supplies its own 8px inner gutter, keeping its border aligned with the
- * toolbar. */
-export const WS_SUMMARY_REVIEW_BAR_CLEARANCE = "desktop:mr-[320px]";
-export const WS_SUMMARY_REVIEW_CANVAS_CLEARANCE = "desktop:mr-[312px]";
+ * summary column (the card's width plus its 12px gutter) with an 8px visible
+ * gap. They stay 8px apart because the file canvas supplies its own 8px inner
+ * gutter, keeping its border aligned with the toolbar. */
+export const WS_SUMMARY_REVIEW_BAR_CLEARANCE =
+  "desktop:mr-[calc(var(--spacing-summary-card)+--spacing(5))]";
+export const WS_SUMMARY_REVIEW_CANVAS_CLEARANCE =
+  "desktop:mr-[calc(var(--spacing-summary-card)+--spacing(3))]";
 
 /**
  * Band label ("Assets"), taken from the sidebar so the card heads its lists
  * the way the sidebar heads its own. It shares the rows' 16px content rail,
- * but not their 31px pitch: a label belongs to the rows under it, so it keeps
+ * but not their 32px pitch: a label belongs to the rows under it, so it keeps
  * the gap above and gives up most of the one below.
  *
  * It opens its band with the gap a hairline used to hold. A label set apart by
@@ -81,10 +83,10 @@ export const WS_SUMMARY_REVIEW_CANVAS_CLEARANCE = "desktop:mr-[312px]";
  * name back at you.
  */
 export const WS_SUMMARY_SECTION =
-  "mt-3 flex h-[22px] shrink-0 items-center px-4 text-label font-medium text-dim first:mt-1";
+  "mt-3 flex h-6 shrink-0 items-center px-4 text-label font-medium text-dim first:mt-1";
 
 /**
- * A row. 31px tall on a 300px card, which is the proportion a dense list needs
+ * A row. 32px tall on a 300px card, the medium control height, which is the proportion a dense list needs
  * before it stops reading as a cramped menu. Anything under about 28 and the
  * glyph column and the labels start to crowd.
  *
@@ -103,7 +105,7 @@ export const WS_SUMMARY_SECTION =
 const BAND_ROW = " [.ws-summary-band_&]:mx-0 [.ws-summary-band_&]:w-full";
 
 export const WS_SUMMARY_ROW =
-  "group/ws mx-2 flex h-[31px] w-[calc(100%_-_16px)] min-w-0 shrink-0 cursor-pointer items-center gap-1.5 " +
+  "group/ws mx-2 flex h-8 w-[calc(100%_-_16px)] min-w-0 shrink-0 cursor-pointer items-center gap-1.5 " +
   "rounded-control border-none bg-transparent px-2 text-left text-item-title text-fg " +
   "hover:bg-hover focus-ring " +
   // Inside the PR band the row is already inset by the band, and the neutral
@@ -114,13 +116,22 @@ export const WS_SUMMARY_ROW =
   " [.ws-summary-band_&]:hover:bg-current/6";
 
 /**
+ * A row with its own action beside it (Commit, Re-review): the row and a small
+ * Button share the row's height, and the row gives up its gutter to the pair.
+ * The row is a `ListRow` carrying WS_SUMMARY_ROW plus WS_SUMMARY_SPLIT_MAIN.
+ */
+export const WS_SUMMARY_SPLIT_ROW =
+  "mx-2 flex h-8 w-[calc(100%_-_16px)] min-w-0 shrink-0 items-center gap-1 phone:h-11";
+export const WS_SUMMARY_SPLIT_MAIN = "mx-0 h-full w-auto min-w-0 flex-1";
+
+/**
  * The one row that holds a real control: the PR headline and its action
  * (Merge, Push, Pull, Resolve). Taller than a plain row because a button has
  * its own height, and unhoverable because it is not one target: the label goes
  * to the PR, the button does the thing.
  */
 export const WS_SUMMARY_STATUS_ROW =
-  "mx-2 flex min-h-[38px] w-[calc(100%_-_16px)] min-w-0 shrink-0 items-center gap-1.5 " +
+  "mx-2 flex min-h-9 w-[calc(100%_-_16px)] min-w-0 shrink-0 items-center gap-1.5 " +
   "rounded-control pr-2 pl-2.5 text-left text-item-title text-fg" +
   BAND_ROW;
 
@@ -209,7 +220,7 @@ export const WS_SUMMARY_STATE = "shrink-0 text-meta font-medium";
  * same left edge as every label above it.
  *
  * `pt-2` is what makes its label sit like every other one. A row band gets the
- * gap under its heading for free: the row is 31px around a 15px line, so its
+ * gap under its heading for free: the row is 32px around a 15px line, so its
  * text starts 8px below the label's box. A frame has no such slack and would
  * butt straight up against the heading, which reads as a tighter label than
  * the ones over Review and Changes. Pay the 8px here instead.
@@ -222,10 +233,11 @@ export const WS_SUMMARY_STRIP =
   "mx-2 flex shrink-0 snap-x snap-mandatory gap-2 overflow-x-auto overflow-y-hidden px-2 pt-2 pb-1 " +
   "[scroll-padding-left:8px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
-/** One frame in that strip: the picture, with its filename under it. */
+/** One frame in that strip: the picture, with its filename under it. The
+ *  element is a `MediaButton`, which owns the bare button and its focus ring;
+ *  `leading-normal` gives the caption back the line box the button zeroes. */
 export const WS_SUMMARY_FRAME =
-  "group/frame flex shrink-0 cursor-pointer snap-start flex-col gap-1 border-none " +
-  "bg-transparent p-0 text-left focus-ring";
+  "group/frame flex shrink-0 snap-start flex-col gap-1 leading-normal";
 
 /** The picture itself. It carries a hairline because a capture's own edge is
  *  whatever it happened to end on, so a light screenshot would otherwise have

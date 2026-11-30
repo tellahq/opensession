@@ -33,6 +33,9 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
+  // A one-line row (an avatar or a glyph beside a single line of text)
+  // centres its parts instead of hanging them from the top.
+  center: { alignItems: "center" },
   plain: {
     borderRadius: radius.md,
     paddingInline: space.s8,
@@ -77,27 +80,49 @@ type ListRowVariant = "plain" | "card" | "step";
  * line, a glyph slot (`size-step-glyph`) and its text, that opens the step's
  * detail under it.
  *
+ * `align="center"` is for a one-line row, whose leading mark and trailing
+ * meta centre on the line rather than hang from the top of a wrapped title.
+ *
  * `aria-current` marks the row that is open, in the selected fill the file
  * trees use, so a list and a tree of the same files agree on it.
  */
 /** The row's look, for a row that has to be a link rather than a button. */
-export function listRowClass(variant: ListRowVariant = "plain") {
+export function listRowClass(
+  variant: ListRowVariant = "plain",
+  align: "start" | "center" = "start",
+) {
   return (
-    stylex.props(styles.row, styles[variant], focusStyles.ringInset)
-      .className ?? ""
+    stylex.props(
+      styles.row,
+      align === "center" && styles.center,
+      styles[variant],
+      focusStyles.ringInset,
+    ).className ?? ""
   );
 }
 
 export function ListRow({
   className,
   variant = "plain",
+  align = "start",
   type = "button",
   ...props
-}: React.ComponentProps<"button"> & { variant?: ListRowVariant }) {
+}: React.ComponentProps<"button"> & {
+  variant?: ListRowVariant;
+  align?: "start" | "center";
+}) {
   return (
     <button
       type={type}
-      {...sx([styles.row, styles[variant], focusStyles.ringInset], className)}
+      {...sx(
+        [
+          styles.row,
+          align === "center" && styles.center,
+          styles[variant],
+          focusStyles.ringInset,
+        ],
+        className,
+      )}
       {...props}
     />
   );

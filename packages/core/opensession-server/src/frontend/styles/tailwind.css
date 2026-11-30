@@ -334,6 +334,14 @@
   --shadow-avatar: var(--avatar-edge);
   --shadow-composer: var(--composer-shadow);
   --shadow-header-control: var(--mobile-header-control-shadow);
+  /* Marks laid on a picture (the lightbox's annotation pins, the crop
+	   region's handles): a dark contact shadow and a light hairline, so they
+	   read on a white screenshot and a black one alike. `scrim-surround`
+	   dims everything outside a selected region. */
+  --shadow-on-media:
+    0 1px 4px rgb(0 0 0 / 0.28), 0 0 0 1px rgb(255 255 255 / 0.18);
+  --shadow-scrim-surround: 0 0 0 9999px rgb(0 0 0 / 0.5);
+  --drop-shadow-on-media: 0 0 2px rgb(0 0 0 / 0.5);
   --text-xs: var(--type-label);
   --text-sm: var(--type-label);
   /* Tailwind's stock body alias, kept level with --text-body on purpose: it is
@@ -488,12 +496,19 @@
 	   (`px-rail-gutter`): RAIL_GUTTER in lib/message-rail.ts, which
 	   message-rail.test.ts holds equal to this. */
   --spacing-rail-gutter: 37px;
-  /* Clear of a standing summary card in a pane's top-right corner: its 300px,
-	   the 12px edge and a 12px gap (`right-summary-clear`). */
+  /* Clear of a standing summary card in a pane's top-right corner: its 300px
+	   (`--spacing-summary-card`), the 12px edge and a 12px gap
+	   (`right-summary-clear`). */
   --spacing-summary-clear: 324px;
   /* Text under a 20px avatar's name line: the avatar and its 8px gap
 	   (`pl-avatar-indent`), as a comment's body sits under its author. */
   --spacing-avatar-indent: 28px;
+  /* The workspace summary card's fixed width: its rows truncate rather than
+	   reflow, and Review reserves the same column beside it. */
+  --spacing-summary-card: 300px;
+  /* The stroke of a crop region's handles in the lightbox: the edge bars,
+	   matching the corner marks' 3px borders. */
+  --spacing-handle-stroke: 3px;
   /* A phone sheet's title bar inset: its 44px discs sit concentric with the
 	   sheet's corner (the new-session sheet). */
   --spacing-sheet-inset: 18px;
