@@ -14,12 +14,14 @@ import {
   dateGroup,
   personLabel,
 } from "../lib/pr-rows";
-import { buildFeedRows, type FeedOwner, type FeedRow } from "../lib/feed-rows";
 import {
-  PR_FEED_GROUP_LABEL,
-  PR_FEED_ROW,
-  PR_LIST,
-} from "../lib/pr-list-classes";
+  buildFeedRows,
+  DIFF_BLOCKS,
+  diffBlocks,
+  type FeedOwner,
+  type FeedRow,
+} from "../lib/feed-rows";
+import { FEED_DAY_LABEL, FEED_ROW, PR_LIST } from "../lib/pr-list-classes";
 import { RepoTile, repoLabel } from "./RepoTile";
 import { useCurrentUser } from "./UserPicker";
 import { usePeople } from "../lib/people";
@@ -30,7 +32,6 @@ import { Button } from "../ui/button";
 import { Menu } from "../ui/menu";
 import { cn } from "../ui/cn";
 import { IconFeed, IconRepo, IconRobot } from "./icons";
-import { PEOPLE_SECTION_LABEL } from "../lib/people-classes";
 import { errorMessage } from "../lib/error-message";
 import { ListRow } from "../ui/list-row";
 
@@ -87,6 +88,11 @@ type Scope = { kind: "everyone" } | { kind: "person"; key: string };
  * The repo is not here. It rode this corner for a while, which put a second
  * picture on the one mark the column exists to carry, and the repo already has
  * a place of its own beside its name on the line below.
+ *
+ * An automation's glyph stands on no plate. On a filled tile it was as heavy
+ * as a face, so a day of docs syncs and bot merges read as a wall of grey
+ * squares; bare and faint, the faces are what the eye lands on, and the
+ * column still holds one mark per row.
  */
 function FeedOwnerMark({ owner }: { owner: FeedOwner }) {
   if (owner.person) {
@@ -94,10 +100,60 @@ function FeedOwnerMark({ owner }: { owner: FeedOwner }) {
   }
   return (
     <span
-      className="flex size-6 shrink-0 items-center justify-center rounded-avatar bg-active text-dim shadow-avatar"
+      className="flex size-6 shrink-0 items-center justify-center text-faint"
       title={owner.label}
     >
       <IconRobot size={20} />
+    </span>
+  );
+}
+
+/**
+ * How much a change moved: its line counts, then a five-block bar.
+ *
+ * The bar carries the size at a glance, so the counts beside it stay quiet:
+ * a column of saturated green and red numbers on every row was louder than
+ * the titles it sat beside. A side that moved no lines is left off rather
+ * than written as a zero.
+ */
+function FeedSize({
+  additions = 0,
+  deletions = 0,
+}: {
+  additions?: number;
+  deletions?: number;
+}) {
+  const { added, removed } = diffBlocks(additions, deletions);
+  if (!added && !removed) return null;
+  return (
+    <span
+      className="flex items-center justify-end gap-2.5 text-meta tabular-nums text-faint"
+      aria-label={[
+        additions ? `${additions} lines added` : "",
+        deletions ? `${deletions} removed` : "",
+      ]
+        .filter(Boolean)
+        .join(", ")}
+    >
+      <span aria-hidden className="flex gap-1.5">
+        {!!additions && <span>+{compactDiff(additions)}</span>}
+        {!!deletions && <span>−{compactDiff(deletions)}</span>}
+      </span>
+      <span aria-hidden className="flex gap-0.5">
+        {Array.from({ length: DIFF_BLOCKS }, (_, index) => (
+          <span
+            key={index}
+            className={cn(
+              "size-1.5 rounded-xs",
+              index < added
+                ? "bg-diff-add"
+                : index < added + removed
+                  ? "bg-diff-del"
+                  : "bg-active",
+            )}
+          />
+        ))}
+      </span>
     </span>
   );
 }
@@ -261,6 +317,7 @@ export function Feed({
   const canWiden = !!nextStep && (hasOlder || scoped.length > shipped.length);
 
   const scopeName = scope.kind === "person" ? personLabel(scope.key) : null;
+  const showRepoMarks = repo === "all" && repoOptions.length > 1;
   const visibleMembers = showAllMembers ? chips : chips.slice(0, 5);
   const hiddenMemberCount = chips.length - visibleMembers.length;
   const renderMemberPicker = () => (
@@ -418,29 +475,23 @@ export function Feed({
             </InlineAlert>
           )}
           {feedLoading ? (
-            <>
-              <div className="mb-2 flex min-h-8 items-center">
-                <h3 className={cn(PEOPLE_SECTION_LABEL, "mb-0")}>Shipped</h3>
-              </div>
-              <ListSkeleton
-                variant="bare"
-                rows={6}
-                label="Loading feed"
-                className={PR_LIST}
-                rowClassName="py-4"
-              />
-            </>
+            <ListSkeleton
+              variant="bare"
+              rows={6}
+              label="Loading feed"
+              className={PR_LIST}
+              rowClassName="py-4"
+            />
           ) : recentPrs.length === 0 && commits.length === 0 ? (
             <EmptyState icon={<IconFeed size={22} />} title="Nothing yet">
               Work shows up here as the team ships it.
             </EmptyState>
           ) : (
             <>
-              <div className="mb-2 flex min-h-8 items-center">
-                <h3 className={cn(PEOPLE_SECTION_LABEL, "mb-0")}>
-                  {scopeName ? `${scopeName} shipped` : "Shipped"}
-                </h3>
-              </div>
+              {/* No "Shipped" heading over the list. The page is already
+						    called Feed and everything on it has shipped, so the day is
+						    the first heading, and a picked teammate is named by their
+						    own chip in the filter row rather than by a title. */}
               {filteredFeedLoading ? (
                 <ListSkeleton
                   variant="bare"
@@ -451,10 +502,9 @@ export function Feed({
                 />
               ) : dayGroups.length === 0 ? (
                 // A picked teammate or repo with nothing shipped is an answer,
-                // so the header stays and the sentence names the filter that
-                // emptied it. Both are on screen, so a sentence that names
-                // neither reads as "there is nothing", which is the one thing
-                // it does not mean.
+                // so the sentence names the filter that emptied it. Both are
+                // on screen, so a sentence that names neither reads as "there
+                // is nothing", which is the one thing it does not mean.
                 <EmptyState
                   icon={<IconFeed size={22} />}
                   title="Nothing shipped yet"
@@ -470,17 +520,19 @@ export function Feed({
               ) : null}
               <div className={PR_LIST}>
                 {dayGroups.map(([label, rows]) => (
-                  <div key={label} className="mb-5">
-                    <h4 className={PR_FEED_GROUP_LABEL}>
+                  <section key={label} className="mb-6" aria-label={label}>
+                    <h4 className={FEED_DAY_LABEL}>
                       {label}
-                      <span className="font-medium">{rows.length}</span>
+                      <span className="text-label font-medium tabular-nums text-faint">
+                        {rows.length}
+                      </span>
                     </h4>
                     <div>
                       {rows.map((row) => (
                         <ListRow
                           variant="bare"
                           key={row.key}
-                          className={PR_FEED_ROW}
+                          className={FEED_ROW}
                           onClick={() =>
                             row.sessionId
                               ? onSelect(row.sessionId)
@@ -506,54 +558,66 @@ export function Feed({
                           ) : (
                             <RepoTile name={row.repo} size={24} />
                           )}
-                          {/* One line. The repo rides in front of the title as
-												    its mark alone: it used to be a tile and its own name
-												    on a second line, which spent a whole row restating
-												    what the picture already said and made the feed twice
-												    as tall as it needed to be. The name is in the row's
-												    tooltip and in the repo filter above. */}
-                          <span className="flex min-w-0 items-baseline gap-2">
-                            <RepoTile
-                              name={row.repo}
-                              size={16}
-                              className="self-center"
-                            />
-                            <span className="truncate text-item-title font-medium leading-tight text-fg">
-                              {row.title}
+                          <span className="flex min-w-0 flex-col gap-1">
+                            {/* The repo rides in front of the title as its mark
+													    alone, and only while the feed mixes repos: once
+													    one is picked, or only one ships, the same tile on
+													    every row says nothing the filter does not. */}
+                            <span className="flex min-w-0 items-baseline gap-2">
+                              {showRepoMarks && (
+                                <RepoTile
+                                  name={row.repo}
+                                  size={16}
+                                  className="self-center phone:hidden"
+                                />
+                              )}
+                              <span className="truncate text-item-title font-medium leading-tight text-fg phone:line-clamp-2 phone:whitespace-normal">
+                                {row.title}
+                              </span>
+                              {row.ref && (
+                                <span
+                                  // ui-audit-keep: a reference, not an action. It
+                                  // waits for the pointer so a day of numbers does
+                                  // not sit beside every title; the row's tooltip
+                                  // names it too, and a phone shows it on the
+                                  // row's second line.
+                                  className="shrink-0 text-meta tabular-nums text-faint opacity-0 transition-opacity duration-micro ease-standard group-hover:opacity-100 group-focus-visible:opacity-100 phone:hidden"
+                                >
+                                  {row.ref}
+                                </span>
+                              )}
                             </span>
-                            {row.ref && (
-                              <span className="shrink-0 text-meta tabular-nums text-faint">
-                                {row.ref}
+                            {/* The phone's second line: where it shipped and
+													    when, in the space the size and age columns hold
+													    on a desktop. */}
+                            <span className="hidden min-w-0 items-center gap-1.5 text-meta tabular-nums text-faint phone:flex">
+                              {showRepoMarks && (
+                                <RepoTile name={row.repo} size={14} />
+                              )}
+                              <span className="truncate">
+                                {[
+                                  showRepoMarks ? repoLabel(row.repo) : "",
+                                  row.ref,
+                                  compactAge(row.shippedAt),
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
                               </span>
-                            )}
-                            {/* Which automation shipped it is on the mark's own
-													    tooltip and on the row's. It used to sit here, but
-													    an owner name is as long as someone made it, and a
-													    third run of text truncating mid-word between the
-													    title and the diff read as damage rather than as a
-													    field. The glyph still says "not a person". */}
+                            </span>
                           </span>
-                          {/* A side that moved no lines is left off rather than
-												    written as a zero: every commit carries both counts. */}
-                          <span className="justify-self-end text-meta tabular-nums phone:hidden">
-                            {!!row.additions && (
-                              <span className="text-green">
-                                +{compactDiff(row.additions)}
-                              </span>
-                            )}
-                            {!!row.deletions && (
-                              <span className="ml-2 text-red">
-                                −{compactDiff(row.deletions)}
-                              </span>
-                            )}
+                          <span className="phone:hidden">
+                            <FeedSize
+                              additions={row.additions}
+                              deletions={row.deletions}
+                            />
                           </span>
-                          <span className="justify-self-end text-meta tabular-nums text-faint">
+                          <span className="justify-self-end text-meta tabular-nums text-faint phone:hidden">
                             {compactAge(row.shippedAt)}
                           </span>
                         </ListRow>
                       ))}
                     </div>
-                  </div>
+                  </section>
                 ))}
               </div>
               {/* The end of the window, not the end of the work: the feed
