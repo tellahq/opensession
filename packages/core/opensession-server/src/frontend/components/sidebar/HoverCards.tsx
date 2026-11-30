@@ -42,6 +42,7 @@ import { ROW_COLORS } from "../../lib/row-colors";
 import type { UnifiedSession, Workspace } from "../../lib/types";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
+import { CAP_LABEL } from "../../lib/cap-label";
 import {
   BottomSheet,
   SheetBody,
@@ -605,6 +606,9 @@ export function WsCardBody({
 }) {
   const ov = useWsOverview(row);
   const { prSession, prReady, prStatusBits } = wsPrInfo(row);
+  // The PR's link when the card's main action is to merge or review it.
+  const prAction =
+    !snoozed && row.status === "review" ? prSession?.prUrl : undefined;
 
   return (
     <>
@@ -637,23 +641,29 @@ export function WsCardBody({
           >
             {row.sessions.some((c) => c.waitingForInput) ? "Answer" : "Open"}
           </Button>
-        ) : row.status === "review" && prSession?.prUrl ? (
+        ) : prAction ? (
+          // The action and the PR it acts on are one link: both open the
+          // same page, so the number rides inside the pill as its object.
           <Button
             size="sm"
             variant={prReady ? "success-strong" : "soft"}
             trailing={<IconArrowUpRight size={20} className="opacity-80" />}
+            title={`Open on ${providerFromUrl(prAction).name}`}
             render={
-              <a
-                href={prSession.prUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              />
+              <a href={prAction} target="_blank" rel="noopener noreferrer" />
             }
           >
-            {prReady ? "Merge" : "Review"}
+            <span className={CAP_LABEL}>
+              {prReady ? "Merge" : "Review"}
+              {prSession?.prNumber != null && (
+                <span className="ml-1.5 tabular-nums opacity-70">
+                  #{prSession.prNumber}
+                </span>
+              )}
+            </span>
           </Button>
         ) : null}
-        {prSession?.prUrl && (
+        {prSession?.prUrl && !prAction && (
           <CardPrChip
             url={prSession.prUrl}
             number={prSession.prNumber}
