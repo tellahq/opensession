@@ -79,7 +79,8 @@ type Variant =
   | "danger"
   | "warning"
   | "danger-strong"
-  | "success-strong";
+  | "success-strong"
+  | "merged-strong";
 type Size = "inline" | "xs" | "sm" | "md" | "lg" | "xl" | "fab";
 
 /** `color-mix` ink at a fixed strength over whatever surface is behind it. */
@@ -318,7 +319,8 @@ const styles = stylex.create({
   //   behind it and a ghost would vanish into it.
   // - the tones: `danger`, `success` and `warning` are tinted plates that
   //   propose; `danger-strong` and `success-strong` are solid ones that
-  //   commit.
+  //   commit, and `merged-strong` is the solid purple of a merged pull
+  //   request, for the one action its band offers (Archive).
   //
   // Hover rules sit behind `(hover: hover)` so a tap on a phone does not
   // leave a stuck wash. The lit state, the hover wash held on, is shared by
@@ -503,6 +505,17 @@ const styles = stylex.create({
       ":hover": { default: null, [media.hover]: "brightness(110%)" },
     },
   },
+  mergedStrong: {
+    backgroundColor: color.purple,
+    borderColor: color.transparent,
+    color: color.onScrim,
+    backgroundImage: material.plateGloss,
+    boxShadow: `${material.plateRim}, ${shadow.xs}`,
+    filter: {
+      default: null,
+      ":hover": { default: null, [media.hover]: "brightness(110%)" },
+    },
+  },
 
   // ── Inner parts ──
   glyph: { display: "inline-flex", flexShrink: 0, alignItems: "center" },
@@ -565,6 +578,7 @@ const variantStyle = {
   warning: styles.warning,
   "danger-strong": styles.dangerStrong,
   "success-strong": styles.successStrong,
+  "merged-strong": styles.mergedStrong,
 } as const;
 
 // The caret keys off the label, not the 20px icon step: an iconic-pro glyph
@@ -578,6 +592,7 @@ const dimsOnTone = new Set<Variant>([
   "warning",
   "danger-strong",
   "success-strong",
+  "merged-strong",
 ]);
 
 /**
