@@ -179,9 +179,9 @@ export const PANEL_TAB =
 /** The selected tab keeps the hover wash, so the strip reads as one choice. */
 export const PANEL_TAB_ACTIVE = "bg-hover text-fg";
 
-/** The tab's own select button: everything but the close ×. */
-export const PANEL_TAB_SELECT =
-  "focus-ring flex min-w-0 max-w-40 items-center gap-1.5 rounded-full";
+/** The tab's own select button (ui/tabs `TabSelect`): everything but the
+ *  close ×, capped so a long browser title truncates. */
+export const PANEL_TAB_SELECT = "max-w-40";
 
 /**
  * A tab's ×. It shows on hover, like the main strip's, and keeps its slot
