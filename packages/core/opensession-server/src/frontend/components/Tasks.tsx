@@ -11,6 +11,7 @@ import { EmptyState, InlineAlert } from "../ui/state";
 import { getCurrentUser } from "./UserPicker";
 import { IconCheck, IconListCircles, IconPlus, IconX } from "./icons";
 import { Input } from "../ui/input";
+import { clockOptions } from "../lib/time";
 
 interface TasksProps {
   addHandler: (handler: (message: WSServerMessage) => void) => () => void;
@@ -47,6 +48,7 @@ function formatReminder(iso: string): string {
   const time = date.toLocaleTimeString([], {
     hour: "2-digit",
     minute: "2-digit",
+    ...clockOptions(),
   });
   if (date.toDateString() === now.toDateString()) return time;
   if (Math.abs(date.getTime() - now.getTime()) < 6 * 86_400_000)

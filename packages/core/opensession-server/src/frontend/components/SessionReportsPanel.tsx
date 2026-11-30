@@ -7,6 +7,7 @@ import { Button } from "../ui/button";
 import { OptionSelect } from "../ui/select";
 import { ReportFrame } from "./ReportFrame";
 import { errorMessage } from "../lib/error-message";
+import { clockOptions } from "../lib/time";
 
 export function useSessionReports(
   sessionId: string,
@@ -48,6 +49,7 @@ function formatDate(value: string): string {
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    ...clockOptions(),
   }).format(new Date(value));
 }
 

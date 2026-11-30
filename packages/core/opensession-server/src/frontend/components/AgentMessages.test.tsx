@@ -213,7 +213,6 @@ test("the top bar shows the session title without an agent avatar", async () => 
         isRunning: false,
       }}
       hasWorkspace={false}
-      models={[]}
       archiving={false}
       onArchive={() => {}}
       renameDraft={null}

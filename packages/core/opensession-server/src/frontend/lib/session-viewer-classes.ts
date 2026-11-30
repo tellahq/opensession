@@ -408,24 +408,23 @@ export const TRANSCRIPT_PILL_TOP =
   "phone:top-[calc(var(--pane-header-h)+var(--strip-clearance,0px)+8px)]";
 
 /**
- * Where the catch-up spinner floats while held entries wait for the watch
+ * Where the catch-up dot floats while held entries wait for the watch
  * handshake. A sibling of the scroll area like the top pill, so it never
- * moves a row; 12px of ring and nothing else, centred on the reading column.
+ * moves a row. It spans the pane with the scroller's own side padding, and
+ * the dot inside sits on the reading column's left edge, where the busy row
+ * puts its working dot.
  *
  * It sits in the 16px of clear resting space the scroller keeps above
  * everything that overlaps its bottom edge (VIEWER_MESSAGES): the composer's
  * overlap (`--session-under`) plus whatever action band is up
- * (`--suggestions-under`). Measured at `bottom-2` instead, the ring landed on
- * the composer's top edge on desktop and wedged between the phone action bar
- * and the input; this offset clears both and rides the band's own clearance,
- * so quick replies or the phone toolbar lift it out of the way with them.
- * 8px up puts the ring mid-way through that resting space rather than
- * touching whatever sits below it.
+ * (`--suggestions-under`). This offset clears both and rides the band's own
+ * clearance, so quick replies or the phone toolbar lift it out of the way
+ * with them.
  */
 export const TRANSCRIPT_SYNC_SPOT =
-  "pointer-events-none absolute left-1/2 z-5 flex " +
-  "bottom-[calc(var(--session-under,0px)+var(--suggestions-under,0px)+8px)] " +
-  PILL_CENTRED;
+  // The scroller's own side padding, so the column inside matches its.
+  `pointer-events-none absolute inset-x-0 z-5 px-5 ${RAIL_GUTTER_CLASS} phone:px-3 ` +
+  "bottom-[calc(var(--session-under,0px)+var(--suggestions-under,0px)+8px)]";
 
 /* ── Session info page (phone) ──────────────────────────────────────────────
  *

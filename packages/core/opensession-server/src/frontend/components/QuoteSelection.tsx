@@ -412,7 +412,7 @@ export function QuoteSelection({
       initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ type: "tween", duration: duration.micro, ease }}
-      className="fixed z-inline-float inline-flex items-center gap-0.5 whitespace-nowrap rounded-full bg-popup p-0.5 [--smooth-ring-color:var(--popup-ring)] smooth-shadow-ring-sm"
+      className="fixed z-inline-float inline-flex items-center gap-0.5 whitespace-nowrap rounded-full bg-popup p-0.5 [--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-sm"
       style={{
         left: placement?.left ?? 0,
         top: placement?.top ?? 0,

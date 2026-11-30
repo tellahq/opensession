@@ -9,6 +9,7 @@ import {
   sidebarStartsCollapsed,
   storeSidebarCollapsed,
 } from "../lib/sidebar-collapse";
+import { trackPointerDrag } from "../lib/pointer-drag";
 import { openWorkspaceSummary } from "../lib/workspace-summary-open";
 import { suppressLayoutAnimations } from "../ui/motion";
 import { useScrollEdge } from "./useScrollEdge";
@@ -124,23 +125,23 @@ export function useAppShell() {
       frame = 0;
       sidebarColRef.current?.style.setProperty("--sidebar-w", `${width}px`);
     };
-    const onMove = (ev: MouseEvent) => {
-      // The sidebar is the leftmost element, so the pointer's x is its width.
-      width = Math.min(480, Math.max(200, ev.clientX));
-      sidebarWidthRef.current = width;
-      if (!frame) frame = requestAnimationFrame(paint);
-    };
-    const onUp = () => {
+    const finish = () => {
       document.body.classList.remove("resizing-sidebar");
       restoreMotion();
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
       if (frame) cancelAnimationFrame(frame);
       setSidebarWidth(width);
       localStorage.setItem("opensession-sidebar-w", String(Math.round(width)));
     };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    trackPointerDrag({
+      move: (ev) => {
+        // The sidebar is the leftmost element, so the pointer's x is its width.
+        width = Math.min(480, Math.max(200, ev.clientX));
+        sidebarWidthRef.current = width;
+        if (!frame) frame = requestAnimationFrame(paint);
+      },
+      end: finish,
+      cancel: finish,
+    });
   }
 
   return {

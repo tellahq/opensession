@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { clampSplitRatio } from "../lib/split-tabs";
+import { trackPointerDrag } from "../lib/pointer-drag";
 
 type Socket = ReturnType<typeof useWebSocket>;
 export type SplitSide = "left" | "right";
@@ -84,38 +85,29 @@ export function SessionSplit({
     if (!root) return;
     stopResizeRef.current?.();
     document.body.classList.add("resizing-tab-split");
-    const move = (moveEvent: PointerEvent) => {
-      const rect = root.getBoundingClientRect();
-      const next = clampSplitRatio(
-        (moveEvent.clientX - rect.left) / rect.width,
-      );
-      // Keep Motion's reorder items out of React's layout-projection cycle while
-      // the grid moves, otherwise the right tab visibly trails its pane.
-      root.style.gridTemplateColumns = splitColumns(next);
-    };
+    let next = draftRatio;
     const cleanup = () => {
       document.body.classList.remove("resizing-tab-split");
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stop);
-      window.removeEventListener("pointercancel", cancel);
       stopResizeRef.current = null;
     };
-    const stop = (upEvent: PointerEvent) => {
-      const rect = root.getBoundingClientRect();
-      const next = clampSplitRatio((upEvent.clientX - rect.left) / rect.width);
-      root.style.gridTemplateColumns = splitColumns(next);
-      setDraftRatio(next);
-      onRatioChange(next);
-      cleanup();
-    };
-    const cancel = () => {
-      root.style.gridTemplateColumns = splitColumns(draftRatio);
-      cleanup();
-    };
-    stopResizeRef.current = cancel;
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop);
-    window.addEventListener("pointercancel", cancel);
+    stopResizeRef.current = trackPointerDrag({
+      move: (moveEvent) => {
+        const rect = root.getBoundingClientRect();
+        next = clampSplitRatio((moveEvent.clientX - rect.left) / rect.width);
+        // Keep Motion's reorder items out of React's layout-projection cycle
+        // while the grid moves, otherwise the right tab visibly trails its pane.
+        root.style.gridTemplateColumns = splitColumns(next);
+      },
+      end: () => {
+        cleanup();
+        setDraftRatio(next);
+        onRatioChange(next);
+      },
+      cancel: () => {
+        root.style.gridTemplateColumns = splitColumns(draftRatio);
+        cleanup();
+      },
+    });
   }
 
   const column = (side: SplitSide, socket: Socket) => {

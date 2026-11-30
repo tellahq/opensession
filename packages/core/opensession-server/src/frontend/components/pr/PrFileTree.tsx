@@ -35,6 +35,7 @@ import {
   IconSidebarRight,
 } from "../icons";
 import { REVIEW_TREE_CSS } from "../../lib/pr-file-tree-styles";
+import { trackPointerDrag } from "../../lib/pointer-drag";
 import { cn } from "../../ui/cn";
 
 const WIDTH_KEY = "opensession-pr-file-tree-width";
@@ -243,29 +244,24 @@ export function PrFileTree({
     const startX = event.clientX;
     const startWidth = root.getBoundingClientRect().width;
     document.body.classList.add("resizing-pr-file-tree");
-    const move = (moveEvent: PointerEvent) => {
-      const delta = moveEvent.clientX - startX;
-      root.style.width = `${clampWidth(startWidth + (side === "right" ? -delta : delta))}px`;
-    };
     const cleanup = () => {
       document.body.classList.remove("resizing-pr-file-tree");
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stop);
-      window.removeEventListener("pointercancel", cancel);
       stopResizeRef.current = null;
     };
-    const stop = () => {
-      commitWidth(root.getBoundingClientRect().width);
-      cleanup();
-    };
-    const cancel = () => {
-      root.style.width = `${renderedWidth}px`;
-      cleanup();
-    };
-    stopResizeRef.current = cancel;
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop);
-    window.addEventListener("pointercancel", cancel);
+    stopResizeRef.current = trackPointerDrag({
+      move: (moveEvent) => {
+        const delta = moveEvent.clientX - startX;
+        root.style.width = `${clampWidth(startWidth + (side === "right" ? -delta : delta))}px`;
+      },
+      end: () => {
+        commitWidth(root.getBoundingClientRect().width);
+        cleanup();
+      },
+      cancel: () => {
+        root.style.width = `${renderedWidth}px`;
+        cleanup();
+      },
+    });
   }
 
   const fileByPath = new Map(files.map((file) => [file.path, file]));

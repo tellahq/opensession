@@ -34,9 +34,8 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
   // long name drew a wide empty capsule around truncated text.
   // The press scale stays off: the button would shrink inside a glass that
   // does not.
-  // On desktop the edge is the composer's soft line, not the popup's firmer
-  // one: right above the composer, the menu ring read as a grey outline.
-  // Dark keeps a visible edge because its fill already steps off the page.
+  // On desktop the edge is --floating-ring, the lighter line every pill over
+  // the transcript shares, not the menu's firmer one.
   const surface = "min-w-0 max-w-full active:scale-100";
   const glass = (control: React.ReactNode) => (
     <span
@@ -47,7 +46,7 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
               "max-w-full border border-[color:var(--mobile-header-control-border)] shadow-header-control",
               MOBILE_CONTROL_GLASS,
             )
-          : "max-w-[min(20rem,100%)] bg-popup-glass [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:color-mix(in_srgb,var(--popup-ring)_55%,transparent)] smooth-shadow-ring-sm",
+          : "max-w-[min(20rem,100%)] bg-popup-glass [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-sm",
       )}
     >
       {control}

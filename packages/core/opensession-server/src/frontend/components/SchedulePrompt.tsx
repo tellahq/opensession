@@ -16,6 +16,7 @@ import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { errorMessage } from "../lib/error-message";
 import { InlineAlert } from "../ui/state";
+import { clockOptions } from "../lib/time";
 
 /** "in 45m" / "in 3h" / "in 2d" for a future instant (short form). */
 function inTime(iso: string): string {
@@ -42,7 +43,11 @@ const scheduleField =
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const fmtTime = (d: Date) =>
-  d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  d.toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+    ...clockOptions(),
+  });
 const toDateInput = (d: Date) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 

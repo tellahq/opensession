@@ -26,6 +26,7 @@ import {
   sidePanelViewOf,
   subscribeSidePanel,
 } from "../lib/side-panel-store";
+import { trackPointerDrag } from "../lib/pointer-drag";
 import { suppressLayoutAnimations } from "../ui/motion";
 
 /**
@@ -123,29 +124,29 @@ export function useSidePanel(key: string): SidePanel {
     // Snap Motion layout morphs while dragging — the composer re-measures on
     // every step, so springing it reads as funky text (mirrors the sidebar).
     const restoreMotion = suppressLayoutAnimations();
-    const onMove = (ev: MouseEvent) => {
-      // Wide enough to review code side-by-side: only reserve room for the
-      // left sidebar + a readable session column instead of a fixed cap.
-      const max = Math.max(480, Math.round(window.innerWidth - 620));
-      const next = Math.min(
-        max,
-        Math.max(MIN_W, Math.round(right - ev.clientX)),
-      );
-      widthRef.current = next;
-      setWidths((prev) => ({ ...prev, [which]: next }));
-    };
-    const onUp = () => {
+    const finish = () => {
       document.body.classList.remove("resizing-panel");
       restoreMotion();
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
       localStorage.setItem(
         which === "wide" ? WIDE_WIDTH_KEY : WIDTH_KEY,
         String(Math.round(widthRef.current)),
       );
     };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    trackPointerDrag({
+      move: (ev) => {
+        // Wide enough to review code side-by-side: only reserve room for the
+        // left sidebar + a readable session column instead of a fixed cap.
+        const max = Math.max(480, Math.round(window.innerWidth - 620));
+        const next = Math.min(
+          max,
+          Math.max(MIN_W, Math.round(right - ev.clientX)),
+        );
+        widthRef.current = next;
+        setWidths((prev) => ({ ...prev, [which]: next }));
+      },
+      end: finish,
+      cancel: finish,
+    });
   }
 
   const style: SidePanelStyle | undefined = width
