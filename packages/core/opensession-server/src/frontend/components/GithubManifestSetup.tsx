@@ -87,9 +87,9 @@ function GithubSetupStep({
         align="center"
         offset={6}
         multiline
-        popupClassName="max-w-[424px]! p-2!"
+        popupClassName="max-w-106! p-2!"
         label={
-          <span className="block w-[400px] max-w-[calc(100vw-32px)] whitespace-normal">
+          <span className="block w-100 max-w-[calc(100vw-32px)] whitespace-normal">
             <img
               src={guide}
               alt=""

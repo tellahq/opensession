@@ -86,7 +86,7 @@ function CodeBlock({ children }: { children: string }) {
 function ConfigCodeBlock({ code }: { code: string }) {
   const { copied, copy } = useCopy();
   return (
-    <div className="relative overflow-hidden rounded-xl border border-code-well-line bg-code-well py-2.5 pr-14 pl-3.5 text-code-well-ink">
+    <div className="relative overflow-hidden rounded-xl border border-code-well-line bg-code-well py-2.5 pr-10 pl-3.5 text-code-well-ink">
       <Button
         variant="ghost"
         size="sm"
@@ -816,9 +816,7 @@ export function IngressPanel({
     : pendingStatus;
 
   return (
-    <SettingsPanel
-      className={onboarding ? "mx-auto max-w-[1120px]" : "relative"}
-    >
+    <SettingsPanel className={onboarding ? "mx-auto max-w-280" : "relative"}>
       {!onboarding && !embedded && (
         <SettingsHeader
           title="Domains"
@@ -910,7 +908,8 @@ export function IngressPanel({
                   <div
                     className={cn(
                       "min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 phone:p-4",
-                      surface === "domain" && "pb-24 phone:pb-32",
+                      surface === "domain" &&
+                        "pb-pinned-actions phone:pb-pinned-actions-stacked",
                     )}
                   >
                     {error && (

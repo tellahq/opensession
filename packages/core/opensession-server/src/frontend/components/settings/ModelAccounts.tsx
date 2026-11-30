@@ -29,7 +29,9 @@ import { Menu } from "../../ui/menu";
 import { Modal } from "../../ui/modal";
 import { Select } from "../../ui/select";
 import { Button } from "../../ui/button";
+import { Badge } from "../../ui/badge";
 import { DeviceCode } from "../../ui/device-code";
+import { Dot } from "../../ui/status";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import {
   SettingCard,
@@ -40,14 +42,13 @@ import {
   SettingRowTitle,
   SettingsGroupLabel,
   SettingsHint,
-  rowMenuTriggerClasses,
+  RowMenuButton,
 } from "../../ui/settings";
 import { cn } from "../../ui/cn";
 import { toast } from "../../ui/toast";
 import { BrandMark, IconTile } from "../BrandTile";
 import {
   IconClock,
-  IconDotsHorizontal,
   IconHistory,
   IconPencil,
   IconPeople,
@@ -258,24 +259,32 @@ function OwnerSelect({
       disabled={disabled}
       onValueChange={(next) => onChange(String(next))}
     >
-      <Select.Trigger
-        aria-label={label}
-        title={title}
-        icon={ownerIcon(shown)}
-        sizeTo={quiet ? undefined : items.map((i) => i.label)}
-        children={
-          quiet ? (
-            <span className="flex h-4 items-center leading-none">
-              {accountOwnerLabel(shown) ?? "Shared pool"}
-            </span>
-          ) : undefined
-        }
-        className={cn(
-          quiet &&
-            "w-auto border-transparent bg-transparent px-2 text-dim shadow-none transition-colors hover:border-transparent hover:bg-hover enabled:hover:shadow-none focus:border-transparent data-[popup-open]:border-transparent data-[popup-open]:bg-hover phone:min-h-11 [&>svg]:size-4",
-          className,
-        )}
-      />
+      {quiet ? (
+        // Inside a row the owner reads as a ghost Button, not a field.
+        <Select.Trigger
+          aria-label={label}
+          title={title}
+          render={
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={ownerIcon(shown)}
+              iconTone="full"
+              caret
+              className={className}
+            />
+          }
+        >
+          {accountOwnerLabel(shown) ?? "Shared pool"}
+        </Select.Trigger>
+      ) : (
+        <Select.Trigger
+          aria-label={label}
+          title={title}
+          icon={ownerIcon(shown)}
+          sizeTo={items.map((i) => i.label)}
+        />
+      )}
       <Select.Popup align="end">
         {items.map((i) => (
           <Select.Item key={i.value} value={i.value} icon={ownerIcon(i.value)}>
@@ -322,36 +331,30 @@ function usageTone(pct: number | null): keyof typeof usageToneClasses {
         : "normal";
 }
 
-const statusToneClasses = {
-  red: { dot: "bg-red", text: "text-red" },
-  yellow: { dot: "bg-yellow", text: "text-yellow" },
-  muted: {
-    dot: null,
-    text: "rounded-full bg-yellow-soft px-2 py-[2px] text-yellow",
-  },
-} as const;
-
+/** An account's state beside its name: a toned dot and a word, or, for
+ *  the quiet "add credentials" note, a warning Badge. */
 function AccountStatus({
   tone,
   children,
   ...props
 }: React.ComponentPropsWithoutRef<"span"> & {
-  tone: keyof typeof statusToneClasses;
+  tone: "red" | "yellow" | "muted";
 }) {
+  if (tone === "muted")
+    return (
+      <Badge tone="warning" {...props}>
+        {children}
+      </Badge>
+    );
   return (
     <span
       className={cn(
         "inline-flex shrink-0 items-center gap-1.5 text-meta font-medium",
-        statusToneClasses[tone].text,
+        tone === "red" ? "text-red" : "text-yellow",
       )}
       {...props}
     >
-      {statusToneClasses[tone].dot && (
-        <span
-          aria-hidden
-          className={cn("size-1.5 rounded-full", statusToneClasses[tone].dot)}
-        />
-      )}
+      <Dot tone={tone} size="sm" />
       {children}
     </span>
   );
@@ -401,7 +404,7 @@ function providerAmount(amount: string): string {
  */
 function MeterGroup({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mt-2 grid max-w-[420px] grid-cols-3 gap-3 text-meta phone:grid-cols-1 phone:gap-1.5">
+    <div className="mt-2 grid max-w-105 grid-cols-3 gap-3 text-meta phone:grid-cols-1 phone:gap-1.5">
       {children}
     </div>
   );
@@ -828,11 +831,9 @@ function ClaudeAccountRows({ state }: { state: ClaudeAccountsState }) {
                 />
                 <Menu.Root>
                   <Menu.Trigger
-                    className={rowMenuTriggerClasses}
                     aria-label={`Manage ${providerAccountLabel(account)}`}
-                  >
-                    <IconDotsHorizontal size={20} />
-                  </Menu.Trigger>
+                    render={<RowMenuButton />}
+                  />
                   <Menu.Popup align="end" sideOffset={4}>
                     {(account.sidelined || account.exhaustedUntil) && (
                       <Menu.Item
@@ -914,7 +915,7 @@ export function ClaudeAccountsSection({
         Claude
       </SettingsGroupLabel>
       <Modal.Root open={showAdd} onOpenChange={setShowAdd}>
-        <Modal.Content widthClassName="max-w-[32rem]">
+        <Modal.Content widthClassName="max-w-lg">
           <AddClaudeAccountForm
             onAccountAdded={() => {
               void state.load();
@@ -1218,11 +1219,9 @@ function CodexAccountRows({ state }: { state: CodexAccountsState }) {
               />
               <Menu.Root>
                 <Menu.Trigger
-                  className={rowMenuTriggerClasses}
                   aria-label={`Manage ${providerAccountLabel(account)}`}
-                >
-                  <IconDotsHorizontal size={20} />
-                </Menu.Trigger>
+                  render={<RowMenuButton />}
+                />
                 <Menu.Popup align="end" sideOffset={4}>
                   <Menu.Item onClick={() => state.rename.start(account)}>
                     <IconPencil size={20} className="text-faint" />
@@ -1524,11 +1523,9 @@ function XaiAccountRows({ state }: { state: XaiAccountsState }) {
               />
               <Menu.Root>
                 <Menu.Trigger
-                  className={rowMenuTriggerClasses}
                   aria-label={`Manage ${providerAccountLabel(account)}`}
-                >
-                  <IconDotsHorizontal size={20} />
-                </Menu.Trigger>
+                  render={<RowMenuButton />}
+                />
                 <Menu.Popup align="end" sideOffset={4}>
                   <Menu.Item onClick={() => state.rename.start(account)}>
                     <IconPencil size={20} className="text-faint" />
@@ -1715,7 +1712,7 @@ export function ProviderAccountsSection({
         open={adding === "claude"}
         onOpenChange={(open) => !open && setAdding(null)}
       >
-        <Modal.Content widthClassName="max-w-[32rem]">
+        <Modal.Content widthClassName="max-w-lg">
           <AddClaudeAccountForm
             onAccountAdded={() => {
               void claude.load();

@@ -12,13 +12,8 @@ import {
 import { Menu } from "../ui/menu";
 import { Button } from "../ui/button";
 import { Modal } from "../ui/modal";
-import {
-  IconCheck,
-  IconPlus,
-  IconX,
-  IconChevronRight,
-  IconChevronsUpDown,
-} from "./icons";
+import { InlineAlert, LoadingState } from "../ui/state";
+import { IconCheck, IconPlus, IconX } from "./icons";
 import { RepoTile, repoLabel } from "./RepoTile";
 import { errorMessage } from "../lib/error-message";
 
@@ -31,12 +26,10 @@ interface Props {
    * How the trigger renders:
    *  - "breadcrumb" (default): the desktop session header's repo icon, in
    *    front of the title.
-   *  - "menu-row": a full-width row styled like the ⋯ overflow menu's other
-   *    items.
    *  - "hero": the compact repository link below the phone Workspace title.
    *  - "card": the Repository value in the header title's details card.
    */
-  variant?: "breadcrumb" | "menu-row" | "hero" | "card";
+  variant?: "breadcrumb" | "hero" | "card";
 }
 
 /**
@@ -214,71 +207,69 @@ export function RepoBar({
   const staticRow =
     "flex items-center gap-2 rounded-md px-2.5 py-2 text-control-label text-fg";
 
+  const triggerTitle = "Switch or attach another repository";
+  const heroButton = <Button variant="ghost" className="min-w-0 max-w-full" />;
+  const triggerLabel = `Repository: ${repoLabel(primary)}. Change repository`;
   const trigger =
-    variant === "menu-row" ? (
-      // ⋯ overflow menu row (phone): matches the other menu items' shape.
-      <Menu.Trigger
-        className="flex w-full cursor-pointer items-center gap-[7px] whitespace-nowrap rounded-control border border-line-strong bg-transparent px-3 py-[7px] text-control-label font-medium text-faint hover:bg-hover hover:text-fg data-[popup-open]:bg-hover data-[popup-open]:text-fg"
-        title="Switch or attach another repo"
-      >
-        <RepoTile name={primary} size={18} />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-          <span className="text-meta font-semibold leading-none text-faint">
-            Repository
-          </span>
-          <span className="truncate text-control-label leading-tight text-fg">
-            {busy ?? repoLabel(primary)}
-            {attached.length > 0 && (
-              <span className="text-faint"> +{attached.length}</span>
-            )}
-          </span>
-        </span>
-        <IconChevronRight size={20} className="shrink-0 text-faint" />
-      </Menu.Trigger>
-    ) : variant === "card" ? (
+    variant === "card" ? (
       // The title card's Repository row: the value itself opens the menu, so
-      // the switch/attach control sits where the repo is named.
+      // the switch/attach control sits where the repo is named. The 44px
+      // phone target overhangs the 32px fact row instead of growing it.
       <Menu.Trigger
-        className="-mr-1.5 flex h-7 min-w-0 cursor-pointer items-center gap-2 rounded-md border-0 bg-transparent px-1.5 text-label text-fg transition-colors duration-micro ease-standard hover:bg-hover data-[popup-open]:bg-hover"
-        title="Switch or attach another repo"
-        aria-label={`Repository: ${repoLabel(primary)}. Change repository`}
+        title={triggerTitle}
+        aria-label={triggerLabel}
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            caret
+            icon={<RepoTile name={primary} size={20} />}
+            iconTone="full"
+            className="-mr-1 min-w-0 phone:-my-1.5"
+          />
+        }
       >
-        <RepoTile name={primary} size={20} />
-        <span className="truncate">{busy ?? repoLabel(primary)}</span>
-        {attached.length > 0 && (
-          <span className="text-faint">+{attached.length}</span>
-        )}
-        <IconChevronsUpDown size={20} className="-ml-1 shrink-0 text-faint" />
+        <span className="min-w-0 truncate">
+          {busy ?? repoLabel(primary)}
+          {attached.length > 0 && (
+            <span className="text-faint"> +{attached.length}</span>
+          )}
+        </span>
       </Menu.Trigger>
     ) : variant === "hero" ? (
       <Menu.Trigger
-        className="inline-flex min-h-11 max-w-full shrink-0 cursor-pointer items-center rounded-md border-0 bg-transparent px-1.5 text-label font-medium text-dim transition-[color,background-color,scale] hover:bg-hover hover:text-fg active:scale-press data-[popup-open]:bg-hover data-[popup-open]:text-fg"
-        title="Switch or attach another repository"
-        aria-label={`Repository: ${repoLabel(primary)}. Change repository`}
+        title={triggerTitle}
+        aria-label={triggerLabel}
+        render={heroButton}
       >
-        <span className="truncate">{busy ?? repoLabel(primary)}</span>
-        {attached.length > 0 && (
-          <span className="ml-1 text-faint">+{attached.length}</span>
-        )}
+        <span className="min-w-0 truncate">
+          {busy ?? repoLabel(primary)}
+          {attached.length > 0 && (
+            <span className="text-faint"> +{attached.length}</span>
+          )}
+        </span>
       </Menu.Trigger>
     ) : (
       // Desktop header: the repo is just its icon in front of the title. The
-      // name lives in the tooltip and the menu, so no "repo ›" crumb. Its hover
-      // box is the title's (ui/header-title `box`): 28px tall, same radius,
-      // and the trailing -mr-0.5 leaves a 2px seam between the two boxes.
+      // name lives in the tooltip and the menu, so no "repo ›" crumb.
       <Menu.Trigger
-        className="-my-[5px] -ml-[5px] -mr-0.5 flex h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-md border-0 bg-transparent px-[5px] text-fg transition-colors duration-micro ease-standard hover:bg-hover data-[popup-open]:bg-hover"
         title={`${busy ?? repoLabel(primary)}${
           attached.length > 0
             ? ` + ${attached.map((r) => repoLabel(r.repo)).join(", ")}`
             : ""
         } · switch or attach a repo`}
-        aria-label={`Repository: ${repoLabel(primary)}. Change repository`}
+        aria-label={triggerLabel}
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<RepoTile name={primary} />}
+            iconTone="full"
+            className="-my-1 -ml-1 shrink-0"
+          />
+        }
       >
-        <RepoTile name={primary} />
-        {attached.length > 0 && (
-          <span className="text-label text-dim">+{attached.length}</span>
-        )}
+        {attached.length > 0 ? `+${attached.length}` : null}
       </Menu.Trigger>
     );
 
@@ -288,24 +279,20 @@ export function RepoBar({
         {trigger}
         <Menu.Popup align="start" sideOffset={6} className="min-w-menu-wide">
           {controlsLoadError && (
-            <div
-              role="alert"
-              className="max-w-[240px] px-2.5 py-1.5 text-supporting leading-snug text-red"
-            >
+            <InlineAlert appearance="plain" className="max-w-60 px-2.5 py-1.5">
               {controlsLoadError}
-            </div>
+            </InlineAlert>
           )}
           {reposLoadError && (
-            <div
-              role="alert"
-              className="max-w-[240px] px-2.5 py-1.5 text-supporting leading-snug text-red"
-            >
+            <InlineAlert appearance="plain" className="max-w-60 px-2.5 py-1.5">
               {reposLoadError}
-            </div>
+            </InlineAlert>
           )}
           {!repos.length ? (
             reposLoadError ? null : (
-              <div className="px-2.5 py-2 text-label text-faint">Loading…</div>
+              <LoadingState placement="row" className="px-2.5 py-2">
+                Loading…
+              </LoadingState>
             )
           ) : (
             <>
@@ -350,14 +337,14 @@ export function RepoBar({
                           {repoLabel(r.repo)}{" "}
                           <span className="text-faint">· {r.branch}</span>
                         </span>
-                        <button
-                          className="cursor-pointer rounded-xs border-0 bg-transparent p-0.5 text-faint hover:text-fg"
+                        <Button
+                          variant="quiet"
+                          size="sm"
+                          icon={<IconX size={20} />}
                           onClick={() => detach(r.repo)}
                           title="Detach (leaves the worktree on disk)"
                           aria-label={`Detach ${repoLabel(r.repo)}`}
-                        >
-                          <IconX size={20} />
-                        </button>
+                        />
                       </div>
                     ))}
                   </Menu.Group>
@@ -387,14 +374,14 @@ export function RepoBar({
                 )}
               </Menu.Group>
               {!switchable && !controlsLoadError ? (
-                <div className="max-w-[240px] px-2.5 pt-1.5 pb-0.5 text-supporting leading-snug text-faint">
+                <div className="max-w-60 px-2.5 pt-1.5 pb-0.5 text-supporting leading-snug text-faint">
                   Ask sessions read the shared checkout, so there's no primary
                   repo to switch.
                 </div>
               ) : (
                 switchable &&
                 hasWork && (
-                  <div className="max-w-[240px] px-2.5 pt-1.5 pb-0.5 text-supporting leading-snug text-faint">
+                  <div className="max-w-60 px-2.5 pt-1.5 pb-0.5 text-supporting leading-snug text-faint">
                     Switching keeps your current changes in the{" "}
                     {repoLabel(primary)} worktree. They won't move to the new
                     repo.
@@ -406,10 +393,7 @@ export function RepoBar({
         </Menu.Popup>
       </Menu.Root>
       {error && (
-        <span
-          className="max-w-[220px] truncate text-meta text-red"
-          title={error}
-        >
+        <span className="max-w-55 truncate text-meta text-red" title={error}>
           {error}
         </span>
       )}

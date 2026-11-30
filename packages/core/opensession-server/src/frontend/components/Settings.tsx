@@ -43,6 +43,7 @@ import {
 import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { ListRow } from "../ui/list-row";
 import { SETTINGS_PLATE, SettingsInSheet } from "../ui/settings";
 import { PhonePage, SheetIconButton } from "../ui/sheet";
 import { PhoneTopBar, PhoneTopBarTitle } from "../ui/top-bar";
@@ -155,15 +156,15 @@ function NavRow({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
+    <ListRow
+      variant="bare"
       className={SETTINGS_NAV_ROW}
       data-active={active || undefined}
       onClick={onClick}
     >
       <span className={SETTINGS_NAV_ICON}>{icon}</span>
       {children}
-    </button>
+    </ListRow>
   );
 }
 
@@ -197,7 +198,7 @@ function NavSearch({
           size={20}
           className={cn(
             "pointer-events-none absolute top-1/2 -translate-y-1/2 text-faint",
-            sheet ? "left-3.5" : "left-2",
+            sheet ? "left-3" : "left-2",
           )}
         />
         <Input
@@ -221,8 +222,8 @@ function NavSearch({
             // that gets true round ends rather than a superellipse.
             sheet
               ? cn(
-                  "h-10 rounded-full border-transparent bg-raised pl-11 text-input-phone",
-                  value && "pr-11",
+                  "h-10 rounded-full border-transparent bg-raised pl-10 text-input-phone",
+                  value && "pr-10",
                 )
               : cn("pl-8", value && "pr-8"),
           )}
@@ -239,20 +240,20 @@ function NavSearch({
           }}
         />
         {value && (
-          <button
-            type="button"
+          // A small icon Button: a squircle in the desktop field, and on a
+          // phone a 44px circle centered on the capsule's round end, so it
+          // overhangs the 40px field without showing a plate of its own.
+          <Button
+            variant="quiet"
+            size="sm"
+            icon={<IconX size={20} />}
             aria-label="Clear search"
             className={cn(
-              "absolute top-1/2 flex -translate-y-1/2 cursor-pointer items-center justify-center border-none bg-transparent text-faint hover:bg-hover hover:text-fg",
-              // Round inside a capsule; the desktop field keeps the app's corner.
-              sheet
-                ? "right-1.5 size-8 rounded-full"
-                : "right-1 size-6 rounded-md",
+              "absolute top-1/2 -translate-y-1/2",
+              sheet ? "right-0" : "right-1",
             )}
             onClick={() => onChange("")}
-          >
-            <IconX size={20} />
-          </button>
+          />
         )}
       </div>
     </div>
@@ -606,7 +607,8 @@ function MobileSettings({
                     <div className={SETTINGS_SHEET_CAPTION}>{g.group}</div>
                     <div className={SETTINGS_PLATE}>
                       {g.hits.map(({ item: s, hint }) => (
-                        <button
+                        <ListRow
+                          variant="bare"
                           key={s.key}
                           className={SETTINGS_SHEET_ROW}
                           onClick={() => onSelect(s.key)}
@@ -624,7 +626,7 @@ function MobileSettings({
                             size={20}
                             className="shrink-0 text-faint"
                           />
-                        </button>
+                        </ListRow>
                       ))}
                     </div>
                   </div>

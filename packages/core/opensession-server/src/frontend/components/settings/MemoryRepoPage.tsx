@@ -345,7 +345,7 @@ function FilesSection({ repo }: { repo: string }) {
           onChange={setPath}
         />
       </div>
-      <pre className="m-0 mt-3 max-h-[28rem] overflow-auto whitespace-pre-wrap break-words rounded-xl bg-code-well p-3 font-mono text-meta leading-relaxed text-code-well-ink">
+      <pre className="m-0 mt-3 max-h-112 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-code-well p-3 font-mono text-meta leading-relaxed text-code-well-ink">
         {content ?? "Loading…"}
       </pre>
     </SettingsSection>

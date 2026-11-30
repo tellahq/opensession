@@ -131,7 +131,7 @@ export function CodeStorageConfiguration({
   return (
     <SettingsSection className="p-4">
       <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-[12rem] flex-1">
+        <div className="min-w-48 flex-1">
           <div className="text-item-title font-medium text-fg">Connection</div>
           <div className="mt-0.5 text-supporting leading-snug text-dim">
             {!connected
@@ -246,7 +246,7 @@ export function CodeStorageConfiguration({
               </div>
               <div className="flex flex-wrap items-center gap-2 text-label text-dim">
                 <span>Secret</span>
-                <code className="max-w-[340px] truncate rounded-sm bg-active px-1.5 py-0.5 font-mono text-fg">
+                <code className="max-w-85 truncate rounded-sm bg-active px-1.5 py-0.5 font-mono text-fg">
                   {showSecret ? webhook.secret : "••••••••••••••••"}
                 </code>
                 <Button

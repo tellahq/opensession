@@ -17,18 +17,13 @@ import {
   SettingsFormTitle,
   SettingsGroupLabel,
   SettingsHint,
-  rowMenuTriggerClasses,
+  RowMenuButton,
 } from "../ui/settings";
 import { Input, Textarea } from "../ui/input";
 import { Menu } from "../ui/menu";
 import { Checkbox } from "../ui/checkbox";
 import { IconTile } from "./BrandTile";
-import {
-  IconDotsHorizontal,
-  IconRefresh,
-  IconSearch,
-  IconTrash,
-} from "./icons";
+import { IconRefresh, IconSearch, IconTrash } from "./icons";
 import { errorMessage } from "../lib/error-message";
 import { modelProviderSettingsPayload } from "../lib/model-provider-settings";
 
@@ -680,11 +675,9 @@ function ProviderRow({
       <SettingRowControl>
         <Menu.Root>
           <Menu.Trigger
-            className={rowMenuTriggerClasses}
             aria-label={`Manage ${p.id}`}
-          >
-            <IconDotsHorizontal size={20} />
-          </Menu.Trigger>
+            render={<RowMenuButton />}
+          />
           <Menu.Popup align="end" sideOffset={4}>
             {menuItems}
             {p.canDiscover && onDiscover && (

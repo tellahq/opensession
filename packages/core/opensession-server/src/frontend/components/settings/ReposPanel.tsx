@@ -46,12 +46,12 @@ export function SharedCheckoutSetting() {
 
   if (!settings) {
     return error ? (
-      <InlineAlert className="mt-9">{error}</InlineAlert>
+      <InlineAlert className="mt-settings-group">{error}</InlineAlert>
     ) : (
       <SettingCardSkeleton
         rows={1}
         label="Loading worktree settings"
-        className="mt-9"
+        className="mt-settings-group"
       />
     );
   }
@@ -211,10 +211,14 @@ export function ReposPanel({
         ) : (
           <>
             <SettingCardSkeleton rows={1} label="Loading repositories" />
-            {/* mt-9 stands in for the group label above the list, which
+            {/* The group gap stands in for the group label above the list, which
 						    counts the repos and so cannot be drawn before they
 						    arrive. */}
-            <SettingCardSkeleton rows={3} icon={28} className="mt-9" />
+            <SettingCardSkeleton
+              rows={3}
+              icon={28}
+              className="mt-settings-group"
+            />
           </>
         )
       ) : (

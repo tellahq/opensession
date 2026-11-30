@@ -10,9 +10,11 @@ import { Button } from "../ui/button";
 import { Modal } from "../ui/modal";
 import { SettingsField, SettingsSection } from "../ui/settings";
 import { InlineAlert, LoadingState } from "../ui/state";
+import { Dot } from "../ui/status";
 import { Switch } from "../ui/switch";
 import { toast } from "../ui/toast";
 import { IconTile } from "./BrandTile";
+import { IconCheck } from "./icons";
 import { LinkChips, StateChip } from "./setup-shared";
 
 function ReadinessRow({
@@ -24,11 +26,12 @@ function ReadinessRow({
 }) {
   return (
     <li className="flex items-start gap-2 text-supporting leading-relaxed text-dim">
-      <span
-        className={ready === true ? "text-green" : "text-faint"}
-        aria-hidden="true"
-      >
-        {ready === true ? "✓" : "•"}
+      <span className="flex h-6.5 w-4 shrink-0 items-center justify-center">
+        {ready === true ? (
+          <IconCheck size={16} dense className="text-green" />
+        ) : (
+          <Dot tone="faint" size="sm" />
+        )}
       </span>
       <span>{children}</span>
     </li>
@@ -113,7 +116,7 @@ function AppleMobileSetupDialog({
 
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content widthClassName="max-w-[42rem]">
+      <Modal.Content widthClassName="max-w-2xl">
         <Modal.Header
           title={
             <span className="flex items-center gap-2.5">
@@ -335,7 +338,7 @@ export function AppleMobileIntegration({ teamNames }: { teamNames: string[] }) {
     <>
       <div className="flex flex-wrap items-start gap-3 px-5 py-3.5">
         <IconTile name="apple-mobile" size={30} />
-        <div className="min-w-[14rem] flex-1">
+        <div className="min-w-56 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <div className="text-item-title font-semibold text-fg">
               Apple mobile

@@ -11,7 +11,7 @@ import { MENU_ICON, Menu } from "../ui/menu";
 import { Modal } from "../ui/modal";
 import { EmptyState, InlineAlert } from "../ui/state";
 import {
-  rowMenuTriggerClasses,
+  RowMenuButton,
   SettingCard,
   SettingCardSkeleton,
   SettingRow,
@@ -23,14 +23,7 @@ import {
   SettingsHint,
 } from "../ui/settings";
 import { toast } from "../ui/toast";
-import {
-  IconCheck,
-  IconDotsHorizontal,
-  IconLink,
-  IconPencil,
-  IconPlus,
-  IconTrash,
-} from "./icons";
+import { IconCheck, IconLink, IconPencil, IconPlus, IconTrash } from "./icons";
 import { setupRequest, type TeamMember } from "./setup-shared";
 import { UserAvatar } from "./UserAvatar";
 import { useAuthStatus } from "./UserPicker";
@@ -313,11 +306,9 @@ function MemberActions({
     <>
       <Menu.Root>
         <Menu.Trigger
-          className={rowMenuTriggerClasses}
           aria-label={`Manage ${member.name}`}
-        >
-          <IconDotsHorizontal size={20} />
-        </Menu.Trigger>
+          render={<RowMenuButton />}
+        />
         <Menu.Popup align="end" sideOffset={4}>
           <Menu.Item onClick={onEdit}>
             <IconPencil size={20} className={MENU_ICON} />
