@@ -57,8 +57,6 @@ import { personKey, reviewRequestTargetsPerson } from "../lib/review-queue";
 import { MarkdownBody, useMarkdownRepo } from "./MarkdownBody";
 import type { OverviewSessionRef } from "../lib/workspace-overview";
 import {
-  GIT_ACTION_CARET,
-  gitActionClass,
   GIT_DOT,
   GIT_DOT_BG,
   GIT_LABEL,
@@ -913,9 +911,9 @@ function AgentReviewCard({
             )}
           </Popover.Root>
           {actionable && (
-            <button
-              type="button"
-              className={gitActionClass(rowTone)}
+            <Button
+              variant="soft"
+              size="sm"
               disabled={busy !== null || reviewCancelling}
               onClick={
                 active ? () => void cancelReview() : () => void run(primary)
@@ -927,7 +925,7 @@ function AgentReviewCard({
                   ? "Stopping"
                   : "Cancel"
                 : primaryLabel}
-            </button>
+            </Button>
           )}
         </div>
         {children}
@@ -1202,14 +1200,14 @@ function ReviewerChip({
           <span className={stateTone}>{rowState}</span>
         </span>
         {reviewNow && (
-          <button
-            type="button"
-            className={gitActionClass(rowTone)}
+          <Button
+            variant="soft"
+            size="sm"
             title={rowTitle}
             onClick={onReviewPr}
           >
             Review now
-          </button>
+          </Button>
         )}
         <Menu.Root>
           {reviewNow ? (
@@ -1227,12 +1225,11 @@ function ReviewerChip({
             />
           ) : (
             <Menu.Trigger
-              className={gitActionClass(rowTone, true)}
               aria-label="Review options"
               title={rowTitle}
+              render={<Button variant="soft" size="sm" caret />}
             >
               {req || githubTarget ? "Change" : "Request"}
-              <IconChevronDown size={20} className={GIT_ACTION_CARET} />
             </Menu.Trigger>
           )}
           <Menu.Popup align="start" sideOffset={6}>

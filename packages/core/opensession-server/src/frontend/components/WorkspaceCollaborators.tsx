@@ -7,12 +7,7 @@ import {
 } from "../lib/api";
 import { errorMessage } from "../lib/error-message";
 import { usePeople } from "../lib/people";
-import {
-  GIT_ACTION_CARET,
-  gitActionClass,
-  GIT_LABEL,
-  GIT_ROW,
-} from "../lib/pr-tone-classes";
+import { GIT_LABEL, GIT_ROW } from "../lib/pr-tone-classes";
 
 import {
   publishWorkspaceRecord,
@@ -25,9 +20,10 @@ import {
   WS_SUMMARY_SECTION,
   WS_SUMMARY_STATE,
 } from "../lib/workspace-summary-classes";
+import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Menu, MENU_ICON, MenuLabel, MenuSubmenuArrow } from "../ui/menu";
-import { IconChevronDown, IconPeople } from "./icons";
+import { IconPeople } from "./icons";
 import { UserAvatar } from "./UserAvatar";
 import { getCurrentUser, TEAM } from "./UserPicker";
 import { WorkspaceSummaryAdd } from "./WorkspaceSummaryAdd";
@@ -172,11 +168,10 @@ export function WorkspaceCollaborators({
           </span>
           <Menu.Root>
             <Menu.Trigger
-              className={gitActionClass("muted", true)}
               aria-label="Collaborators"
+              render={<Button variant="soft" size="sm" caret />}
             >
               {collaborators.length ? "Change" : "Add"}
-              <IconChevronDown size={20} className={GIT_ACTION_CARET} />
             </Menu.Trigger>
             <Menu.Popup align="start" sideOffset={6}>
               <CollaboratorMenuItems {...state} />

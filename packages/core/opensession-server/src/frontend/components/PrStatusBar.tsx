@@ -44,7 +44,6 @@ import {
   PR_BAR_STATE,
   PR_CHIP_SEAM,
   PR_HEAD,
-  PR_HEAD_BTN,
   PR_HEAD_ERROR,
   PR_SIB_DOT,
   PR_SIB_DOT_BG,
@@ -67,6 +66,7 @@ import { TextShimmer } from "../ui/text-shimmer";
 import { duration, ease } from "../ui/motion";
 import { sendPrPrompt, usePromptPending } from "../lib/pr-prompt-pending";
 import { Skeleton, SkeletonBar } from "../ui/state";
+import { Button, type ButtonProps } from "../ui/button";
 import { cn } from "../ui/cn";
 import { useSessionPendingCreation } from "../hooks/useSessionPendingCreation";
 import { useShortcutLabel } from "../hooks/useShortcutBindings";
@@ -206,20 +206,28 @@ interface PrBarButtonProps extends Omit<
   | "onAnimationEnd"
   | "onAnimationIteration"
 > {
-  tone:
-    | "green"
-    | "purple"
-    | "red"
-    | "status-red"
-    | "status-yellow"
-    | "secondary"
-    | "purple-dashed"
-    | "solid";
+  /** What the action is for on its band, in the Button primitive's terms:
+   *  `primary` is the band's answer (Push, Pull, Archive), the strong tones
+   *  commit (Merge, Resolve, Fix checks), `warning` qualifies (Retry, a merge
+   *  that can only be forced), `default` is the neutral action (Create PR,
+   *  Ship, Address feedback) and `soft` the road not taken (Continue). */
+  variant: Extract<
+    NonNullable<ButtonProps["variant"]>,
+    | "primary"
+    | "default"
+    | "soft"
+    | "warning"
+    | "danger-strong"
+    | "success-strong"
+  >;
+  size: NonNullable<ButtonProps["size"]>;
   icon?: React.ReactNode;
+  caret?: boolean;
   /** The session is carrying this action out: the glyph drops away and the
    *  label shimmers until the work is done. The shimmer alone says it is
    *  under way, so there is no spinner and no trailing ellipsis. */
   working?: boolean;
+  ref?: React.Ref<HTMLButtonElement>;
 }
 
 /** The label and glyph crossfade with a short rise, while the button's width
@@ -243,11 +251,15 @@ const LAYOUT_TRANSITION = {
   layout: { type: "spring", duration: duration.large, bounce: 0 },
 } as const;
 
+/** The strip's action: a Button, rendered through a Motion element so the
+ *  label can crossfade and the width glide. */
 function PrBarButton({
-  tone,
+  variant,
+  size,
   icon,
+  caret,
   working = false,
-  className = "",
+  className,
   children,
   ...props
 }: PrBarButtonProps) {
@@ -257,89 +269,45 @@ function PrBarButton({
   // the strip moving around it is not this button's to animate, so the layout
   // animation runs on this and nothing else.
   const phase = working ? "working" : "idle";
-  const tones = {
-    green: "bg-green border-green-deep text-white",
-    purple: "bg-purple border-purple-deep text-white",
-    // The fix on a red band (Resolve, Fix checks). Like the card pill below,
-    // it takes no shadow: on the tinted band a grey shadow only smudges.
-    red: "bg-red border-red-deep text-white shadow-none",
-    // The fix for a review state (Address feedback): red ink on the
-    // card's own surface, so it reads as a clean cut-out of the tinted band
-    // rather than a second, darker tint of the same pink. The hairline is
-    // enough lift: a grey shadow on the pink band only reads as a smudge.
-    "status-red":
-      "border-line bg-popup text-red shadow-none hover:bg-[color-mix(in_srgb,var(--red)_6%,var(--popup-surface))] hover:brightness-100",
-    "status-yellow":
-      "border-yellow/34 bg-[color-mix(in_srgb,var(--yellow)_10%,var(--control-surface))] text-yellow hover:bg-[color-mix(in_srgb,var(--yellow)_16%,var(--control-surface))] hover:brightness-100",
-    solid: "bg-fg text-bg border-fg/84",
-    // The neutral action (Ship, Create PR, Unarchive). The grey fill and the
-    // hairline already say "press me" against the strip, so it takes no
-    // shadow and no strong edge: stacked on the fill, those two only smudged
-    // its bottom edge.
-    secondary:
-      "bg-raised text-fg border-line shadow-none hover:bg-hover hover:brightness-100",
-    // The open outline beside a filled button: purple ink on the strip's own
-    // band, dashed, so it reads as the road not yet taken next to the solid
-    // action. Nothing to fill and nothing to lift, so it drops the shadow.
-    "purple-dashed":
-      "border-dashed border-purple/40 bg-transparent text-purple shadow-none hover:bg-purple/10 hover:brightness-100",
-  } as const;
   return (
-    <motion.button
-      type="button"
-      layout
-      layoutDependency={phase}
-      transition={LAYOUT_TRANSITION}
-      className={cn(
-        "inline-flex min-h-[30px] items-center justify-center gap-1.5 rounded-full border px-3 py-[5px] text-label leading-none font-semibold whitespace-nowrap smooth-shadow-sm transition-[background-color,border-color,color,filter,transform] duration-micro ease-standard hover:brightness-[1.08] active:scale-press-plate active:brightness-[0.98] focus-visible:outline-2 focus-visible:outline-accent-ink focus-visible:outline-offset-2 disabled:cursor-default disabled:opacity-60 disabled:shadow-none",
-        tones[tone],
-        // A leading glyph carries its own margin: the icon set draws in a
-        // 4.75–19.25 span of a 24 grid, so an 18px box holds ~3.5px of
-        // empty on each side. Equal padding therefore lands the ink 3.5px
-        // deeper on the left than the label sits from the right edge, and
-        // the pair reads as pushed. Pay the padding back on the icon side,
-        // and close the inner gap so the two read as one group rather than
-        // two things. Icon-only callers override px themselves, so this
-        // never lands on a lone glyph.
-        glyph && "gap-1 pl-[6.5px]",
-        // Pressed is still the state, not "unavailable": the shimmer says it
-        // is in hand, so it keeps its full colour.
-        working && "disabled:opacity-100",
-        className,
-      )}
-      aria-busy={working || undefined}
-      {...props}
-    >
-      {glyph && (
-        <motion.span
+    <Button
+      variant={variant}
+      size={size}
+      caret={caret}
+      render={
+        <motion.button
+          type="button"
           layout
           layoutDependency={phase}
           transition={LAYOUT_TRANSITION}
-          className="relative inline-flex size-[18px] shrink-0 items-center justify-center [&_svg]:block [&_svg]:stroke-[1.7]"
-        >
-          <AnimatePresence initial={false} mode="popLayout">
-            <motion.span
-              key={phase}
-              className="inline-flex items-center justify-center"
-              {...SWAP_MOTION}
-            >
-              {glyph}
-            </motion.span>
-          </AnimatePresence>
-        </motion.span>
-      )}
-      {/* Centered on the cap band, not on the em box: `text-box` trims the
-			    line box down to cap height and baseline, so the flex centering
-			    lands the ink itself in the middle of the button and beside the
-			    icon, whatever font the platform picks. Browsers without
-			    `text-box` (Firefox) center the em box, which lands within a pixel
-			    of it.
-
-			    No nudge on top of that: a half pixel down was once added by eye,
-			    but measured, it left the word 0.6px under centre and beside a
-			    glyph that sits centred, so it read as low. An icon-only button
-			    has no label: an empty span would
-			    still take the flex gap and push the glyph off center. */}
+        />
+      }
+      icon={
+        glyph ? (
+          <motion.span
+            layout
+            layoutDependency={phase}
+            transition={LAYOUT_TRANSITION}
+            className="relative inline-flex"
+          >
+            <AnimatePresence initial={false} mode="popLayout">
+              <motion.span key={phase} className="inline-flex" {...SWAP_MOTION}>
+                {glyph}
+              </motion.span>
+            </AnimatePresence>
+          </motion.span>
+        ) : undefined
+      }
+      // Pressed is still the state, not "unavailable": the shimmer says it
+      // is in hand, so a working button keeps its full colour.
+      className={cn(working && "disabled:opacity-100", className)}
+      // ui-audit-keep: a working action keeps its colour while disabled
+      aria-busy={working || undefined}
+      {...props}
+    >
+      {/* An icon-only button has no label: an empty span would still take
+          the flex gap and push the glyph off centre. The inner span trims to
+          the cap band, as Button does for a plain string label. */}
       {children != null && (
         <motion.span
           layout
@@ -358,7 +326,7 @@ function PrBarButton({
           </AnimatePresence>
         </motion.span>
       )}
-    </motion.button>
+    </Button>
   );
 }
 
@@ -970,26 +938,14 @@ export function PrStatusBar({
   // step below every other button.
   // In the new layout the header's action sits in the PR chip's hover card,
   // a step smaller than the header's own controls.
-  const actionBtn =
-    variant === "header" && newLayout
-      ? "min-h-7 px-3 text-label"
-      : variant === "header"
-        ? PR_HEAD_BTN
-        : variant === "summary"
-          ? "min-h-6.5 py-0 text-label"
-          : "";
+  const actionSize: PrBarButtonProps["size"] =
+    variant === "summary" || (variant === "header" && newLayout) ? "sm" : "md";
   function withMergeUndo(button: React.ReactNode) {
     if (mergePhase !== "scheduled") return button;
     return (
       <span className="inline-flex shrink-0 items-center gap-1">
         <MergeUndoControl
-          className={
-            variant === "header"
-              ? undefined
-              : variant === "summary"
-                ? "min-h-6"
-                : "min-h-[30px]"
-          }
+          compact={actionSize === "sm"}
           deadline={mergeDeadline}
           onUndo={handleMerge}
         />
@@ -1009,21 +965,17 @@ export function PrStatusBar({
   // than the glyph padding allows for, so on the card the label sat 1.6px
   // left of centre, and on the header's even padding as far right. These
   // pads leave equal room either side of the ink.
-  const fixPad =
-    variant === "header" ? "pl-[13px] pr-[15px]" : "pl-[8px] pr-[10.5px]";
   function renderActionButton(): React.ReactNode {
     if (prompted) {
-      const tone: PrBarButtonProps["tone"] =
+      const tone: PrBarButtonProps["variant"] =
         headline.key === "conflicts" || headline.key === "failing"
-          ? "red"
-          : headline.key === "no-pr"
-            ? "secondary"
-            : "status-red";
+          ? "danger-strong"
+          : "default";
       return (
-        <PrBarButton className={actionBtn} tone={tone} working disabled>
+        <PrBarButton size={actionSize} variant={tone} working disabled>
           <TextShimmer
             className={
-              tone === "red"
+              tone === "danger-strong"
                 ? "text-[color-mix(in_srgb,white_70%,var(--red))] [--text-shimmer-highlight:white]"
                 : "[--text-shimmer-highlight:var(--text)]"
             }
@@ -1045,13 +997,11 @@ export function PrStatusBar({
           <div className="flex items-center gap-2">
             {onNewSession && (
               <PrBarButton
-                className={cn(
-                  actionBtn,
-                  "@max-[440px]:px-1.5 @max-[440px]:gap-0",
-                )}
-                // The open outline: carrying the work on is the choice
+                size={actionSize}
+                className="@max-[440px]:gap-0 @max-[440px]:px-1.5"
+                // The quieter plate: carrying the work on is the choice
                 // beside the filed-away one, not the same weight as it.
-                tone="purple-dashed"
+                variant="soft"
                 icon={<IconPlus size={20} />}
                 onClick={onNewSession}
                 title="Start a new session in this workspace"
@@ -1065,8 +1015,8 @@ export function PrStatusBar({
             {isArchived ? (
               <Tooltip label="Unarchive session" side="bottom">
                 <PrBarButton
-                  className={actionBtn}
-                  tone="secondary"
+                  size={actionSize}
+                  variant="default"
                   icon={<IconArchive size={20} />}
                   aria-label="Unarchive session"
                   disabled={!!busy}
@@ -1083,11 +1033,11 @@ export function PrStatusBar({
               </Tooltip>
             ) : canArchive ? (
               <PrBarButton
-                className={actionBtn}
+                size={actionSize}
                 // The merged strip's own purple, filled: archiving is what
                 // a landed PR is for, and the band around it already says
                 // purple, so the button is that colour rather than a neutral.
-                tone="purple"
+                variant="primary"
                 icon={<IconArchive size={20} />}
                 disabled={!!busy}
                 onClick={() =>
@@ -1107,8 +1057,8 @@ export function PrStatusBar({
       case "ahead":
         return (
           <PrBarButton
-            className={actionBtn}
-            tone="solid"
+            size={actionSize}
+            variant="primary"
             icon={<IconArrowUp size={20} />}
             disabled={!!busy}
             onClick={() => run("push", () => gitPushApi(sessionId, repo))}
@@ -1120,8 +1070,8 @@ export function PrStatusBar({
       case "behind-base":
         return (
           <PrBarButton
-            className={actionBtn}
-            tone="solid"
+            size={actionSize}
+            variant="primary"
             icon={<IconArrowDown size={20} />}
             disabled={!!busy}
             title={
@@ -1141,8 +1091,8 @@ export function PrStatusBar({
       case "conflicts":
         return send ? (
           <PrBarButton
-            className={actionBtn}
-            tone="red"
+            size={actionSize}
+            variant="danger-strong"
             onClick={() =>
               promptSession(
                 "Resolving",
@@ -1161,8 +1111,8 @@ export function PrStatusBar({
       case "failing":
         return send ? (
           <PrBarButton
-            className={cn(actionBtn, fixPad)}
-            tone="red"
+            size={actionSize}
+            variant="danger-strong"
             icon={<IconSparkle size={20} />}
             onClick={() =>
               promptSession(
@@ -1177,8 +1127,8 @@ export function PrStatusBar({
       case "changes-requested":
         return send ? (
           <PrBarButton
-            className={actionBtn}
-            tone="status-red"
+            size={actionSize}
+            variant="default"
             onClick={() =>
               promptSession(
                 "Addressing feedback",
@@ -1194,8 +1144,8 @@ export function PrStatusBar({
       case "unavailable":
         return (
           <PrBarButton
-            className={actionBtn}
-            tone="status-yellow"
+            size={actionSize}
+            variant="warning"
             onClick={() => void reloadPr()}
           >
             Retry
@@ -1206,8 +1156,8 @@ export function PrStatusBar({
         if (directShip)
           return (
             <PrBarButton
-              className={actionBtn}
-              tone="secondary"
+              size={actionSize}
+              variant="default"
               icon={<IconRocket size={20} />}
               title={`Push to ${ship?.target ?? "the default branch"} after the checks pass`}
               onClick={() => promptSession("Shipping", directShip.prompt)}
@@ -1217,8 +1167,8 @@ export function PrStatusBar({
           );
         return (
           <PrBarButton
-            className={actionBtn}
-            tone="secondary"
+            size={actionSize}
+            variant="default"
             icon={<IconPullRequest size={20} />}
             onClick={() =>
               promptSession(
@@ -1239,8 +1189,8 @@ export function PrStatusBar({
           mergeScheduled || mergePhase === "running" || busy === "merge";
         const mergeButton = (
           <PrBarButton
-            className={actionBtn}
-            tone="green"
+            size={actionSize}
+            variant="success-strong"
             icon={!merging ? <IconGitMerge size={20} /> : undefined}
             disabled={!!busy || merging}
             onClick={handleMerge}
@@ -1286,7 +1236,7 @@ export function PrStatusBar({
         const canForce = choices.all.includes("force");
         if (mergePhase !== "idle" || busy === "merge")
           return withMergeUndo(
-            <PrBarButton className={actionBtn} tone="green" disabled>
+            <PrBarButton size={actionSize} variant="success-strong" disabled>
               Merging…
             </PrBarButton>,
           );
@@ -1307,15 +1257,15 @@ export function PrStatusBar({
               <Menu.Trigger
                 render={
                   <PrBarButton
-                    className={actionBtn}
-                    tone="status-yellow"
+                    size={actionSize}
+                    variant="warning"
+                    caret
                     disabled={!!busy}
                     title="Merge options"
                   />
                 }
               >
                 Merge
-                <IconChevronDown size={20} className="-mr-0.5 opacity-60" />
               </Menu.Trigger>
               <Menu.Popup align="end" sideOffset={6}>
                 {forceItem}
@@ -1325,8 +1275,8 @@ export function PrStatusBar({
         return (
           <span className="inline-flex shrink-0 items-center gap-1">
             <PrBarButton
-              className={actionBtn}
-              tone="green"
+              size={actionSize}
+              variant="success-strong"
               disabled={!!busy}
               onClick={handleAutoMerge}
               title={MERGE_CHOICE_TITLE.auto}
@@ -1336,16 +1286,10 @@ export function PrStatusBar({
             {canForce && (
               <Menu.Root>
                 <Menu.Trigger
-                  // The glyph rides in the icon slot, not the label's
-                  // cap-trimmed span, so it sits in the middle of the box.
-                  // A soft square, not a pill: at 30px wide a pill is a disc.
                   render={
-                    <PrBarButton
-                      className={cn(
-                        actionBtn,
-                        "w-[30px] rounded-md border-transparent bg-transparent px-0 text-dim",
-                      )}
-                      tone="secondary"
+                    <Button
+                      variant="quiet"
+                      size={actionSize}
                       disabled={!!busy}
                       aria-label="Merge options"
                       title="Merge options"

@@ -61,6 +61,10 @@ export function useSessionHeaderLayout(identity: HeaderLayoutIdentity) {
   // The pane's width, for the summary card's room. The header's own width
   // stopped answering that in the new layout (workspaceSummaryRoomElement).
   const [paneW, setPaneW] = useState(0);
+  // From the pane's left edge to the window's right edge: the pane's width
+  // with the side panel shut, which is whether the panel can fold back into
+  // the card without the card covering the chat.
+  const [paneReachW, setPaneReachW] = useState(0);
   // Whether the header's workspace-summary card is up. The transcript and
   // composer shift out from under it while it is, and the header's own PR
   // strip and preview globe stand down, so this lives here rather than inside
@@ -76,12 +80,18 @@ export function useSessionHeaderLayout(identity: HeaderLayoutIdentity) {
     // to stand open. A frame late is a frame of a card lying across a narrow
     // transcript. Content box, to match what the observer reports below.
     const room = workspaceSummaryRoomElement(el);
+    const measureReach = () =>
+      setPaneReachW(window.innerWidth - room.getBoundingClientRect().left);
     setHeaderW(contentWidth(el));
     setPaneW(contentWidth(room));
+    measureReach();
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         if (entry.target === el) setHeaderW(entry.contentRect.width);
-        if (entry.target === room) setPaneW(entry.contentRect.width);
+        if (entry.target === room) {
+          setPaneW(entry.contentRect.width);
+          measureReach();
+        }
       }
     });
     observer.observe(el);
@@ -114,7 +124,7 @@ export function useSessionHeaderLayout(identity: HeaderLayoutIdentity) {
       setReviewSessionActionTarget,
       desktopChangesRef,
     },
-    width: { headerW, paneW, compactHeader },
+    width: { headerW, paneW, paneReachW, compactHeader },
     summary: { summaryOpen, setSummaryOpen },
     viewport: { isPhone },
   };
