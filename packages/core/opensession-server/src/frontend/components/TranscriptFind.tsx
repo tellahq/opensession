@@ -368,7 +368,7 @@ export function TranscriptFind({
             // A standing summary card holds the same corner from the header's
             // layer, above this one: sit beside it (12px edge, 300px card,
             // 12px gap) rather than under it.
-            besideSummary && "desktop:right-[324px]",
+            besideSummary && "desktop:right-summary-clear",
             "phone:top-[calc(var(--pane-header-h)+var(--strip-clearance,0px)+8px)]",
           )}
         >

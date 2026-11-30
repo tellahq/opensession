@@ -1,6 +1,9 @@
 import React from "react";
 import type { TranscriptEntry } from "@tellahq/opensession-protocol/session";
 import { cn } from "../ui/cn";
+import { ListRow } from "../ui/list-row";
+import { Spinner } from "../ui/spinner";
+import { WORK_HEADING_ROW } from "../lib/tool-classes";
 import {
   IconCheck,
   IconCheckCircle,
@@ -51,8 +54,6 @@ export function ProgressStatusRow({
       {meta && <span className="flex-none">· {meta}</span>}
     </span>
   );
-  const rowClasses =
-    "-mx-2 flex w-fit max-w-[calc(100%+16px)] min-w-0 items-center gap-1.5 rounded-control border-0 bg-transparent px-2 py-1 text-left font-sans text-item-title leading-5 text-faint phone:min-h-11";
   return (
     <section
       className="mx-auto mb-3 w-full max-w-[var(--session-col)] text-label leading-5"
@@ -62,15 +63,12 @@ export function ProgressStatusRow({
         {label}
       </span>
       {history.length || work ? (
-        <button
-          type="button"
+        <ListRow
+          variant="step"
           aria-expanded={open}
           aria-label={`${label}. Show ${work ? "work and earlier updates" : "update history"}`}
           onClick={toggle}
-          className={cn(
-            rowClasses,
-            "focus-ring cursor-pointer transition-colors hover:text-dim",
-          )}
+          className={cn(WORK_HEADING_ROW, "items-center")}
         >
           {status}
           <span
@@ -83,14 +81,24 @@ export function ProgressStatusRow({
             <IconChevronRight size={20} className="block" />
           </span>
           {live && (
-            <span
-              className="ml-1 size-[11px] flex-none animate-spin rounded-full border border-b-line-strong border-l-line-strong border-r-line-strong border-t-dim"
+            <Spinner
+              className="ml-1 text-dim"
+              role="img"
+              aria-hidden={false}
               aria-label="Check-back in progress"
             />
           )}
-        </button>
+        </ListRow>
       ) : (
-        <div className={rowClasses}>{status}</div>
+        // The same line at rest: nothing earlier to open.
+        <div
+          className={cn(
+            WORK_HEADING_ROW,
+            "flex min-w-0 items-center px-1 py-0.5 hover:text-faint",
+          )}
+        >
+          {status}
+        </div>
       )}
       {open && (
         <div className="mt-0.5 [&>*:last-child]:mb-0">
@@ -150,11 +158,11 @@ function StatusStep({
   children: React.ReactNode;
 }) {
   return (
-    <Row className="-ml-1 flex min-w-0 items-start gap-2 py-[3px] text-item-title leading-5 text-dim">
+    <Row className="-ml-1 flex min-w-0 items-start gap-2 py-0.5 text-item-title leading-5 text-dim">
       <StatusIcon
         topic={topic}
         done={done}
-        className="size-[22px] justify-center text-faint"
+        className="size-step-glyph justify-center text-faint"
       />
       {/* 1px each side centres a one-line status on the 22px glyph slot and
           still lets a long one wrap under itself. */}

@@ -1,5 +1,6 @@
 import type { PlanItem } from "@tellahq/opensession-protocol/todo-plan";
 import { cn } from "../ui/cn";
+import { Dot } from "../ui/status";
 
 /**
  * The model's plan rendered as a checklist — shared by the status flap above
@@ -40,13 +41,13 @@ export function PlanChecklist({ items, max, live = false, className }: Props) {
           <span className="min-w-0 flex-1">{item.content}</span>
         </li>
       ))}
-      {hidden > 0 && <li className="pl-[22px] text-faint">+{hidden} more</li>}
+      {hidden > 0 && <li className="pl-4 text-faint">+{hidden} more</li>}
     </ol>
   );
 }
 
-/** One quiet marker language: green when done, amber while active, and an
- *  empty ring for what's still ahead. */
+/** One quiet marker language: green when done, amber while active, and the
+ *  quiet line-grey dot for what's still ahead. */
 function PlanMark({
   status,
   live,
@@ -55,12 +56,17 @@ function PlanMark({
   live: boolean;
 }) {
   return (
-    <span
+    <Dot
+      tone={
+        status === "completed"
+          ? "green"
+          : status === "in_progress"
+            ? "yellow"
+            : "line"
+      }
       className={cn(
-        "mt-1 size-2 flex-none rounded-full",
-        status === "completed" && "bg-green",
-        status === "in_progress" && ["bg-yellow", live && "animate-agents"],
-        status === "pending" && "border border-line",
+        "mt-1",
+        status === "in_progress" && live && "animate-agents",
       )}
     />
   );

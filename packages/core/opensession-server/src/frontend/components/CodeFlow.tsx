@@ -154,7 +154,7 @@ export function CodeFlow({
   }
   return (
     <section
-      className="mx-auto w-full max-w-[1100px] px-3 py-4 phone:px-2"
+      className="mx-auto w-full max-w-code-flow px-3 py-4 phone:px-2"
       aria-labelledby={titleId}
     >
       <header className="mb-3 flex items-center gap-2 px-1">

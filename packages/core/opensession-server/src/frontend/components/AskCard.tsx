@@ -6,6 +6,7 @@ import type { AskQuestion } from "../lib/types";
 import { Button } from "../ui/button";
 import { Tooltip } from "../ui/tooltip";
 import { cn } from "../ui/cn";
+import { Dot } from "../ui/status";
 import { IconCheck, IconReturn, IconX } from "./icons";
 import { useMarkdownRepo } from "./MarkdownBody";
 import { ASK_CARD_SHELL, ASK_CHOICE_ROW } from "../lib/ask-card-classes";
@@ -295,10 +296,7 @@ export function AskCard({
       className={ASK_CARD_SHELL}
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <span
-          aria-hidden="true"
-          className="h-1.5 w-1.5 shrink-0 rounded-full bg-green shadow-halo-green"
-        />
+        <Dot tone="green" size="sm" className="shadow-halo-green" />
         <span className="text-label font-semibold text-dim">
           {AGENT_NAME} needs input
         </span>
@@ -452,7 +450,7 @@ export function AskCard({
               aria-label={q.options?.length ? "Custom answer" : "Answer"}
               /* border-0 is load-bearing, not tidying: this app deliberately
 							   doesn't ship Tailwind's Preflight (see styles/tailwind.css), so
-							   an <input> with no border utility keeps the UA's 2px inset
+							   an input element with no border utility keeps the UA's 2px inset
 							   border — the dark outline this field used to wear. Any borderless
 							   input here has to zero it explicitly.
 
@@ -502,11 +500,12 @@ export function AskCard({
                 className="mr-auto flex items-center gap-1.5 pl-1"
               >
                 {Array.from({ length: state.total }, (_, i) => (
-                  <span
+                  <Dot
                     key={i}
-                    aria-hidden="true"
+                    tone="current"
+                    size="sm"
                     className={cn(
-                      "h-1.5 w-1.5 rounded-full transition-[background-color]",
+                      "transition-[color]",
                       // Two states, the way page dots work: here, and not
                       // here. Marking answered ones a third way would put
                       // three greys in a 6px dot, which nobody can read.
@@ -516,7 +515,7 @@ export function AskCard({
                       // so an unreachable inactive dot leaves you looking at
                       // one dot and none the wiser. Measured on the card's
                       // own surface, 20% resolved to #c9c9c9 on #f6f6f6.
-                      i + 1 === state.current ? "bg-fg" : "bg-fg/30",
+                      i + 1 === state.current ? "text-fg" : "text-fg/30",
                     )}
                   />
                 ))}

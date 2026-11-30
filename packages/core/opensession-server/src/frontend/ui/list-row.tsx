@@ -49,7 +49,20 @@ const styles = stylex.create({
     paddingInline: space.s12,
     paddingBlock: space.s8,
   },
+  // A step in running work (a transcript's tool, thinking and work rows): a
+  // 26px line, 4px in from the glyph slot's edge. Steps stack by the dozen,
+  // so a phone keeps the line's own height and a caller that stands alone
+  // (a work fold's heading) asks for the touch target itself.
+  step: {
+    gap: space.s8,
+    borderRadius: radius.control,
+    paddingInline: space.s4,
+    paddingBlock: space.s2,
+    minHeight: null,
+  },
 });
+
+type ListRowVariant = "plain" | "card" | "step";
 
 /**
  * A whole list row that is one action: a thread, a comment, a file. Full
@@ -60,11 +73,15 @@ const styles = stylex.create({
  * `variant="card"` is the same row standing on its own fill, for a row that
  * sits in running text rather than in a list (a thread card in a transcript).
  *
+ * `variant="step"` is the dense row a transcript's work is made of: one
+ * line, a glyph slot (`size-step-glyph`) and its text, that opens the step's
+ * detail under it.
+ *
  * `aria-current` marks the row that is open, in the selected fill the file
  * trees use, so a list and a tree of the same files agree on it.
  */
 /** The row's look, for a row that has to be a link rather than a button. */
-export function listRowClass(variant: "plain" | "card" = "plain") {
+export function listRowClass(variant: ListRowVariant = "plain") {
   return (
     stylex.props(styles.row, styles[variant], focusStyles.ringInset)
       .className ?? ""
@@ -76,7 +93,7 @@ export function ListRow({
   variant = "plain",
   type = "button",
   ...props
-}: React.ComponentProps<"button"> & { variant?: "plain" | "card" }) {
+}: React.ComponentProps<"button"> & { variant?: ListRowVariant }) {
   return (
     <button
       type={type}
