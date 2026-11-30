@@ -38,7 +38,7 @@ export function dayLabel(date: Date, now = new Date()): string {
 
 export function messageTime(ts: string): string {
   return tsDate(ts).toLocaleTimeString([], {
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
     ...clockOptions(),
   });

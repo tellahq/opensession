@@ -381,7 +381,7 @@ function formatReset(resetsAt: string | null): string {
 function absoluteReset(resetsAt: string | null): string | undefined {
   const d = resetsAt ? new Date(resetsAt) : null;
   if (!d || isNaN(d.getTime())) return undefined;
-  return `Resets ${d.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", ...clockOptions() })}`;
+  return `Resets ${d.toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", ...clockOptions() })}`;
 }
 
 /** A provider-formatted amount as dollars when it is a bare number ("37.50"),
