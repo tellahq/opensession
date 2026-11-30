@@ -2,7 +2,14 @@ import * as stylex from "@stylexjs/stylex";
 import { cn } from "../../ui/cn";
 import { focusStyles } from "../../ui/focus-styles";
 import type { Styles } from "../../ui/sx";
-import { color, corner, media, motion, radius } from "../../ui/tokens.stylex";
+import {
+  color,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+} from "../../ui/tokens.stylex";
 import { Tooltip } from "../../ui/tooltip";
 import { IconInbox, IconPlus } from "../icons";
 
@@ -10,10 +17,18 @@ import { IconInbox, IconPlus } from "../icons";
 export function KeepInSidebarIcon({ className }: { className?: string }) {
   return (
     <span className={cn("relative inline-flex shrink-0", className)}>
-      <IconInbox size={20} />
+      {/* The gap around the badge is cut out of the glyph, not painted: a
+		    ring in one colour showed as a white halo on a selected, hovered or
+		    menu-highlighted row. The hole is centred on the badge (which hangs
+		    4px past the glyph's box, so its centre is 2px inside the corner)
+		    and 2px wider than it. */}
+      <IconInbox
+        size={20}
+        className="[-webkit-mask-image:radial-gradient(circle_at_calc(100%_-_2px)_calc(100%_-_2px),transparent_8px,#000_8.5px)] [mask-image:radial-gradient(circle_at_calc(100%_-_2px)_calc(100%_-_2px),transparent_8px,#000_8.5px)]"
+      />
       <span
         aria-hidden="true"
-        className="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full bg-accent text-on-accent ring-2 ring-panel"
+        className="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full bg-accent text-on-accent"
       >
         <IconPlus size={20} />
       </span>
@@ -28,6 +43,11 @@ const styles = stylex.create({
     cursor: "pointer",
     alignItems: "center",
     justifyContent: "center",
+    // The badge hangs 4px past the glyph's right and bottom edges. Padding
+    // those sides centres glyph and badge together, so the badge stays
+    // inside the chip's hover wash instead of crossing its corner.
+    paddingRight: space.s4,
+    paddingBottom: space.s4,
     borderRadius: radius.md,
     ["cornerShape"]: corner.squircle,
     color: {
