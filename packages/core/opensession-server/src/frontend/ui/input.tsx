@@ -1,5 +1,6 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
+import { composer } from "./composer-styles";
 import { field } from "./field-styles";
 import { sx } from "./sx";
 import { color, media, space, text, weight } from "./tokens.stylex";
@@ -73,14 +74,28 @@ export function Input({ className, size = "md", ...props }: InputProps) {
 
 type TextareaProps = React.ComponentProps<"textarea"> & {
   size?: Size;
+  /** `composer`: the draft field of a composer card, with no well of its
+   *  own because the card around it is the field (the session composer's
+   *  `composer.field`). `size` does not apply. */
+  appearance?: "field" | "composer";
 };
 
 /** Multi-line entry. Vertically resizable and padded like a paragraph rather
  *  than a single line, but the same well as `Input` in every other respect. */
-export function Textarea({ className, size = "md", ...props }: TextareaProps) {
+export function Textarea({
+  className,
+  size = "md",
+  appearance = "field",
+  ...props
+}: TextareaProps) {
   return (
     <textarea
-      {...sx([field.base, field[size], field.textarea], className)}
+      {...sx(
+        appearance === "composer"
+          ? composer.field
+          : [field.base, field[size], field.textarea],
+        className,
+      )}
       {...props}
     />
   );
