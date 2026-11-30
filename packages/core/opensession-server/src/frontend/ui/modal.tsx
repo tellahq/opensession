@@ -660,6 +660,22 @@ function Footer({
   return <div {...sx(styles.footer, className)}>{children}</div>;
 }
 
+/** The dialog ✕ for a surface that is a modal but not a Base UI dialog (the
+ *  desktop Settings window): the same glyph, box and hover as the header's. */
+export function ModalCloseButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label="Close"
+      title="Close"
+      onClick={onClick}
+      {...stylex.props(styles.close, focusStyles.ring)}
+    >
+      <IconX size={20} />
+    </button>
+  );
+}
+
 export const Modal = {
   Root: BaseDialog.Root,
   Trigger: BaseDialog.Trigger,
