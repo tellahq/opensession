@@ -429,20 +429,22 @@ export const viewTabDotTone = (dotClass: string): DotTone | undefined =>
  * a slot around the Button so the Button keeps its own look.
  */
 
-const FINE = "[@media_(hover:hover)_and_(pointer:fine)]";
+// Every variant below is spelled out in full: Tailwind compiles only the
+// class names it finds in source, so a `${variant}:absolute` assembled from a
+// constant never gets a rule.
 
 /** Desktop close controls share one absolute position, so revealing one never
  * changes its width and never asks Motion to shuffle every sibling. Touch
  * keeps close in flow, always shown. */
 const CLOSE_SLOT =
   "-my-0.5 -mr-1 inline-flex shrink-0 " +
-  `${FINE}:absolute ${FINE}:right-[var(--tab-close-inset,4px)] ${FINE}:top-1/2 ` +
-  `${FINE}:z-1 ${FINE}:m-0 ${FINE}:-translate-y-1/2 ${FINE}:transition-opacity`;
+  "[@media_(hover:hover)_and_(pointer:fine)]:absolute [@media_(hover:hover)_and_(pointer:fine)]:right-[var(--tab-close-inset,4px)] [@media_(hover:hover)_and_(pointer:fine)]:top-1/2 " +
+  "[@media_(hover:hover)_and_(pointer:fine)]:z-1 [@media_(hover:hover)_and_(pointer:fine)]:m-0 [@media_(hover:hover)_and_(pointer:fine)]:-translate-y-1/2 [@media_(hover:hover)_and_(pointer:fine)]:transition-opacity";
 
 const CLOSE_SLOT_HIDDEN =
-  `${FINE}:pointer-events-none ${FINE}:opacity-0 ` +
-  `${FINE}:group-hover/tab:pointer-events-auto ${FINE}:group-hover/tab:opacity-100 ` +
-  `${FINE}:has-[:focus-visible]:pointer-events-auto ${FINE}:has-[:focus-visible]:opacity-100`;
+  "[@media_(hover:hover)_and_(pointer:fine)]:pointer-events-none [@media_(hover:hover)_and_(pointer:fine)]:opacity-0 " +
+  "[@media_(hover:hover)_and_(pointer:fine)]:group-hover/tab:pointer-events-auto [@media_(hover:hover)_and_(pointer:fine)]:group-hover/tab:opacity-100 " +
+  "[@media_(hover:hover)_and_(pointer:fine)]:has-[:focus-visible]:pointer-events-auto [@media_(hover:hover)_and_(pointer:fine)]:has-[:focus-visible]:opacity-100";
 
 /** Where a tab's close sits: over the title's end on desktop, revealed with
  *  the tab (or always, `shown`), in flow on a phone. */
@@ -468,10 +470,10 @@ export const TAB_INLINE_CONTROLS =
  */
 export const TAB_HISTORY_SLOT =
   "inline-flex shrink-0 self-center " +
-  `${FINE}:pointer-events-none ${FINE}:opacity-0 ${FINE}:transition-opacity ` +
-  `${FINE}:group-hover/strip:pointer-events-auto ${FINE}:group-hover/strip:opacity-100 ` +
-  `${FINE}:has-[:focus-visible]:pointer-events-auto ${FINE}:has-[:focus-visible]:opacity-100 ` +
-  `${FINE}:has-[[data-popup-open]]:pointer-events-auto ${FINE}:has-[[data-popup-open]]:opacity-100`;
+  "[@media_(hover:hover)_and_(pointer:fine)]:pointer-events-none [@media_(hover:hover)_and_(pointer:fine)]:opacity-0 [@media_(hover:hover)_and_(pointer:fine)]:transition-opacity " +
+  "[@media_(hover:hover)_and_(pointer:fine)]:group-hover/strip:pointer-events-auto [@media_(hover:hover)_and_(pointer:fine)]:group-hover/strip:opacity-100 " +
+  "[@media_(hover:hover)_and_(pointer:fine)]:has-[:focus-visible]:pointer-events-auto [@media_(hover:hover)_and_(pointer:fine)]:has-[:focus-visible]:opacity-100 " +
+  "[@media_(hover:hover)_and_(pointer:fine)]:has-[[data-popup-open]]:pointer-events-auto [@media_(hover:hover)_and_(pointer:fine)]:has-[[data-popup-open]]:opacity-100";
 
 /* ── Tab colour swatches ─────────────────────────────────────────────────────
    The row of colour chips in a tab's context menu. Each one is a ghost

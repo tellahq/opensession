@@ -58,8 +58,10 @@ const LIVE_WIDE = "flex min-w-0 flex-1 items-center gap-1";
 const RECORD_PILL =
   "inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-red px-1 text-white plate-sheen phone:h-11";
 const RECORD_PILL_WIDE = "min-w-0 flex-1";
-/* The × and stop inside the red pill are overlay buttons: white glyphs on a
-   white wash, as over any dark plate. */
+/* The × and stop inside the red pill: full white glyphs on a white wash (the
+   media variant; the overlay's 60% ink is too faint on red), drawn as circles
+   so the wash sits concentric with the pill's round ends. */
+const PILL_BUTTON = "rounded-full [corner-shape:round]";
 
 /* Waveform bars. Colour lives on the variant, never alongside a second colour
    utility on the same element. Two of those don't compose, the sheet's order
@@ -501,8 +503,10 @@ export function VoiceInput({
           <div className={cn(RECORD_PILL, wide && RECORD_PILL_WIDE)}>
             <Tooltip label="Discard" shortcut={["Esc"]}>
               <Button
-                variant="overlay"
+                variant="media"
                 icon={<IconX size={20} />}
+                // ui-audit-keep: a circle inside the round record pill, concentric with it.
+                className={PILL_BUTTON}
                 onClick={() => stop(false)}
                 disabled={phase === "transcribing"}
                 aria-label="Discard dictation"
@@ -540,8 +544,10 @@ export function VoiceInput({
             ) : (
               <Tooltip label="Stop">
                 <Button
-                  variant="overlay"
+                  variant="media"
                   icon={<IconStopSquare size={24} />}
+                  // ui-audit-keep: a circle inside the round record pill, concentric with it.
+                  className={PILL_BUTTON}
                   onClick={() => stop(true)}
                   disabled={!recording}
                   aria-label="Stop dictating"

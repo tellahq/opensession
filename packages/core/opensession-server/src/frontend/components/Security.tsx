@@ -388,7 +388,9 @@ export function Security({ onOpenSession }: Props) {
                         {` · by ${s.createdBy}`}
                       </div>
                     </SettingRowText>
-                    <SettingRowControl className="flex items-center gap-2">
+                    {/* The ⋯ is a 44px box on a phone: pull the pair up so
+                        the status reads on the title's line. */}
+                    <SettingRowControl className="flex items-center gap-2 phone:-my-3">
                       <StatusChip {...scanStatus(s.status)} />
                       <Menu.Root>
                         <Menu.Trigger
