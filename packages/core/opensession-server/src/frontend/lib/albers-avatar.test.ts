@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { albersAvatar, albersPalette, albersSvg } from "./albers-avatar";
+import { albersAvatarUrl, albersPalette, albersSvg } from "./albers-avatar";
 
 test("a person is drawn by their first name, in any case", () => {
   expect(albersPalette("Kent de Bruin")).toEqual(albersPalette("kent"));
-  expect(albersAvatar(" Kent ")).toBe(albersAvatar("KENT"));
+  expect(albersAvatarUrl(" Kent ")).toBe(albersAvatarUrl("KENT"));
 });
 
 test("names spread across the palettes", () => {
@@ -15,24 +15,17 @@ test("names spread across the palettes", () => {
 function squares(name: string) {
   return [
     ...albersSvg(name).matchAll(
-      /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="[\d.]+" fill="#/g,
+      /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="[\d.]+" rx="[\d.]+" fill="#/g,
     ),
   ].map((m) => m.slice(1).map(Number));
 }
 
-test("the squares sit low, a third of each vertical gap below", () => {
-  const rects = squares("Iris");
-  expect(rects.length).toBe(albersPalette("Iris").length);
-  const [, [x, y, size]] = rects;
-  expect(y).toBeCloseTo(1.5 * x);
-  expect(40 - (y + size)).toBeCloseTo(0.5 * x);
-});
-
-test("the initial is set in the middle of the inner square", () => {
-  for (const name of ["Iris", "Kent", "Nora"]) {
-    const [, y, size] = squares(name).at(-1) ?? [];
-    expect(albersAvatar(name).letterY).toBeCloseTo((y + size / 2) / 40);
+test("the squares are concentric", () => {
+  for (const [x, y, size] of squares("Iris")) {
+    expect(y).toBe(x);
+    expect(x + size / 2).toBeCloseTo(20);
   }
+  expect(squares("Iris").length).toBe(albersPalette("Iris").length);
 });
 
 test("every inner square holds a white letter at 3:1 or better", () => {

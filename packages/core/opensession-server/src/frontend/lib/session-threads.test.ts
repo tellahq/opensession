@@ -3,6 +3,7 @@ import {
   coordinatedPrs,
   groupThreads,
   isCoordinating,
+  liveThreads,
   sessionThreads,
   spawnedThreadId,
   startedGoalId,
@@ -75,6 +76,39 @@ describe("session threads", () => {
     expect(
       isCoordinating({ workspaceId: "ws-space" }, { id: "ws-space" }),
     ).toBe(false);
+  });
+});
+
+describe("liveThreads", () => {
+  test("lists working and asking threads under any root, oldest first, once", () => {
+    const sessions = [
+      session("bks-root", { parentSessionId: undefined }),
+      session("bks-other-root", { parentSessionId: undefined }),
+      session("bks-late", {
+        isRunning: true,
+        createdAt: "2026-11-07T11:00:00Z",
+      }),
+      session("bks-early", {
+        parentSessionId: "bks-other-root",
+        waitingForInput: true,
+        createdAt: "2026-11-07T08:00:00Z",
+      }),
+      session("bks-nested", {
+        parentSessionId: "bks-late",
+        isRunning: true,
+        createdAt: "2026-11-07T10:00:00Z",
+      }),
+      session("bks-idle"),
+      session("bks-failed", {
+        lastRunError: { message: "boom", at: "2026-11-07T10:00:00Z" },
+      }),
+      session("bks-archived", { isRunning: true, archived: true }),
+    ];
+    expect(
+      liveThreads(sessions, ["bks-root", "bks-other-root", "bks-root"]).map(
+        ({ id }) => id,
+      ),
+    ).toEqual(["bks-early", "bks-nested", "bks-late"]);
   });
 });
 

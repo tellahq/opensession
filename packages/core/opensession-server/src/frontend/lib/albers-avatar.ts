@@ -1,8 +1,13 @@
 /**
  * The picture a person wears until they have one of their own: nested
  * squares after Josef Albers' "Homage to the Square", with their initial
- * set in white in the innermost one. It replaces a flat grey tile, which
+ * set in white in the middle. It replaces a flat grey tile, which
  * said "no picture" rather than "this person".
+ *
+ * The squares are drawn as glass, to sit with the app's bubbly material:
+ * each inner one is a rounded plate lit from above, with a bright rim and
+ * a soft shadow on the one beneath, and a highlight falls across the top
+ * left of the tile.
  *
  * The palettes keep the prints' manner, three or four related colours
  * stepping inward, but in clean colours that all hold a white letter, so
@@ -59,46 +64,48 @@ export function albersPalette(name: string): readonly string[] {
 function square(palette: readonly string[], k: number) {
   const n = palette.length;
   const step = (CANVAS - innerSide(n)) / (2 * (n - 1));
-  // A third of each step's vertical gap goes under the square, the rest
-  // over it: 1.5 units above for every 1 at the side, 0.5 below.
-  return { x: step * k, y: 1.5 * step * k, size: CANVAS - 2 * step * k };
+  // Concentric, unlike the prints, whose squares sit low: centred, they
+  // frame the initial instead of pulling the tile off balance.
+  return { at: step * k, size: CANVAS - 2 * step * k };
 }
+
+/** The light every square shares: a sheen from the top, a little shade at
+ *  the foot, a highlight in the top left, and the drop under a plate. */
+const GLASS_DEFS =
+  '<linearGradient id="s" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></linearGradient>' +
+  '<radialGradient id="h" cx=".3" cy=".08" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>' +
+  '<filter id="d" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dy=".8" stdDeviation=".9" flood-opacity=".22"/></filter>';
+
+/** An inner plate's corner, as a share of its side. */
+const PLATE_ROUNDING = 0.3;
+/** The rim's stroke, inset by half of it so it stays inside the plate. */
+const RIM = 0.7;
 
 /** The squares as SVG, outer first. */
 export function albersSvg(name: string): string {
   const palette = albersPalette(name);
-  const rects = palette.map((fill, k) => {
-    const { x, y, size } = square(palette, k);
-    return `<rect x="${x}" y="${y}" width="${size}" height="${size}" fill="${fill}"/>`;
+  const plates = palette.map((fill, k) => {
+    const { at, size } = square(palette, k);
+    // The outer square is the tile itself, which the frame rounds.
+    const rx = k === 0 ? 0 : size * PLATE_ROUNDING;
+    const box = `x="${at}" y="${at}" width="${size}" height="${size}" rx="${rx}"`;
+    const plate = `<rect ${box} fill="${fill}"${k ? ' filter="url(#d)"' : ""}/><rect ${box} fill="url(#s)"/>`;
+    if (k === 0) return plate;
+    const r = RIM / 2;
+    return `${plate}<rect x="${at + r}" y="${at + r}" width="${size - RIM}" height="${size - RIM}" rx="${rx}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="${RIM}"/>`;
   });
-  // A whisper of light from above, so the print reads as a surface rather
-  // than a flat swatch beside photos.
-  const sheen =
-    '<linearGradient id="s" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></linearGradient>';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CANVAS} ${CANVAS}" shape-rendering="crispEdges"><defs>${sheen}</defs>${rects.join("")}<rect width="${CANVAS}" height="${CANVAS}" fill="url(#s)" shape-rendering="auto"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CANVAS} ${CANVAS}"><defs>${GLASS_DEFS}</defs>${plates.join("")}<rect width="${CANVAS}" height="${CANVAS}" fill="url(#h)"/></svg>`;
 }
 
-export interface AvatarArt {
-  /** A CSS `background-image`. */
-  background: string;
-  /** The inner square's centre, as a fraction of the tile's height from
-   *  the top: the initial is set there. */
-  letterY: number;
-}
+const cache = new Map<string, string>();
 
-const cache = new Map<string, AvatarArt>();
-
-/** The squares and where the initial goes, cached per person. */
-export function albersAvatar(name: string): AvatarArt {
+/** A CSS `url()` of the squares, cached per person. */
+export function albersAvatarUrl(name: string): string {
   const key = albersKey(name);
-  const hit = cache.get(key);
-  if (hit) return hit;
-  const palette = albersPalette(name);
-  const inner = square(palette, palette.length - 1);
-  const art = {
-    background: `url("data:image/svg+xml,${encodeURIComponent(albersSvg(name))}")`,
-    letterY: (inner.y + inner.size / 2) / CANVAS,
-  };
-  cache.set(key, art);
-  return art;
+  let url = cache.get(key);
+  if (!url) {
+    url = `url("data:image/svg+xml,${encodeURIComponent(albersSvg(name))}")`;
+    cache.set(key, url);
+  }
+  return url;
 }
