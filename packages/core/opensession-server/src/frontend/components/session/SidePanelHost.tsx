@@ -257,7 +257,8 @@ export function SidePanelHost({
                       "-mr-1 inline-flex shrink-0 transition-opacity",
                       active
                         ? "opacity-100"
-                        : "opacity-0 group-hover/ptab:opacity-100 has-[:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100",
+                        : // ui-audit-keep: a tab's close button shows on hover, as browser tabs do; the active tab always shows it.
+                          "opacity-0 group-hover/ptab:opacity-100 has-[:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100",
                     )}
                   >
                     <Button

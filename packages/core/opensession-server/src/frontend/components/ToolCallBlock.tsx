@@ -556,6 +556,7 @@ export const ToolCallBlock = function ToolCallBlock({
             <IconChevronRight
               size={20}
               className={cn(
+                // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
                 "absolute block text-dim opacity-0 transition-[opacity,transform] duration-micro group-hover:opacity-100",
                 expanded && "rotate-90",
               )}
@@ -717,11 +718,7 @@ export const ToolCallBlock = function ToolCallBlock({
             <span
               role="button"
               tabIndex={0}
-              className={cn(
-                TOOL_ROW_CHIP,
-                "opacity-100 transition-[opacity,color,background-color] focus:opacity-100",
-                !subagentLive && "md:opacity-0 md:group-hover:opacity-100",
-              )}
+              className={TOOL_ROW_CHIP}
               onClick={(e) => {
                 e.stopPropagation();
                 onOpenSubagent!(agentId!, summary);

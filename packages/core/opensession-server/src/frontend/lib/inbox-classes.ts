@@ -77,16 +77,13 @@ export const INBOX_ROW_TITLE =
 export const INBOX_ROW_REASON =
   "mt-0.5 block min-w-0 truncate text-supporting text-dim";
 
-/** Desktop actions replace the timestamp on hover or keyboard focus. */
+/** Desktop actions at the row's end, always shown; a phone swipes instead.
+ *  Above the stretched open target so they keep their own clicks. */
 export const INBOX_ROW_ACTIONS =
-  "absolute top-1.5 right-2 z-1 flex items-center gap-0.5 opacity-0 transition-opacity " +
-  "duration-micro ease-standard group-hover:opacity-100 " +
-  "group-focus-within:opacity-100 phone:hidden";
+  "relative z-1 -my-1 flex shrink-0 items-center gap-0.5 self-center phone:hidden";
 
 export const INBOX_ROW_TIME =
-  "ml-auto flex shrink-0 items-center gap-1.5 pl-2 text-meta tabular-nums text-faint transition-opacity " +
-  "duration-micro group-hover:opacity-0 group-focus-within:opacity-0 " +
-  "phone:group-hover:opacity-100 phone:group-focus-within:opacity-100";
+  "ml-auto flex shrink-0 items-center gap-1.5 pl-2 text-meta tabular-nums text-faint";
 
 /** Where the bell's CountBadge sits on the phone bar's wider glass segment. */
 export const INBOX_BADGE_PHONE = "phone:top-0.5 phone:right-1.5";

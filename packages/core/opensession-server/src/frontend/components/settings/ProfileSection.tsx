@@ -323,7 +323,8 @@ function ProfileCard({
                     "absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-avatar bg-black/45 text-white transition-opacity",
                     busy === "picture" || isTouchPrimary
                       ? "opacity-100"
-                      : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+                      : // ui-audit-keep: the upload hint over an avatar that is itself the button.
+                        "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
                   )}
                   aria-hidden
                 >

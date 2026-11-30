@@ -428,6 +428,7 @@ const CLOSE_SLOT =
   "[@media_(hover:hover)_and_(pointer:fine)]:absolute [@media_(hover:hover)_and_(pointer:fine)]:right-[var(--tab-close-inset,4px)] [@media_(hover:hover)_and_(pointer:fine)]:top-1/2 " +
   "[@media_(hover:hover)_and_(pointer:fine)]:z-1 [@media_(hover:hover)_and_(pointer:fine)]:m-0 [@media_(hover:hover)_and_(pointer:fine)]:-translate-y-1/2 [@media_(hover:hover)_and_(pointer:fine)]:transition-opacity";
 
+// ui-audit-keep: a tab's close button shows on hover, as browser tabs do; the active tab always shows it.
 const CLOSE_SLOT_HIDDEN =
   "[@media_(hover:hover)_and_(pointer:fine)]:pointer-events-none [@media_(hover:hover)_and_(pointer:fine)]:opacity-0 " +
   "[@media_(hover:hover)_and_(pointer:fine)]:group-hover/tab:pointer-events-auto [@media_(hover:hover)_and_(pointer:fine)]:group-hover/tab:opacity-100 " +
@@ -455,6 +456,7 @@ export const TAB_INLINE_CONTROLS =
  * History reveals with the strip, on focus, and while its menu is open. A
  * slot around the Button, which keeps its own hover and open wash.
  */
+// ui-audit-keep: a tab's close button shows on hover, as browser tabs do; the active tab always shows it.
 export const TAB_HISTORY_SLOT =
   "inline-flex shrink-0 self-center " +
   "[@media_(hover:hover)_and_(pointer:fine)]:pointer-events-none [@media_(hover:hover)_and_(pointer:fine)]:opacity-0 [@media_(hover:hover)_and_(pointer:fine)]:transition-opacity " +

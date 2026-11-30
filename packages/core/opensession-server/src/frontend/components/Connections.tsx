@@ -407,14 +407,10 @@ export function Connections() {
                     </div>
                     <StatusChip label={meta.label} dot={meta.dot} />
                     <Menu.Root>
-                      {/* Revealed with the row on a pointer; always there
-                          on a phone and while focused or open. */}
-                      <span className="flex opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100 phone:opacity-100">
-                        <Menu.Trigger
-                          aria-label={`Manage ${s.name}`}
-                          render={<RowMenuButton />}
-                        />
-                      </span>
+                      <Menu.Trigger
+                        aria-label={`Manage ${s.name}`}
+                        render={<RowMenuButton />}
+                      />
                       <Menu.Popup align="end" sideOffset={4}>
                         {(s.transport === "http" ||
                           oauthByName[s.name]?.capable) && (
@@ -1418,7 +1414,14 @@ export function GithubAccounts({
             )}
             <SettingRowText>
               <SettingRowTitle className="truncate">
-                {connected ? account.name || account.login : "GitHub"}
+                {/* Under the "GitHub" heading an unconnected row names its
+                    state, not the tool again; without the heading (setup
+                    steps) it names the tool. */}
+                {connected
+                  ? account.name || account.login
+                  : showHeading
+                    ? "Not connected"
+                    : "GitHub"}
                 {connected && (
                   <span className="ml-2 text-label font-normal text-faint">
                     @{account.login}
@@ -1435,14 +1438,17 @@ export function GithubAccounts({
             </SettingRowText>
             <SettingRowControl className="flex items-center gap-3">
               {connected || data.connectAvailable ? (
-                <StatusChip
-                  label={connected ? "Connected" : "Not connected"}
-                  dot={
-                    connected
-                      ? "var(--green)"
-                      : "var(--line-strong, var(--text-faint))"
-                  }
-                />
+                // The title already says "Not connected" under the heading.
+                (connected || !showHeading) && (
+                  <StatusChip
+                    label={connected ? "Connected" : "Not connected"}
+                    dot={
+                      connected
+                        ? "var(--green)"
+                        : "var(--line-strong, var(--text-faint))"
+                    }
+                  />
+                )
               ) : (
                 <Button
                   size="sm"
@@ -1644,7 +1650,9 @@ export function GithubAccounts({
               {signedIn
                 ? own!.name
                 : personal
-                  ? "GitHub"
+                  ? showHeading
+                    ? "Not connected"
+                    : "GitHub"
                   : "Per-user GitHub auth"}
               {signedIn && (
                 <span className="ml-2 text-label font-normal text-faint">

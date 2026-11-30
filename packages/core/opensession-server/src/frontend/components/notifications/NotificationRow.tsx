@@ -247,22 +247,22 @@ export function NotificationRow({
             <Tooltip label={readLabel} side="top">
               <Button
                 size="sm"
-                variant="ghost"
+                variant="quiet"
                 aria-label={readLabel}
+                icon={<IconMail size={20} />}
                 onClick={toggleRead}
-              >
-                <IconMail size={20} />
-              </Button>
+              />
             </Tooltip>
             <Tooltip label={thread.done ? "Move to inbox" : "Done"} side="top">
               <Button
                 size="sm"
-                variant="ghost"
+                variant="quiet"
                 aria-label={thread.done ? "Move to inbox" : "Done"}
+                icon={
+                  thread.done ? <IconUndo size={20} /> : <IconCheck size={20} />
+                }
                 onClick={toggleDone}
-              >
-                {thread.done ? <IconUndo size={20} /> : <IconCheck size={20} />}
-              </Button>
+              />
             </Tooltip>
           </div>
         </div>

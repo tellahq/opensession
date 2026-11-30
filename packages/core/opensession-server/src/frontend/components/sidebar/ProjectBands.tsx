@@ -224,7 +224,7 @@ export function ProjectBands({
                   size={22}
                   style={{ transform: open ? "none" : "rotate(-90deg)" }}
                 />
-                {/* Hover action at the far end: start a new session with this
+                {/* Action at the far end, always shown: start a new session with this
                     repo already selected. It is a span rather than a nested
                     button. The 28px target's wash is inset by 2px because filling
                     its whole height reads as a slab. The proportion matches the
@@ -236,7 +236,7 @@ export function ProjectBands({
                   <span
                     role="button"
                     tabIndex={0}
-                    className="focus-ring-inset relative ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-faint opacity-100 transition-[opacity,color] duration-micro hover:text-fg focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100 before:absolute before:inset-0.5 before:z-0 before:rounded-sm before:[corner-shape:var(--cs)] before:transition-[background] before:content-[''] hover:before:bg-hover phone:-my-2 phone:-mr-2 phone:size-11 [&>*]:relative [&>*]:z-1"
+                    className="focus-ring-inset relative ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-faint transition-colors duration-micro hover:text-fg before:absolute before:inset-0.5 before:z-0 before:rounded-sm before:[corner-shape:var(--cs)] before:transition-[background] before:content-[''] hover:before:bg-hover phone:-my-2 phone:-mr-2 phone:size-11 [&>*]:relative [&>*]:z-1"
                     title={
                       project.repo === askBand
                         ? "New Ask session, no repo"

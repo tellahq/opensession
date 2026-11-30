@@ -95,8 +95,8 @@ import { PrHeadChip } from "./pr/PrHeadChip";
 import { PrSurfaceButton } from "./pr/PrSurfaceButton";
 import { useNewLayoutPref } from "../lib/new-layout-pref";
 import {
-  IconArrowDown,
-  IconArrowUp,
+  IconArrowDownShort,
+  IconArrowUpShort,
   IconArrowUpRight,
   IconPullRequest,
   IconRocket,
@@ -1056,7 +1056,7 @@ export function PrStatusBar({
         return (
           <PrBarButton
             variant="warning"
-            icon={<IconArrowUp size={20} />}
+            icon={<IconArrowUpShort size={20} />}
             disabled={!!busy}
             onClick={() => run("push", () => gitPushApi(sessionId, repo))}
           >
@@ -1070,7 +1070,7 @@ export function PrStatusBar({
             // The button wears its band's tone: yellow when the branch is
             // behind its upstream, neutral when only the base moved on.
             variant={headline.key === "behind" ? "warning" : "default"}
-            icon={<IconArrowDown size={20} />}
+            icon={<IconArrowDownShort size={20} />}
             disabled={!!busy}
             title={
               headline.key === "behind-base"
@@ -1464,8 +1464,12 @@ export function PrStatusBar({
         )}
         {/* The number only takes the room left over (a zero basis that
             grows), so on a tight card it gives way before the headline is
-            cut: the state matters more than which PR it is. */}
-        {prNumber && <span className="flex min-w-3 flex-1">{prNumber}</span>}
+            cut: the state matters more than which PR it is. It stands 8px
+            off the headline, twice the row's gap: the mark is a second thing
+            on the line, not part of the state's words. */}
+        {prNumber && (
+          <span className="ml-1 flex min-w-3 flex-1">{prNumber}</span>
+        )}
         <span className="ml-auto flex shrink-0 items-center empty:hidden">
           {renderAction()}
         </span>

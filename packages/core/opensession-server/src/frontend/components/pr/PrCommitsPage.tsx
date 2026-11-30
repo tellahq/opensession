@@ -5,6 +5,7 @@ import type { Provider } from "../../lib/provider";
 import type { PrCommit, PrDetails } from "../../lib/types";
 import { Button } from "../../ui/button";
 import { Tooltip } from "../../ui/tooltip";
+import { cn } from "../../ui/cn";
 import { IconArrowUpRight, IconDotsHorizontal } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 import { CopyTextButton } from "./CopyTextButton";
@@ -27,7 +28,13 @@ export function PrCommitsPage({
   const days = prCommitDays(pr.commits ?? []);
   return (
     <main className="min-h-0 flex-1 overflow-y-auto bg-surface">
-      <div className="flex w-full flex-col gap-6 py-6">
+      <div
+        className={cn(
+          "flex w-full flex-col gap-6 pb-6",
+          // An undated list sits right under the tabs, whose edge is its own.
+          days[0]?.label || days.length === 0 ? "pt-6" : "pt-0",
+        )}
+      >
         {days.length === 0 && (
           <p className="m-0 py-10 text-center text-supporting text-faint">
             No commits yet.
@@ -35,13 +42,22 @@ export function PrCommitsPage({
         )}
         {days.map((day) => (
           <section key={day.label || "undated"} className="flex flex-col gap-2">
-            <h2 className="m-0 flex items-center gap-2 px-6 text-supporting font-normal text-dim">
-              <span className="inline-flex text-faint">
-                <CommitIcon />
-              </span>
-              {day.label ? `Commits on ${day.label}` : "Commits"}
-            </h2>
-            <ol className="m-0 list-none divide-y divide-divider overflow-hidden border-y border-divider p-0">
+            {/* Undated commits need no heading: "Commits" would only repeat
+                the tab above. */}
+            {day.label && (
+              <h2 className="m-0 flex items-center gap-2 px-6 text-supporting font-normal text-dim">
+                <span className="inline-flex text-faint">
+                  <CommitIcon />
+                </span>
+                Commits on {day.label}
+              </h2>
+            )}
+            <ol
+              className={cn(
+                "m-0 list-none divide-y divide-divider overflow-hidden border-b border-divider p-0",
+                day.label && "border-t",
+              )}
+            >
               {day.commits.map((commit) => (
                 <CommitRow
                   key={commit.oid}
@@ -100,7 +116,7 @@ function CommitRow({
           )}
           {body && (
             <Button
-              variant="ghost"
+              variant="quiet"
               size="sm"
               aria-expanded={open}
               aria-label={open ? "Hide description" : "Show description"}

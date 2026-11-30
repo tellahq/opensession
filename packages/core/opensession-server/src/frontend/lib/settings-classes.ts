@@ -87,7 +87,9 @@ const styles = stylex.create({
   scrim: {
     position: "absolute",
     inset: space.s0,
-    backgroundColor: color.scrimSheet,
+    // The modal tier's own scrim, so Settings dims the app like any dialog.
+    backgroundColor: color.scrim,
+    backdropFilter: blur.scrim,
     animationName: fadeIn,
     animationDuration: motion.standard,
     animationTimingFunction: motion.ease,
@@ -99,8 +101,8 @@ const styles = stylex.create({
   },
   close: {
     position: "absolute",
-    top: space.s12,
-    right: space.s12,
+    top: space.s16,
+    right: space.s16,
     zIndex: layer.float,
   },
   panel: {
@@ -111,13 +113,12 @@ const styles = stylex.create({
     minHeight: 0,
     flexDirection: "column",
     overflow: "hidden",
-    borderRadius: radius.xl,
+    // A dialog's shell, at its size: Modal's corner, ring and lift.
+    borderRadius: radius.xxl,
     ["cornerShape"]: corner.squircle,
-    borderWidth: geometry.hairline,
-    borderStyle: "solid",
-    borderColor: color.dialogRing,
+    "--smooth-ring-color": color.dialogRing,
     backgroundColor: color.settingsNav,
-    boxShadow: shadow.lg,
+    boxShadow: shadow.ringLg,
     animationName: { default: panelIn, [media.reducedMotion]: fadeIn },
     animationDuration: motion.standard,
     animationTimingFunction: motion.ease,

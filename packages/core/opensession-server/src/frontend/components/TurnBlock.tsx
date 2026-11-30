@@ -627,6 +627,7 @@ function ToolRunBlock({
           <IconChevronDown
             size={20}
             className={cn(
+              // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
               "absolute block transition-[opacity,transform] duration-micro group-hover:opacity-100 group-focus-visible:opacity-100",
               expanded ? "opacity-100" : "-rotate-90 opacity-0",
             )}
