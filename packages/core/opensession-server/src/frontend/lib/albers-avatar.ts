@@ -1,13 +1,13 @@
 /**
- * The picture a person wears until they have one of their own: nested squares
- * after Josef Albers' "Homage to the Square", in one of a set of his
- * palettes, picked by their name. It replaces a grey tile with an initial on
- * it, which said "no picture" rather than "this person".
+ * The picture a person wears until they have one of their own: their initial
+ * over a soft gradient in one of Josef Albers' "Homage to the Square"
+ * palettes, picked by their name. It replaces a flat grey tile, which said
+ * "no picture" rather than "this person".
  *
- * The geometry is his. Every square shares the outer one's centre line, and
- * the gap under a square is a third of the gap over it, so the squares sit
- * low, as if they had settled. On a 40-unit canvas with four squares the side
- * gap is 4, the gap above 6 and the gap below 2, at every step.
+ * The gradient keeps the prints' order. The outer colours wash across the
+ * tile from the top left, the next-to-inner one gathers in the top right,
+ * and the innermost rises from below the bottom edge, so it sits low in the
+ * frame the way his inner square does.
  *
  * The palettes were sampled from ten of the prints (outer square first),
  * then filled out with four more in the same manner so a team of a dozen
@@ -33,12 +33,12 @@ const PALETTES: readonly (readonly string[])[] = [
   ["#5a3553", "#8c4a6e", "#e08a5e"],
 ];
 
-/** The innermost square's side, by how many squares are nested. Four leave
- *  the inner one at 16 of 40, three at 18, as in the prints. */
-function innerSide(squares: number): number {
-  return squares === 3 ? 18 : 16;
-}
-const CANVAS = 40;
+/** Ink for the initial: white, or a near-black on the light palettes,
+ *  whichever stands out more from the middle of the tile. */
+const INK_LIGHT = "#ffffff";
+const INK_DARK = "rgb(20 20 20 / 0.82)";
+/** Roughly the luminance of the dark ink over a light tile. */
+const INK_DARK_LUMINANCE = 0.007;
 
 /** FNV-1a over the lowercased first name. */
 function hash(key: string): number {
@@ -59,35 +59,61 @@ export function albersPalette(name: string): readonly string[] {
   return PALETTES[hash(albersKey(name)) % PALETTES.length];
 }
 
-/** The squares as SVG, outer first. */
-export function albersSvg(name: string): string {
-  const palette = albersPalette(name);
-  const n = palette.length;
-  const inner = innerSide(n);
-  const side = (CANVAS - inner) / (2 * (n - 1));
-  const rects = palette.map((fill, k) => {
-    const size = CANVAS - 2 * side * k;
-    // A third of each step's vertical gap goes under the square, the rest
-    // over it: 1.5 units above for every 1 at the side, 0.5 below.
-    const y = 1.5 * side * k;
-    return `<rect x="${side * k}" y="${y}" width="${size}" height="${size}" fill="${fill}"/>`;
+/** WCAG relative luminance of a #rrggbb colour. */
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   });
-  // A whisper of light from above, so the print reads as a surface rather
-  // than a flat swatch beside photos.
-  const sheen =
-    '<linearGradient id="s" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".1"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".08"/></linearGradient>';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CANVAS} ${CANVAS}" shape-rendering="crispEdges"><defs>${sheen}</defs>${rects.join("")}<rect width="${CANVAS}" height="${CANVAS}" fill="url(#s)" shape-rendering="auto"/></svg>`;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-const cache = new Map<string, string>();
+export interface AvatarArt {
+  /** A CSS `background-image`. */
+  background: string;
+  /** The initial's colour. */
+  ink: string;
+  /** A soft lift under a white initial, so it holds on the lighter parts
+   *  of the gradient; none under dark ink, where it would muddy. */
+  inkShadow: string | undefined;
+}
 
-/** A CSS `url()` of the picture, cached per person. */
-export function albersAvatarUrl(name: string): string {
+const cache = new Map<string, AvatarArt>();
+
+/** The gradient and ink a person is drawn with, cached per person. */
+export function albersAvatar(name: string): AvatarArt {
   const key = albersKey(name);
-  let url = cache.get(key);
-  if (!url) {
-    url = `url("data:image/svg+xml,${encodeURIComponent(albersSvg(name))}")`;
-    cache.set(key, url);
-  }
-  return url;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const palette = albersPalette(name);
+  const outer = palette[0];
+  const middle = palette[1];
+  const inner = palette[palette.length - 1];
+  const nextInner = palette[palette.length - 2];
+  const fade = (c: string) => `color-mix(in oklab, ${c} 0%, transparent)`;
+  const background = [
+    `radial-gradient(in oklab 90% 80% at 50% 105%, ${inner} 0%, ${fade(inner)} 70%)`,
+    `radial-gradient(in oklab 80% 70% at 100% 0%, ${nextInner}, ${fade(nextInner)} 75%)`,
+    `linear-gradient(in oklab 160deg, ${outer}, ${middle})`,
+  ].join(", ");
+  // Under the letter sits mostly the middle of the outer wash, with the
+  // tails of the two radials. Mix them in oklab, where lightness goes
+  // roughly as the cube root of luminance.
+  const lightness = (c: string) => Math.cbrt(luminance(c));
+  const under =
+    (0.35 * lightness(outer) +
+      0.35 * lightness(middle) +
+      0.1 * lightness(nextInner) +
+      0.2 * lightness(inner)) **
+    3;
+  const whiteContrast = 1.05 / (under + 0.05);
+  const darkContrast = (under + 0.05) / (INK_DARK_LUMINANCE + 0.05);
+  const dark = darkContrast > whiteContrast;
+  const art = {
+    background,
+    ink: dark ? INK_DARK : INK_LIGHT,
+    inkShadow: dark ? undefined : "0 1px 2px rgb(0 0 0 / 0.16)",
+  };
+  cache.set(key, art);
+  return art;
 }

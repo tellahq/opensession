@@ -604,6 +604,8 @@ export const geometry = stylex.defineConsts({
   rowMenuTrigger: "28px",
   /** A status chip's dot. */
   dotSmall: "6px",
+  /** A state dot pinned to an avatar's corner. */
+  dotBadge: "10px",
   /** A link's underline, clear of descenders. */
   underlineOffset: "2px",
   /** Ghost rows: the padding of the row each one stands in for. */

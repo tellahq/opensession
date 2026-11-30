@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { albersAvatarUrl, albersPalette, albersSvg } from "./albers-avatar";
+import { albersAvatar, albersPalette } from "./albers-avatar";
 
 test("a person is drawn by their first name, in any case", () => {
   expect(albersPalette("Kent de Bruin")).toEqual(albersPalette("kent"));
-  expect(albersAvatarUrl(" Kent ")).toBe(albersAvatarUrl("KENT"));
+  expect(albersAvatar(" Kent ")).toBe(albersAvatar("KENT"));
 });
 
 test("names spread across the palettes", () => {
@@ -12,20 +12,27 @@ test("names spread across the palettes", () => {
   expect(palettes.size).toBeGreaterThan(3);
 });
 
-test("the squares sit low, a third of each vertical gap below", () => {
-  const svg = albersSvg("Iris");
-  const rects = [
-    ...svg.matchAll(
-      /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="[\d.]+" fill="#/g,
-    ),
-  ].map((m) => m.slice(1).map(Number));
-  expect(rects.length).toBe(albersPalette("Iris").length);
-  const [, [x, y, size]] = rects;
-  const below = 40 - (y + size);
-  expect(y).toBeCloseTo(1.5 * x);
-  expect(below).toBeCloseTo(0.5 * x);
+test("the inner colour rises from below and the outer ones wash the top", () => {
+  const palette = albersPalette("Iris");
+  const { background } = albersAvatar("Iris");
+  const inner = palette[palette.length - 1];
+  expect(background).toStartWith(
+    `radial-gradient(in oklab 90% 80% at 50% 105%, ${inner} 0%`,
+  );
+  expect(background).toContain(
+    `linear-gradient(in oklab 160deg, ${palette[0]}, ${palette[1]})`,
+  );
 });
 
-test("the url is a self-contained svg", () => {
-  expect(albersAvatarUrl("Nora")).toStartWith('url("data:image/svg+xml,');
+test("a light palette takes dark ink and a dark one white", () => {
+  const inks = new Set(
+    ["Ada", "Bram", "Iris", "Jonas", "Maya", "Nora", "Priya", "Theo", "Ines"]
+      .map((n) => albersAvatar(n).ink)
+      .concat(
+        ["Kent", "Louise", "Local User", "Assistant", "Yuki", "Tom", "Mia"].map(
+          (n) => albersAvatar(n).ink,
+        ),
+      ),
+  );
+  expect(inks).toEqual(new Set(["#ffffff", "rgb(20 20 20 / 0.82)"]));
 });
