@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { OVERLAY_ACTION_HOST } from "../ui/overlay-action";
 import type { TranscriptEntry } from "../lib/types";
 import { MessageLinkProvider } from "../lib/message-link";
 import { MessageCommentsSession } from "../lib/message-comments";
@@ -83,7 +84,11 @@ describe("TranscriptBlocks shipped change action", () => {
     expect(html).toContain('data-brand="slack"');
     expect(html).toContain("%2Ftmp%2Ftoggle-after.png");
     expect(html).toContain('aria-label="Open image preview"');
-    expect(html).toContain('title="Remove image"');
+    expect(html).toContain('aria-label="Remove image"');
+    // The preview carries the marker the action reveals on, and the action
+    // its white plate.
+    expect(html).toContain(OVERLAY_ACTION_HOST);
+    expect(html).toContain("overlay-action__styles.action");
     expect(html).toContain('aria-label="Add images"');
     expect(html).toContain('aria-label="Slack channel"');
     expect(html).toContain("field-styles__field.trigger");
