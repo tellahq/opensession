@@ -187,7 +187,6 @@ const styles = stylex.create({
     backgroundColor: color.settingsCanvas,
     paddingInline: space.s32,
     paddingTop: geometry.settingsContentTop,
-    boxShadow: { default: null, [media.desktop]: geometry.contentEdgeShadow },
   },
   contentTool: {
     backgroundColor: color.page,
@@ -448,10 +447,8 @@ export const SETTINGS_BACK = cn(
  * markup as hooks: base-platform.css keeps the desktop shell's titlebar clear
  * of every face but the tool one.
  *
- * The seam and the shadow are DETAIL_PANE's, the other half of the pair
- * SETTINGS_PAGE opens: the content is paper laid over the chrome, and the only
- * thing between them is that hairline plus, in light, a little depth. The
- * shadow rides `--content-edge-shadow`, which is `none` in dark.
+ * The only thing between the nav and the content is a hairline: no shadow,
+ * so the two read as one flat window, as in Granola.
  *
  * The page has no entrance. Opening Settings was animated twice (a fade and
  * slide, then a seam glide that started the column at the app rail's own edge)

@@ -4,6 +4,7 @@ import { fetchRepos, notifyReposChanged, type RepoInfo } from "../../lib/api";
 import { errorMessage } from "../../lib/error-message";
 import { setupRepoDefaultBranch } from "../../lib/setup-repo";
 import { Button } from "../../ui/button";
+import { cn } from "../../ui/cn";
 import { useConfirm } from "../../ui/confirm";
 import { Input } from "../../ui/input";
 import {
@@ -181,11 +182,17 @@ export function RepoPage({
           <>
             {inSheet && (
               <span className="mb-1 flex min-w-0 items-center gap-2 text-item-title font-medium text-fg">
-                <RepoTile name={repo.id} size={20} />
+                <RepoTile name={repo.id} size={24} />
                 <span className="min-w-0 truncate">{label}</span>
               </span>
             )}
-            <span className="block truncate font-mono text-meta">
+            {/* Under the name, not under the tile. */}
+            <span
+              className={cn(
+                "block truncate font-mono text-meta",
+                inSheet ? "pl-8" : "pl-10",
+              )}
+            >
               {repo.path}
             </span>
           </>
