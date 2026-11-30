@@ -25,7 +25,7 @@ export const composerBox =
  *  line its left edge up with the composer's outer edge rather than the
  *  button's, so it travels with the padding it describes. */
 export const composerBoxExpanded =
-  "rounded-composer px-3.5 pt-3.5 pb-2.5 [--composer-inset-left:15px] phone:px-3 phone:pt-2.5 phone:pb-[9px] phone:[--composer-inset-left:13px]";
+  "rounded-composer px-3.5 pt-3.5 pb-2.5 [--composer-inset-left:15px] phone:px-3 phone:pt-2.5 phone:[--composer-inset-left:13px]";
 
 /** Phone resting pill: one row, even 4px inset, held well clear of the screen
  *  edges. The inset is wider than the expanded box's on purpose: at rest the

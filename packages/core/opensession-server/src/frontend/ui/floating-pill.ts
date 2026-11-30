@@ -46,6 +46,32 @@ export const floatingPill = stylex.create({
     "--smooth-ring-color": color.floatingRing,
     boxShadow: `${material.rim}, ${shadow.ringSm}`,
   },
+  /**
+   * The small quiet form, a reply suggestion: dim ink at medium weight,
+   * because it is optional and must not outshout the pills that act. A true
+   * pill: at 28px a squircle reads as a blunt lozenge.
+   */
+  chip: {
+    display: "inline-flex",
+    height: geometry.floatingChip,
+    alignItems: "center",
+    gap: space.s6,
+    whiteSpace: "nowrap",
+    borderRadius: radius.pill,
+    paddingInline: space.s12,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: {
+      default: color.dim,
+      ":hover": { default: null, [media.hover]: color.fg },
+      ":focus-visible": color.fg,
+    },
+    textDecoration: "none",
+    backgroundColor: color.popup,
+    "--smooth-ring-color": color.floatingRing,
+    boxShadow: shadow.ringMd,
+    transitionProperty: "color, scale",
+  },
   /** A bare spinner ring carries no side bearing, so it asks for 2px more. */
   loading: { gap: space.s8 },
   /** The glyph-only form: a 32px circle. */
