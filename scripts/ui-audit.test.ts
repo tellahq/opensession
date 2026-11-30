@@ -85,11 +85,35 @@ test("button-restyle counts look-changing utilities, not placement", () => {
     <Button className="hidden max-[900px]:inline-flex phone:flex desktop:hidden" />
     <Button className="flex" />
     <Button className="absolute top-1/2 -translate-y-1/2 translate-x-1" />
+    <Button className="w-full justify-start" />
     <Button icon={<IconChevronDown className="rotate-180" />} />
     <Button icon={<IconX className="size-3" />} className="text-faint" />
   `;
   // The nested icon's className is the glyph's, never the Button's: the
   // last two tags count only the Button's own text-faint. Centering with
   // translate-1/2 is placement; any other translate nudges the look.
+  // Aligning a full-width Button's content to one edge is layout too.
   expect(countButtonRestyles(src)).toBe(6);
+});
+
+test("button-restyle skips a Button that carries a reasoned keep marker", () => {
+  const kept = `
+    <Button
+      // ui-audit-keep: the two halves of a split button share one plate.
+      className="rounded-r-none"
+    />
+    <Button /* ui-audit-keep: a standing choice. */ className="bg-red-soft" />
+  `;
+  expect(countButtonRestyles(kept)).toBe(0);
+  const bare = `
+    <Button
+      // ui-audit-keep:
+      className="rounded-r-none"
+    />
+    <Button
+      // a plain comment
+      className="bg-red-soft"
+    />
+  `;
+  expect(countButtonRestyles(bare)).toBe(2);
 });

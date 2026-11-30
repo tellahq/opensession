@@ -394,7 +394,7 @@ export function countStylexRawValues(source: string): number {
  * what `xstyle`'s type now refuses.
  */
 const BUTTON_LAYOUT_UTILITY =
-  /^-?(?:m[trblxyse]?-|ml-auto|mr-auto|mx-auto|flex-(?:1|auto|none|initial)$|shrink|grow|basis-|self-|justify-self-|order-|col-|row-|w-|min-w-|max-w-|hidden$|absolute$|relative$|sticky$|fixed$|static$|inset-|top-|right-|bottom-|left-|-?translate-[xy]-1\/2$|z-|group(?:\/|$)|peer(?:\/|$)|(?:phone:|desktop:|max-\[\d+px\]:)(?:hidden|inline-flex|flex)$|sr-only$|pointer-events-|cursor-|touch-|select-|animate-|transition|duration-|ease-|delay-)/;
+  /^-?(?:m[trblxyse]?-|ml-auto|mr-auto|mx-auto|flex-(?:1|auto|none|initial)$|shrink|grow|basis-|self-|justify-self-|justify-(?:start|end)$|order-|col-|row-|w-|min-w-|max-w-|hidden$|absolute$|relative$|sticky$|fixed$|static$|inset-|top-|right-|bottom-|left-|-?translate-[xy]-1\/2$|z-|group(?:\/|$)|peer(?:\/|$)|(?:phone:|desktop:|max-\[\d+px\]:)(?:hidden|inline-flex|flex)$|sr-only$|pointer-events-|cursor-|touch-|select-|animate-|transition|duration-|ease-|delay-)/;
 
 /**
  * Where the tag's own `className=` starts, or -1. Only depth 0 counts: an
@@ -422,10 +422,19 @@ function ownClassNameAt(attrs: string): number {
   return -1;
 }
 
+/**
+ * A deliberate exception, written inside the Button's opening tag with its
+ * reason: `// ui-audit-keep: the two halves of a split button share one
+ * plate.` A marker with no reason does not count.
+ */
+const KEEP_MARKER = "__ui_audit_keep__";
+const KEEP_COMMENT =
+  /\/\/[ \t]*ui-audit-keep:[ \t]*\S[^\n]*|\/\*\s*ui-audit-keep:\s*[^\s*][\s\S]*?\*\//g;
+
 /** Visual utilities passed to `<Button className=…>` outside ui/. */
 export function countButtonRestyles(source: string): number {
   let n = 0;
-  const clean = stripComments(source);
+  const clean = stripComments(source.replace(KEEP_COMMENT, ` ${KEEP_MARKER} `));
   for (const tag of clean.matchAll(/<Button\b/g)) {
     // The JSX opening tag runs to the first `>` at brace depth 0.
     let i = tag.index! + 7;
@@ -448,6 +457,7 @@ export function countButtonRestyles(source: string): number {
     }
     if (end < 0) continue;
     const attrs = clean.slice(tag.index!, end);
+    if (attrs.includes(KEEP_MARKER)) continue;
     const at = ownClassNameAt(attrs);
     if (at < 0) continue;
     // Only the className attribute's own literals.

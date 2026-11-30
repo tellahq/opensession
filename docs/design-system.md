@@ -351,6 +351,20 @@ Two ratchets in `bun scripts/ui-audit.ts` keep it moving one way:
 `button-restyle` (visual utilities on `<Button className>`, which only goes
 down). Port a primitive, add its own restyle signal.
 
+`button-restyle` is at zero. A deliberate exception says so inside the
+Button's opening tag, with its reason, and the audit skips that tag:
+
+```tsx
+<Button
+  variant="primary"
+  // ui-audit-keep: the two halves of a split button share one plate.
+  className="flex-1 rounded-r-none"
+/>
+```
+
+A marker without a reason does not count. Reach for a variant first; the
+marker is for a look that belongs to one surface.
+
 ## What stays CSS
 
 Not everything can or should become StyleX:

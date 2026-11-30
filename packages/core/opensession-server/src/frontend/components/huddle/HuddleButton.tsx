@@ -1,6 +1,5 @@
 import { joinHuddle, leaveHuddle, useHuddles } from "../../lib/huddle";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 import { Tooltip } from "../../ui/tooltip";
 import { IconHeadphones } from "../icons";
 import { UserAvatar } from "../UserAvatar";
@@ -65,7 +64,6 @@ export function HuddleButton({
           variant="success"
           aria-label="Join huddle"
           icon={<IconHeadphones size={20} />}
-          className={cn("gap-1.5", compact && "px-1.5")}
           onClick={() => void joinHuddle(target)}
         >
           {!compact && "Join huddle"}
