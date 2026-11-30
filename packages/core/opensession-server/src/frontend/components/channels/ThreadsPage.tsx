@@ -80,7 +80,7 @@ function ThreadCard({
         {hidden > 0 && (
           <ListRow
             onClick={onOpen}
-            className="my-0.5 w-auto items-center self-start py-1 pr-2 pl-16 text-meta font-semibold text-link hover:underline"
+            className="my-0.5 w-auto items-center self-start py-1 pr-2 pl-message-text text-meta font-semibold text-link hover:underline"
           >
             Show {hidden} more {hidden === 1 ? "reply" : "replies"}
           </ListRow>
@@ -197,17 +197,13 @@ export function ThreadsPage({ navigate }: { navigate: Navigate }) {
   return (
     <PageLayout title="Threads">
       {threads === null && !error ? (
-        <LoadingState className="py-16" />
+        <LoadingState />
       ) : error && !threads?.length ? (
         <InlineAlert appearance="plain" onRetry={() => void load(true)}>
           {error}
         </InlineAlert>
       ) : !threads?.length ? (
-        <EmptyState
-          className="py-16"
-          icon={<IconMessage size={22} />}
-          title="No threads yet"
-        >
+        <EmptyState icon={<IconMessage size={22} />} title="No threads yet">
           Threads you reply in show here.
         </EmptyState>
       ) : (

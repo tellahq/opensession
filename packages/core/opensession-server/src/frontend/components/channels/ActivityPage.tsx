@@ -10,7 +10,7 @@ import {
   conversationLabel,
   useSlackConversations,
 } from "../../lib/slack-conversations";
-import { cn } from "../../ui/cn";
+import { Dot } from "../../ui/status";
 import { ListRow } from "../../ui/list-row";
 import { PageLayout } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
@@ -92,12 +92,10 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
                     {" · "}
                     {shortWhen(tsDate(item.message.ts))}
                   </span>
-                  <span
-                    aria-label={fresh ? "New" : undefined}
-                    className={cn(
-                      "size-2 shrink-0 rounded-full",
-                      fresh ? "bg-accent" : "invisible",
-                    )}
+                  <Dot
+                    tone="accent"
+                    title={fresh ? "New" : undefined}
+                    className={fresh ? undefined : "invisible"}
                   />
                 </ListRow>
                 <div className="flex flex-col rounded-xl bg-panel p-1">
