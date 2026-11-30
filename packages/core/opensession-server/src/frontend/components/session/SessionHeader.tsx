@@ -1,4 +1,3 @@
-import * as stylex from "@stylexjs/stylex";
 import type { TabStripPlacement } from "../../lib/split-tabs";
 import type { ReactNode, Ref } from "react";
 import { createPortal } from "react-dom";
@@ -16,7 +15,8 @@ import {
 } from "../../lib/session-viewer-classes";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
-import { headerTitle } from "../../ui/header-title";
+import { HEADER_RENAME, headerTitle } from "../../ui/header-title";
+import { Input } from "../../ui/input";
 import { Tooltip } from "../../ui/tooltip";
 import { TopBar, TopBarActions, TopBarLeading } from "../../ui/top-bar";
 import { BrandMark } from "../BrandMark";
@@ -160,18 +160,17 @@ export function SessionHeader({
             title while a temporary tab said the same thing again in the strip. */}
         {parentSession && openSession && (
           <>
-            <button
-              type="button"
-              {...stylex.props(
-                headerTitle.name,
-                headerTitle.box,
-                headerTitle.crumbUp,
-              )}
+            <Button
+              variant="ghost"
+              size="sm"
+              xstyle={headerTitle.crumbUp}
               onClick={() => openSession(parentSession.id)}
               title={`Back to ${workspaceName || parentSession.title}`}
             >
-              {workspaceName || parentSession.title}
-            </button>
+              <span className="min-w-0 truncate">
+                {workspaceName || parentSession.title}
+              </span>
+            </Button>
             <IconChevronDown
               size={20}
               className="-mx-1 shrink-0 -rotate-90 text-faint"
@@ -182,8 +181,9 @@ export function SessionHeader({
         {renameDraft !== null ? (
           <>
             {!parentSession && repoGlyph}
-            <input
-              {...stylex.props(headerTitle.rename)}
+            <Input
+              size="inline"
+              className={HEADER_RENAME}
               value={renameDraft}
               autoFocus
               onChange={(event) => onRenameDraftChange(event.target.value)}

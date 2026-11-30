@@ -33,7 +33,7 @@ export function HuddleChat({ messages }: { messages: HuddleChatMessage[] }) {
         ref={listRef}
         role="log"
         aria-label="Huddle chat"
-        className="flex max-h-[220px] flex-col gap-1.5 overflow-y-auto px-0.5"
+        className="flex max-h-55 flex-col gap-1.5 overflow-y-auto px-0.5"
       >
         {count === 0 ? (
           <p className="m-0 text-meta text-faint">

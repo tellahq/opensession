@@ -199,6 +199,20 @@ property, like the side panel plate) keep working unchanged.
      `shadow-on-media` / `drop-shadow-on-media`; the dim around a selected
      region is `shadow-scrim-surround`.
 
+   - A glyph control nested inside another control (a tab's close, a
+     chip's remove) is Button `size="xs"`: 20px, 26px on a phone, where its
+     host cannot grow to 44. A label renamed in place (a tab, a header
+     title) is `<Input size="inline">` / `<Textarea size="inline">`: the
+     host's type, an accent hairline, no height of its own.
+   - A pressable floating pill is `FloatingPillButton`
+     (`ui/floating-pill-button`); a menu row in a popover that is not a
+     Base UI menu is `PlainMenuItem` (`ui/menu`); the header title that
+     opens the workspace card is `HeaderTitleButton`; a segment of the
+     phone bar's grouped capsule is `TopBarSegment` (`ui/top-bar`).
+   - A session tab is `--container-tab` (200px) wide at most, and the new
+     layout's session tabs are exactly that (`w-tab`). What a collapsed
+     sidebar leaves over a pane's left edge is `pl-collapsed-nav`.
+
 ### Open decisions
 
 1. **Type roles own their line height.** `text-label`, `text-meta` and the

@@ -1,4 +1,9 @@
-import { useSyncExternalStore, type ReactNode } from "react";
+import {
+  forwardRef,
+  useSyncExternalStore,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from "react";
 import { useNavigation } from "../../hooks/useNavigation";
 import { useChannelNotifications } from "../../hooks/useChannelNotifications";
 import { useNotifications } from "../../hooks/useNotifications";
@@ -22,14 +27,16 @@ import {
 import { Button } from "../../ui/button";
 import { Spinner } from "../../ui/spinner";
 import { cn } from "../../ui/cn";
-import { ContextMenu, Menu, MENU_ICON } from "../../ui/menu";
-import { Tooltip } from "../../ui/tooltip";
 import {
-  IconChevronRight,
-  IconDotsHorizontal,
-  IconMessages,
-  IconSliders,
-} from "../icons";
+  ContextMenu,
+  Menu,
+  MENU_ICON,
+  MenuLabel,
+  MenuSubmenuArrow,
+} from "../../ui/menu";
+import { Dot } from "../../ui/status";
+import { Tooltip } from "../../ui/tooltip";
+import { IconDotsHorizontal, IconMessages, IconSliders } from "../icons";
 import { MINIBAR_ITEMS, type MinibarItem } from "./minibar-model";
 import { useHiddenChannels } from "../../lib/channel-sections";
 import {
@@ -41,17 +48,44 @@ import { UserAvatar } from "../UserAvatar";
 import { useCurrentUser } from "../UserPicker";
 
 // Something new in the place: a dot on the glyph's top right corner.
-const PLACE_UNREAD_DOT =
-  "pointer-events-none absolute -top-0.5 -right-0.5 size-2 rounded-full bg-accent";
+const PLACE_UNREAD_DOT = "pointer-events-none absolute -top-0.5 -right-0.5";
 
 function PlaceGlyph({ icon, unread }: { icon: ReactNode; unread: boolean }) {
   return (
     <span className="relative inline-flex">
       {icon}
-      {unread && <span className={PLACE_UNREAD_DOT} aria-hidden />}
+      {unread && <Dot tone="accent" className={PLACE_UNREAD_DOT} />}
     </span>
   );
 }
+
+/**
+ * The rail itself, which the minibar's right-click menu renders its trigger
+ * as. `data-minibar`: the workspace shell reads it to drop its edge shadow
+ * (WORKSPACE_SHELL, lib/app-shell-classes.ts).
+ */
+const MinibarRail = forwardRef<HTMLElement, ComponentPropsWithoutRef<"nav">>(
+  function MinibarRail(props, ref) {
+    return (
+      <nav
+        ref={ref}
+        aria-label="Places"
+        data-minibar
+        {...props}
+        className={cn(
+          "wco-chrome relative flex w-14 shrink-0 flex-col items-center gap-1 pt-1 pb-2 [html.wco_&]:pt-[var(--desktop-header-h)]",
+          // A hairline between the rail and the sidebar. It stops short of
+          // the window's bottom edge by the workspace panel's own 4px gap
+          // (WORKSPACE_SHELL), so the two end on one line. In the desktop
+          // shell the traffic lights reach past the rail, so there it
+          // starts under their row. With the sidebar closed there is
+          // nothing to divide: the panel sits right beside the rail.
+          "after:pointer-events-none after:absolute after:top-0 after:bottom-1 after:right-0 after:w-px after:bg-divider after:content-[''] [html.wco_&]:after:top-[var(--desktop-header-h)] [.app-body.sidebar-collapsed_&]:after:hidden",
+        )}
+      />
+    );
+  },
+);
 
 function PlaceButton({
   label,
@@ -117,7 +151,7 @@ function MinibarItemToggles({
       onCheckedChange={(on) => setMinibarItemShown(item.id, on)}
     >
       <span className={MENU_ICON_SLOT}>{item.icon}</span>
-      <span className="grow truncate">{item.label}</span>
+      <MenuLabel>{item.label}</MenuLabel>
       <Menu.Check on={shown.has(item.id)} size={20} className="text-dim" />
     </Menu.CheckboxItem>
   );
@@ -215,27 +249,7 @@ export function Minibar({
 
   return (
     <ContextMenu.Root>
-      <ContextMenu.Trigger
-        render={
-          <nav
-            aria-label="Places"
-            // The workspace shell reads this to drop its edge shadow
-            // (WORKSPACE_SHELL, lib/app-shell-classes.ts).
-            data-minibar
-            className={cn(
-              "wco-chrome relative flex w-[56px] shrink-0 flex-col items-center gap-1 pt-1 pb-2 [html.wco_&]:pt-[var(--desktop-header-h)]",
-              // A hairline between the rail and the sidebar. It stops short
-              // of the window's bottom edge by the workspace panel's own 4px
-              // gap (WORKSPACE_SHELL), so the two end on one line. In the
-              // desktop shell the traffic lights reach past the rail, so
-              // there it starts under their row. With the sidebar closed
-              // there is nothing to divide: the panel sits right beside the
-              // rail.
-              "after:pointer-events-none after:absolute after:top-0 after:bottom-1 after:right-0 after:w-px after:bg-divider after:content-[''] [html.wco_&]:after:top-[var(--desktop-header-h)] [.app-body.sidebar-collapsed_&]:after:hidden",
-            )}
-          />
-        }
-      >
+      <ContextMenu.Trigger render={<MinibarRail />}>
         <OrganizationSwitcher
           connected={connected}
           onOpenSettings={navigation.openSettings}
@@ -296,15 +310,15 @@ export function Minibar({
                   <span className={MENU_ICON_SLOT}>
                     <PlaceGlyph icon={item.icon} unread={unread(item)} />
                   </span>
-                  <span className="grow truncate">{item.label}</span>
+                  <MenuLabel>{item.label}</MenuLabel>
                 </Menu.Item>
               ))}
               {inMore.length > 0 && <Menu.Separator />}
               <Menu.SubmenuRoot>
                 <Menu.SubmenuTrigger>
                   <IconSliders size={20} className={MENU_ICON} />
-                  <span className="grow">Show in minibar</span>
-                  <IconChevronRight size={20} className="text-faint" />
+                  <MenuLabel>Show in minibar</MenuLabel>
+                  <MenuSubmenuArrow />
                 </Menu.SubmenuTrigger>
                 <Menu.Popup>
                   <MinibarItemToggles items={items} shown={shown} />
