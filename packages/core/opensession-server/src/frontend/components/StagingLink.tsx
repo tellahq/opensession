@@ -310,12 +310,13 @@ export function StagingLink({
   );
 
   if (variant === "header") {
-    // A tinted icon Button in the deploy's state: green once the preview is
+    // A ghost icon Button like its neighbours in the header; the globe
+    // carries the deploy's state in its own ink: green once the preview is
     // up, amber while a deploy is in flight. It is a link, so it renders as
     // the anchor and keeps middle-click and the browser's own menu.
     return withCopyMenu(
       <Button
-        variant={spinning ? "warning" : "success"}
+        variant="ghost"
         aria-label={label}
         // A hook, not styling: PrStatusBar's strip nudges this globe
         // flush-left through it.
@@ -323,7 +324,16 @@ export function StagingLink({
         // The globe glyph only fills ~60% of its box (thin circle in a 24
         // viewBox), so it still needs a hair more than the play/sidebar
         // icons to read at the same weight in the top bar.
-        icon={globe(24, RING)}
+        icon={
+          <span
+            className={cn(
+              "inline-flex",
+              spinning ? "text-yellow" : "text-green",
+            )}
+          >
+            {globe(24, RING)}
+          </span>
+        }
         render={
           <a
             href={href}
