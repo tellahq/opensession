@@ -471,6 +471,15 @@
   --spacing-hit-target-touch: 44px;
   /* A status dot set inline with a row's text (StyleX `geometry.dotInline`). */
   --spacing-dot-inline: 7px;
+  /* Room a bottom bar leaves at its right end for the floating Desk button
+	   (44px, 18px in from the corner; lib/desk-fab-position.ts), plus air.
+	   `pr-desk-fab`. */
+  --spacing-desk-fab: 80px;
+  /* Where a channel message's text starts: the row's 20px inset, the 36px
+	   avatar column and the 8px gap after it (ChannelMessageRow). Something
+	   set under a message's text, like a thread's "Show more replies", lines
+	   up on it. `pl-message-text`. */
+  --spacing-message-text: 64px;
 
   /* Column measures, the same names StyleX reads as `geometry.page*`: a
 	   page's narrow reading column (a conversation, a PR), its default, its

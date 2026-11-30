@@ -12,6 +12,13 @@ const styles = stylex.create({
     gap: space.s6,
   },
   label: { fontSize: text.label, fontWeight: weight.medium, color: color.dim },
+  // No well of its own: the surface around it already is one (a picker's
+  // search line over its list). Height and type stay the size's.
+  bare: {
+    borderStyle: "none",
+    backgroundColor: color.transparent,
+    paddingInline: space.s0,
+  },
   grid: {
     display: "grid",
     gridTemplateColumns: {
@@ -65,10 +72,26 @@ export function fieldClasses(size: Size = "md", className?: string) {
 // end.
 type InputProps = Omit<React.ComponentProps<"input">, "size"> & {
   size?: Size;
+  /** `bare` drops the well (edge, fill, side padding) for a field set in a
+   *  surface that is already the well, like a picker's search line. */
+  variant?: "field" | "bare";
 };
 
-export function Input({ className, size = "md", ...props }: InputProps) {
-  return <input {...sx([field.base, field[size]], className)} {...props} />;
+export function Input({
+  className,
+  size = "md",
+  variant = "field",
+  ...props
+}: InputProps) {
+  return (
+    <input
+      {...sx(
+        [field.base, field[size], variant === "bare" && styles.bare],
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 type TextareaProps = React.ComponentProps<"textarea"> & {
