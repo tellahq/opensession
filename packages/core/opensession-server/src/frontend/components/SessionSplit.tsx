@@ -13,7 +13,10 @@ export type SplitSide = "left" | "right";
 // is a variable on the pane rather than a number in this template, so the new
 // layout's window row (SplitTabRow) puts each column's tabs over it from the
 // same value, mid-drag included.
-const SPLIT_COLUMNS = "calc(var(--split-ratio, 0.5) * 100%) 1px minmax(0, 1fr)";
+// The middle track is `--split-gap` wide: the 1px hairline, or in the new
+// layout the strip of window chrome between two separate pages (DIVIDER).
+const SPLIT_COLUMNS =
+  "calc(var(--split-ratio, 0.5) * 100%) var(--split-gap, 1px) minmax(0, 1fr)";
 
 /** Where the split's share lives: the pane, which holds the window row too. */
 function ratioHost(root: HTMLElement): HTMLElement {
@@ -32,7 +35,7 @@ const COLUMN =
 /**
  * The right page lies over the left one: it casts a shadow across the
  * divider, so the split reads as two pages rather than one sheet with a rule
- * down it. The new layout keeps just the hairline. Each column is its own stacking context, the right one above the
+ * down it. The new layout parts them with a gap instead (DIVIDER). Each column is its own stacking context, the right one above the
  * left so the cast lands on it (the left one's own layers, such as its scroll
  * fades, stay inside it), and both below the divider so the grab area stays
  * on top.
@@ -43,18 +46,38 @@ const RIGHT_COLUMN =
 /**
  * The divider IS the seam: the right page's left edge, with the panes butted
  * straight onto it. It is drawn in the tab outline's colour (`--tab-edge`), so
- * in the new layout the right strip's first tab rises straight up from it. The
- * grab area is an ::after spilling 4px over both panes, so it takes no layout
- * width of its own. It lights up while hovered and stays lit for the whole
- * drag. In the new layout it reaches 1px up onto the window row's bottom line
- * and sits over the workspace outline (WORKSPACE_SHELL, z 30), so the seam
- * meets that line instead of stopping short of it.
+ * in the new layout the right strip's first tab rises straight up from it. The grab area is an ::after spilling 4px over both panes, so
+ * it takes no layout width of its own. It lights up while hovered and stays
+ * lit for the whole drag.
  */
 const DIVIDER =
   "relative z-5 cursor-col-resize touch-none bg-[var(--tab-edge,var(--border))] transition-[background-color] " +
   "after:absolute after:inset-y-0 after:-left-1 after:-right-1 after:content-[''] " +
   "hover:bg-accent [body.resizing-tab-split_&]:bg-accent " +
-  "new-layout:z-shell-overlay new-layout:-mt-px";
+  // The new layout: two pages with the window's chrome between them, the
+  // way the workspace sits on it at the window's edges. The gap is chrome
+  // carried down from the window row, so it starts on the row's bottom line
+  // and paints over the workspace outline (WORKSPACE_SHELL, z 30) where that
+  // runs across it. Each page's inner edge is a hairline on either side, in
+  // the outline's colour; DIVIDER_CORNERS rounds them.
+  "new-layout:z-shell-overlay new-layout:-mt-px new-layout:bg-sidebar " +
+  "new-layout:[box-shadow:-1px_0_0_var(--tab-edge),1px_0_0_var(--tab-edge)] " +
+  "new-layout:hover:bg-accent new-layout:[body.resizing-tab-split_&]:bg-accent";
+
+/**
+ * The inner corners of the two pages, at the top and bottom of the gap: the
+ * same 10px round as the workspace's own corners, painted the way it paints
+ * its top ones (WORKSPACE_SHELL): chrome outside the arc, the hairline on it.
+ * Each layer is a 10px square just outside the gap. The right page's top-left
+ * one is `--split-tl` square, 0 while its first tab is the open one, so that
+ * tab's side carries straight down into the page's edge.
+ */
+const DIVIDER_CORNERS =
+  "pointer-events-none absolute -inset-x-2.5 hidden h-2.5 new-layout:block";
+const DIVIDER_CORNERS_TOP =
+  "top-0 [background:radial-gradient(circle_at_0_100%,transparent_8.75px,var(--tab-edge)_9.25px,var(--tab-edge)_9.75px,var(--sidebar-bg)_10.25px)_left_top/10px_10px_no-repeat,radial-gradient(circle_at_100%_100%,transparent_8.75px,var(--tab-edge)_9.25px,var(--tab-edge)_9.75px,var(--sidebar-bg)_10.25px)_right_top/var(--split-tl,10px)_var(--split-tl,10px)_no-repeat]";
+const DIVIDER_CORNERS_BOTTOM =
+  "bottom-0 [background:radial-gradient(circle_at_0_0,transparent_8.75px,var(--tab-edge)_9.25px,var(--tab-edge)_9.75px,var(--sidebar-bg)_10.25px)_left_bottom/10px_10px_no-repeat,radial-gradient(circle_at_100%_0,transparent_8.75px,var(--tab-edge)_9.25px,var(--tab-edge)_9.75px,var(--sidebar-bg)_10.25px)_right_bottom/10px_10px_no-repeat]";
 
 interface Props {
   /** Which column holds the focused tab — it owns the shared header chrome. */
@@ -174,8 +197,8 @@ export function SessionSplit({
   return (
     <div
       ref={rootRef}
-      // The new layout's divider reaches 1px up onto the window row's bottom line.
-      className="grid min-h-0 min-w-0 flex-1 overflow-hidden new-layout:overflow-visible"
+      // The new layout's gap reaches 1px up onto the window row's bottom line.
+      className="grid min-h-0 min-w-0 flex-1 overflow-hidden new-layout:overflow-visible new-layout:[--split-gap:4px]"
       style={{
         gridTemplateColumns: zoomedSide ? "minmax(0, 1fr)" : SPLIT_COLUMNS,
       }}
@@ -187,7 +210,10 @@ export function SessionSplit({
         aria-orientation="vertical"
         aria-label="Resize split tabs"
         onPointerDown={startResize}
-      />
+      >
+        <span className={cn(DIVIDER_CORNERS, DIVIDER_CORNERS_TOP)} />
+        <span className={cn(DIVIDER_CORNERS, DIVIDER_CORNERS_BOTTOM)} />
+      </div>
       {column("right", rightSocket)}
     </div>
   );
