@@ -166,8 +166,10 @@ test("a stale automated review offers an inline re-review action", () => {
 
 test("the review label opens the review with an adjacent arrow", () => {
   expect(summarySource).toContain('aria-label="Open review"');
-  expect(summarySource).toContain("group-hover/review:translate-x-0.5");
-  expect(summarySource).toContain("[font-size:inherit] [font-weight:inherit]");
+  // A plain ghost Button with a trailing chevron: no restyle that strips
+  // its padding, wash or press to pass for text.
+  expect(summarySource).toContain("trailing={<IconChevronRight size={20} />}");
+  expect(summarySource).not.toContain("group-hover/review:translate-x-0.5");
   expect(summarySource).not.toContain("w-[calc(100%+16px)]");
   expect(summarySource).not.toContain(
     ">\n              Open\n            </Button>",
