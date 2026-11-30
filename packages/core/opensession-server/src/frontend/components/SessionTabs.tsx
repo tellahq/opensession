@@ -1,7 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { workspaceBranchList } from "../lib/pr-workspace";
 import { useWorkspaceRecord } from "../lib/workspace-records";
-import { useShortcutLabel } from "../hooks/useShortcutBindings";
+import {
+  useShortcutKeys,
+  useShortcutLabel,
+} from "../hooks/useShortcutBindings";
+import { Button } from "../ui/button";
+import { Tooltip } from "../ui/tooltip";
 import { Reorder, useReducedMotion } from "motion/react";
 import type { UnifiedSession } from "../lib/types";
 import { TAB_COLORS, colorHex } from "../lib/tab-colors";
@@ -10,7 +15,9 @@ import { sessionPath, absoluteLink, copyToClipboard } from "../lib/share-link";
 import { copySessionTranscript } from "../lib/transcript-copy";
 import {
   IconChevronRight,
+  IconCollapse,
   IconCopy,
+  IconExpand,
   IconFile,
   IconHistory,
   IconLink,
@@ -229,6 +236,8 @@ export function SessionTabs({
     morphingSessionId,
     morphOrigin,
     moveAcrossSide,
+    trailing,
+    focusPane,
   } = layout;
   const {
     selectSession: onSelect,
@@ -250,6 +259,7 @@ export function SessionTabs({
   } = actions;
   const copyTranscriptLabel = useShortcutLabel("session-copy-transcript");
   const closeLabel = useShortcutLabel("session-close");
+  const focusPaneKeys = useShortcutKeys("pane-focus");
   const reducedMotion = useReducedMotion();
   const [editKey, setEditKey] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -476,6 +486,32 @@ export function SessionTabs({
     </ContextMenu.Root>
   );
 
+  // Focus pane: this column takes the whole pane, and the same control (or
+  // ⌘⇧↵) brings the other one back.
+  const focusPaneLabel = focusPane?.zoomed ? "Show both panes" : "Focus pane";
+  const focusPaneButton = focusPane && !isPhone && (
+    <Tooltip label={focusPaneLabel} shortcut={focusPaneKeys ?? undefined}>
+      <Button
+        variant="ghost"
+        size="sm"
+        icon={
+          focusPane.zoomed ? (
+            <IconCollapse size={20} />
+          ) : (
+            <IconExpand size={20} />
+          )
+        }
+        aria-label={focusPaneLabel}
+        aria-pressed={focusPane.zoomed}
+        className={cn(
+          "relative z-1 shrink-0 self-center",
+          attached && TAB_CONTROL_ATTACHED,
+        )}
+        onClick={focusPane.toggle}
+      />
+    </Tooltip>
+  );
+
   // History: every archived (closed) session of this workspace, in one list.
   // Clicking a row opens the session read-only-ish (it gets a tab while viewed);
   // the ⟲ restores it into the strip for good.
@@ -512,6 +548,7 @@ export function SessionTabs({
       role="tablist"
       // What the drag hit tests look for (TAB_STRIP_SELECTOR).
       data-tab-strip=""
+      data-trailing-strip={trailing ? "" : undefined}
     >
       <div
         className={cn(TAB_SCROLL, attached && TAB_SCROLL_ATTACHED)}
@@ -931,6 +968,7 @@ export function SessionTabs({
       {/* Desktop: the "+" sits OUTSIDE the scroll so it's pinned and always
 				    visible — never scrolled off when the tabs overflow a narrow pane. */}
       {!isPhone && newTabButton}
+      {focusPaneButton}
       {!isPhone && (
         // Attached, history follows the + instead of sitting at the far end
         // of a row it now shares with the header's own controls.

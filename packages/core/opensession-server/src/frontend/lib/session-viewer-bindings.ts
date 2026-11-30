@@ -79,6 +79,12 @@ export interface SessionViewerChromeBinding {
   /** The unfocused half of a split keeps its conversation chrome-free. */
   hideHeader?: boolean;
   hideRightPanel?: boolean;
+  /**
+   * This pane is one column of a split, beside the other one. The summary
+   * card hangs from the window's right edge, so a column never has room for
+   * it to stand open; it opens only on request, over the content.
+   */
+  sharesPane?: boolean;
   /** App-level top-bar node above the tab strip; when present the header renders
    * there (name-on-top layout) instead of inline. */
   topbarEl?: HTMLElement | null;

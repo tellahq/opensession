@@ -417,6 +417,7 @@ export function SessionViewer({
     focused = true,
     hideHeader = false,
     hideRightPanel = false,
+    sharesPane = false,
     topbarEl,
     headerRepoEl,
     headerActionsEl,
@@ -1228,6 +1229,7 @@ export function SessionViewer({
     headerActions.deleteState;
   const headerController = useSessionHeaderLayoutController({
     topbarEl,
+    sharesPane,
     activePanelOpen,
     desktopPanelPage,
     setPanelTerminalMounted,

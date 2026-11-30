@@ -1,10 +1,17 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import { seedDuplicateTranscriptView } from "../components/session-viewer/transcript-cache";
 import { mutate as revalidateApiResources } from "swr";
 import type { SplitSide } from "../components/SessionSplit";
 import { SessionTabs } from "../components/SessionTabs";
+import { SplitTabRow } from "../components/SplitTabRow";
 import { getCurrentUser } from "../components/UserPicker";
 import type { ActiveViewTab } from "../lib/active-view-tab";
 import {
@@ -523,6 +530,8 @@ export function useSessionTabs({
   // The new layout draws the strip in the window row, attached to the sheet,
   // and draws it for a single tab too: there the tab is the session's name.
   const attachedTabs = useNewLayoutPref() && !isPhone;
+  // A split keeps its tabs in the window row too, one strip over each column
+  // (SplitTabRow); the old layout's columns each carry a band of their own.
   const tabStripVisible: TabStripPlacement = !shouldShowTabStrip(
     stripTabIds.length,
     !!activeTabSplit,
@@ -530,7 +539,7 @@ export function useSessionTabs({
     attachedTabs,
   )
     ? false
-    : attachedTabs && !activeTabSplit
+    : attachedTabs
       ? "attached"
       : "band";
   const deskFabPosition = useDeskFabPosition(
@@ -560,6 +569,53 @@ export function useSessionTabs({
       ? activeTabSplit.leftActive
       : activeTabSplit.rightActive;
   };
+  /** Move focus to a column: open the tab that column has active. */
+  const focusSide = (side: SplitSide) => {
+    const id = activeIdFor(side);
+    if (!id) return;
+    if (viewTabKind(id)) selectViewTab(id);
+    else {
+      setActiveViewTab(null);
+      navigate({ view: "session", id }, { replace: true });
+    }
+  };
+  // Focus pane: one column of the split fills the pane while the other waits,
+  // mounted, behind it. It belongs to the focused column, so moving to a tab
+  // in the other column (the sidebar, the palette, a link) brings both back.
+  const [paneZoom, setPaneZoom] = useState<{
+    key: string;
+    side: SplitSide;
+  } | null>(null);
+  const zoomedSide: SplitSide | null =
+    activeTabSplit &&
+    paneZoom?.key === tabOrderKey &&
+    paneZoom.side === focusedSide
+      ? focusedSide
+      : null;
+  const toggleFocusPane = (side: SplitSide) => {
+    if (zoomedSide === side) {
+      setPaneZoom(null);
+      return;
+    }
+    setPaneZoom({ key: tabOrderKey, side });
+    if (side !== focusedSide) focusSide(side);
+  };
+  const toggleFocusedPane = useEffectEvent(() => {
+    if (activeTabSplit) toggleFocusPane(focusedSide);
+  });
+  const splitOpen = !!activeTabSplit;
+  useEffect(() => {
+    if (!splitOpen) return;
+    // Capture, ahead of the composer: there ⌘⇧↵ would otherwise send.
+    const onKey = (e: KeyboardEvent) => {
+      if (!matchesShortcut(e, "pane-focus") || blockingOverlayOpen()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleFocusedPane();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [splitOpen]);
   // Remember each bar's active tab so refocusing the other bar restores what
   // was open there rather than snapping to its first tab.
   useEffect(() => {
@@ -759,8 +815,24 @@ export function useSessionTabs({
    * archived-sessions menu.
    */
   function renderTabBar(side: SplitSide | null) {
-    // A split draws one bar per column; there is no shared bar to offer.
-    if (!side && activeTabSplit) return null;
+    if (activeTabSplit) {
+      // The new layout keeps a split's tabs in the window row, one strip over
+      // each column; the old one gives each column a band of its own.
+      if (attachedTabs)
+        return side ? null : (
+          <SplitTabRow
+            ratio={activeTabSplit.ratio}
+            zoomedSide={zoomedSide}
+            left={renderBar("left")}
+            right={renderBar("right")}
+          />
+        );
+      if (!side) return null;
+    }
+    return renderBar(side);
+  }
+
+  function renderBar(side: SplitSide | null) {
     const ids =
       side && activeTabSplit
         ? side === "left"
@@ -791,7 +863,14 @@ export function useSessionTabs({
         }}
         layout={{
           inSplit: !!side,
-          attached: attachedTabs && !side,
+          attached: attachedTabs,
+          trailing: side === "right" && !zoomedSide,
+          focusPane: side
+            ? {
+                zoomed: zoomedSide === side,
+                toggle: () => toggleFocusPane(side),
+              }
+            : undefined,
           showHistory: side !== "left",
           moveAcrossSide: side ? otherSide(side) : undefined,
           morphingSessionId: newTabMorph?.id,
@@ -1519,6 +1598,8 @@ export function useSessionTabs({
       deskFabPosition,
       toStoredSplit,
       focusedSide,
+      focusSide,
+      zoomedSide,
       activeIdFor,
       renderTabBar,
       tabOrderKey,

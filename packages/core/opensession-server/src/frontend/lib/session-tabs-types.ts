@@ -82,6 +82,13 @@ export interface SessionTabsLayout {
   morphOrigin?: NewTabMorphOrigin | null;
   /** Where `moveAcross` lands — it names the menu item. */
   moveAcrossSide?: "left" | "right";
+  /**
+   * An attached strip that starts at the split's divider rather than at the
+   * panel's left edge: its first tab keeps its flare and the room for it.
+   */
+  trailing?: boolean;
+  /** A split column's Focus pane control: fill the pane with this column. */
+  focusPane?: { zoomed: boolean; toggle: () => void };
 }
 
 export interface SessionTabsActions {
