@@ -95,6 +95,10 @@ body {
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: pan-x pan-y;
+  /* Text that takes no type role of its own reads at the label size, the
+	   app's UI size, rather than a rung of its own. The root keeps
+	   --type-root, so rem-based measures do not move. */
+  font-size: var(--type-label);
 }
 
 #root {

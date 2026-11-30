@@ -40,6 +40,12 @@
 	   the seam is already saying where the sidebar ends. Light keeps it: see
 	   the light block. */
   --content-edge-shadow: none;
+  /* A split's right page casts this across the divider onto the left one, so
+	   the two read as two pages, not one sheet with a rule down it. Unlike the
+	   sidebar's edge it has to hold in dark too: it divides content from
+	   content, with no change of surface to help it. */
+  --split-edge-shadow:
+    -1px 0 2px rgba(0, 0, 0, 0.4), -6px 0 22px rgba(0, 0, 0, 0.55);
   /* Level with the sidebar in both themes: a top bar that sits between the
 	   page and the sidebar reads as a third surface across one row of chrome. */
   --topbar-bg: var(--sidebar-bg);
@@ -448,7 +454,10 @@
   --type-root: 14px;
   --type-meta: 11px;
   --type-label: 13px;
-  --type-item-title: 14px;
+  /* A row's or a setting's name is set at the label size: weight and ink
+	   carry the difference. A 14px rung between 13px labels and 15px prose was
+	   a third size in every list, and the app read as cluttered with it. */
+  --type-item-title: 13px;
   --type-body: 15px;
   --type-dialog-title: 17px;
   --type-section-title: 19px;
@@ -551,6 +560,8 @@ html[data-theme="light"] {
   /* See :root. On paper the cast reads, and it is half of what holds the
 	   chrome column apart from the content beside it. */
   --content-edge-shadow: -1px 0 8px rgba(0, 0, 0, 0.05);
+  --split-edge-shadow:
+    -1px 0 2px rgba(0, 0, 0, 0.05), -6px 0 20px rgba(0, 0, 0, 0.1);
   /* Ink on white holds less of the page than white on charcoal does, so a
 	   title needs the heavier cut here to read as firmly as the lighter one
 	   does in dark. Same reasoning as the grey steps above, applied to stems
@@ -1067,7 +1078,7 @@ html[data-accent="green"] {
     --type-root: 15px;
     --type-meta: 13px;
     --type-label: 14px;
-    --type-item-title: 15px;
+    --type-item-title: 14px;
     --type-body: 17px;
     --type-dialog-title: 19px;
     --type-section-title: 24px;
