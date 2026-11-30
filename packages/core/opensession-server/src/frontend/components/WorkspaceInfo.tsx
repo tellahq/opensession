@@ -37,6 +37,7 @@ import { UserAvatar } from "./UserAvatar";
 import { Button } from "../ui/button";
 import { ListRow, listRowClass } from "../ui/list-row";
 import { MediaButton } from "../ui/media-button";
+import { Dot } from "../ui/status";
 import { space } from "../ui/tokens.stylex";
 import { Menu } from "../ui/menu";
 import { Popover } from "../ui/popover";
@@ -60,8 +61,7 @@ import { personKey, reviewRequestTargetsPerson } from "../lib/review-queue";
 import { MarkdownBody, useMarkdownRepo } from "./MarkdownBody";
 import type { OverviewSessionRef } from "../lib/workspace-overview";
 import {
-  GIT_DOT,
-  GIT_DOT_BG,
+  GIT_DOT_TONE,
   GIT_LABEL,
   GIT_NOTE,
   GIT_ROW,
@@ -1375,7 +1375,7 @@ function GitStatusRows({
       </div>
       <div {...stylex.props(section.panelPlate)}>
         <div className={`${GIT_ROW} py-2`}>
-          <span className={`${GIT_DOT} ${GIT_DOT_BG.yellow}`} aria-hidden />
+          <Dot tone={GIT_DOT_TONE.yellow} size="sm" className="mx-0.5" />
           <span className={GIT_LABEL}>
             {dirty} uncommitted file{dirty === 1 ? "" : "s"}
           </span>

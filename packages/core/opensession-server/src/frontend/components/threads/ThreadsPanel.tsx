@@ -5,11 +5,10 @@ import { threadPreview } from "../../lib/comment-threads";
 import { repoLabel } from "../../lib/repo-label";
 import { useSessionRecords } from "../../lib/session-records";
 import { refState, refTone } from "../../lib/pr-refs";
-import { PR_STATE_TEXT } from "../../lib/pr-tone-classes";
-import type { PrTone } from "../../lib/pr-refs";
+import { PR_DOT_TONE, PR_STATE_TEXT } from "../../lib/pr-tone-classes";
 import * as stylex from "@stylexjs/stylex";
 import { Button } from "../../ui/button";
-import { Dot, type DotTone } from "../../ui/status";
+import { Dot } from "../../ui/status";
 import { space } from "../../ui/tokens.stylex";
 import {
   coordinatedPrs,
@@ -195,15 +194,6 @@ function ThreadsOverview({
   );
 }
 
-/** A PR's state as the thread rows' dot. */
-const PR_DOT: Record<PrTone, DotTone> = {
-  green: "green",
-  purple: "purple",
-  red: "red",
-  yellow: "yellow",
-  muted: "faint",
-};
-
 const styles = stylex.create({
   // A group's caption is a quiet Button that folds the group. Pulled back by
   // the Button's own padding beyond the rows', so its word sits on the rows'
@@ -310,7 +300,7 @@ function PrList({
             className={cn(listRowClass(), "group no-underline")}
             title={pr.title}
           >
-            <Dot tone={PR_DOT[tone]} className="mt-1.5" />
+            <Dot tone={PR_DOT_TONE[tone]} className="mt-1.5" />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate text-label font-medium text-fg">
                 <span className="tabular-nums text-dim">#{pr.number}</span>{" "}
