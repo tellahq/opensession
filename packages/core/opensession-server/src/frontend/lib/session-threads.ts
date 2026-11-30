@@ -111,6 +111,32 @@ export function sessionThreads(
   return out.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
 
+/**
+ * The threads under any of `rootIds` that are live right now: working, or
+ * stopped on a question. These keep a workspace busy while its own chats sit
+ * idle, so the conversation shows them above the composer. Oldest first, so
+ * rows keep their place while new ones join at the end.
+ */
+export function liveThreads(
+  sessions: readonly UnifiedSession[],
+  rootIds: readonly string[],
+): UnifiedSession[] {
+  const seen = new Set(rootIds);
+  const out: UnifiedSession[] = [];
+  for (const rootId of rootIds)
+    for (const thread of sessionThreads(sessions, rootId)) {
+      if (seen.has(thread.id) || thread.archived) continue;
+      seen.add(thread.id);
+      const state = threadState(thread);
+      if (
+        state === "working" ||
+        (state === "blocked" && thread.waitingForInput)
+      )
+        out.push(thread);
+    }
+  return out.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+}
+
 /** A PR one of the coordinated sessions carries, and the session it is on. */
 export interface CoordinatedPr {
   pr: SessionPrRef & { number: number };
