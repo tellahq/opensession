@@ -77,6 +77,7 @@ import { SessionDraftIndicator } from "./session-tabs/SessionDraftIndicator";
 import { shouldShowTabStrip } from "../lib/split-tabs";
 import { movesToPanel } from "../lib/workspace-pane-tabs";
 import { sessionNeverRan } from "../lib/landing-session";
+import { offsetWithin } from "../lib/offset-within";
 import type { SessionTabsProps, ViewTab } from "../lib/session-tabs-types";
 import { registerTabMenuSlot } from "../lib/tab-menu-slot";
 
@@ -332,27 +333,53 @@ export function SessionTabs({
   // centered) so its neighbours stay as context. Keyed on the selection only:
   // re-running as sibling tabs come and go would yank the strip back while
   // someone is scrolled away reading it.
+  //
+  // The target is absolute and measured in layout terms. Clicking a tab that
+  // is cut off at an edge focuses it, and the browser scrolls it in by itself
+  // first; a smooth scroll relative to that offset landed short. Reorder's
+  // layout animation then slides the tabs back from where they were, so a
+  // tab's on-screen rect is not where it sits either. The open tab also grows
+  // once its ⋯ menu mounts, so it is revealed again as its size settles.
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const box = scrollRef.current;
-    if (!box || !activeTopId) return;
+    const group = groupRef.current;
+    if (!box || !group || !activeTopId) return;
     const tab = box.querySelector<HTMLElement>('[aria-selected="true"]');
     if (!tab) return;
-    const view = box.getBoundingClientRect();
-    const rect = tab.getBoundingClientRect();
-    // Clear the edge fade so the tab doesn't come to rest under it.
-    const pad = 28;
-    const shortLeft = rect.left - (view.left + pad);
-    const shortRight = rect.right - (view.right - pad);
-    const by = shortLeft < 0 ? shortLeft : shortRight > 0 ? shortRight : 0;
-    if (!by) return;
-    box.scrollBy({
-      left: by,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-    });
-  }, [activeTopId]);
+    const reveal = () => {
+      // Clear the edge fade so the tab doesn't come to rest under it.
+      const pad = 28;
+      const start =
+        group.getBoundingClientRect().left -
+        box.getBoundingClientRect().left -
+        box.clientLeft +
+        box.scrollLeft +
+        offsetWithin(tab, group);
+      const end = start + tab.offsetWidth;
+      const left =
+        start - pad < box.scrollLeft
+          ? start - pad
+          : end + pad > box.scrollLeft + box.clientWidth
+            ? end + pad - box.clientWidth
+            : null;
+      if (left === null) return;
+      box.scrollTo({
+        left: Math.max(0, Math.min(left, box.scrollWidth - box.clientWidth)),
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+      });
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(tab);
+    const settled = window.setTimeout(() => observer.disconnect(), 1000);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(settled);
+    };
+  }, [activeTopId, groupRef]);
 
   // Flag whether the strip actually has anywhere to scroll, which gates its
   // edge fades. Those are driven by a CSS scroll timeline, and a timeline that

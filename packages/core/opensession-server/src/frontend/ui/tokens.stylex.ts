@@ -886,6 +886,9 @@ export const sidebarScale = stylex.defineConsts({
    *  it, and the two slots it takes (the row's edge, and one chip in from
    *  it plus the 4px between them). */
   rowActionVar: "var(--sidebar-row-action, 26px)",
+  /** The add mark's chip: 4px past the row chip, since its glyph and badge
+   *  together are 24px, not 20px, and need the same margin inside the wash. */
+  keepMarkVar: "calc(var(--sidebar-row-action, 26px) + 4px)",
   chipGlyph: "15px",
   chipEdge: "7px",
   chipSecond: "calc(var(--sidebar-row-action, 26px) + 11px)",
