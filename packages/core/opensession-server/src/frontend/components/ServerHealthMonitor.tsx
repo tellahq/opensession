@@ -84,8 +84,14 @@ function ServerHealthPopover() {
     <Popover.Root>
       <Popover.Trigger
         aria-label="Server health"
-        render={<Button variant="ghost" size="sm" />}
-        className="shrink-0 gap-1.5 min-h-8 px-1 font-normal [-webkit-app-region:no-drag] [app-region:no-drag] @max-[160px]/server-health:p-0"
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            // ui-audit-keep: a two-line metric readout, not a label, so it keeps its own tight inset and height.
+            className="shrink-0 gap-1.5 min-h-8 px-1 font-normal [-webkit-app-region:no-drag] [app-region:no-drag] @max-[160px]/server-health:p-0"
+          />
+        }
       >
         {/* The sidebar slot measures space left after traffic lights and navigation. */}
         <span className="hidden @min-[64px]/server-health:@max-[160px]/server-health:flex">

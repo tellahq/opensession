@@ -1141,9 +1141,7 @@ export function SessionViewerChrome({
                       />
                     )
                   }
-                  className={cn(
-                    !menuInTab && overflowOpen && "bg-hover text-fg",
-                  )}
+                  // The open wash is the Button's own (data-popup-open).
                   title="More actions"
                   aria-label="More actions"
                 />
