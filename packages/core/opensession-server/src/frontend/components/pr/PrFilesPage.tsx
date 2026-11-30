@@ -382,7 +382,7 @@ export function PrFilesPage({
             onClose={() => setFilesOpen(false)}
             label="Changed files"
             sheetClassName="h-[75dvh]"
-            modalClassName="h-[70dvh] w-[420px]"
+            modalClassName="h-[70dvh] w-105"
           >
             <div className="flex items-center justify-between px-3 pt-2">
               <h2 className="text-item-title font-medium">Changed files</h2>
@@ -465,12 +465,14 @@ export function PrFilesPage({
                 {diffError ? (
                   <>
                     <span className="text-red">{diffError}</span>
-                    <button
-                      className="ml-2 border-0 bg-transparent text-link"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="ml-2"
                       onClick={onRetryDiff}
                     >
                       Retry
-                    </button>
+                    </Button>
                   </>
                 ) : diffLoading ? (
                   "Loading pull request changes…"
@@ -501,12 +503,14 @@ export function PrFilesPage({
                   <div className="mb-4 rounded-sm border border-line bg-panel px-3 py-2 text-xs text-faint">
                     Couldn't write a guide for this PR. Files are grouped by
                     type instead.
-                    <button
-                      className="ml-2 border-0 bg-transparent text-link"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="ml-2"
                       onClick={onRetryGuide}
                     >
                       Retry
-                    </button>
+                    </Button>
                   </div>
                   <CommentableDiff
                     patch={diff.patch}
@@ -530,7 +534,7 @@ export function PrFilesPage({
                             {currentGuide.sections.length} focused review step
                             {currentGuide.sections.length === 1 ? "" : "s"}
                           </h2>
-                          <p className="mt-1 max-w-[680px] text-xs leading-relaxed text-dim">
+                          <p className="mt-1 max-w-170 text-xs leading-relaxed text-dim">
                             {currentGuide.stale
                               ? "Written before the latest commits. Updating to cover them…"
                               : "Read the change by intent rather than alphabetically."}
@@ -579,7 +583,7 @@ export function PrFilesPage({
                                 aria-current={
                                   index === currentStep ? "step" : undefined
                                 }
-                                className="max-w-[260px]"
+                                className="max-w-65"
                                 onClick={() => showStep(index)}
                               >
                                 <span className="tabular-nums text-faint">
@@ -609,7 +613,7 @@ export function PrFilesPage({
                     steppingGuide && index !== currentStep ? null : (
                       <section
                         id={`review-guide-${index}`}
-                        className="mb-8 scroll-mt-[64px]"
+                        className="mb-8 scroll-mt-12"
                         key={`${section.title}-${index}`}
                       >
                         <div className="mb-3 grid grid-cols-[54px_minmax(0,1fr)] gap-4 px-1">

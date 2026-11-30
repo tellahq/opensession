@@ -25,13 +25,15 @@ import { Tooltip } from "../ui/tooltip";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { AGENT_NAME } from "../lib/brand";
-import { InlineAlert, LoadingState } from "../ui/state";
+import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
+import { Badge } from "../ui/badge";
+import { UnderlineTabs } from "../ui/tabs";
 import { CodeFlow } from "./CodeFlow";
 import { DiffStat } from "./DiffStat";
 import { revealDiffFile } from "../lib/diff-navigation";
 import { ruleGroups } from "../lib/review-groups";
 import { useLocalReviewedFiles } from "../hooks/useLocalReviewedFiles";
-import { IconRestore, IconSliders } from "./icons";
+import { IconBranches, IconRestore, IconSliders } from "./icons";
 import { Popover } from "../ui/popover";
 import {
   CodeDisplaySettings,
@@ -398,7 +400,7 @@ export function DiffPanel({
         side="bottom"
         align="end"
         initialFocus
-        className="flex w-[340px] max-w-[calc(100vw-24px)] flex-col gap-0.5 p-3"
+        className="flex w-85 max-w-[calc(100vw-24px)] flex-col gap-0.5 p-3"
       >
         {source && onSourceChange && (
           <>
@@ -457,7 +459,7 @@ export function DiffPanel({
         sessionId={sessionId}
         refreshTick={shipRevision}
         onShare={onShareShipped}
-        className="mt-2 w-full max-w-[420px] text-left"
+        className="mt-2 w-full max-w-105 text-left"
       />
     </DiffEmptyState>
   );
@@ -529,11 +531,7 @@ export function DiffPanel({
         className="gap-2.5"
         countClassName="font-semibold"
       />
-      {d.truncated && (
-        <span className="rounded-sm bg-yellow/16 px-[7px] py-px text-meta font-bold text-yellow">
-          truncated
-        </span>
-      )}
+      {d.truncated && <Badge tone="warning">Truncated</Badge>}
       {handEdited.length > 0 && canSend && (
         <Button
           variant="default"
@@ -587,33 +585,30 @@ export function DiffPanel({
 
   return (
     <div
-      className={`@container flex min-h-0 flex-col ${multi ? "[--review-file-header-top:calc(var(--diff-panel-top,0px)+87px)] phone:[--review-file-header-top:calc(var(--diff-panel-top,0px)+97px)]" : "[--review-file-header-top:calc(var(--diff-panel-top,0px)+50px)]"}`}
+      className={`@container flex min-h-0 flex-col ${multi ? "[--review-file-header-top:calc(var(--diff-panel-top,0px)+87px)] phone:[--review-file-header-top:calc(var(--diff-panel-top,0px)+95px)]" : "[--review-file-header-top:calc(var(--diff-panel-top,0px)+50px)]"}`}
       ref={panelRef}
     >
       {multi && (
-        <div className="sticky top-[var(--diff-panel-top,0px)] z-2 flex gap-1 overflow-x-auto border-b border-divider bg-panel-surface px-2.5 py-1.5">
-          {changed.map((r, i) => {
-            return (
-              <button
+        // One repo per page, on the bar's divider: 36px plus the hairline
+        // (44px on a phone), which the file headers' sticky offset above
+        // counts on.
+        <div className="sticky top-[var(--diff-panel-top,0px)] z-2 overflow-x-auto border-b border-divider bg-panel-surface px-2.5">
+          <UnderlineTabs.Root
+            label="Repository"
+            value={String(active)}
+            onValueChange={(value) => setActive(Number(value))}
+            className="min-h-9 phone:min-h-11"
+          >
+            {changed.map((r, i) => (
+              <UnderlineTabs.Tab
                 key={r.repo}
-                // The active pill supplies its own surface and border colour —
-                // the base has the geometry only, so nothing carries two
-                // competing colour utilities.
-                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-[9px] py-[3px] text-label whitespace-nowrap phone:px-3 phone:py-2 ${
-                  i === active
-                    ? "border-line bg-panel text-fg"
-                    : "border-transparent bg-transparent text-dim hover:text-fg"
-                }`}
-                onClick={() => setActive(i)}
-                title={r.primary ? "Primary repo" : "Attached repo"}
+                value={String(i)}
+                count={r.diff.files.length}
               >
                 {repoLabel(r.repo)}
-                <span className="rounded-full bg-faint/20 px-[5px] text-meta text-faint">
-                  {r.diff.files.length}
-                </span>
-              </button>
-            );
-          })}
+              </UnderlineTabs.Tab>
+            ))}
+          </UnderlineTabs.Root>
         </div>
       )}
 
@@ -649,7 +644,7 @@ export function DiffPanel({
          supplies the review canvas's shared 8px inset; standalone Changes
          runs its files edge to edge under its own toolbar. */
             <div
-              className={`${toolbarTarget === undefined ? "pt-2.5" : "pt-0"} min-w-0 max-w-full overflow-clip pb-7 [&_[class*=pierre]]:max-w-full`}
+              className={`${toolbarTarget === undefined ? "pt-2.5" : "pt-0"} min-w-0 max-w-full overflow-clip pb-6 [&_[class*=pierre]]:max-w-full`}
             >
               <CommentableDiff
                 key={cur.repo}
@@ -750,34 +745,19 @@ function DiffEmptyState({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex h-full min-h-[280px] flex-col items-center justify-center gap-3 px-4 pt-12 pb-24 text-center">
-      <svg
-        viewBox="0 0 40 40"
-        className="h-14 w-14 text-faint"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        <circle cx="13" cy="13" r="5" />
-        <circle cx="27" cy="27" r="5" />
-        <path d="M13 18v5a4 4 0 0 0 4 4h5" />
-      </svg>
-      <div className="flex flex-col gap-1">
-        <div className="text-item-title font-medium text-dim">
-          No file changes yet
-        </div>
-        <div className="text-sm text-faint">Changes appear here.</div>
-      </div>
+    <EmptyState
+      className="h-full min-h-70 px-4"
+      icon={<IconBranches size={22} />}
+      title="No file changes yet"
+      action={children}
+    >
+      Changes appear here.
       {isRunning && (
-        <div className="mt-1 flex items-center gap-2 text-xs text-faint">
+        <span className="mt-2 flex items-center justify-center gap-2 text-faint">
           <Spinner className="text-faint" />
-          <span>Pulling latest…</span>
-        </div>
+          Pulling latest…
+        </span>
       )}
-      {children}
-    </div>
+    </EmptyState>
   );
 }
