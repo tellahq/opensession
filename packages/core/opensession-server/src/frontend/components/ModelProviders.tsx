@@ -25,7 +25,6 @@ import { Checkbox } from "../ui/checkbox";
 import { IconTile } from "./BrandTile";
 import {
   IconDotsHorizontal,
-  IconPlus,
   IconRefresh,
   IconSearch,
   IconTrash,
@@ -166,11 +165,7 @@ export function ModelProvidersPanel() {
     <>
       <SettingsGroupLabel
         actions={
-          <Button
-            size="sm"
-            icon={<IconPlus size={20} />}
-            onClick={() => setShowAdd(true)}
-          >
+          <Button size="sm" onClick={() => setShowAdd(true)}>
             Add provider
           </Button>
         }

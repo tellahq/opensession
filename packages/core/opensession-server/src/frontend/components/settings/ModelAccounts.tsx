@@ -906,11 +906,7 @@ export function ClaudeAccountsSection({
     <>
       <SettingsGroupLabel
         actions={
-          <Button
-            size="sm"
-            icon={<IconPlus size={20} />}
-            onClick={() => setShowAdd(true)}
-          >
+          <Button size="sm" onClick={() => setShowAdd(true)}>
             Add account
           </Button>
         }
@@ -1265,11 +1261,7 @@ export function CodexAccountsSection({
     <>
       <SettingsGroupLabel
         actions={
-          <Button
-            size="sm"
-            icon={<IconPlus size={20} />}
-            onClick={() => setShowAdd(true)}
-          >
+          <Button size="sm" onClick={() => setShowAdd(true)}>
             Add account
           </Button>
         }
@@ -1605,12 +1597,7 @@ function ProviderSummaryRow({
               {expanded ? "Hide accounts" : "View accounts"}
             </Button>
           )}
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={<IconPlus size={20} />}
-            onClick={onAdd}
-          >
+          <Button size="sm" variant="ghost" onClick={onAdd}>
             Add account
           </Button>
         </SettingRowControl>
@@ -1668,12 +1655,6 @@ export function ProviderAccountsSection({
               <Button
                 size="sm"
                 variant="ghost"
-                icon={
-                  <IconHistory
-                    size={20}
-                    className={refreshing ? "animate-spin" : ""}
-                  />
-                }
                 onClick={refreshUsage}
                 disabled={refreshing}
               >
@@ -1686,7 +1667,7 @@ export function ProviderAccountsSection({
                   <Button
                     size={onboarding ? "md" : "sm"}
                     variant={onboarding ? "primary" : "default"}
-                    icon={<IconPlus size={20} />}
+                    icon={onboarding ? <IconPlus size={20} /> : undefined}
                     caret={!onboarding}
                   >
                     Add account

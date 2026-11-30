@@ -37,7 +37,6 @@ import {
   IconPlug,
   IconTrash,
   IconSliders,
-  IconHistory,
   IconPlus,
 } from "./icons";
 import { displayName } from "../brand-logos";
@@ -324,22 +323,12 @@ export function Connections() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  icon={
-                    <IconHistory
-                      size={20}
-                      className={refreshing ? "animate-spin" : ""}
-                    />
-                  }
                   onClick={() => load(true)}
                   disabled={refreshing}
                 >
                   {refreshing ? "Checking…" : "Re-check"}
                 </Button>
-                <Button
-                  size="sm"
-                  icon={<IconPlus size={20} />}
-                  onClick={() => setShowAdd(true)}
-                >
+                <Button size="sm" onClick={() => setShowAdd(true)}>
                   Add server
                 </Button>
               </>
@@ -1049,7 +1038,6 @@ function GithubAppWizard({
                   <Button
                     size="sm"
                     variant="primary"
-                    icon={<IconArrowUpRight size={20} />}
                     render={
                       <a
                         href={flow.verificationUri}
@@ -1519,7 +1507,6 @@ export function GithubAccounts({
                         <Button
                           size="sm"
                           variant="ghost"
-                          icon={<IconArrowUpRight size={20} />}
                           render={
                             <a
                               href={data.appInstallUrl}

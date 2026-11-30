@@ -72,7 +72,6 @@ export function RepoPage({
   const back = (
     <div className="mb-2 px-2">
       <Button
-        size="sm"
         variant="ghost"
         icon={<IconChevronLeft size={20} />}
         onClick={onBack}

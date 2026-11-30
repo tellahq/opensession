@@ -36,7 +36,7 @@ import {
 import { InlineAlert } from "../../ui/state";
 import { Switch } from "../../ui/switch";
 import { toast } from "../../ui/toast";
-import { IconCheck, IconPlus, IconX } from "../icons";
+import { IconX } from "../icons";
 import { WorkspaceSandboxDefaults } from "./SandboxDefaults";
 import { SandboxProviderLogo } from "./SandboxProviderLogo";
 import { SandboxSleepSettings } from "./SandboxSleepSettings";
@@ -116,7 +116,6 @@ function MacHostsEditor({
         <Button
           size="sm"
           variant="ghost"
-          icon={<IconPlus size={20} />}
           onClick={() =>
             onChange([...hosts, { runner: unused[0]?.name || "", maxVms: "" }])
           }
@@ -880,7 +879,6 @@ function ConnectionCard({
                   {connection.state === "ready" && !checking && (
                     <Button
                       size="sm"
-                      icon={<IconCheck size={20} />}
                       onClick={() => void testAgain()}
                       disabled={busy}
                     >
@@ -1261,7 +1259,6 @@ export function SandboxesPanel() {
               availableEnvironments.length > 0 && (
                 <Button
                   size="sm"
-                  icon={<IconPlus size={20} />}
                   onClick={() => {
                     setEnvironmentTarget(undefined);
                     setEnvironmentDialogOpen(true);

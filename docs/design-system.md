@@ -368,6 +368,12 @@ audit skips that tag:
 A marker without a reason does not count. Reach for a variant first; the
 marker is for a look that belongs to one surface.
 
+`sm-icon-label` counts small Buttons that carry both an icon and a label. At
+26px the 20px glyph crowds the 13px label, so a labelled button with an icon
+is `md` or larger, and `sm` is for text-only and icon-only buttons. A row or
+group action that has to stay small drops its icon; a toolbar or a control
+standing alone takes `md`. The same keep marker exempts a deliberate case.
+
 ## What stays CSS
 
 Not everything can or should become StyleX:

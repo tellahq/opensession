@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   auditCounts,
   countButtonRestyles,
+  countSmallIconLabelButtons,
   stringConstants,
   countStylexRawValues,
   findUnknownThemeTokens,
@@ -136,4 +137,21 @@ test("button-restyle skips a Button that carries a reasoned keep marker", () => 
     />
   `;
   expect(countButtonRestyles(bare)).toBe(2);
+});
+
+test("sm-icon-label counts small Buttons with both an icon and a label", () => {
+  const src = `
+    <Button size="sm" icon={<IconPlus size={20} />}>Add</Button>
+    <Button size="sm" icon={<IconPlus size={20} />} aria-label="Add" />
+    <Button size="sm">Add</Button>
+    <Button size="md" icon={<IconPlus size={20} />}>Add</Button>
+    <Button
+      size="sm"
+      // ui-audit-keep: a dense property chip
+      icon={<IconPlus size={20} />}
+    >
+      Add
+    </Button>
+  `;
+  expect(countSmallIconLabelButtons(src)).toBe(1);
 });

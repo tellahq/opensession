@@ -391,7 +391,6 @@ export function MemoryRepoPage({
       />
       <div className="mb-3 px-5">
         <Button
-          size="sm"
           variant="ghost"
           icon={<IconChevronLeft size={20} />}
           onClick={onBack}
