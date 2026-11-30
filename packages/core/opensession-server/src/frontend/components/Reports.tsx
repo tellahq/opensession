@@ -169,16 +169,23 @@ export function Reports({
       </div>
     );
 
+  // An empty page keeps the header the list column wears, so the page is
+  // named in the same place with or without reports.
   if (!groups.length)
     return (
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center p-8">
-        <EmptyState icon={<IconFile size={22} />} title="No reports yet">
-          Recurring automation reports collect here, with the latest result and
-          the full history in one place.
-        </EmptyState>
-        {error && (
-          <InlineAlert className="mt-2 max-w-[420px]">{error}</InlineAlert>
-        )}
+      <div className="flex min-h-0 flex-1 flex-col">
+        <TopBar as="header" className={REPORTS_COLUMN_HEADER}>
+          <h1 className={REPORTS_COLUMN_TITLE}>Reports</h1>
+        </TopBar>
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center p-8">
+          <EmptyState icon={<IconFile size={22} />} title="No reports yet">
+            Recurring automation reports collect here, with the latest result
+            and the full history in one place.
+          </EmptyState>
+          {error && (
+            <InlineAlert className="mt-2 max-w-[420px]">{error}</InlineAlert>
+          )}
+        </div>
       </div>
     );
 
