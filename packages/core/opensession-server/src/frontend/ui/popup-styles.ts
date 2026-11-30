@@ -6,6 +6,7 @@ import {
   geometry,
   layer,
   leading,
+  material,
   media,
   motion,
   opacity,
@@ -39,7 +40,7 @@ export const popup = stylex.create({
     backdropFilter: "var(--popup-blur)",
     // The ring tier, tinted to the popup's own ring colour.
     "--smooth-ring-color": color.popupRing,
-    boxShadow: shadow.ringMd,
+    boxShadow: `${material.rim}, ${shadow.ringMd}`,
     outline: {
       default: "none",
       // Windows High Contrast strips every shadow, the ring with it.
