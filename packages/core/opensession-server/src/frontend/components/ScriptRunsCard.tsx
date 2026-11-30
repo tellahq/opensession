@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ScriptRunWire } from "@tellahq/opensession-protocol/session";
 import { BASE_PATH } from "../lib/base";
-import { elapsedSince, formatDuration } from "../lib/time";
+import { elapsedSince, formatDuration, clockOptions } from "../lib/time";
 import { useSessionSocket } from "../hooks/useSessionSocket";
 import { Button } from "../ui/button";
 import { useConfirm } from "../ui/confirm";
@@ -211,7 +211,7 @@ function ScriptRunRow({
         {text}
         {running &&
           !run.stopping &&
-          ` · stops by ${deadline.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`}
+          ` · stops by ${deadline.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", ...clockOptions() })}`}
         {run.error && !running ? ` · ${run.error}` : ""}
       </p>
 

@@ -85,6 +85,7 @@ import {
   PlainStatusItems,
 } from "./PlainTicketMenuItems";
 import { errorMessage } from "../lib/error-message";
+import { clockOptions } from "../lib/time";
 
 interface Props {
   sessionId: string;
@@ -110,6 +111,7 @@ function timeOf(iso: string): string {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    ...clockOptions(),
   });
 }
 
