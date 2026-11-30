@@ -95,8 +95,8 @@ import { PrHeadChip } from "./pr/PrHeadChip";
 import { PrSurfaceButton } from "./pr/PrSurfaceButton";
 import { useNewLayoutPref } from "../lib/new-layout-pref";
 import {
-  IconArrowDown,
-  IconArrowUp,
+  IconArrowDownShort,
+  IconArrowUpShort,
   IconArrowUpRight,
   IconPullRequest,
   IconRocket,
@@ -1055,7 +1055,7 @@ export function PrStatusBar({
         return (
           <PrBarButton
             variant="warning"
-            icon={<IconArrowUp size={20} />}
+            icon={<IconArrowUpShort size={20} />}
             disabled={!!busy}
             onClick={() => run("push", () => gitPushApi(sessionId, repo))}
           >
@@ -1069,7 +1069,7 @@ export function PrStatusBar({
             // The button wears its band's tone: yellow when the branch is
             // behind its upstream, neutral when only the base moved on.
             variant={headline.key === "behind" ? "warning" : "default"}
-            icon={<IconArrowDown size={20} />}
+            icon={<IconArrowDownShort size={20} />}
             disabled={!!busy}
             title={
               headline.key === "behind-base"
