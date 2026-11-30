@@ -5,6 +5,9 @@ import {
 } from "../lib/media-lightbox-viewer";
 import { useMediaZoomGesture } from "../hooks/useMediaZoomGesture";
 import { IconPencil, IconTrash } from "./icons";
+import { Button } from "../ui/button";
+import { MediaButton } from "../ui/media-button";
+import { Dot } from "../ui/status";
 
 /**
  * Pinch, pan, and zoom surface for one image or diagram. The wrapper owns the
@@ -135,7 +138,7 @@ export function MediaLightboxViewer({
               aria-hidden="true"
             >
               <div
-                className="absolute shadow-[0_0_0_9999px_rgb(0_0_0/0.5)]"
+                className="absolute shadow-scrim-surround"
                 style={{
                   left: shownRegionBox.left - imageBox.left,
                   top: shownRegionBox.top - imageBox.top,
@@ -164,20 +167,25 @@ export function MediaLightboxViewer({
                   }}
                   onPointerDown={(event) => event.stopPropagation()}
                 >
-                  <button
-                    type="button"
-                    className="focus-ring grid size-10 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 phone:size-11"
+                  {/* The pin is the dot; the 40px around it is what the
+                      pointer or finger gets. */}
+                  <MediaButton
+                    className="grid size-10 shrink-0 place-items-center rounded-full phone:size-11"
                     onClick={() =>
                       setOpenAnnotation(open ? null : annotation.id)
                     }
                     aria-label={`Show annotation: ${annotation.text}`}
                     aria-expanded={open}
                   >
-                    <span className="size-2.5 rounded-full bg-accent shadow-[0_1px_4px_rgb(0_0_0/0.28),0_0_0_1px_rgb(255_255_255/0.18)] transition-transform duration-micro ease-standard group-hover/annotation:scale-grow group-focus-within/annotation:scale-grow motion-reduce:transition-none" />
-                  </button>
+                    <Dot
+                      tone="accent"
+                      size="badge"
+                      className="shadow-on-media transition-transform duration-micro ease-standard group-hover/annotation:scale-grow group-focus-within/annotation:scale-grow motion-reduce:transition-none"
+                    />
+                  </MediaButton>
                   <div
                     className={cn(
-                      "absolute top-1/2 flex w-[min(260px,56vw)] -translate-y-1/2 items-center gap-1 rounded-popup bg-black/70 p-1.5 pl-3 text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.1),0_10px_30px_rgb(0_0_0/0.38)] backdrop-blur-xl transition-[opacity,scale] duration-micro ease-standard motion-reduce:transition-none",
+                      "absolute top-1/2 flex w-[min(260px,56vw)] -translate-y-1/2 items-center gap-1 rounded-popup bg-black/70 p-1.5 pl-3 text-white smooth-shadow-lg backdrop-blur-xl transition-[opacity,scale] duration-micro ease-standard motion-reduce:transition-none",
                       opensLeft
                         ? "right-full mr-1 origin-right"
                         : "left-full ml-1 origin-left",
@@ -190,24 +198,20 @@ export function MediaLightboxViewer({
                       {annotation.text}
                     </span>
                     {onEditAnnotation && (
-                      <button
-                        type="button"
-                        className="grid size-10 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-white/70 hover:bg-white/10 hover:text-white active:scale-press phone:size-11"
+                      <Button
+                        variant="overlay"
+                        icon={<IconPencil size={20} />}
                         onClick={() => onEditAnnotation(annotation)}
                         aria-label="Edit annotation"
-                      >
-                        <IconPencil size={20} />
-                      </button>
+                      />
                     )}
                     {onDeleteAnnotation && (
-                      <button
-                        type="button"
-                        className="grid size-10 shrink-0 place-items-center rounded-full border-0 bg-transparent p-0 text-white/70 hover:bg-white/10 hover:text-white active:scale-press phone:size-11"
+                      <Button
+                        variant="overlay"
+                        icon={<IconTrash size={20} />}
                         onClick={() => onDeleteAnnotation(annotation)}
                         aria-label="Delete annotation"
-                      >
-                        <IconTrash size={20} />
-                      </button>
+                      />
                     )}
                   </div>
                 </div>
@@ -223,7 +227,7 @@ export function MediaLightboxViewer({
               // what says where the selection is, so the line only has to
               // trace it. The dark hairline under it keeps the white edge
               // legible on a white screenshot.
-              className="absolute cursor-move touch-none rounded-xs border border-white shadow-[0_0_0_1px_rgb(0_0_0/0.22)]"
+              className="absolute cursor-move touch-none rounded-xs border border-white ring-1 ring-black/20"
               style={shownRegionBox}
               aria-hidden="true"
             >
@@ -261,7 +265,7 @@ export function MediaLightboxViewer({
                   >
                     <span
                       className={cn(
-                        "block border-white drop-shadow-[0_0_2px_rgb(0_0_0/0.5)]",
+                        "block border-white drop-shadow-on-media",
                         handle.mark,
                       )}
                     />

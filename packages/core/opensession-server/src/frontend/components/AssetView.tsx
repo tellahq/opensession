@@ -42,7 +42,9 @@ import { useIsPhone } from "../hooks/useIsPhone";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Menu, MENU_ICON } from "../ui/menu";
+import { MediaButton } from "../ui/media-button";
 import { ResponsiveDialog } from "../ui/sheet";
+import { Dot } from "../ui/status";
 import { toast } from "../ui/toast";
 import { Tooltip } from "../ui/tooltip";
 import { MarkdownBody } from "./MarkdownBody";
@@ -53,7 +55,6 @@ import { AssetAnnotationLayer } from "./AssetAnnotationLayer";
 import {
   IconArrowDown,
   IconArrowUpRight,
-  IconChevronDown,
   IconChevronLeft,
   IconChevronRight,
   IconCopy,
@@ -105,23 +106,24 @@ function AssetPager({
       >
         {count <= 10 ? (
           Array.from({ length: count }, (_, dot) => (
-            <button
+            <MediaButton
               key={dot}
-              type="button"
               onClick={() => onSelect(dot)}
               aria-label={`Show ${dot + 1} of ${count}`}
               aria-current={dot === index ? "true" : undefined}
-              className="group shrink-0 cursor-pointer border-0 bg-transparent p-1 leading-none"
+              className="group flex shrink-0 rounded-full p-1"
             >
-              <span
+              <Dot
+                tone="current"
+                size="sm"
                 className={cn(
-                  "block size-1.5 rounded-full transition-colors",
+                  "transition-colors",
                   dot === index
-                    ? "bg-white"
-                    : "bg-white/35 group-hover:bg-white/70",
+                    ? "text-white"
+                    : "text-white/35 group-hover:text-white/70",
                 )}
               />
-            </button>
+            </MediaButton>
           ))
         ) : (
           <span
@@ -566,10 +568,9 @@ export function AssetActions({
           <Menu.Root>
             <Menu.Trigger
               aria-label={`${name}, switch file`}
-              className="focus-ring flex h-6.5 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-2.5 text-label text-dim hover:bg-hover hover:text-fg data-[popup-open]:bg-hover data-[popup-open]:text-fg phone:h-11"
+              render={<Button variant="ghost" size="sm" caret />}
             >
               {files.indexOf(file) + 1} of {files.length}
-              <IconChevronDown size={20} className="shrink-0 text-faint" />
             </Menu.Trigger>
             <Menu.Popup
               align="start"
@@ -730,9 +731,9 @@ export function AssetPreview({
           className="flex h-full items-center justify-center overflow-auto p-3"
           onClick={onBackdropClick}
         >
-          <button
-            type="button"
-            className="flex max-h-full max-w-full cursor-zoom-in border-0 bg-transparent"
+          <MediaButton
+            zoom
+            className="flex max-h-full max-w-full"
             onClick={(event) => {
               event.stopPropagation();
               openLightbox(
@@ -755,7 +756,7 @@ export function AssetPreview({
               alt={file.path}
               className="max-h-full max-w-full object-contain"
             />
-          </button>
+          </MediaButton>
         </div>
       ) : kind === "video" ? (
         <video src={rawUrl} controls className="block h-full w-full" />
@@ -771,7 +772,7 @@ export function AssetPreview({
         ) : text === null ? (
           <div className="p-4 text-label text-faint">Loading…</div>
         ) : (
-          <div className="@container min-h-full bg-raised px-6 py-10 sm:px-12 sm:py-14">
+          <div className="@container min-h-full bg-raised px-6 py-10 sm:px-12 sm:py-12">
             <MarkdownBody
               className="markdown markdown-doc"
               html={renderMarkdown(text)}

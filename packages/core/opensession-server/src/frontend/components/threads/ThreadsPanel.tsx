@@ -5,7 +5,12 @@ import { threadPreview } from "../../lib/comment-threads";
 import { repoLabel } from "../../lib/repo-label";
 import { useSessionRecords } from "../../lib/session-records";
 import { refState, refTone } from "../../lib/pr-refs";
-import { PR_SIB_DOT_BG, PR_STATE_TEXT } from "../../lib/pr-tone-classes";
+import { PR_STATE_TEXT } from "../../lib/pr-tone-classes";
+import type { PrTone } from "../../lib/pr-refs";
+import * as stylex from "@stylexjs/stylex";
+import { Button } from "../../ui/button";
+import { Dot, type DotTone } from "../../ui/status";
+import { space } from "../../ui/tokens.stylex";
 import {
   coordinatedPrs,
   groupThreads,
@@ -190,6 +195,25 @@ function ThreadsOverview({
   );
 }
 
+/** A PR's state as the thread rows' dot. */
+const PR_DOT: Record<PrTone, DotTone> = {
+  green: "green",
+  purple: "purple",
+  red: "red",
+  yellow: "yellow",
+  muted: "faint",
+};
+
+const styles = stylex.create({
+  // A group's caption is a quiet Button that folds the group. Pulled back by
+  // the Button's own padding beyond the rows', so its word sits on the rows'
+  // text column, and dropped a step so the groups read as separate.
+  caption: {
+    marginTop: space.s6,
+    marginInlineStart: `calc(-1 * ${space.s4})`,
+  },
+});
+
 function Count({ n }: { n: number }) {
   return <span className="tabular-nums text-faint">{n}</span>;
 }
@@ -220,9 +244,10 @@ function ThreadGroups({
     <div className="flex flex-col">
       {groupThreads(threads).map((group) => (
         <section key={group.state} aria-label={THREAD_STATE_LABEL[group.state]}>
-          <button
-            type="button"
-            className={THREAD_CAPTION}
+          <Button
+            variant="quiet"
+            size="sm"
+            xstyle={styles.caption}
             aria-expanded={!folded.has(group.state)}
             onClick={() =>
               setFolded((prev) => {
@@ -231,17 +256,19 @@ function ThreadGroups({
                 return next;
               })
             }
+            trailing={
+              <IconChevronRight
+                size={20}
+                className={cn(
+                  "transition-transform duration-micro",
+                  !folded.has(group.state) && "rotate-90",
+                )}
+              />
+            }
           >
             {THREAD_STATE_LABEL[group.state]}
             <Count n={group.threads.length} />
-            <IconChevronRight
-              size={20}
-              className={cn(
-                "text-faint transition-transform duration-micro",
-                !folded.has(group.state) && "rotate-90",
-              )}
-            />
-          </button>
+          </Button>
           {!folded.has(group.state) &&
             group.threads.map((thread) => (
               <ThreadRow
@@ -267,7 +294,7 @@ function PrList({
 }) {
   return (
     <section className="flex flex-col" aria-label="This conversation's PRs">
-      <div className={cn(THREAD_CAPTION, "cursor-default hover:text-faint")}>
+      <div className={THREAD_CAPTION}>
         This conversation
         <Count n={prs.length} />
       </div>
@@ -283,13 +310,7 @@ function PrList({
             className={cn(listRowClass(), "group no-underline")}
             title={pr.title}
           >
-            <span
-              aria-hidden="true"
-              className={cn(
-                "mt-[7px] size-2 shrink-0 rounded-full",
-                PR_SIB_DOT_BG[tone],
-              )}
-            />
+            <Dot tone={PR_DOT[tone]} className="mt-1.5" />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="truncate text-label font-medium text-fg">
                 <span className="tabular-nums text-dim">#{pr.number}</span>{" "}

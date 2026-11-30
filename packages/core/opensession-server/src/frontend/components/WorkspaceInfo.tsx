@@ -35,6 +35,9 @@ import { getCurrentUser, TEAM, useCurrentUser } from "./UserPicker";
 import { personNameForKey, usePeople, useReviewTeams } from "../lib/people";
 import { UserAvatar } from "./UserAvatar";
 import { Button } from "../ui/button";
+import { ListRow, listRowClass } from "../ui/list-row";
+import { MediaButton } from "../ui/media-button";
+import { space } from "../ui/tokens.stylex";
 import { Menu } from "../ui/menu";
 import { Popover } from "../ui/popover";
 import { cn } from "../ui/cn";
@@ -177,8 +180,41 @@ const reviewBand = (tone: ReviewTone): string =>
     so a glyph and a face line up down the section. */
 const REVIEW_FACE =
   "inline-flex size-5 shrink-0 items-center justify-center [&_svg]:block";
-const INFO_MORE_BUTTON_CLASS =
-  "cursor-pointer bg-panel px-2 py-[7px] text-left text-label font-semibold text-faint transition-colors hover:bg-hover hover:text-fg";
+/** "View all" at the foot of a plate: a ListRow in the faint ink. */
+const INFO_MORE_ROW = "text-label font-medium text-faint hover:text-fg";
+
+const styles = stylex.create({
+  // A quiet menu Button parked at its row's right end, its glyph on the
+  // rows' right edge.
+  trailingMenu: {
+    marginInlineStart: "auto",
+    marginInlineEnd: `calc(-1 * ${space.s4})`,
+  },
+  // The same, after a neighbouring Button.
+  afterButton: {
+    marginInlineStart: space.s4,
+    marginInlineEnd: `calc(-1 * ${space.s4})`,
+  },
+});
+
+/** The review row's reading: a hover target for the review's full text when
+ *  there is one. A plain region, not a control. */
+function ReviewReading({
+  help,
+  className,
+  ...props
+}: React.ComponentProps<"div"> & { help: boolean }) {
+  return (
+    <div
+      {...props}
+      className={cn(
+        "flex min-w-0 flex-1 items-center gap-2",
+        help && "cursor-help",
+        className,
+      )}
+    />
+  );
+}
 
 function initial(name: string): string {
   return (name.trim()[0] || "?").toUpperCase();
@@ -238,7 +274,7 @@ function fmtBytes(n: number): string {
 /** A dot: the mark for a file that already existed and was edited. Sized to
 		read as punctuation next to the ± counts rather than as a second glyph. */
 const STATUS_DOT = (
-  <span className="size-[4px] rounded-full bg-current" aria-hidden />
+  <span className="size-1 rounded-full bg-current" aria-hidden />
 );
 /**
  * What the run did to the file, as a mark rather than a letter. A list of
@@ -350,53 +386,49 @@ function CommentCard({
   // The one-line label: lead with the comment's title/first words, flattened.
   const title = plainComment(comment.body);
 
+  // Beside the row, not inside it: the row is a button, and buttons do not
+  // nest. It rides over the row's time on hover or focus.
   const addBtn = onAddToInput && (
-    <button
-      type="button"
-      className="absolute right-1.5 top-1/2 z-1 -translate-y-1/2 rounded-control border border-line-strong bg-panel px-2 py-0.5 text-meta font-semibold text-dim opacity-0 transition-opacity duration-micro group-hover:opacity-100 hover:border-faint hover:bg-hover hover:text-fg"
-      onClick={(e) => {
-        e.stopPropagation();
-        onAddToInput(formatPrCommentPrompt(comment, pr));
-      }}
-      aria-label="Add this comment to the session composer"
-    >
-      Add to session
-    </button>
+    <span className="absolute top-1/2 right-1.5 z-1 -translate-y-1/2 opacity-0 transition-opacity duration-micro group-hover:opacity-100 focus-within:opacity-100">
+      <Button
+        variant="default"
+        size="sm"
+        onClick={() => onAddToInput(formatPrCommentPrompt(comment, pr))}
+        aria-label="Add this comment to the session composer"
+      >
+        Add to session
+      </Button>
+    </span>
   );
   const avatar = <CommentAvatar author={comment.author} />;
 
   return (
     <Popover.Root>
-      <Popover.Trigger
-        render={<div />}
-        nativeButton={false}
-        openOnHover
-        delay={200}
-        closeDelay={90}
-        className="group relative flex min-w-0 items-center gap-2 rounded-md px-2 py-[5px] text-left transition-colors hover:bg-hover"
-        role="button"
-        tabIndex={0}
-        onClick={() => onOpenTab?.("pr")}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") onOpenTab?.("pr");
-        }}
-        aria-label={`Comment by ${comment.author}`}
-      >
-        {avatar}
-        <span className="min-w-0 flex-1 truncate text-supporting font-medium leading-snug text-fg">
-          {title}
-        </span>
-        <span className="shrink-0 text-meta text-faint">
-          {relTime(comment.createdAt)}
-        </span>
+      <div className="group relative min-w-0">
+        <Popover.Trigger
+          openOnHover
+          delay={200}
+          closeDelay={90}
+          render={<ListRow align="center" />}
+          onClick={() => onOpenTab?.("pr")}
+          aria-label={`Comment by ${comment.author}`}
+        >
+          {avatar}
+          <span className="min-w-0 flex-1 truncate text-supporting font-medium leading-snug text-fg">
+            {title}
+          </span>
+          <span className="shrink-0 text-meta text-faint">
+            {relTime(comment.createdAt)}
+          </span>
+        </Popover.Trigger>
         {addBtn}
-      </Popover.Trigger>
+      </div>
       <Popover.Popup
         side="left"
         align="start"
         sideOffset={10}
         elevation="lg"
-        className="flex max-h-[min(560px,70vh,var(--available-height))] w-[min(440px,calc(100vw-24px))] cursor-pointer gap-[9px] overflow-hidden bg-panel px-3 py-[11px]"
+        className="flex max-h-[min(560px,70vh,var(--available-height))] w-[min(440px,calc(100vw-24px))] cursor-pointer gap-2.5 overflow-hidden bg-panel px-3 py-3"
       >
         <div className="contents" onClick={() => onOpenTab?.("pr")}>
           {avatar}
@@ -411,7 +443,7 @@ function CommentCard({
                 </span>
               )}
             </div>
-            <div className="mb-[5px] min-h-0 flex-1 overflow-y-auto">
+            <div className="mb-1 min-h-0 flex-1 overflow-y-auto">
               <MarkdownBody
                 html={html}
                 className="markdown"
@@ -452,11 +484,9 @@ function CommitRow({ commit }: { commit: WorkspaceCommit }) {
     </>
   );
   const title = `${commit.title} · ${commit.sha.slice(0, 8)} · ${fullTime(commit.committedAt)}`;
-  const className =
-    "flex min-w-0 items-center gap-2 rounded-md px-2 py-[5px] text-left no-underline transition-colors hover:bg-hover";
   return commit.url ? (
     <a
-      className={className}
+      className={cn(listRowClass("plain", "center"), "no-underline")}
       href={commit.url}
       target="_blank"
       rel="noopener"
@@ -465,7 +495,10 @@ function CommitRow({ commit }: { commit: WorkspaceCommit }) {
       {content}
     </a>
   ) : (
-    <div className={className} title={title}>
+    <div
+      className="flex min-w-0 items-center gap-2.5 px-2 py-1.5"
+      title={title}
+    >
       {content}
     </div>
   );
@@ -524,8 +557,7 @@ function FileRow({
         openOnHover={Boolean(meta)}
         delay={200}
         closeDelay={90}
-        type="button"
-        className="flex min-w-0 items-center gap-2 rounded-md px-2 py-[5px] text-left transition-colors hover:bg-hover"
+        render={<ListRow align="center" />}
         onClick={() => onOpenTab?.("changes")}
         aria-label={`${file.path} · ${mark.label.toLowerCase()} · open in Changes`}
       >
@@ -776,7 +808,7 @@ function AgentReviewCard({
                 <Button
                   variant="quiet"
                   size="sm"
-                  className="-mr-1 ml-auto"
+                  xstyle={styles.trailingMenu}
                   icon={<IconChevronDown size={20} />}
                 />
               }
@@ -816,15 +848,11 @@ function AgentReviewCard({
         <div className={cn(GIT_ROW, "rounded-md py-2", reviewBand(rowTone))}>
           <Popover.Root>
             <Popover.Trigger
-              render={<div />}
+              render={<ReviewReading help={Boolean(reviewMessage)} />}
               nativeButton={false}
               openOnHover={Boolean(reviewMessage)}
               delay={200}
               closeDelay={120}
-              className={cn(
-                "flex min-w-0 flex-1 items-center gap-2",
-                reviewMessage && "cursor-help",
-              )}
               tabIndex={reviewMessage ? 0 : undefined}
             >
               {/* Who, then the reading. The section is about people, so the
@@ -1218,7 +1246,7 @@ function ReviewerChip({
                 <Button
                   variant="quiet"
                   size="sm"
-                  className="-mr-1 ml-1"
+                  xstyle={styles.afterButton}
                   icon={<IconChevronDown size={20} />}
                 />
               }
@@ -1271,7 +1299,7 @@ function ReviewerChip({
                 key={team.github}
                 onClick={() => pick(team.github, team.members)}
               >
-                <span className="grid size-[22px] place-items-center text-dim">
+                <span className="grid size-5.5 place-items-center text-dim">
                   <IconStack size={20} />
                 </span>
                 <span className="min-w-0 flex-1 truncate">{team.name}</span>
@@ -1411,13 +1439,12 @@ function MediaStrip({ items }: { items: StripItem[] }) {
       className="flex snap-x snap-mandatory gap-2 overflow-x-auto overflow-y-hidden rounded-lg bg-panel p-3 [scroll-padding-left:12px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {items.map((item) => (
-        <button
+        <MediaButton
           key={item.key}
-          type="button"
           onClick={(event) => item.onOpen(event.currentTarget)}
           title={item.title}
           className={cn(
-            "focus-ring group/frame flex shrink-0 snap-start flex-col gap-1 rounded-[calc(14px*var(--rf)-12px)] text-left",
+            "group/frame flex shrink-0 snap-start flex-col gap-1 rounded-[calc(14px*var(--rf)-12px)]",
             items.length === 1
               ? "w-full"
               : items.length === 2
@@ -1483,7 +1510,7 @@ function MediaStrip({ items }: { items: StripItem[] }) {
               {item.caption}
             </span>
           )}
-        </button>
+        </MediaButton>
       ))}
     </div>
   );
@@ -1646,7 +1673,7 @@ export function WorkspaceInfo({
 
   // `workspace-info-panel` is a bare hook on the panel's root.
   return (
-    <div className="workspace-info-panel flex flex-col gap-4 px-2 pb-[22px] pt-3">
+    <div className="workspace-info-panel flex flex-col gap-4 px-2 pb-6 pt-3">
       {/* Both reviewers in one section. With a PR the agent's card owns the
 			    plate and the teammate's row goes in under it; without one there is
 			    no agent reading to show, so the row stands in its own section. */}
@@ -1693,16 +1720,16 @@ export function WorkspaceInfo({
                   {comments.length} PR comment{comments.length === 1 ? "" : "s"}
                 </span>
                 {onAddToInput && (
-                  <button
-                    type="button"
-                    className="rounded-control border border-line bg-surface px-2 py-0.5 text-meta font-semibold text-dim transition-colors hover:border-line-strong hover:bg-hover hover:text-fg"
+                  <Button
+                    variant="soft"
+                    size="sm"
                     onClick={() =>
                       onAddToInput(formatFixCommentsPrompt(comments, pr!))
                     }
                     title="Add every comment to the composer as a fix task"
                   >
                     Fix
-                  </button>
+                  </Button>
                 )}
               </div>
               <div {...stylex.props(section.panelPlate)}>
@@ -1719,15 +1746,14 @@ export function WorkspaceInfo({
                   />
                 ))}
                 {comments.length > COMMENT_PREVIEW && (
-                  <button
-                    type="button"
-                    className={INFO_MORE_BUTTON_CLASS}
+                  <ListRow
+                    className={INFO_MORE_ROW}
                     onClick={() => setCommentsExpanded((v) => !v)}
                   >
                     {commentsExpanded
                       ? "Show fewer comments"
                       : `View all ${comments.length} comments`}
-                  </button>
+                  </ListRow>
                 )}
               </div>
             </div>
@@ -1776,13 +1802,12 @@ export function WorkspaceInfo({
                   />
                 ))}
                 {changed.length > FILE_PREVIEW && (
-                  <button
-                    type="button"
-                    className={INFO_MORE_BUTTON_CLASS}
+                  <ListRow
+                    className={INFO_MORE_ROW}
                     onClick={() => onOpenTab?.("changes")}
                   >
                     View all {changed.length} files in Changes →
-                  </button>
+                  </ListRow>
                 )}
               </div>
             </div>
@@ -1854,18 +1879,15 @@ export function WorkspaceInfo({
               ) : (
                 <div {...stylex.props(section.panelPlate)}>
                   {assets.map((a) => (
-                    <button
+                    <ListRow
                       key={a.path}
-                      type="button"
                       onClick={() => onOpenAsset?.(a.path)}
                       title={`Open ${a.path}`}
-                      className={cn(
-                        "flex w-full min-w-0 gap-2 rounded-control px-2 py-[5px] text-left text-label text-fg transition-colors hover:bg-hover",
-                        // With a description the row is two lines and the icon
-                        // and size ride the first one; a bare filename is a
-                        // single line, so centre everything on it instead.
-                        a.description ? "items-start" : "items-center",
-                      )}
+                      // With a description the row is two lines and the icon
+                      // and size ride the first one; a bare filename is a
+                      // single line, so centre everything on it instead.
+                      align={a.description ? "start" : "center"}
+                      className="text-label text-fg"
                     >
                       {assetPreviewKind(a.path) === "image" ? (
                         <img
@@ -1910,7 +1932,7 @@ export function WorkspaceInfo({
                       <span className="shrink-0 text-meta text-faint">
                         {fmtBytes(a.size)}
                       </span>
-                    </button>
+                    </ListRow>
                   ))}
                 </div>
               )}

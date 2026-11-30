@@ -15,6 +15,7 @@ import {
 } from "../lib/workspace-summary-classes";
 import { addressHost } from "../lib/preview-url";
 import { cn } from "../ui/cn";
+import { MediaButton } from "../ui/media-button";
 
 /**
  * The side panel's Browser page, live and small, while the panel is not
@@ -49,8 +50,7 @@ export function WorkspaceSummaryBrowser({
   return (
     <>
       <div className={WS_SUMMARY_SECTION}>Browser</div>
-      <button
-        type="button"
+      <MediaButton
         className={cn(WS_SUMMARY_FRAME, "mx-4 w-[calc(100%_-_32px)] pt-1")}
         onClick={onOpen}
         title={address}
@@ -68,7 +68,7 @@ export function WorkspaceSummaryBrowser({
           </span>
           <span className={WS_SUMMARY_FRAME_HOST}>{host}</span>
         </span>
-      </button>
+      </MediaButton>
     </>
   );
 }
