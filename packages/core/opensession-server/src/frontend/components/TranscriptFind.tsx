@@ -24,6 +24,7 @@ import {
 import { matchesShortcut } from "../lib/shortcuts";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
+import { Input } from "../ui/input";
 import { Tooltip } from "../ui/tooltip";
 import { duration, ease } from "../ui/motion";
 import { IconArrowDown, IconArrowUp, IconSearch, IconX } from "./icons";
@@ -374,7 +375,8 @@ export function TranscriptFind({
         >
           <div className="flex items-center gap-1 rounded-popup bg-popup py-1 pl-2.5 pr-1 [--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-md">
             <IconSearch size={20} className="shrink-0 text-faint" aria-hidden />
-            <input
+            <Input
+              appearance="bare"
               ref={inputRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -384,7 +386,7 @@ export function TranscriptFind({
               spellCheck={false}
               autoComplete="off"
               enterKeyHint="search"
-              className="min-h-8 min-w-0 flex-1 border-0 bg-transparent px-1 text-sm text-fg outline-none placeholder:text-faint phone:min-h-11 phone:text-input-phone"
+              className="min-w-0 flex-1 px-1"
             />
             <span
               className="shrink-0 text-label tabular-nums text-faint"
