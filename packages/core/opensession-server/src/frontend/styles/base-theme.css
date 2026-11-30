@@ -40,6 +40,12 @@
 	   the seam is already saying where the sidebar ends. Light keeps it: see
 	   the light block. */
   --content-edge-shadow: none;
+  /* A split's right page casts this across the divider onto the left one, so
+	   the two read as two pages, not one sheet with a rule down it. Unlike the
+	   sidebar's edge it has to hold in dark too: it divides content from
+	   content, with no change of surface to help it. */
+  --split-edge-shadow:
+    -1px 0 2px rgba(0, 0, 0, 0.4), -6px 0 22px rgba(0, 0, 0, 0.55);
   /* Level with the sidebar in both themes: a top bar that sits between the
 	   page and the sidebar reads as a third surface across one row of chrome. */
   --topbar-bg: var(--sidebar-bg);
@@ -550,6 +556,8 @@ html[data-theme="light"] {
   /* See :root. On paper the cast reads, and it is half of what holds the
 	   chrome column apart from the content beside it. */
   --content-edge-shadow: -1px 0 8px rgba(0, 0, 0, 0.05);
+  --split-edge-shadow:
+    -1px 0 2px rgba(0, 0, 0, 0.05), -6px 0 20px rgba(0, 0, 0, 0.1);
   /* Ink on white holds less of the page than white on charcoal does, so a
 	   title needs the heavier cut here to read as firmly as the lighter one
 	   does in dark. Same reasoning as the grey steps above, applied to stems
