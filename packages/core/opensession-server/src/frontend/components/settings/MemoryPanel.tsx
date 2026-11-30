@@ -1040,6 +1040,7 @@ function CategoryPage({
                   </span>
                   <IconX
                     size={20}
+                    // ui-audit-keep: the chip's glyph swaps for an X; the chip itself is the control.
                     className="col-start-1 row-start-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                   />
                 </span>

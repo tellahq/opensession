@@ -191,6 +191,7 @@ export const PANEL_TAB_SELECT = "max-w-40";
  * cannot scope (see styles/has-selectors.test.ts): every keystroke in the
  * composer restyled the whole document.
  */
+// ui-audit-keep: a tab's close button shows on hover, as browser tabs do; the active tab always shows it.
 export const PANEL_TAB_CLOSE =
   "focus-ring -mr-1 grid size-5 shrink-0 place-items-center rounded-full text-faint " +
   "opacity-0 transition-opacity hover:bg-hover hover:text-fg focus-visible:opacity-100 " +
