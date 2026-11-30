@@ -58,6 +58,7 @@ import { outgoingAgentMessage } from "../lib/agent-message";
 
 import { fileChip } from "../ui/file-chip";
 import {
+  msgActivityShimmer,
   msgBody,
   msgBubbleHuman,
   msgBubbleUser,
@@ -1360,7 +1361,12 @@ export function ReasoningStep({
     displays.some((display) => display.body) ||
     entries.some((entry) => entry.images?.length);
   const label = live.thinking ? (
-    <TextShimmer className="flex-shrink-0 text-item-title leading-5 font-medium text-dim">
+    <TextShimmer
+      className={cn(
+        "flex-shrink-0 text-item-title leading-5 font-medium",
+        msgActivityShimmer,
+      )}
+    >
       Thinking
     </TextShimmer>
   ) : (
