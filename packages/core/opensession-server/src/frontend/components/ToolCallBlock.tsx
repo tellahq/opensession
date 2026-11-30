@@ -83,8 +83,11 @@ import {
 interface Props {
   entry: TranscriptEntry;
   result?: TranscriptEntry;
-  /** The run is live and this call hasn't returned yet — show a spinner. */
+  /** The run is live and this call hasn't returned yet. */
   pending?: boolean;
+  /** A pending call's name shimmers only while it is the turn's newest step,
+   *  so one live row shimmers at a time. Defaults to `pending`. */
+  shimmer?: boolean;
   /** For Task/Agent calls with a known sub-agent id: open its conversation. */
   onOpenSubagent?: (agentId: string, label: string) => void;
   /** Lets os-blob: image markers (transcript-v2 bounded entries) resolve to
@@ -376,6 +379,7 @@ export const ToolCallBlock = function ToolCallBlock({
   entry,
   result,
   pending,
+  shimmer = pending,
   onOpenSubagent,
   sessionId,
 }: Props) {
@@ -583,7 +587,7 @@ export const ToolCallBlock = function ToolCallBlock({
                         ·
                       </span>
                     )}
-                    {pending && !context ? (
+                    {shimmer && !context ? (
                       <TextShimmer
                         className={cn(
                           "min-w-0 truncate phone:flex-shrink-0 [&_[aria-hidden]>span]:truncate",
@@ -609,7 +613,7 @@ export const ToolCallBlock = function ToolCallBlock({
                 );
               })}
             </span>
-          ) : pending ? (
+          ) : shimmer ? (
             // Running, the tool's own name shimmers rather than a spinner
             // waiting at the far end of the row.
             <TextShimmer
