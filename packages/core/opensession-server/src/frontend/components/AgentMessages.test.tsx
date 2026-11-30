@@ -235,7 +235,7 @@ test("the top bar shows the session title without an agent avatar", async () => 
 test("a worker message uses its own task title", () => {
   setSessionTitles([
     ["os-self", "Parent"],
-    ["os-peer", "Worker", false, null, undefined, "os-self"],
+    ["os-peer", "Worker", "idle", null, undefined, "os-self"],
   ]);
   const html = renderToStaticMarkup(
     <MessageBubble entry={incoming} sessionId="os-self" />,
