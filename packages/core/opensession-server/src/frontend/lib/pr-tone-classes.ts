@@ -166,8 +166,6 @@ export const PR_HEAD =
 /** The header's error/prompted lines are tighter than the strip's — the header
  *  has a title to leave room for. */
 export const PR_HEAD_ERROR = "max-w-[120px] truncate text-meta text-red";
-/** Sized to the header chip so the pair reads as one control. */
-export const PR_HEAD_BTN = "min-h-8 px-3.5";
 
 /** Where a PR chip is rendered. `primary` is the strip's and the header's
  *  chip (half of the split button, hence the squared end), at the default
