@@ -6,7 +6,7 @@ import { relativeTime } from "../../lib/api";
 import { cachedRepos } from "../../lib/repo-cache";
 import { HIDDEN_BESIDE_TABS } from "../../lib/session-viewer-classes";
 import { useSessionRecords } from "../../lib/session-records";
-import { startedSessions } from "../../lib/session-threads";
+import { startedSessionsFrom } from "../../lib/session-threads";
 import { openThreadTab } from "../../lib/thread-tabs";
 import { fullTime } from "../../lib/time";
 import type { SessionUsage, UnifiedSession } from "../../lib/types";
@@ -35,7 +35,9 @@ import { ThreadCardSummary } from "../threads/ThreadCards";
  * Rename moved into the card's pencil; double-click still renames directly.
  *
  * Desktop only: on a phone this row is hidden and the title pill opens the
- * session info page instead.
+ * session info page instead. In the new layout the tabs name what is open, so
+ * the whole button steps aside and the facts ride the sidebar row's hover
+ * card (WsDetails in components/sidebar/HoverCards.tsx).
  */
 export function WorkspaceTitlePopover({
   session,
@@ -86,9 +88,7 @@ export function WorkspaceTitlePopover({
           HEADER_NAME_EDITABLE,
           "flex cursor-pointer items-center gap-2 text-left",
           "data-[popup-open]:bg-hover",
-          // Beside the tab strip the glyph alone opens the card; with no
-          // glyph there is nothing left to press.
-          !leading && HIDDEN_BESIDE_TABS,
+          HIDDEN_BESIDE_TABS,
         )}
         aria-label={title}
         onDoubleClick={
@@ -101,9 +101,7 @@ export function WorkspaceTitlePopover({
         }
       >
         {leading}
-        <OverflowFadeText className={HIDDEN_BESIDE_TABS}>
-          {title}
-        </OverflowFadeText>
+        <OverflowFadeText>{title}</OverflowFadeText>
       </Popover.Trigger>
       <Popover.Popup
         side="bottom"
@@ -176,11 +174,12 @@ export function WorkspaceTitlePopover({
 
 /**
  * The workspace's facts (repository, age, spend, branches), shared by the
- * title card and, in the new layout, the open tab's ⋯ menu.
+ * title card and, in the new layout, the sidebar workspace row's hover card.
  */
 export function WorkspaceFacts({
   session,
   sessions,
+  startedFrom,
   repoControl,
   active,
   className,
@@ -189,6 +188,8 @@ export function WorkspaceFacts({
   session: UnifiedSession;
   /** Whose cost, tokens and age to total. */
   sessions: UnifiedSession[];
+  /** Whose started sessions to list: `session` alone by default. */
+  startedFrom?: readonly string[];
   /** The repo switch/attach menu, shown as the Repository value. */
   repoControl?: ReactNode;
   /** Whether the surface is open: the target branch is fetched only then. */
@@ -199,7 +200,10 @@ export function WorkspaceFacts({
 }) {
   const navigation = useNavigation();
   const phone = useIsPhone();
-  const started = startedSessions(useSessionRecords(), session.id);
+  const started = startedSessionsFrom(
+    useSessionRecords(),
+    startedFrom ?? [session.id],
+  );
   const repoId = !session.repoLess && !session.desk ? session.repo : undefined;
   const repo = repoId
     ? cachedRepos().find((info) => info.id === repoId)
