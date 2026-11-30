@@ -17,7 +17,9 @@
   --prose-lead-heading: 1.25;
   --prose-lead-note: 1.375;
   --prose-lead-code: 1.55;
-  --prose-code: 0.9em;
+  /* Code in prose lands on the label size beside 15px body text (13px)
+	   instead of a half-pixel size of its own. */
+  --prose-code: calc(13em / 15);
 }
 
 /* Full automated-review preview: a readable long-form scale, bounded by the
