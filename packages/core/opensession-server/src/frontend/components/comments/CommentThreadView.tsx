@@ -14,6 +14,7 @@ import { openLightbox } from "../../lib/media-lightbox";
 import { usePeople } from "../../lib/people";
 import type { CommentThread, ThreadComment } from "../../lib/types";
 import { Button } from "../../ui/button";
+import { Tooltip } from "../../ui/tooltip";
 import { cn } from "../../ui/cn";
 import { Textarea } from "../../ui/input";
 import { MediaButton } from "../../ui/media-button";
@@ -380,15 +381,15 @@ export function CommentThreadView({
 
   const actions = (
     <>
-      <Button
-        size="sm"
-        variant="ghost"
-        icon={resolved ? <IconUndo size={20} /> : <IconCheck size={20} />}
-        onClick={() => void setStatus(resolved ? "open" : "resolved")}
-        aria-label={resolved ? "Reopen" : "Resolve"}
-      >
-        {resolved ? "Reopen" : "Resolve"}
-      </Button>
+      <Tooltip label={resolved ? "Reopen" : "Resolve"}>
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={resolved ? <IconUndo size={20} /> : <IconCheck size={20} />}
+          onClick={() => void setStatus(resolved ? "open" : "resolved")}
+          aria-label={resolved ? "Reopen" : "Resolve"}
+        />
+      </Tooltip>
       <Menu.Root>
         <Menu.Trigger
           render={
@@ -507,7 +508,6 @@ export function CommentThreadView({
       {thread.comments.some((c) => c.agent) && onSendToSession && !resolved && (
         <div>
           <Button
-            size="sm"
             variant="soft"
             icon={<IconArrowUpRight size={20} />}
             onClick={() => onSendToSession(thread)}
