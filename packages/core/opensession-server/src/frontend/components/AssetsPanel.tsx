@@ -19,6 +19,8 @@ import { AssetActions, AssetPreview } from "./AssetView";
 import { assetPreviewKind, resolvedAssetPath } from "../lib/asset-preview";
 import { canAnnotateAsset } from "../lib/asset-annotation";
 import { AssetAnnotationLayer } from "./AssetAnnotationLayer";
+import { EmptyState } from "../ui/state";
+import { IconFile } from "./icons";
 
 /** Lives in SessionViewer (not the panel) so the tab button can show/hide on
  * the file count without the panel being mounted. */
@@ -73,16 +75,15 @@ export function AssetsPanel({
 
   if (!files.length) {
     return (
-      <div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-1 px-6 text-center">
-        <div className="text-item-title font-medium text-dim">
-          No assets yet
-        </div>
-        <div className="max-w-[360px] text-label text-faint">
-          Ask the agent to save a visualization, report, or demo page here. It
-          writes files with opensession-assets' write_asset and they preview
-          live in this tab.
-        </div>
-      </div>
+      <EmptyState
+        icon={<IconFile size={22} />}
+        title="No assets yet"
+        className="h-full min-h-60 px-6"
+      >
+        Ask the agent to save a visualization, report, or demo page here. It
+        writes files with opensession-assets' write_asset and they preview live
+        in this tab.
+      </EmptyState>
     );
   }
 

@@ -6,12 +6,11 @@ import { useSessionSocket } from "../hooks/useSessionSocket";
 import { Button } from "../ui/button";
 import { useConfirm } from "../ui/confirm";
 import { Disclosure } from "../ui/disclosure";
-import { Modal } from "../ui/modal";
 import { Tooltip } from "../ui/tooltip";
 import { IconX } from "./icons";
 import { hiddenScriptRunIds, hideScriptRun } from "../lib/hidden-script-runs";
-import { PulseDot } from "../ui/status";
-import { cn } from "../ui/cn";
+import { Dot, type DotTone, PulseDot } from "../ui/status";
+import { InlineAlert } from "../ui/state";
 import { SCRIPT_CARD_SHELL, SCRIPT_OUTPUT } from "../lib/script-card-classes";
 
 /** An ended run stays on screen this long, so its outcome is seen. */
@@ -129,10 +128,10 @@ function outcome(run: ScriptRunWire): RunOutcome {
 
 type Tone = "running" | "ok" | "bad" | "quiet";
 
-const DOT: Record<Exclude<Tone, "running">, string> = {
-  ok: "bg-green",
-  bad: "bg-red",
-  quiet: "bg-faint",
+const DOT: Record<Exclude<Tone, "running">, DotTone> = {
+  ok: "green",
+  bad: "red",
+  quiet: "faint",
 };
 
 function ScriptRunRow({
@@ -145,7 +144,6 @@ function ScriptRunRow({
   onHide: () => void;
 }) {
   const [confirm, confirmDialog] = useConfirm();
-  const [closeOpen, setCloseOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { text, tone } = outcome(run);
   const running = run.state === "running";
@@ -172,21 +170,23 @@ function ScriptRunRow({
   // An ended card closes at once. A running one asks first, since closing
   // it could mean either "out of my way" or "I'm done with this script".
   function close() {
-    if (running && !run.stopping) setCloseOpen(true);
+    if (running && !run.stopping)
+      confirm({
+        title: "Close this card?",
+        description:
+          "The script is still running. Hide the card and let it finish, or stop it too.",
+        alternative: { label: "Hide", onClick: onHide },
+        confirmLabel: "Hide and stop",
+        destructive: true,
+        onConfirm: () => void stop().then((ok) => ok && onHide()),
+      });
     else onHide();
   }
 
   return (
     <section className={SCRIPT_CARD_SHELL} aria-label={`Script: ${run.title}`}>
       <div className="flex min-w-0 items-center gap-2.5">
-        {tone === "running" ? (
-          <PulseDot />
-        ) : (
-          <span
-            aria-hidden
-            className={cn("size-2 shrink-0 rounded-full", DOT[tone])}
-          />
-        )}
+        {tone === "running" ? <PulseDot /> : <Dot tone={DOT[tone]} />}
         <span className="min-w-0 flex-1 truncate text-label font-semibold text-fg">
           {run.title}
         </span>
@@ -245,63 +245,8 @@ function ScriptRunRow({
         <ScriptOutput run={run} />
       </Disclosure>
 
-      {error && (
-        <p className="m-0 text-meta text-red" role="alert">
-          {error}
-        </p>
-      )}
+      {error && <InlineAlert appearance="plain">{error}</InlineAlert>}
       {confirmDialog}
-      <Modal.Root open={closeOpen} onOpenChange={setCloseOpen}>
-        <Modal.Content role="alertdialog" widthClassName="max-w-[25rem]">
-          <div className="flex flex-col gap-1.5">
-            <Modal.Title className="m-0 text-balance text-dialog-title font-semibold leading-tight tracking-tight text-fg">
-              Close this card?
-            </Modal.Title>
-            <Modal.Description>
-              The script is still running. Hide the card and let it finish, or
-              stop it too.
-            </Modal.Description>
-          </div>
-          <Modal.Footer>
-            <Modal.Close
-              render={
-                <Button
-                  type="button"
-                  size="lg"
-                  variant="ghost"
-                  className="phone:flex-1"
-                />
-              }
-            >
-              Cancel
-            </Modal.Close>
-            <Button
-              type="button"
-              size="lg"
-              variant="soft"
-              className="phone:flex-1"
-              onClick={() => {
-                setCloseOpen(false);
-                onHide();
-              }}
-            >
-              Hide
-            </Button>
-            <Button
-              type="button"
-              size="lg"
-              variant="danger-strong"
-              className="phone:flex-1"
-              onClick={() => {
-                setCloseOpen(false);
-                void stop().then((ok) => ok && onHide());
-              }}
-            >
-              Hide and stop
-            </Button>
-          </Modal.Footer>
-        </Modal.Content>
-      </Modal.Root>
     </section>
   );
 }

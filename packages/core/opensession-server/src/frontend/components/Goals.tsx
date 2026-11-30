@@ -242,8 +242,9 @@ export function Goals({ onOpenSession, selectedId, onSelect }: Props) {
                   <ListRow
                     key={g.id}
                     // A row of the card: square, its padding the card's.
+                    align="center"
                     className={cn(
-                      "items-center gap-3 rounded-none px-5 py-3.5",
+                      "gap-3 rounded-none px-5 py-3.5",
                       sel && "gap-2.5 px-3 py-2.5",
                     )}
                     aria-current={sel?.id === g.id || undefined}

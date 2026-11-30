@@ -33,21 +33,6 @@ export const GIT_DOT_TONE: Record<GitDotTone, DotTone> = {
   muted: "faint",
 };
 
-/** Fill for the same dot where a caller still draws it by hand
- *  (pr/GitStatus.tsx, WorkspaceInfo.tsx); new code takes GIT_DOT_TONE. */
-export const GIT_DOT_BG: Record<GitDotTone, string> = {
-  green: "bg-green",
-  yellow: "bg-yellow",
-  red: "bg-red",
-  blue: "bg-blue",
-  purple: "bg-purple",
-  muted: "bg-faint",
-};
-
-/** A state dot, not a step marker: small and filled with the row's own state
- *  colour, so a stack of them doesn't read as a checklist that never
- *  completes. Pair with a GIT_DOT_BG entry. */
-export const GIT_DOT = "mx-0.5 size-1.5 shrink-0 rounded-full";
 export const GIT_ROW = "flex items-center gap-2 px-2 py-1 text-label text-fg";
 export const GIT_LABEL = "flex-1 overflow-hidden text-ellipsis";
 /** Follow-up line under the rows. Carries no colour: the caller adds
@@ -224,15 +209,6 @@ export const PR_DOT_TONE: Record<PrTone, DotTone> = {
   red: "red",
   yellow: "yellow",
   muted: "faint",
-};
-/** The same tones as fills, for a caller that paints its own mark
- *  (threads/ThreadsPanel.tsx). */
-export const PR_SIB_DOT_BG: Record<PrTone, string> = {
-  green: "bg-green",
-  purple: "bg-purple",
-  red: "bg-red",
-  yellow: "bg-yellow",
-  muted: "bg-dim",
 };
 
 /** A series row: repo · number · title · state. It repeats the primary row one
