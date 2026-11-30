@@ -95,6 +95,7 @@ import { PrSeriesRows } from "./PrSeriesRows";
 import { MergeUndoControl } from "./pr/MergeUndoControl";
 import { PrStackChip } from "./pr/StackPopover";
 import { PrHeadChip } from "./pr/PrHeadChip";
+import { PrSurfaceButton } from "./pr/PrSurfaceButton";
 import { useNewLayoutPref } from "../lib/new-layout-pref";
 import {
   IconArrowDown,
@@ -192,6 +193,13 @@ interface Props {
   running?: boolean;
   /** Bumped by the viewer on a `git_pushed` or matching `pr_updated` broadcast. */
   refreshTick?: number;
+  /**
+   * New-layout header only: the PR chip becomes the side panel button
+   * (PrSurfaceButton), opening the summary card or the docked panel.
+   */
+  surfaceToggle?: { pressed: boolean; onToggle: () => void };
+  /** Header only: drawn instead of nothing while there is no PR to show. */
+  fallback?: React.ReactNode;
 }
 
 // The button is a Motion element (its width glides between labels), so the
@@ -554,6 +562,8 @@ export function PrStatusBar({
   children,
   running,
   refreshTick,
+  surfaceToggle,
+  fallback,
 }: Props) {
   const presentation = sessionPrPresentation(prs);
   // A tab with no PR of its own can receive several workspace PRs from sibling
@@ -912,7 +922,7 @@ export function PrStatusBar({
         </div>
       );
     if (variant === "header" || !(prs || []).some((ref) => ref.number))
-      return null;
+      return variant === "header" ? (fallback ?? null) : null;
     return (
       <div className={`pr-bar wco-chrome ${PR_BAR} ${PR_BAR_BG.muted}`}>
         {leading}
@@ -922,12 +932,13 @@ export function PrStatusBar({
       </div>
     );
   }
-  if (empty) return null;
+  if (empty) return variant === "header" ? (fallback ?? null) : null;
 
   // Header mode: only once a PR exists — the chip is the anchor; a bare
   // Create PR/Push button in the chrome would just be noise. A session whose
   // PRs all live elsewhere (nothing on its own branch) still gets its chips.
-  if (variant === "header" && !pr && siblings.length === 0) return null;
+  if (variant === "header" && !pr && siblings.length === 0)
+    return fallback ?? null;
 
   // Primary action for the current headline (right side of the strip). In the
   // session header it sizes up to the header's other bordered controls, so the
@@ -1597,14 +1608,16 @@ export function PrStatusBar({
     const actionLive = !!busy || mergePhase === "scheduled" || !!prompted;
     return (
       <div className={PR_HEAD}>
-        <PrHeadChip
-          pr={pr}
-          tone={headline.tone}
-          label={headlineLabel}
-          error={error}
-          action={actionLive ? undefined : renderActionButton()}
-          onOpenPrTab={() => onOpenPrTab?.()}
-        />
+        {!surfaceToggle && (
+          <PrHeadChip
+            pr={pr}
+            tone={headline.tone}
+            label={headlineLabel}
+            error={error}
+            action={actionLive ? undefined : renderActionButton()}
+            onOpenPrTab={() => onOpenPrTab?.()}
+          />
+        )}
         <PrRefChips
           refs={siblings}
           maxInline={0}
@@ -1613,6 +1626,17 @@ export function PrStatusBar({
         />
         {actionLive && renderActionButton()}
         {forceConfirmation}
+        {/* As the side panel button it goes last, in the corner the panel
+            opens from. */}
+        {surfaceToggle && (
+          <PrSurfaceButton
+            pr={pr}
+            tone={headline.tone}
+            label={headlineLabel}
+            pressed={surfaceToggle.pressed}
+            onToggle={surfaceToggle.onToggle}
+          />
+        )}
       </div>
     );
   }
@@ -1666,6 +1690,8 @@ export function PrStatusBar({
           </span>
         )}
         {renderAction()}
+        {/* No PR of its own to carry the panel button: keep the plain one. */}
+        {surfaceToggle && fallback}
       </div>
     );
   }
