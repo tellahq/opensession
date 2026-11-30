@@ -2032,7 +2032,7 @@ export function PrPanel({
       {mergeStatus}
       {canCommentOnReview(pr.state, caps.reviewComments) && (
         <Button
-          variant="success-strong"
+          variant="primary"
           size="sm"
           className="shrink-0"
           onClick={() => setReviewOpen(true)}

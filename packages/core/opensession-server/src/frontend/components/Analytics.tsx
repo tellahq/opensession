@@ -1172,7 +1172,9 @@ export function Analytics() {
         <div className="mx-auto flex w-full max-w-[1080px] flex-wrap items-center justify-between gap-3 px-4 md:px-6">
           <TopBarTitle
             className={cn(
-              "text-item-title font-semibold text-fg",
+              // A phone page's own title takes the section-title step, as
+              // the Reports and Databases columns do.
+              "text-item-title font-semibold text-fg phone:text-section-title",
               DETAIL_TOPBAR_TITLE_TEXT,
             )}
             data-shown=""
