@@ -26,7 +26,6 @@ export function ChannelCallButton({
     return (
       <Tooltip label="Leave call">
         <Button
-          size="sm"
           variant="success"
           icon={<IconHeadphones size={20} />}
           onClick={leaveHuddle}
@@ -40,7 +39,6 @@ export function ChannelCallButton({
     return (
       <Tooltip label={`In the call: ${people.map((p) => p.user).join(", ")}`}>
         <Button
-          size="sm"
           variant="success"
           icon={<IconHeadphones size={20} />}
           onClick={() => void joinHuddle({ roomId, label })}
@@ -58,7 +56,6 @@ export function ChannelCallButton({
   return (
     <Tooltip label="Start a call">
       <Button
-        size="sm"
         variant="ghost"
         icon={<IconHeadphones size={20} />}
         aria-label="Start a call"
