@@ -1708,6 +1708,58 @@ export function IconMoon(p: IconProps) {
   );
 }
 
+/** IconSpeaker with its waves crossed out: sound off. */
+export function IconSpeakerOff(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M4.75 9.75V14.25C4.75 14.8 5.2 15.25 5.75 15.25H8.25L12.25 18.75V5.25L8.25 8.75H5.75C5.2 8.75 4.75 9.2 4.75 9.75Z"
+      />
+      <path {...stroke} d="M15.75 9.75L20.25 14.25M20.25 9.75L15.75 14.25" />
+    </Svg>
+  );
+}
+
+/** A screen with a small window in its corner: picture in picture. */
+export function IconPictureInPicture(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M19.25 11.25V7.75C19.25 6.65 18.35 5.75 17.25 5.75H6.75C5.65 5.75 4.75 6.65 4.75 7.75V16.25C4.75 17.35 5.65 18.25 6.75 18.25H10.25"
+      />
+      <rect {...stroke} x="13.25" y="13.75" width="6" height="4.5" rx="1" />
+    </Svg>
+  );
+}
+
+/** IconPause as two solid bars, for a video's transport beside IconPlay. */
+export function IconPauseFill(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect
+        {...stroke}
+        fill="currentColor"
+        x="7"
+        y="6"
+        width="3"
+        height="12"
+        rx="1"
+      />
+      <rect
+        {...stroke}
+        fill="currentColor"
+        x="14"
+        y="6"
+        width="3"
+        height="12"
+        rx="1"
+      />
+    </Svg>
+  );
+}
+
 export function IconSpeaker(p: IconProps) {
   return (
     <Svg {...p}>
