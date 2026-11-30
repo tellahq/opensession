@@ -253,7 +253,7 @@ describe("TranscriptBlocks indexed ranges", () => {
       );
       expect(html).toContain(">Working</span>");
       expect(html).not.toContain(">Worked</span>");
-      expect(html).toContain("animate-spin");
+      expect(html).toContain('data-text-shimmer=""');
       setTurnPrefs(null);
     });
 

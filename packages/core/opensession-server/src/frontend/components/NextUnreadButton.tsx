@@ -34,6 +34,8 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
   // long name drew a wide empty capsule around truncated text.
   // The press scale stays off: the button would shrink inside a glass that
   // does not.
+  // On desktop the edge is --floating-ring, the lighter line every pill over
+  // the transcript shares, not the menu's firmer one.
   const surface = "min-w-0 max-w-full active:scale-100";
   const glass = (control: React.ReactNode) => (
     <span
@@ -44,14 +46,16 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
               "max-w-full border border-[color:var(--mobile-header-control-border)] shadow-header-control",
               MOBILE_CONTROL_GLASS,
             )
-          : "max-w-[min(20rem,100%)] bg-popup-glass [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--popup-ring)] smooth-shadow-ring-sm",
+          : "max-w-[min(20rem,100%)] bg-popup-glass [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-sm",
       )}
     >
       {control}
     </span>
   );
+  // A flex box, not an inline span: inline, an icon tile (unlike a letter
+  // tile) sits on the text baseline and rides ~2px above the label.
   const repo = (name: string) => (
-    <span aria-hidden>
+    <span aria-hidden className="flex">
       <RepoTile name={name} size={phone ? 18 : 16} />
     </span>
   );
@@ -101,6 +105,8 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
         aria-disabled="true"
         variant="ghost"
         size={phone ? "lg" : "md"}
+        // ui-audit-keep: no press scale; the button would shrink inside a
+        // glass pill that does not.
         className={surface}
         onPointerLeave={() => setHeld(null)}
         onBlur={() => setHeld(null)}
@@ -145,6 +151,8 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
             trailing={arrow}
           />
         }
+        // ui-audit-keep: no press scale; the button would shrink inside a
+        // glass pill that does not.
         className={surface}
         aria-label={`Next unread: ${nextLabel}`}
         aria-description={

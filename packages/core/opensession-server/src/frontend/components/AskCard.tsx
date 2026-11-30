@@ -47,8 +47,6 @@ const itemName = (index: number) => `q${index}`;
  * `inline-flex` outranks the UA's `[hidden]` rule and this app ships no
  * Preflight. A class plus an attribute outranks the class on its own.
  */
-const HIDE_WHEN_INERT = "[&[hidden]]:hidden";
-
 /**
  * Interactive AskUserQuestion card — the agent is waiting on these answers.
  *
@@ -79,7 +77,7 @@ const HIDE_WHEN_INERT = "[&[hidden]]:hidden";
  *    way the free-text field has to zero its own inset border.
  *  - It hides an inactive item with the `hidden` attribute, and a `flex` class
  *    beats the UA's `[hidden]` rule. `[&[hidden]]:hidden` is a class plus an
- *    attribute, so it wins back.
+ *    attribute, so it wins back. Button handles `[hidden]` itself.
  *
  * A lone single-select question still answers on the first click — that is the
  * hot path (96% of recorded asks are one question) and it stays one
@@ -526,11 +524,7 @@ export function AskCard({
             )}
           />
         )}
-        <Questionnaire.Previous
-          render={
-            <Button variant="ghost" size="lg" className={HIDE_WHEN_INERT} />
-          }
-        >
+        <Questionnaire.Previous render={<Button variant="ghost" size="lg" />}>
           Previous
         </Questionnaire.Previous>
         <Questionnaire.Next
@@ -539,7 +533,6 @@ export function AskCard({
               variant="default"
               size="lg"
               icon={<IconReturn size={20} />}
-              className={HIDE_WHEN_INERT}
             />
           }
         >
@@ -548,12 +541,9 @@ export function AskCard({
         {/* The glyph reports the state the label also names: an answer on its
 				    way out before you press, a tick once it has gone.
 
-				    It needs HIDE_WHEN_INERT for the same reason the other two do, and
-				    it is the one that hurts: send is the LAST question's action, so on
-				    a multi-question ask it arrives hidden and `inert` beside Next.
-				    Without the class it still paints, and inert means it ignores the
-				    click — a live-looking primary button that does nothing, which is
-				    the one people reach for. */}
+				    On a multi-question ask it arrives hidden and `inert` beside Next;
+				    Button honours the `hidden` attribute, so it does not paint as a
+				    live primary that ignores the click. */}
         <Questionnaire.Submit
           disabled={submitted || !allAnswered}
           render={
@@ -563,7 +553,6 @@ export function AskCard({
               icon={
                 submitted ? <IconCheck size={20} /> : <IconReturn size={20} />
               }
-              className={HIDE_WHEN_INERT}
             />
           }
         >

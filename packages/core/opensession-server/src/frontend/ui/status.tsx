@@ -61,6 +61,8 @@ const styles = stylex.create({
     animationTimingFunction: "ease-in-out",
     animationIterationCount: "infinite",
   },
+  /** Grey: live, but nothing is running (a thread catching up). */
+  quiet: { backgroundColor: color.faint },
   large: { width: geometry.dotLarge, height: geometry.dotLarge },
   standalone: { width: geometry.dot, height: geometry.dot },
   inline: { width: geometry.dotInline, height: geometry.dotInline },
@@ -136,11 +138,14 @@ export function StatusDot({
 
 export function PulseDot({
   size = 8,
+  quiet = false,
   className,
 }: {
   /** 9px on the chat's busy row; 8px standalone; 7px when it sits inside
    * text or the Running pill. */
   size?: 7 | 8 | 9;
+  /** Grey instead of the working yellow. */
+  quiet?: boolean;
   className?: string;
 }) {
   return (
@@ -150,6 +155,7 @@ export function PulseDot({
       {...sx(
         [
           styles.dot,
+          quiet && styles.quiet,
           size === 9
             ? styles.large
             : size === 8

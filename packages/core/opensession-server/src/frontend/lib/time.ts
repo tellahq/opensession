@@ -4,8 +4,24 @@ import type { TranscriptEntry } from "./types";
 // and these run for every bubble, turn and tool row a transcript mounts.
 // Built once on first use, in the same default locale those calls used.
 let clockFormat: Intl.DateTimeFormat | undefined;
+// 12- or 24-hour clock, from Settings → Appearance → Time format ("System"
+// resolves it from the time zone). Unset follows the browser's locale. lib/time-format-pref sets it at startup and on change.
+let hourCycle: "h12" | "h23" | undefined;
 let dayFormat: Intl.DateTimeFormat | undefined;
 let dayYearFormat: Intl.DateTimeFormat | undefined;
+
+/** The person's clock choice, to spread into any Intl or toLocale*String
+ * options that show an hour. Empty when the locale decides. */
+export function clockOptions(): Intl.DateTimeFormatOptions {
+  return hourCycle ? { hourCycle } : {};
+}
+
+/** Switch every clock to 12-hour, 24-hour, or the locale's own (undefined). */
+export function setClockHourCycle(next: "h12" | "h23" | undefined): void {
+  if (next === hourCycle) return;
+  hourCycle = next;
+  clockFormat = undefined;
+}
 
 /** Very short relative time ("now", "5m", "3h", "2d", then a date). Used by
  * message labels and sidebar workspace rows; pair with a tooltip/title carrying
@@ -24,14 +40,14 @@ export function shortTime(ts: string): string {
   })).format(d);
 }
 
-/** The real wall-clock time behind a message, written out: "Today at 14:32",
+/** The real wall-clock time behind a message, written out: "14:32" today,
  * "Yesterday at 09:05", "Jul 12 at 14:32", "Jul 12, 2025 at 14:32". The locale
  * picks 12h/24h; no seconds — a transcript reads in minutes, and durations are
  * the TurnFooter's job. Used by hover reveals and timestamp tooltips.
  *
  * Absolute only, deliberately: these strings render inside memoized bubbles
  * with stable entry refs, so a relative part ("5m ago") would freeze at
- * whatever it was when the bubble last rendered. Only the day words go stale,
+ * whatever it was when the bubble last rendered. Only the day part goes stale,
  * and only across midnight — the same tradeoff shortTime already makes. */
 export function fullTime(ts: string, now: Date = new Date()): string {
   const d = new Date(ts);
@@ -39,12 +55,14 @@ export function fullTime(ts: string, now: Date = new Date()): string {
   clockFormat ??= new Intl.DateTimeFormat(undefined, {
     hour: "numeric",
     minute: "2-digit",
+    ...clockOptions(),
   });
   const time = clockFormat.format(d);
   const midnight = (x: Date) =>
     new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const days = Math.round((midnight(now) - midnight(d)) / 86_400_000);
-  if (days === 0) return `Today at ${time}`;
+  // Today is the day you are reading in, so the clock alone says it.
+  if (days === 0) return time;
   if (days === 1) return `Yesterday at ${time}`;
   const date =
     d.getFullYear() === now.getFullYear()

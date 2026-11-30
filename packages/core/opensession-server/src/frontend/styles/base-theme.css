@@ -133,6 +133,12 @@
 	   reduced transparency. */
   --popup-glass: color-mix(in srgb, var(--popup-surface) 88%, transparent);
   --popup-blur: blur(20px) saturate(1.8);
+  /* The edge of the small chrome floating over a transcript: the scroll and
+	   Load all pills, reply chips, Next unread, the quote pill. The full popup
+	   line drew them as grey outlines right above the composer's softer edge;
+	   at 55% they sit level with it. Mixed from --popup-ring, so each theme's
+	   line follows. */
+  --floating-ring: color-mix(in srgb, var(--popup-ring) 55%, transparent);
   /* The composer's own fill + edge. In dark it IS --control-surface: lighter
 	   than the page, so the box already reads as lifted. Light needs its own
 	   pair — see the light block. */

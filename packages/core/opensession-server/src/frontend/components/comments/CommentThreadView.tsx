@@ -34,10 +34,15 @@ import { MentionText } from "../MentionText";
 import { UserAvatar } from "../UserAvatar";
 import { useCurrentUser } from "../UserPicker";
 import { CommentComposer } from "./CommentComposer";
+import { clockOptions } from "../../lib/time";
 
 export function commentTime(ts: number): string {
   const d = new Date(ts);
-  const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const time = d.toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    ...clockOptions(),
+  });
   if (d.toDateString() === new Date().toDateString()) return time;
   return `${d.toLocaleDateString([], { month: "short", day: "numeric" })} ${time}`;
 }

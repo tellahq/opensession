@@ -45,11 +45,10 @@ import { IconArrowUpRight, IconCopy } from "./icons";
  * same plane throws: `soft`'s own 20px offset under a 28px pill would put the
  * cast's core below the pill and read as a grey underline rather than a lift.
  *
- * The one thing it does not take from the composer is how faint the hairline
- * is (65% of the edge colour against the composer's 35%). That is the argument
- * `--dialog-ring` makes in base.css: the smaller the box, the more of its
- * shape the outline has to hold, and at the composer's weight a 28px pill on a
- * white page loses its ends.
+ * The hairline is --floating-ring, the lighter edge every pill over the
+ * transcript shares (Next unread, the scroll and Load all pills), so the row
+ * reads as one family rather than a set of grey outlines. The `md` cast still
+ * holds a 28px pill's ends on a white page.
  *
  * Solid rather than glass also means the answer underneath is covered rather
  * than blurred, so no `backdrop-filter` is needed to keep the label legible.
@@ -68,7 +67,7 @@ import { IconArrowUpRight, IconCopy } from "./icons";
 const chip =
   "relative inline-flex h-7 w-full items-center whitespace-nowrap rounded-full px-3 " +
   "bg-[var(--composer-surface)] " +
-  "[--smooth-ring-color:var(--composer-border)] smooth-shadow-ring-md " +
+  "[--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-md " +
   "text-label font-medium text-dim transition-[color,scale] " +
   "hover:text-fg focus-visible:text-fg active:scale-press " +
   // The hover wash layers over the lid rather than replacing it, so it paints

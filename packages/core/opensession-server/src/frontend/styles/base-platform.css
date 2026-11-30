@@ -52,6 +52,13 @@ body:is(.resizing-sidebar, .resizing-panel, .resizing-tab-split) {
   user-select: none;
 }
 
+/* An iframe under a drag would take the moves and the release for itself, so
+   the page never hears the drop. lib/pointer-drag.ts sets this while any drag
+   runs. */
+body.pointer-dragging :is(iframe, webview, embed, object) {
+  pointer-events: none;
+}
+
 /* The reclaimed PWA back/forward cluster (see TitleBar.tsx) only exists in
    Window Controls Overlay mode — hidden everywhere else. */
 .wco-nav {
@@ -352,7 +359,7 @@ html.wco .app-body.sidebar-collapsed [data-minibar] ~ * .detail-topbar-title {
   padding-left: calc(max(env(titlebar-area-x, 78px) - 52px, 8px) + 148px);
 }
 html.wco .app-body.sidebar-collapsed [data-pane-top-row-tabs] {
-  padding-left: calc(max(env(titlebar-area-x, 78px) - 52px, 8px) + 132px);
+  --tabs-inset: calc(max(env(titlebar-area-x, 78px) - 52px, 8px) + 132px);
 }
 html.wco
   .app-body.sidebar-collapsed

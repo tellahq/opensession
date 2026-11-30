@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   auditCounts,
   countButtonRestyles,
+  stringConstants,
   countStylexRawValues,
   findUnknownThemeTokens,
 } from "./ui-audit";
@@ -94,6 +95,25 @@ test("button-restyle counts look-changing utilities, not placement", () => {
   // translate-1/2 is placement; any other translate nudges the look.
   // Aligning a full-width Button's content to one edge is layout too.
   expect(countButtonRestyles(src)).toBe(6);
+});
+
+test("button-restyle follows class strings kept in constants", () => {
+  const src = `
+    const BOX = "rounded-md px-2";
+    const ROW = "flex " + BOX + " text-dim";
+    const LIT = \`\${BOX} bg-selected\`;
+    <Button className={ROW} />
+    <Button className={cn(LIT, open && "w-full")} />
+    <Button className={SHARED} />
+    <Button className={layoutOnly} />
+  `;
+  // ROW: flex, rounded-md, px-2, text-dim; LIT: rounded-md, px-2,
+  // bg-selected; SHARED from another file: bg-control. layoutOnly is not a
+  // constant this file or the shared map knows.
+  expect(
+    countButtonRestyles(src, new Map([["SHARED", "shrink-0 bg-control"]])),
+  ).toBe(8);
+  expect(stringConstants(src).get("ROW")).toBe("flex rounded-md px-2 text-dim");
 });
 
 test("button-restyle skips a Button that carries a reasoned keep marker", () => {

@@ -41,6 +41,7 @@ import {
   geometry,
   layer,
   media,
+  motion,
   radius,
   corner,
   focus,
@@ -60,6 +61,17 @@ import { sidebarStyles } from "./sidebar-classes";
  */
 const TITLE_HOOK = "settings-title";
 
+// The modal rises into place over a fading scrim, and settles back out the
+// same way. Reduced motion keeps the fade and drops the scale.
+const fadeIn = stylex.keyframes({ from: { opacity: 0 } });
+const fadeOut = stylex.keyframes({ to: { opacity: 0 } });
+const panelIn = stylex.keyframes({
+  from: { opacity: 0, transform: "scale(0.97)" },
+});
+const panelOut = stylex.keyframes({
+  to: { opacity: 0, transform: "scale(0.98)" },
+});
+
 const styles = stylex.create({
   // The desktop modal: a scrim over the page Settings was opened from, and a
   // large panel inset from the window's edges, the way Amp's settings sit.
@@ -76,6 +88,20 @@ const styles = stylex.create({
     position: "absolute",
     inset: space.s0,
     backgroundColor: color.scrimSheet,
+    animationName: fadeIn,
+    animationDuration: motion.standard,
+    animationTimingFunction: motion.ease,
+    animationFillMode: "both",
+  },
+  closing: { animationName: fadeOut },
+  panelClosing: {
+    animationName: { default: panelOut, [media.reducedMotion]: fadeOut },
+  },
+  close: {
+    position: "absolute",
+    top: space.s12,
+    right: space.s12,
+    zIndex: layer.float,
   },
   panel: {
     position: "relative",
@@ -92,6 +118,10 @@ const styles = stylex.create({
     borderColor: color.dialogRing,
     backgroundColor: color.settingsNav,
     boxShadow: shadow.lg,
+    animationName: { default: panelIn, [media.reducedMotion]: fadeIn },
+    animationDuration: motion.standard,
+    animationTimingFunction: motion.ease,
+    animationFillMode: "both",
   },
   page: {
     position: "relative",
@@ -159,7 +189,6 @@ const styles = stylex.create({
       ":is([data-active])": color.fg,
     },
   },
-  back: { marginInline: `calc(-1 * ${space.s6})`, marginBottom: space.s8 },
   section: { marginTop: space.s2, width: "100%" },
   navIcon: {
     color: {
@@ -355,7 +384,11 @@ export const SETTINGS_PAGE = sx(styles.page);
  *  `settings-modal` is a hook: base-platform.css clears the Mac titlebar. */
 export const SETTINGS_MODAL = cn("settings-modal", sx(styles.modal));
 export const SETTINGS_SCRIM = sx(styles.scrim);
+export const SETTINGS_SCRIM_CLOSING = sx(styles.scrim, styles.closing);
 export const SETTINGS_PANEL = sx(styles.panel);
+export const SETTINGS_PANEL_CLOSING = sx(styles.panel, styles.panelClosing);
+/** Where the close button sits: the panel's top-right corner. */
+export const SETTINGS_CLOSE = sx(styles.close);
 
 /** Each group as a card on the desktop window's sunken page, as Granola does
  *  it. The phone sheet keeps its own plates. */
@@ -420,26 +453,6 @@ export const SETTINGS_NAV_GROUP = sx(styles.navGroup, sidebarStyles.group);
  * typographic idea (a small-caps label) from the one the sidebar uses.
  */
 export const SETTINGS_NAV_CAPTION = sx(styles.navCaption);
-
-/**
- * "Back to app" is the first row of the nav, and now a member of the row family
- * below rather than a smaller control above it: same box, same rail, so its
- * chevron and the section glyphs share a centre line.
- *
- * No `w-full`. It is outdented like the list, and a stretched flex child
- * already measures its container plus those two negative margins; `w-full`
- * would size it to the container alone and pull the pill back in on the right.
- */
-export const SETTINGS_BACK = cn(
-  TITLE_HOOK,
-  sx(
-    styles.navRow,
-    sidebarStyles.railGap,
-    sidebarStyles.hoverLayer,
-    styles.back,
-    settingsNavRowMarker,
-  ),
-);
 
 /**
  * The scrolling content column beside the nav. `tool` sections fill it

@@ -351,8 +351,11 @@ Two ratchets in `bun scripts/ui-audit.ts` keep it moving one way:
 `button-restyle` (visual utilities on `<Button className>`, which only goes
 down). Port a primitive, add its own restyle signal.
 
-`button-restyle` is at zero. A deliberate exception says so inside the
-Button's opening tag, with its reason, and the audit skips that tag:
+`button-restyle` reads class strings kept in constants too: a
+`className={ROW_CLASS}` counts the utilities in `ROW_CLASS`, whether it is
+declared in the same file or exported from another one. A deliberate
+exception says so inside the Button's opening tag, with its reason, and the
+audit skips that tag:
 
 ```tsx
 <Button

@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { elapsedSince, formatDuration } from "./time";
+import {
+  clockOptions,
+  elapsedSince,
+  formatDuration,
+  fullTime,
+  setClockHourCycle,
+} from "./time";
 
 describe("formatDuration", () => {
   test("nothing under a second", () => {
@@ -38,5 +44,39 @@ describe("elapsedSince", () => {
   test("counts up in formatDuration's units", () => {
     expect(elapsedSince(0, 7_000)).toBe("7s");
     expect(elapsedSince(0, 90_000)).toBe("1m");
+  });
+});
+
+describe("fullTime", () => {
+  const now = new Date(2026, 10, 30, 15, 0);
+  const at = (day: number, month = 10, year = 2026) =>
+    new Date(year, month, day, 11, 3).toISOString();
+  const clock = new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(2026, 10, 30, 11, 3));
+
+  test("today is the clock alone", () => {
+    expect(fullTime(at(30), now)).toBe(clock);
+  });
+
+  test("other days name the day", () => {
+    expect(fullTime(at(29), now)).toBe(`Yesterday at ${clock}`);
+    expect(fullTime(at(12), now)).toMatch(new RegExp(`12 at ${clock}$`));
+  });
+});
+
+describe("the clock setting", () => {
+  const now = new Date(2026, 10, 30, 15, 0);
+  const afternoon = new Date(2026, 10, 30, 14, 5).toISOString();
+
+  test("24-hour and 12-hour override the locale, unset hands it back", () => {
+    setClockHourCycle("h23");
+    expect(fullTime(afternoon, now)).toMatch(/^14.05$/);
+    expect(clockOptions()).toEqual({ hourCycle: "h23" });
+    setClockHourCycle("h12");
+    expect(fullTime(afternoon, now)).toMatch(/^2.05\s?PM$/i);
+    setClockHourCycle(undefined);
+    expect(clockOptions()).toEqual({});
   });
 });

@@ -219,7 +219,7 @@ struct MessageBubbleShape: Shape {
         if rect.height <= singleLineHeight {
             return Capsule(style: .circular).path(in: rect)
         }
-        return RoundedRectangle(cornerRadius: 14, style: .continuous).path(in: rect)
+        return RoundedRectangle(cornerRadius: 18, style: .continuous).path(in: rect)
     }
 }
 

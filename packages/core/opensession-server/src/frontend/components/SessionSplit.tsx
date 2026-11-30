@@ -1,14 +1,24 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { cn } from "../ui/cn";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { clampSplitRatio } from "../lib/split-tabs";
+import { trackPointerDrag } from "../lib/pointer-drag";
 
 type Socket = ReturnType<typeof useWebSocket>;
 export type SplitSide = "left" | "right";
 
 // The middle column is the divider hairline itself — no gutter around it. Its
 // grab area is a wider ::after overlay (see DIVIDER) so pointing at it stays
-// easy without a channel of background between the two panes.
-const splitColumns = (ratio: number) => `${ratio * 100}% 1px minmax(0, 1fr)`;
+// easy without a channel of background between the two panes. The left share
+// is a variable on the pane rather than a number in this template, so the new
+// layout's window row (SplitTabRow) puts each column's tabs over it from the
+// same value, mid-drag included.
+const SPLIT_COLUMNS = "calc(var(--split-ratio, 0.5) * 100%) 1px minmax(0, 1fr)";
+
+/** Where the split's share lives: the pane, which holds the window row too. */
+function ratioHost(root: HTMLElement): HTMLElement {
+  return root.parentElement ?? root;
+}
 
 /**
  * A column. `.session-tabs` stays a real class name (SessionViewer's phone
@@ -34,6 +44,11 @@ interface Props {
   /** Which column holds the focused tab — it owns the shared header chrome. */
   focusedSide: SplitSide;
   ratio: number;
+  /**
+   * The side filling the pane on its own (Focus pane), or null for both. The
+   * other column stays mounted and hidden, so its scroll and draft survive.
+   */
+  zoomedSide?: SplitSide | null;
   onFocusSide: (side: SplitSide) => void;
   onRatioChange: (ratio: number) => void;
   /**
@@ -55,6 +70,7 @@ interface Props {
 export function SessionSplit({
   focusedSide,
   ratio,
+  zoomedSide = null,
   onFocusSide,
   onRatioChange,
   renderColumn,
@@ -69,6 +85,11 @@ export function SessionSplit({
   const [draftRatio, setDraftRatio] = useState(() => clampSplitRatio(ratio));
 
   useEffect(() => setDraftRatio(clampSplitRatio(ratio)), [ratio]);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (root)
+      ratioHost(root).style.setProperty("--split-ratio", String(draftRatio));
+  }, [draftRatio]);
   useEffect(
     () => () => {
       stopResizeRef.current?.();
@@ -76,6 +97,12 @@ export function SessionSplit({
     },
     [],
   );
+  useLayoutEffect(() => {
+    const host = rootRef.current && ratioHost(rootRef.current);
+    return () => {
+      host?.style.removeProperty("--split-ratio");
+    };
+  }, []);
 
   function startResize(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
@@ -84,38 +111,29 @@ export function SessionSplit({
     if (!root) return;
     stopResizeRef.current?.();
     document.body.classList.add("resizing-tab-split");
-    const move = (moveEvent: PointerEvent) => {
-      const rect = root.getBoundingClientRect();
-      const next = clampSplitRatio(
-        (moveEvent.clientX - rect.left) / rect.width,
-      );
-      // Keep Motion's reorder items out of React's layout-projection cycle while
-      // the grid moves, otherwise the right tab visibly trails its pane.
-      root.style.gridTemplateColumns = splitColumns(next);
-    };
+    let next = draftRatio;
     const cleanup = () => {
       document.body.classList.remove("resizing-tab-split");
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stop);
-      window.removeEventListener("pointercancel", cancel);
       stopResizeRef.current = null;
     };
-    const stop = (upEvent: PointerEvent) => {
-      const rect = root.getBoundingClientRect();
-      const next = clampSplitRatio((upEvent.clientX - rect.left) / rect.width);
-      root.style.gridTemplateColumns = splitColumns(next);
-      setDraftRatio(next);
-      onRatioChange(next);
-      cleanup();
-    };
-    const cancel = () => {
-      root.style.gridTemplateColumns = splitColumns(draftRatio);
-      cleanup();
-    };
-    stopResizeRef.current = cancel;
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop);
-    window.addEventListener("pointercancel", cancel);
+    stopResizeRef.current = trackPointerDrag({
+      move: (moveEvent) => {
+        const rect = root.getBoundingClientRect();
+        next = clampSplitRatio((moveEvent.clientX - rect.left) / rect.width);
+        // Keep Motion's reorder items out of React's layout-projection cycle
+        // while the grid moves, otherwise the right tab visibly trails its pane.
+        ratioHost(root).style.setProperty("--split-ratio", String(next));
+      },
+      end: () => {
+        cleanup();
+        setDraftRatio(next);
+        onRatioChange(next);
+      },
+      cancel: () => {
+        ratioHost(root).style.setProperty("--split-ratio", String(draftRatio));
+        cleanup();
+      },
+    });
   }
 
   const column = (side: SplitSide, socket: Socket) => {
@@ -124,7 +142,7 @@ export function SessionSplit({
     };
     return (
       <div
-        className={COLUMN}
+        className={cn(COLUMN, zoomedSide && zoomedSide !== side && "hidden")}
         onFocusCapture={focus}
         onPointerDownCapture={focus}
       >
@@ -137,11 +155,13 @@ export function SessionSplit({
     <div
       ref={rootRef}
       className="grid min-h-0 min-w-0 flex-1 overflow-hidden"
-      style={{ gridTemplateColumns: splitColumns(draftRatio) }}
+      style={{
+        gridTemplateColumns: zoomedSide ? "minmax(0, 1fr)" : SPLIT_COLUMNS,
+      }}
     >
       {column("left", leftSocket)}
       <div
-        className={DIVIDER}
+        className={cn(DIVIDER, zoomedSide && "hidden")}
         role="separator"
         aria-orientation="vertical"
         aria-label="Resize split tabs"

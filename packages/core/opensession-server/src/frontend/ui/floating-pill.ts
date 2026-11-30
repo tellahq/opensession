@@ -19,7 +19,7 @@ import {
  * each of them swaps to.
  *
  * They float over live content, so they are a lid: an opaque popup surface
- * with the popup ring. Glass let the words under a pill read through it
+ * with the lighter floating ring (--floating-ring). Glass let the words under a pill read through it
  * wherever the text runs the full column (the support thread), so every
  * floating pill is opaque; one surface, wherever it floats.
  *
@@ -41,7 +41,7 @@ export const floatingPill = stylex.create({
     fontWeight: weight.strong,
     color: color.fg,
     backgroundColor: color.popup,
-    "--smooth-ring-color": color.popupRing,
+    "--smooth-ring-color": color.floatingRing,
     boxShadow: shadow.ringSm,
   },
   /** A bare spinner ring carries no side bearing, so it asks for 2px more. */
@@ -56,7 +56,7 @@ export const floatingPill = stylex.create({
     borderRadius: radius.pill,
     color: color.fg,
     backgroundColor: color.popup,
-    "--smooth-ring-color": color.popupRing,
+    "--smooth-ring-color": color.floatingRing,
     boxShadow: shadow.ringSm,
   },
   /**

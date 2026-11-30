@@ -144,7 +144,10 @@ export const TAB_STRIP_ATTACHED =
  *  collapsed the strip starts further in, past the re-open control, and the
  *  first tab gets its flare and the room for it back. */
 export const TAB_SCROLL_ATTACHED =
-  "relative z-tab-strip items-stretch pr-2.5 [.app-body.sidebar-collapsed_&]:pl-2.5";
+  "relative z-tab-strip items-stretch pr-2.5 [.app-body.sidebar-collapsed_&]:pl-2.5 " +
+  // A split's right strip starts at the divider, so its first tab keeps its
+  // flare too (TAB_ITEM_ATTACHED_FLARES).
+  "[[data-trailing-strip]>&]:pl-2.5";
 
 /** The "+" and history controls after the tabs: lifted off the row's bottom
  *  by the same inset, so they centre on the row's middle line with the tab
@@ -186,7 +189,8 @@ export const TAB_GROUP_ATTACHED =
  *
  * The first tab has no flare on its left. It stands on the panel's left
  * edge, so its side is that edge carried straight up, and the panel gives up
- * its own corner under it (`--panel-tl`, WORKSPACE_SHELL).
+ * its own corner under it (`--panel-tl`, WORKSPACE_SHELL). A split's right
+ * strip (`data-trailing-strip`) starts at the divider instead, and keeps it.
  */
 const TAB_ITEM_ATTACHED_FLARES =
   "[--tab-fill:var(--bg)] data-[colored]:[--tab-fill:color-mix(in_srgb,var(--tab-color)_14%,var(--bg))] " +
@@ -195,7 +199,7 @@ const TAB_ITEM_ATTACHED_FLARES =
   "after:pointer-events-none after:absolute after:bottom-0 after:left-full after:-translate-x-px after:z-1 after:hidden after:size-2 after:content-[''] " +
   "after:[background:radial-gradient(circle_at_100%_0,transparent_6.75px,var(--tab-edge,var(--divider))_7.25px,var(--tab-edge,var(--divider))_7.75px,var(--tab-fill)_8.25px)] " +
   "[&:has(>[aria-selected=true])]:before:block [&:has(>[aria-selected=true])]:after:block " +
-  "[.app-body:not(.sidebar-collapsed)_&]:first:before:hidden!";
+  "[.app-body:not(.sidebar-collapsed)_[data-tab-strip]:not([data-trailing-strip])_&]:first:before:hidden!";
 
 export const TAB_ITEM_ATTACHED = `session-tab-reorder relative inline-flex shrink-0 items-stretch ${TAB_ITEM_ATTACHED_FLARES}`;
 

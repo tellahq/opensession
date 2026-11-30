@@ -84,7 +84,10 @@ const ink = (c: string, pct: number) =>
 
 const styles = stylex.create({
   base: {
-    display: "inline-flex",
+    // A Button a primitive hides with the `hidden` attribute (a
+    // questionnaire's inactive Previous/Next) must not paint: the display
+    // rule here would otherwise beat the UA's `[hidden]` rule.
+    display: { default: "inline-flex", ":is([hidden])": "none" },
     alignItems: "center",
     justifyContent: "center",
     borderStyle: "solid",
@@ -249,8 +252,9 @@ const styles = stylex.create({
   // Hover rules sit behind `(hover: hover)` so a tap on a phone does not
   // leave a stuck wash. The lit state, the hover wash held on, is shared by
   // Base UI's open state (`data-popup-open`, a menu trigger whose menu is
-  // open), a toggle that is on (`aria-pressed`), and a filter trigger whose
-  // menu is narrowing what you see (`data-on`), so none of them repaints.
+  // open), a toggle that is on (`aria-pressed`), a filter trigger whose
+  // menu is narrowing what you see (`data-on`), and a place you are in
+  // (`aria-current="page"`, the minibar's tiles), so none of them repaints.
 
   // Paper in light, graphite in dark: the hairline and the cast shadow are
   // what say "raised", so the fill does not have to.
@@ -287,58 +291,60 @@ const styles = stylex.create({
     backgroundColor: {
       default: ink(color.fg, 8),
       ":hover": { default: null, [media.hover]: ink(color.fg, 13) },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": ink(
-        color.fg,
-        13,
-      ),
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        ink(color.fg, 13),
     },
     borderColor: color.transparent,
     color: {
       default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": color.fg,
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.fg,
     },
   },
   ghost: {
     backgroundColor: {
       default: null,
       ":hover": { default: null, [media.hover]: color.hover },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": color.hover,
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.hover,
     },
     borderColor: color.transparent,
     color: {
       default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": color.fg,
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.fg,
     },
   },
   quiet: {
     backgroundColor: {
       default: null,
       ":hover": { default: null, [media.hover]: color.hover },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": color.hover,
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.hover,
     },
     borderColor: color.transparent,
     color: {
       default: color.faint,
       ":hover": { default: null, [media.hover]: color.dim },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": color.dim,
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.dim,
     },
   },
   overlay: {
     backgroundColor: {
       default: color.transparent,
       ":hover": { default: null, [media.hover]: ink(color.onScrim, 15) },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": ink(
-        color.onScrim,
-        15,
-      ),
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        ink(color.onScrim, 15),
     },
     borderColor: color.transparent,
     color: {
       default: ink(color.onScrim, 60),
       ":hover": { default: null, [media.hover]: color.onScrim },
-      ":is([data-popup-open], [aria-pressed=true], [data-on])": color.onScrim,
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.onScrim,
     },
   },
   // The tones: a tinted plate that PROPOSES, a solid one that COMMITS. The
