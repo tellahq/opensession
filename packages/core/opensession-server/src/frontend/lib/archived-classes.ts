@@ -86,23 +86,14 @@ export const ARCHIVED_ROW_TITLE =
 export const ARCHIVED_ROW_META =
   "mt-1 flex min-w-0 items-center gap-2.5 text-meta text-faint";
 
-/** The timestamp and disclosure affordance step aside for Restore on hover. */
+/** The timestamp and Restore, always shown on desktop. Phones restore with
+ *  the labelled swipe action (or the long-press menu) instead, so every row
+ *  stays visually quiet there. */
 export const ARCHIVED_ROW_TRAIL =
-  "flex shrink-0 items-center gap-0.5 text-faint transition-opacity " +
-  "duration-micro ease-standard group-hover:opacity-0 " +
-  "group-focus-within:opacity-0 phone:hidden";
+  "flex min-h-5 shrink-0 items-center gap-1 text-faint phone:hidden";
 
 export const ARCHIVED_ROW_TIME =
   "w-[62px] text-right text-meta leading-none tabular-nums";
-
-/**
- * Desktop Restore replaces the timestamp on hover or keyboard focus. Phones
- * reveal the labelled swipe action instead, so every row stays visually quiet.
- */
-export const ARCHIVED_ROW_ACTION =
-  "absolute right-3 top-1.5 z-1 opacity-0 transition-opacity " +
-  "duration-micro ease-standard group-hover:opacity-100 " +
-  "focus-visible:opacity-100 phone:hidden";
 
 /** The page column. The archive top bar uses the same width so its search,
  *  count, and filter align with the list below, the way Pull requests does. */
