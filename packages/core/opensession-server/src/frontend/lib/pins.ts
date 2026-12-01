@@ -275,3 +275,39 @@ export function onPinsChanged(handler: () => void): () => void {
   window.addEventListener(CHANGE_EVENT, handler);
   return () => window.removeEventListener(CHANGE_EVENT, handler);
 }
+
+interface ArchivableSession {
+  id: string;
+  aliasIds?: string[];
+  workspaceId?: string | null;
+  archived?: boolean;
+}
+
+/**
+ * The pins archiving `justArchived` makes stale, mirroring the server's
+ * unpinArchivedSessions: each session's own id and alias ids, plus a
+ * `workspace:<id>` pin once none of that workspace's sessions in `all` are
+ * live anymore. The server already drops them, but the pin cache here is
+ * optimistic and never hears about that write: without this a later
+ * savePinsApi re-uploads the stale list and resurrects the archived pin as an
+ * unreachable ghost row.
+ */
+export function stalePinKeys(
+  justArchived: readonly ArchivableSession[],
+  all: readonly ArchivableSession[],
+): string[] {
+  const archivedIds = new Set(justArchived.map((s) => s.id));
+  const keys: string[] = [];
+  const workspaceIds = new Set<string>();
+  for (const s of justArchived) {
+    keys.push(s.id, ...(s.aliasIds || []));
+    if (s.workspaceId) workspaceIds.add(s.workspaceId);
+  }
+  for (const id of workspaceIds) {
+    const hasLive = all.some(
+      (s) => s.workspaceId === id && !s.archived && !archivedIds.has(s.id),
+    );
+    if (!hasLive) keys.push(`workspace:${id}`);
+  }
+  return keys;
+}
