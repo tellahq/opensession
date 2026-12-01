@@ -76,8 +76,6 @@ export interface Props {
   archivedActive: boolean;
   /** True while the catch-up deck is open — highlights its entry. */
   catchUpActive: boolean;
-  /** True while the Notifications page is open: Activity marks its row. */
-  inboxActive?: boolean;
   /** The new layout's place, which decides what this column lists. Absent in
    *  the default layout, where it lists everything. */
   place?: Place;

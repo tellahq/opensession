@@ -853,7 +853,7 @@ function createdSessionFileDefaults(spec: ResolvedCreate): NativeSessionFile {
   };
 }
 
-// The viewer shows "Setting up workspace" and queues sends while any of this
+// The viewer holds the opening message and later sends while any of this
 // environment work is still ahead of the opening turn.
 function creationPreparesEnvironment(spec: ResolvedCreate): boolean {
   return (

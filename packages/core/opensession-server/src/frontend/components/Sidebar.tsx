@@ -189,7 +189,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     onDeleteWorkspace,
     archivedActive,
     catchUpActive,
-    inboxActive = false,
     place,
     toolPage,
     channelId,
@@ -1407,7 +1406,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   // and Support list their own conversations (below). Team adds the teammates who used to
   // trail your sessions, and Library the automation runs.
   const placeGroups = place
-    ? placeNavGroups(place, allTools, navigation, toolPage, inboxActive)
+    ? placeNavGroups(place, allTools, navigation, toolPage)
     : null;
   const listsSessions = !placeGroups;
   const listsTeam = !place || place === "team";
