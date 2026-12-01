@@ -14,7 +14,7 @@ import {
 import { motion } from "motion/react";
 import { composer } from "../../ui/composer-styles";
 import { noAutofill } from "../../lib/composer-autofill";
-import { cn } from "../../ui/cn";
+import { media, space } from "../../ui/tokens.stylex";
 import { Textarea } from "../../ui/input";
 import { Button } from "../../ui/button";
 import { MenuShortcut, MenuLabel } from "../../ui/menu";
@@ -34,6 +34,28 @@ import {
 } from "../icons";
 
 export type ComposerMenu = null | "add" | "goal";
+
+const styles = stylex.create({
+  /** Pushes the goal dialog's Save to the right edge. */
+  footerSpacer: { flex: "1 1 0%" },
+  /** `composer-pop-wrap` stays as a hook: the outside-click handler below
+   *  dismisses the menu for any mousedown that isn't inside one. */
+  addWrap: {
+    position: "relative",
+    display: "inline-flex",
+    flexShrink: 0,
+    // The "+" leads the toolbar, the model pill right after it; in the
+    // resting phone pill it opens the row.
+    order: { default: null, [media.phone]: -2 },
+  },
+  addWrapMinimized: { order: 1 },
+  /** The "+" glyph on a phone: 20px in the resting pill, where every circle
+   *  is smaller; expanded it keeps its 22px. */
+  glyphPhoneSm: {
+    width: { default: null, [media.phone]: space.s20 },
+    height: { default: null, [media.phone]: space.s20 },
+  },
+});
 
 /** Re-exported from ui/: the composer's surfaces import it from here. */
 export { ComposerPressButton };
@@ -93,7 +115,7 @@ export function GoalModal({
               Clear goal
             </Button>
           )}
-          <div className="flex-1" />
+          <div {...stylex.props(styles.footerSpacer)} />
           <Button
             variant="primary"
             onClick={() => onSubmit(text.trim() || null)}
@@ -111,7 +133,8 @@ interface ComposerAddMenuProps {
   menu: ComposerMenu;
   setMenu: Dispatch<SetStateAction<ComposerMenu>>;
   minimized: boolean;
-  addButtonClass: string;
+  /** Placement for the "+" (a PaletteIconButton). */
+  addButtonClass?: string;
   disabled?: boolean;
   canAttach: boolean;
   canAttachFiles: boolean;
@@ -167,14 +190,10 @@ export function ComposerAddMenu({
       layout="position"
       transition={composerMorph}
       layoutDependency={minimized}
-      // `composer-pop-wrap` stays as a hook: the outside-click handler
-      // above dismisses the menu for any mousedown that isn't inside one.
-      className={cn(
-        "composer-pop-wrap relative inline-flex shrink-0",
-        // The "+" leads the toolbar, the model pill right after it; in the
-        // resting phone pill it opens the row.
-        minimized ? "order-1" : "phone:order-[-2]",
-      )}
+      className={`composer-pop-wrap ${
+        stylex.props(styles.addWrap, minimized && styles.addWrapMinimized)
+          .className ?? ""
+      }`}
     >
       <Tooltip label="Attach files and session options">
         <PaletteIconButton
@@ -194,7 +213,14 @@ export function ComposerAddMenu({
           aria-label="Attach files and session options"
           aria-expanded={menu === "add"}
         >
-          <IconPlus size={22} />
+          <IconPlus
+            size={22}
+            className={
+              minimized
+                ? stylex.props(styles.glyphPhoneSm).className
+                : undefined
+            }
+          />
         </PaletteIconButton>
       </Tooltip>
       {menu === "add" && (

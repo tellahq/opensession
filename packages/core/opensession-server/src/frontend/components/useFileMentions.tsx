@@ -10,9 +10,20 @@ import React, {
 import { createPortal } from "react-dom";
 import type { FileMention } from "../lib/api";
 import { UserAvatar } from "./UserAvatar";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
 import { Badge } from "../ui/badge";
-import { FLOATING_OVERLAY_LAYER } from "../ui/popup-classes";
+import { popup as popupStyles } from "../ui/popup-styles";
+import { mention as mentionGeometry } from "../lib/composer.stylex";
+import {
+  color,
+  corner,
+  leading,
+  radius,
+  shadow,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { IconTile } from "./BrandTile";
 import { displayName as brandDisplayName } from "../brand-logos";
 import {
@@ -126,6 +137,73 @@ interface FileMentions {
  * popup node plus handlers to wire into a host textarea. Used by both the session
  * Composer and the New-session prompt field so they behave identically.
  */
+const styles = stylex.create({
+  /** The picker floats on the menus' glass, wherever the caret is. */
+  popup: {
+    position: "fixed",
+    overflowY: "auto",
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popupGlass,
+    backdropFilter: mentionGeometry.blur,
+    "--smooth-ring-color": color.popupRing,
+    boxShadow: shadow.ringMd,
+    padding: space.s4,
+  },
+  group: {
+    paddingInline: space.s10,
+    paddingBottom: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
+  groupFirst: { paddingTop: space.s4 },
+  groupNext: { paddingTop: space.s8 },
+  option: {
+    display: "flex",
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s10,
+    overflow: "hidden",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s10,
+    paddingBlock: space.s8,
+    fontSize: text.label,
+    lineHeight: leading.tight,
+    whiteSpace: "nowrap",
+  },
+  active: { backgroundColor: color.pressed },
+  glyph: {
+    display: "flex",
+    width: space.s20,
+    height: space.s20,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emoji: { fontSize: text.dialogTitle, lineHeight: leading.none },
+  plate: {
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.active,
+    color: color.dim,
+  },
+  dim: { color: color.dim },
+  faint: { color: color.faint },
+  fixed: { flexShrink: 0 },
+  label: { flexShrink: 0, fontWeight: weight.medium, color: color.fg },
+  clip: { overflow: "hidden", textOverflow: "ellipsis" },
+  name: { fontWeight: weight.medium, color: color.fg },
+  sub: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  /** A long folder path keeps its tail, the part next to the file name. */
+  path: { textAlign: "left", direction: "rtl" },
+});
+
 export function useFileMentions({
   value,
   onChange,
@@ -535,10 +613,7 @@ export function useFileMentions({
       ? createPortal(
           <div
             ref={popupRef}
-            className={cn(
-              "fixed overflow-y-auto rounded-xl bg-popup-glass [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--popup-ring)] p-1 smooth-shadow-ring-md",
-              FLOATING_OVERLAY_LAYER,
-            )}
+            {...stylex.props(styles.popup, popupStyles.layer)}
             id={popupId}
             role="listbox"
             style={pos}
@@ -550,9 +625,9 @@ export function useFileMentions({
                 aria-label={group.category}
               >
                 <div
-                  className={cn(
-                    "px-2.5 pb-1 text-meta font-medium text-faint",
-                    groupIndex === 0 ? "pt-1" : "pt-2",
+                  {...stylex.props(
+                    styles.group,
+                    groupIndex === 0 ? styles.groupFirst : styles.groupNext,
                   )}
                 >
                   {group.category}
@@ -593,9 +668,9 @@ export function useFileMentions({
                       id={`${popupId}-option-${i}`}
                       aria-selected={i === activeIdx}
                       data-mention-index={i}
-                      className={cn(
-                        "flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-control px-2.5 py-2 text-label leading-tight whitespace-nowrap",
-                        i === activeIdx && "bg-pressed",
+                      {...stylex.props(
+                        styles.option,
+                        i === activeIdx && styles.active,
                       )}
                       onMouseDown={(e) => {
                         e.preventDefault();
@@ -604,7 +679,7 @@ export function useFileMentions({
                       onMouseEnter={() => setActiveIdx(i)}
                     >
                       {isEmoji ? (
-                        <span className="flex size-5 shrink-0 items-center justify-center text-dialog-title leading-none">
+                        <span {...stylex.props(styles.glyph, styles.emoji)}>
                           {item.display}
                         </span>
                       ) : isPerson ? (
@@ -612,23 +687,23 @@ export function useFileMentions({
                       ) : isTool ? (
                         <IconTile name={item.insert} size={20} />
                       ) : isWorkspace ? (
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-active text-dim">
+                        <span {...stylex.props(styles.glyph, styles.plate)}>
                           <IconStack size={20} />
                         </span>
                       ) : isSession ? (
-                        <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-active text-dim">
+                        <span {...stylex.props(styles.glyph, styles.plate)}>
                           <IconMessage size={20} />
                         </span>
                       ) : isAction ? (
-                        <span className="flex size-5 shrink-0 items-center justify-center text-dim">
+                        <span {...stylex.props(styles.glyph, styles.dim)}>
                           {item.icon || <IconPlug size={20} />}
                         </span>
                       ) : item.repo ? (
-                        <Badge tone="accent" className="shrink-0">
+                        <Badge tone="accent" xstyle={styles.fixed}>
                           {repoLabel(item.repo)}
                         </Badge>
                       ) : (
-                        <span className="flex size-5 shrink-0 items-center justify-center text-faint">
+                        <span {...stylex.props(styles.glyph, styles.faint)}>
                           {isSkill ? (
                             <IconBolt size={20} />
                           ) : isDir ? (
@@ -639,16 +714,14 @@ export function useFileMentions({
                         </span>
                       )}
                       {!isEmoji && (
-                        <span className="shrink-0 font-medium text-fg">
-                          {label}
-                        </span>
+                        <span {...stylex.props(styles.label)}>{label}</span>
                       )}
                       {isEmoji ? (
-                        <span className="overflow-hidden text-ellipsis font-medium text-fg">
+                        <span {...stylex.props(styles.clip, styles.name)}>
                           {item.sub}
                         </span>
                       ) : isTool ? (
-                        <span className="overflow-hidden text-ellipsis text-meta text-faint">
+                        <span {...stylex.props(styles.clip, styles.sub)}>
                           @{item.insert}
                         </span>
                       ) : isWorkspace ||
@@ -657,12 +730,18 @@ export function useFileMentions({
                         isPerson ||
                         isAction ? (
                         item.sub && (
-                          <span className="overflow-hidden text-ellipsis text-meta text-faint">
+                          <span {...stylex.props(styles.clip, styles.sub)}>
                             {item.sub}
                           </span>
                         )
                       ) : dir ? (
-                        <span className="overflow-hidden text-ellipsis text-left text-meta text-faint [direction:rtl]">
+                        <span
+                          {...stylex.props(
+                            styles.clip,
+                            styles.sub,
+                            styles.path,
+                          )}
+                        >
                           {dir}
                         </span>
                       ) : null}

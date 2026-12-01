@@ -1,3 +1,5 @@
+import * as stylex from "@stylexjs/stylex";
+import { color, controlHeight, space, text, weight } from "../ui/tokens.stylex";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   HTML_RENDER_COLUMN_WIDTH,
@@ -119,7 +121,7 @@ export function HtmlRenderFrame({ render }: { render: HtmlRenderReference }) {
     });
 
   return (
-    <figure className="mx-0 my-2" data-html-render={render.path}>
+    <figure {...stylex.props(styles.figure)} data-html-render={render.path}>
       <div ref={boxRef} style={{ height }}>
         <iframe
           ref={frameRef}
@@ -128,13 +130,13 @@ export function HtmlRenderFrame({ render }: { render: HtmlRenderReference }) {
           sandbox={HTML_RENDER_SANDBOX}
           allow={ALLOW}
           referrerPolicy="no-referrer"
-          className="block size-full border-0 bg-transparent"
+          {...stylex.props(styles.frame)}
         />
       </div>
       {/* Under the page, never over it: a frame takes the pointer, so the
           transcript cannot reveal a control on hover there. */}
-      <figcaption className="flex min-h-8 items-center gap-2 text-meta text-faint">
-        <span className="min-w-0 flex-1 truncate">{render.title}</span>
+      <figcaption {...stylex.props(styles.caption)}>
+        <span {...stylex.props(styles.title)}>{render.title}</span>
         <Tooltip label="Expand">
           <Button
             variant="ghost"
@@ -148,3 +150,34 @@ export function HtmlRenderFrame({ render }: { render: HtmlRenderReference }) {
     </figure>
   );
 }
+
+const styles = stylex.create({
+  figure: {
+    marginInline: 0,
+    marginBlock: space.s8,
+  },
+  frame: {
+    display: "block",
+    width: "100%",
+    height: "100%",
+    borderStyle: "solid",
+    borderWidth: 0,
+    backgroundColor: color.transparent,
+  },
+  caption: {
+    display: "flex",
+    minHeight: controlHeight.md,
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  title: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+});

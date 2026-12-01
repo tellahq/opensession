@@ -44,10 +44,8 @@ describe("PrFileTree", () => {
       />,
     );
 
-    expect(html).toContain("bg-popup-glass");
-    expect(html).toContain("smooth-shadow-ring-sm");
-    expect(html).toContain("[border-radius:calc(18px*var(--rf))]!");
-    expect(html).toContain("[corner-shape:squircle]");
+    // The summary card's own surface (lib/workspace-summary-classes).
+    expect(html).toContain("wsSummary.surface");
     expect(html).not.toContain("rounded-lg");
     expect(html).not.toContain("shadow-[inset_0_-1px_0_var(--divider)]");
   });

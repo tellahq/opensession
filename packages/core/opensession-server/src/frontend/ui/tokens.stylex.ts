@@ -637,6 +637,12 @@ export const geometry = stylex.defineConsts({
   pageBottom: "60px",
   pageTopNarrow: "18px",
   pageHeaderGap: "22px",
+  /** A Page's header row (ui/page.tsx): the window row's height, so the
+   *  page's name sits on the line the tabs and the sidebar's row do. */
+  pageHeaderRow: "var(--desktop-header-h)",
+  /** A Page's first line on a phone: under the app's top bar where it
+   *  floats over the pane (`--pane-header-h`), then 16px of air. */
+  pagePhoneTop: "calc(var(--pane-header-h, 0px) + 16px)",
   /** A page's empty state (EmptyState placement="page"): the plate its 40px
    *  glyph sits on, and the air above it, so an empty page reads as resting
    *  rather than as a list that failed to arrive. */
@@ -683,6 +689,9 @@ export const geometry = stylex.defineConsts({
   sessionColumnPadded: "calc(var(--session-col) + 40px)",
   /** The pinned prompt pill: one line, at most 480px or 70% of the column. */
   stickyPromptMaxWidth: "min(480px, 70%)",
+  /** A card over a person's bubble (the Slack thread it was asked in): as
+   *  wide as the bubble may grow. */
+  bubbleCardMaxWidth: "min(600px, 90%)",
   /** A reply suggestion over the transcript's foot: its height is what the
    *  transcript clears below the last turn (SUGGESTIONS_CLEARANCE). */
   floatingChip: "28px",
