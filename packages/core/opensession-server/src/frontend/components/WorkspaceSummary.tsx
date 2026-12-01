@@ -248,9 +248,9 @@ interface Props {
    */
   hasRoom?: boolean;
   /**
-   * Draw the card's own header button. The new layout leaves it out: one
-   * button there drives the card and the side panel together, writing the
-   * same preference this card follows.
+   * Draw the card's own header button. The new layout leaves it out: the
+   * docked side panel's Show as card writes the same preference this card
+   * follows.
    */
   ownTrigger?: boolean;
 }
