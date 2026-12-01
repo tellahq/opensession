@@ -155,6 +155,7 @@ import { Button } from "./ui/button";
 import { cn } from "./ui/cn";
 import { appBodyMarker } from "./ui/markers.stylex";
 import { useNewLayoutPref } from "./lib/new-layout-pref";
+import { sidebarStaysOpen } from "./lib/sidebar-stays-open";
 import { EmptyState, LoadingState } from "./ui/state";
 import { PageLoader } from "./ui/page-loader";
 import { ToastHost, toast } from "./ui/toast";
@@ -266,8 +267,8 @@ export function AppContent({
   const {
     pane: { detailPaneRef, detailPaneEl, captureDetailPane },
     sidebar: {
-      sidebarCollapsed,
-      toggleSidebarCollapsed,
+      sidebarCollapsed: storedSidebarCollapsed,
+      toggleSidebarCollapsed: toggleStoredSidebar,
       sidebarWidth,
       sidebarColRef,
       startSidebarResize,
@@ -421,6 +422,13 @@ export function AppContent({
     setUnreadChats,
     openPrRef,
   } = documentInteractions;
+  // The stored choice, except where the sidebar stays open (Channels in
+  // the new layout), which also takes the hide control away.
+  const sidebarLocked = sidebarStaysOpen(route, newLayout && !isPhone);
+  const sidebarCollapsed = storedSidebarCollapsed && !sidebarLocked;
+  const toggleSidebarCollapsed = () => {
+    if (!sidebarLocked) toggleStoredSidebar();
+  };
 
   // The "new session" ⌘K palette. It's an overlay driven by its own state (not a
   // route), so it can open over any view; the <base>/new route still opens it
@@ -1046,6 +1054,7 @@ export function AppContent({
     openNextChat,
     restorableArchived,
     sidebarCollapsed,
+    sidebarLocked,
     navigate,
     openPalette,
     handleNewSession,
@@ -1726,11 +1735,7 @@ export function AppContent({
                       onOpenSession={(id) => navigate({ view: "session", id })}
                     />
                   ) : route.view === "channels" ? (
-                    <ChannelsPage
-                      route={route}
-                      navigate={navigate}
-                      topbarEl={topbarEl}
-                    />
+                    <ChannelsPage route={route} navigate={navigate} />
                   ) : route.view === "catchup" ? (
                     <CatchUpDeck
                       sessions={sessions}

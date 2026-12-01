@@ -33,6 +33,9 @@ import { getCurrentUser } from "./UserPicker";
 import { isApple } from "../lib/platform";
 import { sessionPrPresentation } from "../lib/session-prs";
 import { errorMessage } from "../lib/error-message";
+import { prLoadProblem } from "../lib/pr-load-problem";
+import * as stylex from "@stylexjs/stylex";
+import { color, leading, space, text } from "../ui/tokens.stylex";
 import {
   PR_BAR,
   PR_BAR_BG,
@@ -602,11 +605,29 @@ export function PrStatusBar({
   // Keep them apart: only the second one may claim "No PR open" and offer to
   // create one. SWR keeps the last good value, so this is only true when there
   // is nothing to show at all.
-  const prUnavailable = Boolean(prResource.error) && !prResource.data;
-  const prLoadError = prUnavailable
-    ? errorMessage(prResource.error, "Couldn’t load pull request.")
-    : null;
+  const prProblem =
+    prResource.error && !prResource.data
+      ? prLoadProblem(prResource.error, "Couldn’t load pull request.")
+      : null;
+  const prUnavailable = prProblem
+    ? prProblem.kind === "rate-limited"
+      ? "rate-limited"
+      : true
+    : false;
+  const prLoadError = prProblem?.detail ?? null;
+  const prRetryAt =
+    prProblem?.kind === "rate-limited" ? prProblem.retryAt : null;
   const { mutate: reloadPr } = prResource;
+  // A rate limit ends at a known time: read again the moment it lifts rather
+  // than waiting out the fallback poll or asking for a press.
+  useEffect(() => {
+    if (!prRetryAt) return;
+    const timer = setTimeout(
+      () => void reloadPr(),
+      Math.max(0, prRetryAt - Date.now()) + 1_000,
+    );
+    return () => clearTimeout(timer);
+  }, [prRetryAt, reloadPr]);
   const { mutate: reloadGit } = gitResource;
   const mergeKey = deferredMergeKey(pr?.url);
   const mergePhase = useDeferredMergePhase(mergeKey);
@@ -1142,6 +1163,10 @@ export function PrStatusBar({
             Retry
           </PrBarButton>
         );
+      // Nothing to press: a retry fails until the limit resets, and the bar
+      // reloads by itself when it does.
+      case "rate-limited":
+        return null;
       case "no-pr":
         if (!send) return null;
         if (directShip)
@@ -1514,10 +1539,18 @@ export function PrStatusBar({
         ) : (
           <div className={summaryRowClass}>{rowBody}</div>
         )}
+        {/* Under the headline, on its x: the headline says what happened,
+            this line says why or when it ends. Secondary ink, since the
+            band's tint already carries the tone. */}
         {prLoadError && (
           <p
-            role="alert"
-            className="mx-5 mb-2 mt-1 text-meta leading-snug text-yellow"
+            role={prProblem?.kind === "rate-limited" ? "status" : "alert"}
+            {...stylex.props(
+              styles.loadDetail,
+              headlineTone === "muted"
+                ? styles.loadDetailUntinted
+                : styles.loadDetailTinted,
+            )}
           >
             {prLoadError}
           </p>
@@ -1746,3 +1779,18 @@ export function PrStatusBar({
     </div>
   );
 }
+
+const styles = stylex.create({
+  loadDetail: {
+    marginTop: 0,
+    marginBottom: space.s8,
+    color: color.dim,
+    fontSize: text.meta,
+    lineHeight: leading.snug,
+    textWrap: "pretty",
+  },
+  // The headline's own inset: the row's left padding inside a tinted band,
+  // and the smaller one when the band has no fill.
+  loadDetailTinted: { marginInline: space.s12 },
+  loadDetailUntinted: { marginInline: space.s8 },
+});
