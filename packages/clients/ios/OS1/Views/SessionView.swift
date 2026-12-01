@@ -5438,9 +5438,10 @@ private struct SessionInputBar: View {
         #if os(macOS)
         18
         #else
-        // A true capsule at rest (half the 52pt pill), and a box with the
-        // same generous rounding once it opens into the multi-line form.
-        isSingleRow ? 26 : 28
+        // A true capsule at rest (half the 52pt pill). Open, the field sits on
+        // its own line above the toolbar, so the box takes a tighter corner:
+        // the capsule's rounding made that two-row box read as a fat pill.
+        isSingleRow ? 26 : 18
         #endif
     }
 
