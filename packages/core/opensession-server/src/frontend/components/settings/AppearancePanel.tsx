@@ -261,7 +261,7 @@ export function AppearanceSection() {
         <SettingCard>
           <SettingRow
             title="Glass"
-            desc="Glossy controls and a soft accent glow."
+            desc="Glossy controls and a tinted window."
             control={
               <Switch
                 aria-label="Glass"
