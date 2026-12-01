@@ -49,6 +49,15 @@ const styles = stylex.create({
     color: color.dim,
   },
   fill: { minHeight: "100%" },
+  // Under the ghosts, flush with their bars in the transcript's column.
+  slowLoad: {
+    marginInline: "auto",
+    width: "100%",
+    maxWidth: geometry.sessionColumn,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
   faint: { color: color.faint },
   status: { display: "inline-flex" },
   meta: { fontSize: text.meta, fontWeight: weight.regular },
@@ -108,14 +117,23 @@ export function WorkspaceWaiting({ detail }: { detail: string }) {
   );
 }
 
+// A busy host can take a minute to answer a watch. Past this, ghosts alone
+// read as a conversation that is empty or broken, so they say they are late.
+const CONVERSATION_SLOW_LOAD_MS = 5000;
+
 export function ConversationLoading() {
   // Held back for a beat: most transcripts arrive fast enough that a
   // placeholder would flash and go, which is more distracting than the empty
   // canvas it replaced. Only a load slow enough to notice gets stood in for.
   const [visible, setVisible] = useState(false);
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setVisible(true), 180);
-    return () => clearTimeout(t);
+    const shown = setTimeout(() => setVisible(true), 180);
+    const late = setTimeout(() => setSlow(true), CONVERSATION_SLOW_LOAD_MS);
+    return () => {
+      clearTimeout(shown);
+      clearTimeout(late);
+    };
   }, []);
   if (!visible) return <div {...stylex.props(styles.fill)} />;
   // The fade sits on the wrapper, not on the skeleton: Motion writes inline
@@ -127,6 +145,17 @@ export function ConversationLoading() {
       transition={{ type: "tween", duration: duration.base, ease }}
     >
       <TranscriptSkeleton label="Loading transcript" />
+      {slow && (
+        <motion.div
+          role="status"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ type: "tween", duration: duration.base, ease }}
+          {...stylex.props(styles.slowLoad)}
+        >
+          Loading the conversation is taking longer than usual
+        </motion.div>
+      )}
     </motion.div>
   );
 }
