@@ -15,7 +15,7 @@ import {
   type Conversation,
   type ConversationInfo,
 } from "../../lib/api/slack-channels";
-import { needsOlder, takeJump } from "../../lib/channel-jump";
+import { needsOlder, onJump, takeJump } from "../../lib/channel-jump";
 import { sidebarGroups } from "../../lib/channel-section-model";
 import {
   useChannelSections,
@@ -42,6 +42,7 @@ import {
   IconDotsVertical,
   IconHash,
   IconLogOut,
+  IconPin,
   IconPeople,
   IconX,
 } from "../icons";
@@ -70,6 +71,7 @@ function displayName(info: { name: string; kind: Conversation["kind"] }) {
 
 const NO_GRANT_HINT = "Connect Slack in Settings, Account to post";
 const MORE_GLYPH = <IconDotsVertical size={22} />;
+const PIN_GLYPH = <IconPin size={22} />;
 
 function MessageList({
   state,
@@ -126,6 +128,16 @@ function MessageList({
   useEffect(() => {
     stepJump();
   }, [jumpTo, state.messages, state.loading, state.loadingOlder]);
+  // A jump asked for while this list already shows (a pinned message).
+  useEffect(
+    () =>
+      onJump((key) => {
+        if (key !== channelId) return;
+        pagesLeft.current = 10;
+        setJumpTo(takeJump(key));
+      }),
+    [channelId],
+  );
   // Open at the "New" line when there is one, as Slack does, once per visit.
   const openedAtNew = useRef(false);
   const openAtNew = useEffectEvent(() => {
@@ -702,6 +714,17 @@ function ConversationView({
                     {info.memberCount}
                   </ListRow>
                 )}
+              {isChannel && info && (
+                <Tooltip label="Pinned and bookmarks">
+                  <Button
+                    variant="ghost"
+                    size="md"
+                    icon={PIN_GLYPH}
+                    aria-label="Pinned and bookmarks"
+                    onClick={() => setDetailsTab("pins")}
+                  />
+                </Tooltip>
+              )}
               {label && (
                 <ChannelCallButton channelId={channelId} label={label} />
               )}
