@@ -5,14 +5,12 @@ import { copyToClipboard } from "../../lib/share-link";
 import {
   listMarker,
   richDate,
-  richStyleClass,
+  richStyles,
 } from "../../lib/slack-richtext-view";
 import { Button } from "../../ui/button";
 import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
-import { cn } from "../../ui/cn";
 import { focusStyles } from "../../ui/focus-styles";
-import { classString } from "../../ui/sx";
 import {
   color,
   corner,
@@ -120,7 +118,7 @@ function RichRun({ node }: { node: RichInline }): ReactNode {
   switch (node.type) {
     case "text":
       return node.style ? (
-        <span className={richStyleClass(node.style)}>{node.text}</span>
+        <span {...stylex.props(richStyles(node.style))}>{node.text}</span>
       ) : (
         node.text
       );
@@ -130,7 +128,7 @@ function RichRun({ node }: { node: RichInline }): ReactNode {
           href={node.url}
           target="_blank"
           rel="noreferrer"
-          className={cn(classString(styles.link), richStyleClass(node.style))}
+          {...stylex.props(styles.link, richStyles(node.style))}
         >
           {node.text}
         </a>
