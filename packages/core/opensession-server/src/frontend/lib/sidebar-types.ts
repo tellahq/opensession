@@ -84,6 +84,9 @@ export interface Props {
   toolPage?: ToolSectionKey;
   /** The Slack conversation open in the Channels place. */
   channelId?: string;
+  /** The Plain ticket open on the Support page, which the Support place's
+   *  sidebar marks. */
+  supportThreadId?: string;
   /** Report unread destinations, including collapsed groups and sibling tabs. */
   onUnreadChatsChange?: (chats: UnreadChat[]) => void;
   /**
