@@ -1474,14 +1474,18 @@ export function PrStatusBar({
         </span>
       </>
     );
-    // Without a preview mark, give the headline a small step from the band's
-    // left edge. The row keeps the card's own pitch, and 4px gaps leave
+    // Without a preview mark, give the headline a small step from a tinted
+    // band's left edge. An untinted band has no edge to step from, so the
+    // headline lines up with the card's section headings and rows (16px in)
+    // instead. The row keeps the card's own pitch, and 4px gaps leave
     // "Ready to merge" whole beside a preview mark and Merge in the 300px
     // card.
     const summaryRowClass = cn(
       WS_SUMMARY_STATUS_ROW,
       "min-h-8 gap-1",
-      "[&&:not(:has([data-summary-preview]))]:pl-3",
+      headlineTone === "muted"
+        ? "[&&:not(:has([data-summary-preview]))]:pl-2"
+        : "[&&:not(:has([data-summary-preview]))]:pl-3",
     );
     const primarySummary = (
       <div
