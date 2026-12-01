@@ -1026,6 +1026,9 @@ export const sidebarScale = stylex.defineConsts({
   rowPadCompact: "4px",
   toolPad: "5px",
   toolPadCompact: "4px",
+  /** Channels' conversation rows: Slack's tight list, 30px and 28px. */
+  channelPad: "4px",
+  channelPadCompact: "3px",
   lineHeight: "36px",
   lineHeightCompact: "30px",
   caption: "28px",

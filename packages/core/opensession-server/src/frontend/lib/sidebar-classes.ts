@@ -248,6 +248,16 @@ export const sidebarStyles = stylex.create({
   // See SIDEBAR_PLACE_DENSITY_VARS. Replaces density's tool pad outright
   // (StyleX merges by property), so it holds at both densities.
   placeRows: { "--sidebar-tool-pad": scale.rowPadVar },
+  // See SIDEBAR_CHANNEL_DENSITY_VARS. Replaces density's tool pad the same way.
+  channelRows: {
+    "--sidebar-tool-pad": {
+      default: scale.channelPad,
+      [media.desktop]: {
+        default: null,
+        ":is([data-density=compact])": scale.channelPadCompact,
+      },
+    },
+  },
   rail: {
     position: "relative",
     display: "flex",
@@ -1060,6 +1070,16 @@ export const SIDEBAR_DENSITY_VARS = sx(sidebarStyles.density);
 export const SIDEBAR_PLACE_DENSITY_VARS = sx(
   sidebarStyles.density,
   sidebarStyles.placeRows,
+);
+
+/**
+ * Channels' own list is Slack's sidebar, which people scan by the dozen, so
+ * its rows sit tighter than a session row: 30px, 28px compact, as in Slack.
+ * Phones keep the tool row's 46px tap box.
+ */
+export const SIDEBAR_CHANNEL_DENSITY_VARS = sx(
+  sidebarStyles.density,
+  sidebarStyles.channelRows,
 );
 
 /**
