@@ -27,7 +27,6 @@ import {
 import { stepConversation } from "../../lib/channel-switcher";
 import { lastEditable, layoutMessages } from "../../lib/channel-messages";
 import { docTitle } from "../../lib/brand";
-import { useNewLayoutPref } from "../../lib/new-layout-pref";
 import { VIEWER_HEADER } from "../../lib/session-viewer-classes";
 import { changeMembership } from "../../lib/channel-membership";
 import {
@@ -647,10 +646,10 @@ function ConversationView({
   topbarEl: HTMLElement | null;
 }) {
   const phone = useIsPhone();
-  // The new layout names a conversation in the window row, as it names a
+  // Desktop names a conversation in the window row, as it names a
   // session with its tab: the header sits beside the traffic lights and the
   // window's controls, and the messages start on the panel under it.
-  const inRow = useNewLayoutPref() && !phone && topbarEl !== null;
+  const inRow = !phone && topbarEl !== null;
   const [info, setInfo] = useState<ConversationInfo | null>(null);
   const main = useChannelMessages(channelId);
   const composer = useRef<ComposerHandle>(null);
