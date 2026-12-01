@@ -137,9 +137,8 @@ test("the side panel shell stays mounted while another panel tab is active", asy
   const sidePanelHost = await source("./session/SidePanelHost.tsx");
 
   expect(sidePanelHost).toContain("hasWorkspace && terminalMounted");
-  expect(sidePanelHost).toMatch(
-    /current === "terminal"\s*\? "flex h-full min-h-0 flex-col"\s*: "hidden"/,
-  );
+  // Hidden, not unmounted, while another tab is in front.
+  expect(sidePanelHost).toMatch(/current === "terminal"\s*\?[^:]+:[^}]*hidden/);
   expect(sidePanelHost).toContain('visible={current === "terminal"}');
 });
 

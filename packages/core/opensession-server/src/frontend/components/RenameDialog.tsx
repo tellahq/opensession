@@ -1,7 +1,15 @@
+import * as stylex from "@stylexjs/stylex";
 import { useRef, useState } from "react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Modal } from "../ui/modal";
+import { media } from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  form: { display: "contents" },
+  /** Phone footers split the row between the two actions. */
+  action: { flex: { default: null, [media.phone]: 1 } },
+});
 
 /**
  * The phone's rename editor. On desktop a rename edits the title in place,
@@ -45,7 +53,7 @@ export function RenameDialog({
       <Modal.Content width="sm" initialFocus={inputRef}>
         <Modal.Header title={title} />
         <form
-          className="contents"
+          {...stylex.props(styles.form)}
           onSubmit={(event) => {
             event.preventDefault();
             onCommit();
@@ -66,7 +74,7 @@ export function RenameDialog({
               type="button"
               size="lg"
               variant="soft"
-              className="phone:flex-1"
+              xstyle={styles.action}
               onClick={onCancel}
             >
               Cancel
@@ -75,7 +83,7 @@ export function RenameDialog({
               type="submit"
               size="lg"
               variant="primary"
-              className="phone:flex-1"
+              xstyle={styles.action}
               disabled={!allowEmpty && !shown.trim()}
             >
               {submitLabel}

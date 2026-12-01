@@ -45,6 +45,9 @@ export const color = stylex.defineConsts({
   selected: "var(--selected)",
   /** Opaque track surface: switches, meters, neutral badges. */
   active: "var(--bg-active)",
+  /** The well code and logs sit in, and its ink. */
+  codeWell: "var(--code-well)",
+  codeWellInk: "var(--code-well-ink)",
   // Ink.
   fg: "var(--text)",
   dim: "var(--text-dim)",
@@ -190,6 +193,9 @@ export const radius = stylex.defineConsts({
   popupRow: "calc(10px * var(--rf))",
   xl: "calc(18px * var(--rf))",
   xxl: "calc(22px * var(--rf))",
+  /** A window-sized modal (Settings): rounder than a dialog, as a macOS
+   *  window is. */
+  window: "calc(30px * var(--rf))",
   pill: "calc(infinity * 1px)",
   /** A bottom sheet's top corners, which a surface can override through
    *  `--sheet-radius`. */
@@ -689,6 +695,13 @@ export const geometry = stylex.defineConsts({
   emptySheetPad: "11px",
   emptySheetBar: "4px",
   emptySheetBarGap: "5px",
+  /** The conversation picture (Support): two message bubbles, the reply
+   *  overlapping the message under it, in a box this wide. */
+  emptyChatArtWidth: "124px",
+  /** Short enough that the reply's top third overlaps the message's foot,
+   *  so the two read as one exchange rather than a stack. */
+  emptyChatArtHeight: "68px",
+  emptyBubbleWidth: "84px",
   emptyPageMeasure: "44ch",
   turnGap: "18px",
   /** A toast: as wide as its message, up to 480px, never past the window. */
@@ -743,11 +756,14 @@ export const geometry = stylex.defineConsts({
   logoStatusDot: "10px",
   logoStatusRing: "2px",
   logoStatusOffset: "-2px",
+  /** The notch's soft edge, so the cut-out circle is not jagged. */
+  logoStatusFeather: "0.5px",
   /** The settings page: its nav column, the air above its content, the
    *  catalog column the Library takes, and the bottom air under a panel. */
-  settingsNavWidth: "232px",
-  settingsModalMaxWidth: "1440px",
-  settingsContentTop: "44px",
+  settingsNavWidth: "244px",
+  settingsModalMaxWidth: "1180px",
+  settingsModalMaxHeight: "880px",
+  settingsContentTop: "40px",
   settingsColumnWide: "980px",
   settingsPanelBottom: "88px",
   /** The phone settings sheet: the list's bottom room for the search bar,
@@ -967,6 +983,10 @@ export const media = stylex.defineConsts({
   /** Where a two-column form folds to one. */
   small: "@media (width < 40rem)",
   reducedMotion: "@media (prefers-reduced-motion: reduce)",
+  /** A strip that is itself a size container (`containerType: inline-size`)
+   *  narrower than its actions' labels: Button `collapseLabel` folds to its
+   *  icon here (the PR bar's strip). */
+  narrowStrip: "@container (max-width: 440px)",
 });
 
 /**

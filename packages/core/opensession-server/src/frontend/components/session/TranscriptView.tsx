@@ -1,8 +1,9 @@
 import React from "react";
+import * as stylex from "@stylexjs/stylex";
 import { OpenAssetPathsProvider } from "../../lib/open-asset";
 import { MessageLinkProvider } from "../../lib/message-link";
 import { MessageCommentsSession } from "../../lib/message-comments";
-import { cn } from "../../ui/cn";
+import { media, motion } from "../../ui/tokens.stylex";
 import { SessionTranscript } from "../SessionTranscript";
 import {
   LiveSubagentsProvider,
@@ -35,12 +36,7 @@ export function TranscriptView({
   ...transcript
 }: TranscriptViewProps) {
   return (
-    <div
-      className={cn(
-        "w-full shrink-0 motion-safe:transition-opacity motion-safe:duration-micro",
-        openSettlePending && "opacity-0",
-      )}
-    >
+    <div {...stylex.props(styles.view, openSettlePending && styles.settling)}>
       <OpenAssetPathsProvider value={assetPaths}>
         <React.Profiler id="transcript" onRender={onRender}>
           <ToolPathRootsProvider value={toolPathRoots}>
@@ -59,3 +55,14 @@ export function TranscriptView({
     </div>
   );
 }
+
+const styles = stylex.create({
+  view: {
+    width: "100%",
+    flexShrink: 0,
+    transitionProperty: { default: "opacity", [media.reducedMotion]: "none" },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  settling: { opacity: 0 },
+});

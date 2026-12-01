@@ -90,7 +90,9 @@ export const popup = stylex.create({
       [media.phone]: controlHeight.touch,
     },
     textAlign: "left",
-    fontSize: text.label,
+    // A row's name, at the size the app's list rows set theirs: at the 13px
+    // label size a menu read as small beside the sidebar it opens over.
+    fontSize: text.itemTitle,
     lineHeight: leading.label,
     // Regular, not the app's medium: a menu is a list to scan, and native
     // menus set their rows at 400. At 500 a column of rows read as heavy.
@@ -169,7 +171,7 @@ export const popup = stylex.create({
     borderWidth: 0,
     backgroundColor: color.transparent,
     padding: space.s0,
-    fontSize: { default: text.label, [media.phone]: text.inputPhone },
+    fontSize: { default: text.itemTitle, [media.phone]: text.inputPhone },
     color: { default: color.fg, "::placeholder": color.faint },
     outline: "none",
   },
@@ -177,7 +179,7 @@ export const popup = stylex.create({
     display: { default: null, ":empty": "none" },
     paddingInline: space.s12,
     paddingBlock: space.s10,
-    fontSize: text.label,
+    fontSize: text.itemTitle,
     color: color.dim,
   },
   /** The app's top interaction layer. Keep it on the portaled positioner
@@ -246,7 +248,7 @@ export const popup = stylex.create({
   shortcut: {
     flexShrink: 0,
     paddingLeft: space.s16,
-    fontSize: text.label,
+    fontSize: text.itemTitle,
     color: color.faint,
   },
   /** The tick on a selectable row. It holds its column whether or not the

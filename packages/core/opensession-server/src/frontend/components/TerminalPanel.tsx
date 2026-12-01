@@ -1,4 +1,5 @@
 import type { Ghostty } from "ghostty-web";
+import * as stylex from "@stylexjs/stylex";
 import React, { useEffect, useRef, useState } from "react";
 import { useSessionSocket } from "../hooks/useSessionSocket";
 import { Button } from "../ui/button";
@@ -11,7 +12,50 @@ import {
   tabCloseSlotClass,
 } from "../lib/session-tab-classes";
 import { SessionTab } from "./session-tabs/SessionTab";
-import { IconPlus, IconTerminal, IconX } from "./icons";
+import { IconPlus, IconX } from "./icons";
+import { color, controlHeight, space, stroke } from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  panel: {
+    display: "flex",
+    flexDirection: "column",
+    height: "100%",
+    minHeight: 0,
+  },
+  tabs: {
+    position: "relative",
+    display: "flex",
+    height: controlHeight.xl,
+    minWidth: 0,
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s2,
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.divider,
+    backgroundColor: color.page,
+    paddingInline: space.s8,
+  },
+  shell: {
+    flex: 1,
+    minHeight: 0,
+    overflow: "hidden",
+    backgroundColor: color.page,
+    paddingLeft: space.s16,
+    paddingTop: space.s8,
+    paddingBottom: space.s6,
+  },
+  hidden: { display: "none" },
+  /** Ghostty mounts its hidden keyboard textarea absolutely. Keep this host
+   *  positioned so that input remains inside the terminal instead of
+   *  escaping to the page's top-left corner. */
+  host: {
+    position: "relative",
+    width: "100%",
+    height: "100%",
+    overflow: "hidden",
+  },
+});
 
 /**
  * Interactive terminals over server-side PTYs in the session's worktree:
@@ -166,12 +210,8 @@ export function ShellPanel({
   }
 
   return (
-    <div className="flex flex-col h-full min-h-0">
-      <div
-        className="relative flex h-10 min-w-0 shrink-0 items-center gap-0.5 border-b border-divider bg-surface px-2"
-        role="tablist"
-        aria-label="Terminals"
-      >
+    <div {...stylex.props(styles.panel)}>
+      <div {...stylex.props(styles.tabs)} role="tablist" aria-label="Terminals">
         <div className={TAB_SCROLL}>
           <div className={TAB_GROUP}>
             {tabs.map((t, index) => {
@@ -222,9 +262,6 @@ export function ShellPanel({
       </div>
       {tabs.length === 0 ? (
         <EmptyState
-          placement="page"
-          icon={<IconTerminal size={22} />}
-          title="No terminal open"
           action={
             <Button size="sm" variant="soft" onClick={addTab}>
               Open a terminal
@@ -368,13 +405,8 @@ function ShellView({
   }, [visible]);
 
   return (
-    <div
-      className={`flex-1 min-h-0 overflow-hidden bg-surface pl-4 pt-2 pb-1.5 ${visible ? "" : "hidden"}`}
-    >
-      {/* Ghostty mounts its hidden keyboard textarea absolutely. Keep this
-          host positioned so that input remains inside the terminal instead of
-          escaping to the page's top-left corner. */}
-      <div ref={hostRef} className="relative size-full overflow-hidden" />
+    <div {...stylex.props(styles.shell, !visible && styles.hidden)}>
+      <div ref={hostRef} {...stylex.props(styles.host)} />
     </div>
   );
 }

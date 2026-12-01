@@ -23,6 +23,7 @@ import {
 } from "../agents/slack/turn-progress";
 
 import { deskTextNavigation } from "./desk-text-navigation";
+import { DESK_COMPACTION } from "./desk";
 import type { McpScope } from "./runner-shared";
 import { mkdir, readFile } from "node:fs/promises";
 import {
@@ -149,6 +150,7 @@ import {
   ensureGeneratedTitle,
   getGeneratedTitleAsync,
   refreshGeneratedTitle,
+  settleGeneratedTitle,
 } from "./generated-titles";
 import { nameKnownSessionReferencesForTitle } from "./session-reference-title";
 import {
@@ -2484,6 +2486,7 @@ export async function maybeLaunchSandboxedRun(
       fastMode: session.fastMode,
       speed: session.speed,
       pstackMode: session.pstackMode,
+      ...(session.desk ? { compaction: DESK_COMPACTION } : {}),
       // A disposable automation resume carries the automation's hard pin for
       // its own turns; a person's takeover turn carries none (runAccountSpec).
       ...runAccountSpec(session, opts, owningAutomation),
@@ -3397,6 +3400,8 @@ async function runSessionPromptInner(
   // prompts, renamed sessions and sessions judged in the last 30 minutes).
   // Automation and goal sessions carry deliberate titles; a manual rename
   // wins anyway.
+  // This prompt opened an empty session: its first reply settles the title.
+  let settleTitleFrom: string | null = null;
   if (
     session.source === "opensession" &&
     !isAutomationSession &&
@@ -3414,6 +3419,7 @@ async function runSessionPromptInner(
       const titleSource = await nameKnownSessionReferencesForTitle(
         provisional ? content : session.title,
       );
+      if (provisional) settleTitleFrom = titleSource;
       const firstLine = titleSource.trim().split("\n")[0].slice(0, 80);
       if (provisional && firstLine)
         touchNativeSession(session.id, { title: firstLine });
@@ -3717,6 +3723,7 @@ async function runSessionPromptInner(
           fastMode: session.fastMode,
           speed: session.speed,
           pstackMode: session.pstackMode,
+          ...(session.desk ? { compaction: DESK_COMPACTION } : {}),
           // Session pin, except for a person's turn in an automation-owned
           // session: they pay personal-first with the pool as backup.
           ...runAccountSpec(session, runInputs),
@@ -3774,6 +3781,7 @@ async function runSessionPromptInner(
       fastMode: session.fastMode,
       speed: session.speed,
       pstackMode: session.pstackMode,
+      ...(session.desk ? { compaction: DESK_COMPACTION } : {}),
       // Pinned subscription for this session (claude-runner prefers it, pool
       // fallback on exhaustion). Ignored by Codex models. A person's turn in
       // an automation-owned session carries no pin, so their own subscription
@@ -4352,6 +4360,14 @@ async function runSessionPromptInner(
     // choice as chips above the composer. Generated only for a watcher who is
     // actually there; anyone arriving later gets them on watch instead
     // (reply-suggestions.ts).
+    if (!endedWithError && settleTitleFrom && finalReply.value.trim())
+      void settleGeneratedTitle(sessionId, settleTitleFrom, finalReply.value, {
+        user: user || session.startedBy || undefined,
+      })
+        .then((t) => {
+          if (t) return publishSessionChange(sessionId);
+        })
+        .catch(() => {});
     if (!endedWithError && assistantText.trim()) {
       maybeSuggestReplies(sessionId, user || session.startedBy || undefined);
       // The predicted next message in the empty composer's placeholder
