@@ -26,6 +26,111 @@ import { IconTile } from "./BrandTile";
 import { IconRefresh, IconSearch, IconTrash } from "./icons";
 import { errorMessage } from "../lib/error-message";
 import { modelProviderSettingsPayload } from "../lib/model-provider-settings";
+import * as stylex from "@stylexjs/stylex";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { sx } from "../ui/sx";
+import {
+  color,
+  corner,
+  font,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+
+/** Overrides of a settings primitive's own value are stated per width: a
+ *  media rule outranks the primitive's plain one, which would otherwise win
+ *  the tie on value order. */
+const styles = stylex.create({
+  /** A provider row: the brand tile sits closer to its text. */
+  row: {
+    columnGap: {
+      default: space.s12,
+      [media.phone]: space.s12,
+      [media.desktop]: space.s12,
+    },
+  },
+  rowTop: { alignItems: "flex-start" },
+  link: { color: color.link, textDecorationLine: "underline" },
+  form: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s12,
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+  },
+  formHead: { display: "flex", alignItems: "flex-start", columnGap: space.s12 },
+  singleColumn: {
+    gridTemplateColumns: {
+      default: "repeat(1, minmax(0, 1fr))",
+      [media.phone]: "repeat(1, minmax(0, 1fr))",
+      [media.desktop]: "repeat(1, minmax(0, 1fr))",
+    },
+  },
+  flushField: {
+    marginBottom: { default: 0, [media.phone]: 0, [media.desktop]: 0 },
+  },
+  /** The key in meta type at both widths, phone included. */
+  keyField: {
+    fontFamily: font.mono,
+    fontSize: {
+      default: text.meta,
+      [media.phone]: text.meta,
+      [media.desktop]: text.meta,
+    },
+  },
+  providerId: {
+    marginLeft: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  models: {
+    marginTop: space.s6,
+    display: "flex",
+    flexWrap: "wrap",
+    gap: space.s4,
+  },
+  model: {
+    borderRadius: radius.sm,
+    backgroundColor: color.active,
+    paddingInline: space.s6,
+    paddingBlock: stroke.hairline,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+    ["cornerShape"]: corner.squircle,
+  },
+  noModels: {
+    marginTop: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  formIntro: { marginTop: `calc(-1 * ${space.s8})`, marginBottom: space.s12 },
+  options: {
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "flex-end",
+    gap: space.s8,
+    paddingBottom: space.s6,
+  },
+  option: {
+    display: "flex",
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.label,
+  },
+});
 
 // Settings → Model providers: third-party Pi providers (xai, openrouter,
 // groq, …) — API key + optional baseURL, stored server-side (0600, returned
@@ -227,7 +332,7 @@ function SetUpRow({
   onSetUp: () => void;
 }) {
   return (
-    <SettingRow className="items-center gap-x-3">
+    <SettingRow className={stylex.props(styles.row).className}>
       <IconTile name={tile} size={28} />
       <SettingRowText>
         <SettingRowTitle>{title}</SettingRowTitle>
@@ -280,7 +385,7 @@ function GeminiKeyRow({
               href={GEMINI_BILLING_URL}
               target="_blank"
               rel="noreferrer"
-              className="text-link underline"
+              {...stylex.props(styles.link)}
             >
               monthly credits
             </a>
@@ -354,13 +459,13 @@ function GeminiKeyForm({
 
   return (
     <form
-      className="flex flex-col gap-3 px-5 py-4"
+      {...stylex.props(styles.form)}
       onSubmit={(event) => {
         event.preventDefault();
         if (apiKey.trim() && !saving) void handleSave();
       }}
     >
-      <div className="flex items-start gap-x-3">
+      <div {...stylex.props(styles.formHead)}>
         <IconTile name="gemini" size={28} />
         <SettingRowText>
           <SettingRowTitle>
@@ -372,7 +477,7 @@ function GeminiKeyForm({
               href={GEMINI_KEY_URL}
               target="_blank"
               rel="noreferrer"
-              className="text-link underline"
+              {...stylex.props(styles.link)}
             >
               Google AI Studio
             </a>{" "}
@@ -380,8 +485,8 @@ function GeminiKeyForm({
           </SettingRowDescription>
         </SettingRowText>
       </div>
-      <SettingsFormRow className="grid-cols-1">
-        <SettingsField className="mb-0">
+      <SettingsFormRow className={stylex.props(styles.singleColumn).className}>
+        <SettingsField className={stylex.props(styles.flushField).className}>
           API key
           <Input
             type="password"
@@ -526,13 +631,13 @@ function VertexForm({
 
   return (
     <form
-      className="flex flex-col gap-3 px-5 py-4"
+      {...stylex.props(styles.form)}
       onSubmit={(event) => {
         event.preventDefault();
         if (canSave) void handleSave();
       }}
     >
-      <div className="flex items-start gap-x-3">
+      <div {...stylex.props(styles.formHead)}>
         <IconTile name="gemini" size={28} />
         <SettingRowText>
           <SettingRowTitle>
@@ -544,7 +649,7 @@ function VertexForm({
               href={VERTEX_KEY_URL}
               target="_blank"
               rel="noreferrer"
-              className="text-link underline"
+              {...stylex.props(styles.link)}
             >
               service account key
             </a>{" "}
@@ -552,13 +657,13 @@ function VertexForm({
           </SettingRowDescription>
         </SettingRowText>
       </div>
-      <SettingsFormRow className="grid-cols-1">
-        <SettingsField className="mb-0">
+      <SettingsFormRow className={stylex.props(styles.singleColumn).className}>
+        <SettingsField className={stylex.props(styles.flushField).className}>
           {provider
             ? "Replace key (optional)"
             : "Service account key or API key"}
           <Textarea
-            className="font-mono text-meta"
+            xstyle={styles.keyField}
             rows={4}
             spellCheck={false}
             autoComplete="off"
@@ -569,7 +674,7 @@ function VertexForm({
         </SettingsField>
       </SettingsFormRow>
       <SettingsFormRow>
-        <SettingsField className="mb-0">
+        <SettingsField className={stylex.props(styles.flushField).className}>
           Project
           <Input
             value={project}
@@ -577,7 +682,7 @@ function VertexForm({
             placeholder={provider?.billedProject ?? "From the key file"}
           />
         </SettingsField>
-        <SettingsField className="mb-0">
+        <SettingsField className={stylex.props(styles.flushField).className}>
           Location
           <Input
             value={location}
@@ -586,8 +691,8 @@ function VertexForm({
           />
         </SettingsField>
       </SettingsFormRow>
-      <SettingsFormRow className="grid-cols-1">
-        <SettingsField className="mb-0">
+      <SettingsFormRow className={stylex.props(styles.singleColumn).className}>
+        <SettingsField className={stylex.props(styles.flushField).className}>
           Picker models
           <Input
             value={models}
@@ -633,16 +738,18 @@ function ProviderRow({
   onRemove: (p: ProviderInfo) => void;
 }) {
   return (
-    <SettingRow className="items-start gap-x-3">
+    <SettingRow className={stylex.props(styles.row, styles.rowTop).className}>
       <IconTile name={tile || p.id} size={28} />
       <SettingRowText>
         <SettingRowTitle>
           {title || p.name || p.id}
           {(title || p.name) && (
-            <span className="ml-1.5 text-meta text-faint">{p.id}</span>
+            <span {...stylex.props(styles.providerId)}>{p.id}</span>
           )}
         </SettingRowTitle>
-        <SettingRowDescription className="truncate">
+        <SettingRowDescription
+          className={stylex.props(styles.truncate).className}
+        >
           {p.apiKeyMasked || "no API key stored"}
           {details && ` · ${details}`}
           {p.baseURL && ` · ${p.baseURL}`}
@@ -654,19 +761,15 @@ function ProviderRow({
           {p.discoverModels && " · discovery on"}
         </SettingRowDescription>
         {p.models.length > 0 ? (
-          <div className="mt-1.5 flex flex-wrap gap-1">
+          <div {...stylex.props(styles.models)}>
             {p.models.map((m) => (
-              <span
-                key={m}
-                className="rounded-sm bg-active px-1.5 py-px text-meta text-dim"
-                title={m}
-              >
+              <span key={m} {...stylex.props(styles.model)} title={m}>
                 {m.split("/").slice(2).join("/")}
               </span>
             ))}
           </div>
         ) : (
-          <div className="mt-1 text-supporting text-faint">
+          <div {...sx(styles.noModels, SELECTABLE)}>
             No picker models, so its models are type-in only (pi/{p.id}
             /&lt;model&gt;).
           </div>
@@ -764,7 +867,9 @@ function AddProviderForm({
   return (
     <SettingsForm>
       <SettingsFormTitle>Add provider</SettingsFormTitle>
-      <SettingRowDescription className="-mt-2 mb-3">
+      <SettingRowDescription
+        className={stylex.props(styles.formIntro).className}
+      >
         Use pi's slug for a known provider (xai, openrouter, groq, …), or any id
         with a base URL for an OpenAI-compatible gateway. Models are registered
         in the picker as <code>pi/&lt;provider&gt;/&lt;model&gt;</code>. List
@@ -826,15 +931,15 @@ function AddProviderForm({
             placeholder="My gateway"
           />
         </SettingsField>
-        <div className="flex flex-col justify-end gap-2 pb-1.5">
-          <label className="flex cursor-pointer items-center gap-2 text-label">
+        <div {...stylex.props(styles.options)}>
+          <label {...stylex.props(styles.option)}>
             <Checkbox
               checked={custom}
               onCheckedChange={(v) => setCustom(v === true)}
             />
             OpenAI-compatible gateway (id not known to pi)
           </label>
-          <label className="flex cursor-pointer items-center gap-2 text-label">
+          <label {...stylex.props(styles.option)}>
             <Checkbox
               checked={discover}
               onCheckedChange={(v) => setDiscover(v === true)}

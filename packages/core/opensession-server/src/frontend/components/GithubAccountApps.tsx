@@ -10,6 +10,112 @@ import { Input } from "../ui/input";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { InlineAlert } from "../ui/state";
 import { StateChip, setupRequest } from "./setup-shared";
+import * as stylex from "@stylexjs/stylex";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { sx } from "../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  leading,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  section: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s12,
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingTop: space.s20,
+  },
+  intro: { display: "flex", flexDirection: "column", gap: space.s4 },
+  title: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  supporting: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  prose: { margin: 0, lineHeight: leading.snug },
+  list: {
+    margin: 0,
+    display: "flex",
+    listStyle: "none",
+    flexDirection: "column",
+    gap: space.s8,
+    padding: 0,
+  },
+  app: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+    borderRadius: radius.md,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+    ["cornerShape"]: corner.squircle,
+  },
+  appHead: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s8,
+    rowGap: space.s4,
+  },
+  owner: { wordBreak: "break-all", fontWeight: weight.medium, color: color.fg },
+  ownerKind: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  end: { marginInlineStart: "auto" },
+  signIn: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+    borderRadius: radius.md,
+    backgroundColor: color.hover,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+    ["cornerShape"]: corner.squircle,
+  },
+  strong: { fontWeight: weight.medium, color: color.fg },
+  actions: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  code: { height: controlHeight.lg },
+  add: { display: "flex", flexDirection: "column", gap: space.s8 },
+  label: { fontSize: text.label, fontWeight: weight.medium, color: color.dim },
+  segmented: { width: "100%" },
+  /** Each half takes the 44px touch height on a phone. */
+  ownerOption: {
+    flex: 1,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+  },
+  hint: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.faint,
+  },
+});
 
 /** One additional per-account GitHub App, as GET /api/connections/github/apps
  *  reports it. */
@@ -229,13 +335,11 @@ export function GithubAccountApps({
   return (
     <section
       aria-label="Other GitHub accounts"
-      className="flex flex-col gap-3 border-t border-line pt-5"
+      {...stylex.props(styles.section)}
     >
-      <div className="flex flex-col gap-1">
-        <div className="text-item-title font-semibold text-fg">
-          Other GitHub accounts
-        </div>
-        <p className="m-0 text-supporting leading-snug text-dim">
+      <div {...stylex.props(styles.intro)}>
+        <div {...stylex.props(styles.title)}>Other GitHub accounts</div>
+        <p {...sx([styles.supporting, styles.prose], SELECTABLE)}>
           A private GitHub App installs only on the account that owns it
           {data.primary.owner ? ` (here, ${data.primary.owner})` : ""}. To work
           with repositories under another account, such as your personal
@@ -245,7 +349,7 @@ export function GithubAccountApps({
       </div>
 
       {data.apps.length > 0 && (
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
+        <ul {...stylex.props(styles.list)}>
           {data.apps.map((app) => {
             const account = app.accounts[0];
             const tone = !app.keyConfigured
@@ -263,24 +367,19 @@ export function GithubAccountApps({
                   ? "Installed"
                   : "Couldn’t check";
             return (
-              <li
-                key={app.id}
-                className="flex flex-col gap-2 rounded-md border border-line px-3 py-2.5"
-              >
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="break-all font-medium text-fg">
-                    {app.owner}
-                  </span>
-                  <span className="text-meta text-faint">
+              <li key={app.id} {...stylex.props(styles.app)}>
+                <div {...stylex.props(styles.appHead)}>
+                  <span {...stylex.props(styles.owner)}>{app.owner}</span>
+                  <span {...stylex.props(styles.ownerKind)}>
                     {app.ownerType === "Organization"
                       ? "Organization"
                       : "Personal account"}
                   </span>
-                  <span className="ml-auto">
+                  <span {...stylex.props(styles.end)}>
                     <StateChip tone={tone} label={label} />
                   </span>
                 </div>
-                <div className="text-supporting text-dim">
+                <div {...sx(styles.supporting, SELECTABLE)}>
                   {account
                     ? account.needsReconnect
                       ? `Signed in as ${account.login}, sign in again to keep working as you`
@@ -288,15 +387,18 @@ export function GithubAccountApps({
                     : "Not signed in. Pushes use the App until you sign in."}
                 </div>
                 {signIn?.appId === app.id && (
-                  <div className="flex flex-col gap-2 rounded-md bg-hover px-3 py-2.5">
-                    <div className="text-supporting text-dim">
+                  <div {...stylex.props(styles.signIn)}>
+                    <div {...sx(styles.supporting, SELECTABLE)}>
                       Enter this code at{" "}
-                      <span className="font-medium text-fg">
+                      <span {...stylex.props(styles.strong)}>
                         {signIn.flow.verificationUri.replace(/^https:\/\//, "")}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <DeviceCode code={signIn.flow.userCode} className="h-9" />
+                    <div {...stylex.props(styles.actions)}>
+                      <DeviceCode
+                        code={signIn.flow.userCode}
+                        className={stylex.props(styles.code).className}
+                      />
                       <Button
                         size="sm"
                         variant="primary"
@@ -320,7 +422,7 @@ export function GithubAccountApps({
                     </div>
                   </div>
                 )}
-                <div className="flex flex-wrap items-center gap-2">
+                <div {...stylex.props(styles.actions)}>
                   {app.installed !== true && (
                     <Button
                       size="sm"
@@ -393,7 +495,7 @@ export function GithubAccountApps({
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="ml-auto"
+                    xstyle={styles.end}
                     onClick={() => remove(app)}
                   >
                     Remove
@@ -405,10 +507,8 @@ export function GithubAccountApps({
         </ul>
       )}
 
-      <div className="flex flex-col gap-2">
-        <div className="text-label font-medium text-dim">
-          Add another account
-        </div>
+      <div {...stylex.props(styles.add)}>
+        <div {...stylex.props(styles.label)}>Add another account</div>
         <Segmented
           label="New GitHub App owner"
           value={owner}
@@ -416,17 +516,17 @@ export function GithubAccountApps({
             if (value === "personal" || value === "organization")
               setOwner(value);
           }}
-          className="w-full"
+          xstyle={styles.segmented}
         >
           <SegmentedOption
             value="personal"
-            className="flex-1 text-center phone:min-h-11 [&>span:last-child]:justify-center"
+            className={stylex.props(styles.ownerOption).className}
           >
             Personal account
           </SegmentedOption>
           <SegmentedOption
             value="organization"
-            className="flex-1 text-center phone:min-h-11 [&>span:last-child]:justify-center"
+            className={stylex.props(styles.ownerOption).className}
           >
             Organization
           </SegmentedOption>
@@ -444,7 +544,7 @@ export function GithubAccountApps({
             spellCheck={false}
           />
         )}
-        <div className="flex flex-wrap items-center gap-2">
+        <div {...stylex.props(styles.actions)}>
           <Button
             size="sm"
             variant="primary"
@@ -461,7 +561,7 @@ export function GithubAccountApps({
             </Button>
           )}
         </div>
-        <p className="m-0 text-meta leading-snug text-faint">
+        <p {...stylex.props(styles.hint)}>
           For a personal account, sign in to GitHub as that account first.
         </p>
       </div>
