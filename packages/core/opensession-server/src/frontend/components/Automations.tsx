@@ -412,7 +412,10 @@ export function Automations({
                         !a.enabled && styles.off,
                       )}
                     >
-                      <span {...stylex.props(styles.automationsTitle)}>
+                      <span
+                        {...stylex.props(styles.automationsTitle)}
+                        data-setting-title
+                      >
                         {a.name}
                       </span>
                       <span {...stylex.props(styles.automationsMeta)}>
@@ -1230,7 +1233,9 @@ function ChooserRow({
         <Icon size={22} />
       </span>
       <span {...stylex.props(styles.chooserRowStack)}>
-        <span {...stylex.props(styles.chooserRowTitle)}>{title}</span>
+        <span {...stylex.props(styles.chooserRowTitle)} data-setting-title>
+          {title}
+        </span>
         <span {...stylex.props(styles.chooserRowMuted)}>{description}</span>
       </span>
       {meta && <span {...stylex.props(styles.chooserRowMeta)}>{meta}</span>}

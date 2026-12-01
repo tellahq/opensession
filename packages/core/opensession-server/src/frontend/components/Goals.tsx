@@ -301,7 +301,12 @@ export function Goals({
                         g.status !== "active" && styles.off,
                       )}
                     >
-                      <span {...stylex.props(styles.goalsTitle)}>{g.name}</span>
+                      <span
+                        {...stylex.props(styles.goalsTitle)}
+                        data-setting-title
+                      >
+                        {g.name}
+                      </span>
                       <span {...stylex.props(styles.goalsMuted)}>
                         {g.status}
                         {g.phase ? ` · ${g.phase}` : ""}
