@@ -145,12 +145,16 @@ const styles = stylex.create({
     display: "inline-flex",
     flexShrink: 0,
     alignItems: "center",
-    gap: space.s2,
+    gap: { default: space.s2, [media.phone]: space.s0 },
     marginBlock: {
       default: `calc(-1 * ${space.s4})`,
       [media.phone]: `calc(-1 * ${space.s12})`,
     },
   },
+  /** An icon button in that cluster. A phone keeps the full 44px height
+   *  but not the 44px width: three of those side by side spread the
+   *  glyphs a thumb apart, and the row reads as gaps. */
+  action: { width: { default: null, [media.phone]: controlHeight.lg } },
 });
 
 interface Props {
@@ -315,6 +319,7 @@ export function SessionQueue({
                       variant="quiet"
                       size="sm"
                       icon={<IconPencil />}
+                      xstyle={styles.action}
                       aria-label="Edit in composer"
                       onClick={() => onEditQueued(item)}
                     />
@@ -325,6 +330,7 @@ export function SessionQueue({
                     variant="quiet"
                     size="sm"
                     icon={<IconTrash />}
+                    xstyle={styles.action}
                     aria-label={label}
                     onClick={() => onDeleteQueued(item.id, index)}
                   />
@@ -344,6 +350,7 @@ export function SessionQueue({
                         variant="quiet"
                         size="sm"
                         icon={<IconArrowUp />}
+                        xstyle={styles.action}
                         aria-label="Send now"
                         disabled={!canSteer}
                         onClick={() => onSteerQueued(item.id, index)}
