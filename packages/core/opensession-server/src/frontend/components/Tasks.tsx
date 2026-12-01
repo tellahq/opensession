@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 import { BASE_PATH } from "../lib/base";
@@ -5,7 +6,6 @@ import { DEFAULT_DOC_TITLE, docTitle } from "../lib/brand";
 import type { TodoItem, WSServerMessage } from "../lib/types";
 import { Button } from "../ui/button";
 import { Card, CardList } from "../ui/card";
-import { cn } from "../ui/cn";
 import { Page } from "../ui/page";
 import { EmptyState, InlineAlert } from "../ui/state";
 import { getCurrentUser } from "./UserPicker";
@@ -15,6 +15,77 @@ import { Disclosure } from "../ui/disclosure";
 import { sessionPath } from "../lib/share-link";
 import { Input } from "../ui/input";
 import { clockOptions } from "../lib/time";
+import {
+  color,
+  controlHeight,
+  geometry,
+  media,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  row: {
+    display: "flex",
+    minHeight: controlHeight.touch,
+    alignItems: "center",
+    gap: space.s12,
+    paddingInline: { default: space.s16, [media.small]: space.s12 },
+    paddingBlock: space.s10,
+  },
+  /** The label is the checkbox's hit area: 44px around a 16px box, pulled
+   *  back by its own padding so the row lays out around the box. */
+  check: {
+    margin: `calc(-1 * ${space.s14})`,
+    display: "flex",
+    flexShrink: 0,
+    cursor: "pointer",
+    padding: space.s14,
+  },
+  body: { minWidth: 0, flex: 1 },
+  title: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  titleDone: { color: color.dim, textDecorationLine: "line-through" },
+  note: { marginTop: space.s2, fontSize: text.label, color: color.faint },
+  meta: {
+    marginTop: space.s4,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s10,
+    rowGap: space.s4,
+    fontSize: text.label,
+    color: color.faint,
+  },
+  struck: { textDecorationLine: "line-through" },
+  source: {
+    color: {
+      default: color.faint,
+      ":hover": { default: null, [media.hover]: color.dim },
+    },
+    textDecorationLine: "underline",
+    textDecorationStyle: "dotted",
+    textUnderlineOffset: geometry.underlineOffset,
+  },
+  fixed: { flexShrink: 0 },
+  /** The add field fills the header row's controls slot. */
+  add: { display: "flex", minWidth: 0, flex: 1 },
+  addField: { minWidth: 0, flex: 1 },
+  alert: { marginBottom: space.s12 },
+  loading: {
+    paddingInline: space.s16,
+    paddingBlock: space.s32,
+    textAlign: "center",
+    fontSize: text.body,
+    color: color.dim,
+  },
+  completed: { marginTop: space.s20 },
+  count: { color: color.faint },
+});
 
 interface TasksProps {
   addHandler: (handler: (message: WSServerMessage) => void) => () => void;
@@ -72,10 +143,10 @@ function TaskRow({
 }) {
   const done = task.status === "done";
   return (
-    <li className="group flex min-h-11 items-center gap-3 px-3 py-2.5 sm:px-4">
+    <li {...stylex.props(styles.row)}>
       {/* The label is the checkbox's hit area: 44px around a 16px box,
           pulled back by its own padding so the row lays out around the box. */}
-      <label className="-m-3.5 flex shrink-0 cursor-pointer p-3.5">
+      <label {...stylex.props(styles.check)}>
         <Checkbox
           round
           checked={done}
@@ -83,23 +154,16 @@ function TaskRow({
           aria-label={done ? `Reopen ${task.text}` : `Mark ${task.text} done`}
         />
       </label>
-      <div className="min-w-0 flex-1">
-        <div
-          className={cn(
-            "text-item-title font-medium text-fg",
-            done && "text-dim line-through",
-          )}
-        >
+      <div {...stylex.props(styles.body)}>
+        <div {...stylex.props(styles.title, done && styles.titleDone)}>
           {task.text}
         </div>
-        {task.note && (
-          <div className="mt-0.5 text-label text-faint">{task.note}</div>
-        )}
+        {task.note && <div {...stylex.props(styles.note)}>{task.note}</div>}
         {(task.due || (task.remindAt && !done) || task.source.sessionId) && (
-          <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-label text-faint">
+          <div {...stylex.props(styles.meta)}>
             {task.due && <span>Due {task.due}</span>}
             {task.remindAt && !done && (
-              <span className={cn(task.remindedAt && "line-through")}>
+              <span {...stylex.props(!!task.remindedAt && styles.struck)}>
                 {task.remindedAt ? "Reminded" : "Reminder"}{" "}
                 {formatReminder(task.remindAt)}
               </span>
@@ -109,7 +173,7 @@ function TaskRow({
               // the app.
               <a
                 href={sessionPath({ id: task.source.sessionId })}
-                className="text-faint underline decoration-dotted underline-offset-2 hover:text-dim"
+                {...stylex.props(styles.source)}
                 onClick={(event) => {
                   if (
                     event.button !== 0 ||
@@ -133,7 +197,7 @@ function TaskRow({
         <Button
           variant="quiet"
           size="md"
-          className="shrink-0"
+          xstyle={styles.fixed}
           onClick={() => onDrop(task)}
           aria-label={`Drop ${task.text}`}
           title="Drop task"
@@ -255,14 +319,15 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
       controls={
         <form
           id={formId}
-          className="flex min-w-0 flex-1"
+          {...stylex.props(styles.add)}
           onSubmit={(event) => {
             event.preventDefault();
             void addTask();
           }}
         >
           <Input
-            className="min-w-0 flex-1"
+            // Placement only: the field's own styles set neither property.
+            xstyle={styles.addField}
             value={draft}
             placeholder="Add a task"
             aria-label="New task"
@@ -283,16 +348,17 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
       }
     >
       {error && (
-        <InlineAlert appearance="plain" className="mb-3">
+        <InlineAlert
+          appearance="plain"
+          className={stylex.props(styles.alert).className}
+        >
           {error}
         </InlineAlert>
       )}
 
       {tasks === null ? (
         <Card>
-          <div className="px-4 py-8 text-center text-body text-dim">
-            Loading…
-          </div>
+          <div {...stylex.props(styles.loading)}>Loading…</div>
         </Card>
       ) : open.length ? (
         <CardList as="ul">
@@ -318,10 +384,11 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
 
       {done.length > 0 && (
         <Disclosure
-          className="mt-5"
+          className={stylex.props(styles.completed).className}
           title={
             <>
-              Completed <span className="text-faint">{done.length}</span>
+              Completed{" "}
+              <span {...stylex.props(styles.count)}>{done.length}</span>
             </>
           }
         >

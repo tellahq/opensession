@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { BASE_PATH } from "../lib/base";
@@ -8,12 +9,32 @@ import { useSetupStatus } from "../hooks/useSetupStatus";
 import { copyToClipboard } from "../lib/share-link";
 import { effectiveTheme, onThemeChanged } from "../lib/theme";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
+import { focusStyles } from "../ui/focus-styles";
 import { duration, ease } from "../ui/motion";
 import { SettingCardSkeleton } from "../ui/settings";
 import { ListRow } from "../ui/list-row";
 import { LoadingState } from "../ui/state";
 import { Dot } from "../ui/status";
+import { sx } from "../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  layer,
+  leading,
+  media,
+  motion as motionTokens,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+  tint,
+  tracking,
+  weight,
+} from "../ui/tokens.stylex";
+import { firstMile, firstMileStepMarker } from "../lib/onboarding.stylex";
 import { BrandMark } from "./BrandTile";
 import { GithubAccounts } from "./Connections";
 import { RepoTile } from "./RepoTile";
@@ -152,11 +173,10 @@ function PreviewOverflow({
   if (count <= 0) return null;
   return (
     <span
-      className={cn(
-        "flex size-7 items-center justify-center rounded-full border text-meta font-semibold text-dim",
-        transparent
-          ? "border-transparent bg-transparent"
-          : "border-line bg-bg/85",
+      {...stylex.props(
+        styles.overflow,
+        styles.overlap,
+        transparent ? styles.overflowClear : styles.overflowPlate,
       )}
     >
       +{count}
@@ -214,11 +234,11 @@ function FirstMileSummary({
       ready: true,
       label: "Online",
       preview: (
-        <div className="flex max-w-full items-center gap-1.5 rounded-full bg-bg/65 py-1 pr-2 pl-1 text-meta font-medium text-fg">
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-bg/85 text-dim">
+        <div {...stylex.props(styles.chip)}>
+          <span {...stylex.props(styles.chipGlyph, styles.chipGlyphPlate)}>
             <IconGlobe size={20} />
           </span>
-          <span className="truncate">{serverHost}</span>
+          <span {...stylex.props(styles.truncate)}>{serverHost}</span>
         </div>
       ),
     },
@@ -228,25 +248,27 @@ function FirstMileSummary({
       ready: github.tone === "on",
       label: github.label,
       preview: (
-        <div className="flex max-w-full items-center gap-1.5 rounded-full bg-bg/65 py-1 pr-2 pl-1 text-meta font-medium text-fg">
+        <div {...stylex.props(styles.chip)}>
           {githubOrganization ? (
-            <span className="relative flex size-6 shrink-0">
+            <span {...stylex.props(styles.orgAvatar)}>
               <UserAvatar
                 name={githubOrganization}
                 login={githubOrganization}
                 size={24}
-                className="rounded-full"
+                style={CIRCLE}
               />
-              <span className="absolute -right-0.5 -bottom-0.5 flex size-3 items-center justify-center rounded-full bg-fg text-bg ring-1 ring-bg">
+              <span {...stylex.props(styles.orgBadge)}>
                 <BrandMark name="github" size={7} />
               </span>
             </span>
           ) : (
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-fg text-bg">
+            <span {...stylex.props(styles.chipGlyph, styles.chipGlyphInk)}>
               <BrandMark name="github" size={15} />
             </span>
           )}
-          <span className="truncate">{githubOrganization || "GitHub"}</span>
+          <span {...stylex.props(styles.truncate)}>
+            {githubOrganization || "GitHub"}
+          </span>
         </div>
       ),
     },
@@ -256,12 +278,12 @@ function FirstMileSummary({
       ready: status.engine.ready,
       label: `${accountCount} ${accountCount === 1 ? "account" : "accounts"} connected`,
       preview: (
-        <div className="flex -space-x-2">
+        <div {...stylex.props(styles.pile)}>
           {accounts.slice(0, 4).map((account, index) => (
             <span
               key={`${account.provider}-${index}`}
               title={account.label}
-              className="flex size-7 items-center justify-center rounded-full border border-line bg-bg/85 text-fg"
+              {...stylex.props(styles.provider, index > 0 && styles.overlap)}
             >
               <BrandMark name={account.provider} size={15} />
             </span>
@@ -277,13 +299,17 @@ function FirstMileSummary({
       label:
         status.repos.length > 0 ? `${status.repos.length} added` : "None added",
       preview: (
-        <div className="flex -space-x-2">
-          {status.repos.slice(0, 4).map((repo) => (
-            <span key={repo.id} title={repo.label} className="flex size-7">
+        <div {...stylex.props(styles.pile)}>
+          {status.repos.slice(0, 4).map((repo, index) => (
+            <span
+              key={repo.id}
+              title={repo.label}
+              {...stylex.props(styles.repo, index > 0 && styles.overlap)}
+            >
               <RepoTile
                 name={repo.id}
                 size={28}
-                className="ring-1 ring-inset ring-line"
+                className={stylex.props(styles.repoRing).className}
               />
             </span>
           ))}
@@ -299,12 +325,15 @@ function FirstMileSummary({
       label:
         status.team.count === 1 ? "1 member" : `${status.team.count} members`,
       preview: (
-        <div className="flex -space-x-2">
+        <div {...stylex.props(styles.pile)}>
           {status.team.names.slice(0, 4).map((name, index, shown) => (
             <UserAvatar
               key={name}
               name={name}
               size={28}
+              className={
+                index > 0 ? stylex.props(styles.overlap).className : undefined
+              }
               style={facepileAvatarStyle(
                 index,
                 shown.length,
@@ -319,27 +348,26 @@ function FirstMileSummary({
   ];
 
   return (
-    <div className="grid justify-center gap-4 desktop:grid-cols-[repeat(auto-fit,200px)] phone:grid-cols-2 phone:gap-3">
+    <div {...stylex.props(styles.tiles)}>
       {tiles.map((tile) => {
-        const className = cn(
-          "flex aspect-square min-w-0 flex-col justify-between rounded-2xl bg-popup-glass p-5 text-left [backdrop-filter:var(--popup-blur)] smooth-shadow-sm desktop:size-50 phone:p-3.5",
-          tile.step &&
-            "focus-ring cursor-pointer transition-[transform,filter] duration-micro hover:brightness-[0.98] active:scale-press motion-reduce:transform-none",
+        const tileProps = stylex.props(
+          styles.tile,
+          tile.step && [styles.tileAction, focusStyles.ring],
         );
         const content = (
           <>
-            <div className="flex min-w-0 items-start justify-between gap-2">
-              <div className="min-w-0">{tile.preview}</div>
+            <div {...stylex.props(styles.tileHead)}>
+              <div {...stylex.props(styles.shrinkable)}>{tile.preview}</div>
               <div
-                className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-full",
-                  tile.ready ? "bg-blue text-white" : "bg-faint/10 text-faint",
+                {...stylex.props(
+                  styles.tileState,
+                  tile.ready ? styles.tileReady : styles.tilePending,
                 )}
               >
                 {tile.ready ? <IconCheck size={20} /> : <Dot tone="current" />}
               </div>
             </div>
-            <div className="min-w-0">
+            <div {...stylex.props(styles.shrinkable)}>
               {"copyInvite" in tile && (
                 <Button
                   variant="soft"
@@ -351,17 +379,13 @@ function FirstMileSummary({
                       <IconLink size={20} />
                     )
                   }
-                  className="mb-3 w-full"
+                  xstyle={styles.invite}
                 >
                   {inviteCopied ? "Invite link copied" : "Copy invite link"}
                 </Button>
               )}
-              <div className="text-item-title font-semibold text-fg">
-                {tile.title}
-              </div>
-              <div className="mt-1 text-supporting leading-snug text-dim">
-                {tile.label}
-              </div>
+              <div {...stylex.props(styles.tileTitle)}>{tile.title}</div>
+              <div {...stylex.props(styles.tileLabel)}>{tile.label}</div>
             </div>
           </>
         );
@@ -371,12 +395,12 @@ function FirstMileSummary({
             key={tile.title}
             onClick={() => onSelect(tile.step)}
             aria-label={`Edit ${tile.title}`}
-            className={className}
+            {...tileProps}
           >
             {content}
           </ListRow>
         ) : (
-          <div key={tile.title} className={className}>
+          <div key={tile.title} {...tileProps}>
             {content}
           </div>
         );
@@ -744,16 +768,18 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
     <div
       ref={rootRef}
       data-first-mile
-      className="relative grid h-[100dvh] w-full grid-rows-[44px_minmax(0,1fr)] gap-y-3 overflow-hidden bg-surface bg-cover bg-center p-6 text-fg phone:gap-y-0 phone:px-0 phone:pb-0 phone:pt-[max(12px,env(safe-area-inset-top))]"
-      // The vendored marketing artwork keeps first run independent of a CDN.
-      style={{ backgroundImage: `url(${BASE_PATH}/${backdropName}.webp)` }}
+      {...stylex.props(
+        styles.root,
+        // The vendored marketing artwork keeps first run independent of a CDN.
+        styles.backdrop(`url(${BASE_PATH}/${backdropName}.webp)`),
+      )}
     >
       <nav
         ref={progressRef}
         aria-label="Onboarding progress"
         // This top row doubles as the Electron window drag region; base.css
         // carves its step buttons back out so they remain clickable.
-        className="wco-chrome relative z-float flex h-11 shrink-0 items-start justify-center"
+        {...sx(styles.progress, "wco-chrome")}
       >
         {steps.map((item, stepIndex) => (
           <ListRow
@@ -766,17 +792,21 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
             }}
             aria-label={`${item.label}, step ${stepIndex + 1} of ${steps.length}`}
             aria-current={stepIndex === index ? "step" : undefined}
-            className="group focus-ring flex h-10 w-8 items-center justify-center rounded-control phone:h-11 phone:w-9"
+            {...stylex.props(
+              styles.stepButton,
+              focusStyles.ring,
+              firstMileStepMarker,
+            )}
           >
             <span
               aria-hidden="true"
-              className={cn(
-                "h-2 rounded-full transition-[width,background-color,opacity] duration-standard ease-standard motion-reduce:transition-none",
+              {...stylex.props(
+                styles.stepDot,
                 stepIndex === index
-                  ? "w-6 bg-fg"
+                  ? styles.stepCurrent
                   : stepIndex < index
-                    ? "w-2 bg-fg/45 group-hover:bg-fg/65"
-                    : "w-2 bg-faint/35 group-hover:bg-faint/60",
+                    ? styles.stepDone
+                    : styles.stepAhead,
               )}
             />
           </ListRow>
@@ -784,7 +814,7 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
       </nav>
 
       {!status ? (
-        <div className="flex min-h-40 w-full max-w-card self-center justify-self-center items-center justify-center rounded-2xl bg-popup-glass px-8 py-12 [--smooth-ring-color:var(--dialog-ring)] [backdrop-filter:var(--popup-blur)] smooth-shadow-ring-lg">
+        <div {...stylex.props(styles.loading)}>
           <LoadingState>
             {failed ? "Couldn't load setup." : "Preparing your workspace…"}
           </LoadingState>
@@ -796,21 +826,20 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
           animate={{ opacity: panelVisible ? 1 : 0 }}
           transition={{ type: "tween", duration: duration.micro, ease }}
           onAnimationComplete={finishPanelCrossfade}
-          className={cn(
-            "relative z-sticky flex max-h-full w-full self-center justify-self-center flex-col overflow-hidden rounded-2xl phone:h-full phone:max-h-none phone:max-w-none phone:self-stretch phone:rounded-none phone:[box-shadow:none]",
-            panelSize
-              ? "max-w-none"
-              : step.id === "ready"
-                ? "max-w-page-wide"
-                : step.id === "welcome"
-                  ? "max-w-card"
-                  : "max-w-page-narrow",
-            edgeSurface
-              ? "bg-transparent [backdrop-filter:none]"
-              : "bg-popup-glass [--smooth-ring-color:var(--dialog-ring)] [backdrop-filter:var(--popup-blur)] smooth-shadow-ring-lg",
-            panelSize?.phase === "animating" &&
-              "transition-[width,height] duration-long ease-standard motion-reduce:transition-none",
-          )}
+          className={
+            stylex.props(
+              styles.panel,
+              panelSize
+                ? styles.panelFree
+                : step.id === "ready"
+                  ? styles.panelWide
+                  : step.id === "welcome"
+                    ? styles.panelCard
+                    : styles.panelNarrow,
+              edgeSurface ? styles.panelClear : styles.panelGlass,
+              panelSize?.phase === "animating" && styles.panelResizing,
+            ).className
+          }
           style={
             panelSize
               ? { width: panelSize.width, height: panelSize.height }
@@ -819,12 +848,12 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
         >
           <div
             ref={panelBodyRef}
-            className={cn(
-              "flex min-h-0 max-h-full flex-col",
-              stagedPanel
-                ? "absolute top-0 left-1/2 -translate-x-1/2"
-                : "w-full flex-1",
-            )}
+            className={
+              stylex.props(
+                styles.body,
+                stagedPanel ? styles.bodyStaged : styles.bodySettled,
+              ).className
+            }
             style={
               stagedPanel
                 ? {
@@ -838,26 +867,23 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
               key={step.id}
               aria-hidden={!contentVisible}
               inert={!contentVisible}
-              className={cn(
-                "flex min-h-0 flex-1 flex-col transition-opacity duration-micro ease-standard motion-reduce:transition-none",
-                !contentVisible && "opacity-0",
+              {...stylex.props(
+                styles.step,
+                !contentVisible && styles.stepHidden,
               )}
             >
-              <header
-                ref={panelHeaderRef}
-                className="shrink-0 px-10 pb-2 pt-10 text-center phone:px-5 phone:pt-6"
-              >
+              <header ref={panelHeaderRef} {...stylex.props(styles.header)}>
                 {step.id === "welcome" && (
                   <img
                     src={`${BASE_PATH}/mac-app-icon.png`}
                     alt=""
-                    className="mx-auto mb-8 size-16 [filter:drop-shadow(0_18px_28px_rgba(0,0,0,0.16))] phone:mb-6"
+                    {...stylex.props(styles.appIcon)}
                   />
                 )}
                 <h1
                   ref={headingRef}
                   tabIndex={index > 0 ? -1 : undefined}
-                  className="m-0 text-balance text-page-title font-title leading-title tracking-tight text-fg outline-none phone:text-section-title"
+                  {...stylex.props(styles.title)}
                 >
                   {step.title}
                 </h1>
@@ -865,24 +891,25 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
 
               <div
                 ref={panelScrollRef}
-                className={cn(
-                  "min-h-0",
+                {...stylex.props(
+                  styles.scroll,
                   step.id === "welcome"
-                    ? "h-4 shrink-0"
-                    : "flex-1 overflow-y-auto overscroll-contain px-10 pb-12 pt-5 [-webkit-mask-image:linear-gradient(to_bottom,#000_0,#000_calc(100%_-_36px),transparent_100%)] [mask-image:linear-gradient(to_bottom,#000_0,#000_calc(100%_-_36px),transparent_100%)] [scrollbar-width:thin] phone:px-4 phone:pb-12 phone:pt-4",
+                    ? styles.scrollWelcome
+                    : styles.scrollBody,
                 )}
               >
                 {step.id !== "welcome" && (
                   <div
                     ref={panelScrollContentRef}
-                    className={cn(
-                      "mx-auto w-full [&_[data-setting-title]]:text-dialog-title [&_[data-setting-title]]:phone:text-body [&_[data-settings-group-label]]:text-body [&_[data-settings-group-label]]:text-fg [&_[data-settings-hint]]:leading-body [&_[data-settings-hint]]:text-faint [&_[data-onboarding-caption]]:leading-body",
+                    // The settings sections hosted here are other components'
+                    // markup: base-global.css promotes their titles, flattens
+                    // their plates and sizes their fields from this hook.
+                    data-first-mile-content={step.id}
+                    {...stylex.props(
+                      styles.content,
                       step.id === "ready"
-                        ? "max-w-page-wide"
-                        : "max-w-page-narrow",
-                      step.id !== "github-account" &&
-                        "[&_[data-settings-surface]:not(.personal-github-card)]:border-0 [&_[data-settings-surface]:not(.personal-github-card)]:bg-transparent! [&_[data-settings-surface]:not(.personal-github-card)]:shadow-none [&_[data-settings-surface]:not(.personal-github-card)]:[backdrop-filter:none]",
-                      "[&_input]:h-9 [&_input]:min-h-9 [&_input]:px-3 [&_input]:text-base [&_select]:min-h-9 [&_textarea]:min-h-9",
+                        ? styles.contentWide
+                        : styles.contentNarrow,
                     )}
                   >
                     {step.id === "github" && (
@@ -895,20 +922,21 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
                       />
                     )}
                     {step.id === "github-account" && (
-                      <div className="w-full px-8 phone:px-5">
+                      <div {...stylex.props(styles.account)}>
                         <GithubAccounts
                           personal
                           showHeading={false}
                           showHint={false}
                           cancelOutside
-                          cardClassName="border-line! bg-button! smooth-shadow-xs"
+                          // Its card keeps a plate here (base-global.css).
+                          cardClassName="personal-github-card"
                           onContentSizeChange={resizePanelForContentChange}
                           loadingFallback={
                             <SettingCardSkeleton
                               rows={1}
                               icon={30}
                               label="Loading GitHub account"
-                              className="[&_[data-settings-surface]]:min-h-18 [&_[data-settings-surface]]:border-line! [&_[data-settings-surface]]:bg-button!"
+                              data-first-mile-skeleton=""
                             />
                           }
                         />
@@ -954,17 +982,17 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
             transition={{ type: "tween", duration: duration.micro, ease }}
             aria-hidden={!navigationVisible}
             inert={!navigationVisible}
-            className={cn(
-              "relative z-float mt-auto shrink-0 px-6 pb-5 pt-4 phone:px-3 phone:pb-[max(12px,env(safe-area-inset-bottom))] phone:pt-3",
-              !navigationVisible && "pointer-events-none",
-            )}
+            className={
+              stylex.props(styles.footer, !navigationVisible && styles.inert)
+                .className
+            }
           >
             <div
-              className={cn(
-                "flex items-center gap-3",
+              {...stylex.props(
+                styles.actions,
                 index === 0 || step.id === "ready"
-                  ? "justify-center"
-                  : "justify-between",
+                  ? styles.actionsCentered
+                  : styles.actionsSpread,
               )}
             >
               {index > 0 && step.id !== "ready" && (
@@ -990,3 +1018,391 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
     </div>
   );
 }
+
+/** The GitHub organization's avatar, a true circle (UserAvatar takes no
+ *  StyleX, and its own corner would win over a class). */
+const CIRCLE = {
+  borderRadius: radius.pill,
+  ["cornerShape"]: "round",
+};
+
+const styles = stylex.create({
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  shrinkable: { minWidth: 0 },
+  /** A facepile: each mark after the first tucks 8px under the one before. */
+  pile: { display: "flex" },
+  overlap: { marginInlineStart: firstMile.overlap },
+  overflow: {
+    display: "flex",
+    width: geometry.popupRow,
+    height: geometry.popupRow,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  overflowClear: {
+    borderColor: color.transparent,
+    backgroundColor: color.transparent,
+  },
+  overflowPlate: { borderColor: color.line, backgroundColor: tint.page85 },
+  chip: {
+    display: "flex",
+    maxWidth: "100%",
+    alignItems: "center",
+    gap: space.s6,
+    borderRadius: radius.pill,
+    backgroundColor: tint.page65,
+    paddingBlock: space.s4,
+    paddingRight: space.s8,
+    paddingLeft: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  chipGlyph: {
+    display: "flex",
+    width: space.s24,
+    height: space.s24,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+  },
+  chipGlyphPlate: { backgroundColor: tint.page85, color: color.dim },
+  chipGlyphInk: { backgroundColor: color.fg, color: color.page },
+  orgAvatar: {
+    position: "relative",
+    display: "flex",
+    width: space.s24,
+    height: space.s24,
+    flexShrink: 0,
+  },
+  orgBadge: {
+    position: "absolute",
+    right: firstMile.badgeOffset,
+    bottom: firstMile.badgeOffset,
+    display: "flex",
+    width: space.s12,
+    height: space.s12,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: color.fg,
+    color: color.page,
+    boxShadow: firstMile.badgeRing,
+  },
+  provider: {
+    display: "flex",
+    width: geometry.popupRow,
+    height: geometry.popupRow,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    backgroundColor: tint.page85,
+    color: color.fg,
+  },
+  repo: {
+    display: "flex",
+    width: geometry.popupRow,
+    height: geometry.popupRow,
+  },
+  repoRing: { boxShadow: firstMile.repoRing },
+  tiles: {
+    display: "grid",
+    justifyContent: "center",
+    gap: { default: space.s16, [media.phone]: space.s12 },
+    gridTemplateColumns: {
+      default: null,
+      [media.phone]: "repeat(2, minmax(0, 1fr))",
+      [media.desktop]: firstMile.tileColumns,
+    },
+  },
+  tile: {
+    display: "flex",
+    aspectRatio: "1 / 1",
+    minWidth: 0,
+    flexDirection: "column",
+    justifyContent: "space-between",
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "none",
+    backgroundColor: color.popupGlass,
+    padding: { default: space.s20, [media.phone]: space.s14 },
+    textAlign: "left",
+    color: "inherit",
+    boxShadow: shadow.sm,
+    backdropFilter: firstMile.popupBlur,
+    width: { default: null, [media.desktop]: firstMile.tile },
+    height: { default: null, [media.desktop]: firstMile.tile },
+  },
+  tileAction: {
+    cursor: "pointer",
+    transitionProperty: "transform, filter",
+    transitionTimingFunction: motionTokens.ease,
+    transitionDuration: motionTokens.micro,
+    filter: {
+      default: null,
+      ":hover": { default: null, [media.hover]: firstMile.hoverDim },
+    },
+    scale: {
+      default: null,
+      ":active": motionTokens.pressScale,
+    },
+  },
+  tileHead: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: space.s8,
+  },
+  tileState: {
+    display: "flex",
+    width: controlHeight.md,
+    height: controlHeight.md,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+  },
+  tileReady: { backgroundColor: color.blue, color: color.onScrim },
+  tilePending: { backgroundColor: tint.faint10, color: color.faint },
+  invite: { marginBottom: space.s12, width: "100%" },
+  tileTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  tileLabel: {
+    marginTop: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.dim,
+  },
+  root: {
+    position: "relative",
+    display: "grid",
+    height: geometry.fullHeight,
+    width: "100%",
+    gridTemplateRows: firstMile.rows,
+    rowGap: { default: space.s12, [media.phone]: 0 },
+    overflow: "hidden",
+    backgroundColor: color.page,
+    backgroundSize: "cover",
+    backgroundPosition: "center",
+    paddingInline: { default: space.s24, [media.phone]: 0 },
+    paddingTop: { default: space.s24, [media.phone]: firstMile.phoneTop },
+    paddingBottom: { default: space.s24, [media.phone]: 0 },
+    color: color.fg,
+  },
+  backdrop: (image: string) => ({ backgroundImage: image }),
+  /** The top row doubles as the Electron window drag region; base.css carves
+   *  its step buttons back out so they remain clickable. */
+  progress: {
+    position: "relative",
+    zIndex: layer.float,
+    display: "flex",
+    height: controlHeight.touch,
+    flexShrink: 0,
+    alignItems: "flex-start",
+    justifyContent: "center",
+  },
+  stepButton: {
+    display: "flex",
+    height: { default: controlHeight.xl, [media.phone]: controlHeight.touch },
+    width: { default: controlHeight.md, [media.phone]: controlHeight.lg },
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "none",
+    backgroundColor: color.transparent,
+    padding: 0,
+  },
+  stepDot: {
+    height: space.s8,
+    borderRadius: radius.pill,
+    transitionProperty: {
+      default: "width, background-color, opacity",
+      [media.reducedMotion]: "none",
+    },
+    transitionTimingFunction: motionTokens.ease,
+    transitionDuration: motionTokens.standard,
+  },
+  stepCurrent: { width: space.s24, backgroundColor: color.fg },
+  stepDone: {
+    width: space.s8,
+    backgroundColor: {
+      default: tint.fg45,
+      [stylex.when.ancestor(":hover", firstMileStepMarker)]: {
+        default: null,
+        [media.hover]: tint.fg65,
+      },
+    },
+  },
+  stepAhead: {
+    width: space.s8,
+    backgroundColor: {
+      default: tint.faint35,
+      [stylex.when.ancestor(":hover", firstMileStepMarker)]: {
+        default: null,
+        [media.hover]: tint.faint60,
+      },
+    },
+  },
+  loading: {
+    display: "flex",
+    minHeight: firstMile.loadingMinHeight,
+    width: "100%",
+    maxWidth: geometry.card,
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+    justifySelf: "center",
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popupGlass,
+    paddingInline: space.s32,
+    paddingBlock: space.s48,
+    boxShadow: shadow.ringLg,
+    backdropFilter: firstMile.popupBlur,
+    "--smooth-ring-color": color.dialogRing,
+  },
+  panel: {
+    position: "relative",
+    zIndex: layer.sticky,
+    display: "flex",
+    maxHeight: { default: "100%", [media.phone]: "none" },
+    height: { default: null, [media.phone]: "100%" },
+    width: "100%",
+    flexDirection: "column",
+    alignSelf: { default: "center", [media.phone]: "stretch" },
+    justifySelf: "center",
+    overflow: "hidden",
+    borderRadius: { default: radius.xxl, [media.phone]: 0 },
+    ["cornerShape"]: corner.squircle,
+  },
+  panelFree: { maxWidth: "none" },
+  panelWide: {
+    maxWidth: { default: geometry.pageWide, [media.phone]: "none" },
+  },
+  panelCard: { maxWidth: { default: geometry.card, [media.phone]: "none" } },
+  panelNarrow: {
+    maxWidth: { default: geometry.pageNarrow, [media.phone]: "none" },
+  },
+  panelClear: {
+    backgroundColor: color.transparent,
+    backdropFilter: "none",
+    boxShadow: { default: null, [media.phone]: "none" },
+  },
+  panelGlass: {
+    backgroundColor: color.popupGlass,
+    boxShadow: { default: shadow.ringLg, [media.phone]: "none" },
+    backdropFilter: firstMile.popupBlur,
+    "--smooth-ring-color": color.dialogRing,
+  },
+  panelResizing: {
+    transitionProperty: {
+      default: "width, height",
+      [media.reducedMotion]: "none",
+    },
+    transitionTimingFunction: motionTokens.ease,
+    transitionDuration: motionTokens.long,
+  },
+  body: {
+    display: "flex",
+    maxHeight: "100%",
+    minHeight: 0,
+    flexDirection: "column",
+  },
+  /** The next step mounts at its final width, centred, while the shell keeps
+   *  the previous step's size. */
+  bodyStaged: {
+    position: "absolute",
+    top: 0,
+    left: "50%",
+    translate: "-50% 0",
+  },
+  bodySettled: { width: "100%", flex: 1 },
+  step: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    transitionProperty: { default: "opacity", [media.reducedMotion]: "none" },
+    transitionTimingFunction: motionTokens.ease,
+    transitionDuration: motionTokens.micro,
+  },
+  stepHidden: { opacity: 0 },
+  header: {
+    flexShrink: 0,
+    paddingInline: { default: space.s40, [media.phone]: space.s20 },
+    paddingTop: { default: space.s40, [media.phone]: space.s24 },
+    paddingBottom: space.s8,
+    textAlign: "center",
+  },
+  appIcon: {
+    marginInline: "auto",
+    marginBottom: { default: space.s32, [media.phone]: space.s24 },
+    width: geometry.stampTop,
+    height: geometry.stampTop,
+    filter: firstMile.iconShadow,
+  },
+  title: {
+    margin: 0,
+    fontSize: { default: text.pageTitle, [media.phone]: text.sectionTitle },
+    lineHeight: leading.title,
+    fontWeight: weight.title,
+    letterSpacing: tracking.tight,
+    textWrap: "balance",
+    color: color.fg,
+    outlineStyle: "none",
+  },
+  scroll: { minHeight: 0 },
+  scrollWelcome: { height: space.s16, flexShrink: 0 },
+  /** The step's body fades out under the footer. */
+  scrollBody: {
+    flex: 1,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    scrollbarWidth: "thin",
+    maskImage: firstMile.scrollFade,
+    WebkitMaskImage: firstMile.scrollFade,
+    paddingInline: { default: space.s40, [media.phone]: space.s16 },
+    paddingTop: { default: space.s20, [media.phone]: space.s16 },
+    paddingBottom: space.s48,
+  },
+  content: { marginInline: "auto", width: "100%" },
+  contentWide: { maxWidth: geometry.pageWide },
+  contentNarrow: { maxWidth: geometry.pageNarrow },
+  account: {
+    width: "100%",
+    paddingInline: { default: space.s32, [media.phone]: space.s20 },
+  },
+  footer: {
+    position: "relative",
+    zIndex: layer.float,
+    marginTop: "auto",
+    flexShrink: 0,
+    paddingInline: { default: space.s24, [media.phone]: space.s12 },
+    paddingTop: { default: space.s16, [media.phone]: space.s12 },
+    paddingBottom: { default: space.s20, [media.phone]: firstMile.phoneBottom },
+  },
+  inert: { pointerEvents: "none" },
+  actions: { display: "flex", alignItems: "center", gap: space.s12 },
+  actionsCentered: { justifyContent: "center" },
+  actionsSpread: { justifyContent: "space-between" },
+});

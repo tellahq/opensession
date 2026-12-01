@@ -38,6 +38,8 @@ import { ChannelComposer } from "./ChannelComposer";
 import { VideoPlayer } from "../media/VideoPlayer";
 import { AudioClip, FileCard } from "./MessageFileCards";
 import { EmojiPicker } from "./EmojiPicker";
+import { emojiByChar } from "../../lib/emoji";
+import { noteEmojiUse } from "../../lib/emoji-frequent-pref";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
 import { SlackText } from "./SlackText";
@@ -138,7 +140,14 @@ function MessageVideo({
   );
 }
 
-function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
+function Files({
+  files,
+  onOpenImage,
+}: {
+  files: NonNullable<ChannelMessage["files"]>;
+  /** Opens the image viewer at the nth image; else the app's lightbox. */
+  onOpenImage?: (index: number) => void;
+}) {
   // The message's images, browsed together in the app's lightbox.
   const images = files.flatMap((file) =>
     !file.video && file.thumb
@@ -157,14 +166,12 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
       return;
     event.preventDefault();
     const src = fileSrc(file.full ?? file.thumb ?? "");
-    openLightbox(
-      images,
-      Math.max(
-        0,
-        images.findIndex((image) => image.src === src),
-      ),
-      event.currentTarget.querySelector("img"),
+    const index = Math.max(
+      0,
+      images.findIndex((image) => image.src === src),
     );
+    if (onOpenImage) onOpenImage(index);
+    else openLightbox(images, index, event.currentTarget.querySelector("img"));
   };
   return (
     <div className="mt-1 flex flex-col gap-1">
@@ -284,6 +291,7 @@ export function ChannelMessageRow({
   onPin,
   onRemind,
   onJump,
+  onOpenImage,
   inThread = false,
   highlight = false,
   className,
@@ -295,6 +303,8 @@ export function ChannelMessageRow({
   onReact?: (name: string, emoji?: string) => void;
   /** Absent inside a thread. */
   onOpenThread?: () => void;
+  /** Opens one of its images in the image viewer. */
+  onOpenImage?: (index: number) => void;
   threadOpen?: boolean;
   /** The person's own message is open in the editor. */
   editing?: boolean;
@@ -536,7 +546,9 @@ export function ChannelMessageRow({
             </>
           )}
           {!!message.blocks?.length && <RichBlocks blocks={message.blocks} />}
-          {!!message.files?.length && <Files files={message.files} />}
+          {!!message.files?.length && (
+            <Files files={message.files} onOpenImage={onOpenImage} />
+          )}
           {!!message.attachments?.length && (
             <RichAttachments attachments={message.attachments} />
           )}
@@ -665,7 +677,11 @@ export function ChannelMessageRow({
               <ContextMenu.Item
                 key={name}
                 aria-label={`React with :${name}:`}
-                onClick={() => onReact(name, char)}
+                onClick={() => {
+                  onReact(name, char);
+                  const entry = emojiByChar(char);
+                  if (entry) noteEmojiUse(entry);
+                }}
                 className="size-8 justify-center p-0 text-item-title phone:size-11 phone:text-section-title"
               >
                 {char}

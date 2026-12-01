@@ -22,7 +22,7 @@ test("focused phone Review replaces the title chrome and the workspace tabs", ()
   expect(condition).toContain(
     'route.view === "pr" && route.branch !== undefined',
   );
-  expect(app).toContain('focusedPhoneReview && "phone:hidden"');
+  expect(app).toContain("focusedPhoneReview && shell.topbarPhoneHidden");
   expect(condition).toContain("routeWorkspace.branch || reviewFocusPr?.branch");
   expect(app).toContain("{!focusedPhoneReview && (");
   // The review header's back button replaces the strip, like GitHub's app.
