@@ -1,5 +1,6 @@
 import { FileTree, useFileTree } from "@pierre/trees/react";
 import * as stylex from "@stylexjs/stylex";
+import { wsSummary } from "../../lib/workspace-summary-classes";
 import React, {
   useEffect,
   useEffectEvent,
@@ -7,7 +8,6 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { WS_SUMMARY_SURFACE } from "../../lib/workspace-summary-classes";
 import type { DiffFileGroup, PrFile } from "../../lib/types";
 import {
   filesInFolder,
@@ -35,9 +35,26 @@ import {
   IconSidebarLeft,
   IconSidebarRight,
 } from "../icons";
+import { focusStyles } from "../../ui/focus-styles";
 import { REVIEW_TREE_CSS } from "../../lib/pr-file-tree-styles";
 import { trackPointerDrag } from "../../lib/pointer-drag";
-import { cn } from "../../ui/cn";
+import { prScale } from "../../lib/prs.stylex";
+import { appBodyMarker } from "../../ui/markers.stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  layer,
+  media,
+  motion,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 
 const WIDTH_KEY = "opensession-pr-file-tree-width";
 const DEFAULT_WIDTH = 300;
@@ -297,17 +314,18 @@ export function PrFileTree({
       <ListRow
         key={file.path}
         aria-current={activeFile === file.path ? "location" : undefined}
-        className="min-h-8 items-center gap-2 text-label text-dim"
+        variant="bare"
+        {...stylex.props(styles.row, styles.fileRow, focusStyles.ringInset)}
         title={file.path}
         onClick={() => onOpenFile(file.path)}
       >
-        <span className="flex flex-1 whitespace-nowrap">
-          <span className="font-medium text-fg">{base}</span>
-          {dir && <span className="ml-1 text-faint">{dir}</span>}
+        <span {...stylex.props(styles.fileName)}>
+          <span {...stylex.props(styles.base)}>{base}</span>
+          {dir && <span {...stylex.props(styles.dir)}>{dir}</span>}
         </span>
         {decoration && (
           <span
-            className="shrink-0 text-meta text-dim"
+            {...stylex.props(styles.decoration)}
             aria-label={decoration.title}
             title={decoration.title}
           >
@@ -315,12 +333,12 @@ export function PrFileTree({
           </span>
         )}
         {showFileStats && (
-          <span className="flex shrink-0 gap-1 text-meta tabular-nums">
+          <span {...stylex.props(styles.stats)}>
             {file.additions > 0 && (
-              <span className="text-green">+{file.additions}</span>
+              <span {...stylex.props(styles.green)}>+{file.additions}</span>
             )}
             {file.deletions > 0 && (
-              <span className="text-red">−{file.deletions}</span>
+              <span {...stylex.props(styles.red)}>−{file.deletions}</span>
             )}
           </span>
         )}
@@ -332,11 +350,16 @@ export function PrFileTree({
     <aside
       ref={rootRef}
       aria-label="Changed files"
-      className={cn(
-        "flex min-h-0 shrink-0 flex-col",
+      {...stylex.props(
+        styles.root,
         layout === "sheet"
-          ? "relative h-full w-full"
-          : `${WS_SUMMARY_SURFACE} sticky top-[var(--review-file-tree-top,0px)] mb-2 ${side === "right" ? "mr-2" : "ml-2"} mt-[var(--review-file-tree-gap,8px)] max-h-[calc(100dvh-var(--review-file-tree-top,0px)-16px)] desktop:max-h-[calc(100dvh-var(--desktop-header-h)-var(--review-file-tree-top,0px)-16px)] ${FLAT_TREE[side]}`,
+          ? styles.sheet
+          : [
+              wsSummary.surface,
+              styles.surface,
+              styles.floating,
+              side === "right" ? styles.floatingRight : styles.floatingLeft,
+            ],
       )}
       style={
         layout === "sheet"
@@ -348,9 +371,9 @@ export function PrFileTree({
       }
     >
       {layout === "sidebar" && (
-        <div className="flex h-11 shrink-0 items-center gap-2 px-3 text-label font-medium text-fg">
-          <span className="min-w-0 flex-1 truncate">Changed files</span>
-          <span className="text-meta font-normal tabular-nums text-faint">
+        <div {...stylex.props(styles.head)}>
+          <span {...stylex.props(styles.headTitle)}>Changed files</span>
+          <span {...stylex.props(styles.headCount)}>
             {visibleFiles.length === files.length
               ? files.length
               : `${visibleFiles.length} / ${files.length}`}
@@ -368,14 +391,14 @@ export function PrFileTree({
                     <IconSidebarLeft size={20} />
                   )
                 }
-                className="-mr-1.5"
+                xstyle={styles.pullEnd}
                 onClick={onCollapse}
               />
             </Tooltip>
           )}
         </div>
       )}
-      <div className="flex shrink-0 flex-col gap-2 px-3 pb-2">
+      <div {...stylex.props(styles.tools)}>
         <Input
           type="search"
           aria-label="Search filenames or paths"
@@ -383,7 +406,7 @@ export function PrFileTree({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <div className="flex items-center gap-1">
+        <div {...stylex.props(styles.toolRow)}>
           <Button
             variant="ghost"
             size="sm"
@@ -433,28 +456,31 @@ export function PrFileTree({
           )}
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto px-1 py-1.5">
+      <div {...stylex.props(styles.scroller)}>
         {files.length === 0 ? (
-          <p className="m-0 px-2 py-3 text-label text-faint">
-            No files to review
-          </p>
+          <p {...stylex.props(styles.empty)}>No files to review</p>
         ) : visibleFiles.length === 0 ? (
-          <p role="status" className="m-0 px-2 py-3 text-label text-faint">
+          <p role="status" {...stylex.props(styles.empty)}>
             {unreviewedOnly && !query.trim()
               ? "All files reviewed"
               : "No matching files"}
           </p>
         ) : groupProgress ? (
-          <div className="flex min-w-full w-max flex-col gap-0.5">
+          <div {...stylex.props(styles.list, styles.wide)}>
             {groupProgress.map((group) => {
               const collapsed = collapsedGroups.has(group.title);
               const done = group.reviewed === group.files.length;
               return (
-                <section key={group.title} className="flex flex-col gap-0.5">
-                  <div className="flex min-h-8 items-center gap-1 pr-1 phone:min-h-11">
+                <section key={group.title} {...stylex.props(styles.list)}>
+                  <div {...stylex.props(styles.groupHead)}>
                     <ListRow
                       aria-expanded={!collapsed}
-                      className="min-h-8 min-w-0 flex-1 items-center gap-1.5 text-label font-semibold text-dim"
+                      variant="bare"
+                      {...stylex.props(
+                        styles.row,
+                        styles.groupRow,
+                        focusStyles.ringInset,
+                      )}
                       onClick={() =>
                         setCollapsedGroups((prev) => {
                           const next = new Set(prev);
@@ -466,18 +492,20 @@ export function PrFileTree({
                     >
                       <IconChevronRight
                         size={20}
-                        className={cn(
-                          "shrink-0 text-faint transition-transform",
-                          !collapsed && "rotate-90",
+                        {...stylex.props(
+                          styles.chevron,
+                          !collapsed && styles.turned,
                         )}
                       />
-                      <span className="min-w-0 truncate">{group.title}</span>
+                      <span {...stylex.props(styles.truncate)}>
+                        {group.title}
+                      </span>
                     </ListRow>
                     {reviewedFiles && (
                       <span
-                        className={cn(
-                          "shrink-0 text-meta tabular-nums",
-                          done ? "text-green" : "text-faint",
+                        {...stylex.props(
+                          styles.progress,
+                          done ? styles.green : styles.faint,
                         )}
                         aria-label={`${group.reviewed} of ${group.files.length} files reviewed`}
                       >
@@ -495,15 +523,21 @@ export function PrFileTree({
                         <Button
                           variant="quiet"
                           size="sm"
-                          // ui-audit-keep: a reviewed group's check is green,
-                          // the same mark the file rows show.
-                          className={cn("shrink-0", done && "text-green")}
+                          xstyle={styles.keep}
+                          iconTone="full"
                           aria-label={
                             done
                               ? `Mark ${group.title} as not reviewed`
                               : `Mark ${group.title} as reviewed`
                           }
-                          icon={<IconCheck size={20} />}
+                          icon={
+                            // A reviewed group's check is green, the same
+                            // mark the file rows show.
+                            <IconCheck
+                              size={20}
+                              {...stylex.props(done && styles.green)}
+                            />
+                          }
                           onClick={() => onSetReviewed!(group.files, !done)}
                         />
                       </Tooltip>
@@ -538,7 +572,7 @@ export function PrFileTree({
                         <div className={popupScrollClasses}>
                           <ListRow
                             role="menuitem"
-                            className="items-center"
+                            align="center"
                             disabled={!targets.length}
                             onClick={() => {
                               onSetReviewed!(targets, !allReviewed);
@@ -555,25 +589,25 @@ export function PrFileTree({
                   }
                 : undefined
             }
-            className="block h-full [color-scheme:dark] [--trees-accent-override:var(--accent)] [--trees-bg-override:transparent] [--trees-border-color-override:var(--divider)] [--trees-fg-muted-override:var(--text-faint)] [--trees-fg-override:var(--text-dim)] [--trees-focus-ring-color-override:var(--accent)] [--trees-selected-bg-override:var(--selected)] [--trees-selected-fg-override:var(--text)]"
+            className={stylex.props(styles.tree).className}
           />
         ) : (
-          <div className="flex min-w-full w-max flex-col gap-0.5">
+          <div {...stylex.props(styles.list, styles.wide)}>
             {visibleFiles.map(renderRow)}
           </div>
         )}
         {removedFiles && removedFiles.length > 0 && (
           <section
-            className="mt-2 flex flex-col gap-0.5 border-t border-divider pt-2"
+            {...stylex.props(styles.list, styles.removed)}
             aria-label="No longer in this diff"
           >
-            <h3 className="m-0 px-2 py-1 text-meta font-semibold text-faint">
+            <h3 {...stylex.props(styles.removedTitle)}>
               No longer in this diff
             </h3>
             {removedFiles.map((path) => (
               <span
                 key={path}
-                className="truncate px-2 py-1 text-label text-faint line-through"
+                {...stylex.props(styles.truncate, styles.removedPath)}
                 title={`${path} was removed from this diff by later commits`}
               >
                 {path}
@@ -591,10 +625,9 @@ export function PrFileTree({
           aria-valuemax={maxWidth}
           aria-valuenow={Math.round(renderedWidth)}
           tabIndex={0}
-          className={cn(
-            "absolute inset-y-0 z-sticky w-2 cursor-col-resize",
-            "touch-none after:absolute after:inset-y-1 after:left-1 after:w-px after:bg-transparent after:transition-[background-color] after:content-[''] hover:after:bg-accent focus-visible:outline-none focus-visible:after:bg-accent [body.resizing-pr-file-tree_&]:after:bg-accent",
-            side === "right" ? "-left-1" : "-right-1",
+          {...stylex.props(
+            styles.resizer,
+            side === "right" ? styles.resizerLeft : styles.resizerRight,
           )}
           onPointerDown={startResize}
           onDoubleClick={() => commitWidth(DEFAULT_WIDTH)}
@@ -613,13 +646,296 @@ export function PrFileTree({
 }
 /** The new layout runs Review edge to edge: the tree is a plain column split
  *  from the diff by a hairline, not a floating glass card. */
-const FLAT_TREE = {
-  left: "new-layout:m-0 new-layout:max-h-none new-layout:self-stretch new-layout:rounded-none! new-layout:border-r new-layout:border-divider new-layout:bg-surface new-layout:shadow-none new-layout:[backdrop-filter:none]",
-  right:
-    "new-layout:m-0 new-layout:max-h-none new-layout:self-stretch new-layout:rounded-none! new-layout:border-l new-layout:border-divider new-layout:bg-surface new-layout:shadow-none new-layout:[backdrop-filter:none]",
+// (StyleX compiles `stylex.when.ancestor` only inline, so each key below
+// spells out the new-layout condition.)
+
+const truncate = {
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
 } as const;
 
 const styles = stylex.create({
   /** The progress menu sits at the toolbar's far end. */
   end: { marginInlineStart: "auto" },
+  root: {
+    display: "flex",
+    minHeight: 0,
+    flexShrink: 0,
+    flexDirection: "column",
+  },
+  sheet: { position: "relative", height: "100%", width: "100%" },
+  /** The workspace summary card's glass (WS_SUMMARY_SURFACE in
+   *  lib/workspace-summary-classes), so the two floating cards beside the
+   *  review canvas read as one family. The new layout drops it. */
+  /** The summary card's surface (wsSummary.surface) until the new layout,
+   *  which runs the tree as a plain column. Each value restates the card's
+   *  own default, since a later style replaces a property whole. */
+  surface: {
+    borderRadius: {
+      default: radius.xl,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    backgroundColor: {
+      default: color.popupGlass,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        color.page,
+    },
+    backdropFilter: {
+      default: "var(--popup-blur)",
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: "none",
+    },
+    boxShadow: {
+      default: shadow.ringSm,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: "none",
+    },
+  },
+
+  floating: {
+    position: "sticky",
+    top: prScale.fileTreeTopVar,
+    alignSelf: {
+      default: null,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        "stretch",
+    },
+    marginTop: {
+      default: prScale.fileTreeGapVar,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    marginBottom: {
+      default: space.s8,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    maxHeight: {
+      default: prScale.fileTreeMaxHeight,
+      [media.desktop]: {
+        default: prScale.fileTreeMaxHeightDesktop,
+        [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: "none",
+      },
+    },
+    borderStyle: "solid",
+    borderWidth: 0,
+    borderColor: color.divider,
+  },
+  floatingLeft: {
+    marginLeft: {
+      default: space.s8,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    borderRightWidth: {
+      default: 0,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        stroke.hairline,
+    },
+  },
+  floatingRight: {
+    marginRight: {
+      default: space.s8,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    borderLeftWidth: {
+      default: 0,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        stroke.hairline,
+    },
+  },
+  head: {
+    display: "flex",
+    height: controlHeight.touch,
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s12,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  headTitle: { minWidth: 0, flex: 1, ...truncate },
+  headCount: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
+  pullEnd: { marginInlineEnd: prScale.pullEnd },
+  tools: {
+    display: "flex",
+    flexShrink: 0,
+    flexDirection: "column",
+    gap: space.s8,
+    paddingInline: space.s12,
+    paddingBottom: space.s8,
+  },
+  toolRow: { display: "flex", alignItems: "center", gap: space.s4 },
+  scroller: {
+    minHeight: 0,
+    flex: 1,
+    overflow: "auto",
+    paddingInline: space.s4,
+    paddingBlock: space.s6,
+  },
+  empty: {
+    margin: 0,
+    paddingInline: space.s8,
+    paddingBlock: space.s12,
+    fontSize: text.label,
+    color: color.faint,
+  },
+  list: { display: "flex", flexDirection: "column", gap: space.s2 },
+  /** Long flat filenames stay whole; the scroller scrolls sideways. */
+  wide: { minWidth: "100%", width: "max-content" },
+  /** ListRow's plain row, one line and 32px tall at every width (the tree
+   *  is dense on a phone too). */
+  row: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "center",
+    textAlign: "left",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+      ":is([aria-current])": color.selected,
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  fileRow: {
+    minHeight: controlHeight.md,
+    gap: space.s8,
+    fontSize: text.label,
+    color: { default: color.dim, ":is([aria-current])": color.fg },
+  },
+  fileName: { display: "flex", flex: 1, whiteSpace: "nowrap" },
+  base: { fontWeight: weight.medium, color: color.fg },
+  dir: { marginLeft: space.s4, color: color.faint },
+  decoration: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  stats: {
+    display: "flex",
+    flexShrink: 0,
+    gap: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+  },
+  green: { color: color.green },
+  red: { color: color.red },
+  faint: { color: color.faint },
+  keep: { flexShrink: 0 },
+  groupHead: {
+    display: "flex",
+    minHeight: {
+      default: controlHeight.md,
+      [media.phone]: controlHeight.touch,
+    },
+    alignItems: "center",
+    gap: space.s4,
+    paddingRight: space.s4,
+  },
+  groupRow: {
+    minHeight: controlHeight.md,
+    minWidth: 0,
+    flex: 1,
+    gap: space.s6,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  chevron: {
+    flexShrink: 0,
+    color: color.faint,
+    transitionProperty: "transform, translate, scale, rotate",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  turned: { rotate: "90deg" },
+  truncate: { minWidth: 0, ...truncate },
+  progress: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+  },
+  /** Pierre's tree, themed through its override properties. */
+  tree: {
+    display: "block",
+    height: "100%",
+    colorScheme: "dark",
+    "--trees-accent-override": color.accent,
+    "--trees-bg-override": color.transparent,
+    "--trees-border-color-override": color.divider,
+    "--trees-fg-muted-override": color.faint,
+    "--trees-fg-override": color.dim,
+    "--trees-focus-ring-color-override": color.accent,
+    "--trees-selected-bg-override": color.selected,
+    "--trees-selected-fg-override": color.fg,
+  },
+  removed: {
+    marginTop: space.s8,
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderTopColor: color.divider,
+    paddingTop: space.s8,
+  },
+  removedTitle: {
+    margin: 0,
+    paddingInline: space.s8,
+    paddingBlock: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  removedPath: {
+    paddingInline: space.s8,
+    paddingBlock: space.s4,
+    fontSize: text.label,
+    color: color.faint,
+    textDecorationLine: "line-through",
+  },
+  /** The resize edge: an 8px grip whose 1px line lights while hovered,
+   *  focused, or dragged (`resizing-pr-file-tree` on the body). */
+  resizer: {
+    position: "absolute",
+    insetBlock: 0,
+    zIndex: layer.sticky,
+    width: space.s8,
+    cursor: "col-resize",
+    touchAction: "none",
+    outline: { default: null, ":focus-visible": "none" },
+    "::after": {
+      content: '""',
+      position: "absolute",
+      insetBlock: space.s4,
+      left: space.s4,
+      width: geometry.hairline,
+      backgroundColor: color.transparent,
+      transitionProperty: "background-color",
+      transitionDuration: motion.micro,
+      transitionTimingFunction: motion.ease,
+    },
+    ":hover::after": {
+      backgroundColor: {
+        default: color.transparent,
+        [media.hover]: color.accent,
+      },
+    },
+    ":focus-visible::after": { backgroundColor: color.accent },
+    ":is(body.resizing-pr-file-tree *)::after": {
+      backgroundColor: color.accent,
+    },
+  },
+  resizerLeft: { left: prScale.resizerHang },
+  resizerRight: { right: prScale.resizerHang },
 });

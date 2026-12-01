@@ -8,13 +8,20 @@ import { useSyncExternalStore } from "react";
 import {
   decodeHidden,
   decodeSections,
+  isFolded,
   movedChannel,
+  type SidebarSort,
   withoutChannel,
   type ChannelSection,
 } from "./channel-section-model";
 import * as userPref from "./user-pref";
 
 export {
+  foldedRows,
+  isFolded,
+  jumpMatches,
+  sortedRows,
+  type SidebarSort,
   sidebarGroups,
   staysHidden,
   type ChannelSection,
@@ -137,4 +144,60 @@ export function setChannelsHidden(ids: readonly string[], hide: boolean): void {
     else next.delete(id);
   }
   hiddenPref.set(JSON.stringify([...next]));
+}
+
+// Groups you folded or, for Hidden, unfolded: per person, like the rest.
+const foldPref = userPref.makeUserPref<string>({
+  localKey: "opensession-channel-folds",
+  prefKey: "channel-folds",
+  changeEvent: "opensession-channel-folds-changed",
+  defaultValue: "[]",
+  perUser: true,
+  decode: (raw) => (decodeHidden(raw) ? raw! : null),
+  encode: (value) => value,
+});
+
+let foldRaw = "";
+let foldSet: ReadonlySet<string> = new Set();
+function foldsOf(raw: string): ReadonlySet<string> {
+  if (raw !== foldRaw) {
+    foldRaw = raw;
+    foldSet = new Set(decodeHidden(raw) ?? []);
+  }
+  return foldSet;
+}
+
+/** The sidebar groups whose fold differs from the default. */
+export function useFlippedGroups(): ReadonlySet<string> {
+  return foldsOf(
+    useSyncExternalStore(foldPref.onChanged, foldPref.get, foldPref.get),
+  );
+}
+
+/** Fold or unfold a sidebar group, remembered across devices. */
+export function setGroupFolded(key: string, folded: boolean): void {
+  const next = new Set(foldsOf(foldPref.get()));
+  if (isFolded(key, new Set()) === folded) next.delete(key);
+  else next.add(key);
+  foldPref.set(JSON.stringify([...next]));
+}
+
+// How each sidebar group orders its rows, per person.
+const sortPref = userPref.makeUserPref<SidebarSort>({
+  localKey: "opensession-channel-sort",
+  prefKey: "channel-sort",
+  changeEvent: "opensession-channel-sort-changed",
+  defaultValue: "default",
+  perUser: true,
+  decode: (raw) =>
+    raw === "alpha" || raw === "recent" || raw === "default" ? raw : null,
+  encode: (value) => value,
+});
+
+export function useSidebarSort(): SidebarSort {
+  return useSyncExternalStore(sortPref.onChanged, sortPref.get, sortPref.get);
+}
+
+export function setSidebarSort(sort: SidebarSort): void {
+  sortPref.set(sort);
 }

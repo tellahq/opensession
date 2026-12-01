@@ -309,6 +309,12 @@ export const tabStyles = stylex.create({
    * turns into the curve without a step. The flare's corner and the tab's top
    * corners are the same radius in the same shape.
    *
+   * The clip also drops the box's outer pixel column: a tab whose label is
+   * not a whole number of pixels wide puts the next tab's flares on a
+   * fractional x, where the shadow's antialiased edge showed as a pale
+   * hairline. That column only holds the end of the bottom stroke, which the
+   * outline under it repeats.
+   *
    * They belong to this wrapper, not to the tab: a tab can clip itself (an
    * empty tab does, for its opening morph), and a flare is outside its box.
    */
@@ -337,7 +343,7 @@ export const tabStyles = stylex.create({
       borderBottomStyle: "solid",
       borderColor: tabScale.edge,
       boxShadow: tabScale.flareFill,
-      clipPath: "inset(0)",
+      clipPath: `inset(0 0 0 ${stroke.hairline})`,
     },
     "::after": {
       content: '""',
@@ -358,7 +364,7 @@ export const tabStyles = stylex.create({
       borderBottomStyle: "solid",
       borderColor: tabScale.edge,
       boxShadow: tabScale.flareFill,
-      clipPath: "inset(0)",
+      clipPath: `inset(0 ${stroke.hairline} 0 0)`,
     },
   },
   itemAttachedColored: { "--tab-fill": tabScale.fillColored },

@@ -7,7 +7,23 @@ import type {
   ReviewGuideData,
 } from "../../lib/types";
 import { Segmented, SegmentedOption } from "../../ui/segmented";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { prScale } from "../../lib/prs.stylex";
+import { SELECTABLE } from "../../ui/dialog-styles";
+import { appBodyMarker } from "../../ui/markers.stylex";
+import { sx } from "../../ui/sx";
+import {
+  color,
+  corner,
+  leading,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  tracking,
+  weight,
+} from "../../ui/tokens.stylex";
 import type { sectionsWithPatches } from "../../lib/pr-review-guide";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { useActiveReviewFile } from "../../hooks/useActiveReviewFile";
@@ -229,7 +245,7 @@ export function PrFilesPage({
 
   return (
     <div
-      className="relative flex min-h-0 flex-1 flex-col"
+      {...stylex.props(styles.page)}
       onKeyDown={(event) => {
         if (
           diffSource !== "pull-request" ||
@@ -268,10 +284,7 @@ export function PrFilesPage({
       }}
     >
       {diffSource === "pull-request" && !isPhone && (
-        <div
-          className="flex shrink-0 flex-wrap items-center gap-2 px-3 pb-2 phone:gap-1"
-          aria-label="Review navigation"
-        >
+        <div {...stylex.props(styles.nav)} aria-label="Review navigation">
           {(isPhone || fileListMode === "hidden") && (
             <Tooltip label="Changed files">
               <Button
@@ -283,8 +296,8 @@ export function PrFilesPage({
               />
             </Tooltip>
           )}
-          <div className="mr-auto flex items-center gap-2.5 text-supporting">
-            <span className="tabular-nums text-dim" role="status">
+          <div {...sx(styles.navStats, SELECTABLE)}>
+            <span {...stylex.props(styles.tabular, styles.dim)} role="status">
               {reviewedFiles
                 ? `${reviewedCount}/${files.length} reviewed`
                 : `${files.length} files`}
@@ -301,7 +314,7 @@ export function PrFilesPage({
                 size="sm"
                 aria-label="Show changed files"
                 icon={<IconSidebarLeft size={20} />}
-                className="order-first"
+                xstyle={styles.first}
                 onClick={() => hideTree(false)}
               />
             </Tooltip>
@@ -333,22 +346,25 @@ export function PrFilesPage({
               {reviewedFiles && (
                 <Tooltip label="Next unreviewed file (N)">
                   <Button
-                    // ui-audit-keep: plain text at the size of the review count beside it, which is label size, not the inline size's meta.
                     variant="ghost"
                     size="inline"
-                    className="ml-2 text-label phone:order-2"
+                    xstyle={styles.nextUnreviewed}
                     aria-keyshortcuts="n"
                     disabled={!unreviewed}
                     onClick={() => navigate(unreviewed)}
                   >
-                    Next unreviewed
+                    {/* Plain text at the review count's label size, not the
+                        inline size's meta. */}
+                    <span {...stylex.props(styles.labelSize)}>
+                      Next unreviewed
+                    </span>
                   </Button>
                 </Tooltip>
               )}
             </>
           )}
           {pendingCount > 0 && (
-            <span className="text-supporting text-faint">
+            <span {...sx([styles.supporting, styles.faint], SELECTABLE)}>
               {pendingCount} pending comment{pendingCount === 1 ? "" : "s"}
             </span>
           )}
@@ -356,31 +372,32 @@ export function PrFilesPage({
               already says which way it toggles, so no pressed state. */}
           {resolvedThreadCount > 0 && codeView !== "flow" && (
             <Button
-              // ui-audit-keep: plain text at the size of the review count beside it, which is label size, not the inline size's meta.
               variant="ghost"
               size="inline"
-              className="ml-2 text-label"
+              xstyle={styles.gapBefore}
               onClick={() => onShowReviewThreadsChange(!showReviewThreads)}
             >
-              {showReviewThreads
-                ? "Hide resolved comments"
-                : `Show ${resolvedThreadCount} resolved`}
+              <span {...stylex.props(styles.labelSize)}>
+                {showReviewThreads
+                  ? "Hide resolved comments"
+                  : `Show ${resolvedThreadCount} resolved`}
+              </span>
             </Button>
           )}
         </div>
       )}
-      <div className="flex min-h-0 flex-1">
+      <div {...stylex.props(styles.body)}>
         {filesOpen && (
           <ResponsiveDialog
             open={filesOpen}
             phone={isPhone}
             onClose={() => setFilesOpen(false)}
             label="Changed files"
-            sheetClassName="h-[75dvh]"
-            modalClassName="h-[70dvh] w-105"
+            sheetXstyle={styles.filesSheet}
+            modalXstyle={styles.filesModal}
           >
-            <div className="flex items-center justify-between px-3 pt-2">
-              <h2 className="text-item-title font-medium">Changed files</h2>
+            <div {...stylex.props(styles.filesHead)}>
+              <h2 {...stylex.props(styles.filesTitle)}>Changed files</h2>
               <Button
                 variant="quiet"
                 aria-label="Close files"
@@ -388,8 +405,14 @@ export function PrFilesPage({
                 onClick={() => setFilesOpen(false)}
               />
             </div>
-            <div className="flex shrink-0 items-center gap-2 px-3 pb-2">
-              <span className="mr-auto text-supporting text-dim" role="status">
+            <div {...stylex.props(styles.filesTools)}>
+              <span
+                {...sx(
+                  [styles.supporting, styles.dim, styles.pushEnd],
+                  SELECTABLE,
+                )}
+                role="status"
+              >
                 {reviewedFiles
                   ? `${reviewedCount}/${files.length} reviewed`
                   : `${files.length} files`}
@@ -425,16 +448,14 @@ export function PrFilesPage({
           navigator}
         <main
           ref={setScroller}
-          className={cn(
-            "min-w-0 min-h-0 flex-1 overflow-y-auto bg-surface pb-4",
+          {...stylex.props(
+            styles.main,
             // Room for the floating review pill to clear the last line.
-            isPhone &&
-              diffSource === "pull-request" &&
-              "pb-[calc(88px+env(safe-area-inset-bottom))]",
+            isPhone && diffSource === "pull-request" && styles.mainUnderPill,
           )}
           aria-label="File changes"
         >
-          <div className="px-2 pb-2 phone:px-0 new-layout:px-0">
+          <div {...stylex.props(styles.canvas)}>
             {diffSource === "worktree" ? (
               <DiffPanel
                 sessionId={sessionId}
@@ -455,14 +476,14 @@ export function PrFilesPage({
                 onOpenLocation={onOpenFile}
               />
             ) : !diff?.patch || !diffOptions ? (
-              <div className="py-12 text-center text-sm text-faint">
+              <div {...stylex.props(styles.placeholder)}>
                 {diffError ? (
                   <>
-                    <span className="text-red">{diffError}</span>
+                    <span {...stylex.props(styles.red)}>{diffError}</span>
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="ml-2"
+                      xstyle={styles.gapBefore}
                       onClick={onRetryDiff}
                     >
                       Retry
@@ -479,7 +500,7 @@ export function PrFilesPage({
             ) : codeView === "guide" ? (
               guideLoading || (!currentGuide && !guideFailed) ? (
                 <>
-                  <div className="mb-4 rounded-sm border border-line bg-panel px-3 py-2 text-xs text-faint">
+                  <div {...stylex.props(styles.notice)}>
                     Writing the review guide… Files are grouped by type until it
                     groups the change by intent.
                   </div>
@@ -494,13 +515,13 @@ export function PrFilesPage({
                 </>
               ) : guideFailed ? (
                 <>
-                  <div className="mb-4 rounded-sm border border-line bg-panel px-3 py-2 text-xs text-faint">
+                  <div {...stylex.props(styles.notice)}>
                     Couldn't write a guide for this PR. Files are grouped by
                     type instead.
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="ml-2"
+                      xstyle={styles.gapBefore}
                       onClick={onRetryGuide}
                     >
                       Retry
@@ -517,18 +538,18 @@ export function PrFilesPage({
                 </>
               ) : currentGuide ? (
                 <>
-                  <div className="mb-5 grid grid-cols-[54px_minmax(0,1fr)] gap-4 px-1">
-                    <div className="text-meta font-medium leading-relaxed text-faint">
+                  <div {...stylex.props(styles.guideGrid, styles.guideIntro)}>
+                    <div {...stylex.props(styles.guideKicker)}>
                       Review guide
                     </div>
-                    <div className="flex flex-col gap-3">
-                      <div className="flex flex-wrap items-start gap-3">
-                        <div className="min-w-0 flex-1">
-                          <h2 className="m-0 text-item-title font-semibold tracking-tight text-fg">
+                    <div {...stylex.props(styles.guideHead)}>
+                      <div {...stylex.props(styles.guideTop)}>
+                        <div {...stylex.props(styles.grow)}>
+                          <h2 {...stylex.props(styles.guideTitle)}>
                             {currentGuide.sections.length} focused review step
                             {currentGuide.sections.length === 1 ? "" : "s"}
                           </h2>
-                          <p className="mt-1 max-w-170 text-xs leading-relaxed text-dim">
+                          <p {...sx(styles.guideLede, SELECTABLE)}>
                             {currentGuide.stale
                               ? "Written before the latest commits. Updating to cover them…"
                               : "Read the change by intent rather than alphabetically."}
@@ -555,7 +576,7 @@ export function PrFilesPage({
                       {steppingGuide && (
                         <nav
                           aria-label="Guide steps"
-                          className="flex flex-wrap gap-1.5"
+                          {...stylex.props(styles.steps)}
                         >
                           {guideSections.map((section, index) => {
                             const reviewed = reviewedFiles
@@ -577,20 +598,25 @@ export function PrFilesPage({
                                 aria-current={
                                   index === currentStep ? "step" : undefined
                                 }
-                                className="max-w-65"
+                                xstyle={styles.stepButton}
                                 onClick={() => showStep(index)}
                               >
-                                <span className="tabular-nums text-faint">
+                                <span
+                                  {...stylex.props(
+                                    styles.tabular,
+                                    styles.faint,
+                                  )}
+                                >
                                   {index + 1}
                                 </span>
-                                <span className="min-w-0 truncate">
+                                <span {...stylex.props(styles.truncate)}>
                                   {section.title}
                                 </span>
                                 {reviewedFiles && (
                                   <span
-                                    className={cn(
-                                      "text-meta tabular-nums",
-                                      done ? "text-green" : "text-faint",
+                                    {...stylex.props(
+                                      styles.stepCount,
+                                      done ? styles.green : styles.faint,
                                     )}
                                   >
                                     {reviewed}/{section.files.length}
@@ -607,19 +633,24 @@ export function PrFilesPage({
                     steppingGuide && index !== currentStep ? null : (
                       <section
                         id={`review-guide-${index}`}
-                        className="mb-8 scroll-mt-12"
+                        {...stylex.props(styles.guideSection)}
                         key={`${section.title}-${index}`}
                       >
-                        <div className="mb-3 grid grid-cols-[54px_minmax(0,1fr)] gap-4 px-1">
-                          <div className="text-meta text-faint">
+                        <div
+                          {...stylex.props(
+                            styles.guideGrid,
+                            styles.sectionHead,
+                          )}
+                        >
+                          <div {...stylex.props(styles.meta, styles.faint)}>
                             {String(index + 1).padStart(2, "0")} /{" "}
                             {String(all.length).padStart(2, "0")}
                           </div>
                           <div>
-                            <div className="text-item-title font-semibold text-fg">
+                            <div {...stylex.props(styles.sectionTitle)}>
                               {section.title}
                             </div>
-                            <div className="mt-1 text-supporting leading-relaxed text-dim">
+                            <div {...sx(styles.sectionWhy, SELECTABLE)}>
                               {section.explanation}
                             </div>
                           </div>
@@ -633,10 +664,10 @@ export function PrFilesPage({
                       </section>
                     ),
                   )}
-                  <div className="mb-6 grid grid-cols-[54px_minmax(0,1fr)] gap-4 px-1">
+                  <div {...stylex.props(styles.guideGrid, styles.guideFoot)}>
                     <div />
                     {steppingGuide && currentStep < guideSections.length - 1 ? (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div {...stylex.props(styles.wrapRow, styles.gap8)}>
                         <Button
                           variant="soft"
                           icon={<IconChevronRight size={20} />}
@@ -662,8 +693,10 @@ export function PrFilesPage({
                         )}
                       </div>
                     ) : (
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-supporting text-dim">
+                      <div {...stylex.props(styles.wrapRow, styles.gap12)}>
+                        <span
+                          {...sx([styles.supporting, styles.dim], SELECTABLE)}
+                        >
                           You've reached the end of the guide.
                         </span>
                         {reviewProvider && !isPhone && (
@@ -712,7 +745,7 @@ export function PrFilesPage({
                 icon={<IconFile size={20} />}
                 onClick={() => setFilesOpen(true)}
               >
-                <span className="tabular-nums">
+                <span {...stylex.props(styles.tabular)}>
                   {reviewedFiles
                     ? `${reviewedCount}/${files.length}`
                     : files.length}
@@ -730,3 +763,173 @@ export function PrFilesPage({
     </div>
   );
 }
+
+// (StyleX compiles `stylex.when.ancestor` only inline, so each key below
+// spells out the new-layout condition.)
+
+const styles = stylex.create({
+  page: {
+    position: "relative",
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+  nav: {
+    display: "flex",
+    flexShrink: 0,
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: { default: space.s8, [media.phone]: space.s4 },
+    paddingInline: space.s12,
+    paddingBottom: space.s8,
+  },
+  navStats: {
+    marginRight: "auto",
+    display: "flex",
+    alignItems: "center",
+    gap: space.s10,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+  },
+  tabular: { fontVariantNumeric: "tabular-nums" },
+  dim: { color: color.dim },
+  faint: { color: color.faint },
+  green: { color: color.green },
+  red: { color: color.red },
+  meta: { fontSize: text.meta, fontWeight: weight.regular },
+  supporting: { fontSize: text.label, fontWeight: weight.regular },
+  pushEnd: { marginRight: "auto" },
+  grow: { minWidth: 0, flex: 1 },
+  truncate: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  first: { order: -9999 },
+  gapBefore: { marginInlineStart: space.s8 },
+  nextUnreviewed: {
+    marginInlineStart: space.s8,
+    order: { default: null, [media.phone]: 2 },
+  },
+  /** Plain text at the review count's size, inside an inline Button. */
+  labelSize: { fontSize: text.label },
+  body: { display: "flex", minHeight: 0, flex: 1 },
+  filesSheet: { height: prScale.filesSheet },
+  filesModal: { height: prScale.filesModal, width: prScale.filesModalWidth },
+  filesHead: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingInline: space.s12,
+    paddingTop: space.s8,
+  },
+  filesTitle: { fontSize: text.itemTitle, fontWeight: weight.medium },
+  filesTools: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s12,
+    paddingBottom: space.s8,
+  },
+  main: {
+    minWidth: 0,
+    minHeight: 0,
+    flex: 1,
+    overflowY: "auto",
+    backgroundColor: color.page,
+    paddingBottom: space.s16,
+  },
+  mainUnderPill: { paddingBottom: prScale.pillClearance },
+  canvas: {
+    paddingInline: {
+      default: space.s8,
+      [media.phone]: 0,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    paddingBottom: space.s8,
+  },
+  placeholder: {
+    paddingBlock: space.s48,
+    textAlign: "center",
+    fontSize: text.label,
+    lineHeight: leading.label,
+    color: color.faint,
+  },
+  notice: {
+    marginBottom: space.s16,
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    backgroundColor: color.panel,
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+    fontSize: text.label,
+    lineHeight: leading.small,
+    color: color.faint,
+  },
+  /** The guide's two columns: a step number, then its content. */
+  guideGrid: {
+    display: "grid",
+    gridTemplateColumns: prScale.guideColumns,
+    gap: space.s16,
+    paddingInline: space.s4,
+  },
+  guideIntro: { marginBottom: space.s20 },
+  guideKicker: {
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    lineHeight: leading.relaxed,
+    color: color.faint,
+  },
+  guideHead: { display: "flex", flexDirection: "column", gap: space.s12 },
+  guideTop: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    gap: space.s12,
+  },
+  guideTitle: {
+    margin: 0,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    letterSpacing: tracking.tight,
+    color: color.fg,
+  },
+  guideLede: {
+    marginTop: space.s4,
+    maxWidth: prScale.guideMeasure,
+    fontSize: text.label,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  steps: { display: "flex", flexWrap: "wrap", gap: space.s6 },
+  stepButton: { maxWidth: prScale.guideStep },
+  stepCount: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+  },
+  guideSection: { marginBottom: space.s32, scrollMarginTop: space.s48 },
+  sectionHead: { marginBottom: space.s12 },
+  sectionTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  sectionWhy: {
+    marginTop: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  guideFoot: { marginBottom: space.s24 },
+  wrapRow: { display: "flex", flexWrap: "wrap", alignItems: "center" },
+  gap8: { gap: space.s8 },
+  gap12: { gap: space.s12 },
+});

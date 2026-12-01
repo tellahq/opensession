@@ -1,7 +1,13 @@
+import * as stylex from "@stylexjs/stylex";
 import { SIDEBAR_RAIL, SIDEBAR_ROW_TITLE } from "../../lib/sidebar-classes";
 import { StatusDot } from "../../ui/status";
 import { IconDesk } from "../icons";
+import { color } from "../../ui/tokens.stylex";
 import { SidebarRowButton } from "./SidebarRowButton";
+
+const styles = stylex.create({
+  glyph: { flexShrink: 0, color: color.dim },
+});
 
 /**
  * Your Desk, the first row of the sessions list.
@@ -38,7 +44,7 @@ export function DeskRow({
         {running ? (
           <StatusDot state="running" />
         ) : (
-          <IconDesk className="shrink-0 text-dim" size={20} />
+          <IconDesk {...stylex.props(styles.glyph)} size={20} />
         )}
       </span>
       <span className={SIDEBAR_ROW_TITLE}>Desk</span>

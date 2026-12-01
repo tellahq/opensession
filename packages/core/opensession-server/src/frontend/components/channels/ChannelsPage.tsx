@@ -19,6 +19,12 @@ import {
   type ConversationInfo,
 } from "../../lib/api/slack-channels";
 import { needsOlder, onJump, takeJump } from "../../lib/channel-jump";
+import {
+  recallScroll,
+  rememberScroll,
+  topMark,
+  type ScrollMark,
+} from "../../lib/channel-scroll";
 import { sidebarGroups } from "../../lib/channel-section-model";
 import {
   useChannelSections,
@@ -127,6 +133,12 @@ function MessageList({
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const stick = useRef(anchor === "bottom");
+  // Switching back to a conversation opens where you were reading.
+  const saved = useRef(
+    anchor === "bottom" ? recallScroll(channelId) : undefined,
+  );
+  const restored = useRef(false);
+  const place = useRef<ScrollMark | null>(null);
   const items = layoutMessages(state.messages, undefined, state.unreadFrom);
   const [confirm, confirmDialog] = useConfirm();
   const [forwarding, setForwarding] = useState<ChannelMessage | null>(null);
@@ -206,7 +218,7 @@ function MessageList({
   const openAtNew = useEffectEvent(() => {
     if (openedAtNew.current || state.loading) return;
     openedAtNew.current = true;
-    if (jumpTo || !state.unreadFrom) return;
+    if (jumpTo || restored.current || !state.unreadFrom) return;
     const line = scrollRef.current?.querySelector("[data-new-line]");
     if (!line) return;
     stick.current = false;
@@ -244,6 +256,22 @@ function MessageList({
   const readScroll = (el: HTMLDivElement) => {
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     stick.current = atBottom;
+    if (anchor === "bottom") {
+      const viewTop = el.getBoundingClientRect().top;
+      place.current = atBottom
+        ? null
+        : topMark(
+            [...el.querySelectorAll<HTMLElement>("[data-ts]")].map((row) => {
+              const rect = row.getBoundingClientRect();
+              return {
+                ts: row.dataset.ts ?? "",
+                top: rect.top,
+                bottom: rect.bottom,
+              };
+            }),
+            viewTop,
+          );
+    }
     const nextAway = anchor === "bottom" && !atBottom;
     if (nextAway !== away) {
       setAway(nextAway);
@@ -264,6 +292,28 @@ function MessageList({
   };
   const previousFirst = useRef<string | undefined>(undefined);
   const previousLast = useRef<string | undefined>(undefined);
+  const restoreScroll = useEffectEvent(
+    (el: HTMLDivElement, first: string | undefined) => {
+      const mark = saved.current;
+      if (!mark || !first || jumpTo) return false;
+      saved.current = undefined;
+      const row = el.querySelector<HTMLElement>(
+        `[data-ts="${CSS.escape(mark.ts)}"]`,
+      );
+      if (!row) return false;
+      restored.current = true;
+      stick.current = false;
+      place.current = mark;
+      el.scrollTop +=
+        row.getBoundingClientRect().top -
+        el.getBoundingClientRect().top -
+        mark.offset;
+      previousHeight.current = el.scrollHeight;
+      previousFirst.current = first;
+      readScroll(el);
+      return true;
+    },
+  );
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -272,6 +322,8 @@ function MessageList({
     // Your own send shows, wherever you were reading.
     if (last?.pending && last.ts !== previousLast.current) stick.current = true;
     previousLast.current = last?.ts;
+    // Back where you were reading, the first time the messages show.
+    if (restoreScroll(el, first)) return;
     if (
       previousFirst.current &&
       first !== previousFirst.current &&
@@ -283,8 +335,13 @@ function MessageList({
     previousFirst.current = first;
   }, [state.messages]);
   useEffect(() => {
+    if (restored.current) return;
     stick.current = anchor === "bottom";
     previousFirst.current = undefined;
+  }, [channelId, anchor]);
+  useEffect(() => {
+    if (anchor !== "bottom") return;
+    return () => rememberScroll(channelId, place.current);
   }, [channelId, anchor]);
   // Images and files load after the messages lay out: keep the bottom in
   // view while you are there.

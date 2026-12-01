@@ -101,10 +101,25 @@ test("workspace Review keeps metadata without resizing the canvas", () => {
 test("reviews with and without a PR share the review toolbar", () => {
   expect(prPanelSource.match(/<ReviewToolbar/g)?.length).toBe(2);
   expect(prPanelSource).toMatch(
-    /<ReviewToolbar\s+compact=\{compactToolbar\}\s*>\s*<div className=\{PR_NO_PR_BAR\}>/,
+    /<ReviewToolbar\s+compact=\{compactToolbar\}\s*>\s*<div \{\.\.\.stylex\.props\(styles\.noPrBar\)\}>/,
   );
   expect(reviewToolbarSource).not.toContain("maskStickyFileHeaders");
+  // Desktop: a 10px step above the bar, an 8px gutter below it, and a
+  // clipped, rounded plate drawn by a ring shadow rather than a border.
+  expect(reviewToolbarSource).toContain(
+    "paddingTop: {\n      default: null,\n      [media.desktop]: {\n        default: space.s10,",
+  );
+  expect(reviewToolbarSource).not.toContain("marginTop");
   expect(reviewToolbarSource).not.toContain("linear-gradient");
+  expect(reviewToolbarSource).toContain(
+    "marginBottom: {\n      default: null,\n      [media.desktop]: {\n        default: space.s8,",
+  );
+  expect(reviewToolbarSource).toContain(
+    'overflow: { default: null, [media.desktop]: "hidden" }',
+  );
+  expect(reviewToolbarSource).toContain("default: radius.lg");
+  expect(reviewToolbarSource).toContain("default: shadow.ringSm");
+  expect(reviewToolbarSource).not.toContain("borderStyle");
   expect(prPanelSource).toContain("{phoneLayout ? (");
   expect(prPanelSource).toContain("<PhoneReviewHeader");
   expect(prPanelSource).not.toContain("const reviewBar");
@@ -122,14 +137,14 @@ test("a review without a PR combines and aligns its controls", () => {
   expect(prPanelSource).toContain("toolbarTarget={worktreeToolbarTarget}");
   expect(
     prPanelSource.match(
-      /`selectable relative flex h-full min-h-0 flex-col bg-surface \$\{compactToolbar \? "overflow-x-hidden overflow-y-auto" : "overflow-hidden"\}`/g,
+      /\[styles\.canvas, compactToolbar \? styles\.canvasScroll : styles\.clip\]/g,
     )?.length,
   ).toBe(2);
   expect(prPanelSource).toContain(
-    'compactToolbar ? "overflow-y-visible" : "overflow-y-auto"',
+    "compactToolbar ? styles.mainVisible : styles.mainScroll",
   );
   expect(prPanelSource).toContain(
-    '${compactToolbar ? `w-auto pt-0 ${WS_SUMMARY_REVIEW_CANVAS_CLEARANCE}` : "mx-auto w-full pt-2"}',
+    "? [styles.worktreeDiffCompact, styles.canvasClearance]\n                  : styles.worktreeDiffCentred",
   );
   expect(diffPanelSource).toContain("toolbarTarget === undefined");
   expect(diffPanelSource).toContain(
@@ -239,7 +254,9 @@ test("wide Review keeps page navigation in the identity bar", () => {
   expect(prPanelSource).toContain("sessionActionTarget === undefined");
   expect(prPanelSource).toContain('label="Pull request pages"');
   expect(prPanelSource).toContain("<UnderlineTabs.Root");
-  expect(prPanelSource).toContain('className="shrink-0 phone:hidden"');
+  expect(prPanelSource).toContain(
+    "<div {...stylex.props(styles.desktopOnly)}>",
+  );
   expect(prPanelSource).toContain("<PhoneReviewHeader");
   expect(prPanelSource).toContain('aria-label="Back to overview"');
   expect(prPanelSource).toContain("phoneNavigation");
@@ -249,16 +266,26 @@ test("wide Review keeps page navigation in the identity bar", () => {
   expect(summarySource).not.toContain('aria-label="Pull request pages"');
   expect(summarySource).not.toContain("onReviewPageChange");
   expect(prPanelSource).toContain(
-    'compactToolbar ? "overflow-x-hidden overflow-y-auto"',
+    "compactToolbar ? styles.canvasScroll : styles.clip",
   );
-  expect(reviewToolbarSource).toContain("WS_SUMMARY_REVIEW_BAR_CLEARANCE");
-  expect(prFilesPageSource).not.toContain("WS_SUMMARY_REVIEW_CANVAS_CLEARANCE");
-  expect(prOverviewPageSource).toContain("WS_SUMMARY_REVIEW_CANVAS_CLEARANCE");
+  expect(reviewToolbarSource).toContain('position: "sticky",\n    top: 0,');
+  expect(reviewToolbarSource).toContain(
+    "marginBottom: { default: null, [media.desktop]: 0 }",
+  );
+  expect(reviewToolbarSource).toContain(
+    "paddingBottom: {\n      default: null,\n      [media.desktop]: {\n        default: space.s8,",
+  );
+  expect(reviewToolbarSource).not.toContain("-mb-2.5");
+  expect(reviewToolbarSource).toContain("prScale.summaryClearance");
+  expect(prFilesPageSource).not.toContain("canvasClearance");
+  expect(prOverviewPageSource).toContain("prScale.canvasClearance");
+  expect(prFilesPageSource).toContain('overflowY: "auto"');
   expect(prOverviewPageSource).toContain(
-    'compactToolbar ? "overflow-y-visible" : "overflow-y-auto"',
+    "compactToolbar ? styles.mainVisible : styles.mainScroll",
   );
   expect(prPanelSource).toContain("stickyFileHeaders: true");
   expect(prPanelSource).not.toContain("--review-file-header-top");
+  expect(prFilesPageSource).not.toContain("1500px");
 });
 
 test("Review data and pages keep their extracted ownership", () => {
@@ -277,16 +304,16 @@ test("Review data and pages keep their extracted ownership", () => {
 
 test("Review loading and errors stay centered beside the summary", () => {
   expect(prPanelSource).toContain(
-    'const reviewStateClass = `flex-1 ${compactToolbar ? WS_SUMMARY_REVIEW_CANVAS_CLEARANCE : ""}`',
+    "const reviewState = [styles.grow1, compactToolbar && styles.canvasClearance];",
   );
   expect(prPanelSource).toContain(
-    "<LoadingState className={`${reviewStateClass} -translate-y-5`}>",
+    "<LoadingState xstyle={[reviewState, styles.loadingLift]}>",
   );
-  expect(prPanelSource).toContain(': "Couldn’t load pull request"');
-  expect(prPanelSource).toContain("className={reviewStateClass}");
   expect(prPanelSource).toContain(
     'role={loadRateLimited ? "status" : "alert"}',
   );
+  expect(prPanelSource).toContain(': "Couldn’t load pull request"');
+  expect(prPanelSource).toContain("xstyle={reviewState}");
 });
 
 test("a lone Review hides the tab strip, closes the toolbar gap, and keeps New tab in the header", () => {
@@ -300,7 +327,7 @@ test("a lone Review hides the tab strip, closes the toolbar gap, and keeps New t
 
 test("the PR top bar leaves merge to the summary and actions menu", () => {
   const headerStart = prPanelSource.indexOf(
-    '<header className="shrink-0 bg-surface px-6 pt-4">',
+    "<header {...stylex.props(styles.header)}>",
   );
   const menuStart = prPanelSource.indexOf(
     "<Menu.Root>",
@@ -339,7 +366,7 @@ test("Files uses the full workspace canvas with summary available on request", (
 test("Review reserves the file-control slot and only labels actual pending comments", () => {
   expect(prPanelSource).toContain('inert={page !== "files"}');
   expect(prPanelSource).toContain('aria-hidden={page !== "files"}');
-  expect(prPanelSource).toContain('page === "files" ? "" : "invisible"');
+  expect(prPanelSource).toContain('page !== "files" && styles.invisible');
   expect(prFilesPageSource).not.toContain("Sent to");
   expect(prFilesPageSource).toContain("pendingCount > 0 &&");
 });

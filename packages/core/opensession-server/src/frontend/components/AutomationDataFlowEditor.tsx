@@ -1,5 +1,21 @@
+import * as stylex from "@stylexjs/stylex";
+import { automationsScale } from "../lib/pages.stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import type { AutomationInput, AutomationOutput } from "../lib/api";
-import { FIELD_LABEL, FORM_ROW, uniqueFlowId } from "../lib/automation-form";
+import {
+  automationFormStyles as formStyles,
+  uniqueFlowId,
+} from "../lib/automation-form";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
 import { Input, Select } from "../ui/input";
@@ -23,21 +39,25 @@ export function AutomationDataFlowEditor({
     );
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div {...stylex.props(styles.automationDataFlowEditorStack)}>
       <div>
-        <span className="text-label font-medium text-fg">Data flow</span>
-        <span className="ml-2 text-label text-dim">
+        <span {...stylex.props(styles.automationDataFlowEditorText)}>
+          Data flow
+        </span>
+        <span {...stylex.props(styles.automationDataFlowEditorMuted)}>
           Gather and flatten inputs before each run, then publish the result
         </span>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <div className="flex min-h-10 items-center gap-2">
-          <span className="text-label font-medium text-dim">Inputs</span>
-          <span className="text-supporting text-faint">
+      <div {...stylex.props(styles.automationDataFlowEditorStack2)}>
+        <div {...stylex.props(styles.automationDataFlowEditorRow)}>
+          <span {...stylex.props(styles.automationDataFlowEditorMuted2)}>
+            Inputs
+          </span>
+          <span {...stylex.props(styles.automationDataFlowEditorMuted3)}>
             Each source is bounded and treated as untrusted data
           </span>
-          <div className="ml-auto flex gap-1.5">
+          <div {...stylex.props(styles.automationDataFlowEditorRow2)}>
             <Button
               size="sm"
               onClick={() =>
@@ -90,7 +110,7 @@ export function AutomationDataFlowEditor({
         </div>
 
         {inputs.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-line px-3 py-3 text-label text-faint">
+          <div {...stylex.props(styles.automationDataFlowEditorMuted4)}>
             No collected inputs. The run receives only its instructions and
             trigger context.
           </div>
@@ -101,10 +121,13 @@ export function AutomationDataFlowEditor({
             const reports =
               input.source.type === "reports" ? input.source : null;
             return (
-              <div key={input.id} className="rounded-lg bg-surface p-3">
-                <div className="mb-2 flex min-h-10 items-center gap-2">
+              <div
+                key={input.id}
+                {...stylex.props(styles.automationDataFlowEditorChip)}
+              >
+                <div {...stylex.props(styles.automationDataFlowEditorRow3)}>
                   <Select
-                    className="max-w-38"
+                    xstyle={styles.sourcePicker}
                     value={input.source.type}
                     onChange={(e) => {
                       const source =
@@ -150,8 +173,8 @@ export function AutomationDataFlowEditor({
 
                 {slack && (
                   <>
-                    <div className={FORM_ROW}>
-                      <label className={FIELD_LABEL}>
+                    <div {...stylex.props(formStyles.formRow)}>
+                      <label {...stylex.props(formStyles.fieldLabel)}>
                         Channel ID
                         <Input
                           className="mono-input"
@@ -168,7 +191,7 @@ export function AutomationDataFlowEditor({
                           placeholder="C0123456789"
                         />
                       </label>
-                      <label className={FIELD_LABEL}>
+                      <label {...stylex.props(formStyles.fieldLabel)}>
                         Initial lookback
                         <Input
                           type="number"
@@ -186,7 +209,7 @@ export function AutomationDataFlowEditor({
                           }
                         />
                       </label>
-                      <label className={FIELD_LABEL}>
+                      <label {...stylex.props(formStyles.fieldLabel)}>
                         Reducer model
                         <Input
                           value={input.reduce?.model || ""}
@@ -203,8 +226,10 @@ export function AutomationDataFlowEditor({
                         />
                       </label>
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-label text-dim">
-                      <label className="flex min-h-10 items-center gap-2">
+                    <div {...stylex.props(styles.automationDataFlowEditorRow4)}>
+                      <label
+                        {...stylex.props(styles.automationDataFlowEditorRow)}
+                      >
                         <Checkbox
                           checked={slack.includeThreads !== false}
                           onCheckedChange={(checked) =>
@@ -216,7 +241,9 @@ export function AutomationDataFlowEditor({
                         />
                         Include thread replies
                       </label>
-                      <label className="flex min-h-10 items-center gap-2">
+                      <label
+                        {...stylex.props(styles.automationDataFlowEditorRow)}
+                      >
                         <Checkbox
                           checked={slack.includeBots === true}
                           onCheckedChange={(checked) =>
@@ -233,8 +260,8 @@ export function AutomationDataFlowEditor({
                 )}
 
                 {reports && (
-                  <div className={FORM_ROW}>
-                    <label className={FIELD_LABEL}>
+                  <div {...stylex.props(formStyles.formRow)}>
+                    <label {...stylex.props(formStyles.fieldLabel)}>
                       Automation ID
                       <Input
                         className="mono-input"
@@ -251,7 +278,7 @@ export function AutomationDataFlowEditor({
                         placeholder="self"
                       />
                     </label>
-                    <label className={FIELD_LABEL}>
+                    <label {...stylex.props(formStyles.fieldLabel)}>
                       Reports to include
                       <Input
                         type="number"
@@ -277,13 +304,15 @@ export function AutomationDataFlowEditor({
         )}
       </div>
 
-      <div className="mt-1 flex flex-col gap-2">
-        <div className="flex min-h-10 items-center gap-2">
-          <span className="text-label font-medium text-dim">Outputs</span>
-          <span className="text-supporting text-faint">
+      <div {...stylex.props(styles.automationDataFlowEditorStack3)}>
+        <div {...stylex.props(styles.automationDataFlowEditorRow)}>
+          <span {...stylex.props(styles.automationDataFlowEditorMuted2)}>
+            Outputs
+          </span>
+          <span {...stylex.props(styles.automationDataFlowEditorMuted3)}>
             Reports are durable; Slack delivery is optional
           </span>
-          <div className="ml-auto flex gap-1.5">
+          <div {...stylex.props(styles.automationDataFlowEditorRow2)}>
             {!outputs.some((output) => output.type === "report") && (
               <Button
                 size="sm"
@@ -330,15 +359,18 @@ export function AutomationDataFlowEditor({
         </div>
 
         {outputs.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-line px-3 py-3 text-label text-faint">
+          <div {...stylex.props(styles.automationDataFlowEditorMuted4)}>
             No required output. The run behaves like a normal automation
             session.
           </div>
         ) : (
           outputs.map((output, index) => (
-            <div key={output.id} className="rounded-lg bg-surface p-3">
-              <div className="flex min-h-10 items-center gap-2">
-                <span className="w-28 shrink-0 text-label font-medium text-fg">
+            <div
+              key={output.id}
+              {...stylex.props(styles.automationDataFlowEditorChip)}
+            >
+              <div {...stylex.props(styles.automationDataFlowEditorRow)}>
+                <span {...stylex.props(styles.automationDataFlowEditorText2)}>
                   {output.type === "report" ? "Report" : "Slack"}
                 </span>
                 {output.type === "report" ? (
@@ -370,7 +402,9 @@ export function AutomationDataFlowEditor({
                       }
                       placeholder="C0123456789"
                     />
-                    <label className="flex min-h-10 shrink-0 items-center gap-2 text-label text-dim">
+                    <label
+                      {...stylex.props(styles.automationDataFlowEditorLabel)}
+                    >
                       <Checkbox
                         checked={output.enabled !== false}
                         onCheckedChange={(checked) =>
@@ -392,8 +426,8 @@ export function AutomationDataFlowEditor({
                 </Button>
               </div>
               {output.type === "slack" && (
-                <div className="mt-2 grid grid-cols-2 gap-3 phone:grid-cols-1">
-                  <label className={FIELD_LABEL}>
+                <div {...stylex.props(styles.automationDataFlowEditorGrid)}>
+                  <label {...stylex.props(formStyles.fieldLabel)}>
                     Minimum urgency
                     <Select
                       value={output.minUrgency || "high"}
@@ -416,7 +450,7 @@ export function AutomationDataFlowEditor({
                       <option value="critical">Critical</option>
                     </Select>
                   </label>
-                  <label className={FIELD_LABEL}>
+                  <label {...stylex.props(formStyles.fieldLabel)}>
                     Minimum confidence
                     <Select
                       value={output.minConfidence || "high"}
@@ -445,3 +479,112 @@ export function AutomationDataFlowEditor({
     </div>
   );
 }
+
+const styles = stylex.create({
+  sourcePicker: { maxWidth: automationsScale.flowSourceMax },
+  automationDataFlowEditorStack: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s10,
+  },
+  automationDataFlowEditorText: {
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  automationDataFlowEditorMuted: {
+    marginLeft: space.s8,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  automationDataFlowEditorStack2: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+  },
+  automationDataFlowEditorRow: {
+    display: "flex",
+    minHeight: controlHeight.xl,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  automationDataFlowEditorMuted2: {
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  automationDataFlowEditorMuted3: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  automationDataFlowEditorRow2: {
+    marginLeft: "auto",
+    display: "flex",
+    gap: space.s6,
+  },
+  automationDataFlowEditorMuted4: {
+    borderRadius: radius.lg,
+    borderStyle: "dashed",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingInline: space.s12,
+    paddingBlock: space.s12,
+    fontSize: text.label,
+    color: color.faint,
+    ["cornerShape"]: corner.squircle,
+  },
+  automationDataFlowEditorChip: {
+    borderRadius: radius.lg,
+    backgroundColor: color.page,
+    padding: space.s12,
+    ["cornerShape"]: corner.squircle,
+  },
+  automationDataFlowEditorRow3: {
+    marginBottom: space.s8,
+    display: "flex",
+    minHeight: controlHeight.xl,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  automationDataFlowEditorRow4: {
+    marginTop: space.s8,
+    display: "flex",
+    flexWrap: "wrap",
+    columnGap: space.s20,
+    rowGap: space.s4,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  automationDataFlowEditorStack3: {
+    marginTop: space.s4,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+  },
+  automationDataFlowEditorText2: {
+    width: automationsScale.flowKindWidth,
+    flexShrink: 0,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  automationDataFlowEditorLabel: {
+    display: "flex",
+    minHeight: controlHeight.xl,
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  automationDataFlowEditorGrid: {
+    marginTop: space.s8,
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(2, minmax(0, 1fr))",
+      [media.phone]: "repeat(1, minmax(0, 1fr))",
+    },
+    gap: space.s12,
+  },
+});
