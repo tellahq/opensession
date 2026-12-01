@@ -12,7 +12,7 @@ import {
   tabCloseSlotClass,
 } from "../lib/session-tab-classes";
 import { SessionTab } from "./session-tabs/SessionTab";
-import { IconPlus, IconTerminal, IconX } from "./icons";
+import { IconPlus, IconX } from "./icons";
 import { color, controlHeight, space, stroke } from "../ui/tokens.stylex";
 
 const styles = stylex.create({
@@ -262,9 +262,6 @@ export function ShellPanel({
       </div>
       {tabs.length === 0 ? (
         <EmptyState
-          placement="page"
-          icon={<IconTerminal size={22} />}
-          title="No terminal open"
           action={
             <Button size="sm" variant="soft" onClick={addTab}>
               Open a terminal

@@ -95,8 +95,6 @@ export const infoBar = stylex.defineConsts({
 
 /** Menus and popups the viewer opens. */
 export const viewerPopup = stylex.defineConsts({
-  /** The delegated-workers menu: room for a thread card's summary row. */
-  workersMenu: "min(360px, calc(100vw - 24px))",
   /** A menu whose rows carry a second line or a submenu (the session ⋯
    *  menu, archived sessions): wider than a plain menu's 220px floor. */
   menuWide: "240px",

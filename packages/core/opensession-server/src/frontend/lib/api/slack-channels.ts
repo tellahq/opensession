@@ -15,6 +15,7 @@ import type {
 } from "../../../shared/slack-person";
 import type { RichAttachment, RichBlock } from "../../../shared/slack-rich";
 import type { RichTextBlock } from "../../../shared/slack-richtext";
+import type { ChannelBookmark } from "../../../shared/slack-pins";
 import { BASE_PATH } from "../base";
 import { BASE, request } from "./request";
 
@@ -396,6 +397,20 @@ export function fetchPeopleStatus(
 export function fetchChannelDetails(id: string): Promise<ChannelDetails> {
   return request(`${channelPath(id)}/details`, {
     label: "Couldn't load this channel's details",
+  });
+}
+
+/** A channel's bookmarks and pinned messages. */
+export interface ChannelPins {
+  bookmarks: ChannelBookmark[];
+  pins: ChannelMessage[];
+  /** The Slack grant is older than the scopes pins need. */
+  reconnect: boolean;
+}
+
+export function fetchChannelPins(id: string): Promise<ChannelPins> {
+  return request(`${channelPath(id)}/pins`, {
+    label: "Couldn't load pins",
   });
 }
 

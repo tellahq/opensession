@@ -136,7 +136,6 @@ interface ChromeIdentity {
   hasWorkspace: boolean;
   workspaceName: string | undefined;
   parentSession: React.ComponentProps<typeof SessionHeader>["parentSession"];
-  workerSessions: React.ComponentProps<typeof SessionHeader>["workerSessions"];
   archivedSessions: UnifiedSession[] | undefined;
   workspaceSessions: UnifiedSession[] | undefined;
   tabStripVisible: TabStripPlacement | undefined;
@@ -451,7 +450,6 @@ export function SessionViewerChrome({
     hasWorkspace,
     workspaceName,
     parentSession,
-    workerSessions,
     archivedSessions,
     workspaceSessions,
     tabStripVisible,
@@ -736,7 +734,7 @@ export function SessionViewerChrome({
                   <MenuLabel>Archived sessions</MenuLabel>
                   <MenuSubmenuArrow />
                 </Menu.SubmenuTrigger>
-                <Menu.Popup className={stylex.props(styles.menuWide).className}>
+                <Menu.Popup xstyle={styles.menuWide}>
                   <ArchivedSessionItems
                     sessions={archivedSessions}
                     onSelect={(s) => {
@@ -1151,7 +1149,7 @@ export function SessionViewerChrome({
                   // From the tab, the menu hangs below the tab's foot on
                   // the sheet rather than just under its ⋯.
                   sideOffset={menuInTab ? 8 : 6}
-                  className={stylex.props(styles.menuWide).className}
+                  xstyle={styles.menuWide}
                 >
                   {/* Quick session actions use the same focus, spacing, collision,
 								    and dismissal behavior as every other app menu. Each group is
@@ -1213,7 +1211,6 @@ export function SessionViewerChrome({
               hasWorkspace={hasWorkspace}
               workspaceName={workspaceName}
               parentSession={parentSession}
-              workerSessions={workerSessions}
               openSession={openSession}
               archiving={archiving}
               onArchive={() => void handleArchive()}
