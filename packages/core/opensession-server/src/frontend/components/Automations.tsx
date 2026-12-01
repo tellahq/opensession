@@ -359,6 +359,7 @@ export function Automations({
             <LoadingState>Loading…</LoadingState>
           ) : automations.length === 0 && !showModal ? (
             <EmptyState
+              placement="page"
               icon={<IconClock size={22} />}
               title="No automations yet"
             >

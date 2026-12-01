@@ -65,7 +65,7 @@ export function NotificationList({
     return (
       <EmptyState
         placement="page"
-        icon={<IconInbox size={40} />}
+        icon={<IconInbox size={22} />}
         title={EMPTY[filter].title}
       >
         {EMPTY[filter].body}
