@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 /**
  * The server connection's live status, as RestartOverlay decides it. The new
- * layout's minibar shows it in the slot above your account instead of a
+ * layout's minibar shows it in the slot above Settings instead of a
  * toast, so it never lands on the composer.
  */
 export type ConnectionStatus =

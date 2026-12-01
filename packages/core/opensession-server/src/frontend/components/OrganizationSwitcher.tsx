@@ -43,7 +43,7 @@ export function OrganizationSwitcher({
 }: {
   connected: boolean;
   onOpenSettings: (section?: "general" | "members") => void;
-  /** `minibar` is the new layout's icon-only trigger at the top of the rail. */
+  /** `minibar` is the new layout's icon-only trigger at the foot of the rail. */
   variant?: "sidebar" | "topbar" | "minibar";
 }) {
   const name = useOrganizationName();
@@ -176,7 +176,8 @@ export function OrganizationSwitcher({
 
         <Menu.Popup
           side={variant === "minibar" ? "right" : "bottom"}
-          align="start"
+          // At the foot of the rail the menu grows upward from the logo.
+          align={variant === "minibar" ? "end" : "start"}
           sideOffset={5}
           className="min-w-menu-wide"
         >
