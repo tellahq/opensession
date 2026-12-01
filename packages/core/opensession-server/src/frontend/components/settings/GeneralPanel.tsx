@@ -269,7 +269,7 @@ export function OrganizationProfileSection({
   );
   const organizationNameInput = (
     <Input
-      {...stylex.props(styles.nameInput, onboarding && styles.nameInputLarge)}
+      xstyle={[styles.nameInput, onboarding && styles.nameInputLarge]}
       // data-setup-field: FirstMile promotes this to the large field step.
       data-setup-field="org-name"
       value={draft}
@@ -452,28 +452,18 @@ const styles = stylex.create({
     gap: space.s6,
   },
   nameInput: {
-    // Over Input's own width (settingsMedia.over).
-    width: { default: null, [settingsMedia.over]: settingsSize.input },
+    width: settingsSize.input,
     maxWidth: "100%",
   },
   // Over Input's own metrics, at both widths (settingsMedia.over): the
   // onboarding step's large field.
   nameInputLarge: {
-    height: {
-      default: null,
-      [settingsMedia.over]: { default: space.s48, [media.phone]: space.s48 },
-    },
-    minHeight: {
-      default: null,
-      [settingsMedia.over]: { default: space.s48, [media.phone]: space.s48 },
-    },
-    width: { default: null, [settingsMedia.over]: "100%" },
-    paddingInline: { default: null, [settingsMedia.over]: space.s14 },
-    fontSize: {
-      default: null,
-      [settingsMedia.over]: { default: text.body, [media.phone]: text.body },
-    },
-    lineHeight: { default: null, [settingsMedia.over]: leading.body },
+    height: space.s48,
+    minHeight: space.s48,
+    width: "100%",
+    paddingInline: space.s14,
+    fontSize: text.body,
+    lineHeight: leading.body,
   },
   iconButton: {
     position: "relative",

@@ -202,7 +202,7 @@ export function RepoPage({
             <form {...stylex.props(styles.branchForm)} onSubmit={saveBranch}>
               <Input
                 aria-label="Default branch"
-                {...stylex.props(styles.branchInput)}
+                xstyle={styles.branchInput}
                 value={branch}
                 onChange={(event) => setBranch(event.target.value)}
                 autoCapitalize="none"
@@ -300,7 +300,6 @@ const styles = stylex.create({
   branchInput: {
     maxWidth: "100%",
     fontFamily: font.mono,
-    // Over Input's own value (settingsMedia.over).
-    width: { default: null, [settingsMedia.over]: settingsSize.input },
+    width: settingsSize.input,
   },
 });

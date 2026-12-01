@@ -325,7 +325,7 @@ export function RunnersPanel() {
               readOnly
               aria-label="Pairing command"
               value={pairingCommand(pairing.code)}
-              {...stylex.props(styles.pairingCommand)}
+              xstyle={styles.pairingCommand}
             />
             <Button onClick={() => void copy()}>Copy</Button>
             <Button variant="ghost" onClick={() => setPairing(null)}>
@@ -651,7 +651,7 @@ function RunnerDetails({
               placeholder="arn:aws:iam::123456789012:role/name"
               autoCapitalize="none"
               spellCheck={false}
-              {...stylex.props(styles.monoInput)}
+              xstyle={styles.monoInput}
             />
           </Field>
           <Field
@@ -812,12 +812,8 @@ const styles = stylex.create({
     minWidth: 0,
     flex: 1,
     fontFamily: font.mono,
-    // Over Input's own type, at both widths (settingsMedia.over).
-    fontSize: {
-      default: null,
-      [settingsMedia.over]: { default: text.label, [media.phone]: text.label },
-    },
-    lineHeight: { default: null, [settingsMedia.over]: leading.small },
+    fontSize: text.label,
+    lineHeight: leading.small,
   },
   pairingHint: {
     // Supporting copy: selectable, as base.css makes .text-supporting.
@@ -945,12 +941,8 @@ const styles = stylex.create({
   },
   monoInput: {
     fontFamily: font.mono,
-    // Over Input's own type, at both widths (settingsMedia.over).
-    fontSize: {
-      default: null,
-      [settingsMedia.over]: { default: text.label, [media.phone]: text.label },
-    },
-    lineHeight: { default: null, [settingsMedia.over]: leading.small },
+    fontSize: text.label,
+    lineHeight: leading.small,
   },
   column: {
     display: "flex",

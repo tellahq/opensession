@@ -1167,7 +1167,7 @@ export function IngressPanel({
                                         value={tunnelId}
                                         placeholder="00000000-0000-0000-0000-000000000000"
                                         disabled={!!busy}
-                                        {...stylex.props(styles.monoInput)}
+                                        xstyle={styles.monoInput}
                                         onChange={(event) =>
                                           setTunnelId(event.target.value)
                                         }

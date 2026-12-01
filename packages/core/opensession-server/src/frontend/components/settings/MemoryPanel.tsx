@@ -1079,7 +1079,7 @@ function CategoryPage({
                 <span {...stylex.props(styles.srOnly)}>Search memories</span>
                 <IconSearch size={20} {...stylex.props(styles.searchGlyph)} />
                 <Input
-                  {...stylex.props(styles.searchInput)}
+                  xstyle={styles.searchInput}
                   type="search"
                   value={query}
                   placeholder="Search memories"

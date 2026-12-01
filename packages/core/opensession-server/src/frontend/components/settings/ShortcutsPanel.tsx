@@ -382,7 +382,7 @@ export function ShortcutsPanel() {
     <div {...stylex.props(styles.search)}>
       <IconSearch size={20} {...stylex.props(styles.searchGlyph)} />
       <Input
-        {...stylex.props(styles.searchInput)}
+        xstyle={styles.searchInput}
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -575,21 +575,11 @@ const styles = stylex.create({
     color: color.faint,
   },
   searchInput: {
-    // Over Input's own corner, edge and fill (settingsMedia.over); the edge
-    // still takes the accent on focus.
-    borderRadius: { default: null, [settingsMedia.over]: radius.pill },
-    ["cornerShape"]: { default: null, [settingsMedia.over]: "round" },
-    borderColor: {
-      default: null,
-      [settingsMedia.over]: {
-        default: color.transparent,
-        ":focus": color.accent,
-      },
-    },
-    backgroundColor: {
-      default: null,
-      [settingsMedia.over]: color.settingsPlate,
-    },
+    // The edge still takes the accent on focus.
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    borderColor: { default: color.transparent, ":focus": color.accent },
+    backgroundColor: color.settingsPlate,
     paddingLeft: space.s40,
     "::-webkit-search-cancel-button": { display: "none" },
   },

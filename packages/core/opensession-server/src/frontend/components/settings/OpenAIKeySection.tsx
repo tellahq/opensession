@@ -110,7 +110,7 @@ export function OpenAIKeySection() {
                   type="password"
                   autoComplete="off"
                   aria-label="OpenAI API key"
-                  {...stylex.props(styles.keyInput)}
+                  xstyle={styles.keyInput}
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
                   placeholder="sk-…"
@@ -163,8 +163,7 @@ const styles = stylex.create({
   },
   keyInput: {
     maxWidth: "100%",
-    // Over Input's own value (settingsMedia.over).
-    width: { default: null, [settingsMedia.over]: settingsSize.input },
+    width: settingsSize.input,
   },
   sourceOption: {
     // Over SegmentedOption's own value (settingsMedia.over).
