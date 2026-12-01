@@ -349,6 +349,16 @@ export function IconCheck(p: IconProps) {
   );
 }
 
+/** Two checks, the second tucked behind the first: mark everything read. */
+export function IconCheckDouble(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path {...stroke} d="M3.75 12.75L7.5 16.25L16.25 7.75" />
+      <path {...stroke} d="M10.75 15.1L12 16.25L20.75 7.75" />
+    </Svg>
+  );
+}
+
 export function IconCheckCircle(p: IconProps) {
   return (
     <Svg {...p}>
