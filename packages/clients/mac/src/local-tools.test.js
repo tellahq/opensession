@@ -6,7 +6,12 @@ const http = require("node:http");
 const os = require("node:os");
 const path = require("node:path");
 const zlib = require("node:zlib");
-const { LocalTools, findOnPath, verifySignature } = require("./local-tools");
+const {
+  LocalTools,
+  SOURCES,
+  findOnPath,
+  verifySignature,
+} = require("./local-tools");
 
 const sha256 = (data) => crypto.createHash("sha256").update(data).digest("hex");
 // A tool that says who it is and what it was asked.
@@ -17,47 +22,37 @@ let base;
 let dir;
 let site;
 let origin;
-// What the two publishers serve, and what was asked of them.
+// What the two publishers serve, what was asked of them, and the versions
+// this release of the app runs.
 let published;
 let requests;
+let pins;
 
-/** Publish a release the way each publisher lays it out. */
+/** Publish a release the way each publisher lays it out, and pin it. */
 function publish({ claude, codex, tamper = {} }) {
   published = {};
   if (claude) {
     const plain = program("claude", claude);
     const packed = zlib.zstdCompressSync(plain);
-    published["/claude/latest"] = `${claude}\n`;
-    published[`/claude/${claude}/manifest.zst.json`] = JSON.stringify({
-      platforms: {
+    published[`/claude/${claude}/darwin-arm64/claude.zst`] = packed;
+    pins.claude = {
+      version: claude,
+      builds: {
         "darwin-arm64": {
-          checksum: tamper.packed || sha256(packed),
+          sha256: tamper.packed || sha256(packed),
           size: packed.length,
+          binarySha256: tamper.plain || sha256(plain),
         },
       },
-    });
-    published[`/claude/${claude}/manifest.json`] = JSON.stringify({
-      platforms: {
-        "darwin-arm64": { checksum: tamper.plain || sha256(plain) },
-      },
-    });
-    published[`/claude/${claude}/darwin-arm64/claude.zst`] = packed;
+    };
   }
   if (codex) {
     const packed = zlib.zstdCompressSync(program("codex", codex));
-    const name = "codex-aarch64-apple-darwin.zst";
-    published["/codex/channels/latest"] = JSON.stringify({
-      tag_name: `rust-v${codex}`,
-      assets: [
-        {
-          name,
-          digest: `sha256:${sha256(packed)}`,
-          browser_download_url:
-            tamper.url || `${origin}/codex/releases/${codex}/${name}`,
-        },
-      ],
-    });
-    published[`/codex/releases/${codex}/${name}`] = packed;
+    published[`/codex/${codex}/codex-aarch64-apple-darwin.zst`] = packed;
+    pins.codex = {
+      version: codex,
+      builds: { "darwin-arm64": { sha256: sha256(packed) } },
+    };
   }
 }
 
@@ -66,10 +61,8 @@ function make(overrides = {}) {
     dir,
     platform: "darwin",
     arch: "arm64",
-    sources: {
-      claude: `${origin}/claude`,
-      codex: `${origin}/codex/channels/latest`,
-    },
+    sources: { claude: `${origin}/claude`, codex: `${origin}/codex` },
+    pins,
     verify: async () => {},
     ...overrides,
   });
@@ -96,6 +89,10 @@ beforeEach(async () => {
   made = [];
   requests = [];
   published = {};
+  pins = {
+    claude: { version: "9.9.0", builds: {} },
+    codex: { version: "0.4.0", builds: {} },
+  };
   site = http.createServer((req, res) => {
     requests.push(req.url);
     const body = published[req.url];
@@ -117,13 +114,14 @@ afterEach(async () => {
 });
 
 describe("LocalTools", () => {
-  test("downloads Claude Code as published and checks who signed it", async () => {
+  test("downloads the Claude Code this release runs and checks who signed it", async () => {
     publish({ claude: "9.9.1" });
     const checked = [];
     const tools = make({
       verify: async (file, teamId) => checked.push([file, teamId]),
     });
     expect(tools.installed("claude")).toBe(null);
+    expect(tools.pinned("claude")).toBe("9.9.1");
 
     const progress = [];
     const file = await tools.ensure("claude", {
@@ -131,9 +129,13 @@ describe("LocalTools", () => {
     });
     expect(file).toBe(path.join(dir, "claude", "current", "claude"));
     expect(tools.installed("claude")).toBe("9.9.1");
+    expect(tools.current("claude")).toBe(true);
     expect((await run(file, ["--version"])).stdout).toBe(
       "claude 9.9.1 --version\n",
     );
+    // That one file and nothing else: the publisher is never asked what is
+    // newest.
+    expect(requests).toEqual(["/claude/9.9.1/darwin-arm64/claude.zst"]);
     const [done, total] = progress.at(-1);
     expect(done).toBe(total);
     expect(total).toBeGreaterThan(0);
@@ -160,7 +162,7 @@ describe("LocalTools", () => {
       publish({ claude: "9.9.1", tamper });
       const tools = make();
       await expect(tools.ensure("claude")).rejects.toThrow(
-        /did not match its published checksum/,
+        /did not match its checksum/,
       );
       expect(tools.installed("claude")).toBe(null);
       expect(fs.readdirSync(path.join(dir, "claude"))).toEqual([]);
@@ -179,11 +181,12 @@ describe("LocalTools", () => {
     expect(fs.readdirSync(path.join(dir, "claude"))).toEqual([]);
   });
 
-  test("moves to a newer release and keeps one older copy", async () => {
+  test("follows the app from release to release and keeps one older copy", async () => {
     const tools = make();
     for (const version of ["9.9.1", "9.9.2", "9.9.3"]) {
       publish({ claude: version });
-      await tools.ensure("claude", { update: true });
+      expect(tools.current("claude")).toBe(false);
+      await tools.ensure("claude");
       expect(tools.installed("claude")).toBe(version);
     }
     // 9.9.2 may still be running a turn.
@@ -194,10 +197,10 @@ describe("LocalTools", () => {
     ]);
     expect((await run(tools.path("claude"))).stdout).toBe("claude 9.9.3 \n");
 
-    // Nothing new: no download.
-    requests.length = 0;
-    await tools.ensure("claude", { update: true });
-    expect(requests.some((url) => url.endsWith(".zst"))).toBe(false);
+    // An app release that goes back a version is followed too.
+    publish({ claude: "9.9.2" });
+    await tools.ensure("claude");
+    expect(tools.installed("claude")).toBe("9.9.2");
   });
 
   test("an interrupted download leaves the copy in use alone", async () => {
@@ -206,9 +209,7 @@ describe("LocalTools", () => {
     await tools.ensure("claude");
     publish({ claude: "9.9.2" });
     delete published["/claude/9.9.2/darwin-arm64/claude.zst"];
-    await expect(tools.ensure("claude", { update: true })).rejects.toThrow(
-      /answered 404/,
-    );
+    await expect(tools.ensure("claude")).rejects.toThrow(/answered 404/);
     expect(tools.installed("claude")).toBe("9.9.1");
     expect(fs.readdirSync(path.join(dir, "claude")).sort()).toEqual([
       "9.9.1",
@@ -216,19 +217,52 @@ describe("LocalTools", () => {
     ]);
   });
 
-  test("does not follow a Codex file that lives somewhere else", async () => {
-    publish({
-      codex: "0.5.0",
-      tamper: { url: "https://example.test/codex-aarch64-apple-darwin.zst" },
-    });
-    await expect(make().ensure("codex")).rejects.toThrow(/no build/);
-  });
-
-  test("says so on a computer neither publisher builds for", async () => {
+  test("says so on a computer the release has no build for", async () => {
     publish({ claude: "9.9.1" });
     await expect(make({ arch: "riscv64" }).ensure("claude")).rejects.toThrow(
       /no build for this computer/,
     );
+    await expect(make({ arch: "x64" }).ensure("claude")).rejects.toThrow(
+      /no build for this computer/,
+    );
+    expect(requests).toEqual([]);
+  });
+
+  test("picks up a download the start could not make", async () => {
+    const tools = make();
+    await tools.refresh();
+    expect(tools.installed("claude")).toBe(null);
+
+    publish({ claude: "9.9.1" });
+    await tools.refresh();
+    expect(tools.installed("claude")).toBe("9.9.1");
+  });
+});
+
+describe("the versions this release runs", () => {
+  const committed = require("./local-tools-pins.json");
+
+  test("name a build, with its checksums, for every computer", () => {
+    expect(Object.keys(committed).sort()).toEqual(["claude", "codex"]);
+    for (const platform of ["darwin", "linux"]) {
+      for (const arch of ["arm64", "x64"]) {
+        const tools = make({
+          platform,
+          arch,
+          pins: committed,
+          sources: SOURCES,
+        });
+        const claude = tools.release("claude");
+        expect(claude.url).toBe(
+          `https://downloads.claude.ai/claude-code-releases/${committed.claude.version}/${platform}-${arch}/claude.zst`,
+        );
+        expect(claude.binarySha256).toMatch(/^[a-f0-9]{64}$/);
+        expect(claude.size).toBeGreaterThan(50e6);
+        expect(tools.release("codex").url).toStartWith(
+          `https://releases.openai.com/codex/releases/${committed.codex.version}/codex-`,
+        );
+      }
+    }
   });
 });
 
@@ -250,6 +284,7 @@ describe("Codex on PATH", () => {
       stderr: "",
     });
     expect(tools.installed("codex")).toBe("0.5.0");
+    expect(requests).toEqual(["/codex/0.5.0/codex-aarch64-apple-darwin.zst"]);
 
     requests.length = 0;
     expect((await run(codex, ["app-server"])).stdout).toBe(
@@ -267,42 +302,19 @@ describe("Codex on PATH", () => {
     const failed = await run(codex, ["login"]);
     expect(failed.code).toBe(127);
     expect(failed.stdout).toBe("");
-    expect(failed.stderr).toMatch(/^Codex could not be downloaded: .*404/);
+    expect(failed.stderr).toMatch(/^Codex could not be downloaded: /);
 
     publish({ codex: "0.5.0" });
     expect((await run(codex, ["login"])).stdout).toBe("codex 0.5.0 login\n");
   });
 
-  test("a copy a month old is replaced, a newer one is left alone", async () => {
+  test("a copy from an older release is moved once the app has started", async () => {
     publish({ codex: "0.5.0" });
     const tools = make();
     await tools.ensure("codex");
     publish({ codex: "0.6.0" });
     await tools.refresh();
-    expect(tools.installed("codex")).toBe("0.5.0");
-
-    const old = new Date(Date.now() - 31 * 24 * 60 * 60_000);
-    fs.utimesSync(path.join(dir, "codex", "0.5.0"), old, old);
-    await tools.refresh();
     expect(tools.installed("codex")).toBe("0.6.0");
-  });
-});
-
-describe("keeping Claude Code current", () => {
-  test("only a copy the app manages is replaced", async () => {
-    publish({ claude: "9.9.1" });
-    const tools = make();
-    await tools.ensure("claude");
-    publish({ claude: "9.9.2" });
-
-    // The Mac has its own Claude Code: the app's old copy is not touched.
-    tools.watch();
-    await tools.refresh();
-    expect(tools.installed("claude")).toBe("9.9.1");
-
-    tools.watch({ manage: ["claude"] });
-    await tools.refresh();
-    expect(tools.installed("claude")).toBe("9.9.2");
   });
 });
 
