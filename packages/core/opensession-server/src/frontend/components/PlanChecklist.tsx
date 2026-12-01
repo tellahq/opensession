@@ -1,6 +1,15 @@
 import type { PlanItem } from "@tellahq/opensession-protocol/todo-plan";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
 import { Dot } from "../ui/status";
+import type { Styles } from "../ui/sx";
+import {
+  color,
+  leading,
+  motion,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 
 /**
  * The model's plan rendered as a checklist — shared by the status flap above
@@ -14,34 +23,30 @@ interface Props {
   max?: number;
   /** Pulse the current step when this checklist represents a live run. */
   live?: boolean;
-  className?: string;
+  /** Where the caller puts the list (its inset inside a tool call's detail). */
+  xstyle?: Styles;
 }
 
-export function PlanChecklist({ items, max, live = false, className }: Props) {
+export function PlanChecklist({ items, max, live = false, xstyle }: Props) {
   const shown = max && items.length > max ? items.slice(0, max) : items;
   const hidden = items.length - shown.length;
   return (
-    <ol
-      className={cn(
-        "m-0 flex list-none flex-col gap-1.5 p-0 text-label leading-4",
-        className,
-      )}
-    >
+    <ol {...stylex.props(styles.list, xstyle)}>
       {shown.map((item, i) => (
         <li
           key={`${i}-${item.content}`}
-          className={cn(
-            "flex min-w-0 items-start gap-2",
-            item.status === "in_progress" && "font-medium text-fg",
-            item.status === "completed" && "text-dim",
-            item.status === "pending" && "text-faint",
+          {...stylex.props(
+            styles.item,
+            item.status === "in_progress" && styles.current,
+            item.status === "completed" && styles.done,
+            item.status === "pending" && styles.ahead,
           )}
         >
           <PlanMark status={item.status} live={live} />
-          <span className="min-w-0 flex-1">{item.content}</span>
+          <span {...stylex.props(styles.content)}>{item.content}</span>
         </li>
       ))}
-      {hidden > 0 && <li className="pl-4 text-faint">+{hidden} more</li>}
+      {hidden > 0 && <li {...stylex.props(styles.more)}>+{hidden} more</li>}
     </ol>
   );
 }
@@ -64,10 +69,46 @@ function PlanMark({
             ? "yellow"
             : "line"
       }
-      className={cn(
-        "mt-1",
-        status === "in_progress" && live && "animate-agents",
-      )}
+      className={
+        stylex.props(
+          styles.mark,
+          status === "in_progress" && live && styles.markLive,
+        ).className
+      }
     />
   );
 }
+
+const styles = stylex.create({
+  list: {
+    margin: 0,
+    display: "flex",
+    listStyleType: "none",
+    flexDirection: "column",
+    gap: space.s6,
+    padding: 0,
+    fontSize: text.label,
+    lineHeight: leading.box16,
+  },
+  item: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "flex-start",
+    gap: space.s8,
+  },
+  current: { fontWeight: weight.medium, color: color.fg },
+  done: { color: color.dim },
+  ahead: { color: color.faint },
+  content: { minWidth: 0, flex: "1" },
+  more: { paddingLeft: space.s16, color: color.faint },
+  /** Placement only: the Dot draws its own size and tone. */
+  mark: { marginTop: space.s4 },
+  /** The step a live run is on breathes, as the composer's agent pill does
+   *  (keyframes in base-keyframes.css). */
+  markLive: {
+    animationName: "composer-agents-pulse",
+    animationDuration: motion.pulse,
+    animationTimingFunction: "ease-in-out",
+    animationIterationCount: "infinite",
+  },
+});

@@ -115,8 +115,8 @@ describe("TranscriptBlocks indexed ranges", () => {
         ?.split(" ");
       // Margin collapsed against the previous answer only while this prompt
       // shared its range. Padding keeps the same 4px gap in both shapes.
-      expect(classes).toContain("pt-1");
-      expect(classes).not.toContain("mt-1");
+      expect(classes).toContain("msg-classes__msgStyles.ownTurn");
+      expect(classes).not.toContain("msg-classes__msgStyles.rowStep");
     },
   );
 
@@ -278,7 +278,7 @@ describe("TranscriptBlocks indexed ranges", () => {
         />,
       );
       expect(html).toContain(">Worked for 3s</span>");
-      expect(html).not.toContain("animate-spin");
+      expect(html).not.toContain("spinner__styles");
       // A call with no result reads as "–".
       expect(html).not.toContain(">–</span>");
       setTurnPrefs(null);

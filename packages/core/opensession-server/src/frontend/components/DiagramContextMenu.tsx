@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { Menu, MENU_ICON, MenuLabel } from "../ui/menu";
+import { color } from "../ui/tokens.stylex";
 import { toast } from "../ui/toast";
 import { diagramCanvasColor } from "../lib/diagram-media";
 import { copyImageToClipboard } from "../lib/image-clipboard";
@@ -79,7 +81,7 @@ export function DiagramContextMenu() {
           <>
             <Menu.Item closeOnClick={false} onClick={() => copy(menu.item)}>
               {copied ? (
-                <IconCheck size={20} className="text-green" />
+                <IconCheck size={20} {...stylex.props(styles.copied)} />
               ) : (
                 <IconCopy size={20} className={MENU_ICON} />
               )}
@@ -90,7 +92,6 @@ export function DiagramContextMenu() {
                 <a
                   href={menu.item.src}
                   download={suggestedMediaName(menu.item)}
-                  className="no-underline"
                 />
               }
             >
@@ -103,3 +104,7 @@ export function DiagramContextMenu() {
     </Menu.Root>
   );
 }
+
+const styles = stylex.create({
+  copied: { color: color.green },
+});

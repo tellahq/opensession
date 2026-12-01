@@ -1,10 +1,26 @@
 import React, { useEffect, useRef, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../ui/visually-hidden";
 import { useTurnActivityPrefs } from "./TurnBlock";
 import { IconChevronRight, IconCheckCircle, IconX } from "./icons";
-import { cn } from "../ui/cn";
 import { ListRow } from "../ui/list-row";
 import { TextShimmer } from "../ui/text-shimmer";
-import { msgActivityShimmer } from "../lib/msg-classes";
+import { msgStyles } from "../lib/msg-classes";
+import { loopFoldScale, transcriptRail } from "../lib/transcript.stylex";
+import { stepRow } from "../lib/transcript-rows";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { formatDuration } from "../lib/time";
 import type { ReviewLoopResult } from "../lib/review-loop";
 import type { ReviewSettledOutcome } from "@tellahq/opensession-protocol/notices";
@@ -207,48 +223,46 @@ function LoopDisclosure({
   children: React.ReactNode;
 }) {
   return (
-    <section
-      className="mx-auto mb-3 w-full max-w-[var(--session-col)]"
-      aria-label={title}
-    >
+    <section {...stylex.props(styles.section)} aria-label={title}>
       {/* A quiet transcript row: it brightens its ink on hover rather than
           taking a wash, like the turn folds around it. */}
       <ListRow
+        variant="bare"
         aria-expanded={open}
         aria-label={label}
         onClick={onToggle}
-        className="-mx-2 w-fit max-w-[calc(100%+16px)] items-baseline gap-1.5 rounded-control px-2 py-1 font-sans text-item-title leading-5 text-faint hover:bg-transparent hover:text-dim phone:items-center"
+        {...stepRow(styles.heading)}
       >
         {live ? (
           // Live, the words themselves shimmer, the way a running turn fold
           // does, instead of a spinner trailing the chevron.
-          <TextShimmer
-            className={cn(
-              "min-w-0 truncate [&_[aria-hidden]>span]:truncate",
-              msgActivityShimmer,
-            )}
-          >
+          <TextShimmer truncate xstyle={msgStyles.activityShimmer}>
             {text}
           </TextShimmer>
         ) : (
-          <span className="min-w-0 truncate">{text}</span>
+          <span {...stylex.props(styles.truncate)}>{text}</span>
         )}
-        {meta && <span className="flex-none">· {meta}</span>}
-        <span
-          className={cn(
-            "grid size-5 flex-none self-center place-items-center leading-none transition-transform duration-micro",
-            open && "rotate-90",
-          )}
-        >
-          <IconChevronRight size={20} className="block" />
+        {meta && <span {...stylex.props(styles.meta)}>· {meta}</span>}
+        <span {...stylex.props(styles.chevron, open && styles.chevronOpen)}>
+          <IconChevronRight
+            size={20}
+            className={stylex.props(styles.chevronGlyph).className}
+          />
         </span>
       </ListRow>
       {live && (
-        <span className="sr-only" role="status">
+        <span {...stylex.props(a11y.visuallyHidden)} role="status">
           {liveLabel}
         </span>
       )}
-      {open && <div className="mt-0.5 [&>*:last-child]:mb-0">{children}</div>}
+      {open && (
+        // `data-progress-work`: base-global.css drops the last block's
+        // bottom margin, so the section's own margin closes it (the same
+        // rule ProgressStatusRow's opened work uses).
+        <div {...stylex.props(styles.work)} data-progress-work="">
+          {children}
+        </div>
+      )}
     </section>
   );
 }
@@ -305,23 +319,113 @@ function ReviewLoopResultRow({
   const passed = result.status === "passed";
   return (
     <div
-      className="-ml-1 mt-1 flex w-full min-w-0 items-baseline gap-2 rounded-control bg-transparent py-1 font-sans"
+      {...stylex.props(styles.result)}
       aria-label={passed ? "Review passed" : "Review failed"}
     >
       <span
-        className={cn(
-          "relative z-1 flex size-5.5 flex-none self-center items-center justify-center",
-          passed ? "text-faint" : "text-red",
+        {...stylex.props(
+          styles.resultGlyph,
+          passed ? styles.resultPassed : styles.resultFailed,
         )}
       >
         {passed ? <IconCheckCircle size={20} /> : <IconX size={20} />}
       </span>
-      <span className="shrink-0 text-item-title font-medium leading-5 text-dim">
+      <span {...stylex.props(styles.resultTitle)}>
         {passed ? "Ready to merge" : "Needs changes"}
       </span>
-      <span className="min-w-0 truncate text-label leading-4 text-faint">
-        {facts}
-      </span>
+      <span {...stylex.props(styles.resultFacts)}>{facts}</span>
     </div>
   );
 }
+
+const styles = stylex.create({
+  section: {
+    marginInline: "auto",
+    marginBottom: space.s12,
+    width: "100%",
+    maxWidth: geometry.sessionColumn,
+  },
+  /** A quiet transcript row on the step row: it brightens its ink on hover
+   *  rather than taking a wash, and its hover area hangs 8px past the text. */
+  heading: {
+    marginInline: `-${space.s8}`,
+    width: "fit-content",
+    maxWidth: loopFoldScale.headingMax,
+    alignItems: { default: "baseline", [media.phone]: "center" },
+    gap: space.s6,
+    paddingInline: space.s8,
+    paddingBlock: space.s4,
+    fontSize: text.itemTitle,
+    lineHeight: leading.box20,
+    color: {
+      default: color.faint,
+      ":hover": { default: color.faint, [media.hover]: color.dim },
+    },
+    backgroundColor: null,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+  },
+  truncate: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  meta: { flex: "none" },
+  chevron: {
+    display: "grid",
+    width: controlHeight.xs,
+    height: controlHeight.xs,
+    flex: "none",
+    placeItems: "center",
+    alignSelf: "center",
+    lineHeight: leading.none,
+    transitionProperty: "transform, translate, scale, rotate",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  chevronOpen: { rotate: "90deg" },
+  chevronGlyph: { display: "block" },
+  work: { marginTop: space.s2 },
+  result: {
+    marginTop: space.s4,
+    marginLeft: `-${space.s4}`,
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s8,
+    borderRadius: radius.control,
+    backgroundColor: color.transparent,
+    paddingBlock: space.s4,
+    ["cornerShape"]: corner.squircle,
+  },
+  resultGlyph: {
+    position: "relative",
+    zIndex: 1,
+    display: "flex",
+    width: transcriptRail.stepGlyph,
+    height: transcriptRail.stepGlyph,
+    flex: "none",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+  },
+  resultPassed: { color: color.faint },
+  resultFailed: { color: color.red },
+  resultTitle: {
+    flexShrink: 0,
+    fontSize: text.itemTitle,
+    lineHeight: leading.box20,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  resultFacts: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    lineHeight: leading.box16,
+    color: color.faint,
+  },
+});
