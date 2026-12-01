@@ -6,7 +6,6 @@ import {
 } from "react";
 import { useNavigation } from "../../hooks/useNavigation";
 import { useChannelNotifications } from "../../hooks/useChannelNotifications";
-import { useNotifications } from "../../hooks/useNotifications";
 import type { Route } from "../../lib/app-route";
 import {
   parseMinibarItems,
@@ -14,7 +13,6 @@ import {
   useMinibarItems,
 } from "../../lib/minibar-pref";
 import type { Place } from "../../lib/new-layout-place";
-import { unreadNotificationCount } from "../../lib/notifications";
 import {
   onSidebarToolsChanged,
   readHiddenSidebarTools,
@@ -37,7 +35,12 @@ import {
 } from "../../ui/menu";
 import { Dot } from "../../ui/status";
 import { Tooltip } from "../../ui/tooltip";
-import { IconDotsHorizontal, IconMessages, IconSliders } from "../icons";
+import {
+  IconDotsHorizontal,
+  IconGear,
+  IconMessages,
+  IconSliders,
+} from "../icons";
 import { MINIBAR_ITEMS, type MinibarItem } from "./minibar-model";
 import { BubbleGlyph, type BubbleGlyphId } from "./BubbleGlyph";
 import { useMinibarIconsPref } from "../../lib/minibar-icons-pref";
@@ -47,8 +50,6 @@ import {
   useSlackConversations,
 } from "../../lib/slack-conversations";
 import { OrganizationSwitcher } from "../OrganizationSwitcher";
-import { UserAvatar } from "../UserAvatar";
-import { useCurrentUser } from "../UserPicker";
 
 // Something new in the place: a dot on the glyph's top right corner.
 const PLACE_UNREAD_DOT = "pointer-events-none absolute -top-0.5 -right-0.5";
@@ -138,7 +139,6 @@ const BUBBLE_PLACES: ReadonlySet<string> = new Set<BubbleGlyphId>([
   "sessions",
   "channels",
   "team",
-  "activity",
   "support",
   "library",
 ]);
@@ -216,8 +216,8 @@ function MinibarItemToggles({
 }
 
 /**
- * The new layout's left edge: the organization at the top, the places under
- * it, and you at the bottom. It is the only part of the window left on the
+ * The new layout's left edge: the places at the top, then Settings and the
+ * organization at the bottom. It is the only part of the window left on the
  * chrome material; the sidebar and the workspace sit on the page beside it.
  *
  * What it carries besides Sessions is yours to choose: right-click it, or
@@ -225,8 +225,8 @@ function MinibarItemToggles({
  * (lib/minibar-pref.ts). Whatever is left out sits in the ⋯ menu.
  *
  * Desktop only. In the desktop shell the traffic lights sit over its top, so
- * the organization starts one header row down and the column is a drag
- * region (`wco-chrome`, base-platform.css).
+ * the places start one header row down and the column is a drag region
+ * (`wco-chrome`, base-platform.css).
  */
 export function Minibar({
   place,
@@ -251,16 +251,12 @@ export function Minibar({
    *  one shows it. */
   onRevealSidebar: () => void;
   connected: boolean;
-  /** Sits above your account, under the connection status: the Update
-   *  nudge, as an icon. */
+  /** Sits above Settings, under the connection status: the Update nudge,
+   *  as an icon. */
   accessory?: ReactNode;
 }) {
   const navigation = useNavigation();
-  const currentUser = useCurrentUser();
   const supportIsPage = useSupportIsPage();
-  const unreadNotifications = unreadNotificationCount(
-    useNotifications().threads,
-  );
   const iconStyle = useMinibarIconsPref();
   // A place's glyph, or its bubble under the Bubbly minibar icons setting.
   // A bubble carries its own badge: the accent dot vanished against a
@@ -297,8 +293,7 @@ export function Minibar({
     useHiddenChannels(),
   );
   const unread = (item: MinibarItem) =>
-    (item.id === "activity" && unreadNotifications > 0) ||
-    (item.id === "channels" && channelsUnread);
+    item.id === "channels" && channelsUnread;
   // A place reopens what you last had open in it; a pinned page opens
   // itself.
   const open = (item: MinibarItem) => {
@@ -311,11 +306,6 @@ export function Minibar({
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger render={<MinibarRail />}>
-        <OrganizationSwitcher
-          connected={connected}
-          onOpenSettings={navigation.openSettings}
-          variant="minibar"
-        />
         <div className="mt-1 flex flex-col items-center gap-1">
           <PlaceButton
             label="Sessions"
@@ -400,15 +390,22 @@ export function Minibar({
         <div className="min-h-0 flex-1" />
         <ConnectionStatusTile />
         {accessory}
-        <Tooltip label="Your settings" side="right">
+        {/* Opens on the Personal tab; the organization's own settings
+            are in its menu just below. */}
+        <Tooltip label="Settings" side="right">
           <Button
             variant="ghost"
             size="xl"
-            icon={<UserAvatar name={currentUser} size={30} />}
-            aria-label="Your settings"
+            icon={<IconGear size={24} />}
+            aria-label="Settings"
             onClick={() => navigation.openSettings("myAccounts")}
           />
         </Tooltip>
+        <OrganizationSwitcher
+          connected={connected}
+          onOpenSettings={navigation.openSettings}
+          variant="minibar"
+        />
       </ContextMenu.Trigger>
       <ContextMenu.Popup>
         <MinibarItemToggles shown={shown} supportIsPage={supportIsPage} />
@@ -418,8 +415,8 @@ export function Minibar({
 }
 
 /**
- * A restart or a lost connection, while it lasts: an accent ring above your
- * account, where the Update nudge lands once a restart shipped new code. It
+ * A restart or a lost connection, while it lasts: an accent ring above
+ * Settings, where the Update nudge lands once a restart shipped new code. It
  * replaces the status toast, which sat on the composer.
  */
 function ConnectionStatusTile() {

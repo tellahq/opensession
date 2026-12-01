@@ -62,7 +62,21 @@ const DIVIDER =
   // the outline's colour; DIVIDER_CORNERS rounds them.
   "new-layout:z-shell-overlay new-layout:-mt-px new-layout:bg-sidebar " +
   "new-layout:[box-shadow:-1px_0_0_var(--tab-edge),1px_0_0_var(--tab-edge)] " +
-  "new-layout:hover:bg-accent new-layout:[body.resizing-tab-split_&]:bg-accent";
+  "new-layout:hover:bg-accent new-layout:[body.resizing-tab-split_&]:bg-accent " +
+  // Where the chrome is see-through (the desktop shell's window material)
+  // or a gradient (Glass), no flat colour matches it, so the panel cuts the
+  // gap and the corners out of itself instead (WORKSPACE_SHELL, from the
+  // gap's box measured below). What this paints there is cut away with
+  // it, so the hairlines either side light up in its place.
+  "[html:is(.material-backdrop,[data-material=glass])_&]:new-layout:hover:[box-shadow:-1px_0_0_var(--accent),1px_0_0_var(--accent)] " +
+  "[html:is(.material-backdrop,[data-material=glass])_&]:new-layout:[body.resizing-tab-split_&]:[box-shadow:-1px_0_0_var(--accent),1px_0_0_var(--accent)]";
+
+const HOLE_VARS = [
+  "--split-hole-x",
+  "--split-hole-y",
+  "--split-hole-w",
+  "--split-hole-h",
+] as const;
 
 /**
  * The inner corners of the two pages, at the top and bottom of the gap: the
@@ -130,6 +144,7 @@ export function SessionSplit({
   const leftSocket = useWebSocket(focusedSide === "left");
   const rightSocket = useWebSocket(focusedSide === "right");
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const dividerRef = useRef<HTMLDivElement | null>(null);
   const stopResizeRef = useRef<(() => void) | null>(null);
   const [draftRatio, setDraftRatio] = useState(() => clampSplitRatio(ratio));
 
@@ -152,6 +167,36 @@ export function SessionSplit({
       host?.style.removeProperty("--split-ratio");
     };
   }, []);
+  // The gap's box in the workspace panel, for the panel to cut it out of
+  // itself (WORKSPACE_SHELL). The left column resizes whenever the gap
+  // moves (a drag, a window resize), so watching it and the split keeps up.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const divider = dividerRef.current;
+    const shell = root?.closest<HTMLElement>("[data-workspace-shell]");
+    if (!root || !divider || !shell || zoomedSide) return;
+    const measure = () => {
+      const outer = shell.getBoundingClientRect();
+      const gap = divider.getBoundingClientRect();
+      const box = [
+        gap.left - outer.left,
+        gap.top - outer.top,
+        gap.width,
+        gap.height,
+      ];
+      HOLE_VARS.forEach((name, i) =>
+        shell.style.setProperty(name, `${box[i]}px`),
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    if (root.firstElementChild) observer.observe(root.firstElementChild);
+    return () => {
+      observer.disconnect();
+      HOLE_VARS.forEach((name) => shell.style.removeProperty(name));
+    };
+  }, [zoomedSide]);
 
   function startResize(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
@@ -209,12 +254,15 @@ export function SessionSplit({
       ref={rootRef}
       // The new layout's gap reaches 1px up onto the window row's bottom line.
       className="grid min-h-0 min-w-0 flex-1 overflow-hidden new-layout:overflow-visible new-layout:[--split-gap:4px]"
+      // The workspace panel cuts the gap out of itself while it shows.
+      data-tab-split={zoomedSide ? undefined : ""}
       style={{
         gridTemplateColumns: zoomedSide ? "minmax(0, 1fr)" : SPLIT_COLUMNS,
       }}
     >
       {column("left", leftSocket)}
       <div
+        ref={dividerRef}
         className={cn(DIVIDER, zoomedSide && "hidden")}
         role="separator"
         aria-orientation="vertical"

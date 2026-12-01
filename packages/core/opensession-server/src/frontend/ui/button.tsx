@@ -141,7 +141,8 @@ const styles = stylex.create({
   // A labelled button is a pill at every size and variant. It matches the
   // new-session Create and the tabs. A true pill also opts out of base.css's
   // squircle (a squircle at 50% is a lobed blob). An icon-only button is a
-  // squircle instead (`iconOnlyCorner`), like the minibar tiles.
+  // squircle instead (`iconOnlyCorner`), like the minibar tiles, except a
+  // FAB and a `glass` disc, which stay true circles.
   //
   // Padding sits half a step wider than it did as a rect: a pill's ends eat
   // into the label's air.
@@ -785,7 +786,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       icon != null && hasLabel && iconLeadPad[size],
       (caret || trailing != null) && hasLabel && caretTrailPad[size],
       iconOnly && iconOnlyPad[size],
-      iconOnly && size !== "fab" && styles.iconOnlyCorner,
+      // A FAB and a glass disc stay circles at every width.
+      iconOnly &&
+        size !== "fab" &&
+        variant !== "glass" &&
+        styles.iconOnlyCorner,
       size === "fab" && styles.fabLift,
       !press && styles.noPress,
       skin,
