@@ -1,11 +1,16 @@
 import { useRef, useState, type CSSProperties, type TouchEvent } from "react";
-import { relativeTime } from "../../lib/api/request";
 import type { NotificationKind } from "../../lib/api/notifications";
 import {
-  INBOX_KIND_ICON,
+  INBOX_AVATAR_CUT,
+  INBOX_KIND_BADGE,
+  INBOX_LEAD,
   INBOX_ROW,
   INBOX_ROW_ACTIONS,
-  INBOX_ROW_HEAD,
+  INBOX_ROW_ACTIONS_HOVER,
+  INBOX_ROW_ASIDE,
+  INBOX_ROW_ASIDE_HOVER,
+  INBOX_ROW_CONTEXT,
+  INBOX_ROW_FADE,
   INBOX_ROW_META,
   INBOX_ROW_ITEM,
   INBOX_ROW_OPEN,
@@ -15,6 +20,7 @@ import {
   INBOX_SWIPE_READ,
   INBOX_SWIPE_ROW,
 } from "../../lib/inbox-classes";
+import { inboxTime } from "../../lib/inbox-time";
 import {
   markNotifications,
   openNotification,
@@ -37,17 +43,47 @@ import {
 } from "../icons";
 import { ListRow } from "../../ui/list-row";
 import { Dot } from "../../ui/status";
+import { UserAvatar } from "../UserAvatar";
 
-const KIND_ICON: Record<NotificationKind, React.ReactNode> = {
-  review_requested: <IconEye />,
-  team_review_requested: <IconPeople />,
-  review_done: <IconCheckCircle />,
-  mention: <IconAtSign />,
-  comment: <IconMessage />,
-  collaborator: <IconPeople />,
-  reminder: <IconClock />,
-  huddle: <IconHeadphones />,
+type KindIcon = typeof IconEye;
+
+const KIND_ICON: Record<NotificationKind, KindIcon> = {
+  review_requested: IconEye,
+  team_review_requested: IconPeople,
+  review_done: IconCheckCircle,
+  mention: IconAtSign,
+  comment: IconMessage,
+  collaborator: IconPeople,
+  reminder: IconClock,
+  huddle: IconHeadphones,
 };
+
+/** Who it is from, with the kind on a badge; the kind alone when nobody is. */
+function RowLead({ thread }: { thread: NotificationThread }) {
+  const Kind = KIND_ICON[thread.kind];
+  const actor = thread.actor?.trim();
+  return (
+    <span className={INBOX_LEAD} aria-hidden="true">
+      {actor ? (
+        <>
+          <UserAvatar
+            name={actor}
+            // A pull request's actor is its author's GitHub login.
+            login={thread.subject.type === "pr" ? actor : undefined}
+            size={32}
+            edge={false}
+            className={INBOX_AVATAR_CUT}
+          />
+          <span className={INBOX_KIND_BADGE}>
+            <Kind size={12} dense />
+          </span>
+        </>
+      ) : (
+        <Kind size={20} />
+      )}
+    </span>
+  );
+}
 
 const SWIPE_PX = 88;
 const SWIPE_THRESHOLD = 40;
@@ -75,11 +111,11 @@ export function NotificationRow({
   thread: NotificationThread;
   /** Runs before the row routes, e.g. to close the popover it sits in. */
   onOpen?: () => void;
-  /** The bell's popover: Done is the row's one action, so the title keeps
-   *  its width. Opening a row already reads it, and the page has both. */
+  /** The bell's popover: Done is the row's one action, shown over the time
+   *  while the row is lit, so the title keeps its width. Opening a row
+   *  already reads it, and the page has both. */
   dense?: boolean;
 }) {
-  const icon = KIND_ICON[thread.kind];
   const readLabel = thread.unread ? "Mark as read" : "Mark as unread";
   const toggleRead = () =>
     markNotifications([thread.id], { unread: !thread.unread });
@@ -87,8 +123,6 @@ export function NotificationRow({
     markNotifications([thread.id], { done: !thread.done });
   const reason = [thread.reason, thread.body].filter(Boolean).join(": ");
   const context = thread.subject.context;
-  // One line under the title: where it is, then why and what was said.
-  const meta = [context, reason].filter(Boolean).join(" · ");
 
   // Phone swipe: right reveals read/unread, left reveals done. A full swipe
   // does it; a partial one leaves the action standing, to tap.
@@ -158,6 +192,19 @@ export function NotificationRow({
     );
   }
 
+  const doneLabel = thread.done ? "Move to inbox" : "Done";
+  const doneButton = (
+    <Tooltip label={doneLabel} side="top">
+      <Button
+        size="sm"
+        variant="quiet"
+        aria-label={doneLabel}
+        icon={thread.done ? <IconUndo size={20} /> : <IconCheck size={20} />}
+        onClick={toggleDone}
+      />
+    </Tooltip>
+  );
+
   const rowStyle: SwipeStyle = { "--swipe-x": `${open}px` };
   const frameStyle: SwipeStyle = {
     "--swipe-read-w": `${Math.max(0, open)}px`,
@@ -215,9 +262,7 @@ export function NotificationRow({
             settle(0);
           }}
         >
-          <span className={INBOX_KIND_ICON} aria-hidden="true">
-            {icon}
-          </span>
+          <RowLead thread={thread} />
           <ListRow
             variant="bare"
             type="button"
@@ -232,21 +277,42 @@ export function NotificationRow({
             }}
             aria-label={`${thread.unread ? "Unread. " : ""}${thread.subject.title}. ${reason}`}
           >
-            <span className={INBOX_ROW_HEAD}>
-              <span className={INBOX_ROW_TITLE}>
-                {thread.subject.title || "Untitled"}
-              </span>
-              <span className={INBOX_ROW_TIME}>
-                {relativeTime(new Date(thread.updatedAt).toISOString())}
-                {/* Beside the time, as GitHub's inbox has it, so the
-                    content edge is free. */}
-                {thread.unread && <Dot tone="accent" />}
-              </span>
+            <span className={INBOX_ROW_TITLE}>
+              {thread.subject.title || "Untitled"}
             </span>
-            {meta && <span className={INBOX_ROW_META}>{meta}</span>}
+            {(context || reason) && (
+              // One line under the title: where it is, then why and what
+              // was said.
+              <span className={INBOX_ROW_META}>
+                {context && (
+                  <span className={INBOX_ROW_CONTEXT}>
+                    {context}
+                    {reason ? " · " : ""}
+                  </span>
+                )}
+                {reason}
+              </span>
+            )}
           </ListRow>
-          <div className={INBOX_ROW_ACTIONS}>
-            {!dense && (
+          <div className={cn(INBOX_ROW_ASIDE, dense && INBOX_ROW_ASIDE_HOVER)}>
+            <time
+              className={cn(INBOX_ROW_TIME, dense && INBOX_ROW_FADE)}
+              dateTime={new Date(thread.updatedAt).toISOString()}
+            >
+              {inboxTime(thread.updatedAt)}
+            </time>
+            {thread.unread && (
+              <Dot
+                tone="accent"
+                className={dense ? INBOX_ROW_FADE : undefined}
+              />
+            )}
+            {dense && (
+              <div className={INBOX_ROW_ACTIONS_HOVER}>{doneButton}</div>
+            )}
+          </div>
+          {!dense && (
+            <div className={INBOX_ROW_ACTIONS}>
               <Tooltip label={readLabel} side="top">
                 <Button
                   size="sm"
@@ -256,19 +322,9 @@ export function NotificationRow({
                   onClick={toggleRead}
                 />
               </Tooltip>
-            )}
-            <Tooltip label={thread.done ? "Move to inbox" : "Done"} side="top">
-              <Button
-                size="sm"
-                variant="quiet"
-                aria-label={thread.done ? "Move to inbox" : "Done"}
-                icon={
-                  thread.done ? <IconUndo size={20} /> : <IconCheck size={20} />
-                }
-                onClick={toggleDone}
-              />
-            </Tooltip>
-          </div>
+              {doneButton}
+            </div>
+          )}
         </div>
       </div>
     </li>

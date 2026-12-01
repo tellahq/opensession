@@ -47,3 +47,33 @@ export function facepileAvatarStyle(
     boxShadow: `var(--avatar-edge), 0 0 0 2px ${ring}`,
   };
 }
+
+/**
+ * The header pile's people: everyone here now (`viewers`, already without
+ * your own devices), then the workspace's people who are not, each once and
+ * never you. `members` is the creator and collaborators of a shared
+ * workspace, empty for one nobody was added to.
+ */
+export function workspacePeople(
+  viewers: string[],
+  members: string[],
+  me?: string | null,
+): Array<{ name: string; here: boolean }> {
+  const seen = new Set<string>();
+  const mine = personKey(me || "");
+  if (mine) seen.add(mine);
+  const people: Array<{ name: string; here: boolean }> = [];
+  for (const { name } of dedupeViewers(viewers)) {
+    const key = personKey(name);
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    people.push({ name, here: true });
+  }
+  for (const name of members) {
+    const key = personKey(name);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    people.push({ name, here: false });
+  }
+  return people;
+}

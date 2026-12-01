@@ -631,7 +631,8 @@ type Signal = {
   /** One line, printed beside the count: what to reach for instead. */
   instead: string;
   /** Paths (relative to src/frontend) whose prefix is exempt. */
-  exempt?: string[];
+  /** Path prefixes under the frontend, or patterns, the signal skips. */
+  exempt?: (string | RegExp)[];
   /** `constants`: the frontend's exported string constants, by name. */
   count(source: string, constants: ReadonlyMap<string, string>): number;
 };
@@ -933,7 +934,9 @@ const SIGNALS: Signal[] = [
     id: "stylex-raw-value",
     instead:
       "a named step from ui/tokens.stylex.ts (space, controlHeight, radius, text, color)",
-    exempt: ["ui/tokens.stylex.ts"],
+    // Token files: ui/tokens.stylex.ts for the shared scales, and an area's
+    // own `lib/<area>.stylex.ts` for geometry only that area measures.
+    exempt: [/\.stylex\.ts$/],
     count: countStylexRawValues,
   },
   {
@@ -1014,7 +1017,12 @@ for (const name of ambiguous) exported.delete(name);
 for (const [path, source] of sources) {
   const rel = relative(FRONTEND, path);
   for (const signal of SIGNALS) {
-    if (signal.exempt?.some((prefix) => rel.startsWith(prefix))) continue;
+    if (
+      signal.exempt?.some((rule) =>
+        typeof rule === "string" ? rel.startsWith(rule) : rule.test(rel),
+      )
+    )
+      continue;
     const n = signal.count(source, exported);
     if (!n) continue;
     counts.set(signal.id, (counts.get(signal.id) ?? 0) + n);

@@ -113,11 +113,6 @@
   --bubble-2: #f679a8;
   --bubble-3: #d64d80;
 }
-.bubble-glyph[data-tone="orange"] {
-  --bubble-1: #ffe1a0;
-  --bubble-2: #f7a21c;
-  --bubble-3: #dc7808;
-}
 .bubble-glyph[data-tone="coral"] {
   --bubble-1: #ffd6c8;
   --bubble-2: #ff7d5c;
