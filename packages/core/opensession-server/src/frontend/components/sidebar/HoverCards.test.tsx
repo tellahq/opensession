@@ -398,19 +398,20 @@ describe("the card's PR is the chip the rest of the app draws", () => {
   test("it is a control, and it still leaves for the provider", () => {
     const tag = chip(cardWithPr({}));
     expect(tag).toContain('target="_blank"');
-    expect(tag).toContain("min-h-6.5");
-    expect(tag).not.toContain("text-dim");
+    // Sized like the <Button size="sm"> beside it, not a muted link.
+    expect(tag).toContain("chip.card");
+    expect(tag).not.toContain("chip.muted");
   });
 
   test("its colour is the PR's state, not one fixed link colour", () => {
-    expect(chip(cardWithPr({}))).toContain("text-green");
-    expect(chip(cardWithPr({ prState: "MERGED" }))).toContain("text-purple");
+    expect(chip(cardWithPr({}))).toContain("chip.green");
+    expect(chip(cardWithPr({ prState: "MERGED" }))).toContain("chip.purple");
     expect(
       chip(
         cardWithPr({
           prChecks: { total: 2, passed: 1, failed: 1, pending: 0 },
         }),
       ),
-    ).toContain("text-red");
+    ).toContain("chip.red");
   });
 });
