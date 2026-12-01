@@ -15,6 +15,7 @@ import { ResponsiveDialog } from "../../ui/sheet";
 import { IconSmile, IconX } from "../icons";
 import { EmojiPicker } from "./EmojiPicker";
 import * as stylex from "@stylexjs/stylex";
+import { channelScale } from "../../lib/channels.stylex";
 import { focusStyles } from "../../ui/focus-styles";
 import {
   color,
@@ -120,14 +121,27 @@ function StatusForm({
           side="bottom"
           tooltip="Pick an emoji"
           onPick={(entry) =>
-            setEmoji({ char: entry.char, code: `:${entry.name}:` })
+            // A workspace emoji shows as its image, as a set status does.
+            setEmoji({ char: entry.url ?? entry.char, code: `:${entry.name}:` })
           }
           trigger={
             <Button
               variant="soft"
               size="md"
               aria-label="Status emoji"
-              icon={emoji.char ? <span>{emoji.char}</span> : SMILE_GLYPH}
+              icon={
+                /^(https?|data):/.test(emoji.char) ? (
+                  <img
+                    src={emoji.char}
+                    alt=""
+                    {...stylex.props(styles.customEmoji)}
+                  />
+                ) : emoji.char ? (
+                  <span>{emoji.char}</span>
+                ) : (
+                  SMILE_GLYPH
+                )
+              }
             />
           }
         />
@@ -205,6 +219,11 @@ function StatusForm({
 }
 
 const styles = stylex.create({
+  customEmoji: {
+    width: channelScale.inlineEmoji,
+    height: channelScale.inlineEmoji,
+    objectFit: "contain",
+  },
   head: { display: "flex", alignItems: "center", gap: space.s8 },
   title: {
     margin: 0,

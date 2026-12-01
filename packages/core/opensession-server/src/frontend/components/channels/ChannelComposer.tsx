@@ -57,6 +57,7 @@ import {
   weight,
 } from "../../ui/tokens.stylex";
 import { channelScale } from "../../lib/channels.stylex";
+import { useCustomEmoji } from "../../lib/custom-emoji";
 import { Textarea } from "../../ui/input";
 import { pasteMarkup, richPaste } from "../../lib/channel-paste";
 import { ListRow } from "../../ui/list-row";
@@ -250,6 +251,7 @@ export function ChannelComposer({
       (draftOf ? readDraft(draftOf.channelId, draftOf.thread) : undefined),
   );
   const [draft, setDraftText] = useState(stored?.text ?? "");
+  const customEmoji = useCustomEmoji();
   const [sending, setSending] = useState(false);
   const [broadcast, setBroadcast] = useState(false);
   const [formatting, setFormatting] = useState(!compact);
@@ -327,7 +329,7 @@ export function ChannelComposer({
           ? channelMatches(peekConversations() ?? [], channel.query).map(
               (conversation) => ({ kind: "channel" as const, conversation }),
             )
-          : emojiMatches(emoji!.query)
+          : emojiMatches(emoji!.query, customEmoji)
               .slice(0, 6)
               .map((entry) => ({ kind: "emoji" as const, entry }));
   const active = suggestions[Math.min(highlight, suggestions.length - 1)];
@@ -544,7 +546,15 @@ export function ChannelComposer({
               ) : (
                 <>
                   <span {...stylex.props(styles.emojiChar)}>
-                    {suggestion.entry.char}
+                    {suggestion.entry.url ? (
+                      <img
+                        src={suggestion.entry.url}
+                        alt=""
+                        {...stylex.props(styles.customEmoji)}
+                      />
+                    ) : (
+                      suggestion.entry.char
+                    )}
                   </span>
                   <span {...stylex.props(styles.emojiName)}>
                     :{suggestion.entry.name}:
@@ -933,6 +943,12 @@ const styles = stylex.create({
     color: color.faint,
   },
   emojiChar: { fontSize: text.dialogTitle },
+  customEmoji: {
+    display: "block",
+    width: channelScale.emojiPickerImage,
+    height: channelScale.emojiPickerImage,
+    objectFit: "contain",
+  },
   emojiName: { color: color.dim },
   /** `composer` stays on the box as a hook: base.css keys phone keyboard
    *  behaviour off the class name. */

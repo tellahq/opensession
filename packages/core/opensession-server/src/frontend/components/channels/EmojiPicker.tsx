@@ -112,9 +112,13 @@ export function EmojiPicker({
   const phone = useIsPhone();
   const history = useEmojiHistory();
   // Two full rows.
-  const frequent = frequentEmoji(parseHistory(history), phone ? 16 : 18);
-  // The workspace's own emoji, last, as in Slack.
+  // The workspace's own emoji: in Frequently used, and last, as in Slack.
   const custom = useCustomEmoji();
+  const frequent = frequentEmoji(
+    parseHistory(history),
+    phone ? 16 : 18,
+    custom,
+  );
   const sections = [
     { id: "frequent" as const, label: "Frequently used", entries: frequent },
     ...EMOJI_CATEGORIES,
