@@ -29,7 +29,7 @@ import {
 } from "../lib/pr-rows";
 import { Button } from "../ui/button";
 import { ListRow } from "../ui/list-row";
-import { Dot, PulseDot } from "../ui/status";
+import { PulseDot } from "../ui/status";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { ResponsiveDialog } from "../ui/sheet";
 import { Page } from "../ui/page";
@@ -45,7 +45,7 @@ import { ExpandingSearch } from "./ExpandingSearch";
 import { EmptyState } from "../ui/state";
 import { prListStyles } from "../lib/pr-list-classes";
 import { focusStyles } from "../ui/focus-styles";
-import { prScale } from "../lib/prs.stylex";
+import { prScale, statsMarker } from "../lib/prs.stylex";
 import {
   color,
   corner,
@@ -61,6 +61,8 @@ import {
 } from "../ui/tokens.stylex";
 import {
   IconArchive,
+  IconArrowDownShort,
+  IconArrowUpShort,
   IconDotsHorizontal,
   IconGitMerge,
   IconPeople,
@@ -138,19 +140,14 @@ function fmtAgentTime(ms: number): string {
   return `${hours >= 10 ? Math.round(hours) : hours.toFixed(1)}h`;
 }
 
-function runningLabel(running: number): string {
-  if (running === 0) return "No agents running";
-  return running === 1 ? "1 agent running" : `${running} agents running`;
-}
-
 // Agent time over the last seven whole days against the seven before them. A
 // percentage is the only shape a trend takes in one clause, and agent time is
 // the field that answers "how much did we get through" without needing a
 // second number beside it. Under 5% is noise at this scale, so it says so
 // rather than reporting a 2% week as movement.
 interface WeekTrend {
-  value: string;
-  detail: string;
+  /** Signed percentage change, or 0 when the weeks are level. */
+  pct: number;
   summary: string;
 }
 
@@ -159,21 +156,36 @@ function weekTrend(stats: HomeStats | null): WeekTrend | null {
   const before = stats?.priorWeek?.durationMs ?? 0;
   if (!now || !before) return null;
   const pct = Math.round(((now - before) / before) * 100);
-  if (Math.abs(pct) < 5) {
-    return {
-      value: "Level",
-      detail: "with last week",
-      summary: "level with last week",
-    };
-  }
-  const direction = pct > 0 ? "busier" : "quieter";
+  if (Math.abs(pct) < 5) return { pct: 0, summary: "level with last week" };
   return {
-    value: `${Math.abs(pct)}%`,
-    detail: `${direction} than last week`,
-    summary: `${Math.abs(pct)}% ${direction} than last week`,
+    pct,
+    summary: `${Math.abs(pct)}% ${pct > 0 ? "busier" : "quieter"} than last week`,
   };
 }
 
+function TrendDetail({ trend }: { trend: WeekTrend | null }) {
+  if (!trend) return <>No week before to compare</>;
+  if (trend.pct === 0) return <>Level with last week</>;
+  const Arrow = trend.pct > 0 ? IconArrowUpShort : IconArrowDownShort;
+  return (
+    <>
+      <span
+        {...stylex.props(
+          styles.trend,
+          trend.pct > 0 ? styles.trendUp : styles.trendDown,
+        )}
+      >
+        <Arrow size={12} dense />
+        {Math.abs(trend.pct)}%
+      </span>
+      vs last week
+    </>
+  );
+}
+
+// One figure. The tile's fill is a wash of ink rather than an opaque grey, so
+// it takes on whatever page it sits on: a tinted Glass panel or an accent
+// stays the same hue inside the tile instead of turning into a grey block.
 function OverviewTile({
   label,
   value,
@@ -183,28 +195,22 @@ function OverviewTile({
 }: {
   label: string;
   value?: string;
-  detail?: string;
+  detail?: React.ReactNode;
   live?: boolean;
   loading?: boolean;
 }) {
   return (
     <span {...stylex.props(styles.tile)}>
       <span {...stylex.props(styles.tileLabel)}>
-        {live === undefined ? null : live ? (
-          <PulseDot size={7} />
-        ) : (
-          <Dot tone="line" size="sm" />
-        )}
-        {label}
+        <span {...stylex.props(styles.truncate)}>{label}</span>
+        {live ? <PulseDot size={7} /> : null}
       </span>
       {loading ? (
         <span {...stylex.props(styles.tileSkeleton)} />
       ) : (
         <span {...stylex.props(styles.tileValue)}>{value}</span>
       )}
-      {detail ? (
-        <span {...stylex.props(styles.tileDetail)}>{detail}</span>
-      ) : null}
+      <span {...stylex.props(styles.tileDetail)}>{loading ? " " : detail}</span>
     </span>
   );
 }
@@ -223,6 +229,7 @@ function OverviewStats({
   onOpenAnalytics?: () => void;
 }) {
   const today = stats?.today;
+  const week = stats?.completeWeek;
   const trend = weekTrend(stats);
   return (
     <ListRow
@@ -239,12 +246,12 @@ function OverviewStats({
       aria-label="Open Analytics"
       aria-busy={!stats}
       variant="bare"
-      {...stylex.props(styles.stats, focusStyles.ringInset)}
+      {...stylex.props(styles.stats, focusStyles.ringInset, statsMarker)}
     >
       <OverviewTile
         label="Agents running"
         value={String(running)}
-        detail={runningLabel(running)}
+        detail={running > 0 ? "Working now" : "All quiet"}
         live={running > 0}
       />
       <OverviewTile
@@ -256,13 +263,16 @@ function OverviewStats({
       <OverviewTile
         label="Agent time today"
         value={today ? fmtAgentTime(today.durationMs) : undefined}
+        detail={
+          today ? `${fmtCompact(today.outputTokens)} tokens out` : undefined
+        }
         loading={!today}
       />
       <OverviewTile
-        label="Weekly activity"
-        value={trend?.value}
-        detail={trend?.detail}
-        loading={!stats}
+        label="Agent time this week"
+        value={week ? fmtAgentTime(week.durationMs) : undefined}
+        detail={<TrendDetail trend={trend} />}
+        loading={!week}
       />
     </ListRow>
   );
@@ -293,6 +303,8 @@ const styles = stylex.create({
   fit: { minWidth: 0 },
   keep: { flexShrink: 0 },
   // The day's figures: four tiles in one row on a desktop, two on a phone.
+  /** The row of tiles is one route to Analytics; the tiles themselves
+   *  answer its hover, so the row keeps no wash of its own. */
   stats: {
     display: "grid",
     width: "100%",
@@ -301,54 +313,60 @@ const styles = stylex.create({
       [media.desktop]: "repeat(4, minmax(0, 1fr))",
     },
     alignItems: "stretch",
-    gap: space.s12,
-    borderRadius: radius.xl,
+    gap: { default: space.s12, [media.narrow]: space.s8 },
+    borderRadius: radius.xxl,
     ["cornerShape"]: corner.squircle,
     padding: 0,
     textAlign: "left",
     fontVariantNumeric: "tabular-nums",
-    // ListRow's own wash: the whole row is one route to Analytics.
+    backgroundColor: color.transparent,
+  },
+  /** A wash of ink rather than an opaque grey, so a tinted Glass panel or
+   *  an accent keeps its hue inside the tile. */
+  tile: {
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
     backgroundColor: {
-      default: null,
-      ":hover": { default: null, [media.hover]: color.hover },
+      default: color.hover,
+      [stylex.when.ancestor(":hover", statsMarker)]: {
+        default: color.hover,
+        [media.hover]: color.pressed,
+      },
     },
-    transitionProperty:
-      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    paddingInline: { default: space.s20, [media.narrow]: space.s16 },
+    paddingBlock: space.s16,
+    transitionProperty: "background-color",
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
-  statsGap: { marginBottom: { default: space.s24, [media.narrow]: space.s16 } },
-  tile: {
-    minWidth: 0,
-    borderRadius: radius.xl,
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: color.raised,
-    paddingInline: space.s20,
-    paddingBlock: space.s16,
-  },
   tileLabel: {
     display: "flex",
+    minWidth: 0,
     alignItems: "center",
+    justifyContent: "space-between",
     gap: space.s8,
     fontSize: text.label,
     fontWeight: weight.medium,
     color: color.dim,
   },
   tileSkeleton: {
-    marginTop: space.s8,
+    marginTop: space.s10,
     display: "block",
-    height: space.s24,
+    height: prScale.statSkeletonHeight,
     width: prScale.statSkeleton,
-    borderRadius: radius.sm,
+    borderRadius: radius.md,
     ["cornerShape"]: corner.squircle,
-    backgroundColor: color.line,
+    backgroundColor: color.pressed,
     animationName: { default: pulse, [media.reducedMotion]: "none" },
     animationDuration: motion.breath,
     animationTimingFunction: motion.breathEase,
     animationIterationCount: "infinite",
   },
   tileValue: {
-    marginTop: space.s4,
+    marginTop: space.s6,
     display: "block",
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -356,12 +374,15 @@ const styles = stylex.create({
     fontSize: text.stat,
     lineHeight: prScale.statLine,
     letterSpacing: prScale.statTracking,
-    fontWeight: weight.strong,
+    fontWeight: weight.title,
     color: color.fg,
   },
   tileDetail: {
     marginTop: space.s4,
-    display: "block",
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s4,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
@@ -369,6 +390,15 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     color: color.faint,
   },
+  trend: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s2,
+    fontWeight: weight.medium,
+  },
+  trendUp: { color: color.green },
+  trendDown: { color: color.dim },
+  statsGap: { marginBottom: { default: space.s24, [media.narrow]: space.s16 } },
   controls: {
     marginLeft: "auto",
     display: "flex",

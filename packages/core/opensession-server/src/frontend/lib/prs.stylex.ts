@@ -20,6 +20,7 @@ export const prScale = stylex.defineConsts({
   statLine: "var(--type-stat-line)",
   statTracking: "-0.025em",
   statSkeleton: "64px",
+  statSkeletonHeight: "28px",
   /** A scope filter's label, before it truncates. */
   scopeLabel: "160px",
   /** The blank a menu row keeps where its siblings show an 18px face. */
@@ -145,3 +146,6 @@ export const prListScale = stylex.defineConsts({
 
 /** A check row: its outbound arrow brightens with the row's hover. */
 export const checkRowMarker = stylex.defineMarker();
+
+/** The PR list's stats row: its tiles darken while the row is hovered. */
+export const statsMarker = stylex.defineMarker();
