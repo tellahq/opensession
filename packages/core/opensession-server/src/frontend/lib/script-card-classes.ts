@@ -1,8 +1,54 @@
 /** Visual shell of a script run card (ScriptRunsCard): the live ask card's
- *  surface, tighter, since several can stack. */
-export const SCRIPT_CARD_SHELL =
-  "mx-auto mb-3 mt-2 flex w-full max-w-[var(--session-col)] flex-col gap-3 rounded-xl bg-raised p-4 [corner-shape:var(--cs)]";
+ *  surface, tighter, since several can stack, and its log tail. */
 
-/** The log tail: a code well that follows its end. */
-export const SCRIPT_OUTPUT =
-  "m-0 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-control bg-code-well p-3 font-mono text-meta leading-relaxed text-code-well-ink phone:max-h-56";
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  corner,
+  font,
+  geometry,
+  leading,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { toolScale, transcriptColor } from "./transcript.stylex";
+
+export const scriptCardStyles = stylex.create({
+  shell: {
+    marginInline: "auto",
+    marginTop: space.s8,
+    marginBottom: space.s12,
+    display: "flex",
+    width: "100%",
+    maxWidth: geometry.sessionColumn,
+    flexDirection: "column",
+    gap: space.s12,
+    borderRadius: radius.xl,
+    backgroundColor: color.raised,
+    padding: space.s16,
+    ["cornerShape"]: corner.squircle,
+  },
+  /** The log tail: a code well that follows its end. */
+  output: {
+    margin: 0,
+    maxHeight: {
+      default: toolScale.scriptOutputMax,
+      [media.phone]: toolScale.scriptOutputMaxPhone,
+    },
+    overflow: "auto",
+    borderRadius: radius.control,
+    backgroundColor: transcriptColor.codeWell,
+    padding: space.s12,
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    overflowWrap: "break-word",
+    whiteSpace: "pre-wrap",
+    color: transcriptColor.codeWellInk,
+    ["cornerShape"]: corner.squircle,
+  },
+});

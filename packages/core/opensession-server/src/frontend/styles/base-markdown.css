@@ -1582,10 +1582,36 @@ html[data-theme="light"] span.commit-ref:hover {
 
 /* The line-number gutter shiki writes into highlighted output
    (lib/shiki-engine.ts). Renderer-emitted, same as the chips above. The code
-   well overrides the colour for its own darker surface, from the markup. */
+   well (lib/tool-classes.ts) sets `--shiki-gutter-ink` for its own darker
+   surface. */
 .shiki-gutter {
-  color: var(--text-faint);
+  color: var(--shiki-gutter-ink, var(--text-faint));
   user-select: none;
+}
+
+/* A tool call's highlighted snippet (CodeHighlight, `TOOL_PRE_CODE`). Shiki
+   emits its own `pre.shiki` with a theme background and type of its own;
+   every declaration here undoes that so the snippet inherits the well. */
+.tool-pre-code pre.shiki {
+  margin: 0;
+  padding: 0;
+  background-color: transparent !important;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.tool-pre-code pre.shiki code {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* Reasoning is never answer emphasis: a provider's `**title**` stays
+   structurally intact for markdown but reads at body weight
+   (MessageBubble's reasoning body). */
+.msg-reasoning-body strong {
+  font-weight: 400;
 }
 
 /* ── Diff fences ────────────────────────────────────────────────

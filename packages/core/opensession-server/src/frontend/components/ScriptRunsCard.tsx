@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import type { ScriptRunWire } from "@tellahq/opensession-protocol/session";
 import { BASE_PATH } from "../lib/base";
 import { elapsedSince, formatDuration, clockOptions } from "../lib/time";
@@ -11,7 +12,19 @@ import { IconX } from "./icons";
 import { hiddenScriptRunIds, hideScriptRun } from "../lib/hidden-script-runs";
 import { Dot, type DotTone, PulseDot } from "../ui/status";
 import { InlineAlert } from "../ui/state";
-import { SCRIPT_CARD_SHELL, SCRIPT_OUTPUT } from "../lib/script-card-classes";
+import { scriptCardStyles } from "../lib/script-card-classes";
+import { SELECTABLE } from "../ui/dialog-styles";
+import {
+  color,
+  font,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
 
 /** An ended run stays on screen this long, so its outcome is seen. */
 const ENDED_VISIBLE_MS = 5 * 60_000;
@@ -76,7 +89,7 @@ export function ScriptRunsCard({ sessionId }: { sessionId: string }) {
 
   if (!visible.length) return null;
   return (
-    <div className="flex flex-col">
+    <div {...stylex.props(styles.stack)}>
       {visible.map((run) => (
         <ScriptRunRow
           key={run.id}
@@ -184,14 +197,15 @@ function ScriptRunRow({
   }
 
   return (
-    <section className={SCRIPT_CARD_SHELL} aria-label={`Script: ${run.title}`}>
-      <div className="flex min-w-0 items-center gap-2.5">
+    <section
+      {...stylex.props(scriptCardStyles.shell)}
+      aria-label={`Script: ${run.title}`}
+    >
+      <div {...stylex.props(styles.head)}>
         {tone === "running" ? <PulseDot /> : <Dot tone={DOT[tone]} />}
-        <span className="min-w-0 flex-1 truncate text-label font-semibold text-fg">
-          {run.title}
-        </span>
+        <span {...stylex.props(styles.title)}>{run.title}</span>
         {running && (
-          <span className="shrink-0 text-meta text-dim tabular-nums">
+          <span {...stylex.props(styles.elapsed)}>
             {elapsedSince(Date.parse(run.startedAt), now)}
           </span>
         )}
@@ -199,7 +213,7 @@ function ScriptRunRow({
           <Button
             variant="quiet"
             size="sm"
-            className="-my-1 -mr-1.5"
+            xstyle={styles.close}
             icon={<IconX size={20} />}
             aria-label="Close"
             onClick={close}
@@ -207,7 +221,8 @@ function ScriptRunRow({
         </Tooltip>
       </div>
 
-      <p className="m-0 text-supporting text-dim [overflow-wrap:anywhere]">
+      {/* `selectable`: supporting copy stays selectable (base.css). */}
+      <p className={`${SELECTABLE} ${stylex.props(styles.summary).className}`}>
         {text}
         {running &&
           !run.stopping &&
@@ -260,10 +275,10 @@ function CredentialCalls({
     ? Math.min(100, Math.floor((credential.calls / credential.maxCalls) * 100))
     : 0;
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex min-w-0 items-baseline justify-between gap-3 text-meta text-dim">
-        <span className="min-w-0 truncate">{credential.service}</span>
-        <span className="shrink-0 tabular-nums">
+    <div {...stylex.props(styles.calls)}>
+      <div {...stylex.props(styles.callsHead)}>
+        <span {...stylex.props(styles.service)}>{credential.service}</span>
+        <span {...stylex.props(styles.count)}>
           {credential.calls.toLocaleString()} of{" "}
           {credential.maxCalls.toLocaleString()} calls
           {credential.denied
@@ -277,12 +292,9 @@ function CredentialCalls({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        className="h-1 overflow-hidden rounded-full bg-fg/8"
+        {...stylex.props(styles.track)}
       >
-        <div
-          className="h-full rounded-full bg-fg transition-[width] duration-long motion-reduce:transition-none"
-          style={{ width: `${percent}%` }}
-        />
+        <div {...stylex.props(styles.fill)} style={{ width: `${percent}%` }} />
       </div>
     </div>
   );
@@ -322,17 +334,93 @@ function ScriptOutput({ run }: { run: ScriptRunWire }) {
   }, [output]);
 
   return (
-    <div className="flex flex-col gap-2">
-      <pre ref={preRef} className={SCRIPT_OUTPUT}>
+    <div {...stylex.props(styles.output)}>
+      <pre ref={preRef} {...stylex.props(scriptCardStyles.output)}>
         {output === null
           ? "Loading…"
           : output.trim()
             ? output
             : "No output yet."}
       </pre>
-      <span className="text-meta text-faint [overflow-wrap:anywhere]">
-        <span className="font-mono">{run.command}</span>
+      <span {...stylex.props(styles.command)}>
+        <span {...stylex.props(styles.mono)}>{run.command}</span>
       </span>
     </div>
   );
 }
+
+const styles = stylex.create({
+  stack: { display: "flex", flexDirection: "column" },
+  head: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s10,
+  },
+  title: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  elapsed: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+    fontVariantNumeric: "tabular-nums",
+  },
+  /** Keeps the close target from growing the header row. */
+  close: { marginBlock: `-${space.s4}`, marginInlineEnd: `-${space.s6}` },
+  summary: {
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    overflowWrap: "anywhere",
+    color: color.dim,
+  },
+  calls: { display: "flex", flexDirection: "column", gap: space.s6 },
+  callsHead: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: space.s12,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  service: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  count: { flexShrink: 0, fontVariantNumeric: "tabular-nums" },
+  track: {
+    height: space.s4,
+    overflow: "hidden",
+    borderRadius: radius.pill,
+    backgroundColor: tint.fg8,
+  },
+  fill: {
+    height: "100%",
+    borderRadius: radius.pill,
+    backgroundColor: color.fg,
+    transitionProperty: { default: "width", [media.reducedMotion]: "none" },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.long,
+  },
+  output: { display: "flex", flexDirection: "column", gap: space.s8 },
+  command: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    overflowWrap: "anywhere",
+    color: color.faint,
+  },
+  mono: { fontFamily: font.mono },
+});
