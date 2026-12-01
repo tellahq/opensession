@@ -280,6 +280,16 @@
 	   two surfaces. Anything that has to be seen as a rule takes --divider or
 	   --border; this one is meant to be felt and not looked at. */
   --divider-soft: color-mix(in srgb, var(--border) 34%, transparent);
+  /* The edge of a posted picture or video. Drawn inside the media (an outline
+	   drawn inward), not as a border round it: a translucent ink over the
+	   picture's own edge pixels, so a white screenshot on a white page still
+	   shows where it ends and a dark one barely changes. Half a pixel, the
+	   weight of the ring round a material surface: a full grey border outside
+	   framed every screenshot like a form field. */
+  --media-edge: color-mix(in srgb, var(--text) 12%, transparent);
+  /* The corner of that picture or video, the control corner: a screenshot
+	   is a large tile, and the old 7px read sharper than the chrome round it. */
+  --radius-media: calc(12px * var(--rf));
   /* The scrollbar thumb, on the platforms that draw a permanent one (see the
 	   scrollbar block further down). Translucent rather than a picked grey: the
 	   scrollers sit on four different fills, and an alpha keeps the thumb in the
