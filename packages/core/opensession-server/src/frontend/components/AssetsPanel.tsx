@@ -76,9 +76,9 @@ export function AssetsPanel({
   if (!files.length) {
     return (
       <EmptyState
-        placement="page"
         icon={<IconFile size={22} />}
         title="No assets yet"
+        className="h-full min-h-60 px-6"
       >
         Ask the agent to save a visualization, report, or demo page here. It
         writes files with opensession-assets' write_asset and they preview live
