@@ -1014,7 +1014,7 @@ export function CommentableDiff({ patch, options }: Props) {
     <>
       {showGroupsStatus && groupsLoading && (
         <span {...stylex.props(styles.groupsNote)} role="status">
-          <Spinner className={stylex.props(styles.faint).className} />
+          <Spinner xstyle={styles.faint} />
           Organizing files…
         </span>
       )}
