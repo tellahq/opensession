@@ -6,6 +6,12 @@
  * and Sent routes (server/routes/slack-channels.ts).
  */
 import { hasLayoutBlocks, richAttachments, richBlocks } from "./rich-content";
+import {
+  isRichTextOnly,
+  namesInText,
+  richTextBlocks,
+  richTextIds,
+} from "./rich-text";
 import { resolveSlackUser } from "./slack-api";
 
 /** Message subtypes a channel shows besides plain messages. Joins, topic
@@ -101,7 +107,13 @@ export async function renderSlackText(
     .replace(/<(https?:[^|>]+)\|([^>]+)>/g, "[$2]($1)")
     .replace(/<(https?:[^>]+)>/g, "$1")
     .replace(/<!(here|channel|everyone)(\|[^>]*)?>/g, "[[@$1]]")
-    .replace(/<#[A-Z0-9]+\|([^>]*)>/g, "[[#$1]]");
+    .replace(/<!subteam\^[A-Z0-9]+\|@?([^>]+)>/g, "[[@$1]]")
+    .replace(/<!subteam\^[A-Z0-9]+>/g, "[[@group]]")
+    // A date, in the words its author gave it.
+    .replace(/<!date\^\d+\^[^|>]*\|([^>]*)>/g, "$1")
+    .replace(/<#[A-Z0-9]+\|([^>]*)>/g, "[[#$1]]")
+    // Slack leaves a channel's name out more often than not.
+    .replace(/<#[A-Z0-9]+>/g, "[[#channel]]");
   const mentionIds = [...text.matchAll(/<@(U[A-Z0-9]+)>/g)].map((m) => m[1]!);
   for (const id of [...new Set(mentionIds)]) {
     const u = await resolveSlackUser(id).catch(() => ({ name: "someone" }));
@@ -128,7 +140,7 @@ export async function messageConverter(
   caller: string | undefined,
   grantToken: string | undefined,
 ): Promise<(m: any, opts?: { inThread?: boolean }) => Promise<any | null>> {
-  const { customEmojiMap, emojifySlackText, reactionDisplay } =
+  const { customEmojiMap, emojifySlackText, reactionDisplay, standardEmoji } =
     await import("./emoji");
   const { personaName } = await import("../../server/config");
   const custom = await customEmojiMap(grantToken);
@@ -153,6 +165,41 @@ export async function messageConverter(
         ...reactionDisplay(r.name, custom),
       }));
 
+  // Channel names for links in rich text, from the reader's directory.
+  let directory: Promise<ReadonlyMap<string, string>> | undefined;
+  const channelNames = () =>
+    (directory ??=
+      caller && grantToken
+        ? import("./channel-directory")
+            .then(({ slackChannelsForUser }) =>
+              slackChannelsForUser(caller, grantToken),
+            )
+            .then((list) => new Map(list.map((c) => [c.id, c.name])))
+            .catch(() => new Map())
+        : Promise.resolve(new Map()));
+  const richTextOf = async (raw: any[], text: unknown) => {
+    const ids = richTextIds(raw);
+    const spelled = namesInText(text);
+    const users = new Map<string, string>();
+    await Promise.all(
+      ids.users.map(async (id) => {
+        const u = await resolveSlackUser(id).catch(() => null);
+        if (u?.name) users.set(id, u.name);
+      }),
+    );
+    const channels = new Map(spelled.channels);
+    if (ids.channels.some((id) => !channels.has(id)))
+      for (const [id, name] of await channelNames())
+        if (!channels.has(id)) channels.set(id, name);
+    return richTextBlocks(raw, {
+      users,
+      channels,
+      groups: spelled.groups,
+      custom,
+      standard: standardEmoji,
+    });
+  };
+
   return async (m, opts = {}) => {
     if (m?.type !== "message") return null;
     if (m.subtype && !SHOWN_SUBTYPES.has(m.subtype)) return null;
@@ -163,6 +210,12 @@ export async function messageConverter(
       ? await richBlocks(m.blocks, render)
       : [];
     const attachments = await richAttachments(m.attachments, render);
+    // A person's message is rich text: drawn from its blocks, as Slack
+    // does, with the text kept for copy, search and notifications.
+    const rich =
+      !blocks.length && isRichTextOnly(m.blocks)
+        ? await richTextOf(m.blocks, m.text)
+        : [];
     if (!m.text && !files.length && !blocks.length && !attachments.length)
       return null;
     const text =
@@ -190,6 +243,7 @@ export async function messageConverter(
       reactions: reactionsOf(m),
       ...(files.length ? { files } : {}),
       ...(blocks.length ? { blocks } : {}),
+      ...(rich.length ? { rich } : {}),
       ...(attachments.length ? { attachments } : {}),
       ...(m.edited ? { edited: true } : {}),
       ...(m.subtype === "thread_broadcast" ? { broadcast: true } : {}),

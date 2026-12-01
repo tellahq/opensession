@@ -3,7 +3,6 @@ import { motion, useReducedMotion } from "motion/react";
 import { duration, ease } from "../../ui/motion";
 import { TranscriptSkeleton } from "../../ui/state";
 import { PageLoader } from "../../ui/page-loader";
-import { Spinner } from "../../ui/spinner";
 import { PulseDot } from "../../ui/status";
 import * as stylex from "@stylexjs/stylex";
 import { sx } from "../../ui/sx";
@@ -24,31 +23,10 @@ import { TRANSCRIPT_SYNC_SPOT } from "../../lib/session-viewer-classes";
 import type { LiveTurnStore } from "../../lib/live-turn-store";
 
 const styles = stylex.create({
-  setup: {
-    display: "flex",
-    minHeight: "100%",
-    width: "100%",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingInline: space.s24,
-  },
-  centered: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    textAlign: "center",
-  },
-  setupSpinner: { marginBottom: space.s12, color: color.faint },
   title: {
     fontSize: text.itemTitle,
     fontWeight: weight.strong,
     color: color.fg,
-  },
-  setupDetail: {
-    marginTop: space.s6,
-    fontSize: text.label,
-    fontWeight: weight.medium,
-    color: color.faint,
   },
   waiting: {
     position: "relative",
@@ -117,31 +95,6 @@ const styles = stylex.create({
     placeItems: "center",
   },
 });
-
-/** The chat canvas while a new session's worktree is being prepared. The
- * opening message stays visible in the composer queue until it can move into
- * the transcript. */
-export function WorkspaceSetup() {
-  return (
-    <motion.div
-      role="status"
-      aria-live="polite"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ type: "tween", duration: duration.base, ease }}
-      {...stylex.props(styles.setup)}
-    >
-      <div {...stylex.props(styles.centered)}>
-        <Spinner size="md" {...stylex.props(styles.setupSpinner)} />
-        <div {...stylex.props(styles.title)}>Setting up workspace</div>
-        <div {...stylex.props(styles.setupDetail)}>
-          Your message will send when it’s ready.
-        </div>
-      </div>
-    </motion.div>
-  );
-}
 
 // A pane that has nothing to show until the worktree exists (the terminal, the
 // review side).
