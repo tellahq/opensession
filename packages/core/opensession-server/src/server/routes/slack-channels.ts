@@ -1933,6 +1933,87 @@ function demoHistory(channelId: string): any[] {
     reactions:
       index === 5 ? [{ name: "tada", count: 3, emoji: "🎉", mine: true }] : [],
   }));
+  // #design carries one message in every rich text shape Slack draws.
+  if (channelId === "CDEMO0001")
+    history.push({
+      ts: `${now - 86400 + 300}.000100`,
+      text: "Release checklist for Thursday",
+      userName: "Grace Hopper",
+      userId: "UDEMOGRACE",
+      isBot: false,
+      replyCount: 0,
+      reactions: [],
+      rich: [
+        {
+          type: "section",
+          inlines: [
+            { type: "text", text: "Hey " },
+            { type: "broadcast", range: "here" },
+            { type: "text", text: ", the " },
+            { type: "text", text: "release checklist", style: { bold: true } },
+            { type: "text", text: " for " },
+            { type: "date", ts: now + 3 * 86400 },
+            { type: "text", text: ". Ping " },
+            { type: "usergroup", name: "@platform" },
+            { type: "text", text: " or " },
+            { type: "user", id: "UDEMOADA", name: "Ada Lovelace" },
+            { type: "text", text: " in " },
+            { type: "channel", id: "CDEMO0002", name: "engineering" },
+            { type: "text", text: ":" },
+          ],
+        },
+        {
+          type: "list",
+          style: "ordered",
+          indent: 0,
+          offset: 0,
+          items: [
+            [{ type: "text", text: "Freeze main at noon" }],
+            [
+              { type: "text", text: "Run " },
+              { type: "text", text: "bun run check", style: { code: true } },
+            ],
+          ],
+        },
+        {
+          type: "list",
+          style: "bullet",
+          indent: 1,
+          offset: 0,
+          items: [
+            [{ type: "text", text: "Typecheck and lint" }],
+            [{ type: "text", text: "Old flow", style: { strike: true } }],
+          ],
+        },
+        {
+          type: "list",
+          style: "ordered",
+          indent: 0,
+          offset: 2,
+          items: [
+            [
+              { type: "text", text: "Post the notes in the " },
+              {
+                type: "link",
+                url: "https://example.test/notes",
+                text: "release doc",
+              },
+            ],
+          ],
+        },
+        {
+          type: "quote",
+          inlines: [
+            {
+              type: "text",
+              text: "Ship small, ship often.",
+              style: { italic: true },
+            },
+          ],
+        },
+        { type: "code", text: "git tag v2.4.0\ngit push --tags" },
+      ],
+    });
   history.push({
     ts: `${now - 600}.000100`,
     text: "Release notes for this week are in the doc, shout if anything is missing.",
