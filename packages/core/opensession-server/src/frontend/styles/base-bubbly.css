@@ -27,11 +27,14 @@
       var(--bubble-2) 38%,
       var(--bubble-3) 100%
     );
+  --bubble-ring: 0 0 #0000;
   box-shadow:
     inset 0 0 0 0.5px color-mix(in srgb, var(--bubble-3) 80%, transparent),
     inset 0 -2px 4px color-mix(in srgb, var(--bubble-1) 70%, transparent),
-    0 1.5px 3px rgb(0 0 0 / 0.22);
+    0 1.5px 3px rgb(0 0 0 / 0.22),
+    var(--bubble-ring);
   transition:
+    box-shadow 200ms ease,
     scale 250ms cubic-bezier(0.3, 1.6, 0.5, 1),
     filter 200ms ease,
     opacity 200ms ease;
@@ -134,6 +137,29 @@ button:hover > .bubble-glyph {
 button:active > * > .bubble-glyph,
 button:active > .bubble-glyph {
   scale: 0.94;
+}
+
+/* The open place. A bubble is its own plate, so the tile's square wash
+   (and Glass's raised plate) would put a box behind a ball: drop it, and
+   ring the open bubble in a halo of its own colour instead. Hover gives
+   way to the bubble's own scale for the same reason. */
+html
+  [data-minibar]
+  button:is([aria-current="page"], :hover):not(:focus-visible):has(
+    .bubble-glyph
+  ) {
+  background: none;
+  box-shadow: none;
+}
+button[aria-current="page"] .bubble-glyph {
+  --bubble-ring: 0 0 0 3px color-mix(in srgb, var(--bubble-2) 38%, transparent);
+}
+
+/* "Bubbly": the places you are not in step back a little, so the open one
+   leads without a plate behind it. */
+button:not([aria-current="page"], :hover) .bubble-glyph:not([data-quiet]) {
+  filter: saturate(0.75);
+  opacity: 0.8;
 }
 
 /* "When open": grey glass until its tile is the open place or hovered. */
