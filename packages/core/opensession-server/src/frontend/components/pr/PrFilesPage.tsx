@@ -343,9 +343,10 @@ export function PrFilesPage({
               {reviewedFiles && (
                 <Tooltip label="Next unreviewed file (N)">
                   <Button
-                    variant="soft"
-                    size="sm"
-                    className="phone:order-2"
+                    // ui-audit-keep: plain text at the size of the review count beside it, which is label size, not the inline size's meta.
+                    variant="ghost"
+                    size="inline"
+                    className="ml-2 text-label phone:order-2"
                     aria-keyshortcuts="n"
                     disabled={!unreviewed}
                     onClick={() => navigate(unreviewed)}
@@ -361,11 +362,14 @@ export function PrFilesPage({
               {pendingCount} pending comment{pendingCount === 1 ? "" : "s"}
             </span>
           )}
+          {/* Plain text like the counts beside it, not a plate. The label
+              already says which way it toggles, so no pressed state. */}
           {resolvedThreadCount > 0 && codeView !== "flow" && (
             <Button
+              // ui-audit-keep: plain text at the size of the review count beside it, which is label size, not the inline size's meta.
               variant="ghost"
-              size="sm"
-              aria-pressed={showReviewThreads}
+              size="inline"
+              className="ml-2 text-label"
               onClick={() => onShowReviewThreadsChange(!showReviewThreads)}
             >
               {showReviewThreads

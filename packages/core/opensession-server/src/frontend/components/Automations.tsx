@@ -60,7 +60,7 @@ import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { WorkingPill } from "../ui/status";
 import { ListRow } from "../ui/list-row";
 import { Badge } from "../ui/badge";
-import { LIBRARY_PAGE } from "../lib/library-classes";
+import { LIBRARY_PAGE, LIBRARY_PAGE_UNDER_BAR } from "../lib/library-classes";
 import { Switch } from "../ui/switch";
 import { formatDuration } from "../lib/time";
 import { errorMessage } from "../lib/error-message";
@@ -96,6 +96,9 @@ interface Props {
   selectedId?: string;
   /** Change the selection ("" closes the detail drawer). Routed by App. */
   onSelect: (id: string) => void;
+  /** The top bar's action slot when the page has a bar naming it (the new
+   *  layout's Library). Its header's button moves up there. */
+  topbarActionsEl?: HTMLElement | null;
 }
 
 const CUSTOM = "__custom__";
@@ -138,7 +141,12 @@ function useProviderAccounts() {
   return { accounts, loadError, setLoadError };
 }
 
-export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
+export function Automations({
+  onOpenSession,
+  selectedId,
+  onSelect,
+  topbarActionsEl,
+}: Props) {
   const [automations, setAutomations] = useState<Automation[]>([]);
   const pendingToggles = React.useRef(
     new Map<string, { enabled: boolean; request: number }>(),
@@ -302,7 +310,9 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
         className={
           sel
             ? "flex min-w-0 flex-[0_0_340px] justify-center overflow-y-auto border-r border-line px-2.5 pt-4 pb-10 max-[900px]:hidden"
-            : LIBRARY_PAGE
+            : topbarActionsEl
+              ? LIBRARY_PAGE_UNDER_BAR
+              : LIBRARY_PAGE
         }
       >
         {/* The Library page shape Goals and Security use: the settings
@@ -310,6 +320,7 @@ export function Automations({ onOpenSession, selectedId, onSelect }: Props) {
         <SettingsPanel className={cn("self-start", sel && "max-w-none")}>
           <SettingsHeader
             title="Automations"
+            barEl={topbarActionsEl}
             description={
               sel
                 ? undefined
