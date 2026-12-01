@@ -66,7 +66,7 @@ describe("ComposerAgents plan summary", () => {
     expect(html).toContain('aria-expanded="true"');
     expect(html).toContain("Inspect the current behavior");
     expect(html).toContain("status__toneDot.yellow");
-    expect(html.split("animate-agents").length - 1).toBe(1);
+    expect(html.split("PlanChecklist__styles.markLive").length - 1).toBe(1);
     // The toggle row comes last, under the checklist. The flap's bottom edge
     // is pinned to the composer, so a summary above the plan would travel the
     // plan's full height on every fold and you'd have to chase it with the

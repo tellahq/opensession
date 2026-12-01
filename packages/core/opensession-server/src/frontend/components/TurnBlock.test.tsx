@@ -222,7 +222,6 @@ describe("grouped tool run row", () => {
     // Repeating a failure count on the folded row made routine failures feel
     // like a turn-level alert.
     expect(html).not.toContain("failed");
-    expect(html).not.toContain("text-red/80");
   });
 
   test("keeps an individual failed step neutral", () => {
@@ -244,9 +243,6 @@ describe("grouped tool run row", () => {
     // The expanded detail names the failure. A trailing × looked like a close
     // button and repeated the same state on the summary row.
     expect(html).not.toContain('d="M17.25 6.75L6.75 17.25"');
-    expect(html).not.toContain("text-red/70");
-    expect(html).not.toContain("text-red/80");
-    expect(html).not.toContain("border-red/25");
   });
 
   test("picks up media a result carries for an unchanged run", () => {
@@ -504,13 +500,13 @@ describe("open work fold hairline", () => {
   test("divides the work from what follows it", async () => {
     const html = await markup(false);
     expect(html).toContain('aria-expanded="true"');
-    expect(html).toContain("border-b border-line");
+    expect(html).toContain("TurnBlock__styles.foldDivided");
   });
 
   test("drops the line when nothing follows the work", async () => {
     const html = await markup(true);
     expect(html).toContain('aria-expanded="true"');
-    expect(html).not.toContain("border-b border-line");
+    expect(html).not.toContain("TurnBlock__styles.foldDivided");
   });
 });
 

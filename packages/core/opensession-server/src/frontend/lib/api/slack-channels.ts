@@ -79,6 +79,8 @@ export interface MessageFile {
   name: string;
   /** Root-relative API path of an image's preview, or a video's poster. */
   thumb?: string;
+  /** Root-relative API path of an image at full size, for the lightbox. */
+  full?: string;
   /** Root-relative API path of a video, streamed. */
   video?: string;
   /** A video's length, in ms. */

@@ -1,4 +1,5 @@
 import React, { use, useRef, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import {
   suggestedTaskLink,
   type SuggestedTask,
@@ -8,6 +9,14 @@ import { createSessionApi } from "../lib/api";
 import { BASE_PATH } from "../lib/base";
 import { Button } from "../ui/button";
 import { Card } from "../ui/card";
+import {
+  color,
+  geometry,
+  leading,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { toast } from "../ui/toast";
 import { getCurrentUser } from "./UserPicker";
 
@@ -93,22 +102,19 @@ export function SuggestedTaskCard({
       as="article"
       data-suggested-task
       aria-label="Suggested task"
-      className="max-w-card px-3.5 py-3"
+      // Card sets no padding or max width, so this class collides with
+      // nothing of its own.
+      className={stylex.props(styles.card).className}
     >
-      <div className="min-w-0">
-        <div className="text-item-title font-medium leading-5 text-fg">
-          {task.title}
-        </div>
+      <div {...stylex.props(styles.text)}>
+        <div {...stylex.props(styles.title)}>{task.title}</div>
         {task.description && (
-          <p
-            className="m-0 mt-0.5 line-clamp-2 text-label leading-5 text-dim"
-            title={task.description}
-          >
+          <p {...stylex.props(styles.description)} title={task.description}>
             {task.description}
           </p>
         )}
       </div>
-      <div className="mt-2.5 flex items-center gap-1">
+      <div {...stylex.props(styles.actions)}>
         <Button
           variant="primary"
           size="sm"
@@ -129,3 +135,35 @@ export function SuggestedTaskCard({
     </Card>
   );
 }
+
+const styles = stylex.create({
+  card: {
+    maxWidth: geometry.card,
+    paddingInline: space.s14,
+    paddingBlock: space.s12,
+  },
+  text: { minWidth: 0 },
+  title: {
+    fontSize: text.itemTitle,
+    lineHeight: leading.box20,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  description: {
+    margin: 0,
+    marginTop: space.s2,
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+    fontSize: text.label,
+    lineHeight: leading.box20,
+    color: color.dim,
+  },
+  actions: {
+    marginTop: space.s10,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s4,
+  },
+});
