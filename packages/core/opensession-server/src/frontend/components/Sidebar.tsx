@@ -187,6 +187,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     onDeleteWorkspace,
     archivedActive,
     catchUpActive,
+    inboxActive = false,
     place,
     toolPage,
     channelId,
@@ -1399,13 +1400,14 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
 
   // The new layout gives this column one place at a time. Sessions (and
   // Support, which has no list of its own yet) lists your sessions and nothing
-  // else; a place with pages lists those, and Activity adds the teammates and
-  // automation runs that used to trail your sessions.
+  // else; a place with pages lists those. Team adds the teammates who used to
+  // trail your sessions, and Library the automation runs.
   const placeGroups = place
-    ? placeNavGroups(place, allTools, navigation, toolPage)
+    ? placeNavGroups(place, allTools, navigation, toolPage, inboxActive)
     : null;
   const listsSessions = !placeGroups;
-  const listsOthers = !place || place === "activity";
+  const listsTeam = !place || place === "team";
+  const listsAutomations = !place || place === "library";
 
   const workspaceMenuWorkspace = workspaceMenu
     ? workspaces.find((workspace) => workspace.id === workspaceMenu.id)
@@ -1814,12 +1816,12 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
           </div>
 
           {/* ── Automations (one collapsible band, one group per automation) ── */}
-          {listsOthers && (
+          {listsAutomations && (
             <AutomationsBand
               groups={groups}
               automationOverview={automationOverview}
               open={automationsOpen}
-              hasPeople={activePersonGroups.length > 0}
+              hasPeople={listsTeam && activePersonGroups.length > 0}
               isGroupOpen={isOpen}
               onToggleBand={() => toggleBand("automations")}
               onToggleGroup={toggleGroup}
@@ -1832,8 +1834,13 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
           )}
 
           {/* ── Team: independently collapsible active teammates ── */}
-          {listsOthers && (
+          {listsTeam && (
             <PeopleBand
+              // In the Team place the place names them; the band says when.
+              title={place === "team" ? "Working now" : "Team"}
+              emptyHint={
+                place === "team" ? "Nobody is working right now" : undefined
+              }
               groups={activePersonGroups}
               open={peopleOpen}
               isGroupOpen={isOpen}

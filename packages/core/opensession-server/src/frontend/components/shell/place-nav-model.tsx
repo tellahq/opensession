@@ -4,18 +4,24 @@ import type { Place } from "../../lib/new-layout-place";
 import { SECTIONS, type SettingsSectionKey } from "../../lib/settings-sections";
 import type { SidebarToolId } from "../../lib/sidebar-tools";
 import type { SidebarToolsNavItem } from "../sidebar/SidebarToolsNav";
+import { IconBell } from "../icons";
 import type { PlaceNavItem } from "./PlaceNav";
 
 // Which of today's pages each place lists, in runs. A tool is a page of the
 // app. A settings section is one Settings defines: Automations, Goals and
 // Security are pages of the app here, and the rest open in Settings until
-// they have a page in their place.
+// they have a page in their place. Notifications is the inbox's page, which
+// is neither.
 type Entry =
   | { tool: SidebarToolId }
-  | { settings: SettingsSectionKey; label?: string };
+  | { settings: SettingsSectionKey; label?: string }
+  | { inbox: true };
 
 const PLACE_PAGES: Partial<Record<Place, Entry[][]>> = {
-  activity: [[{ tool: "feed" }, { tool: "tasks" }, { tool: "catchup" }]],
+  // What the team is doing; their sessions follow under it (Sidebar).
+  team: [[{ tool: "feed" }]],
+  // What is waiting for you.
+  activity: [[{ inbox: true }, { tool: "tasks" }, { tool: "catchup" }]],
   library: [
     [{ tool: "prs" }, { tool: "issues" }],
     [
@@ -39,11 +45,22 @@ export function placeNavGroups(
   tools: SidebarToolsNavItem[],
   navigation: NavigationActions,
   openPage?: SettingsSectionKey,
+  inboxOpen = false,
 ): PlaceNavItem[][] | null {
   const pages = PLACE_PAGES[place];
   if (!pages) return null;
   return pages.map((run) =>
     run.flatMap((entry): PlaceNavItem[] => {
+      if ("inbox" in entry)
+        return [
+          {
+            id: "inbox",
+            label: "Notifications",
+            icon: <IconBell size={22} />,
+            active: inboxOpen,
+            onClick: () => navigation.openInbox(),
+          },
+        ];
       if ("tool" in entry) {
         const tool = tools.find((candidate) => candidate.id === entry.tool);
         return tool ? [tool] : [];

@@ -2,10 +2,11 @@
 // route belongs to.
 //
 // Most routes name their place. A session does not, because the same session
-// can be reached from your own list or from Activity, and Activity has to keep
-// its list beside the session you opened from it or you could not read through
-// a teammate's work without the list changing under you. So a session keeps
-// Activity when that is where you were, and otherwise belongs to Sessions.
+// can be reached from your own list, from Team or from Activity, and Team and
+// Activity have to keep their list beside the session you opened from them or
+// you could not read through a teammate's work, or your notifications, without
+// the list changing under you. So a session keeps Team or Activity when that
+// is where you were, and otherwise belongs to Sessions.
 //
 // The route controller (hooks/useAppRoute.ts) owns the current place: it
 // applies this rule on every route it commits, and keeps the answer on the
@@ -16,6 +17,7 @@ import type { Route } from "./app-route";
 export type Place =
   | "sessions"
   | "channels"
+  | "team"
   | "activity"
   | "support"
   | "library";
@@ -24,7 +26,7 @@ const PLACE_OF_VIEW: Partial<Record<Route["view"], Place>> = {
   archived: "sessions",
   channels: "channels",
   new: "sessions",
-  feed: "activity",
+  feed: "team",
   inbox: "activity",
   tasks: "activity",
   catchup: "activity",
@@ -43,11 +45,16 @@ const PLACE_OF_VIEW: Partial<Record<Route["view"], Place>> = {
 
 /**
  * A place the route alone does not give, which its history entry therefore
- * has to record: a conversation opened from Activity, or a page you chose to
- * see your own list beside (the Sessions button, with no conversation to
- * return to).
+ * has to record: a conversation opened from Team or Activity, or a page you
+ * chose to see your own list beside (the Sessions button, with no
+ * conversation to return to).
  */
-export type PlaceOverride = "activity" | "sessions";
+export type PlaceOverride = "team" | "activity" | "sessions";
+
+/** The places a conversation opened from them stays in. */
+function keepsConversations(place: Place): place is "team" | "activity" {
+  return place === "team" || place === "activity";
+}
 
 /** The place `route` shows in when nothing says otherwise. */
 export function defaultPlaceOf(route: Route): Place {
@@ -60,12 +67,14 @@ export function placeOverride(
   place: Place,
 ): PlaceOverride | undefined {
   if (place === defaultPlaceOf(route)) return undefined;
-  return place === "activity" || place === "sessions" ? place : undefined;
+  return keepsConversations(place) || place === "sessions" ? place : undefined;
 }
 
 /** The place `route` shows in, given the place you were in before it. */
 export function placeOfRoute(route: Route, last: Place): Place {
-  return PLACE_OF_VIEW[route.view] ?? (last === "activity" ? last : "sessions");
+  return (
+    PLACE_OF_VIEW[route.view] ?? (keepsConversations(last) ? last : "sessions")
+  );
 }
 
 /** A conversation: the kind of route the Sessions place returns to. */

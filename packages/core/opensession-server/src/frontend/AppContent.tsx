@@ -1188,6 +1188,7 @@ export function AppContent({
     openPrs: () => navigate({ view: "prs" }),
     openIssues: () => navigate({ view: "issues" }),
     openFeed: () => navigate({ view: "feed" }),
+    openInbox: () => navigate({ view: "inbox" }),
     openSettings: (section) => navigate(settingsRoute(section)),
     openTasks: () => navigate({ view: "tasks" }),
     openAutomation: (name) => navigate({ view: "automations", id: name }),

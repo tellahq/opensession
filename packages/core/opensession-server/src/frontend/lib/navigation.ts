@@ -33,6 +33,8 @@ export interface NavigationActions {
   openPrs(): void;
   openIssues(): void;
   openFeed(): void;
+  /** Your notifications as a page. */
+  openInbox(): void;
   openSettings(section?: SettingsSectionKey): void;
   openTasks(): void;
   openAutomation(name: string): void;

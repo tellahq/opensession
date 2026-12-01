@@ -19,7 +19,8 @@ import {
   onSidebarToolsChanged,
   readHiddenSidebarTools,
 } from "../../lib/sidebar-tools";
-import { PLAIN_ID } from "../../lib/support-surface";
+import { PLAIN_ID, setSupportSurface } from "../../lib/support-surface";
+import type { MinibarItemId } from "../../lib/minibar-items";
 import {
   connectionStatusLabel,
   useConnectionStatus,
@@ -118,7 +119,7 @@ function PlaceButton({
   );
 }
 
-function useSupportShown(): boolean {
+function useSupportIsPage(): boolean {
   return useSyncExternalStore(
     onSidebarToolsChanged,
     () => !readHiddenSidebarTools().has(PLAIN_ID),
@@ -130,25 +131,41 @@ function useSupportShown(): boolean {
 const MENU_ICON_SLOT = cn("inline-flex shrink-0 [&_svg]:size-5", MENU_ICON);
 
 /**
+ * Puts an item in the minibar or takes it out. Support stands in the bar only
+ * while its queue is a page of its own (lib/support-surface.ts), so ticking it
+ * makes it one: the band in the session list gives way, as it does when
+ * Support is placed as a tool from the sidebar's own menu.
+ */
+function setItemShown(
+  id: MinibarItemId,
+  on: boolean,
+  supportIsPage: boolean,
+): void {
+  if (on && id === "support" && !supportIsPage) setSupportSurface("page");
+  setMinibarItemShown(id, on);
+}
+
+/**
  * A tick per item the minibar can carry, places first, then pages. Shared by
  * the minibar's right-click menu and ⋯ → Show in minibar, which are two ways
  * to the same choice. Rows stay open on click, so pinning three pages is one
  * visit.
  */
 function MinibarItemToggles({
-  items,
   shown,
+  supportIsPage,
 }: {
-  items: readonly MinibarItem[];
   shown: ReadonlySet<string>;
+  supportIsPage: boolean;
 }) {
+  const items = MINIBAR_ITEMS;
   const places = items.filter((item) => item.place);
   const pages = items.filter((item) => !item.place);
   const row = (item: MinibarItem) => (
     <Menu.CheckboxItem
       key={item.id}
       checked={shown.has(item.id)}
-      onCheckedChange={(on) => setMinibarItemShown(item.id, on)}
+      onCheckedChange={(on) => setItemShown(item.id, on, supportIsPage)}
     >
       <span className={MENU_ICON_SLOT}>{item.icon}</span>
       <MenuLabel>{item.label}</MenuLabel>
@@ -212,18 +229,19 @@ export function Minibar({
 }) {
   const navigation = useNavigation();
   const currentUser = useCurrentUser();
-  const supportShown = useSupportShown();
+  const supportIsPage = useSupportIsPage();
   const unreadNotifications = unreadNotificationCount(
     useNotifications().threads,
   );
-  const shown = parseMinibarItems(useMinibarItems());
-
-  // Support leaves the minibar along with the sidebar tool it opens.
-  const items = MINIBAR_ITEMS.filter(
-    (item) => item.id !== "support" || supportShown,
-  );
-  const inBar = items.filter((item) => shown.has(item.id));
-  const inMore = items.filter((item) => !shown.has(item.id));
+  const stored = parseMinibarItems(useMinibarItems());
+  // Support stands in the bar only while its queue is a page of its own;
+  // placed as the band in the session list, or off, it waits in ⋯ until
+  // ticked back (which makes it a page again).
+  const shown: ReadonlySet<string> = supportIsPage
+    ? stored
+    : new Set([...stored].filter((id) => id !== "support"));
+  const inBar = MINIBAR_ITEMS.filter((item) => shown.has(item.id));
+  const inMore = MINIBAR_ITEMS.filter((item) => !shown.has(item.id));
   // A pinned page lights instead of the place it belongs to: one lit tile
   // says where you are.
   const pinnedHere = inBar.find((item) => item.onPage?.(route));
@@ -321,7 +339,10 @@ export function Minibar({
                   <MenuSubmenuArrow />
                 </Menu.SubmenuTrigger>
                 <Menu.Popup>
-                  <MinibarItemToggles items={items} shown={shown} />
+                  <MinibarItemToggles
+                    shown={shown}
+                    supportIsPage={supportIsPage}
+                  />
                 </Menu.Popup>
               </Menu.SubmenuRoot>
             </Menu.Popup>
@@ -341,7 +362,7 @@ export function Minibar({
         </Tooltip>
       </ContextMenu.Trigger>
       <ContextMenu.Popup>
-        <MinibarItemToggles items={items} shown={shown} />
+        <MinibarItemToggles shown={shown} supportIsPage={supportIsPage} />
       </ContextMenu.Popup>
     </ContextMenu.Root>
   );

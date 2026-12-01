@@ -1137,6 +1137,25 @@ export function IconBook(p: IconProps) {
   );
 }
 
+/** Books on a shelf, one leaning: the Library place, a collection rather
+ *  than one book to read. */
+export function IconBooks(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M4.75 19.25V7.75C4.75 7.19772 5.19772 6.75 5.75 6.75H7.25C7.80228 6.75 8.25 7.19772 8.25 7.75V19.25"
+      />
+      <path
+        {...stroke}
+        d="M8.25 19.25V5.75C8.25 5.19772 8.69772 4.75 9.25 4.75H11.25C11.8023 4.75 12.25 5.19772 12.25 5.75V19.25"
+      />
+      <path {...stroke} d="M13.33 18.52L15.72 7.27L19.14 8L16.75 19.25Z" />
+      <path {...stroke} d="M3.75 19.25H20.25" />
+    </Svg>
+  );
+}
+
 /** A lifebuoy: support, as a place rather than a mailbox. */
 export function IconLifebuoy(p: IconProps) {
   return (
