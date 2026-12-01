@@ -14,8 +14,8 @@ export const chartmogulScale = stylex.defineConsts({
   askWidth: "800px",
   /** A breakdown row's amount, so the amounts line up down the card. */
   amountColumn: "96px",
-  /** The Ask bar's foot on a phone: 12px, or the home indicator's inset. */
-  askPadBottomPhone: "max(12px, env(safe-area-inset-bottom))",
+  /** The Ask bar's foot on a phone: 0.75rem, or the home indicator's inset. */
+  askPadBottomPhone: "max(0.75rem, env(safe-area-inset-bottom))",
   /** The frost layer sits under the composer, inside its own stack. */
   frostLayer: "-1",
 });
