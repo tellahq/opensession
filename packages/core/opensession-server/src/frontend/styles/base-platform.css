@@ -305,6 +305,14 @@ html:is(.wco, .desktop-shell)
 html:is(.wco, .desktop-shell) .settings-modal {
   padding-top: var(--desktop-header-h);
 }
+/* The minibar is a drag region down the window's full height, and Chromium
+   gives a drag region the press even where the Settings scrim covers it, so
+   a click on the rail could not dismiss Settings. Hand the rail back to the
+   page while Settings is open; the header rows across the top still drag. */
+html:is(.wco, .desktop-shell):has(.settings-modal) [data-minibar].wco-chrome {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
 /* Chromium withholds pointer events from native drag regions. While a visible
    menu is mounted, temporarily return the chrome to the page so its outside
    press can dismiss the menu. A hidden keep-mounted popup must not disable
