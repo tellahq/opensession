@@ -42,7 +42,13 @@ export function recordUse(history: string[], name: string): string[] {
   return [name, ...history].slice(0, FREQUENT_HISTORY);
 }
 
-export function frequentEmoji(history: string[], limit: number): EmojiEntry[] {
+export function frequentEmoji(
+  history: string[],
+  limit: number,
+  /** The workspace's own emoji, so the ones you use count too. */
+  custom: readonly EmojiEntry[] = [],
+): EmojiEntry[] {
+  const customByName = new Map(custom.map((entry) => [entry.name, entry]));
   const count = new Map<string, number>();
   const firstSeen = new Map<string, number>();
   history.forEach((name, index) => {
@@ -58,7 +64,7 @@ export function frequentEmoji(history: string[], limit: number): EmojiEntry[] {
     ...FREQUENT_DEFAULTS.filter((name) => !count.has(name)),
   ];
   return names
-    .map((name) => emojiByName(name))
+    .map((name) => emojiByName(name) ?? customByName.get(name))
     .filter((entry): entry is EmojiEntry => !!entry)
     .slice(0, limit);
 }

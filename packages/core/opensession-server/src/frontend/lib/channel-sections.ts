@@ -71,8 +71,9 @@ function newId(): string {
 export function moveChannelToSection(
   channelId: string,
   sectionId: string | null,
+  before?: string,
 ): void {
-  save(movedChannel(current(), channelId, sectionId));
+  save(movedChannel(current(), channelId, sectionId, before));
 }
 
 /** A new section at the end, holding `channelId` when one is given. */

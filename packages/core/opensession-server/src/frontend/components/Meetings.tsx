@@ -213,8 +213,9 @@ export function Meetings({
               icon={<IconNote size={22} />}
               title="No meeting notes yet"
             >
-              Start a call in a channel or a session and turn on Take notes. The
-              summary lands here when the call ends.
+              Start a call in a channel or a session and turn on Take notes, or
+              take AI notes in a Slack huddle. The summary lands here when the
+              call ends.
             </EmptyState>
           ) : (
             <div {...stylex.props(styles.column)}>

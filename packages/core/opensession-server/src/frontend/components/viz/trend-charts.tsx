@@ -11,11 +11,22 @@
  *   down), stacked either side of a zero line, with the net as a dot.
  */
 
+import * as stylex from "@stylexjs/stylex";
 import React, { useId, useState } from "react";
 import { Dot } from "../../ui/status";
 import { useElementWidth as useWidth } from "../../hooks/useElementWidth";
 import { fmt, niceRange, roundedBar, shortDate } from "../../lib/viz";
-import { BarGloss, ChartTooltip, POINT_RING, type Series } from "./chart-kit";
+import {
+  BarGloss,
+  ChartTooltip,
+  POINT_RING,
+  readoutStyles,
+  type Series,
+} from "./chart-kit";
+
+const styles = stylex.create({
+  plot: { position: "relative" },
+});
 
 const TOP = 8;
 const BOTTOM = 18;
@@ -58,22 +69,21 @@ function Readout({
   const right = x < width / 2;
   return (
     <ChartTooltip
-      className="top-1"
+      xstyle={readoutStyles.top}
       style={right ? { left: x + gap } : { right: width - x + gap }}
     >
-      <div className="mb-1 text-meta font-semibold text-fg">{title}</div>
+      <div {...stylex.props(readoutStyles.title)}>{title}</div>
       {rows.map((row) => (
-        <div
-          key={row.label}
-          className="flex items-center gap-1.5 whitespace-nowrap text-meta leading-4.5"
-        >
+        <div key={row.label} {...stylex.props(readoutStyles.row)}>
           <Dot tone="current" style={{ color: row.color }} />
-          <span className={row.strong ? "font-medium text-fg" : "text-dim"}>
+          <span
+            {...stylex.props(
+              row.strong ? readoutStyles.labelStrong : readoutStyles.label,
+            )}
+          >
             {row.label}
           </span>
-          <span className="ml-auto pl-3 font-medium tabular-nums text-fg">
-            {row.value}
-          </span>
+          <span {...stylex.props(readoutStyles.value)}>{row.value}</span>
         </div>
       ))}
     </ChartTooltip>
@@ -211,7 +221,7 @@ export function LineChart({
   return (
     <div
       ref={ref}
-      className="relative"
+      {...stylex.props(styles.plot)}
       style={{ height }}
       onMouseLeave={() => setHover(null)}
     >
@@ -392,7 +402,7 @@ export function MovementChart({
   return (
     <div
       ref={ref}
-      className="relative"
+      {...stylex.props(styles.plot)}
       style={{ height }}
       onMouseLeave={() => setHover(null)}
     >

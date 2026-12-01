@@ -401,12 +401,16 @@ export function PlainMenuItem({
  * hints have to read exactly like the ones in a real menu. */
 export function MenuShortcut({
   className,
+  xstyle,
   children,
 }: {
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
   children: React.ReactNode;
 }) {
-  return <span {...sx(popup.shortcut, className)}>{children}</span>;
+  return <span {...sx([popup.shortcut, xstyle], className)}>{children}</span>;
 }
 
 /**

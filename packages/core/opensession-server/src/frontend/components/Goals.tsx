@@ -39,7 +39,6 @@ import {
 import { getCurrentUser } from "./UserPicker";
 import { docTitle, DEFAULT_DOC_TITLE } from "../lib/brand";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { CheckStatusIcon } from "./CheckStatusIcon";
 import { IconChevronLeft, IconPlus, IconTarget, IconX } from "./icons";
 import { Field, FieldGrid, Input, Textarea } from "../ui/input";
@@ -58,8 +57,7 @@ import { ListRow } from "../ui/list-row";
 import { Badge, type BadgeProps } from "../ui/badge";
 import {
   LIBRARY_PAGE,
-  LIBRARY_PAGE_PANEL,
-  LIBRARY_PAGE_PANEL_STYLE,
+  libraryPanel,
   LIBRARY_PAGE_SCROLL,
 } from "../lib/library-classes";
 import { Page } from "../ui/page";
@@ -214,11 +212,7 @@ export function Goals({
               : LIBRARY_PAGE
         }
       >
-        <SettingsPanel
-          xstyle={styles.panel}
-          className={asPage && !sel ? LIBRARY_PAGE_PANEL : undefined}
-          style={asPage && !sel ? LIBRARY_PAGE_PANEL_STYLE : undefined}
-        >
+        <SettingsPanel xstyle={[styles.panel, asPage && !sel && libraryPanel]}>
           {!asPage && (
             <SettingsHeader
               title={

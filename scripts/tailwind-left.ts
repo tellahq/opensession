@@ -130,6 +130,27 @@ function literals(source: string, path = "x.tsx"): Literal[] {
     const words = text.split(/\s+/).filter(Boolean);
     if (ts.isTemplateExpression(node))
       for (const span of node.templateSpans) visit(span.expression);
+    // A prop value that is not a class list (`placement={x ? "block" :
+    // "page"}`), and a value written straight into an inline style
+    // (`el.style.overflowY = "hidden"`).
+    let parent = node.parent;
+    while (
+      ts.isConditionalExpression(parent) ||
+      ts.isParenthesizedExpression(parent) ||
+      ts.isJsxExpression(parent)
+    )
+      parent = parent.parent;
+    if (
+      ts.isJsxAttribute(parent) &&
+      !/^(?:className|class)$/.test(parent.name.getText(file))
+    )
+      return;
+    if (
+      ts.isBinaryExpression(parent) &&
+      parent.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      /\.style\.\w+$/.test(parent.left.getText(file))
+    )
+      return;
     // A CSS value (`transform 140ms ease-out`, `overflow: visible`), not a
     // class list.
     if (words.some((w) => /^-?[\d.]+(?:ms|s|px|%|deg)?$|:$|[;()]/.test(w)))

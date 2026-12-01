@@ -550,7 +550,9 @@ export const tabStyles = stylex.create({
   },
   /** New-layout session tabs share one width, open or not, so selecting a
    *  tab never resizes it and never slides its neighbours. */
-  fixedWidth: { width: tabScale.width, maxWidth: "none" },
+  widthShared: { width: tabScale.width, maxWidth: "none" },
+  /** The only tab in an unsplit strip has the row to itself. */
+  widthSolo: { width: tabScale.widthSolo, maxWidth: "none" },
 
   /** The label gives way inside the tab's cap and fades its end when it is
    *  genuinely clipped (`data-overflow`, measured by the component). */
@@ -755,11 +757,20 @@ export type TabState = {
   attached?: boolean;
 };
 
+/** A new-layout session tab's fixed width: shared by every tab in the strip,
+ *  or wider for a lone tab. */
+export type TabWidth = "shared" | "solo";
+
+const widthStyle = (width: TabWidth | undefined) =>
+  width === "solo"
+    ? tabStyles.widthSolo
+    : width === "shared" && tabStyles.widthShared;
+
 /** A tab's whole look for its state, in one `stylex.props` call so each
  *  state's colour set replaces the plain one rather than racing it. */
 export function tabStyle(
   { active, waiting, colored, attached }: TabState,
-  { closeRoom = false, fixedWidth = false } = {},
+  { closeRoom = false, width }: { closeRoom?: boolean; width?: TabWidth } = {},
 ) {
   const ink = active || waiting ? tabStyles.inkStrong : tabStyles.inkQuiet;
   if (attached) {
@@ -772,7 +783,7 @@ export function tabStyle(
           : tabStyles.tabAttachedIdleColored),
       ink,
       closeRoom && tabStyles.closeRoom,
-      fixedWidth && tabStyles.fixedWidth,
+      widthStyle(width),
     ];
   }
   return [
@@ -788,7 +799,7 @@ export function tabStyle(
         ? tabStyles.surfaceActive
         : tabStyles.surfaceIdle,
     closeRoom && tabStyles.closeRoom,
-    fixedWidth && tabStyles.fixedWidth,
+    widthStyle(width),
   ];
 }
 

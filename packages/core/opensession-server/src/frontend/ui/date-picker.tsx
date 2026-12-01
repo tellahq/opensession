@@ -33,7 +33,7 @@ import { focusStyles } from "./focus-styles";
 import { Popover } from "./popover";
 import { popup } from "./popup-styles";
 import { Segmented, SegmentedKnob, SegmentedOption } from "./segmented";
-import { sx } from "./sx";
+import { sx, type LayoutStyles } from "./sx";
 import {
   color,
   controlHeight,
@@ -90,6 +90,7 @@ export function DateRangeField({
   max,
   label,
   className,
+  xstyle,
 }: {
   /** The range in effect, `YYYY-MM-DD` at both ends, inclusive. */
   from: IsoDay;
@@ -107,6 +108,8 @@ export function DateRangeField({
   /** Accessible name for the control: "Date range". */
   label: string;
   className?: string;
+  /** Placement only, merged last in the primitive's own stylex.props call. */
+  xstyle?: LayoutStyles;
 }) {
   const [open, setOpen] = React.useState(false);
   // One id for the whole control: the knob is shared between the preset group
@@ -144,7 +147,11 @@ export function DateRangeField({
     // The track is the control's, not the toggle group's: everything on it is
     // one exclusive choice. Concentric corners, as in ui/segmented — the
     // options' `rounded-control` (12) plus this 2px padding is `rounded-lg`.
-    <div role="group" aria-label={label} {...sx(styles.track, className)}>
+    <div
+      role="group"
+      aria-label={label}
+      {...sx([styles.track, xstyle], className)}
+    >
       {presetsOnTrack && (
         <>
           <Segmented

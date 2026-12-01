@@ -248,9 +248,9 @@ interface Props {
    */
   hasRoom?: boolean;
   /**
-   * Draw the card's own header button. The new layout leaves it out: one
-   * button there drives the card and the side panel together, writing the
-   * same preference this card follows.
+   * Draw the card's own header button. The new layout leaves it out: the
+   * docked side panel's Show as card writes the same preference this card
+   * follows.
    */
   ownTrigger?: boolean;
 }
@@ -297,14 +297,8 @@ type SummaryChangeFile = {
 
 const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
 
-/** A review line's tone (`text-green`, from lib/review-lines) as its ink. */
-const isTextTone = (name: string): name is TextTone =>
-  Object.hasOwn(toneText, name);
-
 function reviewTone(line: ReviewLine) {
-  // lib/review-lines still names its tone as a Tailwind ink class.
-  const name = line.tone.replace(/^text-/, "");
-  return isTextTone(name) ? toneText[name] : toneText.dim;
+  return toneText[line.tone];
 }
 
 function ReviewerAvatar({ reviewer }: { reviewer: ReviewLine }) {

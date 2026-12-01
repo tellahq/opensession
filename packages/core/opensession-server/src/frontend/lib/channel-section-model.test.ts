@@ -112,3 +112,19 @@ test("rows sort by name or recency, and Jump to filters by name", async () => {
   expect(jumpMatches(list, "#des").map((c) => c.id)).toEqual(["2", "3"]);
   expect(jumpMatches(list, " ")).toEqual([]);
 });
+
+test("a dropped conversation lands before the row it was dropped on", async () => {
+  const { movedChannel } = await import("./channel-section-model");
+  const sections = [
+    { id: "s1", name: "Start", channels: ["a", "b", "c"] },
+    { id: "s2", name: "Later", channels: ["d"] },
+  ];
+  expect(movedChannel(sections, "c", "s1", "a")[0]!.channels).toEqual([
+    "c",
+    "a",
+    "b",
+  ]);
+  const across = movedChannel(sections, "d", "s1", "b");
+  expect(across.map((s) => s.channels)).toEqual([["a", "d", "b", "c"], []]);
+  expect(movedChannel(sections, "a", "s2")[1]!.channels).toEqual(["d", "a"]);
+});

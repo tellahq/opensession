@@ -1,3 +1,9 @@
+import * as stylex from "@stylexjs/stylex";
+import { color, space, text, weight } from "../../ui/tokens.stylex";
+import {
+  CHANNEL_DIALOG_MODAL_NARROW,
+  CHANNEL_DIALOG_SHEET,
+} from "../../lib/channel-dialog";
 import { useState } from "react";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { Button } from "../../ui/button";
@@ -26,8 +32,8 @@ export function LinkDialog({
       onClose={onClose}
       phone={phone}
       label="Add link"
-      modalClassName="flex w-110 max-w-full flex-col gap-4 p-5"
-      sheetClassName="flex flex-col gap-4 px-5 pb-5"
+      modalXstyle={CHANNEL_DIALOG_MODAL_NARROW}
+      sheetXstyle={CHANNEL_DIALOG_SHEET}
     >
       {initial && (
         <LinkForm initial={initial} onSave={onSave} onClose={onClose} />
@@ -57,10 +63,8 @@ function LinkForm({
   };
   return (
     <>
-      <div className="flex items-center gap-2">
-        <h2 className="m-0 flex-1 text-dialog-title font-bold text-fg">
-          Add link
-        </h2>
+      <div {...stylex.props(styles.head)}>
+        <h2 {...stylex.props(styles.title)}>Add link</h2>
         <Button
           variant="ghost"
           size="md"
@@ -69,8 +73,8 @@ function LinkForm({
           onClick={onClose}
         />
       </div>
-      <label className="flex flex-col gap-1.5">
-        <span className="text-label font-medium text-fg">Text</span>
+      <label {...stylex.props(styles.field)}>
+        <span {...stylex.props(styles.label)}>Text</span>
         <Input
           value={text}
           placeholder="Optional"
@@ -78,8 +82,8 @@ function LinkForm({
           onChange={(event) => setText(event.target.value)}
         />
       </label>
-      <label className="flex flex-col gap-1.5">
-        <span className="text-label font-medium text-fg">Link</span>
+      <label {...stylex.props(styles.field)}>
+        <span {...stylex.props(styles.label)}>Link</span>
         <Input
           value={url}
           type="url"
@@ -93,7 +97,7 @@ function LinkForm({
           }}
         />
       </label>
-      <div className="flex justify-end gap-2">
+      <div {...stylex.props(styles.footer)}>
         <Button variant="ghost" onClick={onClose}>
           Cancel
         </Button>
@@ -104,3 +108,17 @@ function LinkForm({
     </>
   );
 }
+
+const styles = stylex.create({
+  head: { display: "flex", alignItems: "center", gap: space.s8 },
+  title: {
+    margin: 0,
+    flex: "1 1 0%",
+    fontSize: text.dialogTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  footer: { display: "flex", justifyContent: "flex-end", gap: space.s8 },
+  field: { display: "flex", flexDirection: "column", gap: space.s6 },
+  label: { fontSize: text.label, fontWeight: weight.medium, color: color.fg },
+});

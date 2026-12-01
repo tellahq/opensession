@@ -274,10 +274,11 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: space.s20,
   },
+  /** 10px under the facts and the author; the title sits tight on the
+   *  author line under it. */
   phoneIdentity: {
     display: { default: "none", [media.phone]: "flex" },
     flexDirection: "column",
-    gap: space.s10,
   },
   phoneFacts: {
     display: "flex",
@@ -285,6 +286,7 @@ const styles = stylex.create({
     alignItems: "center",
     columnGap: space.s10,
     rowGap: space.s4,
+    marginBottom: space.s10,
     fontSize: text.label,
     fontWeight: weight.regular,
   },
@@ -313,6 +315,7 @@ const styles = stylex.create({
     minWidth: 0,
     alignItems: "center",
     gap: space.s8,
+    marginBottom: { default: space.s10, ":last-child": 0 },
     fontSize: text.label,
     fontWeight: weight.medium,
     color: color.fg,

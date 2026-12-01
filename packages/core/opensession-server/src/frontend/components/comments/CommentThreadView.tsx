@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import {
   askAgentInThreadApi,
   deleteThreadCommentApi,
@@ -16,6 +17,8 @@ import type { CommentThread, ThreadComment } from "../../lib/types";
 import { Button } from "../../ui/button";
 import { Tooltip } from "../../ui/tooltip";
 import { cn } from "../../ui/cn";
+import { SELECTABLE } from "../../ui/dialog-styles";
+import type { Styles } from "../../ui/sx";
 import { Textarea } from "../../ui/input";
 import { MediaButton } from "../../ui/media-button";
 import { Menu, MENU_ICON } from "../../ui/menu";
@@ -38,6 +41,18 @@ import { UserAvatar } from "../UserAvatar";
 import { useCurrentUser } from "../UserPicker";
 import { CommentComposer } from "./CommentComposer";
 import { clockOptions } from "../../lib/time";
+import { reviewSize } from "../../lib/review.stylex";
+import {
+  color,
+  corner,
+  leading,
+  radius,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../../ui/tokens.stylex";
 
 export function commentTime(ts: number): string {
   const d = new Date(ts);
@@ -50,12 +65,15 @@ export function commentTime(ts: number): string {
   return `${d.toLocaleDateString([], { month: "short", day: "numeric" })} ${time}`;
 }
 
+/** Supporting copy stays selectable in unselectable chrome: `selectable` is
+ *  the base-global.css hook that opts it back in. */
+function selectable(...parts: Styles[]) {
+  return { className: cn(SELECTABLE, stylex.props(parts).className) };
+}
+
 function same(a?: string, b?: string): boolean {
   return !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 }
-
-/** Holds a comment's "…" trigger, always shown like every row's own action. */
-const COMMENT_MENU_SLOT = "ml-auto flex shrink-0";
 
 function CommentBody({
   comment,
@@ -70,15 +88,15 @@ function CommentBody({
         (comment.agent ? (
           <MarkdownBody
             html={renderMarkdown(comment.text, { sessionId })}
-            className="markdown text-body leading-relaxed text-fg"
+            className={cn("markdown", stylex.props(styles.text).className)}
           />
         ) : (
-          <div className="whitespace-pre-wrap break-words text-body leading-relaxed text-fg">
+          <div {...stylex.props(styles.text, styles.plainText)}>
             <MentionText text={comment.text} />
           </div>
         ))}
       {!!comment.images?.length && (
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div {...stylex.props(styles.images)}>
           {comment.images.map((src, index) => (
             <MediaButton
               key={src}
@@ -98,7 +116,7 @@ function CommentBody({
                 src={src}
                 alt=""
                 loading="lazy"
-                className="max-h-60 max-w-full rounded-lg object-contain"
+                {...stylex.props(styles.image)}
               />
             </MediaButton>
           ))}
@@ -141,24 +159,22 @@ function CommentItem({
   }
 
   return (
-    <div className="flex flex-col gap-1" data-comment-id={comment.id}>
-      <div className="flex min-h-7 items-center gap-3">
+    <div {...stylex.props(styles.comment)} data-comment-id={comment.id}>
+      <div {...stylex.props(styles.head)}>
         {!comment.agent && <UserAvatar name={comment.user} size={20} />}
-        <span className="min-w-0 truncate text-supporting font-semibold text-fg">
-          {comment.user}
-        </span>
+        <span {...selectable(styles.author)}>{comment.user}</span>
         {label}
-        <span className="shrink-0 text-meta text-faint">
+        <span {...stylex.props(styles.time)}>
           {commentTime(comment.ts)}
           {comment.editedAt ? " · edited" : ""}
         </span>
         {trailing ? (
-          <span className="ml-auto flex shrink-0 items-center gap-0.5">
+          <span {...stylex.props(styles.slot, styles.trailing)}>
             {trailing}
           </span>
         ) : (mine || canDelete) && !editing ? (
           <Menu.Root>
-            <span className={COMMENT_MENU_SLOT}>
+            <span {...stylex.props(styles.slot)}>
               <Menu.Trigger
                 render={
                   <Button
@@ -173,7 +189,7 @@ function CommentItem({
             <Menu.Popup align="end">
               {mine && (
                 <Menu.Item onClick={() => setEditing(true)}>
-                  <IconPencil size={20} className="text-faint" />
+                  <IconPencil size={20} {...stylex.props(styles.faint)} />
                   Edit
                 </Menu.Item>
               )}
@@ -208,7 +224,7 @@ function CommentItem({
           }}
         />
       ) : (
-        <div className="pl-8">
+        <div {...stylex.props(styles.indent)}>
           <CommentBody comment={comment} sessionId={sessionId} />
         </div>
       )}
@@ -235,7 +251,7 @@ function EditComment({
     await onSave(text).finally(() => setBusy(false));
   }
   return (
-    <div className="flex flex-col gap-2 pl-8">
+    <div {...stylex.props(styles.edit, styles.indent)}>
       <Textarea
         autoFocus
         value={value}
@@ -253,9 +269,9 @@ function EditComment({
             void save();
           }
         }}
-        className="min-h-16"
+        xstyle={styles.editBox}
       />
-      <div className="flex justify-end gap-2">
+      <div {...stylex.props(styles.editActions)}>
         <Button size="sm" variant="ghost" onClick={onCancel} disabled={busy}>
           Cancel
         </Button>
@@ -275,18 +291,16 @@ function EditComment({
 /** Quote of the passage a thread points at, for surfaces away from it. */
 export function ThreadPassage({
   thread,
-  className,
+  lines = 3,
 }: {
   thread: CommentThread;
-  className?: string;
+  /** How many lines of the passage to show before clipping. */
+  lines?: 2 | 3;
 }) {
   if (!thread.anchor) return null;
   return (
     <blockquote
-      className={cn(
-        "m-0 line-clamp-3 border-l-2 border-yellow pl-2.5 text-supporting text-dim",
-        className,
-      )}
+      {...selectable(styles.passage, lines === 2 && styles.passageShort)}
     >
       {thread.anchor.exact}
     </blockquote>
@@ -399,12 +413,12 @@ export function CommentThreadView({
         <Menu.Popup align="end">
           {onSendToSession && (
             <Menu.Item onClick={() => onSendToSession(thread)}>
-              <IconArrowUpRight size={20} className="text-faint" />
+              <IconArrowUpRight size={20} {...stylex.props(styles.faint)} />
               Send to session
             </Menu.Item>
           )}
           <Menu.Item onClick={() => void askAgent()} disabled={answering}>
-            <IconSparkle size={20} className="text-faint" />
+            <IconSparkle size={20} {...stylex.props(styles.faint)} />
             Ask {AGENT_NAME}
           </Menu.Item>
           <Menu.Item onClick={copyLink}>
@@ -419,7 +433,7 @@ export function CommentThreadView({
                 <Menu.GroupLabel>Assign to</Menu.GroupLabel>
                 {thread.assignee && (
                   <Menu.Item onClick={() => void assign(null)}>
-                    <IconPerson size={20} className="text-faint" />
+                    <IconPerson size={20} {...stylex.props(styles.faint)} />
                     Nobody
                   </Menu.Item>
                 )}
@@ -443,7 +457,7 @@ export function CommentThreadView({
             <>
               <Menu.Separator />
               <Menu.Item onClick={() => setEditingId(root.id)}>
-                <IconPencil size={20} className="text-faint" />
+                <IconPencil size={20} {...stylex.props(styles.faint)} />
                 Edit
               </Menu.Item>
               <Menu.Item onClick={() => void deleteThread()} tone="danger">
@@ -458,13 +472,13 @@ export function CommentThreadView({
   );
 
   return (
-    <div className="flex flex-col gap-3" data-thread-id={thread.id}>
+    <div {...stylex.props(styles.thread)} data-thread-id={thread.id}>
       {(thread.assignee || resolved) && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div {...stylex.props(styles.facts)}>
           {thread.assignee && (
-            <span className="inline-flex min-w-0 items-center gap-1 rounded-capsule bg-fg/8 py-0.5 pl-1 pr-2 text-meta text-dim">
+            <span {...stylex.props(styles.assignee)}>
               <UserAvatar name={thread.assignee} size={14} />
-              <span className="truncate">
+              <span {...stylex.props(styles.truncate)}>
                 {same(thread.assignee, me)
                   ? "Assigned to you"
                   : `Assigned to ${thread.assignee}`}
@@ -472,7 +486,7 @@ export function CommentThreadView({
             </span>
           )}
           {resolved && (
-            <span className="inline-flex items-center gap-1 text-meta text-faint">
+            <span {...stylex.props(styles.resolved)}>
               <IconCheck size={20} />
               Resolved{thread.resolvedBy ? ` by ${thread.resolvedBy}` : ""}
             </span>
@@ -493,10 +507,7 @@ export function CommentThreadView({
       ))}
       {footer}
       {answering && (
-        <div
-          className="flex items-center gap-2 text-supporting text-dim"
-          role="status"
-        >
+        <div {...selectable(styles.answering)} role="status">
           <TextShimmer>{`${AGENT_NAME} is reading the session`}</TextShimmer>
         </div>
       )}
@@ -538,3 +549,117 @@ export function CommentThreadView({
     </div>
   );
 }
+
+const styles = stylex.create({
+  text: {
+    fontSize: text.body,
+    lineHeight: leading.relaxed,
+    color: color.fg,
+  },
+  plainText: { whiteSpace: "pre-wrap", overflowWrap: "break-word" },
+  images: {
+    marginTop: space.s8,
+    display: "flex",
+    flexWrap: "wrap",
+    gap: space.s8,
+  },
+  image: {
+    maxHeight: reviewSize.commentImageMax,
+    maxWidth: "100%",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    objectFit: "contain",
+  },
+  comment: { display: "flex", flexDirection: "column", gap: space.s4 },
+  head: {
+    display: "flex",
+    minHeight: reviewSize.commentHeadMin,
+    alignItems: "center",
+    gap: space.s12,
+  },
+  author: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  time: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    color: color.faint,
+    fontWeight: weight.regular,
+  },
+  // Holds a comment's "…" trigger, always shown like every row's own action.
+  slot: { marginLeft: "auto", display: "flex", flexShrink: 0 },
+  trailing: { alignItems: "center", gap: space.s2 },
+  faint: { color: color.faint },
+  indent: { paddingLeft: space.s32 },
+  edit: { display: "flex", flexDirection: "column", gap: space.s8 },
+  editBox: { minHeight: reviewSize.commentEditMin },
+  editActions: {
+    display: "flex",
+    justifyContent: "flex-end",
+    gap: space.s8,
+  },
+  passage: {
+    margin: 0,
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 3,
+    borderLeftStyle: "solid",
+    borderLeftWidth: stroke.double,
+    borderLeftColor: color.yellow,
+    paddingLeft: space.s10,
+    fontSize: text.label,
+    color: color.dim,
+    fontWeight: weight.regular,
+  },
+  passageShort: { WebkitLineClamp: 2 },
+  thread: { display: "flex", flexDirection: "column", gap: space.s12 },
+  facts: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s6,
+  },
+  assignee: {
+    display: "inline-flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s4,
+    borderRadius: radius.capsule,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: tint.fg8,
+    paddingBlock: space.s2,
+    paddingLeft: space.s4,
+    paddingRight: space.s8,
+    fontSize: text.meta,
+    color: color.dim,
+    fontWeight: weight.regular,
+  },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  resolved: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s4,
+    fontSize: text.meta,
+    color: color.faint,
+    fontWeight: weight.regular,
+  },
+  answering: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.label,
+    color: color.dim,
+    fontWeight: weight.regular,
+  },
+});

@@ -558,3 +558,12 @@ html[data-lightbox-composer] .viewer-input > :has(.composer) {
   border-top-left-radius: 0;
   border-top-right-radius: 0;
 }
+
+/* `IconArrowDown arrowDrop` (UpdatePill): the arrow drops out of its box
+   and lands again while the button holding it is hovered. The arrow is
+   the icon's own markup; the hover is the button's. */
+@media (prefers-reduced-motion: no-preference) {
+  button:hover:not(:disabled) [data-arrow-drop] {
+    animation: update-arrow-drop 0.6s;
+  }
+}

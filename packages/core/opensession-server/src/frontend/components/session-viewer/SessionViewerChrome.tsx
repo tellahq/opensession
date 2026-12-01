@@ -45,13 +45,13 @@ import type {
 import type { NavigationActions } from "../../lib/navigation";
 import type { PortalTarget } from "../../lib/portals";
 import type { SidePanelPage } from "../../lib/side-panel-open";
-import {
-  setWorkspaceSummaryOpen,
-  summaryToggleAction,
-} from "../../lib/workspace-summary-open";
 import type { SessionSocketSend } from "../../hooks/useSessionSocket";
 import type { WorkflowRunSnapshot } from "../../../server/workflow-types";
-import { DiffPanel, type SessionDiffState } from "../DiffPanel";
+import {
+  ChangesNotStarted,
+  DiffPanel,
+  type SessionDiffState,
+} from "../DiffPanel";
 import { SessionHeader } from "../session/SessionHeader";
 import { SidePanelToggle } from "../session/SidePanelToggle";
 import { ArchivedSessionItems } from "../ArchivedSessionItems";
@@ -73,7 +73,6 @@ import { WorkflowPanel } from "../WorkflowPanel";
 import type { PanelBrowserFrame } from "../../lib/panel-browser-frame";
 import { WorkspaceSummary, WorkspaceSummaryBody } from "../WorkspaceSummary";
 import { WorkspacePeoplePile } from "../WorkspaceCollaborators";
-import { WorkspaceWaiting } from "./busy-indicators";
 import { ThreadsDetailsSection } from "../threads/ThreadsPanel";
 import { CoordinatorOverflowItems } from "../threads/CoordinatorMenuItems";
 import {
@@ -81,7 +80,6 @@ import {
   IconCopy,
   IconDesk,
   IconDotsHorizontal,
-  IconExpand,
   IconFile,
   IconGlobe,
   IconHistory,
@@ -639,25 +637,13 @@ export function SessionViewerChrome({
               <MenuLabel>Add to sidebar</MenuLabel>
             </Menu.Item>
           );
-          // The side panel's header button. In the new layout it drives the
-          // summary card too, and carries the PR's glyph and number when
-          // there is one (PrStatusBar's `surfaceToggle`).
-          const toggleSurface = () => {
-            if (!oneSummaryButton) return openActivePanel();
-            const action = summaryToggleAction({
-              cardVisible: summaryVisible,
-              cardRoom: summaryHasRoom,
-              hasCard: hasRepoWork,
-            });
-            if (action === "dock") openActivePanel("changes");
-            else setWorkspaceSummaryOpen(action === "open-card");
-          };
-          const surfaceToggle = (
-            <SidePanelToggle
-              pressed={oneSummaryButton && summaryVisible}
-              onClick={toggleSurface}
-            />
-          );
+          // The side panel's header button. It always opens the panel: the
+          // summary card follows its own stored preference, and the docked
+          // panel's Show as card folds the two back together. In the new
+          // layout it carries the PR's glyph and number when there is one
+          // (PrStatusBar's `surfaceToggle`).
+          const toggleSurface = () => openActivePanel();
+          const surfaceToggle = <SidePanelToggle onClick={toggleSurface} />;
           const showSurfaceToggle =
             !isPhone && panelAvailable && !activePanelOpen;
           const prCarriesToggle =
@@ -1270,21 +1256,6 @@ export function SessionViewerChrome({
                       refreshTick={gitRefreshTick}
                     />
                   )}
-                  {/* While the card stands open, its Open in side panel sits
-					    beside the panel button: the spot the docked panel's Show as
-					    card takes, so the two are one control in two states. Inside
-					    the card it needed a row of its own above the PR band. */}
-                  {!isPhone && oneSummaryButton && summaryVisible && (
-                    <Tooltip label="Open in side panel" side="bottom">
-                      <Button
-                        variant="ghost"
-                        size="md"
-                        icon={<IconExpand size={22} />}
-                        aria-label="Open in side panel"
-                        onClick={() => openActivePanel("changes")}
-                      />
-                    </Tooltip>
-                  )}
                   {/* Panel closed → surface the PR chip + its primary action (Merge/
 					    Push/Resolve) inline, grouped with the globe directly left of
 					    the side-panel toggle. Review owns that action in its own header,
@@ -1313,10 +1284,7 @@ export function SessionViewerChrome({
                         refreshTick={gitRefreshTick}
                         surfaceToggle={
                           prCarriesToggle
-                            ? {
-                                pressed: summaryVisible,
-                                onToggle: toggleSurface,
-                              }
+                            ? { pressed: false, onToggle: toggleSurface }
                             : undefined
                         }
                         fallback={prCarriesToggle ? surfaceToggle : undefined}
@@ -1367,10 +1335,10 @@ export function SessionViewerChrome({
                       reviewMode={showReview}
                       forcePopover={showReview}
                       // Too narrow for both, and the card gets out of the way
-                      // until someone asks for it from the same button.
+                      // until someone asks for it.
                       hasRoom={summaryHasRoom}
-                      // The new layout's panel button drives the card too,
-                      // except in Review, which opens the card on request.
+                      // The new layout has no card button: the docked panel's
+                      // Show as card brings it back. Review keeps its button.
                       ownTrigger={!oneSummaryButton}
                     />
                   )}
@@ -1451,7 +1419,7 @@ export function SessionViewerChrome({
                     </TopBar>
                     {panelPage === "changes" ? (
                       waitingForWorkspace ? (
-                        <WorkspaceWaiting detail="This takes a moment." />
+                        <ChangesNotStarted />
                       ) : (
                         // The Changes toolbar clears this page's taller bar
                         // (52px plus the notch); file titles add its own height.

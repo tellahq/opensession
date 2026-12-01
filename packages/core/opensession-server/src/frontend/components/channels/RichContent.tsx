@@ -8,7 +8,22 @@ import type {
   RichImage,
 } from "../../../shared/slack-rich";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import type { StyleXStyles } from "@stylexjs/stylex";
+import { focusStyles } from "../../ui/focus-styles";
+import {
+  color,
+  corner,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale, playMarker, richScale } from "../../lib/channels.stylex";
 import { ListRow } from "../../ui/list-row";
 import { Tooltip } from "../../ui/tooltip";
 import { IconPlay } from "../icons";
@@ -73,7 +88,7 @@ function PostFrame({ embed }: { embed: Embed }) {
       title="Post on X"
       src={`${embed.src}&theme=${theme}`}
       style={{ height }}
-      className="block w-full max-w-138 rounded-xl border-0"
+      {...stylex.props(styles.post)}
       sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation"
       allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
       referrerPolicy="strict-origin-when-cross-origin"
@@ -107,14 +122,14 @@ function Player({
         : 16 / 9
       : embed.aspect;
   const tall = aspect < 1;
-  const box = tall ? "w-64 max-w-full" : "w-full max-w-120";
+  const box = tall ? styles.boxTall : styles.boxWide;
   if (playing && embed.kind === "video")
     return (
       <iframe
         title={title}
         src={embed.src}
         style={{ aspectRatio: String(embed.aspect) }}
-        className={cn("block h-auto rounded-lg border-0 bg-code-well", box)}
+        {...stylex.props(styles.frame, box)}
         sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation allow-forms"
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         allowFullScreen
@@ -126,35 +141,25 @@ function Player({
       aria-label={`Play ${title} from ${PROVIDER_NAMES[embed.provider]}`}
       onClick={() => (onPlay ? onPlay() : setPlaying(true))}
       style={{ aspectRatio: String(aspect) }}
-      className={cn(
-        "group/play relative block min-h-0 overflow-hidden rounded-lg border border-line bg-code-well p-0",
-        box,
-      )}
+      variant="bare"
+      xstyle={[styles.play, playMarker, box, focusStyles.ringInset]}
     >
-      {poster && (
-        <Picture
-          image={poster}
-          className="absolute inset-0 size-full object-cover"
-        />
-      )}
-      <span className="absolute inset-0 flex items-center justify-center">
-        <span className="flex size-14 items-center justify-center rounded-full bg-tooltip text-tooltip-fg opacity-90 transition-transform group-hover/play:scale-105 motion-reduce:transition-none">
-          {PLAY_GLYPH}
-        </span>
+      {poster && <Picture image={poster} xstyle={styles.poster} />}
+      <span {...stylex.props(styles.playCenter)}>
+        <span {...stylex.props(styles.playDisc)}>{PLAY_GLYPH}</span>
       </span>
     </ListRow>
   );
 }
-const SMALL_TEXT = "text-meta leading-snug text-dim";
 
 /** An app's picture: loaded straight from its host, which never learns
  *  which page asked. */
 function Picture({
   image,
-  className,
+  xstyle,
 }: {
   image: RichImage;
-  className?: string;
+  xstyle?: StyleXStyles;
 }) {
   return (
     <img
@@ -164,13 +169,10 @@ function Picture({
       height={image.height}
       loading="lazy"
       referrerPolicy="no-referrer"
-      className={className}
+      {...stylex.props(xstyle)}
     />
   );
 }
-
-const BIG_PICTURE =
-  "block h-auto max-h-90 w-auto max-w-[min(100%,480px)] rounded-lg border border-line object-contain";
 
 function ActionButton({ button }: { button: RichButton }) {
   const variant = button.primary ? "primary" : "default";
@@ -197,7 +199,7 @@ function ActionButton({ button }: { button: RichButton }) {
 
 function Fields({ fields }: { fields: string[] }) {
   return (
-    <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
+    <div {...stylex.props(styles.fields)}>
       {fields.map((field, index) => (
         <SlackText key={index} text={field} />
       ))}
@@ -208,55 +210,48 @@ function Fields({ fields }: { fields: string[] }) {
 function Block({ block }: { block: RichBlock }) {
   switch (block.type) {
     case "header":
-      return (
-        <div className="text-dialog-title font-bold text-fg">{block.text}</div>
-      );
+      return <div {...stylex.props(styles.header)}>{block.text}</div>;
     case "divider":
-      return <hr className="my-1 border-0 border-t border-divider" />;
+      return <hr {...stylex.props(styles.rule)} />;
     case "section":
       return (
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
+        <div {...stylex.props(styles.section)}>
+          <div {...stylex.props(styles.grow)}>
             {block.text && <SlackText text={block.text} />}
             {block.fields && <Fields fields={block.fields} />}
           </div>
-          {block.image && (
-            <Picture
-              image={block.image}
-              className="size-18 shrink-0 rounded-md object-cover"
-            />
-          )}
+          {block.image && <Picture image={block.image} xstyle={styles.thumb} />}
           {block.button && <ActionButton button={block.button} />}
         </div>
       );
     case "context":
       return (
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+        <div {...stylex.props(styles.context)}>
           {block.items.map((item, index) =>
             item.kind === "image" ? (
               <Picture
                 key={index}
                 image={item.image}
-                className="size-4 shrink-0 rounded-xs object-cover"
+                xstyle={styles.contextImage}
               />
             ) : (
-              <SlackText key={index} text={item.text} className={SMALL_TEXT} />
+              <SlackText key={index} text={item.text} xstyle={styles.small} />
             ),
           )}
         </div>
       );
     case "image":
       return (
-        <div className="flex flex-col gap-1">
+        <div {...stylex.props(styles.stack)}>
           {block.title && (
-            <span className="text-meta text-faint">{block.title}</span>
+            <span {...stylex.props(styles.caption)}>{block.title}</span>
           )}
-          <Picture image={block.image} className={BIG_PICTURE} />
+          <Picture image={block.image} xstyle={styles.bigPicture} />
         </div>
       );
     case "actions":
       return (
-        <div className="flex flex-wrap gap-2 py-0.5">
+        <div {...stylex.props(styles.actions)}>
           {block.buttons.map((button, index) => (
             <ActionButton key={index} button={button} />
           ))}
@@ -264,18 +259,18 @@ function Block({ block }: { block: RichBlock }) {
       );
     case "video":
       return (
-        <div className="flex w-fit max-w-full flex-col gap-1">
+        <div {...stylex.props(styles.video)}>
           {block.url ? (
             <a
               href={block.url}
               target="_blank"
               rel="noreferrer"
-              className="w-fit text-body font-bold text-link no-underline hover:underline"
+              {...stylex.props(styles.titleLink)}
             >
               {block.title}
             </a>
           ) : (
-            <span className="text-body font-bold text-fg">{block.title}</span>
+            <span {...stylex.props(styles.title)}>{block.title}</span>
           )}
           {block.embed ? (
             <Player
@@ -286,12 +281,12 @@ function Block({ block }: { block: RichBlock }) {
           ) : (
             block.thumb && (
               <a href={block.url} target="_blank" rel="noreferrer">
-                <Picture image={block.thumb} className={BIG_PICTURE} />
+                <Picture image={block.thumb} xstyle={styles.bigPicture} />
               </a>
             )
           )}
           {block.provider && (
-            <span className="text-meta text-faint">{block.provider}</span>
+            <span {...stylex.props(styles.caption)}>{block.provider}</span>
           )}
         </div>
       );
@@ -301,7 +296,7 @@ function Block({ block }: { block: RichBlock }) {
 /** Block Kit, as an app laid its message out. */
 export function RichBlocks({ blocks }: { blocks: RichBlock[] }) {
   return (
-    <div className="flex max-w-160 flex-col gap-1.5">
+    <div {...stylex.props(styles.blocks)}>
       {blocks.map((block, index) => (
         <Block key={index} block={block} />
       ))}
@@ -314,7 +309,7 @@ function Attachment({ attachment: a }: { attachment: RichAttachment }) {
   const embed = a.embed;
   if (embed?.kind === "post" && showPost)
     return (
-      <div className="flex flex-col gap-1">
+      <div {...stylex.props(styles.stack)}>
         {a.pretext && <SlackText text={a.pretext} />}
         <PostFrame embed={embed} />
       </div>
@@ -324,34 +319,34 @@ function Attachment({ attachment: a }: { attachment: RichAttachment }) {
   const poster = embed ? (a.image ?? a.thumb) : undefined;
   const thumb = embed ? undefined : a.thumb;
   return (
-    <div className="flex flex-col gap-1">
+    <div {...stylex.props(styles.stack)}>
       {a.pretext && <SlackText text={a.pretext} />}
-      <div className="flex max-w-160 gap-3">
+      <div {...stylex.props(styles.card)}>
         {/* The app's colour runs down the left edge, as in Slack. */}
         <span
           aria-hidden
-          className="w-1 shrink-0 rounded-full bg-line-strong"
+          {...stylex.props(styles.edge)}
           style={a.color ? { backgroundColor: `#${a.color}` } : undefined}
         />
-        <div className="flex min-w-0 flex-1 gap-3 py-0.5">
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div {...stylex.props(styles.cardBody)}>
+          <div {...stylex.props(styles.cardText)}>
             {a.service && (
-              <span className="flex items-center gap-1.5 text-label font-bold text-dim">
+              <span {...stylex.props(styles.byline, styles.service)}>
                 {a.service.icon && (
                   <Picture
                     image={{ url: a.service.icon, alt: "" }}
-                    className="size-4 rounded-xs"
+                    xstyle={styles.icon}
                   />
                 )}
                 {a.service.name}
               </span>
             )}
             {a.author && (
-              <span className="flex items-center gap-1.5 text-label font-bold text-fg">
+              <span {...stylex.props(styles.byline)}>
                 {a.author.icon && (
                   <Picture
                     image={{ url: a.author.icon, alt: "" }}
-                    className="size-5 rounded-sm"
+                    xstyle={styles.authorIcon}
                   />
                 )}
                 {a.author.link ? (
@@ -359,7 +354,7 @@ function Attachment({ attachment: a }: { attachment: RichAttachment }) {
                     href={a.author.link}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-fg no-underline hover:underline"
+                    {...stylex.props(styles.authorLink)}
                   >
                     {a.author.name}
                   </a>
@@ -374,12 +369,12 @@ function Attachment({ attachment: a }: { attachment: RichAttachment }) {
                   href={a.titleLink}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-fit text-body font-bold text-link no-underline hover:underline"
+                  {...stylex.props(styles.titleLink)}
                 >
                   {a.title}
                 </a>
               ) : (
-                <span className="text-body font-bold text-fg">{a.title}</span>
+                <span {...stylex.props(styles.title)}>{a.title}</span>
               ))}
             {a.blocks ? (
               <RichBlocks blocks={a.blocks} />
@@ -387,14 +382,14 @@ function Attachment({ attachment: a }: { attachment: RichAttachment }) {
               a.text && <SlackText text={a.text} />
             )}
             {a.fields && (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+              <div {...stylex.props(styles.cardFields)}>
                 {a.fields.map((field, index) => (
                   <div
                     key={index}
-                    className={cn(!field.short && "col-span-full")}
+                    {...stylex.props(!field.short && styles.fullRow)}
                   >
                     {field.title && (
-                      <div className="text-label font-bold text-fg">
+                      <div {...stylex.props(styles.fieldTitle)}>
                         {field.title}
                       </div>
                     )}
@@ -413,26 +408,21 @@ function Attachment({ attachment: a }: { attachment: RichAttachment }) {
                 }
               />
             ) : (
-              a.image && <Picture image={a.image} className={BIG_PICTURE} />
+              a.image && <Picture image={a.image} xstyle={styles.bigPicture} />
             )}
             {a.footer && (
-              <span className="flex items-center gap-1.5">
+              <span {...stylex.props(styles.footer)}>
                 {a.footerIcon && (
                   <Picture
                     image={{ url: a.footerIcon, alt: "" }}
-                    className="size-4 rounded-xs"
+                    xstyle={styles.icon}
                   />
                 )}
-                <SlackText text={a.footer} className={SMALL_TEXT} />
+                <SlackText text={a.footer} xstyle={styles.small} />
               </span>
             )}
           </div>
-          {thumb && (
-            <Picture
-              image={thumb}
-              className="size-18 shrink-0 rounded-md object-cover"
-            />
-          )}
+          {thumb && <Picture image={thumb} xstyle={styles.thumb} />}
         </div>
       </div>
     </div>
@@ -446,10 +436,256 @@ export function RichAttachments({
   attachments: RichAttachment[];
 }) {
   return (
-    <div className="mt-1.5 flex flex-col gap-2.5">
+    <div {...stylex.props(styles.attachments)}>
       {attachments.map((attachment, index) => (
         <Attachment key={index} attachment={attachment} />
       ))}
     </div>
   );
 }
+
+const styles = stylex.create({
+  /** A post on X, as its own frame sizes it. */
+  post: {
+    display: "block",
+    width: "100%",
+    maxWidth: richScale.postWidth,
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: 0,
+  },
+  /** A video's box: a tall one stands narrow, a wide one fills the card. */
+  boxTall: { width: richScale.tallVideoWidth, maxWidth: "100%" },
+  boxWide: { width: "100%", maxWidth: richScale.wideVideoWidth },
+  frame: {
+    display: "block",
+    height: "auto",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: 0,
+    backgroundColor: richScale.codeWell,
+  },
+  /** The still, with a play button over it. */
+  play: {
+    position: "relative",
+    display: "block",
+    overflow: "hidden",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: color.line,
+    backgroundColor: {
+      default: richScale.codeWell,
+      ":hover": { default: richScale.codeWell, [media.hover]: color.hover },
+    },
+    padding: 0,
+    textAlign: "left",
+  },
+  poster: {
+    position: "absolute",
+    inset: 0,
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+  },
+  playCenter: {
+    position: "absolute",
+    inset: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  playDisc: {
+    display: "flex",
+    width: richScale.playDisc,
+    height: richScale.playDisc,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: color.tooltip,
+    color: color.tooltipFg,
+    opacity: channelScale.avatarHover,
+    transitionProperty: {
+      default: "transform, translate, scale, rotate",
+      [media.reducedMotion]: "none",
+    },
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    scale: {
+      default: null,
+      [stylex.when.ancestor(":hover", playMarker)]: {
+        default: null,
+        [media.hover]: richScale.playGrow,
+      },
+    },
+  },
+  small: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.dim,
+  },
+  bigPicture: {
+    display: "block",
+    height: "auto",
+    maxHeight: channelScale.pictureMaxHeight,
+    width: "auto",
+    maxWidth: channelScale.pictureMaxWidth,
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: color.line,
+    objectFit: "contain",
+  },
+  fields: {
+    marginTop: space.s4,
+    display: "grid",
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    columnGap: space.s16,
+    rowGap: space.s4,
+  },
+  header: {
+    fontSize: text.dialogTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  rule: {
+    marginBlock: space.s4,
+    borderWidth: 0,
+    borderTopWidth: stroke.hairline,
+    borderTopStyle: "solid",
+    borderTopColor: color.divider,
+  },
+  section: { display: "flex", alignItems: "flex-start", gap: space.s12 },
+  grow: { minWidth: 0, flex: "1 1 0%" },
+  thumb: {
+    width: richScale.thumb,
+    height: richScale.thumb,
+    flexShrink: 0,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    objectFit: "cover",
+  },
+  context: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s6,
+    rowGap: space.s2,
+  },
+  contextImage: {
+    width: space.s16,
+    height: space.s16,
+    flexShrink: 0,
+    borderRadius: radius.xs,
+    ["cornerShape"]: corner.squircle,
+    objectFit: "cover",
+  },
+  stack: { display: "flex", flexDirection: "column", gap: space.s4 },
+  caption: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  actions: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: space.s8,
+    paddingBlock: space.s2,
+  },
+  video: {
+    display: "flex",
+    width: "fit-content",
+    maxWidth: "100%",
+    flexDirection: "column",
+    gap: space.s4,
+  },
+  titleLink: {
+    width: "fit-content",
+    fontSize: text.body,
+    fontWeight: weight.bold,
+    color: color.link,
+    textDecoration: {
+      default: "none",
+      ":hover": { default: "none", [media.hover]: "underline" },
+    },
+  },
+  title: { fontSize: text.body, fontWeight: weight.bold, color: color.fg },
+  blocks: {
+    display: "flex",
+    maxWidth: richScale.cardWidth,
+    flexDirection: "column",
+    gap: space.s6,
+  },
+  card: { display: "flex", maxWidth: richScale.cardWidth, gap: space.s12 },
+  /** The app's colour runs down the left edge, as in Slack. */
+  edge: {
+    width: stroke.bar,
+    flexShrink: 0,
+    borderRadius: radius.pill,
+    backgroundColor: color.lineStrong,
+  },
+  cardBody: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    gap: space.s12,
+    paddingBlock: space.s2,
+  },
+  cardText: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+    gap: space.s4,
+  },
+  byline: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.label,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  service: { color: color.dim },
+  icon: {
+    width: space.s16,
+    height: space.s16,
+    borderRadius: radius.xs,
+    ["cornerShape"]: corner.squircle,
+  },
+  authorIcon: {
+    width: space.s20,
+    height: space.s20,
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+  },
+  authorLink: {
+    color: color.fg,
+    textDecoration: {
+      default: "none",
+      ":hover": { default: "none", [media.hover]: "underline" },
+    },
+  },
+  cardFields: {
+    display: "grid",
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    columnGap: space.s16,
+    rowGap: space.s6,
+  },
+  fullRow: { gridColumn: "1 / -1" },
+  fieldTitle: {
+    fontSize: text.label,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  footer: { display: "flex", alignItems: "center", gap: space.s6 },
+  attachments: {
+    marginTop: space.s6,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s10,
+  },
+});
