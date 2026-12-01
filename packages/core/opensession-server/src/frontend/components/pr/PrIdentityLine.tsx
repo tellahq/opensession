@@ -1,4 +1,17 @@
+import * as stylex from "@stylexjs/stylex";
 import type { PrStatusMark } from "../../lib/pr-status";
+import { prScale } from "../../lib/prs.stylex";
+import { SELECTABLE } from "../../ui/dialog-styles";
+import { sx } from "../../ui/sx";
+import {
+  color,
+  corner,
+  font,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import type { Provider } from "../../lib/provider";
 import type { PrDetails } from "../../lib/types";
 import { DiffStat } from "../DiffStat";
@@ -30,42 +43,42 @@ export function PrIdentityLine({
 }) {
   const fileCount = pr.changedFiles || pr.files?.length || 0;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-supporting">
+    <div {...sx(styles.line, SELECTABLE)}>
       <span
-        className={`flex h-7 items-center gap-1.5 rounded-capsule px-2.5 font-medium ${statusMark.bgClassName} ${statusMark.className}`}
+        {...stylex.props(styles.state, statusMark.wash, statusMark.ink)}
         title={statusMark.label}
       >
         <PrStateIcon state={pr.state} isDraft={pr.isDraft} />
         {pr.isDraft && pr.state === "OPEN" ? "Draft" : STATE_LABEL[pr.state]}
       </span>
       {pr.author && (
-        <span className="flex min-w-0 items-center gap-1.5 text-dim">
+        <span {...stylex.props(styles.group, styles.dim)}>
           <UserAvatar
             name={pr.author}
             login={provider.key === "github" ? pr.author : null}
             size={20}
             edge={false}
           />
-          <span className="font-medium text-fg">{pr.author}</span>
+          <span {...stylex.props(styles.author)}>{pr.author}</span>
           {pr.state === "MERGED" ? "merged into" : "wants to merge into"}
         </span>
       )}
       {pr.headRefName && pr.baseRefName && (
-        <span className="flex min-w-0 items-center gap-1.5">
+        <span {...stylex.props(styles.group)}>
           <BranchChip name={pr.baseRefName} />
-          <span className="text-faint">from</span>
+          <span {...stylex.props(styles.faint)}>from</span>
           <BranchChip name={pr.headRefName} copyable />
         </span>
       )}
       {showSize && (
-        <span className="flex items-center gap-2">
+        <span {...stylex.props(styles.size)}>
           <DiffStat
             files={pr.files ?? []}
             additions={pr.additions}
             deletions={pr.deletions}
           />
           {fileCount > 0 && (
-            <span className="text-dim tabular-nums">
+            <span {...stylex.props(styles.dim, styles.tabular)}>
               {fileCount} {fileCount === 1 ? "file" : "files"}
             </span>
           )}
@@ -77,11 +90,63 @@ export function PrIdentityLine({
 
 function BranchChip({ name, copyable }: { name: string; copyable?: boolean }) {
   return (
-    <span className="inline-flex min-w-0 items-center gap-0.5 rounded-md bg-control py-0.5 pl-2 pr-0.5 font-mono text-meta text-link">
-      <span className={`min-w-0 truncate ${copyable ? "" : "pr-1.5"}`}>
+    <span {...stylex.props(styles.branch)}>
+      <span {...stylex.props(styles.branchName, !copyable && styles.branchPad)}>
         {name}
       </span>
       {copyable && <CopyTextButton text={name} label="Copy branch name" />}
     </span>
   );
 }
+
+const styles = stylex.create({
+  /** Supporting copy, selectable (`SELECTABLE`). */
+  line: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s12,
+    rowGap: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+  },
+  state: {
+    display: "flex",
+    height: prScale.stateChip,
+    alignItems: "center",
+    gap: space.s6,
+    borderRadius: radius.capsule,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s10,
+    fontWeight: weight.medium,
+  },
+  group: { display: "flex", minWidth: 0, alignItems: "center", gap: space.s6 },
+  dim: { color: color.dim },
+  faint: { color: color.faint },
+  tabular: { fontVariantNumeric: "tabular-nums" },
+  author: { fontWeight: weight.medium, color: color.fg },
+  size: { display: "flex", alignItems: "center", gap: space.s8 },
+  branch: {
+    display: "inline-flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s2,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.control,
+    paddingBlock: space.s2,
+    paddingLeft: space.s8,
+    paddingRight: space.s2,
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.link,
+  },
+  branchName: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  branchPad: { paddingRight: space.s6 },
+});

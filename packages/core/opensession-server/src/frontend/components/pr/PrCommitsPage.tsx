@@ -5,7 +5,21 @@ import type { Provider } from "../../lib/provider";
 import type { PrCommit, PrDetails } from "../../lib/types";
 import { Button } from "../../ui/button";
 import { Tooltip } from "../../ui/tooltip";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { SELECTABLE } from "../../ui/dialog-styles";
+import { sx } from "../../ui/sx";
+import {
+  color,
+  corner,
+  font,
+  leading,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import { IconArrowUpRight, IconDotsHorizontal } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 import { CopyTextButton } from "./CopyTextButton";
@@ -27,37 +41,30 @@ export function PrCommitsPage({
 }) {
   const days = prCommitDays(pr.commits ?? []);
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto bg-surface">
+    <main {...stylex.props(styles.main)}>
       <div
-        className={cn(
-          "flex w-full flex-col gap-6 pb-6",
+        {...stylex.props(
+          styles.column,
           // An undated list sits right under the tabs, whose edge is its own.
-          days[0]?.label || days.length === 0 ? "pt-6" : "pt-0",
+          (!!days[0]?.label || days.length === 0) && styles.columnTop,
         )}
       >
         {days.length === 0 && (
-          <p className="m-0 py-10 text-center text-supporting text-faint">
-            No commits yet.
-          </p>
+          <p {...sx(styles.empty, SELECTABLE)}>No commits yet.</p>
         )}
         {days.map((day) => (
-          <section key={day.label || "undated"} className="flex flex-col gap-2">
+          <section key={day.label || "undated"} {...stylex.props(styles.day)}>
             {/* Undated commits need no heading: "Commits" would only repeat
                 the tab above. */}
             {day.label && (
-              <h2 className="m-0 flex items-center gap-2 px-6 text-supporting font-normal text-dim">
-                <span className="inline-flex text-faint">
+              <h2 {...sx(styles.dayLabel, SELECTABLE)}>
+                <span {...stylex.props(styles.dayGlyph)}>
                   <CommitIcon />
                 </span>
                 Commits on {day.label}
               </h2>
             )}
-            <ol
-              className={cn(
-                "m-0 list-none divide-y divide-divider overflow-hidden border-b border-divider p-0",
-                day.label && "border-t",
-              )}
-            >
+            <ol {...stylex.props(styles.list, !!day.label && styles.listTop)}>
               {day.commits.map((commit) => (
                 <CommitRow
                   key={commit.oid}
@@ -93,12 +100,12 @@ function CommitRow({
       ? `${pr.url}/commits/${commit.oid}`
       : undefined;
   return (
-    <li className="group flex min-w-0 items-start gap-3 px-6 py-3 hover:bg-hover">
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-1.5">
+    <li {...stylex.props(styles.row)}>
+      <div {...stylex.props(styles.grow)}>
+        <div {...stylex.props(styles.headlineLine)}>
           {href ? (
             <a
-              className="min-w-0 truncate text-label font-semibold text-fg no-underline hover:text-link hover:underline"
+              {...stylex.props(styles.headline, styles.headlineLink)}
               href={href}
               target="_blank"
               rel="noopener"
@@ -108,7 +115,7 @@ function CommitRow({
             </a>
           ) : (
             <span
-              className="min-w-0 truncate text-label font-semibold text-fg"
+              {...stylex.props(styles.headline)}
               title={commit.messageHeadline}
             >
               {commit.messageHeadline}
@@ -125,28 +132,21 @@ function CommitRow({
             />
           )}
         </div>
-        {open && body && (
-          <pre className="m-0 mt-2 whitespace-pre-wrap break-words font-mono text-meta leading-relaxed text-dim">
-            {body}
-          </pre>
-        )}
+        {open && body && <pre {...stylex.props(styles.body)}>{body}</pre>}
         {commitNotes &&
           commit.notes?.map((note) => (
-            <p
-              className="m-0 mt-1.5 whitespace-pre-wrap text-supporting leading-relaxed text-dim"
-              key={note.ref}
-            >
+            <p {...sx(styles.note, SELECTABLE)} key={note.ref}>
               {note.text}
             </p>
           ))}
-        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-meta text-dim">
+        <div {...stylex.props(styles.byline)}>
           <UserAvatar
             name={commit.author || "Unknown"}
             login={provider.key === "github" ? commit.author : null}
             size={16}
             edge={false}
           />
-          <span className="font-semibold text-fg">
+          <span {...stylex.props(styles.author)}>
             {commit.author || "Unknown"}
           </span>
           {commit.authoredDate && (
@@ -159,10 +159,8 @@ function CommitRow({
           )}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-1">
-        <code className="rounded-sm px-1 font-mono text-meta text-dim">
-          {commit.oid.slice(0, 7)}
-        </code>
+      <div {...stylex.props(styles.tools)}>
+        <code {...stylex.props(styles.sha)}>{commit.oid.slice(0, 7)}</code>
         <CopyTextButton text={commit.oid} label="Copy full sha" />
         {href && (
           <Tooltip label={`Open on ${provider.name}`}>
@@ -179,3 +177,143 @@ function CommitRow({
     </li>
   );
 }
+
+const styles = stylex.create({
+  main: {
+    minHeight: 0,
+    flex: 1,
+    overflowY: "auto",
+    backgroundColor: color.page,
+  },
+  column: {
+    display: "flex",
+    width: "100%",
+    flexDirection: "column",
+    gap: space.s24,
+    paddingTop: 0,
+    paddingBottom: space.s24,
+  },
+  columnTop: { paddingTop: space.s24 },
+  empty: {
+    margin: 0,
+    paddingBlock: space.s40,
+    textAlign: "center",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  day: { display: "flex", flexDirection: "column", gap: space.s8 },
+  dayLabel: {
+    margin: 0,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s24,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  dayGlyph: { display: "inline-flex", color: color.faint },
+  list: {
+    margin: 0,
+    listStyle: "none",
+    overflow: "hidden",
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.divider,
+    padding: 0,
+  },
+  listTop: {
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderTopColor: color.divider,
+  },
+  /** A commit; the rule between two is its own top edge. */
+  row: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "flex-start",
+    gap: space.s12,
+    paddingInline: space.s24,
+    paddingBlock: space.s12,
+    borderTopStyle: "solid",
+    borderTopWidth: { default: stroke.hairline, ":first-child": 0 },
+    borderTopColor: color.divider,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+  },
+  grow: { minWidth: 0, flex: 1 },
+  headlineLine: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+  },
+  headline: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  headlineLink: {
+    textDecorationLine: {
+      default: "none",
+      ":hover": { default: "none", [media.hover]: "underline" },
+    },
+    color: {
+      default: color.fg,
+      ":hover": { default: color.fg, [media.hover]: color.link },
+    },
+  },
+  body: {
+    margin: 0,
+    marginTop: space.s8,
+    whiteSpace: "pre-wrap",
+    overflowWrap: "break-word",
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  note: {
+    margin: 0,
+    marginTop: space.s6,
+    whiteSpace: "pre-wrap",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  byline: {
+    marginTop: space.s4,
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  author: { fontWeight: weight.strong, color: color.fg },
+  tools: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+  sha: {
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s4,
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+});

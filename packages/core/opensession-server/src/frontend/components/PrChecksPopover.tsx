@@ -2,11 +2,24 @@ import type React from "react";
 import {
   type CheckVisual,
   checkStatusMeta,
-  checkToneClass,
+  checkToneStyle,
 } from "../lib/pr-checks";
 import type { PrCheck } from "../lib/types";
-import { cn } from "../ui/cn";
-import { listRowClass } from "../ui/list-row";
+import * as stylex from "@stylexjs/stylex";
+import { prScale } from "../lib/prs.stylex";
+import { focusStyles } from "../ui/focus-styles";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { Popover } from "../ui/popover";
 import { CheckStatusIcon } from "./CheckStatusIcon";
 
@@ -68,48 +81,49 @@ export function PrChecksPopover({
         side="left"
         align="start"
         sideOffset={10}
-        className="flex max-h-[min(560px,70vh,var(--available-height))] w-[min(440px,calc(100vw-24px))] flex-col overflow-hidden p-0"
+        xstyle={styles.popup}
       >
-        <div className="flex items-baseline justify-between gap-2.5 border-b border-divider bg-surface px-3 py-2">
-          <span className="text-label font-semibold text-fg">
+        <div {...stylex.props(styles.head)}>
+          <span {...stylex.props(styles.count)}>
             {sorted.length} check{sorted.length === 1 ? "" : "s"}
           </span>
-          <span className="inline-flex gap-2 text-meta font-semibold">
+          <span {...stylex.props(styles.summary)}>
             {summary.passed > 0 && (
-              <span className="text-green">{summary.passed} passed</span>
+              <span {...stylex.props(styles.green)}>
+                {summary.passed} passed
+              </span>
             )}
             {summary.failed > 0 && (
-              <span className="text-red">{summary.failed} failed</span>
+              <span {...stylex.props(styles.red)}>{summary.failed} failed</span>
             )}
             {summary.pending > 0 && (
-              <span className="text-yellow">{summary.pending} running</span>
+              <span {...stylex.props(styles.yellow)}>
+                {summary.pending} running
+              </span>
             )}
           </span>
         </div>
-        <div className="overflow-y-auto p-1">
+        <div {...stylex.props(styles.list)}>
           {sorted.map((check, i) => {
             const status = checkStatusMeta(check);
             const content = (
               <>
                 <span
-                  className={`inline-flex size-4 shrink-0 ${checkToneClass(status.kind)}`}
+                  {...stylex.props(styles.mark, checkToneStyle(status.kind))}
                 >
                   <CheckStatusIcon kind={status.kind} />
                 </span>
-                <span className="min-w-0 flex-1 truncate text-label font-medium text-fg">
-                  {check.name}
-                </span>
-                <span className="shrink-0 text-label font-medium text-dim">
-                  {status.label}
-                </span>
+                <span {...stylex.props(styles.name)}>{check.name}</span>
+                <span {...stylex.props(styles.label)}>{status.label}</span>
               </>
             );
             return check.url ? (
               <a
                 key={`${check.name}:${i}`}
-                className={cn(
-                  listRowClass(),
-                  "items-center gap-2 text-fg no-underline",
+                {...stylex.props(
+                  styles.row,
+                  styles.link,
+                  focusStyles.ringInset,
                 )}
                 href={check.url}
                 target="_blank"
@@ -118,10 +132,7 @@ export function PrChecksPopover({
                 {content}
               </a>
             ) : (
-              <div
-                key={`${check.name}:${i}`}
-                className="flex items-center gap-2 rounded-md px-2 py-1.5 text-fg"
-              >
+              <div key={`${check.name}:${i}`} {...stylex.props(styles.row)}>
                 {content}
               </div>
             );
@@ -131,3 +142,85 @@ export function PrChecksPopover({
     </Popover.Root>
   );
 }
+
+const styles = stylex.create({
+  popup: {
+    display: "flex",
+    maxHeight: prScale.stackPopupHeight,
+    width: prScale.checksPopupWidth,
+    flexDirection: "column",
+    overflow: "hidden",
+    padding: 0,
+  },
+  head: {
+    display: "flex",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: space.s10,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.divider,
+    backgroundColor: color.page,
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+  },
+  count: { fontSize: text.label, fontWeight: weight.strong, color: color.fg },
+  summary: {
+    display: "inline-flex",
+    gap: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+  },
+  green: { color: color.green },
+  red: { color: color.red },
+  yellow: { color: color.yellow },
+  list: { overflowY: "auto", padding: space.s4 },
+  /** A check: ListRow's plain row, one line, centred. */
+  row: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+    textAlign: "left",
+    color: color.fg,
+  },
+  link: {
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    textDecorationLine: "none",
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  mark: {
+    display: "inline-flex",
+    width: space.s16,
+    height: space.s16,
+    flexShrink: 0,
+  },
+  name: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  label: {
+    flexShrink: 0,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+});
