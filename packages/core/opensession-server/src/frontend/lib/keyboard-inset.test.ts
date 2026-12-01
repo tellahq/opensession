@@ -14,8 +14,8 @@ test("the phone palette rests on top of the keyboard instead of behind it", asyn
     new URL("./composer.stylex.ts", import.meta.url),
   ).text();
   expect(sheet).toContain("viewportXstyle={ns.viewport}");
-  expect(classes).toContain(
-    "paddingBottom: { default: null, [media.phone]: newSession.keyboardInset }",
+  expect(classes.replace(/\s+/g, " ")).toContain(
+    "paddingBottom: { default: space.s16, [media.phone]: newSession.keyboardInset, }",
   );
   expect(geometry).toContain('keyboardInset: "var(--kb-inset, 0px)"');
   // And it may never grow past the strip the keyboard leaves.
