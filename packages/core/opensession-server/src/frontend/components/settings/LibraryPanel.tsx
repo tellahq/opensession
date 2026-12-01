@@ -11,6 +11,7 @@ import { IconTile } from "../BrandTile";
 import {
   IconBolt,
   IconChart,
+  IconDollarCircle,
   IconCheckCircle,
   type IconComponent,
   IconInbox,
@@ -91,6 +92,7 @@ const TOOL_GLYPHS = new Map<string, Glyph>([
   ["supporttinder", { icon: IconMessages, tone: "coral" }],
   ["reports", { icon: IconStack, tone: "indigo" }],
   ["analytics", { icon: IconChart, tone: "sky" }],
+  ["chartmogul", { icon: IconDollarCircle, tone: "green" }],
 ]);
 
 /**

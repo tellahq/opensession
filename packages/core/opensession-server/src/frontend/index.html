@@ -446,6 +446,26 @@
         opacity: 1;
         transition: opacity 0.35s ease;
       }
+      /* Under Glass the launch page is the chrome the app opens onto: the
+       sidebar's tint and grain (styles/base-material.css, linked in the head
+       of the built page). The fallback is the plain page above, for the dev
+       server, which links that sheet only once the document has parsed. */
+      html[data-material="glass"] #splash {
+        background-image:
+          var(--glass-grain, none),
+          var(
+            --glass-chrome,
+            radial-gradient(120% 90% at 50% 35%, #262626 0%, #1b1b1b 70%)
+          );
+      }
+      html[data-material="glass"][data-theme="light"] #splash {
+        background-image:
+          var(--glass-grain, none),
+          var(
+            --glass-chrome,
+            radial-gradient(120% 90% at 50% 35%, #ffffff 0%, #f3f1ee 70%)
+          );
+      }
       #splash.splash-hide {
         opacity: 0;
         pointer-events: none;
@@ -464,17 +484,17 @@
         width: 88px;
         height: 88px;
       }
-      /* The halftone mark (the script after #splash): the same icon drawn
-       by a shader as dots in the page, with room around it for the ripple. Its
+      /* The bubble mark (the script after #splash): the same icon drawn by a
+       shader as a jelly bubble, with room around it for the ripple. Its
        first frame is the plain icon, so swapping it in for the img is
        invisible and the launch images from scripts/gen-splash.py still match. */
       .splash-depth {
         position: absolute;
         left: 50%;
         top: 50%;
-        width: 246px;
-        height: 246px;
-        margin: -123px 0 0 -123px;
+        width: 320px;
+        height: 320px;
+        margin: -160px 0 0 -160px;
         pointer-events: none;
         visibility: hidden;
       }
@@ -513,16 +533,18 @@
       ></span>
     </div>
     <script>
-      // The launch mark as a halftone. One fragment shader opens on the icon
-      // the img was showing, then dissolves it into a field of round dots
-      // laid in the page: the mark is carried by dot size alone (small on the
-      // light half, full on the dark half), and one round wave per beat
-      // swells the faint dots around it as it passes.
+      // The launch mark as a jelly bubble. One fragment shader opens on the
+      // icon the img was showing and inflates it, with a little boing, into a
+      // glossy bubble in the accent's colour: the light half of the S is the
+      // pale glyph, the dark half the coloured jelly. It rests on the page
+      // with a soft shadow under it and sends one ripple across the page
+      // every beat. Only the bubble, its shadow and the ripple are drawn; the
+      // page behind is #splash's own, the Glass chrome when Glass is on.
       //
       // Plain script on purpose: it has to run before the bundle parses. It
       // draws only while #splash is in the document; without WebGL 2, or if the
       // context is lost, the plain img stays. Reduced motion gets one still
-      // frame of the dots.
+      // frame of the bubble.
       (function () {
         var splash = document.getElementById("splash");
         var img = splash && splash.querySelector(".splash-logo img");
@@ -546,12 +568,12 @@
           "out vec4 o;",
           "uniform sampler2D uTex;",
           "uniform float uTime, uIntro, uLight, uOver;",
+          "uniform vec3 uC1, uC2, uC3;",
           // The icon's squircle (a superellipse, n = 5), in icon units: the
-          // 88px box is -0.5..0.5. Roughly a distance, which is all the
-          // halftone needs.
+          // 88px box is -0.5..0.5. Roughly a distance.
           "float sq(vec2 p) {",
           "  vec2 a = abs(p) / 0.4;",
-          "  return (pow(pow(a.x, 5.0) + pow(a.y, 5.0), 0.2) - 1.0) * 0.32;",
+          "  return (pow(pow(a.x, 5.0) + pow(a.y, 5.0), 0.2) - 1.0) * 0.34;",
           "}",
           // Where the S divides the light half from the dark one: x as a
           // function of y, fitted to the artwork to within a pixel, and the
@@ -564,34 +586,75 @@
           "  float d = (seamX(p.y + 0.002) - seamX(p.y - 0.002)) / 0.004;",
           "  return (p.x - seamX(p.y)) / sqrt(1.0 + d * d);",
           "}",
-          // One round wave per 2.4s beat, leaving the mark and fading out.
+          // The outline rounds from the icon's squircle into a ball as it
+          // inflates.
+          "float K;",
+          "float shape(vec2 q) { return mix(sq(q), length(q) - 0.42, K); }",
+          "float dome(vec2 q) {",
+          "  float x = clamp(-shape(q) / 0.36, 0.0, 1.0);",
+          "  return sqrt(max(1.0 - (1.0 - x) * (1.0 - x), 0.0));",
+          "}",
+          // One round wave per 2.4s beat, leaving the bubble and fading out.
           "float ripple(float r, float t) {",
           "  float beat = fract(t / 2.4);",
-          "  float y = (r - 0.02 - beat * 0.4) / 0.08;",
+          "  float y = (r - 0.02 - beat * 0.5) / 0.08;",
           "  return sin(y * 4.4) * exp(-y * y) * (1.0 - beat) * smoothstep(0.0, 0.06, r);",
           "}",
           "void main() {",
           "  vec2 p = v * uOver * 0.5;",
-          "  float k = uIntro * uIntro * (3.0 - 2.0 * uIntro);",
-          "  float cell = 0.04;",
-          "  float w = length(fwidth(p)) * 0.6;",
-          "  vec2 c = (floor(p / cell) + 0.5) * cell;",
-          // How much of the mark this dot covers, smoothed over a cell so
-          // the dots along an edge come out part-sized and the outline stays
-          // smooth instead of stepping.
-          "  float inside = smoothstep(cell * 0.6, -cell * 0.6, sq(c));",
-          "  float dark = smoothstep(-cell * 0.6, cell * 0.6, sdS(c));",
-          "  float fade = smoothstep(1.25, 0.2, length(c));",
-          "  float rr = max(ripple(max(length(c) - 0.42, 0.0), uTime), 0.0);",
-          // Dot size carries the mark: a faint dotted page, small dots on the
-          // light half, full ones on the dark half; the ripple swells the page.
-          "  float r = mix(0.08 * fade + 0.14 * rr * fade, mix(0.22, 0.40, dark), inside) * cell;",
-          "  float a = mix(mix(0.16, 0.22, uLight), mix(mix(0.5, 0.55, uLight), 0.85, dark), inside);",
-          "  float dotA = smoothstep(r + w, r - w, length(p - c)) * a;",
-          "  vec3 ink = uLight > 0.5 ? vec3(0.09) : vec3(0.94);",
-          // It opens on the icon the img was showing and dissolves into dots.
+          "  float t = uTime;",
+          "  K = uIntro * uIntro * (3.0 - 2.0 * uIntro);",
+          // Inflate with a jelly boing, squashing on the floor, then breathe.
+          "  float boing = exp(-t * 2.8) * sin(t * 11.0) * smoothstep(0.0, 0.04, t);",
+          "  float s = (0.1 * boing + 0.014 * sin(t * 2.2)) * K;",
+          "  vec2 q = vec2(p.x / (1.0 + s), (p.y + 0.42) / (1.0 - s) - 0.42);",
+          "  float sd = shape(q);",
+          "  float w = fwidth(sd) * 0.8;",
+          "  float inside = smoothstep(w, -w, sd);",
+          "  float e = 0.002;",
+          "  float h = dome(q);",
+          "  vec2 n = vec2(dome(q + vec2(e, 0.0)) - h, dome(q + vec2(0.0, e)) - h) / e * -0.22;",
+          // The mark inside, magnified a touch by the jelly.
+          // The dome is steepest at the rim, so the bend is held back there:
+          // otherwise the S hooks sideways where it meets the edge.
+          "  vec2 c = q * mix(1.0, 0.88, K) + clamp(n, -1.0, 1.0) * 0.05 * smoothstep(0.0, 0.12, -sd);",
+          "  float ws = fwidth(c.x) * 1.2;",
+          "  float dark = smoothstep(-ws, ws, sdS(c));",
+          "  vec2 u = q / 0.42;",
+          "  float x = clamp(-sd / 0.42, 0.0, 1.0);",
+          "  vec3 body = mix(uC2, uC3, pow(1.0 - x, 1.4) * smoothstep(-0.5, 0.4, u.y));",
+          "  body = mix(body, uC1, smoothstep(0.0, -0.9, u.y) * pow(1.0 - x, 2.0) * 0.9);",
+          "  vec3 glyph = mix(vec3(1.0), uC1, 0.18) * mix(1.0, 0.9, smoothstep(0.4, -0.6, u.y));",
+          "  float drop = exp(-pow((sdS(c) - 0.014) / 0.012, 2.0)) * 0.35;",
+          "  vec3 jelly = mix(glyph, body * (1.0 - drop), dark);",
+          // Gloss: a bright cap on top, light pooling along the bottom rim,
+          // and a thin edge.
+          "  float cap = length((u - vec2(0.0, 0.5)) / vec2(0.74, 0.42));",
+          "  jelly = mix(jelly, vec3(1.0), smoothstep(1.0, 0.95, cap) * mix(0.82, 0.06, smoothstep(0.92, 0.15, u.y)));",
+          "  jelly = mix(jelly, mix(uC1, vec3(1.0), 0.5), exp(-pow((sd + 0.018) / 0.014, 2.0)) * smoothstep(0.1, -0.6, u.y) * 0.55);",
+          "  jelly *= 1.0 - exp(-pow(sd / 0.006, 2.0)) * 0.22;",
+          // Under it, on the page: a soft shadow cast down and widened, a
+          // tight occlusion where it rests, and a little of its colour.
+          "  float fade = smoothstep(1.7, 0.6, length(p));",
+          "  float r = max(sd, 0.0);",
+          // The cast shadow is an ellipse under the bubble's lower half, so
+          // none of it rings the top.
+          "  vec2 sp = (q - vec2(0.0, -0.09)) * vec2(1.0, 1.4);",
+          "  float fall = 1.0 - smoothstep(-0.12, 0.14, length(sp) - 0.36);",
+          "  float rest = exp(-r / 0.022) * smoothstep(0.25, -0.55, u.y);",
+          "  float shade = fall * mix(0.34, 0.15, uLight) + rest * mix(0.28, 0.1, uLight);",
+          "  float glow = exp(-r / 0.08) * smoothstep(0.2, -0.7, u.y) * mix(0.16, 0.09, uLight);",
+          "  float rr = ripple(r, t) * fade;",
+          "  float lit = max(rr, 0.0) * mix(0.07, 0.25, uLight);",
+          "  float dip = max(-rr, 0.0) * mix(0.1, 0.035, uLight);",
+          "  vec4 acc = vec4(0.0, 0.0, 0.0, shade);",
+          "  acc = vec4(uC2 * glow, glow) + (1.0 - glow) * acc;",
+          "  acc = vec4(0.0, 0.0, 0.0, dip) + (1.0 - dip) * acc;",
+          "  acc = vec4(vec3(lit), lit) + (1.0 - lit) * acc;",
+          "  acc = vec4(jelly * inside, inside) + (1.0 - inside) * acc;",
+          // It opens on the icon the img was showing and inflates.
           "  vec4 icon = texture(uTex, vec2(p.x + 0.5, 0.5 - p.y));",
-          "  o = mix(icon, vec4(ink * dotA, dotA), k);",
+          "  o = mix(icon, acc, smoothstep(0.0, 0.5, K));",
           "}",
         ].join("\n");
         var vs =
@@ -624,6 +687,41 @@
         var uIntro = at("uIntro");
         var uLight = at("uLight");
         var uOver = at("uOver");
+        // The bubble's colours, from the accent: a light that pools at its
+        // foot, the body, and the deep edge. Black, the accent with no hue,
+        // is a graphite bubble.
+        var accent = [0.25, 0.82, 0.93];
+        var probe = document.createElement("span");
+        probe.style.color = "var(--accent)";
+        splash.appendChild(probe);
+        var rgb = (getComputedStyle(probe).color.match(/[\d.]+/g) || []).map(
+          Number,
+        );
+        probe.remove();
+        if (rgb.length >= 3)
+          accent = (
+            rgb[0] > 1 || rgb[1] > 1 || rgb[2] > 1
+              ? rgb.map(function (x) {
+                  return x / 255;
+                })
+              : rgb
+          ).slice(0, 3);
+        var mixTo = function (col, to, k) {
+          return col.map(function (x) {
+            return x + (to - x) * k;
+          });
+        };
+        var tones =
+          document.documentElement.getAttribute("data-accent") === "mono"
+            ? [
+                [0.92, 0.92, 0.92],
+                [0.42, 0.42, 0.43],
+                [0.2, 0.2, 0.21],
+              ]
+            : [mixTo(accent, 1, 0.55), accent, mixTo(accent, 0, 0.32)];
+        gl.uniform3fv(at("uC1"), tones[0]);
+        gl.uniform3fv(at("uC2"), tones[1]);
+        gl.uniform3fv(at("uC3"), tones[2]);
         var lost = false;
         canvas.addEventListener("webglcontextlost", function () {
           lost = true;
@@ -653,15 +751,15 @@
           var frame = function (now) {
             if (lost || !splash.isConnected) return;
             if (!t0) t0 = now;
-            var css = canvas.clientWidth || 246;
+            var css = canvas.clientWidth || 320;
             var size = Math.round(css * Math.min(devicePixelRatio || 1, 3));
             if (canvas.width !== size) canvas.width = canvas.height = size;
             gl.viewport(0, 0, size, size);
-            // The dots settle in over the first second, starting from the
-            // icon the img was showing.
+            // It inflates over the first 0.6s, starting from the icon the
+            // img was showing.
             var t = (now - t0) / 1000;
-            gl.uniform1f(uTime, still ? 1.4 : t);
-            gl.uniform1f(uIntro, still ? 1 : Math.min(1, t / 1.2));
+            gl.uniform1f(uTime, still ? 1.8 : t);
+            gl.uniform1f(uIntro, still ? 1 : Math.min(1, t / 0.6));
             gl.uniform1f(
               uLight,
               document.documentElement.getAttribute("data-theme") === "light"
