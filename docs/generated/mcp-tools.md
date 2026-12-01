@@ -1425,12 +1425,12 @@ Delete a database and everything in it. Irreversible; confirmName must repeat th
 
 ## opensession-docs
 
-Find, read and write the team's and the driver's Docs pages, Markdown files people edit in Library → Docs.
+Find, read and write the team's Docs pages, Markdown files people edit in Library → Docs.
 
 - **Source** `packages/core/opensession-server/src/agents/slack/docs-tools.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
 - **Runs** interactive
-- **Note** The team space and the driver's private space. Writes go through the docs worker, so an open page updates live; automations get none.
+- **Note** The team space only: a shared session's turn can come from anyone and its transcript is shared, so private pages stay out. Writes go through the docs worker, so an open page updates live; automations get none.
 
 ### `list_pages`
 
@@ -1442,7 +1442,7 @@ List every page and folder in a Docs space as paths. A page's subpages live in t
 
 `mcp__opensession-docs__search_pages` · input: `query` (string, required), `space` (string)
 
-Search page titles and text across the spaces in reach. Returns paths with a snippet, best match first.
+Search page titles and text in the team space. Returns paths with a snippet, best match first.
 
 ### `read_page`
 

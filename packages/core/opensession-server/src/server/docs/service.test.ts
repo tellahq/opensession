@@ -8,6 +8,7 @@ import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
 import { DocsCollab } from "./collab";
 import { DocsService } from "./service";
+import { normalizeDocPath } from "../../shared/docs/paths";
 import { COLLAB_CONTROL, COLLAB_SYNC } from "../../shared/docs/types";
 import { git } from "../memory-repo/git";
 
@@ -194,6 +195,61 @@ describe("docs service", () => {
       cwd: join(base, "work", "team"),
     });
     expect(log.stdout).toContain("Ada Edit Live");
+  }, 30_000);
+
+  test("unsafe names are refused and a page lands beside, not on, a folder", async () => {
+    const { service, base } = await setup();
+    for (const path of ["...md", "a/...md", ".git.md", ".trash.md", "x/.git"])
+      expect(() => normalizeDocPath(path)).toThrow("Path is not allowed.");
+    for (const path of ["Notes.md", "a/..b.md", "x/.keep"])
+      expect(normalizeDocPath(path)).toBe(path);
+    await expect(service.deleteForever("team", "...md")).rejects.toThrow();
+    await expect(service.deleteForever("team", "Gone.md")).rejects.toThrow(
+      "Not in trash.",
+    );
+    expect((await service.tree("team")).map((e) => e.path)).toContain(
+      "Welcome.md",
+    );
+    // Team has a plain folder "Plan/" whose page lives elsewhere.
+    await service.createFolder("team", "Plan");
+    await service.createPage("team", { folder: "Plan", title: "Q1" });
+    const plan = await service.createPage("user-ada", { title: "Plan" });
+    await service.createPage("user-ada", { parent: plan.path, title: "Q1" });
+    const moved = await service.moveToSpace(
+      "user-ada",
+      plan.path,
+      "team",
+      null,
+    );
+    expect(moved).toBe("Plan 2.md");
+    const paths = (await service.tree("team")).map((e) => e.path);
+    expect(paths).toContain("Plan/Q1.md");
+    expect(paths).toContain("Plan 2/Q1.md");
+    expect(
+      await readFile(join(base, "work", "team", "Plan", "Q1.md"), "utf8"),
+    ).toBe("");
+  }, 30_000);
+
+  test("a rename's link rewrite keeps edits an open page has not saved", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("team", { title: "Plan" });
+    await service.createPage("team", {
+      title: "Index",
+      markdown: "See [the plan](Plan.md).\n",
+    });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Index.md", { name: "Ada" });
+    a.hello();
+    const paragraph = a.doc.getXmlFragment("default").get(0) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(0, "Typed. ");
+    // Renamed before the page's save debounce fires.
+    await service.move("team", "Plan.md", "Roadmap.md");
+    await tick(50);
+    await collab.flush("team", []);
+    const file = await readFile(join(base, "work", "team", "Index.md"), "utf8");
+    expect(file).toBe("Typed. See [the plan](Roadmap.md).\n");
+    expect(a.text()).toContain("Typed. ");
   }, 30_000);
 
   test("a reopened room keeps its document identity", async () => {

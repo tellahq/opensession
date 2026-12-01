@@ -214,7 +214,7 @@ export const INTERNAL_MCP_CAPABILITIES = {
   },
   "opensession-docs": {
     summary:
-      "Find, read and write the team's and the driver's Docs pages, Markdown files people edit in Library → Docs.",
+      "Find, read and write the team's Docs pages, Markdown files people edit in Library → Docs.",
     guidance:
       "Shared writing people edit (plans, specs, notes): search_pages, then read_page before write_page, keeping what you do not change. Open pages update live.",
   },

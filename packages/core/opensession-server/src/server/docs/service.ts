@@ -101,6 +101,15 @@ interface SpaceState {
 export interface DocsServiceHooks {
   /** A page's file changed outside its live room (or the room is closed). */
   onExternalWrite?: (space: string, path: string, markdown: string) => void;
+  /**
+   * A move rewrote links in this page. An open page applies `edit` to its
+   * live state, so edits not saved yet are kept, and saves the result.
+   */
+  onLinkRewrite?: (
+    space: string,
+    path: string,
+    edit: (markdown: string) => string | null,
+  ) => void;
   /** A page moved; rooms re-key and their clients follow. */
   onMove?: (space: string, from: string, to: string) => void;
   /** A page went to the trash; its room closes. */
@@ -773,15 +782,44 @@ export class DocsService {
     );
   }
 
+  /**
+   * The first free path like `wanted`. A page and its folder are one name:
+   * `Plan.md` is free only while `Plan/` is too, and a folder `Plan` only
+   * while `Plan.md` is, so a move never lands a page on someone else's
+   * subpages or half-lands when the second rename fails.
+   */
   private async uniquePath(space: string, wanted: string): Promise<string> {
-    const ext = isPagePath(wanted)
-      ? ".md"
-      : (/\.[^./]+$/.exec(wanted)?.[0] ?? "");
+    const page = isPagePath(wanted);
+    const ext = page ? ".md" : (/\.[^./]+$/.exec(wanted)?.[0] ?? "");
     const stem = ext ? wanted.slice(0, -ext.length) : wanted;
+    const taken = async (candidate: string) =>
+      (await this.exists(space, candidate)) ||
+      (page && (await this.exists(space, pageFolder(candidate)))) ||
+      (!ext && (await this.exists(space, `${candidate}.md`)));
     let candidate = wanted;
-    for (let n = 1; await this.exists(space, candidate); n++)
+    for (let n = 1; await taken(candidate); n++)
       candidate = `${stem} ${n + 1}${ext}`;
     return candidate;
+  }
+
+  /**
+   * Rename a page and then its folder, putting the page back if the folder
+   * cannot follow, so a failure never splits them.
+   */
+  private async renamePage(space: string, from: string, to: string) {
+    await mkdir(dirname(this.abs(space, to)), { recursive: true });
+    await rename(this.abs(space, from), this.abs(space, to));
+    if (!isPagePath(from) || !(await this.exists(space, pageFolder(from))))
+      return;
+    try {
+      await rename(
+        this.abs(space, pageFolder(from)),
+        this.abs(space, pageFolder(to)),
+      );
+    } catch (error) {
+      await rename(this.abs(space, to), this.abs(space, from));
+      throw error;
+    }
   }
 
   /**
@@ -913,40 +951,19 @@ export class DocsService {
           p,
           p === source ? target : targetFolder + p.slice(sourceFolder.length),
         );
-      await mkdir(dirname(this.abs(space, target)), { recursive: true });
-      await rename(this.abs(space, source), this.abs(space, target));
-      if (isPagePath(source) && (await this.exists(space, sourceFolder)))
-        await rename(
-          this.abs(space, sourceFolder),
-          this.abs(space, targetFolder),
-        );
+      await this.renamePage(space, source, target);
       // Rewrite links everywhere (and the moved pages' own relative links).
       const titleChanged = pageTitle(source) !== pageTitle(target);
-      const rewritten: Array<{ path: string; markdown: string }> = [];
-      for (const page of [...index.keys()]) {
-        const oldPath = page;
-        const newPath = renames.get(page) ?? page;
-        const text = await readFile(this.abs(space, newPath), "utf8").catch(
-          () => null,
-        );
-        if (text === null) continue;
-        const next = rewriteLinks(
-          text,
-          oldPath,
-          newPath,
-          renames,
-          titleChanged
-            ? {
-                from: pageTitle(source),
-                to: pageTitle(target),
-              }
-            : null,
-        );
-        if (next !== null && next !== text) {
-          await this.writeAtomic(this.abs(space, newPath), next);
-          rewritten.push({ path: newPath, markdown: next });
-        }
-      }
+      const title = titleChanged
+        ? { from: pageTitle(source), to: pageTitle(target) }
+        : null;
+      const rewritten = await this.rewriteAll(
+        space,
+        [...index.keys()],
+        renames,
+        (text, oldPath, newPath) =>
+          rewriteLinks(text, oldPath, newPath, renames, title),
+      );
       const state = this.state(space);
       state.index = null;
       await this.commitNow(
@@ -960,8 +977,8 @@ export class DocsService {
     });
     for (const [oldPath, newPath] of done.renames)
       this.hooks.onMove?.(space, oldPath, newPath);
-    for (const { path, markdown } of done.rewritten)
-      this.hooks.onExternalWrite?.(space, path, markdown);
+    for (const { path, edit } of done.rewritten)
+      this.hooks.onLinkRewrite?.(space, path, edit);
     return target;
   }
 
@@ -985,28 +1002,54 @@ export class DocsService {
       await rename(this.abs(space, source), this.abs(space, unique));
       const renames = new Map<string, string>();
       for (const p of pages) renames.set(p, unique + p.slice(source.length));
-      const rewritten: Array<{ path: string; markdown: string }> = [];
-      for (const page of [...index.keys()]) {
-        const newPath = renames.get(page) ?? page;
-        const text = await readFile(this.abs(space, newPath), "utf8").catch(
-          () => null,
-        );
-        if (text === null) continue;
-        const next = rewriteLinks(text, page, newPath, renames, null);
-        if (next !== null && next !== text) {
-          await this.writeAtomic(this.abs(space, newPath), next);
-          rewritten.push({ path: newPath, markdown: next });
-        }
-      }
+      const rewritten = await this.rewriteAll(
+        space,
+        [...index.keys()],
+        renames,
+        (text, oldPath, newPath) =>
+          rewriteLinks(text, oldPath, newPath, renames, null),
+      );
       this.state(space).index = null;
       await this.commitNow(space, `Move folder ${basename(source)}`, author);
       return { unique, renames, rewritten };
     });
     for (const [oldPath, newPath] of done.renames)
       this.hooks.onMove?.(space, oldPath, newPath);
-    for (const { path, markdown } of done.rewritten)
-      this.hooks.onExternalWrite?.(space, path, markdown);
+    for (const { path, edit } of done.rewritten)
+      this.hooks.onLinkRewrite?.(space, path, edit);
     return done.unique;
+  }
+
+  /**
+   * Rewrite links in every page after a move, on disk, and return each
+   * changed page with the edit, for an open page to apply to its live
+   * state instead of taking the disk copy (which may lag its edits).
+   */
+  private async rewriteAll(
+    space: string,
+    pages: string[],
+    renames: Map<string, string>,
+    rewrite: (text: string, oldPath: string, newPath: string) => string | null,
+  ) {
+    const rewritten: Array<{
+      path: string;
+      edit: (markdown: string) => string | null;
+    }> = [];
+    for (const oldPath of pages) {
+      const newPath = renames.get(oldPath) ?? oldPath;
+      const text = await readFile(this.abs(space, newPath), "utf8").catch(
+        () => null,
+      );
+      if (text === null) continue;
+      const next = rewrite(text, oldPath, newPath);
+      if (next === null || next === text) continue;
+      await this.writeAtomic(this.abs(space, newPath), next);
+      rewritten.push({
+        path: newPath,
+        edit: (markdown) => rewrite(markdown, oldPath, newPath),
+      });
+    }
+    return rewritten;
   }
 
   /**
@@ -1045,10 +1088,16 @@ export class DocsService {
         await cp(
           this.abs(space, pageFolder(clean)),
           this.abs(toSpace, pageFolder(unique)),
-          {
+          { recursive: true, errorOnExist: true, force: false },
+        ).catch(async (error) => {
+          // Leave the destination as it was: no page without its folder.
+          await rm(this.abs(toSpace, unique), { force: true });
+          await rm(this.abs(toSpace, pageFolder(unique)), {
             recursive: true,
-          },
-        );
+            force: true,
+          });
+          throw error;
+        });
       this.state(toSpace).index = null;
       await this.commitNow(toSpace, `Move ${pageTitle(unique)} here`, author);
       return unique;
@@ -1091,13 +1140,7 @@ export class DocsService {
         space,
         joinPath(TRASH_DIR, clean),
       );
-      await mkdir(dirname(this.abs(space, trashTarget)), { recursive: true });
-      await rename(this.abs(space, clean), this.abs(space, trashTarget));
-      if (isPagePath(clean) && (await this.exists(space, folder)))
-        await rename(
-          this.abs(space, folder),
-          this.abs(space, pageFolder(trashTarget)),
-        );
+      await this.renamePage(space, clean, trashTarget);
       this.state(space).index = null;
       await this.commitNow(
         space,
@@ -1120,14 +1163,7 @@ export class DocsService {
       if (!(await this.exists(space, from)))
         throw new DocsError("Not in trash.", 404);
       const target = await this.uniquePath(space, clean);
-      await mkdir(dirname(this.abs(space, target)), { recursive: true });
-      await rename(this.abs(space, from), this.abs(space, target));
-      const fromFolder = pageFolder(from);
-      if (await this.exists(space, fromFolder))
-        await rename(
-          this.abs(space, fromFolder),
-          this.abs(space, pageFolder(target)),
-        );
+      await this.renamePage(space, from, target);
       this.state(space).index = null;
       await this.commitNow(space, `Restore ${pageTitle(target)}`, author);
       return target;
@@ -1137,8 +1173,13 @@ export class DocsService {
   async deleteForever(space: string, trashPath: string, author?: DocsAuthor) {
     await this.flushCommits(space);
     const clean = normalizeDocPath(trashPath);
+    if (!isPagePath(clean)) throw new DocsError("Only pages are in trash.");
     await this.exclusive(space, async () => {
       const from = joinPath(TRASH_DIR, clean);
+      // The folder goes only with its page, so a name that never was in
+      // the trash removes nothing.
+      if (!(await this.exists(space, from)))
+        throw new DocsError("Not in trash.", 404);
       await rm(this.abs(space, from), { force: true });
       await rm(this.abs(space, pageFolder(from)), {
         recursive: true,

@@ -44,6 +44,8 @@ const SAVE_MAX_MS = 4_000;
 const ROOM_GRACE_MS = 30_000;
 /** Marks a transaction that came from the file, not from an editor. */
 const FROM_FILE = Symbol("docs-file");
+/** Marks a link rewrite after a move: an edit, saved like one. */
+const LINK_REWRITE = Symbol("docs-link-rewrite");
 
 export interface CollabTransport {
   send(connId: string, data: Uint8Array): void;
@@ -100,6 +102,7 @@ export class DocsCollab {
     service.hooks = {
       onExternalWrite: (space, path, markdown) =>
         this.applyExternal(space, path, markdown),
+      onLinkRewrite: (space, path, edit) => this.rewrite(space, path, edit),
       onMove: (space, from, to) => this.move(space, from, to),
       onRemove: (space, path) => this.remove(space, path),
       flush: (space, paths) => this.flush(space, paths),
@@ -458,6 +461,35 @@ export class DocsCollab {
       room.preserved = page.preserved;
       room.lastWritten = markdown;
       void this.saveState(room).catch(() => {});
+    });
+  }
+
+  /**
+   * Apply a move's link rewrite to a page's live state, not its file: the
+   * file may not have the latest edits yet, and replacing the document
+   * with it would delete them for everyone. Runs in one tick, so no edit
+   * lands between reading the state and applying the rewrite.
+   */
+  rewrite(
+    space: string,
+    path: string,
+    edit: (markdown: string) => string | null,
+  ) {
+    const room = this.rooms.get(roomKey(space, path));
+    if (!room || room.closed) return;
+    void room.ready.then(() => {
+      if (room.closed) return;
+      const current = toMarkdown(
+        yDocJSON(room.doc),
+        yDocFrontmatter(room.doc),
+        room.preserved,
+      );
+      const next = edit(current);
+      if (next === null || next === current) return;
+      const page = loadMarkdown(next);
+      room.preserved = page.preserved;
+      applyDocToYDoc(room.doc, page, LINK_REWRITE);
+      void this.save(room);
     });
   }
 

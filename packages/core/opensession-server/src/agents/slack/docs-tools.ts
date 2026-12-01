@@ -5,15 +5,15 @@
  * session's author and reaches anyone with the page open right away, through
  * the same worker the editor talks to.
  *
- * Interactive runs only (interactive-mcp.ts). The team space and the driver's
- * private space are in reach; automations get none, so untrusted ticket text
- * can never rewrite the team's pages.
+ * Interactive runs only (interactive-mcp.ts), and the team space only: a
+ * shared session's turn can come from anyone in it and its transcript is
+ * shared, so nobody's private pages are in reach. Automations get none, so
+ * untrusted ticket text can never rewrite the team's pages.
  */
 
 import { z } from "zod";
 import { createSdkMcpServer, tool } from "../../server/inprocess-mcp";
 import { docs } from "../../server/docs/client";
-import { docsViewer } from "../../server/routes/docs";
 import { isPagePath, TEAM_SPACE } from "../../shared/docs/paths";
 import type { DocsAuthor } from "../../shared/docs/types";
 
@@ -21,8 +21,6 @@ export interface DocsToolContext {
   sessionId?: string;
   /** The driver's display name, the author of what this run writes. */
   user?: string;
-  /** The driver's login, whose private space is in reach. */
-  login?: string;
 }
 
 function text(s: string) {
@@ -40,20 +38,9 @@ function pageLink(space: string, path: string): string {
 }
 
 export function createDocsMcpServer(ctx: DocsToolContext) {
-  const viewer = docsViewer({
-    authUser: ctx.login
-      ? { login: ctx.login, name: ctx.user || ctx.login }
-      : null,
-  });
-  const spaces = viewer ? viewer.spaces : [TEAM_SPACE];
-  const personal = viewer?.personal ?? null;
-  const author: DocsAuthor = {
-    name: ctx.user || viewer?.author.name || "Agent",
-    email: viewer?.author.email,
-  };
-  const spaceNames = personal
-    ? `"${TEAM_SPACE}" (the team's pages) or "${personal}" (the driver's private pages)`
-    : `"${TEAM_SPACE}" (the team's pages)`;
+  const spaces = [TEAM_SPACE];
+  const author: DocsAuthor = { name: ctx.user || "Agent" };
+  const spaceNames = `"${TEAM_SPACE}" (the team's pages)`;
 
   const spaceArg = z
     .string()
@@ -100,7 +87,7 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
     ),
     tool(
       "search_pages",
-      "Search page titles and text across the spaces in reach. Returns paths with a snippet, best match first.",
+      "Search page titles and text in the team space. Returns paths with a snippet, best match first.",
       {
         query: z.string().describe("Words to look for."),
         space: z

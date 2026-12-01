@@ -604,7 +604,7 @@ export const MCP_SERVER_CATALOG: McpServerCatalogEntry[] = [
     source: "packages/core/opensession-server/src/agents/slack/docs-tools.ts",
     wiring: ["packages/core/opensession-server/src/server/interactive-mcp.ts"],
     runClasses: ["interactive"],
-    note: "The team space and the driver's private space. Writes go through the docs worker, so an open page updates live; automations get none.",
+    note: "The team space only: a shared session's turn can come from anyone and its transcript is shared, so private pages stay out. Writes go through the docs worker, so an open page updates live; automations get none.",
     build: () => createDocsMcpServer({ sessionId: SESSION_ID, user: USER }),
   },
   {

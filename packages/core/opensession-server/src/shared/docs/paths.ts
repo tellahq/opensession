@@ -19,6 +19,15 @@ export class DocsPathError extends Error {
   }
 }
 
+/**
+ * A name a path component may not have, as itself or as the folder a page
+ * derives from it (`pageFolder` strips `.md`, so `...md` names `..`).
+ */
+function unsafeName(part: string): boolean {
+  const stem = part.replace(/\.md$/i, "").toLowerCase();
+  return stem === "" || stem === "." || stem === ".." || HIDDEN_DIRS.has(stem);
+}
+
 /** Normalize a relative path, refusing anything that leaves the space. */
 export function normalizeDocPath(input: string): string {
   const parts: string[] = [];
@@ -29,7 +38,7 @@ export function normalizeDocPath(input: string): string {
       parts.pop();
       continue;
     }
-    if (part === ".git") throw new DocsPathError("Path is not allowed.");
+    if (unsafeName(part)) throw new DocsPathError("Path is not allowed.");
     parts.push(part);
   }
   if (!parts.length) throw new DocsPathError("Path is empty.");
