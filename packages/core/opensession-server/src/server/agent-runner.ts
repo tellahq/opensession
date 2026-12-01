@@ -152,6 +152,10 @@ export interface RunAgentOpts {
   speed?: SessionSpeed; // unset falls back to fastMode; "ultrafast" needs Astra or Sol and a Pro $500 login
   /** Pstack mode: the pstack skill family is visible to the model. */
   pstackMode?: boolean;
+  /** Compact this conversation early: at `atTokens` of prompt, keeping
+   *  about `keepRecentTokens` of the newest messages verbatim. For a session
+   *  that should stay small (the Desk). Pi runs only; unset = the default. */
+  compaction?: { atTokens: number; keepRecentTokens: number };
   /**
    * External MCP servers this run may mount. REQUIRED and with no implicit
    * default: pass an allowlist, `[]` for none, or `"all"` to mount every
