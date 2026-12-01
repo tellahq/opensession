@@ -416,6 +416,16 @@ html[data-material="glass"] [data-minibar] [aria-current="page"] {
     --popup-surface: oklch(from var(--glass-tint) 0.988 calc(c * 0.035) h);
     --popup-ring: oklch(from var(--glass-tint) 0.86 calc(c * 0.08) h);
   }
+
+  /* In the desktop shell the dark chrome is thinned over the macOS
+     material, which washes nearly all of the accent out of it, while a menu
+     is solid paper (base-platform.css). At the browser's share of the hue a
+     Honey menu read yellow beside a grey sidebar, so here it keeps only the
+     trace of the hue the chrome still shows. */
+  html.material-backdrop[data-material="glass"]:not([data-theme="light"]) {
+    --popup-surface: oklch(from var(--glass-tint) 0.3 calc(c * 0.03) h);
+    --popup-ring: oklch(from var(--glass-tint) 0.42 calc(c * 0.04) h);
+  }
 }
 
 /* Quick replies (`.md-choice`, styles/blocks/choices.css): little raised

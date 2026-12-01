@@ -21,7 +21,6 @@ import { Tooltip } from "../../ui/tooltip";
 import {
   IconCopy,
   IconDotsVertical,
-  IconFile,
   IconArrowRight,
   IconLink,
   IconMail,
@@ -37,6 +36,7 @@ import {
 import { UserAvatar } from "../UserAvatar";
 import { ChannelComposer } from "./ChannelComposer";
 import { VideoPlayer } from "../media/VideoPlayer";
+import { AudioClip, FileCard } from "./MessageFileCards";
 import { EmojiPicker } from "./EmojiPicker";
 import { emojiByChar } from "../../lib/emoji";
 import { noteEmojiUse } from "../../lib/emoji-frequent-pref";
@@ -140,7 +140,14 @@ function MessageVideo({
   );
 }
 
-function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
+function Files({
+  files,
+  onOpenImage,
+}: {
+  files: NonNullable<ChannelMessage["files"]>;
+  /** Opens the image viewer at the nth image; else the app's lightbox. */
+  onOpenImage?: (index: number) => void;
+}) {
   // The message's images, browsed together in the app's lightbox.
   const images = files.flatMap((file) =>
     !file.video && file.thumb
@@ -159,14 +166,12 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
       return;
     event.preventDefault();
     const src = fileSrc(file.full ?? file.thumb ?? "");
-    openLightbox(
-      images,
-      Math.max(
-        0,
-        images.findIndex((image) => image.src === src),
-      ),
-      event.currentTarget.querySelector("img"),
+    const index = Math.max(
+      0,
+      images.findIndex((image) => image.src === src),
     );
+    if (onOpenImage) onOpenImage(index);
+    else openLightbox(images, index, event.currentTarget.querySelector("img"));
   };
   return (
     <div className="mt-1 flex flex-col gap-1">
@@ -194,17 +199,10 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
               />
             </a>
           </div>
+        ) : file.audio ? (
+          <AudioClip key={index} file={file} audio={file.audio} />
         ) : (
-          <a
-            key={index}
-            href={file.permalink}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex w-fit max-w-full items-center gap-2 rounded-lg border border-line px-3 py-2 text-body text-fg no-underline hover:bg-hover"
-          >
-            <IconFile size={20} className="shrink-0 text-dim" />
-            <span className="truncate">{file.name}</span>
-          </a>
+          <FileCard key={index} file={file} />
         ),
       )}
     </div>
@@ -293,6 +291,7 @@ export function ChannelMessageRow({
   onPin,
   onRemind,
   onJump,
+  onOpenImage,
   inThread = false,
   highlight = false,
   className,
@@ -304,6 +303,8 @@ export function ChannelMessageRow({
   onReact?: (name: string, emoji?: string) => void;
   /** Absent inside a thread. */
   onOpenThread?: () => void;
+  /** Opens one of its images in the image viewer. */
+  onOpenImage?: (index: number) => void;
   threadOpen?: boolean;
   /** The person's own message is open in the editor. */
   editing?: boolean;
@@ -486,13 +487,13 @@ export function ChannelMessageRow({
                   name={message.userName}
                   avatarUrl={message.avatarUrl}
                   trigger={
-                    <ListRow className="min-h-0 w-auto p-0 text-body leading-body font-bold text-fg hover:underline" />
+                    <ListRow className="min-h-0 w-auto p-0 text-body leading-body font-semibold text-fg hover:underline" />
                   }
                 >
                   {message.userName}
                 </PersonPopover>
               ) : (
-                <span className="select-text text-body leading-body font-bold text-fg">
+                <span className="select-text text-body leading-body font-semibold text-fg">
                   {message.userName}
                 </span>
               )}
@@ -545,7 +546,9 @@ export function ChannelMessageRow({
             </>
           )}
           {!!message.blocks?.length && <RichBlocks blocks={message.blocks} />}
-          {!!message.files?.length && <Files files={message.files} />}
+          {!!message.files?.length && (
+            <Files files={message.files} onOpenImage={onOpenImage} />
+          )}
           {!!message.attachments?.length && (
             <RichAttachments attachments={message.attachments} />
           )}
