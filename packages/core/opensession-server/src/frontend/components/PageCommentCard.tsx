@@ -77,19 +77,19 @@ export function PageCommentCard({
       ))}
     </span>
   );
-  const rowProps = stylex.props(
+  const rowStyle = [
     reviewRow.row,
     reviewRow.center,
     styles.row,
     focusStyles.ringInset,
-  );
+  ];
   const opens = comment.asset ? asset.available : Boolean(comment.url);
   const row = !opens ? (
     <div {...stylex.props(styles.still)}>{body}</div>
   ) : comment.asset ? (
     <ListRow
       variant="bare"
-      className={rowProps.className}
+      xstyle={rowStyle}
       onClick={() => comment.asset && asset.open(comment.asset)}
       aria-label={`Open ${name}`}
     >

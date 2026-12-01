@@ -537,12 +537,12 @@ export function Reviews({
                 <ListRow
                   key={s.prUrl}
                   variant="bare"
-                  {...stylex.props(
+                  xstyle={[
                     reviewRow.row,
                     table.row,
                     page.row,
                     focusStyles.ringInset,
-                  )}
+                  ]}
                   onClick={() => onSelect(s.id)}
                   role="row"
                 >

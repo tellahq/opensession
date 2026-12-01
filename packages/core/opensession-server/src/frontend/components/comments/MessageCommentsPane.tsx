@@ -196,12 +196,12 @@ function PaneBody({
       <ListRow
         variant="bare"
         onClick={onReveal}
-        {...stylex.props(
+        xstyle={[
           reviewRow.row,
           styles.quote,
           focusStyles.ringInset,
           commentQuoteMarker,
-        )}
+        ]}
       >
         <span
           className={cn(SELECTABLE, stylex.props(styles.quoteAuthor).className)}

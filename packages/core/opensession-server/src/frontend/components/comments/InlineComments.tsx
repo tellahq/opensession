@@ -808,11 +808,7 @@ function CommentsList({
                   key={thread.id}
                   variant="bare"
                   onClick={() => onOpen(thread)}
-                  {...stylex.props(
-                    reviewRow.row,
-                    styles.row,
-                    focusStyles.ringInset,
-                  )}
+                  xstyle={[reviewRow.row, styles.row, focusStyles.ringInset]}
                 >
                   {thread.anchor ? (
                     <ThreadPassage thread={thread} lines={2} />

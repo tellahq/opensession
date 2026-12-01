@@ -709,14 +709,8 @@ export function CommentableDiff({ patch, options }: Props) {
           >
             <ListRow
               variant="bare"
-              className={cn(
-                "diff-file-header",
-                stylex.props(
-                  reviewRow.row,
-                  styles.fileToggle,
-                  focusStyles.ringInset,
-                ).className,
-              )}
+              className="diff-file-header"
+              xstyle={[reviewRow.row, styles.fileToggle, focusStyles.ringInset]}
               aria-expanded={isOpen}
               onClick={() => toggle(file.name)}
             >
@@ -1119,12 +1113,12 @@ export function CommentableDiff({ patch, options }: Props) {
               >
                 <ListRow
                   variant="bare"
-                  {...stylex.props(
+                  xstyle={[
                     reviewRow.row,
                     styles.groupRow,
                     flush && styles.groupRowFlush,
                     focusStyles.ringInset,
-                  )}
+                  ]}
                   data-diff-group-files={JSON.stringify(
                     group.indices.map((index) => files[index].name),
                   )}
@@ -1209,11 +1203,7 @@ function ResolvedReviewThread({
     <article {...stylex.props(styles.resolved)}>
       <ListRow
         variant="bare"
-        {...stylex.props(
-          reviewRow.row,
-          styles.resolvedRow,
-          focusStyles.ringInset,
-        )}
+        xstyle={[reviewRow.row, styles.resolvedRow, focusStyles.ringInset]}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
