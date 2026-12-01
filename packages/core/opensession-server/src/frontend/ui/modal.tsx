@@ -5,7 +5,7 @@ import { IconX } from "../components/icons";
 import { cn } from "./cn";
 import { dialogText, SELECTABLE } from "./dialog-styles";
 import { focusStyles } from "./focus-styles";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 import {
   blur,
   color,
@@ -434,6 +434,12 @@ export type ModalContentProps = Omit<
   /** Palette only: adjust the viewport that positions the popup. Useful for a
    *  phone sheet that rests on the bottom edge instead of below the top bar. */
   viewportClassName?: string;
+  /** StyleX merged last in the popup's own stylex.props call, so it wins by
+   *  argument order (a palette's own corner, height cap or wash, a panel
+   *  placed in a corner). Never pass StyleX through `className`. */
+  xstyle?: Styles;
+  /** The same for the palette viewport (its alignment and padding). */
+  viewportXstyle?: Styles;
   /** Keep the dialog subtree mounted while closed. Use for live surfaces whose
    *  sockets and local state must survive dismissal. */
   keepMounted?: boolean;
@@ -452,6 +458,8 @@ function Content({
   width,
   initialFocus,
   viewportClassName,
+  xstyle,
+  viewportXstyle,
   keepMounted = false,
   variant = "centered",
   ...popupProps
@@ -483,6 +491,7 @@ function Content({
                     sheetWidths[width ?? "md"],
                   ]
                 : [styles.centered, centeredWidths[width ?? "md"]],
+          xstyle,
         ],
         className,
       )}
@@ -526,7 +535,9 @@ function Content({
         />
       )}
       {palette ? (
-        <BaseDialog.Viewport {...sx(styles.viewport, viewportClassName)}>
+        <BaseDialog.Viewport
+          {...sx([styles.viewport, viewportXstyle], viewportClassName)}
+        >
           {popup}
         </BaseDialog.Viewport>
       ) : (
