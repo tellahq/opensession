@@ -18,6 +18,8 @@ export interface DiagramTokens {
   canvas: string;
   /** Node fill: one step up from the canvas. */
   node: string;
+  /** Group (subgraph) fill: a tray the boxes sit in. */
+  group: string;
   fg: string;
   dim: string;
   /** Connectors and arrowheads. */
@@ -33,6 +35,7 @@ const FALLBACK: DiagramTokens = {
   dark: true,
   canvas: "#0c0c10",
   node: "#1d1d21",
+  group: "#141418",
   fg: "#e9e9e9",
   dim: "#a2a2a2",
   edge: "#8e8e94",
@@ -49,6 +52,7 @@ export function readDiagramTokens(): DiagramTokens {
     dark: document.documentElement.dataset.theme !== "light",
     canvas: token("--diagram-canvas", FALLBACK.canvas),
     node: token("--diagram-node", FALLBACK.node),
+    group: token("--diagram-group", FALLBACK.group),
     fg: token("--text", FALLBACK.fg),
     dim: token("--text-dim", FALLBACK.dim),
     edge: token("--diagram-edge", FALLBACK.edge),
@@ -105,8 +109,10 @@ export function mermaidThemeConfig(t: DiagramTokens): MermaidConfig {
       defaultLinkColor: t.edge,
       edgeLabelBackground: t.canvas,
 
-      clusterBkg: t.canvas,
-      clusterBorder: t.line,
+      // A group is a tray on its own fill, not a second outline around boxes
+      // that already have one.
+      clusterBkg: t.group,
+      clusterBorder: t.group,
 
       noteBkgColor: t.node,
       noteTextColor: t.dim,
@@ -152,6 +158,8 @@ export function mermaidThemeConfig(t: DiagramTokens): MermaidConfig {
       rect.actor, rect.note, rect.labelBox { rx: 6px; ry: 6px; }
       .cluster rect { rx: 12px; ry: 12px; }
       .flowchart-link { stroke-width: 1.25px; }
+      .node polygon { stroke-linejoin: round; }
+      .legend rect { rx: 4px; ry: 4px; }
       .edgeLabel, .edgeLabel p, .edgeLabel span { color: ${t.dim}; }
       .cluster-label, .cluster-label p, .cluster-label span { color: ${t.dim}; }
     `,
@@ -165,7 +173,12 @@ export function mermaidThemeConfig(t: DiagramTokens): MermaidConfig {
       // Room between a group's title and the first box inside it.
       subGraphTitleMargin: { top: 4, bottom: 10 },
     },
+    // A ring rather than a full disc, with each percentage centred in it.
+    pie: { donutHole: 0.56, textPosition: 0.78 },
     sequence: {
+      // Participants once, at the top: the repeat along the bottom only
+      // doubles the diagram's ink.
+      mirrorActors: false,
       width: 120,
       height: 44,
       actorMargin: 40,
