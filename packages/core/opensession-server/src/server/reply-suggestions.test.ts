@@ -54,6 +54,19 @@ describe("endsOnAQuestion", () => {
     ).toBe(false);
   });
 
+  it("skips a question that already offers inline choices", () => {
+    expect(
+      endsOnAQuestion([
+        assistant(
+          "Checks pass.\n\nPublish now or wait for the full check?\n\n```choices\nPush it now\nWait for the full check\n```",
+        ),
+      ]),
+    ).toBe(false);
+    expect(
+      endsOnAQuestion([assistant("Ship it?\n\n```Choices\n- Yes\n- No\n```")]),
+    ).toBe(false);
+  });
+
   it("reads the last assistant message, not an older one", () => {
     expect(
       endsOnAQuestion([
