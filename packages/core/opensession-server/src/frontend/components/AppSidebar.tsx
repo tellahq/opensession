@@ -259,7 +259,10 @@ export function AppSidebar({
             </Tooltip>
           </div>
           {!isPhone && !sidebarCollapsed && (
-            <div className="@container/server-health flex min-w-0 flex-1 items-center justify-center">
+            <div
+              data-own-size=""
+              className="@container/server-health flex min-w-0 flex-1 items-center justify-center"
+            >
               <ServerHealthMonitor />
             </div>
           )}
