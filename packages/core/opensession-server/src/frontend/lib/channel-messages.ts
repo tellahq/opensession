@@ -167,6 +167,18 @@ export function toggledReactions(
   );
 }
 
+/** Two lists hold the same messages with the same content: a poll that
+ *  found nothing new. */
+export function sameMessages(
+  a: readonly ChannelMessage[],
+  b: readonly ChannelMessage[],
+): boolean {
+  return (
+    a.length === b.length &&
+    a.every((m, i) => m === b[i] || JSON.stringify(m) === JSON.stringify(b[i]))
+  );
+}
+
 /** The reactions offered one click away, as Slack's own quick bar. */
 export const QUICK_REACTIONS: readonly { name: string; emoji: string }[] = [
   { name: "+1", emoji: "👍" },

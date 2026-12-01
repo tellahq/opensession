@@ -4,6 +4,7 @@ import {
   firstUnread,
   layoutMessages,
   peopleLine,
+  sameMessages,
   shortWhen,
   toggledReactions,
   tsBefore,
@@ -108,4 +109,20 @@ test("marking unread moves the cursor just before the message", () => {
   expect(tsBefore("1795.000100")).toBe("1795.000099");
   expect(tsBefore("1795.000000")).toBe("1794.999999");
   expect(tsBefore("1795.5")).toBe("1795.499999");
+});
+
+test("a poll that read back the same messages counts as unchanged", () => {
+  const first = [at("2026-11-27T09:00:00"), at("2026-11-27T09:01:00")];
+  const again = first.map((m) => ({ ...m }));
+  expect(sameMessages(first, again)).toBe(true);
+  expect(sameMessages(first, again.slice(1))).toBe(false);
+  expect(sameMessages(first, [again[0]!, { ...again[1]!, edited: true }])).toBe(
+    false,
+  );
+  expect(
+    sameMessages(first, [
+      again[0]!,
+      { ...again[1]!, reactions: [{ name: "eyes", count: 1 }] },
+    ]),
+  ).toBe(false);
 });
