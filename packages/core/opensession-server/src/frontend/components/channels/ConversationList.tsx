@@ -445,9 +445,8 @@ function Group({
           {group.emoji && <span aria-hidden>{group.emoji}</span>}
           <span className="min-w-0 truncate">{group.title}</span>
           {group.key === "hidden" && (
-            <span className="font-normal text-faint tabular-nums">
-              {ids.length}
-            </span>
+            // Set apart by ink alone, like a session lane's count.
+            <span className="text-faint tabular-nums">{ids.length}</span>
           )}
           <IconChevronDown
             size={20}
