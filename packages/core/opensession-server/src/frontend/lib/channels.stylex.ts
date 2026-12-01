@@ -21,6 +21,9 @@ export const inboxScale = stylex.defineConsts({
   swipeReadWidth: "var(--swipe-read-w, 0px)",
   swipeDoneWidth: "var(--swipe-done-w, 0px)",
   swipeOffset: "translateX(var(--swipe-x, 0))",
+  /** A user picture's corner (the app's `rounded-avatar`), for a tile that
+   *  stands in for one. */
+  avatarRadius: "calc(32% * var(--rp))",
   /** The kind badge rides 4px past the picture's corner. */
   badgeBleed: "-4px",
   /** The gap around a badge is cut out of the picture under it: a hole
@@ -54,6 +57,8 @@ export const plainScale = stylex.defineConsts({
   /** An assignee's picture in a menu row, and the blank that stands in
    *  for it on Unassign. */
   menuAvatar: "18px",
+  /** A phone ticket's one menu, kept clear of the screen's edges. */
+  phoneMenuMaxWidth: "min(300px, calc(100vw - 24px))",
   /** A queue row's right-click submenu: the current value at its end. */
   shortcutValue: "120px",
   /** The queue's assignee name beside a ticket. */
@@ -90,6 +95,8 @@ export const channelScale = stylex.defineConsts({
    *  of the sidebar by a 2px ring. */
   presenceBleed: "-2px",
   presenceRing: "0 0 0 2px var(--sidebar-bg)",
+  /** The same cut, out of the page (your own picture, on the phone list). */
+  presenceRingPage: "0 0 0 2px var(--bg)",
   /** A sidebar section's caption: the lane caption's height. */
   captionHeight: "var(--sidebar-cap-h, 28px)",
   /** The pad that puts a caption or a note back on the rows' rail. */
@@ -123,6 +130,8 @@ export const channelScale = stylex.defineConsts({
   dialogNarrowWidth: "440px",
   /** A dialog's list: members, people, conversations. */
   dialogListMaxHeight: "360px",
+  /** The details dialog's bookmarks and pins. */
+  pinsMaxHeight: "440px",
   /** A person's profile card, kept clear of a phone's edges. */
   /** Where a message's text starts: past the avatar gutter. */
   messageText: "64px",

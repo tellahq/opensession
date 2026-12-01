@@ -122,7 +122,7 @@ export function SearchPage({
           event.preventDefault();
           event.currentTarget.form?.requestSubmit();
         }}
-        className={classString(styles.query)}
+        xstyle={styles.query}
       />
       <Segmented
         label="Sort"
@@ -154,7 +154,7 @@ export function SearchPage({
           {error}
         </InlineAlert>
       ) : !results.length ? (
-        <EmptyState placement="page" icon={SEARCH_GLYPH} title="No matches">
+        <EmptyState icon={SEARCH_GLYPH} title="No matches">
           Try other words, or fewer of them.
         </EmptyState>
       ) : (
@@ -184,7 +184,7 @@ export function SearchPage({
                   variant="bare"
                   className={classString(
                     channelPage.groupHead,
- channelPage.hug,
+                    channelPage.hug,
                     styles.headTitle,
                     focusStyles.ringInset,
                   )}
@@ -227,7 +227,12 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s10,
   },
-  query: { minWidth: 0, flexGrow: 1, flexShrink: 1, flexBasis: channelScale.queryBasis },
+  query: {
+    minWidth: 0,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: channelScale.queryBasis,
+  },
   count: {
     margin: 0,
     fontSize: text.meta,
@@ -235,5 +240,9 @@ const styles = stylex.create({
     fontVariantNumeric: "tabular-nums",
     color: color.dim,
   },
-  headTitle: { fontSize: text.itemTitle, fontWeight: weight.strong, color: color.fg },
+  headTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
 });

@@ -1,11 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { classString } from "../ui/sx";
-import {
-  color,
-  geometry,
-  space,
-  stroke,
-} from "../ui/tokens.stylex";
+import { color, geometry, space, stroke } from "../ui/tokens.stylex";
 
 /**
  * The bar across the top of each Support inbox column.

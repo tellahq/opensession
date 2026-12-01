@@ -102,9 +102,7 @@ export function EmojiPicker({
             </ListRow>
           ))}
           {!shown.length && (
-            <p {...stylex.props(styles.none)}>
-              No emoji match
-            </p>
+            <p {...stylex.props(styles.none)}>No emoji match</p>
           )}
         </div>
       </Popover.Popup>

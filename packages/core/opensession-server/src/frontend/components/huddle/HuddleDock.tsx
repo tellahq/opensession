@@ -205,10 +205,7 @@ function Dock() {
 
       {!collapsed && (
         <>
-          <div
-            {...stylex.props(styles.members)}
-            aria-label="In the huddle"
-          >
+          <div {...stylex.props(styles.members)} aria-label="In the huddle">
             {members.map((m) => (
               <span
                 key={m.peerId}
@@ -226,7 +223,9 @@ function Dock() {
                   <UserAvatar name={m.user} size={24} />
                 </span>
                 <span {...stylex.props(styles.memberName)}>{m.user}</span>
-                {m.muted && <IconMicOff size={20} className={classString(styles.faint)} />}
+                {m.muted && (
+                  <IconMicOff size={20} className={classString(styles.faint)} />
+                )}
                 {m.sharing && (
                   <IconScreenShare
                     size={20}

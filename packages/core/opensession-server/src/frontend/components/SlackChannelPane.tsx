@@ -122,11 +122,7 @@ function MessageRow({
   return (
     <div {...stylex.props(styles.message, depth > 0 && styles.reply)}>
       {m.avatarUrl ? (
-        <img
-          src={m.avatarUrl}
-          alt=""
-          {...stylex.props(styles.avatar)}
-        />
+        <img src={m.avatarUrl} alt="" {...stylex.props(styles.avatar)} />
       ) : (
         <span {...stylex.props(styles.avatar, styles.initial)}>
           {m.userName.charAt(0).toUpperCase()}
@@ -134,9 +130,7 @@ function MessageRow({
       )}
       <div {...stylex.props(styles.main)}>
         <div {...stylex.props(styles.head)}>
-          <span {...stylex.props(styles.name)}>
-            {m.userName}
-          </span>
+          <span {...stylex.props(styles.name)}>{m.userName}</span>
           <span {...stylex.props(styles.time)}>{timeOf(m.ts)}</span>
         </div>
         <MessageText text={m.text} />
@@ -318,13 +312,9 @@ export function SlackChannelPane({
             </div>
           )}
           {loading ? (
-            <div {...stylex.props(styles.empty)}>
-              Loading channel…
-            </div>
+            <div {...stylex.props(styles.empty)}>Loading channel…</div>
           ) : messages.length === 0 ? (
-            <div {...stylex.props(styles.empty)}>
-              No recent messages.
-            </div>
+            <div {...stylex.props(styles.empty)}>No recent messages.</div>
           ) : (
             messages.map((m) => (
               <MessageRow key={m.ts} m={m} channelId={channelId} />
@@ -333,10 +323,7 @@ export function SlackChannelPane({
         </div>
       </div>
       {error && (
-        <InlineAlert
-          appearance="plain"
-          className={classString(styles.alert)}
-        >
+        <InlineAlert appearance="plain" className={classString(styles.alert)}>
           {error}
         </InlineAlert>
       )}

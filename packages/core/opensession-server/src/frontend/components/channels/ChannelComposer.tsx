@@ -970,7 +970,10 @@ const styles = stylex.create({
   broadcast: {
     marginTop: space.s8,
     display: "flex",
-    minHeight: { default: controlHeight.md, [media.phone]: controlHeight.touch },
+    minHeight: {
+      default: controlHeight.md,
+      [media.phone]: controlHeight.touch,
+    },
     cursor: "pointer",
     alignItems: "center",
     gap: space.s8,

@@ -38,6 +38,7 @@ import {
   motion,
   radius,
   space,
+  stroke,
   text,
   weight,
 } from "../../ui/tokens.stylex";
@@ -76,13 +77,83 @@ import {
 } from "../sidebar/SidebarToolsNav";
 import { UserAvatar } from "../UserAvatar";
 
+/** The evenodd path of a `box` square with a rounded `cut` square punched
+ *  out at `at`, as a mask: the back face of a pair gives way to the front
+ *  one whatever the row behind them is painted. */
+function punchedMask(box: number, at: number, cut: number): string {
+  const r = cut * 0.32;
+  const e = at + cut;
+  const hole = `M${at + r} ${at}H${e - r}Q${e} ${at} ${e} ${at + r}V${e - r}Q${e} ${e} ${e - r} ${e}H${at + r}Q${at} ${e} ${at} ${e - r}V${at + r}Q${at} ${at} ${at + r} ${at}Z`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${box} ${box}"><path fill-rule="evenodd" d="M0 0H${box}V${box}H0Z${hole}"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/** A face's corner, set inline: the avatar's own corner utility would
+ *  outrank a StyleX class. */
+const FACE_CORNER = { borderRadius: radius.sm };
+
+/** A group message's mark, as Slack draws it: two of the people, the
+ *  second in front at the bottom right. */
+function GroupFaces({
+  members,
+  size,
+}: {
+  members: NonNullable<Conversation["members"]>;
+  size: number;
+}) {
+  const box = size - 2;
+  const [back, front] = members;
+  if (!front)
+    return (
+      <span {...stylex.props(styles.faceSolo)} aria-hidden>
+        <UserAvatar
+          name={back!.name}
+          image={back!.avatarUrl}
+          size={box}
+          style={FACE_CORNER}
+        />
+      </span>
+    );
+  const face = Math.round(box * 0.7);
+  const at = box - face;
+  const gap = 1.5;
+  const mask = punchedMask(face, at - gap, face + gap * 2);
+  return (
+    <span
+      {...stylex.props(styles.faces)}
+      style={{ width: box, height: box }}
+      aria-hidden
+    >
+      <span
+        {...stylex.props(styles.faceBack)}
+        style={{ maskImage: mask, WebkitMaskImage: mask }}
+      >
+        <UserAvatar
+          name={back!.name}
+          image={back!.avatarUrl}
+          size={face}
+          style={FACE_CORNER}
+        />
+      </span>
+      <span {...stylex.props(styles.faceFront)} style={{ left: at, top: at }}>
+        <UserAvatar
+          name={front.name}
+          image={front.avatarUrl}
+          size={face}
+          style={FACE_CORNER}
+        />
+      </span>
+    </span>
+  );
+}
+
 /** A conversation's leading mark: `#`, a lock, or the person's photo. */
 export function ConversationGlyph({
   conversation,
   size = 22,
   presence,
 }: {
-  conversation: Pick<Conversation, "kind" | "name" | "avatarUrl">;
+  conversation: Pick<Conversation, "kind" | "name" | "avatarUrl" | "members">;
   size?: IconSize;
   /** A direct message: whether the person is around, as Slack's dot. */
   presence?: "active" | "away";
@@ -115,6 +186,8 @@ export function ConversationGlyph({
         )}
       </span>
     );
+  if (conversation.kind === "group" && conversation.members?.length)
+    return <GroupFaces members={conversation.members} size={size} />;
   if (conversation.kind === "group")
     return (
       <span
@@ -399,9 +472,8 @@ function Group({
           {group.emoji && <span aria-hidden>{group.emoji}</span>}
           <span {...stylex.props(styles.truncate)}>{group.title}</span>
           {group.key === "hidden" && (
-            <span {...stylex.props(styles.groupCount)}>
-              {ids.length}
-            </span>
+            // Set apart by ink alone, like a session lane's count.
+            <span {...stylex.props(styles.groupCount)}>{ids.length}</span>
           )}
           <IconChevronDown
             size={20}
@@ -761,8 +833,17 @@ const styles = stylex.create({
   },
   groupHeadTouch: { minHeight: controlHeight.touch },
   groupHeadCaption: { height: channelScale.captionHeight, minHeight: 0 },
+  /** A group message's faces, inset a pixel inside the glyph's box. */
+  faceSolo: { display: "inline-flex", flexShrink: 0, margin: stroke.hairline },
+  faces: {
+    position: "relative",
+    display: "inline-block",
+    flexShrink: 0,
+    margin: stroke.hairline,
+  },
+  faceBack: { position: "absolute", top: 0, left: 0, display: "inline-flex" },
+  faceFront: { position: "absolute", display: "inline-flex" },
   groupCount: {
-    fontWeight: weight.regular,
     color: color.faint,
     fontVariantNumeric: "tabular-nums",
   },

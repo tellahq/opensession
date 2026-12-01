@@ -98,6 +98,8 @@ export function HuddleButton({
 const styles = stylex.create({
   /** Who is in the call, a few faces overlapping. */
   faces: { display: "flex" },
-  face: { marginRight: { default: channelScale.faceOverlap, ":last-child": 0 } },
+  face: {
+    marginRight: { default: channelScale.faceOverlap, ":last-child": 0 },
+  },
   noFlex: { flex: "none" },
 });

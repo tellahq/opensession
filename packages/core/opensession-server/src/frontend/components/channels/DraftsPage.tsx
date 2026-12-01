@@ -86,15 +86,19 @@ function MessageListRow({
         </span>
         <span {...stylex.props(styles.body)}>
           <span {...stylex.props(styles.line)}>
-            <span {...stylex.props(channelPage.groupTitle)}>
-              {label}
-            </span>
+            <span {...stylex.props(channelPage.groupTitle)}>{label}</span>
             {inThread && (
               <span {...stylex.props(channelPage.groupMeta, styles.shrink0)}>
                 In a thread
               </span>
             )}
-            <span {...stylex.props(channelPage.groupMeta, styles.shrink0, styles.when)}>
+            <span
+              {...stylex.props(
+                channelPage.groupMeta,
+                styles.shrink0,
+                styles.when,
+              )}
+            >
               {when}
             </span>
           </span>
@@ -103,11 +107,7 @@ function MessageListRow({
           </span>
         </span>
       </ListRow>
-      {trailing && (
-        <span {...stylex.props(styles.action)}>
-          {trailing}
-        </span>
-      )}
+      {trailing && <span {...stylex.props(styles.action)}>{trailing}</span>}
     </li>
   );
 }

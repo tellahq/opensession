@@ -1,18 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { classString } from "../../ui/sx";
-import {
-  color,
-  controlHeight,
-  corner,
-  media,
-  motion,
-  radius,
-  space,
-  stroke,
-  text,
-  weight,
-} from "../../ui/tokens.stylex";
-import { channelScale } from "../../lib/channels.stylex";
+import { color, space, stroke, text, weight } from "../../ui/tokens.stylex";
 import {
   CHANNEL_DIALOG_MODAL_TIGHT,
   CHANNEL_DIALOG_SHEET_TIGHT,
@@ -92,9 +79,7 @@ export function ForwardDialog({
       sheetClassName={CHANNEL_DIALOG_SHEET_TIGHT}
     >
       <div {...stylex.props(styles.head)}>
-        <h2 {...stylex.props(styles.title)}>
-          Forward message
-        </h2>
+        <h2 {...stylex.props(styles.title)}>Forward message</h2>
         <Button
           variant="ghost"
           size="md"
@@ -126,9 +111,7 @@ export function ForwardDialog({
       />
       {message && (
         <div {...stylex.props(styles.quote)}>
-          <span {...stylex.props(styles.author)}>
-            {message.userName}
-          </span>
+          <span {...stylex.props(styles.author)}>{message.userName}</span>
           <span {...stylex.props(styles.excerpt)}>
             <SlackText text={message.text} xstyle={styles.excerptText} muted />
           </span>

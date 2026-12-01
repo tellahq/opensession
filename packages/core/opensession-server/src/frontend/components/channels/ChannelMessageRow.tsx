@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { reminderPresets } from "../../../shared/slack-message-actions";
 import { decodeSlackMentions } from "../../../shared/slack-mentions";
 import type {
   ChannelMessage,
@@ -45,6 +46,8 @@ import {
   IconLink,
   IconMail,
   IconForward,
+  IconClock,
+  IconPin,
   IconMessage,
   IconPencil,
   IconReactionAdd,
@@ -276,6 +279,8 @@ export function ChannelMessageRow({
   onDelete,
   onMarkUnread,
   onForward,
+  onPin,
+  onRemind,
   onJump,
   inThread = false,
   highlight = false,
@@ -301,6 +306,10 @@ export function ChannelMessageRow({
   onMarkUnread?: () => void;
   /** Send it on to another conversation. */
   onForward?: () => void;
+  /** Pin it to the conversation, or take the pin off. */
+  onPin?: () => void;
+  /** Have Slack remind you of it at a time (Unix seconds). */
+  onRemind?: (at: number) => void;
   /** A search result: open its conversation at it. */
   onJump?: () => void;
   /** A search result that is a thread reply. */
@@ -351,6 +360,30 @@ export function ChannelMessageRow({
           <IconForward size={20} className={MENU_ICON} />
           <Menu.Label>Forward message</Menu.Label>
         </Menu.Item>
+      )}
+      {onPin && (
+        <Menu.Item onClick={onPin}>
+          <IconPin size={20} className={MENU_ICON} />
+          <Menu.Label>
+            {message.pinned ? "Unpin from channel" : "Pin to channel"}
+          </Menu.Label>
+        </Menu.Item>
+      )}
+      {onRemind && (
+        <Menu.SubmenuRoot>
+          <Menu.SubmenuTrigger>
+            <IconClock size={20} className={MENU_ICON} />
+            <Menu.Label>Remind me about this</Menu.Label>
+            <Menu.SubmenuArrow />
+          </Menu.SubmenuTrigger>
+          <Menu.Popup>
+            {reminderPresets().map((preset) => (
+              <Menu.Item key={preset.label} onClick={() => onRemind(preset.at)}>
+                <Menu.Label>{preset.label}</Menu.Label>
+              </Menu.Item>
+            ))}
+          </Menu.Popup>
+        </Menu.SubmenuRoot>
       )}
       {onMarkUnread && (
         <Menu.Item onClick={onMarkUnread}>
@@ -411,7 +444,10 @@ export function ChannelMessageRow({
               trigger={
                 <ListRow
                   variant="bare"
-                  className={classString(styles.avatarButton, focusStyles.ringInset)}
+                  className={classString(
+                    styles.avatarButton,
+                    focusStyles.ringInset,
+                  )}
                 />
               }
             >
@@ -465,11 +501,7 @@ export function ChannelMessageRow({
                   {message.userName}
                 </span>
               )}
-              {message.isBot && (
-                <span {...stylex.props(styles.app)}>
-                  App
-                </span>
-              )}
+              {message.isBot && <span {...stylex.props(styles.app)}>App</span>}
               {onJump ? (
                 // Slack opens a result from its time, as a link to it.
                 <ListRow
@@ -489,6 +521,12 @@ export function ChannelMessageRow({
                   {messageTime(message.ts)}
                 </span>
               )}
+            </div>
+          )}
+          {message.pinned && (
+            <div {...stylex.props(styles.pinned)}>
+              {PINNED_GLYPH}
+              Pinned
             </div>
           )}
           {inThread && (
@@ -556,9 +594,7 @@ export function ChannelMessageRow({
                   Last reply {timeAgo(message.latestReply)}
                 </span>
               )}
-              <span {...stylex.props(styles.replyView)}>
-                View thread
-              </span>
+              <span {...stylex.props(styles.replyView)}>View thread</span>
             </ListRow>
           )}
         </div>
@@ -668,6 +704,15 @@ export function ChannelMessageRow({
 // reaction pill and the action bar (a touch screen shows the pill and uses a
 // long press for the rest), through `channelMessageMarker`.
 const styles = stylex.create({
+  pinned: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  pinnedGlyph: { color: color.yellow },
   reactions: {
     marginTop: space.s6,
     display: "flex",
@@ -701,7 +746,10 @@ const styles = stylex.create({
       default: 0,
       [media.touch]: 1,
       [stylex.when.ancestor(":focus-within", channelMessageMarker)]: 1,
-      [stylex.when.ancestor(":hover", channelMessageMarker)]: { default: 0, [media.hover]: 1 },
+      [stylex.when.ancestor(":hover", channelMessageMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
     },
   },
   file: { display: "flex", flexDirection: "column", gap: space.s4 },
@@ -818,7 +866,10 @@ const styles = stylex.create({
   gutterTime: {
     visibility: {
       default: "hidden",
-      [stylex.when.ancestor(":hover", channelMessageMarker)]: { default: "hidden", [media.hover]: "visible" },
+      [stylex.when.ancestor(":hover", channelMessageMarker)]: {
+        default: "hidden",
+        [media.hover]: "visible",
+      },
     },
     display: "block",
     textAlign: "right",
@@ -960,13 +1011,19 @@ const styles = stylex.create({
       default: "none",
       ":has([data-popup-open])": "auto",
       [stylex.when.ancestor(":focus-within", channelMessageMarker)]: "auto",
-      [stylex.when.ancestor(":hover", channelMessageMarker)]: { default: "none", [media.hover]: "auto" },
+      [stylex.when.ancestor(":hover", channelMessageMarker)]: {
+        default: "none",
+        [media.hover]: "auto",
+      },
     },
     opacity: {
       default: 0,
       ":has([data-popup-open])": 1,
       [stylex.when.ancestor(":focus-within", channelMessageMarker)]: 1,
-      [stylex.when.ancestor(":hover", channelMessageMarker)]: { default: 0, [media.hover]: 1 },
+      [stylex.when.ancestor(":hover", channelMessageMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
     },
   },
   quickReactions: { display: "flex", justifyContent: "space-between" },
@@ -983,7 +1040,14 @@ const styles = stylex.create({
     paddingLeft: 0,
     fontSize: {
       default: null,
-      ":is([role])": { default: text.itemTitle, [media.phone]: text.sectionTitle },
+      ":is([role])": {
+        default: text.itemTitle,
+        [media.phone]: text.sectionTitle,
+      },
     },
   },
 });
+
+const PINNED_GLYPH = (
+  <IconPin size={14} dense className={classString(styles.pinnedGlyph)} />
+);

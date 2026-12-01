@@ -76,16 +76,19 @@ function ThreadCard({
       <ListRow
         onClick={onOpen}
         variant="bare"
-        className={classString(channelPage.groupHead,
- channelPage.hug, focusStyles.ringInset)}
+        className={classString(
+          channelPage.groupHead,
+          channelPage.hug,
+          focusStyles.ringInset,
+        )}
       >
         <ConversationGlyph conversation={conversation} size={20} />
         <span {...stylex.props(styles.names)}>
-          <span {...stylex.props(channelPage.groupTitle)}>
-            {label}
-          </span>
+          <span {...stylex.props(channelPage.groupTitle)}>{label}</span>
           {people && (
-            <span {...stylex.props(channelPage.truncate, channelPage.groupMeta)}>
+            <span
+              {...stylex.props(channelPage.truncate, channelPage.groupMeta)}
+            >
               {people}
             </span>
           )}

@@ -1,5 +1,4 @@
 import * as stylex from "@stylexjs/stylex";
-import { classString } from "../../ui/sx";
 import { color, leading, space, text, weight } from "../../ui/tokens.stylex";
 import { huddleScale } from "../../lib/channels.stylex";
 import { useEffect, useRef, useState } from "react";
@@ -53,15 +52,11 @@ export function HuddleChat({ messages }: { messages: HuddleChatMessage[] }) {
               <div key={m.id} {...stylex.props(styles.message)}>
                 {!continued && (
                   <div {...stylex.props(styles.head)}>
-                    <span {...stylex.props(styles.name)}>
-                      {m.user}
-                    </span>
+                    <span {...stylex.props(styles.name)}>{m.user}</span>
                     <span {...stylex.props(styles.time)}>{clock(m.at)}</span>
                   </div>
                 )}
-                <p {...stylex.props(styles.text)}>
-                  {m.text}
-                </p>
+                <p {...stylex.props(styles.text)}>{m.text}</p>
               </div>
             );
           })
@@ -80,7 +75,7 @@ export function HuddleChat({ messages }: { messages: HuddleChatMessage[] }) {
           maxLength={2000}
           placeholder="Message the huddle"
           aria-label="Message the huddle"
-          className={classString(styles.field)}
+          xstyle={styles.field}
           onChange={(event) => setDraft(event.target.value)}
         />
         <Button variant="soft" type="submit" disabled={!draft.trim()}>

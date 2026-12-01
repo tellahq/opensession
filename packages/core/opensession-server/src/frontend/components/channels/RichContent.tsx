@@ -150,16 +150,9 @@ function Player({
         focusStyles.ringInset,
       )}
     >
-      {poster && (
-        <Picture
-          image={poster}
-          xstyle={styles.poster}
-        />
-      )}
+      {poster && <Picture image={poster} xstyle={styles.poster} />}
       <span {...stylex.props(styles.playCenter)}>
-        <span {...stylex.props(styles.playDisc)}>
-          {PLAY_GLYPH}
-        </span>
+        <span {...stylex.props(styles.playDisc)}>{PLAY_GLYPH}</span>
       </span>
     </ListRow>
   );
@@ -186,7 +179,6 @@ function Picture({
     />
   );
 }
-
 
 function ActionButton({ button }: { button: RichButton }) {
   const variant = button.primary ? "primary" : "default";
@@ -224,9 +216,7 @@ function Fields({ fields }: { fields: string[] }) {
 function Block({ block }: { block: RichBlock }) {
   switch (block.type) {
     case "header":
-      return (
-        <div {...stylex.props(styles.header)}>{block.text}</div>
-      );
+      return <div {...stylex.props(styles.header)}>{block.text}</div>;
     case "divider":
       return <hr {...stylex.props(styles.rule)} />;
     case "section":
@@ -236,12 +226,7 @@ function Block({ block }: { block: RichBlock }) {
             {block.text && <SlackText text={block.text} />}
             {block.fields && <Fields fields={block.fields} />}
           </div>
-          {block.image && (
-            <Picture
-              image={block.image}
-              xstyle={styles.thumb}
-            />
-          )}
+          {block.image && <Picture image={block.image} xstyle={styles.thumb} />}
           {block.button && <ActionButton button={block.button} />}
         </div>
       );
@@ -443,12 +428,7 @@ function Attachment({ attachment: a }: { attachment: RichAttachment }) {
               </span>
             )}
           </div>
-          {thumb && (
-            <Picture
-              image={thumb}
-              xstyle={styles.thumb}
-            />
-          )}
+          {thumb && <Picture image={thumb} xstyle={styles.thumb} />}
         </div>
       </div>
     </div>
@@ -572,7 +552,11 @@ const styles = stylex.create({
     columnGap: space.s16,
     rowGap: space.s4,
   },
-  header: { fontSize: text.dialogTitle, fontWeight: weight.bold, color: color.fg },
+  header: {
+    fontSize: text.dialogTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
   rule: {
     marginBlock: space.s4,
     borderWidth: 0,
@@ -606,7 +590,11 @@ const styles = stylex.create({
     objectFit: "cover",
   },
   stack: { display: "flex", flexDirection: "column", gap: space.s4 },
-  caption: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
+  caption: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
   actions: {
     display: "flex",
     flexWrap: "wrap",
@@ -694,7 +682,11 @@ const styles = stylex.create({
     rowGap: space.s6,
   },
   fullRow: { gridColumn: "1 / -1" },
-  fieldTitle: { fontSize: text.label, fontWeight: weight.bold, color: color.fg },
+  fieldTitle: {
+    fontSize: text.label,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
   footer: { display: "flex", alignItems: "center", gap: space.s6 },
   attachments: {
     marginTop: space.s6,

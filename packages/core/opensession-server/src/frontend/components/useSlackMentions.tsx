@@ -201,10 +201,7 @@ export function useSlackMentions({
     open && pos
       ? createPortal(
           <div
-            className={cn(
-              classString(styles.popup),
-              FLOATING_OVERLAY_LAYER,
-            )}
+            className={cn(classString(styles.popup), FLOATING_OVERLAY_LAYER)}
             id={popupId}
             role="listbox"
             aria-label="Slack people"
@@ -227,9 +224,7 @@ export function useSlackMentions({
                 onMouseEnter={() => setActiveIdx(i)}
               >
                 <UserAvatar name={user.name} image={user.image} size={20} />
-                <span {...stylex.props(styles.name)}>
-                  {user.name}
-                </span>
+                <span {...stylex.props(styles.name)}>{user.name}</span>
                 {user.realName && (
                   <span {...stylex.props(styles.realName)}>
                     {user.realName}

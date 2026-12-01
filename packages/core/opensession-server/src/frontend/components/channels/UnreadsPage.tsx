@@ -233,7 +233,9 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
                       {label}
                     </span>
                     {!!count && (
-                      <span {...stylex.props(channelPage.groupMeta, styles.shrink0)}>
+                      <span
+                        {...stylex.props(channelPage.groupMeta, styles.shrink0)}
+                      >
                         {count} new
                       </span>
                     )}
@@ -251,7 +253,10 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
                   {!slice ? (
                     <LoadingState style={{ paddingBlock: space.s24 }} />
                   ) : "error" in slice ? (
-                    <InlineAlert appearance="plain" style={{ padding: space.s12 }}>
+                    <InlineAlert
+                      appearance="plain"
+                      style={{ padding: space.s12 }}
+                    >
                       {slice.error}
                     </InlineAlert>
                   ) : (
@@ -260,7 +265,10 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
                         <ListRow
                           onClick={() => open(conversation.id)}
                           variant="bare"
-                          className={classString(styles.earlier, focusStyles.ringInset)}
+                          className={classString(
+                            styles.earlier,
+                            focusStyles.ringInset,
+                          )}
                         >
                           {slice.more} earlier new{" "}
                           {slice.more === 1 ? "message" : "messages"}

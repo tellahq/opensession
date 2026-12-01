@@ -131,7 +131,10 @@ function PersonCardBody({
           ) : (
             person.presence && (
               <span {...stylex.props(styles.fact)}>
-                <span aria-hidden {...stylex.props(styles.slot, styles.slotCenter)}>
+                <span
+                  aria-hidden
+                  {...stylex.props(styles.slot, styles.slotCenter)}
+                >
                   <Dot
                     size="badge"
                     tone={person.presence === "active" ? "green" : "faint"}
@@ -152,7 +155,10 @@ function PersonCardBody({
                     {...stylex.props(styles.slot, styles.statusImage)}
                   />
                 ) : (
-                  <span aria-hidden {...stylex.props(styles.slot, styles.textCenter)}>
+                  <span
+                    aria-hidden
+                    {...stylex.props(styles.slot, styles.textCenter)}
+                  >
                     {person.statusEmoji}
                   </span>
                 ))}

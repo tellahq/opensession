@@ -82,6 +82,25 @@ const styles = stylex.create({
   pageList: {
     marginInline: `calc(-1 * ${space.s12})`,
   },
+  popupFooter: {
+    marginInline: space.s8,
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+    borderTopWidth: stroke.hairline,
+    borderTopStyle: "solid",
+    borderTopColor: color.line,
+    paddingBlock: space.s6,
+  },
+  pageActions: {
+    display: { default: "flex", [media.phone]: "grid" },
+    gridAutoFlow: "column",
+    gridAutoColumns: "minmax(0, 1fr)",
+    alignItems: "center",
+    gap: space.s8,
+    width: { default: null, [media.phone]: "100%" },
+  },
   list: {
     margin: 0,
     listStyleType: "none",
@@ -124,16 +143,25 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     gap: space.s12,
-    borderRadius: { default: radius.control, [stylex.when.ancestor(":is(*)", inboxPopupListMarker)]: radius.popupRow },
+    borderRadius: {
+      default: radius.control,
+      [stylex.when.ancestor(":is(*)", inboxPopupListMarker)]: radius.popupRow,
+    },
     ["cornerShape"]: corner.squircle,
     paddingBlock: {
       default: space.s10,
-      [media.phone]: { default: space.s14, [stylex.when.ancestor(":is(*)", inboxPopupListMarker)]: space.s8 },
+      [media.phone]: {
+        default: space.s14,
+        [stylex.when.ancestor(":is(*)", inboxPopupListMarker)]: space.s8,
+      },
       [stylex.when.ancestor(":is(*)", inboxPopupListMarker)]: space.s8,
     },
     paddingInline: {
       default: space.s12,
-      [media.phone]: { default: space.s14, [stylex.when.ancestor(":is(*)", inboxPopupListMarker)]: space.s10 },
+      [media.phone]: {
+        default: space.s14,
+        [stylex.when.ancestor(":is(*)", inboxPopupListMarker)]: space.s10,
+      },
       [stylex.when.ancestor(":is(*)", inboxPopupListMarker)]: space.s10,
     },
     transitionProperty: "color, background-color, transform",
@@ -150,7 +178,10 @@ const styles = stylex.create({
     transform: { default: null, [media.phone]: inboxScale.swipeOffset },
     "::after": {
       content: '""',
-      display: { default: null, [stylex.when.ancestor(":is(*)", inboxPopupListMarker)]: "none" },
+      display: {
+        default: null,
+        [stylex.when.ancestor(":is(*)", inboxPopupListMarker)]: "none",
+      },
       pointerEvents: "none",
       position: "absolute",
       right: space.s12,
@@ -183,6 +214,16 @@ const styles = stylex.create({
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
+  },
+  kindTile: {
+    display: "flex",
+    width: controlHeight.md,
+    height: controlHeight.md,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: inboxScale.avatarRadius,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.active,
     color: color.dim,
   },
   avatarCut: {
@@ -272,7 +313,10 @@ const styles = stylex.create({
       default: null,
       [media.touch]: 0,
       [stylex.when.ancestor(":focus-within", inboxRowMarker)]: 0,
-      [stylex.when.ancestor(":hover", inboxRowMarker)]: { default: null, [media.hover]: 0 },
+      [stylex.when.ancestor(":hover", inboxRowMarker)]: {
+        default: null,
+        [media.hover]: 0,
+      },
     },
   },
   rowActions: {
@@ -299,7 +343,10 @@ const styles = stylex.create({
       default: 0,
       [media.touch]: 1,
       [stylex.when.ancestor(":focus-within", inboxRowMarker)]: 1,
-      [stylex.when.ancestor(":hover", inboxRowMarker)]: { default: 0, [media.hover]: 1 },
+      [stylex.when.ancestor(":hover", inboxRowMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
     },
   },
   bellGlyph: { position: "relative", display: "inline-flex" },
@@ -319,8 +366,9 @@ const styles = stylex.create({
  *  menus' glass (ui/popover); what is inside follows the menu's row too. */
 export const INBOX_POPUP = classString(styles.popup);
 
-/** Title, then its actions as icon buttons: the popover has no footer. The
- *  title starts on the rows' content edge (the list's 6px plus a row's 10px). */
+/** Title, then settings and Open inbox as icon buttons; the bulk actions
+ *  sit in the footer. The title starts on the rows' content edge (the
+ *  list's 6px plus a row's 10px). */
 export const INBOX_POPUP_HEADER = classString(styles.popupHeader);
 
 export const INBOX_POPUP_TITLE = classString(styles.popupTitle);
@@ -340,9 +388,17 @@ export const INBOX_POPUP_LIST = classString(
   inboxPopupListMarker,
 );
 
+/** Mark all as read and Mark all as done, one click each, under a rule
+ *  inset the way a menu separates a group. */
+export const INBOX_POPUP_FOOTER = classString(styles.popupFooter);
+
 /** The page's list reaches past the content edge so the hover wash can
  *  breathe, as Archived's does; rows put their text back on the edge. */
 export const INBOX_PAGE_LIST = classString(styles.pageList);
+
+/** The page's bulk actions side by side; on a phone they share the row
+ *  in equal parts. */
+export const INBOX_PAGE_ACTIONS = classString(styles.pageActions);
 
 export const INBOX_LIST = classString(styles.list);
 
@@ -371,9 +427,12 @@ export const INBOX_ROW = classString(styles.row, inboxRowMarker);
 export const INBOX_ROW_ITEM = classString(inboxRowItemMarker);
 
 /** Who it is from: their picture, with what kind of news it is on a small
- *  badge at its corner. A row with nobody behind it (a reminder) shows the
- *  kind's glyph in the same box instead. */
+ *  badge at its corner (lib/inbox-lead.ts picks the person). */
 export const INBOX_LEAD = classString(styles.lead);
+
+/** A row with nobody to picture: the kind's glyph on a tile the avatar's
+ *  size and shape, so the column never has a hole in it. */
+export const INBOX_KIND_TILE = classString(styles.kindTile);
 
 /** The gap around the badge is cut out of the picture, not painted: a ring
  *  in one colour shows as a halo on the hover wash and on glass. */

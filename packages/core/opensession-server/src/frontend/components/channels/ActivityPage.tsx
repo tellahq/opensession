@@ -85,13 +85,14 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
                 <ListRow
                   onClick={() => open(item)}
                   variant="bare"
-                  className={classString(channelPage.groupHead,
- channelPage.hug, focusStyles.ringInset)}
+                  className={classString(
+                    channelPage.groupHead,
+                    channelPage.hug,
+                    focusStyles.ringInset,
+                  )}
                 >
                   <ConversationGlyph conversation={conversation} size={20} />
-                  <span {...stylex.props(channelPage.groupTitle)}>
-                    {label}
-                  </span>
+                  <span {...stylex.props(channelPage.groupTitle)}>{label}</span>
                   <span {...stylex.props(channelPage.groupMeta)}>
                     {item.threadTs
                       ? "Mentioned you in a thread"
@@ -102,7 +103,7 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
                   <Dot
                     tone="accent"
                     title={fresh ? "New" : undefined}
-                    className={fresh ? undefined : classString(styles.hidden)}
+                    xstyle={fresh ? undefined : styles.hidden}
                   />
                 </ListRow>
                 <div {...stylex.props(channelPage.card)}>

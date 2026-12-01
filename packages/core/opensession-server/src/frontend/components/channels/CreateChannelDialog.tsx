@@ -3,16 +3,11 @@ import { classString } from "../../ui/sx";
 import {
   color,
   controlHeight,
-  corner,
   media,
-  motion,
-  radius,
   space,
-  stroke,
   text,
   weight,
 } from "../../ui/tokens.stylex";
-import { channelScale } from "../../lib/channels.stylex";
 import {
   CHANNEL_DIALOG_MODAL,
   CHANNEL_DIALOG_SHEET,
@@ -90,9 +85,7 @@ export function CreateChannelDialog({
       sheetClassName={CHANNEL_DIALOG_SHEET}
     >
       <div {...stylex.props(styles.head)}>
-        <h2 {...stylex.props(styles.title)}>
-          Create a channel
-        </h2>
+        <h2 {...stylex.props(styles.title)}>Create a channel</h2>
         <Button
           variant="ghost"
           size="md"
@@ -115,9 +108,7 @@ export function CreateChannelDialog({
             void create();
           }}
         />
-        <span
-          {...stylex.props(styles.hint, problem != null && styles.problem)}
-        >
+        <span {...stylex.props(styles.hint, problem != null && styles.problem)}>
           {problem ??
             (name && name !== draft
               ? `It will be #${name}`
@@ -168,7 +159,10 @@ const styles = stylex.create({
   problem: { color: color.red },
   option: {
     display: "flex",
-    minHeight: { default: controlHeight.md, [media.phone]: controlHeight.touch },
+    minHeight: {
+      default: controlHeight.md,
+      [media.phone]: controlHeight.touch,
+    },
     cursor: "pointer",
     alignItems: "flex-start",
     gap: space.s8,
@@ -177,5 +171,9 @@ const styles = stylex.create({
   check: { marginTop: space.s2 },
   optionText: { display: "flex", flexDirection: "column" },
   optionLabel: { fontSize: text.body, color: color.fg },
-  optionHint: { fontSize: text.meta, fontWeight: weight.regular, color: color.dim },
+  optionHint: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
 });

@@ -144,8 +144,7 @@ export function PlainAssigneeItems({
         {error}
       </div>
     );
-  if (!users)
-    return <div {...stylex.props(styles.loaderRow)}>Loading…</div>;
+  if (!users) return <div {...stylex.props(styles.loaderRow)}>Loading…</div>;
   return (
     <>
       {users.map((u) => (
@@ -194,9 +193,7 @@ export function PlainLabelItems({
   if (!labelTypes)
     return <div {...stylex.props(styles.loaderRow)}>Loading…</div>;
   if (labelTypes.length === 0)
-    return (
-      <div {...stylex.props(styles.loaderRow)}>No labels in Plain</div>
-    );
+    return <div {...stylex.props(styles.loaderRow)}>No labels in Plain</div>;
   return (
     <>
       {labelTypes.map((lt) => {
@@ -209,7 +206,10 @@ export function PlainLabelItems({
             onClick={() => onToggle(lt, existing)}
           >
             <MenuLabel>{lt.name}</MenuLabel>
-            <Menu.Check on={!!existing} className={classString(styles.checkEnd)} />
+            <Menu.Check
+              on={!!existing}
+              className={classString(styles.checkEnd)}
+            />
           </Menu.CheckboxItem>
         );
       })}

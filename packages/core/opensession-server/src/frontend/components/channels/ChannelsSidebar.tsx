@@ -1,19 +1,17 @@
 import * as stylex from "@stylexjs/stylex";
 import { classString } from "../../ui/sx";
+import { sidebarScale, space } from "../../ui/tokens.stylex";
 import {
-  color,
-  sidebarScale,
-  space,
-  text,
-} from "../../ui/tokens.stylex";
-import {
-  SIDEBAR_DENSITY_VARS,
   SIDEBAR_NAV_X,
+  SIDEBAR_PLACE_DENSITY_VARS,
   SIDEBAR_PLACE_TITLE,
+  SIDEBAR_PLACE_TITLE_GAP,
 } from "../../lib/sidebar-classes";
 import { useSlackConversations } from "../../lib/slack-conversations";
 import { cn } from "../../ui/cn";
+import { EmptyState } from "../../ui/state";
 import { ConversationList } from "./ConversationList";
+import { YouMenu } from "./YouMenu";
 
 /**
  * The sidebar in the Channels place: its title, then the person's Slack
@@ -36,23 +34,32 @@ export function ChannelsSidebar({
       data-density={density}
       className={cn(
         classString(styles.nav),
-        SIDEBAR_DENSITY_VARS,
+        SIDEBAR_PLACE_DENSITY_VARS,
         SIDEBAR_NAV_X,
       )}
     >
       <div
         className={cn(
           SIDEBAR_PLACE_TITLE,
+          SIDEBAR_PLACE_TITLE_GAP,
           classString(styles.title),
         )}
       >
-        Channels
+        <span {...stylex.props(styles.grow)}>Channels</span>
+        {payload?.connected && <YouMenu />}
       </div>
       <div {...stylex.props(styles.scroll)}>
         {payload && !payload.connected ? (
-          <p {...stylex.props(styles.connect)}>
+          // The same empty state Sessions shows with nothing to list.
+          <EmptyState
+            style={{
+              marginInline: space.s16,
+              marginBlock: space.s32,
+              paddingBlock: 0,
+            }}
+          >
             Connect your Slack account to see your channels here.
-          </p>
+          </EmptyState>
         ) : (
           <ConversationList
             conversations={payload?.conversations ?? []}
@@ -80,8 +87,11 @@ const styles = stylex.create({
     height: sidebarScale.bandSlotVar,
     flexShrink: 0,
     alignItems: "center",
-    paddingInline: space.s16,
+    gap: space.s8,
+    paddingRight: space.s8,
+    paddingLeft: space.s16,
   },
+  grow: { flex: "1 1 0%" },
   scroll: {
     minHeight: 0,
     flex: "1 1 0%",
@@ -89,12 +99,5 @@ const styles = stylex.create({
     paddingInline: sidebarScale.navXVar,
     scrollbarWidth: "none",
     "::-webkit-scrollbar": { display: "none" },
-  },
-  /** On the rail, like the rows below would be. */
-  connect: {
-    paddingInline: sidebarScale.railPadVar,
-    paddingTop: space.s8,
-    fontSize: text.body,
-    color: color.dim,
   },
 });

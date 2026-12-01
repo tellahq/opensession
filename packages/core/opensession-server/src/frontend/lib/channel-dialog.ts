@@ -35,8 +35,14 @@ const styles = stylex.create({
 export const CHANNEL_DIALOG_MODAL = classString(styles.modal);
 export const CHANNEL_DIALOG_SHEET = classString(styles.sheet);
 /** The same with 12px between parts (a picker and its list). */
-export const CHANNEL_DIALOG_MODAL_TIGHT = classString(styles.modal, styles.tight);
-export const CHANNEL_DIALOG_SHEET_TIGHT = classString(styles.sheet, styles.tight);
+export const CHANNEL_DIALOG_MODAL_TIGHT = classString(
+  styles.modal,
+  styles.tight,
+);
+export const CHANNEL_DIALOG_SHEET_TIGHT = classString(
+  styles.sheet,
+  styles.tight,
+);
 /** The link dialog: 440px. */
 export const CHANNEL_DIALOG_MODAL_NARROW = classString(
   styles.modal,

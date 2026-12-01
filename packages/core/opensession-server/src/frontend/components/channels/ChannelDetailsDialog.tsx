@@ -3,17 +3,23 @@ import { filterMembers } from "../../../shared/slack-channel-details";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import {
   fetchChannelDetails,
+  fetchChannelPins,
   setChannelText,
   type ChannelDetails,
+  type ChannelPins,
   type Conversation,
 } from "../../lib/api/slack-channels";
 import { errorMessage } from "../../lib/error-message";
 import * as stylex from "@stylexjs/stylex";
 import { Button } from "../../ui/button";
 import { classString } from "../../ui/sx";
+import { focusStyles } from "../../ui/focus-styles";
+import { channelPage } from "../../lib/channel-page";
 import {
   color,
+  controlHeight,
   corner,
+  media,
   radius,
   space,
   text,
@@ -27,17 +33,20 @@ import {
 import { Input, Textarea } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { ResponsiveDialog } from "../../ui/sheet";
-import { InlineAlert, LoadingState } from "../../ui/state";
+import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { UnderlineTabs } from "../../ui/tabs";
 import { toast } from "../../ui/toast";
-import { IconX } from "../icons";
+import { jumpKey, requestJump } from "../../lib/channel-jump";
+import { IconLink, IconPin, IconX } from "../icons";
+import { ChannelMessageRow } from "./ChannelMessageRow";
 import { UserAvatar } from "../UserAvatar";
 import { ConversationGlyph } from "./ConversationList";
 import { PersonPopover } from "./PersonCard";
 
-export type DetailsTab = "about" | "members";
+export type DetailsTab = "about" | "pins" | "members";
 
 const CLOSE_GLYPH = <IconX size={20} />;
+const PIN_GLYPH = <IconPin size={40} />;
 
 /**
  * Slack's channel details: what the channel is for (topic and description,
@@ -69,6 +78,21 @@ export function ChannelDetailsDialog({
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const open = tab !== null;
+  const [pins, setPins] = useState<ChannelPins | null>(null);
+  const [pinsError, setPinsError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    setPinsError(null);
+    void fetchChannelPins(channelId)
+      .then((next) => alive && setPins(next))
+      .catch((e) => {
+        if (alive) setPinsError(errorMessage(e, "Couldn't load pins"));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [channelId, open, reloadKey]);
   useEffect(() => {
     if (!open) return;
     let alive = true;
@@ -111,9 +135,7 @@ export function ChannelDetailsDialog({
     >
       <div {...stylex.props(styles.head)}>
         <ConversationGlyph conversation={conversation} size={22} />
-        <h2 {...stylex.props(styles.title)}>
-          {conversation.name}
-        </h2>
+        <h2 {...stylex.props(styles.title)}>{conversation.name}</h2>
         <Button
           variant="quiet"
           size="md"
@@ -126,15 +148,44 @@ export function ChannelDetailsDialog({
         label="Channel details"
         value={tab ?? "about"}
         onValueChange={(value) =>
-          onTab(value === "members" ? "members" : "about")
+          onTab(
+            value === "members"
+              ? "members"
+              : value === "pins"
+                ? "pins"
+                : "about",
+          )
         }
       >
         <UnderlineTabs.Tab value="about">About</UnderlineTabs.Tab>
+        <UnderlineTabs.Tab value="pins" count={pins?.pins.length || undefined}>
+          Pinned
+        </UnderlineTabs.Tab>
         <UnderlineTabs.Tab value="members" count={details?.memberCount}>
           Members
         </UnderlineTabs.Tab>
       </UnderlineTabs.Root>
-      {error ? (
+      {tab === "pins" ? (
+        pinsError ? (
+          <InlineAlert
+            appearance="plain"
+            onRetry={() => setReloadKey((key) => key + 1)}
+          >
+            {pinsError}
+          </InlineAlert>
+        ) : !pins ? (
+          <LoadingState />
+        ) : (
+          <PinsList
+            channelId={channelId}
+            pins={pins}
+            onOpen={(ts) => {
+              requestJump(jumpKey(channelId), ts);
+              onClose();
+            }}
+          />
+        )
+      ) : error ? (
         <InlineAlert
           appearance="plain"
           onRetry={() => setReloadKey((key) => key + 1)}
@@ -200,10 +251,7 @@ function TextBlock({
     if (ok) setDraft(null);
   }
   return (
-    <section
-      aria-label={label}
-      {...stylex.props(styles.block)}
-    >
+    <section aria-label={label} {...stylex.props(styles.block)}>
       <div {...stylex.props(styles.head)}>
         <h3 {...stylex.props(styles.blockLabel)}>{label}</h3>
         {canEdit && draft === null && (
@@ -251,9 +299,7 @@ function TextBlock({
           </div>
         </>
       ) : value ? (
-        <p {...stylex.props(styles.value)}>
-          {value}
-        </p>
+        <p {...stylex.props(styles.value)}>{value}</p>
       ) : (
         <p {...stylex.props(styles.value, styles.valueEmpty)}>
           {canEdit ? empty : "None yet"}
@@ -291,15 +337,11 @@ function MemberList({ details }: { details: ChannelDetails }) {
               className={classString(styles.shrink0)}
               style={{ borderRadius: radius.md }}
             />
-            <span {...stylex.props(styles.memberName)}>
-              {member.name}
-            </span>
+            <span {...stylex.props(styles.memberName)}>{member.name}</span>
           </PersonPopover>
         ))}
         {!shown.length && (
-          <p {...stylex.props(styles.noMatch)}>
-            No one by that name
-          </p>
+          <p {...stylex.props(styles.noMatch)}>No one by that name</p>
         )}
       </div>
       {details.truncated && (
@@ -307,6 +349,81 @@ function MemberList({ details }: { details: ChannelDetails }) {
           Showing the first {details.members.length}. Open in Slack for the
           rest.
         </p>
+      )}
+    </div>
+  );
+}
+
+function PinsList({
+  channelId,
+  pins,
+  onOpen,
+}: {
+  channelId: string;
+  pins: ChannelPins;
+  /** Show a pinned message in the conversation. */
+  onOpen: (ts: string) => void;
+}) {
+  return (
+    <div {...stylex.props(styles.pins)}>
+      {pins.reconnect && (
+        <InlineAlert appearance="plain">
+          Reconnect Slack in Settings, Account to see bookmarks and pins.
+        </InlineAlert>
+      )}
+      {pins.bookmarks.length > 0 && (
+        <section aria-label="Bookmarks" {...stylex.props(styles.pinGroup)}>
+          <h3 {...stylex.props(styles.pinHeading)}>Bookmarks</h3>
+          {pins.bookmarks.map((bookmark) => (
+            <a
+              key={bookmark.id}
+              href={bookmark.link}
+              target="_blank"
+              rel="noreferrer"
+              {...stylex.props(styles.bookmark, focusStyles.ringInset)}
+            >
+              {bookmark.icon ? (
+                <img
+                  src={bookmark.icon}
+                  alt=""
+                  {...stylex.props(styles.bookmarkIcon)}
+                />
+              ) : (
+                LINK_GLYPH
+              )}
+              <span {...stylex.props(styles.bookmarkTitle)}>
+                {bookmark.title}
+              </span>
+            </a>
+          ))}
+        </section>
+      )}
+      {pins.pins.length > 0 ? (
+        <section
+          aria-label="Pinned messages"
+          {...stylex.props(styles.pinGroup, styles.pinGroupMessages)}
+        >
+          <h3 {...stylex.props(styles.pinHeading)}>Pinned messages</h3>
+          <div {...stylex.props(channelPage.card)}>
+            {pins.pins.map((message) => (
+              <ChannelMessageRow
+                key={message.ts}
+                channelId={channelId}
+                message={message}
+                head
+                className={classString(channelPage.cardRow)}
+                onJump={() => onOpen(message.ts)}
+              />
+            ))}
+          </div>
+        </section>
+      ) : (
+        !pins.reconnect &&
+        !pins.bookmarks.length && (
+          <EmptyState icon={PIN_GLYPH} title="Nothing pinned">
+            Pinned messages and bookmarks in this channel show here.
+          </EmptyState>
+        )
       )}
     </div>
   );
@@ -394,6 +511,61 @@ const styles = stylex.create({
     fontSize: text.body,
     color: color.faint,
   },
+  /** Bookmarks, then the pinned messages, scrolling inside the dialog. The
+   *  4px each side keeps a row's focus ring clear of the scroller's clip. */
+  pins: {
+    marginInline: `calc(-1 * ${space.s4})`,
+    display: "flex",
+    maxHeight: channelScale.pinsMaxHeight,
+    minHeight: 0,
+    flexDirection: "column",
+    gap: space.s12,
+    overflowY: "auto",
+    paddingInline: space.s4,
+  },
+  pinGroup: { display: "flex", flexDirection: "column", gap: space.s2 },
+  pinGroupMessages: { gap: space.s4 },
+  pinHeading: {
+    margin: 0,
+    paddingInline: space.s4,
+    paddingBottom: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  bookmark: {
+    display: "flex",
+    minHeight: {
+      default: controlHeight.lg,
+      [media.phone]: controlHeight.touch,
+    },
+    alignItems: "center",
+    gap: space.s8,
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s4,
+    fontSize: text.body,
+    color: color.fg,
+    textDecoration: "none",
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+  },
+  bookmarkIcon: {
+    width: space.s20,
+    height: space.s20,
+    flexShrink: 0,
+    borderRadius: radius.xs,
+    ["cornerShape"]: corner.squircle,
+  },
+  bookmarkTitle: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  linkGlyph: { flexShrink: 0, color: color.dim },
   truncated: {
     margin: 0,
     fontSize: text.meta,
@@ -401,3 +573,7 @@ const styles = stylex.create({
     color: color.faint,
   },
 });
+
+const LINK_GLYPH = (
+  <IconLink size={20} className={classString(styles.linkGlyph)} />
+);

@@ -22,7 +22,9 @@ import {
   uploadPlainAttachmentApi,
 } from "../lib/api";
 import { BASE_PATH } from "../lib/base";
-import { MENU_ICON, Menu, MenuLabel } from "../ui/menu";
+import { MENU_ICON, Menu, MenuLabel, MenuSubmenuArrow } from "../ui/menu";
+import { FloatingPillButton } from "../ui/floating-pill-button";
+import { TopBarAction } from "../ui/top-bar";
 import { renderMarkdown } from "../lib/markdown";
 import { MarkdownBody } from "./MarkdownBody";
 import { loadDraft, saveDraft, clearDraft } from "../lib/drafts";
@@ -221,19 +223,12 @@ export function PlainThreadPanel({ sessionId, threadId, plainUrl }: Props) {
       )}
 
       {thread?.title && (
-        <div {...stylex.props(styles.panelTitle)}>
-          {thread.title}
-        </div>
+        <div {...stylex.props(styles.panelTitle)}>{thread.title}</div>
       )}
 
-      <div
-        {...stylex.props(styles.panelBody)}
-        ref={bodyRef}
-      >
+      <div {...stylex.props(styles.panelBody)} ref={bodyRef}>
         {loading && !thread ? (
-          <div {...stylex.props(styles.panelEmpty)}>
-            Loading conversation…
-          </div>
+          <div {...stylex.props(styles.panelEmpty)}>Loading conversation…</div>
         ) : error && !thread ? (
           <div {...stylex.props(styles.panelEmpty)}>
             Couldn't load Plain thread: {error}
@@ -302,9 +297,10 @@ export function PlainThreadActions({
   /** `stack`: every action, in one wrapping row (the session's Plain tab).
    *  `properties`: the ticket's fields as chips (status, priority, assignee,
    *  labels). `commands`: Mark done and the overflow menu, for a bar. */
-  layout?: "stack" | "properties" | "commands";
+  layout?: "stack" | "properties" | "commands" | "floating" | "menu";
   className?: string;
-  /** Extra items, placed after the chips or before the commands. */
+  /** Extra items, placed after the chips or before the commands. In the
+   *  `menu` layout, menu items placed at its top. */
   children?: React.ReactNode;
 }) {
   // The fields sit in a row of their own, so they are chips: a grey plate
@@ -543,10 +539,10 @@ export function PlainThreadActions({
               // them all. Both are flex items of the button, so each trims
               // to its cap band like a plain string label does.
               <>
-                <span {...stylex.props(styles.capTrim)}>
-                  {labels[0].name}
-                </span>
-                <Badge className={classString(styles.tabular)}>+{labels.length - 1}</Badge>
+                <span {...stylex.props(styles.capTrim)}>{labels[0].name}</span>
+                <Badge className={classString(styles.tabular)}>
+                  +{labels.length - 1}
+                </Badge>
               </>
             ) : (
               (labels[0]?.name ?? "Labels")
@@ -574,6 +570,26 @@ export function PlainThreadActions({
       </Menu.Popup>
     </Menu.Root>
   );
+  const rareItems = (
+    <>
+      {plainUrl && (
+        <Menu.Item
+          render={<a href={plainUrl} target="_blank" rel="noreferrer" />}
+        >
+          <IconArrowUpRight size={20} className={MENU_ICON} />
+          <MenuLabel>Open in Plain</MenuLabel>
+        </Menu.Item>
+      )}
+      <Menu.Item onClick={renameThread}>
+        <IconPencil size={20} className={MENU_ICON} />
+        <MenuLabel>Rename</MenuLabel>
+      </Menu.Item>
+      <Menu.Item onClick={toggleSpam}>
+        <IconForbid size={20} className={MENU_ICON} />
+        <MenuLabel>{isSpam ? "Not spam" : "Mark as spam"}</MenuLabel>
+      </Menu.Item>
+    </>
+  );
   // The way out to Plain folds in here with the two rare actions, so the
   // ticket's own commands stay one button and a menu.
   const overflowMenu = (
@@ -589,24 +605,7 @@ export function PlainThreadActions({
           />
         }
       />
-      <Menu.Popup align="end">
-        {plainUrl && (
-          <Menu.Item
-            render={<a href={plainUrl} target="_blank" rel="noreferrer" />}
-          >
-            <IconArrowUpRight size={20} className={MENU_ICON} />
-            <MenuLabel>Open in Plain</MenuLabel>
-          </Menu.Item>
-        )}
-        <Menu.Item onClick={renameThread}>
-          <IconPencil size={20} className={MENU_ICON} />
-          <MenuLabel>Rename</MenuLabel>
-        </Menu.Item>
-        <Menu.Item onClick={toggleSpam}>
-          <IconForbid size={20} className={MENU_ICON} />
-          <MenuLabel>{isSpam ? "Not spam" : "Mark as spam"}</MenuLabel>
-        </Menu.Item>
-      </Menu.Popup>
+      <Menu.Popup align="end">{rareItems}</Menu.Popup>
     </Menu.Root>
   );
   const errorLine = error && (
@@ -621,13 +620,187 @@ export function PlainThreadActions({
     </span>
   );
 
+  // Floating over the top of the ticket, the transcript's own pills: close
+  // it, or the rest. The pills' lid is what separates them from the thread
+  // scrolling underneath, so they need no bar behind them.
+  if (layout === "floating")
+    return (
+      <div {...sx(styles.floating, className)}>
+        {errorLine}
+        {children}
+        <FloatingPillButton
+          disabled={busy}
+          onClick={() => setStatus(status === "DONE" ? "todo" : "done")}
+          title={
+            status === "DONE"
+              ? "Reopen this thread (back to Todo)"
+              : "Mark this thread Done in Plain"
+          }
+        >
+          {status === "DONE" ? (
+            <IconRestore
+              size={20}
+              className={classString(styles.dimGlyph)}
+              aria-hidden
+            />
+          ) : (
+            <IconCheck
+              size={20}
+              className={classString(styles.dimGlyph)}
+              aria-hidden
+            />
+          )}
+          {status === "DONE" ? "Reopen" : "Mark done"}
+        </FloatingPillButton>
+        <Menu.Root>
+          <Menu.Trigger
+            render={
+              <FloatingPillButton
+                kind="icon"
+                disabled={busy}
+                aria-label="More ticket actions"
+                title="More actions"
+              />
+            }
+          >
+            <IconDotsHorizontal size={20} aria-hidden />
+          </Menu.Trigger>
+          <Menu.Popup align="end">{rareItems}</Menu.Popup>
+        </Menu.Root>
+      </div>
+    );
+
+  // Everything in one menu, for a phone's top bar: the screen is the
+  // conversation, and the ticket's fields are submenus that show their value.
+  if (layout === "menu")
+    return (
+      <Menu.Root>
+        <Menu.Trigger
+          render={
+            // The bar's own floating disc, the one Back sits in.
+            <TopBarAction
+              floating
+              icon={<IconDotsHorizontal size={22} />}
+              disabled={busy}
+              aria-label="Ticket actions"
+              title="Ticket actions"
+            />
+          }
+        />
+        <Menu.Popup
+          align="end"
+          sideOffset={6}
+          className={classString(styles.phoneMenu)}
+        >
+          {children}
+          {status === "DONE" ? (
+            <Menu.Item onClick={() => setStatus("todo")}>
+              <IconRestore size={20} className={MENU_ICON} />
+              <MenuLabel>Reopen</MenuLabel>
+            </Menu.Item>
+          ) : (
+            <Menu.Item onClick={() => setStatus("done")}>
+              <IconCheck size={20} className={MENU_ICON} />
+              <MenuLabel>Mark done</MenuLabel>
+            </Menu.Item>
+          )}
+          <Menu.Separator />
+          <Menu.SubmenuRoot>
+            <Menu.SubmenuTrigger>
+              <StatusIcon size={20} className={plainStatusInk(status || "")} />
+              <MenuLabel>Status</MenuLabel>
+              <Menu.Shortcut>{statusLabel}</Menu.Shortcut>
+              <MenuSubmenuArrow />
+            </Menu.SubmenuTrigger>
+            <Menu.Popup>
+              <PlainStatusItems status={status} onPick={setStatus} />
+            </Menu.Popup>
+          </Menu.SubmenuRoot>
+          <Menu.SubmenuRoot>
+            <Menu.SubmenuTrigger>
+              <IconFlag size={20} className={flagTone ?? MENU_ICON} />
+              <MenuLabel>Priority</MenuLabel>
+              <Menu.Shortcut>{priorityLabel(thread.priority)}</Menu.Shortcut>
+              <MenuSubmenuArrow />
+            </Menu.SubmenuTrigger>
+            <Menu.Popup>
+              <PlainPriorityItems
+                priority={thread.priority}
+                onPick={(p) =>
+                  run(() => setPlainThreadPriorityApi(threadId, p, currentUser))
+                }
+              />
+            </Menu.Popup>
+          </Menu.SubmenuRoot>
+          <Menu.SubmenuRoot>
+            <Menu.SubmenuTrigger>
+              <IconPerson size={20} className={MENU_ICON} />
+              <MenuLabel>Assign</MenuLabel>
+              {thread.assignee && (
+                <Menu.Shortcut className={classString(styles.shortcutValue)}>
+                  {thread.assignee.name}
+                </Menu.Shortcut>
+              )}
+              <MenuSubmenuArrow />
+            </Menu.SubmenuTrigger>
+            <Menu.Popup>
+              <PlainAssigneeItems
+                assigneeId={thread.assignee?.id}
+                users={users}
+                error={usersError}
+                onPick={(userId) =>
+                  run(() =>
+                    setPlainThreadAssigneeApi(threadId, userId, currentUser),
+                  )
+                }
+              />
+            </Menu.Popup>
+          </Menu.SubmenuRoot>
+          {(labelTypesError || (labelTypes?.length || 0) > 0) && (
+            <Menu.SubmenuRoot>
+              <Menu.SubmenuTrigger>
+                <IconTag size={20} className={MENU_ICON} />
+                <MenuLabel>Labels</MenuLabel>
+                {labels.length > 0 && (
+                  <Menu.Shortcut className={classString(styles.shortcutValue)}>
+                    {labels.length > 1
+                      ? `${labels[0].name} +${labels.length - 1}`
+                      : labels[0].name}
+                  </Menu.Shortcut>
+                )}
+                <MenuSubmenuArrow />
+              </Menu.SubmenuTrigger>
+              <Menu.Popup className={classString(styles.labelPopup)}>
+                <PlainLabelItems
+                  labels={labels}
+                  labelTypes={labelTypes}
+                  error={labelTypesError}
+                  onToggle={(lt, existing) =>
+                    run(() =>
+                      changePlainThreadLabelsApi(
+                        threadId,
+                        existing
+                          ? { removeLabelIds: [existing.id] }
+                          : { addLabelTypeIds: [lt.id] },
+                        currentUser,
+                      ),
+                    )
+                  }
+                />
+              </Menu.Popup>
+            </Menu.SubmenuRoot>
+          )}
+          <Menu.Separator />
+          {rareItems}
+        </Menu.Popup>
+      </Menu.Root>
+    );
+
   // The ticket's fields, as a row of quiet chips under its subject: what
   // the ticket is, each one a menu to change it.
   if (layout === "properties")
     return (
-      <div
-        {...sx(styles.properties, className)}
-      >
+      <div {...sx(styles.properties, className)}>
         {statusMenu}
         {priorityMenu}
         {assigneeMenu}
@@ -898,11 +1071,7 @@ export function PlainReplyBox({
             ? `Posted as ${currentUser} (via ${PRODUCT_NAME})`
             : `Via Plain, signed “${currentUser.split(/\s+/)[0]}”`}
         </span>
-        {sent && (
-          <span {...stylex.props(styles.replySent)}>
-            Sent ✓
-          </span>
-        )}
+        {sent && <span {...stylex.props(styles.replySent)}>Sent ✓</span>}
         <SendButton
           className={classString(styles.marginStartAuto)}
           onClick={handleSend}
@@ -1184,9 +1353,7 @@ export function PlainEntryRow({
     : subjectWorthShowing(entry.subject, threadTitle);
   const words = (
     <>
-      {subject && (
-        <div {...stylex.props(styles.entrySubject)}>{subject}</div>
-      )}
+      {subject && <div {...stylex.props(styles.entrySubject)}>{subject}</div>}
       {author.text && <PlainEntryText text={author.text} />}
       {entry.attachments?.length ? (
         <PlainAttachments attachments={entry.attachments} />
@@ -1195,14 +1362,25 @@ export function PlainEntryRow({
   );
   return (
     <div {...stylex.props(styles.entryRow)}>
-      <UserAvatar
-        name={author.name || "?"}
-        size={36}
-        className={classString(styles.entryAvatar)}
-        style={{ borderRadius: radius.md }}
-      />
+      {/* A phone gives the words the full width: the picture moves into
+          the name line, small, instead of holding a column of its own. The
+          slots hide it: the avatar's own display would outrank a class. */}
+      <span {...stylex.props(styles.entryAvatar)}>
+        <UserAvatar
+          name={author.name || "?"}
+          size={36}
+          style={{ borderRadius: radius.md }}
+        />
+      </span>
       <div {...stylex.props(styles.entryMain)}>
         <div {...stylex.props(styles.entryHead)}>
+          <span {...stylex.props(styles.entryAvatarInline)}>
+            <UserAvatar
+              name={author.name || "?"}
+              size={22}
+              style={{ borderRadius: radius.sm }}
+            />
+          </span>
           <span {...stylex.props(styles.entryName)}>{author.name}</span>
           {isNote && (
             <span
@@ -1485,7 +1663,37 @@ const styles = stylex.create({
   /** The speaker's picture, a squircle tile like a Channels message's,
    *  nudged down so its top meets the name's cap height. Its corner goes
    *  inline (UserAvatar's own radius utility would win over a class). */
-  entryAvatar: { marginTop: space.s2 },
+  entryAvatar: {
+    display: { default: "flex", [media.phone]: "none" },
+    flexShrink: 0,
+    alignSelf: "flex-start",
+    marginTop: space.s2,
+  },
+  entryAvatarInline: {
+    display: { default: "none", [media.phone]: "flex" },
+    alignSelf: "center",
+  },
+  /** The ticket's pills, floating over its top. */
+  floating: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+  },
+  dimGlyph: { color: color.dim },
+  /** A phone's one ticket menu: wide enough for a field and its value. */
+  phoneMenu: {
+    minWidth: plainScale.menuWide,
+    maxWidth: plainScale.phoneMenuMaxWidth,
+  },
+  /** A field's value beside it in the menu. */
+  shortcutValue: {
+    maxWidth: plainScale.shortcutValue,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  labelPopup: { maxHeight: plainScale.labelSubmenuMaxHeight },
   entryMain: {
     display: "flex",
     minWidth: 0,

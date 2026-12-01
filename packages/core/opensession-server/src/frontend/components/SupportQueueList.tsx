@@ -5,12 +5,15 @@ import { errorMessage } from "../lib/error-message";
 import type { TicketChange } from "../lib/plain-ticket";
 import {
   SIDEBAR_DENSITY_VARS,
+  SIDEBAR_GROUP_COUNT,
   SIDEBAR_GROUP_NAME,
   SIDEBAR_LANE_COUNT,
   SIDEBAR_LANE_NAME,
   SIDEBAR_NAV_X,
   SIDEBAR_PLACE_TITLE,
+  SIDEBAR_PLACE_TITLE_GAP,
   SIDEBAR_RAIL,
+  SIDEBAR_RAIL_GAP,
   sidebarHeader,
 } from "../lib/sidebar-classes";
 import {
@@ -54,7 +57,7 @@ import { plainScale, supportRowMarker } from "../lib/channels.stylex";
 import { ListRow } from "../ui/list-row";
 import { Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import { Dot } from "../ui/status";
-import { InlineAlert, ListSkeleton } from "../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import { toast } from "../ui/toast";
 import { IconTag } from "./icons";
 import { SupportTicketContextMenu } from "./SupportTicketContextMenu";
@@ -106,6 +109,8 @@ const styles = stylex.create({
    *  one). Two lines, so it sets its own vertical rhythm, a step denser than
    *  a report's because a queue is scanned rather than read. Longhands, so
    *  they settle over the row's own padding shorthands. */
+  /** The sidebar's ticket starts its dot on the session rows' rail. */
+  sidebarRow: { paddingLeft: sidebarScale.railPadVar },
   row: {
     marginTop: space.s2,
     paddingTop: space.s10,
@@ -134,7 +139,8 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    fontSize: text.label,
+    // The customer, at a session row title's size and weight.
+    fontSize: { default: text.body, [media.desktop]: text.itemTitle },
     fontWeight: weight.medium,
     color: {
       default: color.dim,
@@ -178,19 +184,7 @@ const styles = stylex.create({
     flexShrink: 0,
   },
   alert: { marginTop: space.s8 },
-  empty: {
-    paddingInline: space.s12,
-    paddingBlock: space.s24,
-    textAlign: "center",
-    fontSize: text.label,
-    color: color.faint,
-  },
-  emptyFiltered: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: space.s12,
-  },
+  tabular: { fontVariantNumeric: "tabular-nums" },
   nav: {
     display: "flex",
     minHeight: 0,
@@ -210,6 +204,13 @@ const styles = stylex.create({
 });
 
 const ROW = classString(styles.row, supportRowMarker);
+
+/** In the sidebar a ticket's dot sits on the rail the session rows' marks
+ *  do, with their gap before the name, so the two lists share a column. */
+const SIDEBAR_ROW = cn(
+  classString(styles.row, styles.sidebarRow, supportRowMarker),
+  SIDEBAR_RAIL_GAP,
+);
 
 /** The label filter sits at the bar's far end and gives way before the
  *  title does. */
@@ -288,7 +289,7 @@ export function SupportQueueList({
         onChange={(change) => void changeTicket(t, change)}
       >
         <ListRow
-          className={ROW}
+          className={variant === "sidebar" ? SIDEBAR_ROW : ROW}
           data-active={open || undefined}
           aria-current={open || undefined}
           onClick={() => onSelectThread(t.id)}
@@ -329,7 +330,9 @@ export function SupportQueueList({
             iconTone={label ? "full" : "muted"}
             caret
           >
-            <span {...stylex.props(styles.labelValue)}>{label || "All labels"}</span>
+            <span {...stylex.props(styles.labelValue)}>
+              {label || "All labels"}
+            </span>
           </Button>
         }
       />
@@ -369,16 +372,31 @@ export function SupportQueueList({
     ) : error && threads.length === 0 ? (
       <InlineAlert className={classString(styles.alert)}>{error}</InlineAlert>
     ) : threads.length === 0 ? (
-      <div {...stylex.props(styles.empty)}>
+      // The same empty state Sessions shows with nothing to list.
+      <EmptyState
+        style={{
+          marginInline: space.s16,
+          marginBlock: space.s32,
+          paddingBlock: 0,
+        }}
+      >
         Nothing waiting in Plain.
-      </div>
+      </EmptyState>
     ) : shown.length === 0 ? (
-      <div {...stylex.props(styles.empty, styles.emptyFiltered)}>
+      <EmptyState
+        style={{
+          marginInline: space.s16,
+          marginBlock: space.s32,
+          paddingBlock: 0,
+        }}
+        action={
+          <Button variant="ghost" size="sm" onClick={() => setLabel("")}>
+            Show all labels
+          </Button>
+        }
+      >
         No tickets labelled {label}.
-        <Button variant="ghost" size="sm" onClick={() => setLabel("")}>
-          Show all labels
-        </Button>
-      </div>
+      </EmptyState>
     ) : (
       SUPPORT_PRIORITY_GROUPS.map((group) => {
         const items = shown.filter((t) => (t.priority ?? 2) === group.p);
@@ -419,17 +437,25 @@ export function SupportQueueList({
         )}
       >
         <div
-          className={cn(SIDEBAR_PLACE_TITLE, classString(styles.placeTitle))}
+          className={cn(
+            SIDEBAR_PLACE_TITLE,
+            SIDEBAR_PLACE_TITLE_GAP,
+            classString(styles.placeTitle),
+          )}
         >
           Support
+          {/* Part of the title it counts, so it keeps the title's size and
+              is set apart by ink, as every sidebar count is. */}
           {shown && (
-            <span {...stylex.props(styles.count)}>{shown.length}</span>
+            <span
+              className={cn(SIDEBAR_GROUP_COUNT, classString(styles.tabular))}
+            >
+              {shown.length}
+            </span>
           )}
           {labelMenu}
         </div>
-        <div {...stylex.props(styles.scroll, styles.scrollSidebar)}>
-          {body}
-        </div>
+        <div {...stylex.props(styles.scroll, styles.scrollSidebar)}>{body}</div>
       </nav>
     );
 
@@ -437,9 +463,7 @@ export function SupportQueueList({
     <>
       <div className={SUPPORT_COLUMN_BAR}>
         <h1 {...stylex.props(styles.columnTitle)}>Support</h1>
-        {shown && (
-            <span {...stylex.props(styles.count)}>{shown.length}</span>
-          )}
+        {shown && <span {...stylex.props(styles.count)}>{shown.length}</span>}
         {labelMenu}
       </div>
       <div {...stylex.props(styles.scroll, styles.scrollColumn)}>{body}</div>

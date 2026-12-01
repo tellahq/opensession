@@ -11,11 +11,13 @@ import { useNavigation } from "../../hooks/useNavigation";
 import type { Route } from "../../lib/app-route";
 import {
   fetchConversationInfo,
+  pinMessage,
+  remindMessage,
   type ChannelMessage,
   type Conversation,
   type ConversationInfo,
 } from "../../lib/api/slack-channels";
-import { needsOlder, takeJump } from "../../lib/channel-jump";
+import { needsOlder, onJump, takeJump } from "../../lib/channel-jump";
 import { sidebarGroups } from "../../lib/channel-section-model";
 import {
   useChannelSections,
@@ -52,6 +54,9 @@ import { channelScale } from "../../lib/channels.stylex";
 import { useConfirm } from "../../ui/confirm";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { toast } from "../../ui/toast";
+import { errorMessage } from "../../lib/error-message";
+import { scheduledWhen } from "../../../shared/slack-scheduled";
+import { withPin } from "../../lib/channel-pin-overrides";
 import { ListRow } from "../../ui/list-row";
 import { Menu } from "../../ui/menu";
 import { Tooltip } from "../../ui/tooltip";
@@ -59,6 +64,7 @@ import {
   IconDotsVertical,
   IconHash,
   IconLogOut,
+  IconPin,
   IconPeople,
   IconX,
 } from "../icons";
@@ -73,6 +79,7 @@ import { DraftsPage } from "./DraftsPage";
 import { SearchPage } from "./SearchPage";
 import { FileDropZone } from "./FileDropZone";
 import { ForwardDialog } from "./ForwardDialog";
+import { YouMenu } from "./YouMenu";
 import { UnreadsPage } from "./UnreadsPage";
 import { ThreadsPage } from "./ThreadsPage";
 
@@ -87,6 +94,7 @@ function displayName(info: { name: string; kind: Conversation["kind"] }) {
 
 const NO_GRANT_HINT = "Connect Slack in Settings, Account to post";
 const MORE_GLYPH = <IconDotsVertical size={22} />;
+const PIN_GLYPH = <IconPin size={22} />;
 
 function MessageList({
   state,
@@ -95,6 +103,7 @@ function MessageList({
   openThread,
   onOpenThread,
   intro,
+  anchor = "bottom",
 }: {
   state: ReturnType<typeof useChannelMessages>;
   /** Keys the scroll position: a channel, or a thread in it. */
@@ -105,12 +114,48 @@ function MessageList({
   onOpenThread?: (ts: string) => void;
   /** Above a thread's replies: its first message. */
   intro?: React.ReactNode;
+  /** A channel opens at its latest message; a thread reads from its first,
+   * with the composer right under the last reply, as in Slack. */
+  anchor?: "top" | "bottom";
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const stick = useRef(true);
+  const stick = useRef(anchor === "bottom");
   const items = layoutMessages(state.messages, undefined, state.unreadFrom);
   const [confirm, confirmDialog] = useConfirm();
   const [forwarding, setForwarding] = useState<ChannelMessage | null>(null);
+  // Pins changed here, ahead of the next read of the conversation.
+  const [pinOverrides, setPinOverrides] = useState<
+    ReadonlyMap<string, boolean>
+  >(new Map());
+  async function togglePin(message: ChannelMessage) {
+    const unpin = pinOverrides.get(message.ts) ?? !!message.pinned;
+    const ok = await pinMessage(conversationId, message.ts, unpin)
+      .then(() => true)
+      .catch((e) => {
+        toast(errorMessage(e, "Couldn't pin the message"), {
+          variant: "error",
+        });
+        return false;
+      });
+    if (!ok) return;
+    setPinOverrides((prev) => new Map(prev).set(message.ts, !unpin));
+    toast(unpin ? "Unpinned" : "Pinned to the channel");
+  }
+  async function remind(message: ChannelMessage, at: number) {
+    const ok = await remindMessage(conversationId, message.ts, at)
+      .then(() => true)
+      .catch((e) => {
+        toast(errorMessage(e, "Couldn't set the reminder"), {
+          variant: "error",
+        });
+        return false;
+      });
+    if (!ok) return;
+    const when = scheduledWhen(at).replace(/^(Today|Tomorrow)/, (day) =>
+      day.toLowerCase(),
+    );
+    toast(`Reminder set for ${when}`);
+  }
 
   // Opened from a search result: page back to the message if it is older
   // than what loaded, then bring it to the middle and mark it.
@@ -139,6 +184,16 @@ function MessageList({
   useEffect(() => {
     stepJump();
   }, [jumpTo, state.messages, state.loading, state.loadingOlder]);
+  // A jump asked for while this list already shows (a pinned message).
+  useEffect(
+    () =>
+      onJump((key) => {
+        if (key !== channelId) return;
+        pagesLeft.current = 10;
+        setJumpTo(takeJump(key));
+      }),
+    [channelId],
+  );
   // Open at the "New" line when there is one, as Slack does, once per visit.
   const openedAtNew = useRef(false);
   const openAtNew = useEffectEvent(() => {
@@ -174,10 +229,15 @@ function MessageList({
   // older ones load above.
   const previousHeight = useRef(0);
   const previousFirst = useRef<string | undefined>(undefined);
+  const previousLast = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const first = state.messages[0]?.ts;
+    const last = state.messages.at(-1);
+    // Your own send shows, wherever you were reading.
+    if (last?.pending && last.ts !== previousLast.current) stick.current = true;
+    previousLast.current = last?.ts;
     if (
       previousFirst.current &&
       first !== previousFirst.current &&
@@ -189,9 +249,9 @@ function MessageList({
     previousFirst.current = first;
   }, [state.messages]);
   useEffect(() => {
-    stick.current = true;
+    stick.current = anchor === "bottom";
     previousFirst.current = undefined;
-  }, [channelId]);
+  }, [channelId, anchor]);
   // Images and files load after the messages lay out: keep the bottom in
   // view while you are there.
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -210,7 +270,11 @@ function MessageList({
   return (
     <div
       ref={scrollRef}
-      {...stylex.props(styles.scroll)}
+      {...stylex.props(
+        styles.scroll,
+        // Top: only as tall as the thread, so the composer follows it.
+        anchor === "top" && styles.scrollTop,
+      )}
       onScroll={(event) => {
         const el = event.currentTarget;
         stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -218,7 +282,10 @@ function MessageList({
     >
       <div
         ref={contentRef}
-        {...stylex.props(styles.messages)}
+        {...stylex.props(
+          styles.messages,
+          anchor === "bottom" && styles.messagesBottom,
+        )}
       >
         {state.hasMore && onOpenThread && (
           <div {...stylex.props(styles.loadMore)}>
@@ -261,19 +328,14 @@ function MessageList({
               </div>
             ) : item.kind === "day" ? (
               // Slack's day divider: a rule across, the day in a pill on it.
-              <div
-                key={item.key}
-                {...stylex.props(styles.day)}
-              >
-                <span {...stylex.props(styles.dayPill)}>
-                  {item.label}
-                </span>
+              <div key={item.key} {...stylex.props(styles.day)}>
+                <span {...stylex.props(styles.dayPill)}>{item.label}</span>
               </div>
             ) : (
               <ChannelMessageRow
                 key={item.key}
                 channelId={conversationId}
-                message={item.message}
+                message={withPin(item.message, pinOverrides)}
                 head={item.head}
                 threadOpen={openThread === item.message.ts}
                 highlight={highlighted === item.message.ts}
@@ -287,6 +349,16 @@ function MessageList({
                 }
                 onForward={
                   state.asUser ? () => setForwarding(item.message) : undefined
+                }
+                onPin={
+                  state.asUser && onOpenThread
+                    ? () => void togglePin(item.message)
+                    : undefined
+                }
+                onRemind={
+                  state.asUser
+                    ? (at) => void remind(item.message, at)
+                    : undefined
                 }
                 onMarkUnread={
                   state.asUser && onOpenThread
@@ -372,9 +444,7 @@ function ThreadPanel({
         <header {...stylex.props(styles.header)}>
           <div {...stylex.props(styles.threadTitle)}>
             <span {...stylex.props(styles.threadWord)}>Thread</span>
-            <span {...stylex.props(styles.threadChannel)}>
-              {channelLabel}
-            </span>
+            <span {...stylex.props(styles.threadChannel)}>{channelLabel}</span>
           </div>
           {!phone && (
             <Tooltip label="Close thread">
@@ -392,6 +462,7 @@ function ThreadPanel({
           state={replies}
           channelId={`${channelId}:${thread}`}
           conversationId={channelId}
+          anchor="top"
           intro={
             parent && (
               <div {...stylex.props(styles.parent)}>
@@ -533,6 +604,7 @@ export function ChannelsPage({
     if (phone)
       return (
         <div {...stylex.props(styles.phoneList)}>
+          <YouMenu row />
           <ConversationList
             conversations={payload?.conversations ?? []}
             loading={!payload && !error}
@@ -676,22 +748,16 @@ function ConversationView({
                 )}
               >
                 <ConversationGlyph conversation={head} size={22} />
-                <h1 {...stylex.props(styles.title)}>
-                  {head.name}
-                </h1>
+                <h1 {...stylex.props(styles.title)}>{head.name}</h1>
               </ListRow>
             ) : (
               <>
                 {head && <ConversationGlyph conversation={head} size={22} />}
-                <h1 {...stylex.props(styles.title)}>
-                  {head?.name ?? ""}
-                </h1>
+                <h1 {...stylex.props(styles.title)}>{head?.name ?? ""}</h1>
               </>
             )}
             {info?.topic && (
-              <span {...stylex.props(styles.topic)}>
-                {info.topic}
-              </span>
+              <span {...stylex.props(styles.topic)}>{info.topic}</span>
             )}
             <div {...stylex.props(styles.tools)}>
               {info?.memberCount !== undefined &&
@@ -710,6 +776,17 @@ function ConversationView({
                     {info.memberCount}
                   </ListRow>
                 )}
+              {isChannel && info && (
+                <Tooltip label="Pinned and bookmarks">
+                  <Button
+                    variant="ghost"
+                    size="md"
+                    icon={PIN_GLYPH}
+                    aria-label="Pinned and bookmarks"
+                    onClick={() => setDetailsTab("pins")}
+                  />
+                </Tooltip>
+              )}
               {label && (
                 <ChannelCallButton channelId={channelId} label={label} />
               )}
@@ -817,15 +894,16 @@ function ConversationView({
 
 const styles = stylex.create({
   scroll: { minHeight: 0, flex: "1 1 0%", overflowY: "auto" },
-  /** Short conversations sit at the bottom, by the composer, as in Slack. */
+  scrollTop: { flex: "0 1 auto" },
   messages: {
     display: "flex",
     minHeight: "100%",
     flexDirection: "column",
-    justifyContent: "flex-end",
     paddingTop: space.s16,
     paddingBottom: space.s8,
   },
+  /** Short conversations sit at the bottom, by the composer, as in Slack. */
+  messagesBottom: { justifyContent: "flex-end" },
   loadMore: {
     marginBottom: space.s8,
     display: "flex",
@@ -841,7 +919,11 @@ const styles = stylex.create({
     gap: space.s8,
     paddingRight: space.s20,
   },
-  newRule: { height: stroke.hairline, flex: "1 1 0%", backgroundColor: color.red },
+  newRule: {
+    height: stroke.hairline,
+    flex: "1 1 0%",
+    backgroundColor: color.red,
+  },
   newWord: { fontSize: text.meta, fontWeight: weight.strong, color: color.red },
   /** Slack's day divider: a rule across, the day in a pill on it. */
   day: {
@@ -1064,5 +1146,9 @@ const styles = stylex.create({
     fontWeight: weight.strong,
     color: color.fg,
   },
-  joinBody: { fontSize: text.meta, fontWeight: weight.regular, color: color.dim },
+  joinBody: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
 });

@@ -64,11 +64,7 @@ function Inline({ node }: { node: SlackInline }): ReactNode {
         </s>
       );
     case "code":
-      return (
-        <code {...stylex.props(styles.code)}>
-          {node.text}
-        </code>
-      );
+      return <code {...stylex.props(styles.code)}>{node.text}</code>;
     case "emoji":
       // Custom emoji image, sized to ride inline with the text.
       return (
@@ -80,11 +76,7 @@ function Inline({ node }: { node: SlackInline }): ReactNode {
         />
       );
     case "tag":
-      return (
-        <span {...stylex.props(styles.tag)}>
-          {node.label}
-        </span>
-      );
+      return <span {...stylex.props(styles.tag)}>{node.label}</span>;
     case "link":
       return (
         <a
@@ -106,9 +98,7 @@ function Inlines({ nodes }: { nodes: SlackInline[] }) {
 function Block({ block }: { block: SlackBlock }) {
   if (block.type === "code")
     return (
-      <pre {...stylex.props(styles.pre, styles.preBlock)}>
-        {block.text}
-      </pre>
+      <pre {...stylex.props(styles.pre, styles.preBlock)}>{block.text}</pre>
     );
   if (block.type === "quote")
     return (
@@ -140,10 +130,7 @@ function RichRun({ node }: { node: RichInline }): ReactNode {
           href={node.url}
           target="_blank"
           rel="noreferrer"
-          className={cn(
-            classString(styles.link),
-            richStyleClass(node.style),
-          )}
+          className={cn(classString(styles.link), richStyleClass(node.style))}
         >
           {node.text}
         </a>
@@ -216,9 +203,7 @@ function RichRuns({ nodes }: { nodes: RichInline[] }) {
 function CodeBlock({ text }: { text: string }) {
   return (
     <div {...stylex.props(styles.codeBlock, codeBlockMarker)}>
-      <pre {...stylex.props(styles.pre)}>
-        {text}
-      </pre>
+      <pre {...stylex.props(styles.pre)}>{text}</pre>
       {/* ui-audit-keep: Slack reveals a code block's copy on hover; touch
           screens always show it. */}
       <div {...stylex.props(styles.copy)}>
@@ -312,7 +297,10 @@ export function SlackText({
 }
 
 const styles = stylex.create({
+  // Regular, as Slack sets message text: the app's medium reads as bold
+  // across a column of running text.
   text: {
+    fontWeight: weight.regular,
     userSelect: "text",
     whiteSpace: "pre-wrap",
     overflowWrap: "break-word",
@@ -330,7 +318,10 @@ const styles = stylex.create({
     paddingBlock: stroke.hairline,
     fontFamily: font.mono,
     fontSize: channelScale.inlineCode,
-    color: { default: color.red, [stylex.when.ancestor(":is(*)", slackMutedMarker)]: color.dim },
+    color: {
+      default: color.red,
+      [stylex.when.ancestor(":is(*)", slackMutedMarker)]: color.dim,
+    },
   },
   /** A custom emoji, riding inline with the text. */
   emoji: {
@@ -345,7 +336,10 @@ const styles = stylex.create({
     backgroundColor: color.accentSoft,
     paddingInline: space.s4,
     fontWeight: weight.medium,
-    color: { default: color.accentInk, [stylex.when.ancestor(":is(*)", slackMutedMarker)]: color.dim },
+    color: {
+      default: color.accentInk,
+      [stylex.when.ancestor(":is(*)", slackMutedMarker)]: color.dim,
+    },
   },
   /** A tag you can press (a person, a channel): still a run of the text. */
   tagButton: {
@@ -369,7 +363,10 @@ const styles = stylex.create({
     },
   },
   link: {
-    color: { default: color.link, [stylex.when.ancestor(":is(*)", slackMutedMarker)]: color.dim },
+    color: {
+      default: color.link,
+      [stylex.when.ancestor(":is(*)", slackMutedMarker)]: color.dim,
+    },
     textDecoration: {
       default: "none",
       ":hover": { default: "none", [media.hover]: "underline" },

@@ -498,24 +498,24 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
       {/* Header: back + "N Left" counter, with the phone-only back chevron. */}
       <div {...stylex.props(styles.header)}>
         <span {...stylex.props(styles.phoneOnly)}>
-        <Button
-          variant="ghost"
-          size="md"
-          onClick={onExit}
-          title="Back (Esc)"
-          aria-label="Back"
-          icon={
-            <svg width="20" height="20" viewBox="0 0 16 16" fill="none">
-              <path
-                d="M10 3.5 5.5 8l4.5 4.5"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          }
-        />
+          <Button
+            variant="ghost"
+            size="md"
+            onClick={onExit}
+            title="Back (Esc)"
+            aria-label="Back"
+            icon={
+              <svg width="20" height="20" viewBox="0 0 16 16" fill="none">
+                <path
+                  d="M10 3.5 5.5 8l4.5 4.5"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            }
+          />
         </span>
         <div {...stylex.props(styles.counter)}>
           {deck === null
@@ -554,9 +554,7 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
           <div {...stylex.props(styles.errorText)}>{error}</div>
         </div>
       ) : deck === null ? (
-        <div {...stylex.props(styles.dealing)}>
-          Dealing support tickets…
-        </div>
+        <div {...stylex.props(styles.dealing)}>Dealing support tickets…</div>
       ) : done ? (
         <DeckDone
           emoji="🎉"
@@ -572,10 +570,7 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
         /* The deck area scrolls like a normal page: the card is auto-height
 				   (the full conversation, no inner scroll pane) and long threads
 				   just flow past the fold. */
-        <div
-          ref={deckScrollRef}
-          {...stylex.props(styles.deckScroll)}
-        >
+        <div ref={deckScrollRef} {...stylex.props(styles.deckScroll)}>
           <div {...stylex.props(styles.deck)}>
             {/* Peek of the next card behind the top one, for depth. */}
             {next && <DeckPeek className={classString(styles.peek)} />}
@@ -700,11 +695,7 @@ function TicketCard({
             </>
           )}
           {prio && (
-            <span
-              {...stylex.props(styles.prio, prio.tone)}
-            >
-              {prio.label}
-            </span>
+            <span {...stylex.props(styles.prio, prio.tone)}>{prio.label}</span>
           )}
         </div>
         <div {...stylex.props(styles.cardTitle)}>
@@ -717,13 +708,9 @@ function TicketCard({
       <div {...stylex.props(styles.cardBody)}>
         {timeline === undefined ? (
           thread.previewText ? (
-            <div {...stylex.props(styles.preview)}>
-              {thread.previewText}
-            </div>
+            <div {...stylex.props(styles.preview)}>{thread.previewText}</div>
           ) : (
-            <div {...stylex.props(styles.note)}>
-              Loading conversation…
-            </div>
+            <div {...stylex.props(styles.note)}>Loading conversation…</div>
           )
         ) : timeline === "error" ? (
           <InlineAlert appearance="plain">

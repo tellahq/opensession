@@ -1,18 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { classString } from "../../ui/sx";
-import {
-  color,
-  controlHeight,
-  corner,
-  media,
-  motion,
-  radius,
-  space,
-  stroke,
-  text,
-  weight,
-} from "../../ui/tokens.stylex";
-import { channelScale } from "../../lib/channels.stylex";
+import { color, space, text, weight } from "../../ui/tokens.stylex";
 import {
   CHANNEL_DIALOG_MODAL_NARROW,
   CHANNEL_DIALOG_SHEET,
@@ -77,9 +64,7 @@ function LinkForm({
   return (
     <>
       <div {...stylex.props(styles.head)}>
-        <h2 {...stylex.props(styles.title)}>
-          Add link
-        </h2>
+        <h2 {...stylex.props(styles.title)}>Add link</h2>
         <Button
           variant="ghost"
           size="md"

@@ -65,7 +65,11 @@ export const channelPage = stylex.create({
     fontWeight: weight.strong,
     color: color.fg,
   },
-  groupMeta: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
+  groupMeta: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
   /** The card a group's messages sit in. */
   card: {
     display: "flex",

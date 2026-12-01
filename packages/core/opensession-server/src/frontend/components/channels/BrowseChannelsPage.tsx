@@ -90,7 +90,7 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
       value={filter}
       autoFocus
       onChange={(event) => setFilter(event.target.value)}
-      className={classString(styles.query)}
+      xstyle={styles.query}
     />
   );
 
@@ -121,7 +121,7 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
         </InlineAlert>
       ) : !shown.length ? (
         <EmptyState
-          placement="page"
+          placement={filter ? "block" : "page"}
           icon={HASH_GLYPH}
           title="No channels found"
         >
@@ -135,10 +135,7 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
             {shown.length === 1 ? "1 channel" : `${shown.length} channels`}
           </p>
           {shown.slice(0, SHOWN).map((channel) => (
-            <div
-              key={channel.id}
-              {...stylex.props(styles.item)}
-            >
+            <div key={channel.id} {...stylex.props(styles.item)}>
               <ListRow
                 onClick={() => navigate({ view: "channels", id: channel.id })}
                 variant="bare"
@@ -165,7 +162,9 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
                     {channel.purpose && (
                       <>
                         <span aria-hidden>·</span>
-                        <span {...stylex.props(styles.truncate)}>{channel.purpose}</span>
+                        <span {...stylex.props(styles.truncate)}>
+                          {channel.purpose}
+                        </span>
                       </>
                     )}
                   </span>
@@ -252,7 +251,11 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
-  name: { fontSize: text.itemTitle, fontWeight: weight.strong, color: color.fg },
+  name: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
   meta: {
     display: "flex",
     minWidth: 0,
@@ -266,9 +269,7 @@ const styles = stylex.create({
   members: { flexShrink: 0, fontVariantNumeric: "tabular-nums" },
 });
 
-const ROW_HASH = (
-  <IconHash size={20} className={classString(styles.rowHash)} />
-);
+const ROW_HASH = <IconHash size={20} className={classString(styles.rowHash)} />;
 
 const JOINED_GLYPH = (
   <IconCheck size={14} dense className={classString(styles.joinedGlyph)} />

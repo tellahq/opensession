@@ -59,10 +59,7 @@ export function FileDropZone({
     >
       {children}
       {over && (
-        <div
-          aria-hidden
-          {...stylex.props(styles.sheet)}
-        >
+        <div aria-hidden {...stylex.props(styles.sheet)}>
           <IconPaperclip size={28} {...stylex.props(styles.glyph)} />
           {label}
         </div>

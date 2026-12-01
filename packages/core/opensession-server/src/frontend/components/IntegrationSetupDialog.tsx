@@ -27,6 +27,85 @@ import {
   type SetupIntegration,
   type SetupScopeGroup,
 } from "./setup-shared";
+import * as stylex from "@stylexjs/stylex";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { sx } from "../ui/sx";
+import {
+  color,
+  corner,
+  leading,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  value: { marginTop: space.s6, display: "block" },
+  section: { display: "flex", flexDirection: "column", gap: space.s8 },
+  sectionHead: { paddingInline: space.s4 },
+  sectionTitle: {
+    margin: 0,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  supporting: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  sectionDescription: {
+    margin: 0,
+    marginTop: space.s2,
+    lineHeight: leading.relaxed,
+  },
+  /** A flat panel in the dialog rather than a settings plate: no edge, the
+   *  panel fill and a tighter pad. Stated per width (and padding as
+   *  longhands) so each outranks the plate's own value. */
+  panel: {
+    borderWidth: { default: 0, [media.phone]: 0, [media.desktop]: 0 },
+    backgroundColor: {
+      default: color.panel,
+      [media.phone]: color.panel,
+      [media.desktop]: color.panel,
+    },
+    paddingTop: space.s16,
+    paddingRight: space.s16,
+    paddingBottom: space.s16,
+    paddingLeft: space.s16,
+  },
+  stack: { display: "flex", flexDirection: "column", gap: space.s16 },
+  toggle: { display: "flex", alignItems: "center", gap: space.s16 },
+  dialogTitle: { display: "flex", alignItems: "center", gap: space.s10 },
+  toggleText: { minWidth: 0, flex: 1 },
+  toggleTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  toggleDescription: { marginTop: space.s2 },
+  /** LinkChips keeps an 8px top margin of its own (setup-shared); this
+   *  takes it back so the chips centre on the disclosure's title. */
+  linkChips: { display: "flex", marginTop: `calc(-1 * ${space.s8})` },
+  scopesNote: { margin: 0, marginTop: space.s10 },
+  permissions: {
+    margin: 0,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s6,
+    paddingLeft: space.s20,
+    lineHeight: leading.relaxed,
+  },
+  note: {
+    borderRadius: radius.lg,
+    backgroundColor: color.page,
+    padding: space.s12,
+    lineHeight: leading.relaxed,
+    ["cornerShape"]: corner.squircle,
+  },
+});
 
 // One integration's whole configuration, in the order you work through it:
 // the switch and the credential fields first, the provider's recipe behind a
@@ -37,7 +116,7 @@ import {
 
 function Value({ value }: { value: string }) {
   return (
-    <span className="mt-1.5 block">
+    <span {...stylex.props(styles.value)}>
       <CopyableCode value={value} />
     </span>
   );
@@ -53,16 +132,18 @@ function ConfigurationSection({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-2">
-      <header className="px-1">
-        <h3 className="m-0 text-item-title font-semibold text-fg">{title}</h3>
+    <section {...stylex.props(styles.section)}>
+      <header {...stylex.props(styles.sectionHead)}>
+        <h3 {...stylex.props(styles.sectionTitle)}>{title}</h3>
         {description && (
-          <p className="m-0 mt-0.5 text-supporting leading-relaxed text-dim">
+          <p
+            {...sx([styles.supporting, styles.sectionDescription], SELECTABLE)}
+          >
             {description}
           </p>
         )}
       </header>
-      <SettingsSection className="border-0 bg-panel p-4">
+      <SettingsSection className={stylex.props(styles.panel).className}>
         {children}
       </SettingsSection>
     </section>
@@ -574,14 +655,16 @@ export function IntegrationSetupDialog({
         <Modal.Content width="xl">
           <Modal.Header
             title={
-              <span className="flex items-center gap-2.5">
+              <span {...stylex.props(styles.dialogTitle)}>
                 <IconTile name="github" size={28} />
                 GitHub App
               </span>
             }
             description="Create and install the App that connects GitHub to Open Session."
           />
-          <SettingsSection className="flex flex-col gap-4 border-0 bg-panel p-4">
+          <SettingsSection
+            className={stylex.props(styles.panel, styles.stack).className}
+          >
             {githubManifestSetup}
           </SettingsSection>
           <Modal.Footer>
@@ -600,7 +683,7 @@ export function IntegrationSetupDialog({
             integration.id === "github" ? (
               integration.label
             ) : (
-              <span className="flex items-center gap-2.5">
+              <span {...stylex.props(styles.dialogTitle)}>
                 <IconTile name={integration.id} size={28} />
                 {integration.label}
               </span>
@@ -610,17 +693,24 @@ export function IntegrationSetupDialog({
         />
 
         {(canToggle || integration.env.length > 0) && (
-          <div className="flex flex-col gap-4">
+          <div {...stylex.props(styles.stack)}>
             {canToggle && (
-              <SettingsSection className="flex items-center gap-4 border-0 bg-panel p-4">
+              <SettingsSection
+                className={stylex.props(styles.panel, styles.toggle).className}
+              >
                 {integration.id === "github" && (
                   <IconTile name="github" size={40} />
                 )}
-                <div className="min-w-0 flex-1">
-                  <div className="text-item-title font-medium text-fg">
+                <div {...stylex.props(styles.toggleText)}>
+                  <div {...stylex.props(styles.toggleTitle)}>
                     Enable {integration.label}
                   </div>
-                  <div className="mt-0.5 text-supporting text-dim">
+                  <div
+                    {...sx(
+                      [styles.supporting, styles.toggleDescription],
+                      SELECTABLE,
+                    )}
+                  >
                     Takes effect after you restart Open Session.
                   </div>
                 </div>
@@ -688,7 +778,7 @@ export function IntegrationSetupDialog({
                     : "Credentials stay on this server and are never shown back."
                 }
               >
-                <div className="flex flex-col gap-4">
+                <div {...stylex.props(styles.stack)}>
                   {integration.env.map((envVar) => (
                     <SecretField
                       key={envVar.name}
@@ -744,16 +834,24 @@ export function IntegrationSetupDialog({
         <Disclosure
           title="Setup guide"
           defaultOpen={!configured}
-          actions={<LinkChips links={setupLinks} className="mt-0" />}
+          actions={
+            setupLinks.length > 0 && (
+              <span {...stylex.props(styles.linkChips)}>
+                <LinkChips links={setupLinks} />
+              </span>
+            )
+          }
         >
-          <div className="flex flex-col gap-4">
+          <div {...stylex.props(styles.stack)}>
             {guide.intro}
             <SetupSteps steps={guide.steps} />
             {guide.scopes && (
               <GuideBlock title="Bot scopes">
                 <ScopeGroups groups={guide.scopes} />
                 {guide.scopesNote && (
-                  <p className="m-0 mt-2.5 text-supporting text-dim">
+                  <p
+                    {...sx([styles.supporting, styles.scopesNote], SELECTABLE)}
+                  >
                     {guide.scopesNote}
                   </p>
                 )}
@@ -761,7 +859,9 @@ export function IntegrationSetupDialog({
             )}
             {guide.permissions && (
               <GuideBlock title="Permissions">
-                <ul className="m-0 flex flex-col gap-1.5 pl-5 text-supporting leading-relaxed text-dim">
+                <ul
+                  {...sx([styles.supporting, styles.permissions], SELECTABLE)}
+                >
                   {guide.permissions.map((permission, index) => (
                     <li key={index}>{permission}</li>
                   ))}
@@ -769,7 +869,7 @@ export function IntegrationSetupDialog({
               </GuideBlock>
             )}
             {guide.note && (
-              <div className="rounded-lg bg-surface p-3 text-supporting leading-relaxed text-dim">
+              <div {...sx([styles.supporting, styles.note], SELECTABLE)}>
                 {guide.note}
               </div>
             )}

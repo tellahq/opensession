@@ -99,9 +99,7 @@ export function NewMessageDialog({
       sheetClassName={CHANNEL_DIALOG_SHEET_TIGHT}
     >
       <div {...stylex.props(styles.head)}>
-        <h2 {...stylex.props(styles.title)}>
-          New message
-        </h2>
+        <h2 {...stylex.props(styles.title)}>New message</h2>
         <Button
           variant="ghost"
           size="md"
@@ -295,5 +293,9 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
   },
   name: { fontSize: text.body, color: color.fg },
-  handle: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
+  handle: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
 });
