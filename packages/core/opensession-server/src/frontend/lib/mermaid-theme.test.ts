@@ -9,6 +9,7 @@ const light: DiagramTokens = {
   dim: "#646464",
   edge: "#737379",
   line: "#c4c4c9",
+  group: "#f1f1f3",
   font: "Inter, sans-serif",
   palette: ["#0074ca", "#cc6600"],
 };
