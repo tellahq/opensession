@@ -145,7 +145,7 @@ async function searchResultViews(
 ) {
   const { messageConverter } = await import("../../agents/slack/message-view");
   const { resolveSlackUser } = await import("../../agents/slack/slack-api");
-  const { groupMessageName } = await import("../../agents/slack/conversations");
+  const { groupMessageView } = await import("../../agents/slack/conversations");
   const convert = await messageConverter(caller, grantToken);
   const results = [];
   for (const { found: hit, raw } of found.matches) {
@@ -153,7 +153,14 @@ async function searchResultViews(
     if (!message) continue;
     const channel = (raw as { channel?: { is_mpim?: boolean } }).channel;
     const channelName = channel?.is_mpim
-      ? groupMessageName(hit.channelName)
+      ? (
+          await groupMessageView(
+            hit.channelId,
+            hit.channelName,
+            caller,
+            grantToken,
+          )
+        ).name
       : hit.isDirect && /^U[A-Z0-9]+$/.test(hit.channelName)
         ? (await resolveSlackUser(hit.channelName).catch(() => null))?.name ||
           hit.channelName
@@ -479,6 +486,13 @@ function demoConversations() {
         unread: true,
         unreadCount: 2,
         latestTs: String(now - 120),
+      },
+      {
+        id: "GDEMO0001",
+        name: "Alan Turing, Grace Hopper",
+        kind: "group" as const,
+        members: [{ name: "Alan Turing" }, { name: "Grace Hopper" }],
+        latestTs: String(now - 900),
       },
       ...demoOpened.map(({ users: _users, ...conversation }) => ({
         ...conversation,
@@ -1498,7 +1512,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = caller ? mcpUserGrantToken("slack", caller) : undefined;
     const { slackApiGet, resolveSlackUser } =
       await import("../../agents/slack/slack-api");
-    const { conversationKind, groupMessageName } =
+    const { conversationKind, groupMessageView } =
       await import("../../agents/slack/conversations");
     const info = await slackApiGet(
       "conversations.info",
@@ -1516,16 +1530,26 @@ export async function handleSlackChannelRoutes(
       kind === "dm" && typeof channel.user === "string"
         ? await resolveSlackUser(channel.user).catch(() => undefined)
         : undefined;
+    const group =
+      kind === "group" && caller && grantToken
+        ? await groupMessageView(
+            channelId,
+            String(channel.name || ""),
+            caller,
+            grantToken,
+          )
+        : undefined;
     return Response.json({
       id: channelId,
       kind,
       name:
         kind === "dm"
           ? user?.name || "Direct message"
-          : kind === "group"
-            ? groupMessageName(String(channel.name || ""))
+          : group
+            ? group.name
             : String(channel.name || channelId),
       ...(user?.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
+      ...(group?.members ? { members: group.members } : {}),
       topic: String(channel.topic?.value || channel.purpose?.value || ""),
       ...(typeof channel.num_members === "number"
         ? { memberCount: channel.num_members }

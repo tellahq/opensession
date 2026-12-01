@@ -23,12 +23,20 @@ import { BASE, request } from "./request";
 
 export type ConversationKind = "channel" | "private" | "dm" | "group";
 
+/** One of the other people in a group message. */
+export interface ConversationMember {
+  name: string;
+  avatarUrl?: string;
+}
+
 export interface Conversation {
   id: string;
   name: string;
   kind: ConversationKind;
   userId?: string;
   avatarUrl?: string;
+  /** A group message: the other people, by name and picture. */
+  members?: ConversationMember[];
   unread?: boolean;
   unreadCount?: number;
   latestTs?: string;
@@ -47,6 +55,7 @@ export interface ConversationInfo {
   name: string;
   kind: ConversationKind;
   avatarUrl?: string;
+  members?: ConversationMember[];
   topic: string;
   memberCount?: number;
   /** A channel: whether the person is in it. */
