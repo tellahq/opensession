@@ -193,9 +193,7 @@ export function OrganizationSwitcher({
               />
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-item-title text-fg">
-                {name}
-              </span>
+              <span className="block truncate text-body text-fg">{name}</span>
               <span className="block truncate text-supporting text-faint">
                 {subtitle}
               </span>
