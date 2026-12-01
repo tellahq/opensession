@@ -33,18 +33,11 @@ export const RAIL_EDGE = 15;
  *  sides, so the column stays centred. */
 export const RAIL_GUTTER = RAIL_W + RAIL_EDGE;
 
-/**
- * That gutter as padding, for the transcript scroller and the composer under
- * it. Both take it so the column and the input stay on the same edges.
- *
- * The width is the theme's `--spacing-rail-gutter` (styles/tailwind.css),
- * not built from {@link RAIL_GUTTER}: Tailwind compiles the class names it can
- * find in the source, so an interpolated one compiles to nothing.
- * message-rail.test.ts asserts the two agree.
- *
- * Applied on both sides, so the column stays centred, and only where the rail
- * can be used: a hover rail is meaningless on touch, and at phone widths there
- * is no room to give away. Both conditions stack into one query so neither can
- * out-order the other.
+/*
+ * That gutter is padding on the transcript scroller, the composer under it and
+ * the action band (lib/session-viewer-classes.ts), as `transcript.railGutter`
+ * under `viewerMedia.railGutter` (lib/viewer.stylex.ts). Both sides, so the
+ * column stays centred, and only where the rail can be used: a hover rail is
+ * meaningless on touch, and at phone widths there is no room to give away.
+ * message-rail.test.ts holds the token to RAIL_GUTTER.
  */
-export const RAIL_GUTTER_CLASS = "desktop:[@media(hover:hover)]:px-rail-gutter";

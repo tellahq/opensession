@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useLayoutEffect, useSyncExternalStore } from "react";
 import { renderMarkdown } from "../lib/markdown";
 import type { LiveTurnStore } from "../lib/live-turn-store";
@@ -6,6 +7,7 @@ import {
   msgReasoningShimmer,
   msgReasoningTitle,
   msgRow,
+  msgStepRowBare,
   msgStreamingRow,
 } from "../lib/msg-classes";
 import { useOpenAssetPaths } from "../lib/open-asset";
@@ -21,6 +23,12 @@ import {
   useMarkdownRepo,
 } from "./MarkdownBody";
 import { TranscriptBlocks } from "./TranscriptBlocks";
+import { space } from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  /** A live reasoning heading sits closer to what follows than a turn. */
+  reasoningRow: { marginBottom: space.s8 },
+});
 
 type TranscriptBlocksProps = React.ComponentProps<typeof TranscriptBlocks>;
 
@@ -78,7 +86,14 @@ function StreamingMessage({
   const reasoningHeading = liveReasoningHeading(snapshot.text);
   if (reasoningHeading) {
     return (
-      <div className={cn(msgRow, msgStreamingRow, "mb-2")} role="status">
+      <div
+        className={cn(
+          msgStepRowBare,
+          msgStreamingRow,
+          stylex.props(styles.reasoningRow).className,
+        )}
+        role="status"
+      >
         <TextShimmer className={cn(msgReasoningTitle, msgReasoningShimmer)}>
           {reasoningHeading}
         </TextShimmer>
