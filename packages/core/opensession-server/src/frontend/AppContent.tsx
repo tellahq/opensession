@@ -97,7 +97,7 @@ import {
   tabSplitDropPreviewClass,
   TOPBAR_ACTION_VIEWS,
 } from "./lib/app-shell-classes";
-import { appTopbarTitle } from "./lib/app-topbar-title";
+import { appTopbarTitle, TOOL_PAGE_TITLES } from "./lib/app-topbar-title";
 import type { AppProps, PendingCreateDraft } from "./lib/app-types";
 import { dropStagingAttachments } from "./lib/attachments";
 import { NEW_SESSION_DRAFT_KEY, clearDraft, saveDraft } from "./lib/drafts";
@@ -126,6 +126,7 @@ import {
 } from "./lib/pins";
 import { resyncUserMap, resyncUserMaps } from "./lib/user-map";
 import { ARCHIVED_PAGE_COLUMN } from "./lib/archived-classes";
+import { LIBRARY_BAR_COLUMN } from "./lib/library-classes";
 import { PR_PAGE_COLUMN } from "./lib/pr-list-classes";
 import { NO_REPO } from "./lib/session-repo";
 import type { NewTabMorphOrigin } from "./lib/session-tabs-types";
@@ -930,7 +931,14 @@ export function AppContent({
     },
   } = sessionTabs;
 
-  const topbarTitle = appTopbarTitle(route, routeWorkspace);
+  // Automations, Goals and Security are pages of the app in the new layout
+  // (ToolPage), named in the bar at the top of the panel like the rest of
+  // Library. Inside Settings, Settings names them.
+  const toolPageView =
+    !settingsActive && isToolView(route.view) ? route.view : null;
+  const topbarTitle =
+    appTopbarTitle(route, routeWorkspace) ||
+    (toolPageView ? TOOL_PAGE_TITLES[toolPageView] : "");
   // Review owns the phone screen, like GitHub's app: its own header carries
   // the way back to the session, so the workspace tab strip steps aside.
   const focusedPhoneReview =
@@ -942,6 +950,14 @@ export function AppContent({
             routeWorkspace &&
             Boolean(routeWorkspace.branch || reviewFocusPr?.branch)))));
   const tabStripShown = !focusedPhoneReview && tabStripVisible;
+  // Routes whose bar is the page's own name and controls rather than a
+  // session's or workspace's header (PaneTopRow's `pageRow`).
+  const plainTitleRow =
+    route.view !== "session" &&
+    // A workspace portals in the same header row a session does
+    // (WorkspacePane) rather than taking the plain title.
+    !(route.view === "workspace" && routeWorkspace) &&
+    Boolean(topbarTitle);
 
   // Whether the bar is holding that name yet. It stays quiet while the page
   // below heads itself with the same word, and picks the name up once that
@@ -1389,7 +1405,10 @@ export function AppContent({
                     </Tooltip>
                   }
                 >
-                  <PaneTopRow strip={tabStripShown && renderTabBar(null)}>
+                  <PaneTopRow
+                    strip={tabStripShown && renderTabBar(null)}
+                    pageRow={plainTitleRow}
+                  >
                     <TopBar
                       className={cn(
                         DETAIL_TOPBAR,
@@ -1397,40 +1416,40 @@ export function AppContent({
                       )}
                       ref={setTopbarEl}
                     >
-                      {route.view !== "session" &&
-                        // A workspace portals in the same header row a session
-                        // does (WorkspacePane) rather than taking the plain title.
-                        !(route.view === "workspace" && routeWorkspace) &&
-                        topbarTitle && (
-                          // Where you are, not the page's heading: these routes are
-                          // pages, and a page keeps its name in its body. The bar picks
-                          // that name up once it has scrolled out of sight, the way the
-                          // chat header names the session. See hooks/useLargeTitle.ts.
-                          <TopBarTitle
-                            className={cn(
-                              DETAIL_TOPBAR_TITLE,
-                              LIST_COLUMN_VIEWS.has(route.view) &&
-                                PR_PAGE_COLUMN,
-                              route.view === "archived" && ARCHIVED_PAGE_COLUMN,
-                            )}
+                      {plainTitleRow && (
+                        // Where you are, not the page's heading: these routes are
+                        // pages, and a page keeps its name in its body. The bar picks
+                        // that name up once it has scrolled out of sight, the way the
+                        // chat header names the session. See hooks/useLargeTitle.ts.
+                        <TopBarTitle
+                          className={cn(
+                            DETAIL_TOPBAR_TITLE,
+                            LIST_COLUMN_VIEWS.has(route.view) && PR_PAGE_COLUMN,
+                            route.view === "archived" && ARCHIVED_PAGE_COLUMN,
+                            // Over the page's column; an open item's drawer
+                            // puts the list in a rail at the left instead.
+                            toolPageView &&
+                              !("id" in route && route.id) &&
+                              LIBRARY_BAR_COLUMN,
+                          )}
+                        >
+                          <span
+                            className={DETAIL_TOPBAR_TITLE_TEXT}
+                            data-shown={titleHandedOver || undefined}
                           >
-                            <span
-                              className={DETAIL_TOPBAR_TITLE_TEXT}
-                              data-shown={titleHandedOver || undefined}
-                            >
-                              {topbarTitle}
-                            </span>
-                            {/* Filled by the page, if it has controls to put here. */}
-                            <TopBarActions
-                              className={cn(
-                                DETAIL_TOPBAR_ACTIONS,
-                                TOPBAR_ACTION_VIEWS.has(route.view) &&
-                                  "ml-4 flex-1 pl-0",
-                              )}
-                              ref={setTopbarActionsEl}
-                            />
-                          </TopBarTitle>
-                        )}
+                            {topbarTitle}
+                          </span>
+                          {/* Filled by the page, if it has controls to put here. */}
+                          <TopBarActions
+                            className={cn(
+                              DETAIL_TOPBAR_ACTIONS,
+                              TOPBAR_ACTION_VIEWS.has(route.view) &&
+                                "ml-4 flex-1 pl-0",
+                            )}
+                            ref={setTopbarActionsEl}
+                          />
+                        </TopBarTitle>
+                      )}
                     </TopBar>
                   </PaneTopRow>
                   {splitDropSide && (
@@ -1550,7 +1569,12 @@ export function AppContent({
                     <Analytics />
                   ) : !settingsActive && isToolView(route.view) ? (
                     // The new layout: these are pages of the app, not Settings.
-                    <ToolPage route={route} navigate={navigate} pane />
+                    <ToolPage
+                      route={route}
+                      navigate={navigate}
+                      pane
+                      topbarActionsEl={topbarActionsEl}
+                    />
                   ) : route.view === "feed" ? (
                     <Feed
                       sessions={sessions}
