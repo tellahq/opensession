@@ -22,6 +22,7 @@ import {
 import { useSubagentTabs } from "./useSubagentTabs";
 import type { useWebSocket } from "./useWebSocket";
 import type { TabDropTarget } from "../lib/tab-split-preview";
+import { noteSlackActivity } from "../lib/slack-conversations";
 
 const todosResponseSchema = z.object({ todos: z.array(z.unknown()) });
 
@@ -266,6 +267,7 @@ export function useAppViewState({
     void load();
     const unsub = addHandler((msg) => {
       if (msg.type === "todos_changed") void load();
+      if (msg.type === "slack_activity") noteSlackActivity(msg.channel);
     });
     return () => {
       stale = true;

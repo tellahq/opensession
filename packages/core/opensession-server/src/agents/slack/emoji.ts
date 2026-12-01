@@ -48,7 +48,10 @@ export async function customEmojiMap(
   }
   const map = new Map<string, string>();
   try {
-    const data = await slackApiGet("emoji.list", {}, token);
+    let data = await slackApiGet("emoji.list", {}, token);
+    // A person's grant often lacks emoji:read; the workspace's own app token
+    // sees the same workspace emoji.
+    if (token && !data?.ok) data = await slackApiGet("emoji.list", {});
     if (data?.ok && data.emoji) {
       const raw: Record<string, string> = data.emoji;
       const resolve = (name: string, depth = 0): string | undefined => {
