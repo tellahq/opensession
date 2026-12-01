@@ -8,7 +8,7 @@ import {
   fetchChartMogulSummary,
   fetchModels,
   type ChartMogulActivity,
-  type ChartMogulRange,
+  type ChartMogulInterval,
   type ChartMogulStatus,
   type ChartMogulSummary,
   type ModelOption,
@@ -20,24 +20,36 @@ import {
 import {
   bucketLabel,
   bucketTitle,
-  CHARTMOGUL_RANGES,
+  CHARTMOGUL_EARLIEST,
   chartmogulSnapshot,
   completePoints,
   fmtCount,
   fmtRate,
-  isChartMogulRange,
+  INTERVALS,
+  intervalLabel,
+  intervalsFor,
+  lastBucketPartial,
   metricSeries,
   moneyFormat,
   monthTitle,
   movementKind,
   MOVEMENT_KINDS,
   pointDelta,
+  parseStoredView,
+  periodLabel,
+  RANGE_PRESETS,
+  RANGE_SHORTCUTS,
   relativeDelta,
+  resolveView,
   relativeTime,
   sinceLabel,
   spansYears,
+  storedViewFor,
   suggestedQuestions,
+  type StoredView,
 } from "../lib/chartmogul-view";
+import { todayIsoDay } from "../lib/date-grid";
+import { DateRangeField } from "../ui/date-picker";
 import {
   resolveNewSessionEffort,
   resolveNewSessionModel,
@@ -61,7 +73,7 @@ import { useScrollEdge } from "../hooks/useScrollEdge";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Input } from "../ui/input";
-import { Menu } from "../ui/menu";
+import { MENU_ICON, Menu } from "../ui/menu";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { EmptyState, InlineAlert, Skeleton, SkeletonBar } from "../ui/state";
 import { Dot } from "../ui/status";
@@ -71,7 +83,16 @@ import { Tooltip } from "../ui/tooltip";
 import { blur, space } from "../ui/tokens.stylex";
 import { TopBar, TopBarActions, TopBarTitle } from "../ui/top-bar";
 import { Composer } from "./Composer";
-import { IconCheck, IconDotsHorizontal, IconPin } from "./icons";
+import {
+  IconArrowUpRight,
+  IconChart,
+  IconCheck,
+  IconDotsHorizontal,
+  IconKey,
+  IconLogOut,
+  IconPin,
+  IconRefresh,
+} from "./icons";
 import {
   ChartCard,
   StatTile,
@@ -110,15 +131,79 @@ const styles = stylex.create({
 
 /** The dashboard column Analytics uses, so the two read as one family. */
 const COLUMN = "mx-auto w-full max-w-270 px-4 md:px-6";
-const RANGE_KEY = "opensession-chartmogul-range";
+const VIEW_KEY = "opensession-chartmogul-view";
+/** Where the page kept its span before it had a calendar: a preset name. */
+const LEGACY_RANGE_KEY = "opensession-chartmogul-range";
 
-function storedRange(): ChartMogulRange {
+function readStoredView(): StoredView | null {
   try {
-    const value = localStorage.getItem(RANGE_KEY) || "";
-    return isChartMogulRange(value) ? value : "12m";
+    const raw = localStorage.getItem(VIEW_KEY);
+    if (raw) return parseStoredView(raw);
+    const legacy = localStorage.getItem(LEGACY_RANGE_KEY);
+    return legacy ? { preset: legacy } : null;
   } catch {
-    return "12m";
+    return null;
   }
+}
+
+function writeStoredView(view: StoredView) {
+  try {
+    localStorage.setItem(VIEW_KEY, JSON.stringify(view));
+    localStorage.removeItem(LEGACY_RANGE_KEY);
+  } catch {
+    // Private mode: the view just isn't kept.
+  }
+}
+
+/** The bucket every chart on the page counts by, as the bar's other
+ *  pickers are: a quiet button naming the choice, a menu of the rest.
+ *  Only the buckets that chart the span well are offered. */
+function IntervalMenu({
+  value,
+  choices,
+  onChange,
+  compact,
+}: {
+  value: ChartMogulInterval;
+  choices: ChartMogulInterval[];
+  onChange: (interval: ChartMogulInterval) => void;
+  /** A phone bar: the name alone, so the range beside it stays whole. */
+  compact: boolean;
+}) {
+  return (
+    <Menu.Root>
+      <Menu.Trigger
+        render={
+          <Button
+            variant="ghost"
+            size="md"
+            icon={compact ? undefined : <IconChart size={20} />}
+            caret
+            aria-label={`Interval, ${intervalLabel(value)}`}
+            className="shrink-0"
+          >
+            {intervalLabel(value)}
+          </Button>
+        }
+      />
+      <Menu.Popup align="end">
+        <Menu.RadioGroup
+          value={value}
+          onValueChange={(next) => {
+            const pick = INTERVALS.find((i) => i.value === next);
+            if (pick) onChange(pick.value);
+          }}
+        >
+          {INTERVALS.filter((i) => choices.includes(i.value)).map((i) => (
+            <Menu.RadioItem key={i.value} value={i.value} closeOnClick>
+              <span className="min-w-0 flex-1">{i.label}</span>
+              <Menu.Check on={value === i.value} />
+            </Menu.RadioItem>
+          ))}
+        </Menu.RadioGroup>
+      </Menu.Popup>
+    </Menu.Root>
+  );
 }
 
 /** Whether ChartMogul has a place of its own in your navigation: the
@@ -226,8 +311,8 @@ function BreakdownCard({
   }));
   return (
     <ChartCard
-      title={monthTitle(summary.month.from)}
-      subtitle="MRR movements this month, and how many customers made them"
+      title={monthTitle(summary.month, todayIsoDay())}
+      subtitle="MRR movements, and how many customers made them"
     >
       <div className="flex flex-col">
         {lines.map(({ type, label, color, line }) => (
@@ -469,16 +554,19 @@ function Dashboard({ summary }: { summary: ChartMogulSummary }) {
   const arpa = metricSeries(points, (p) => p.arpa);
   // Rates read whole periods only (completePoints): a churn rate over the
   // first days of a month is not a rate yet.
-  const whole = completePoints(points);
+  const partial = lastBucketPartial(summary, todayIsoDay());
+
+  const whole = completePoints(points, partial);
   const wholeDates = whole.map((point) => point.date);
   const customerChurn = metricSeries(whole, (p) => p.customerChurnRate);
   const mrrChurn = metricSeries(whole, (p) => p.mrrChurnRate);
-  const ratePeriod = whole.length
-    ? bucketLabel(whole[whole.length - 1]!.date, interval, false)
-    : "";
-  const rateSince = [sinceLabel(whole[0]?.date, interval, years), ratePeriod]
-    .filter(Boolean)
-    .join(" · ");
+  const rateSince = sinceLabel(whole[0]?.date, interval, years);
+  // Named only when it is not the bucket the other tiles end on.
+  const lastWhole = whole.at(-1)?.date;
+  const ratePeriodShown =
+    partial && lastWhole
+      ? periodLabel(lastWhole, interval, todayIsoDay())
+      : undefined;
 
   const gains: Series[] = MOVEMENT_KINDS.slice(0, 3).map((kind) => ({
     label: kind.label,
@@ -525,12 +613,14 @@ function Dashboard({ summary }: { summary: ChartMogulSummary }) {
           value={fmtRate(customerChurn.last ?? 0)}
           delta={pointDelta(customerChurn.first, customerChurn.last)}
           sub={rateSince}
+          period={ratePeriodShown}
         />
         <StatTile
           label="MRR churn"
           value={fmtRate(mrrChurn.last ?? 0)}
           delta={pointDelta(mrrChurn.first, mrrChurn.last)}
           sub={rateSince}
+          period={ratePeriodShown}
         />
       </div>
 
@@ -579,7 +669,7 @@ function Dashboard({ summary }: { summary: ChartMogulSummary }) {
               m.churn,
             ])}
             net={movements.map((m) => m.net)}
-            lastInProgress
+            lastInProgress={partial}
             formatValue={money.signed}
             formatTick={money.tick}
             formatLabel={label}
@@ -765,7 +855,9 @@ export function ChartMogul({
 }) {
   const [status, setStatus] = useState<ChartMogulStatus | null>(null);
   const [statusError, setStatusError] = useState("");
-  const [range, setRangeState] = useState<ChartMogulRange>(storedRange);
+  const [view, setViewState] = useState(() =>
+    resolveView(readStoredView(), todayIsoDay()),
+  );
   const [summary, setSummary] = useState<ChartMogulSummary | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -773,6 +865,13 @@ export function ChartMogul({
   const [changingKey, setChangingKey] = useState(false);
   const [pinned, setPinned] = usePinned();
   const isPhone = useIsPhone();
+  // A phone bar fits the interval, the range and one button: with the
+  // pickers up, the pin joins the other page actions under the dots.
+  const pinInMenu = isPhone && Boolean(status?.connected);
+  const togglePinned = () => {
+    setPinned(!pinned);
+    toast(pinned ? "Removed from your sidebar" : "Added to your sidebar");
+  };
   const [barEl, setBarEl] = useState<HTMLElement | null>(null);
   const [askHeight, setAskHeight] = useState(0);
   useScrollEdge(barEl, ".chartmogul-scroll");
@@ -797,7 +896,10 @@ export function ChartMogul({
     if (!live) return;
     let alive = true;
     setLoading(true);
-    fetchChartMogulSummary(range, { refresh: reload > 0 })
+    fetchChartMogulSummary(
+      { from: view.from, to: view.to, interval: view.interval },
+      { refresh: reload > 0 },
+    )
       .then((next) => {
         if (!alive) return;
         setSummary(next);
@@ -808,13 +910,28 @@ export function ChartMogul({
     return () => {
       alive = false;
     };
-  }, [live, range, reload]);
+  }, [live, view.from, view.to, view.interval, reload]);
 
-  const setRange = (next: ChartMogulRange) => {
-    setRangeState(next);
-    try {
-      localStorage.setItem(RANGE_KEY, next);
-    } catch {}
+  /** A new span keeps a picked interval while it still fits, and otherwise
+   *  takes the one that suits the span. */
+  const setRange = (from: string, to: string) => {
+    const today = todayIsoDay();
+    const keep = view.pickedInterval ? view.interval : undefined;
+    const next = resolveView(storedViewFor(from, to, today, keep), today);
+    setViewState(next);
+    writeStoredView(
+      storedViewFor(
+        from,
+        to,
+        today,
+        next.pickedInterval ? next.interval : undefined,
+      ),
+    );
+  };
+
+  const setInterval = (interval: ChartMogulInterval) => {
+    setViewState({ ...view, interval, pickedInterval: true });
+    writeStoredView(storedViewFor(view.from, view.to, todayIsoDay(), interval));
   };
 
   const disconnect = async () => {
@@ -868,65 +985,69 @@ export function ChartMogul({
           </TopBarTitle>
           <TopBarActions className="gap-1.5 phone:w-full">
             {live && (
-              <Segmented
-                label="Range"
-                size="sm"
+              <IntervalMenu
+                value={view.interval}
+                choices={intervalsFor(view.from, view.to)}
+                onChange={setInterval}
+                compact={isPhone}
+              />
+            )}
+            {live && (
+              <DateRangeField
+                label="Date range"
+                from={view.from}
+                to={view.to}
+                min={CHARTMOGUL_EARLIEST}
+                max={todayIsoDay()}
+                presets={RANGE_PRESETS}
+                shortcuts={RANGE_SHORTCUTS}
+                onRangeChange={setRange}
                 className="phone:flex-1"
-                value={range}
-                onValueChange={(value) =>
-                  isChartMogulRange(value) && setRange(value)
+              />
+            )}
+            {!pinInMenu && (
+              <Tooltip
+                label={
+                  pinned
+                    ? "In your sidebar. Click to remove it."
+                    : "Keep ChartMogul one click away"
                 }
               >
-                {CHARTMOGUL_RANGES.map((option) => (
-                  <SegmentedOption
-                    key={option.value}
-                    value={option.value}
-                    className="phone:flex-1 phone:justify-center"
-                  >
-                    {option.label}
-                  </SegmentedOption>
-                ))}
-              </Segmented>
+                <Button
+                  variant="ghost"
+                  size="md"
+                  icon={
+                    pinned ? <IconCheck size={20} /> : <IconPin size={20} />
+                  }
+                  aria-pressed={pinned}
+                  aria-label={isPhone ? "Add to sidebar" : undefined}
+                  onClick={togglePinned}
+                >
+                  {isPhone ? null : pinned ? "In sidebar" : "Add to sidebar"}
+                </Button>
+              </Tooltip>
             )}
-            <Tooltip
-              label={
-                pinned
-                  ? "In your sidebar. Click to remove it."
-                  : "Keep ChartMogul one click away"
-              }
-            >
-              <Button
-                variant="ghost"
-                size="md"
-                icon={pinned ? <IconCheck size={20} /> : <IconPin size={20} />}
-                aria-pressed={pinned}
-                aria-label={isPhone ? "Add to sidebar" : undefined}
-                onClick={() => {
-                  setPinned(!pinned);
-                  toast(
-                    pinned
-                      ? "Removed from your sidebar"
-                      : "Added to your sidebar",
-                  );
-                }}
-              >
-                {isPhone ? null : pinned ? "In sidebar" : "Add to sidebar"}
-              </Button>
-            </Tooltip>
             {status?.connected && (
               <Menu.Root>
                 <Menu.Trigger
                   render={
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="md"
                       icon={<IconDotsHorizontal size={20} />}
                       aria-label="ChartMogul options"
                     />
                   }
                 />
                 <Menu.Popup align="end">
+                  {pinInMenu && (
+                    <Menu.Item onClick={togglePinned}>
+                      <IconPin size={20} className={MENU_ICON} />
+                      {pinned ? "Remove from sidebar" : "Add to sidebar"}
+                    </Menu.Item>
+                  )}
                   <Menu.Item onClick={() => setReload((n) => n + 1)}>
+                    <IconRefresh size={20} className={MENU_ICON} />
                     Refresh
                   </Menu.Item>
                   <Menu.Item
@@ -939,13 +1060,16 @@ export function ChartMogul({
                       />
                     }
                   >
+                    <IconArrowUpRight size={20} className={MENU_ICON} />
                     Open in ChartMogul
                   </Menu.Item>
                   <Menu.Separator />
                   <Menu.Item onClick={() => setChangingKey(true)}>
+                    <IconKey size={20} className={MENU_ICON} />
                     Change API key
                   </Menu.Item>
-                  <Menu.Item onClick={() => void disconnect()}>
+                  <Menu.Item onClick={() => void disconnect()} tone="danger">
+                    <IconLogOut size={20} />
                     Disconnect
                   </Menu.Item>
                 </Menu.Popup>
