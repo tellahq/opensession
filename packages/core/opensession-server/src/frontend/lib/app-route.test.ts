@@ -67,6 +67,8 @@ describe("routePath", () => {
     { view: "channels" },
     { view: "channels", id: "C0123ABCD" },
     { view: "channels", id: "C0123ABCD", thread: "1700000000.000100" },
+    { view: "channels", id: "C0123ABCD", meetings: true },
+    { view: "channels", id: "C0123ABCD", meetings: true, note: "a1-b2" },
     { view: "channels", page: "threads" },
     { view: "channels", page: "drafts" },
     { view: "channels", page: "search" },

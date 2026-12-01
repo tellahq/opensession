@@ -44,6 +44,10 @@ export type Route =
       page?: ChannelsPageName;
       /** What Search looks for. */
       query?: string;
+      /** The conversation's Meetings tab instead of its messages. */
+      meetings?: boolean;
+      /** On the Meetings tab, the note that is open. */
+      note?: string;
     };
 
 /** The Channels place's own pages, which sit above its conversations. */
@@ -199,6 +203,16 @@ export function parseRoute(pathname: string): Route {
     return route;
   }
 
+  const meetings = path.match(/^\/channels\/([^/]+)\/meetings(?:\/([^/]+))?$/);
+  if (meetings) {
+    const route: Extract<Route, { view: "channels" }> = {
+      view: "channels",
+      id: decodeURIComponent(meetings[1]!),
+      meetings: true,
+    };
+    if (meetings[2]) route.note = decodeURIComponent(meetings[2]);
+    return route;
+  }
   const channels = path.match(/^\/channels(?:\/([^/]+)(?:\/([^/]+))?)?$/);
   if (channels) {
     const route: Extract<Route, { view: "channels" }> = { view: "channels" };
@@ -338,6 +352,8 @@ export function routePath(route: Route): string {
       if (route.page === "search" && route.query)
         return `${BASE_PATH}/channels/search/${encodeURIComponent(route.query)}`;
       if (route.page) return `${BASE_PATH}/channels/${route.page}`;
+      if (route.id && route.meetings)
+        return `${BASE_PATH}/channels/${encodeURIComponent(route.id)}/meetings${route.note ? `/${encodeURIComponent(route.note)}` : ""}`;
       return route.id
         ? `${BASE_PATH}/channels/${encodeURIComponent(route.id)}${route.thread ? `/${encodeURIComponent(route.thread)}` : ""}`
         : `${BASE_PATH}/channels`;
