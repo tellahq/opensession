@@ -1546,8 +1546,8 @@ struct SessionView: View {
             showWorktreeInfo = true
         } label: {
             HStack(spacing: 8) {
-            // The repo leads the pill, as on the web phone, so the line under
-            // the title can be what this conversation runs on and costs.
+            // The repo leads the pill, as on the web phone. Model and usage
+            // stay with the composer, so the title is just the name.
             RepoTile(name: viewModel.session.effectiveRepo, size: 24)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
@@ -1562,28 +1562,25 @@ struct SessionView: View {
                     SingleLineFadeText(
                         text: identityTitle,
                         font: .callout.weight(.semibold),
-                        width: sessionIdentityWidth - 54
+                        width: sessionIdentityWidth - (viewModel.isRunning ? 65 : 54)
                     )
                         .foregroundStyle(OS1VisualStyle.text)
+                    // Trailing the name, as on the web phone, so the name
+                    // never shifts when a run starts.
+                    if viewModel.isRunning {
+                        PulsingDot(color: OS1VisualStyle.yellow, size: 7)
+                            .accessibilityLabel("Running")
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if !dynamicTypeSize.isAccessibilitySize {
-                    // The web phone's metadata line: a running dot, the
-                    // model, then cost and how full the context window is.
-                    HStack(spacing: 5) {
-                        if viewModel.isRunning {
-                            PulsingDot(color: OS1VisualStyle.yellow, size: 7)
-                                .accessibilityLabel("Running")
-                        }
-                        headerSubtitleText
-                            .lineLimit(1)
-                        if let usage = viewModel.usage, usage.turns > 0 {
-                            ContextFillRing(usage: usage)
-                        }
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(OS1VisualStyle.textDim)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                // Only the PR and where it stands: native has no Review tab
+                // in the strip to carry it.
+                if !dynamicTypeSize.isAccessibilitySize, let headerPrText {
+                    headerPrText
+                        .lineLimit(1)
+                        .font(.footnote)
+                        .foregroundStyle(OS1VisualStyle.textDim)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             }
@@ -1643,10 +1640,7 @@ struct SessionView: View {
     }
 
     /// `#5755 Checks running · Opus 5.5`: the PR and where it stands, then
-    /// the model (native has no Review tab in the strip to carry the PR).
-    /// The cost stays out of the bar: it is in the model menu's Conversation
-    /// usage, and the PR's state is what you open a chat to check. The repo
-    /// moved to the tile.
+    /// the model. The Mac title's tooltip; phones show only the PR.
     private var headerSubtitle: String {
         let model = (catalog?.label(for: currentModel) ?? currentModel)
             .replacingOccurrences(of: #"^Claude[\s-]+"#, with: "", options: [.regularExpression, .caseInsensitive])
@@ -1668,14 +1662,12 @@ struct SessionView: View {
         return "#\(number) \(summary.label)"
     }
 
-    private var headerSubtitleText: Text {
-        var subtitle = AttributedString(headerSubtitle)
-        if let pr = viewModel.prDetails, let label = headerPr,
-           let range = subtitle.range(of: label)
-        {
-            subtitle[range].foregroundColor = pr.summary.color
-        }
-        return Text(subtitle)
+    /// The PR line under the phone title, in its state's colour once the
+    /// details load.
+    private var headerPrText: Text? {
+        guard let label = headerPr else { return nil }
+        guard let pr = viewModel.prDetails else { return Text(label) }
+        return Text(label).foregroundColor(pr.summary.color)
     }
 
     /// Re-pin to the latest for a beat while the transcript settles.
@@ -4763,6 +4755,9 @@ private struct SessionInputBar: View {
                     // edge to itself, the way the system's chat inputs lay
                     // out their open toolbar.
                     modelPill.layoutPriority(1)
+                    // The usage readout folded to a ring, as on the web,
+                    // while the usage bar is off.
+                    ComposerUsageRing(viewModel: viewModel)
                     #endif
 
                     // No hide-keyboard seat: a swipe down the transcript or
@@ -5840,10 +5835,12 @@ private struct SessionInputBar: View {
 /// How full the model's context is, as the web's `ContextRing`
 /// (UsageMeter.tsx): it fills toward the point the engine compacts, when
 /// that sits under the window, and turns red once the window itself is 85%
-/// full. Nothing without a window.
+/// full. Nothing without a window. `quiet` fills it in the faint grey until
+/// then, as the web composer's ring does.
 struct ContextFillRing: View {
     let usage: SessionUsage
     var size: CGFloat = 12
+    var quiet = false
 
     var body: some View {
         let fill = usage.contextFill
@@ -5854,7 +5851,9 @@ struct ContextFillRing: View {
                 Circle()
                     .trim(from: 0, to: fraction)
                     .stroke(
-                        fill.isTight ? OS1VisualStyle.red : OS1VisualStyle.accent,
+                        fill.isTight
+                            ? OS1VisualStyle.red
+                            : quiet ? OS1VisualStyle.textFaint : OS1VisualStyle.accent,
                         style: StrokeStyle(lineWidth: 2, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))

@@ -34,7 +34,7 @@ describe("app shell ownership", () => {
       "setTopbarEl",
       "setTopbarActionsEl",
       "setAppHeaderEl",
-      "setHeaderModelEl",
+      "setHeaderStatusEl",
       "setHeaderRepoEl",
       "setHeaderActionsEl",
       "setRightPanelEl",

@@ -732,11 +732,6 @@ export const geometry = stylex.defineConsts({
    *  thumb meets stays past 44px across. */
   headerSegmentWidth: "52px",
   headerSegmentHeight: "40px",
-  /** The middle dot between runs of metadata: glyph geometry, sized so it
-   *  lands centred against 11px text. */
-  metaDot: "16px",
-  /** The model name in the session subtitle gives way before the cost. */
-  headerModelMax: "45vw",
   /** The connection dot on the organization mark, and its cut-out ring. */
   logoStatusDot: "10px",
   logoStatusRing: "2px",

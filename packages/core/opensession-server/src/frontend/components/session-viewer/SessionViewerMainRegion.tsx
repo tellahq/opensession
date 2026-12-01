@@ -76,7 +76,6 @@ import { TypingIndicator } from "../TypingIndicator";
 import { Composer } from "../Composer";
 import { SchedulePromptButton } from "../SchedulePrompt";
 import { BrandMark } from "../BrandMark";
-import { UsageMeter } from "../UsageMeter";
 import { cn } from "../../ui/cn";
 import { BrowserLoading } from "../BrowserPane";
 
