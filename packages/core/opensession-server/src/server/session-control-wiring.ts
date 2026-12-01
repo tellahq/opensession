@@ -82,6 +82,7 @@ import {
   requestedSpeed,
 } from "./session-cache";
 import { nameKnownSessionReferencesForTitle } from "./session-reference-title";
+import { slackTitleSource } from "./slack-origin-title";
 import { validateSessionReparent } from "./session-parenting";
 import {
   getSessionControl,
@@ -1144,7 +1145,8 @@ registerSessionControl({
       parentSession?.createdBy ||
       personaName();
     const sessionCreatedAt = new Date().toISOString();
-    const namedPrompt = await nameKnownSessionReferencesForTitle(prompt);
+    const titleSource = slackTitleSource(prompt, slackOrigin?.cardTitle);
+    const namedPrompt = await nameKnownSessionReferencesForTitle(titleSource);
     const title =
       namedPrompt.trim().split("\n")[0].slice(0, 80) ||
       (Array.isArray(rawFiles) && rawFiles.length
@@ -1353,7 +1355,7 @@ ${createMentionsNote}`;
     const computedSpec: ResolvedCreate = {
       id: bksId,
       title,
-      titlePrompt: prompt,
+      titlePrompt: titleSource,
       displayPrompt: prompt,
       openingPrompt,
       user,
