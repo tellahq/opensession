@@ -8,6 +8,7 @@ import {
 import { fetchGitStatus } from "../lib/api";
 import { blockingOverlayOpen } from "../lib/blocking-overlay";
 import { PHONE_QUERY } from "../lib/breakpoints";
+import { useRoomAfterResize } from "../lib/shell-resize";
 import { matchesShortcut } from "../lib/shortcuts";
 import {
   contentWidth,
@@ -101,7 +102,9 @@ export function useSessionHeaderLayout(identity: HeaderLayoutIdentity) {
   // Collapse before the inline row can overrun: the title's non-shrinkable
   // floor (source chip + Working pill) plus the inline actions (facepile,
   // links, Share) needs ~740px, so below that Share moves into the ⋯ menu.
-  const compactHeader = headerW > 0 && headerW < 740;
+  // Dragging a shell edge across that width folds Share away once and brings
+  // it back on release, not on every pointer wobble.
+  const compactHeader = !useRoomAfterResize(headerW === 0 || headerW >= 740);
   // Phone layout (same 720px breakpoint as the CSS page-stack): the header
   // actions portal into the top bar next to the centered title, and every
   // secondary action folds into the ⋯ menu so the bar holds just ⋯ + Workspace.
