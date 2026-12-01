@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import { BASE_PATH } from "../lib/base";
 import { checkToneClass, type CheckVisual } from "../lib/pr-checks";
 import { scriptRunsScale } from "../lib/script-runs.stylex";
-import { elapsedSince, formatDuration, clockOptions } from "../lib/time";
+import { elapsedSince, formatDuration } from "../lib/time";
 import { hiddenScriptRunIds, hideScriptRun } from "../lib/hidden-script-runs";
 import { useSessionSocket } from "../hooks/useSessionSocket";
 import { Button } from "../ui/button";
@@ -117,7 +117,8 @@ export function useScriptRunsFlap(sessionId: string): ReactNode {
   );
 }
 
-/** What the row says about a run, and its check glyph. */
+/** What the row says about a run, in plain words (no exit codes, limits or
+ *  credentials), and its check glyph. */
 interface RunOutcome {
   text: string;
   visual: CheckVisual;
@@ -133,21 +134,18 @@ function outcome(run: ScriptRunWire): RunOutcome {
       return { text: run.stopping ? "Stopping" : "", visual: "pending" };
     case "exited":
       return run.exitCode === 0
-        ? { text: `Finished${after}`, visual: "success" }
-        : {
-            text: `Exit ${run.exitCode ?? "?"}${after}`,
-            visual: "failure",
-          };
+        ? { text: `Done${after}`, visual: "success" }
+        : { text: `Failed${after}`, visual: "failure" };
     case "failed":
-      return { text: "Couldn't run", visual: "failure" };
+      return { text: "Couldn't start", visual: "failure" };
     case "timed_out":
-      return { text: `Timed out${after}`, visual: "failure" };
+      return { text: `Took too long${after}`, visual: "failure" };
     case "stopped":
       return { text: `Stopped${after}`, visual: "neutral" };
     case "revoked":
-      return { text: "Credential revoked", visual: "failure" };
+      return { text: "Access taken away", visual: "failure" };
     case "lost":
-      return { text: "Lost", visual: "failure" };
+      return { text: "Interrupted", visual: "failure" };
   }
 }
 
@@ -168,6 +166,9 @@ function ScriptRunRow({
   const [open, setOpen] = useState(false);
   const running = run.state === "running";
   const { text, visual } = outcome(run);
+  // A run the agent didn't name is titled with its command; say what it
+  // is rather than show the shell.
+  const name = run.title && run.title !== run.command ? run.title : "Script";
   // A running row counts up; the word is only for a run that is stopping.
   // The status stays short so it never squeezes the title away; a reason
   // the run failed waits in the opened row.
@@ -198,8 +199,7 @@ function ScriptRunRow({
   function askStop() {
     confirm({
       title: "Stop this script?",
-      description:
-        "It's asked to stop now and killed after 10 seconds. Work it already did stays done.",
+      description: "Anything it already did stays done.",
       confirmLabel: "Stop",
       destructive: true,
       onConfirm: () => void stop(),
@@ -245,7 +245,7 @@ function ScriptRunRow({
           // row.
           xstyle={styles.toggle}
           aria-expanded={open}
-          aria-label={`${open ? "Hide" : "Show"} output of ${run.title}`}
+          aria-label={`${open ? "Hide" : "Show"} output of ${name}`}
           onClick={() => setOpen((value) => !value)}
           trailing={
             <span
@@ -256,9 +256,7 @@ function ScriptRunRow({
             </span>
           }
         >
-          <span {...stylex.props(styles.truncate, styles.title)}>
-            {run.title}
-          </span>
+          <span {...stylex.props(styles.truncate, styles.title)}>{name}</span>
         </Button>
         <span {...stylex.props(styles.truncate, styles.status)} title={status}>
           {status}
@@ -280,8 +278,8 @@ function ScriptRunRow({
   );
 }
 
-/** What an opened row shows: credential use, the end of the log, and the
- *  command with its deadline and a stop. */
+/** What an opened row shows: why it failed, credential use, the end of
+ *  the log, and a stop. The command and its time limit stay out of it. */
 function ScriptRunDetail({
   run,
   onStop,
@@ -289,11 +287,6 @@ function ScriptRunDetail({
   run: ScriptRunWire;
   onStop: (() => void) | null;
 }) {
-  const stopsBy = new Date(run.deadline).toLocaleTimeString([], {
-    hour: "numeric",
-    minute: "2-digit",
-    ...clockOptions(),
-  });
   return (
     <div {...stylex.props(styles.stack)}>
       {run.error && run.state !== "running" && (
@@ -303,17 +296,11 @@ function ScriptRunDetail({
         <CredentialCalls key={credential.grantId} credential={credential} />
       ))}
       <ScriptOutput run={run} />
-      <div {...stylex.props(styles.row)}>
-        <span {...stylex.props(styles.truncate, styles.command)}>
-          <span {...stylex.props(styles.mono)}>{run.command}</span>
-          {onStop && ` · stops by ${stopsBy}`}
-        </span>
-        {onStop && (
-          <Button variant="soft" size="sm" onClick={onStop}>
-            Stop
-          </Button>
-        )}
-      </div>
+      {onStop && (
+        <Button variant="soft" size="sm" xstyle={styles.stop} onClick={onStop}>
+          Stop
+        </Button>
+      )}
     </div>
   );
 }
@@ -461,13 +448,7 @@ const styles = stylex.create({
       [media.phone]: `calc(-1 * ${space.s12})`,
     },
   },
-  command: {
-    flex: 1,
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.faint,
-  },
-  mono: { fontFamily: font.mono },
+  stop: { alignSelf: "flex-end" },
   credential: {
     display: "flex",
     flexDirection: "column",
