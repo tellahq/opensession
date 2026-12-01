@@ -186,7 +186,7 @@ function CommitRow({
       <div {...stylex.props(styles.commitRow)}>
         <ListRow
           aria-expanded={open}
-          {...stylex.props(styles.commitToggle)}
+          xstyle={styles.commitToggle}
           onClick={toggle}
         >
           <IconChevronRight
@@ -514,9 +514,8 @@ const styles = stylex.create({
   commitToggle: {
     marginInline: `-${space.s8}`,
     flex: 1,
-    // Over ListRow's own gap and padding (settingsMedia.over).
-    gap: { default: null, [settingsMedia.over]: space.s8 },
-    paddingBlock: { default: null, [settingsMedia.over]: space.s4 },
+    gap: space.s8,
+    paddingBlock: space.s4,
   },
   chevron: {
     marginTop: space.s4,

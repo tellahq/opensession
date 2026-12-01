@@ -64,6 +64,7 @@ import {
   type MemoryV2Stats,
 } from "../../lib/memory-v2";
 import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../../ui/visually-hidden";
 import { sx } from "../../ui/sx";
 import {
   color,
@@ -357,7 +358,7 @@ function MemoryRow({
       <tr {...stylex.props(styles.row)}>
         <td {...stylex.props(styles.selectCell)}>
           <label {...stylex.props(styles.selectHit)}>
-            <span {...stylex.props(styles.srOnly)}>Select {summary}</span>
+            <span {...stylex.props(a11y.visuallyHidden)}>Select {summary}</span>
             <Checkbox
               checked={selected}
               onCheckedChange={(checked) => onSelected(checked === true)}
@@ -631,7 +632,7 @@ function MemoryTable({
           <thead {...stylex.props(styles.tableHead)}>
             <tr>
               <th {...stylex.props(styles.selectHead)}>
-                <span {...stylex.props(styles.srOnly)}>Select</span>
+                <span {...stylex.props(a11y.visuallyHidden)}>Select</span>
               </th>
               {showScope && <th {...stylex.props(styles.metaHead)}>Scope</th>}
               <th {...stylex.props(styles.memoryHead)}>Memory</th>
@@ -1076,7 +1077,9 @@ function CategoryPage({
           <SettingGroup xstyle={styles.filterGroup}>
             <div {...stylex.props(styles.filterRow)}>
               <label {...stylex.props(styles.searchField)}>
-                <span {...stylex.props(styles.srOnly)}>Search memories</span>
+                <span {...stylex.props(a11y.visuallyHidden)}>
+                  Search memories
+                </span>
                 <IconSearch size={20} {...stylex.props(styles.searchGlyph)} />
                 <Input
                   xstyle={styles.searchInput}
@@ -1459,17 +1462,6 @@ const styles = stylex.create({
     cursor: "pointer",
     alignItems: "center",
     justifyContent: "center",
-  },
-  srOnly: {
-    position: "absolute",
-    width: geometry.hairline,
-    height: geometry.hairline,
-    padding: 0,
-    margin: `-${geometry.hairline}`,
-    overflow: "hidden",
-    clipPath: "inset(50%)",
-    whiteSpace: "nowrap",
-    borderWidth: 0,
   },
   scopeCell: {
     width: {

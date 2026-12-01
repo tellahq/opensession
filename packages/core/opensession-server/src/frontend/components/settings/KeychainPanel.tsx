@@ -107,7 +107,7 @@ export function KeychainPanel() {
       >
         Add
       </Menu.Trigger>
-      <Menu.Popup align="end" sideOffset={4} {...stylex.props(styles.addMenu)}>
+      <Menu.Popup align="end" sideOffset={4} xstyle={styles.addMenu}>
         <Menu.Item onClick={() => setAdding("login")}>
           <IconUser size={20} {...stylex.props(styles.menuGlyph)} />
           <span {...stylex.props(styles.menuText)}>
@@ -761,11 +761,7 @@ const styles = stylex.create({
     gap: space.s4,
   },
   addMenu: {
-    // Over Menu.Popup's own value (settingsMedia.over).
-    minWidth: {
-      default: null,
-      [settingsMedia.over]: settingsSize.keychainMenu,
-    },
+    minWidth: settingsSize.keychainMenu,
   },
   menuGlyph: {
     color: color.dim,

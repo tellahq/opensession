@@ -158,7 +158,7 @@ export function AuditPanel() {
               {...stylex.props(expanded === i ? styles.expanded : null)}
             >
               <ListRow
-                {...stylex.props(styles.row)}
+                xstyle={styles.row}
                 onClick={() => setExpanded(expanded === i ? null : i)}
               >
                 <span {...stylex.props(styles.time)}>{time}</span>
@@ -239,12 +239,11 @@ const styles = stylex.create({
     backgroundColor: color.pressed,
   },
   row: {
-    // Over ListRow's own alignment, gap, corner and padding (settingsMedia.over).
-    alignItems: { default: null, [settingsMedia.over]: "baseline" },
-    gap: { default: null, [settingsMedia.over]: space.s8 },
-    borderRadius: { default: null, [settingsMedia.over]: 0 },
-    paddingInline: { default: null, [settingsMedia.over]: space.s20 },
-    paddingBlock: { default: null, [settingsMedia.over]: space.s6 },
+    alignItems: "baseline",
+    gap: space.s8,
+    borderRadius: 0,
+    paddingInline: space.s20,
+    paddingBlock: space.s6,
     fontSize: text.label,
   },
   time: {

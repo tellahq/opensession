@@ -249,7 +249,7 @@ function ProfileCard({
           variant="bare"
           onClick={() => setEditing(true)}
           aria-label="Edit profile"
-          {...stylex.props(focusStyles.ring, styles.picture)}
+          xstyle={[focusStyles.ring, styles.picture]}
         >
           <UserAvatar
             name={profile.name}
@@ -286,7 +286,7 @@ function ProfileCard({
         onClose={() => setEditing(false)}
         phone={isPhone}
         label="Edit profile"
-        modalClassName={stylex.props(styles.dialog).className}
+        modalXstyle={styles.dialog}
       >
         {(dismiss) => (
           <form {...stylex.props(styles.form)} onSubmit={submit}>
@@ -321,11 +321,7 @@ function ProfileCard({
                 }
                 aria-label={pictureAction}
                 title={pictureAction}
-                {...stylex.props(
-                  focusStyles.ring,
-                  pictureMarker,
-                  styles.pictureButton,
-                )}
+                xstyle={[focusStyles.ring, pictureMarker, styles.pictureButton]}
               >
                 <UserAvatar
                   name={name || profile.name}
@@ -448,7 +444,7 @@ function ProfileCard({
 const styles = stylex.create({
   // Over the dialog's own width (settingsMedia.over).
   dialog: {
-    width: { default: null, [settingsMedia.over]: settingsSize.profileDialog },
+    width: settingsSize.profileDialog,
   },
   pictureHost: {
     position: "relative",

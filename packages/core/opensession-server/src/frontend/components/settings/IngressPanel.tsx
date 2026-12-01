@@ -314,7 +314,7 @@ function PrivateAppSetup({
                     <SegmentedOption
                       value="cloudflare"
                       disabled={busy}
-                      {...stylex.props(styles.modeOption)}
+                      xstyle={styles.modeOption}
                     >
                       <BrandMark
                         name="cloudflare"
@@ -326,7 +326,7 @@ function PrivateAppSetup({
                     <SegmentedOption
                       value="vercel"
                       disabled={busy}
-                      {...stylex.props(styles.modeOption)}
+                      xstyle={styles.modeOption}
                     >
                       <BrandMark
                         name="vercel"
@@ -891,8 +891,8 @@ export function IngressPanel({
                   ? "Configure domain"
                   : "Configure public callback"
               }
-              modalClassName={stylex.props(styles.wizardDialog).className}
-              sheetClassName={stylex.props(styles.wizardSheet).className}
+              modalXstyle={styles.wizardDialog}
+              sheetXstyle={styles.wizardSheet}
             >
               {(dismiss) => (
                 <>
@@ -1005,14 +1005,14 @@ export function IngressPanel({
                             <SegmentedOption
                               value="custom"
                               disabled={!!busy}
-                              {...stylex.props(styles.surfaceModeOption)}
+                              xstyle={styles.surfaceModeOption}
                             >
                               <IconServer size={20} /> Caddy
                             </SegmentedOption>
                             <SegmentedOption
                               value="cloudflare"
                               disabled={!!busy}
-                              {...stylex.props(styles.surfaceModeOption)}
+                              xstyle={styles.surfaceModeOption}
                             >
                               <IconGlobe size={20} /> Cloudflare
                             </SegmentedOption>
@@ -1414,13 +1414,9 @@ export function IngressPanel({
 const styles = stylex.create({
   wizardDialog: {
     height: settingsSize.wizardHeight,
-    // Over the dialog's own size (settingsMedia.over).
-    maxHeight: {
-      default: null,
-      [settingsMedia.over]: settingsSize.wizardMaxHeight,
-    },
-    width: { default: null, [settingsMedia.over]: settingsSize.wizardWidth },
-    maxWidth: { default: null, [settingsMedia.over]: geometry.pageNarrow },
+    maxHeight: settingsSize.wizardMaxHeight,
+    width: settingsSize.wizardWidth,
+    maxWidth: geometry.pageNarrow,
   },
   wizardSheet: { height: geometry.sheetMaxHeight },
   copyField: {
@@ -1612,14 +1608,10 @@ const styles = stylex.create({
   },
   modeOption: {
     flex: 1,
-    // Over SegmentedOption's own value (settingsMedia.over).
-    display: { default: null, [settingsMedia.over]: "flex" },
+    display: "flex",
     minHeight: {
       default: null,
-      [settingsMedia.over]: {
-        default: null,
-        [media.phone]: controlHeight.touch,
-      },
+      [media.phone]: controlHeight.touch,
     },
   },
   optional: {
@@ -1810,8 +1802,7 @@ const styles = stylex.create({
   },
   surfaceModeOption: {
     flex: 1,
-    // Over SegmentedOption's own value (settingsMedia.over).
-    display: { default: null, [settingsMedia.over]: "flex" },
+    display: "flex",
   },
   surfaceCard: {
     margin: 0,

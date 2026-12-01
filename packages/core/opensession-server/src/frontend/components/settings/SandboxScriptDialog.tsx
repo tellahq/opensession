@@ -107,7 +107,7 @@ export function SandboxScriptDialog({
         onClose={() => onOpenChange(false)}
         phone
         label={title}
-        sheetClassName={stylex.props(styles.sheet).className}
+        sheetXstyle={styles.sheet}
       >
         <div {...stylex.props(styles.sheetHead)}>
           <h2 {...stylex.props(styles.sheetTitle)}>{title}</h2>
@@ -140,10 +140,7 @@ export function SandboxScriptDialog({
 const styles = stylex.create({
   // Over the sheet's own height cap (settingsMedia.over).
   sheet: {
-    maxHeight: {
-      default: null,
-      [settingsMedia.over]: settingsSize.scriptSheetMax,
-    },
+    maxHeight: settingsSize.scriptSheetMax,
   },
   editor: {
     minHeight: settingsSize.scriptEditor,

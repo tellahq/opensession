@@ -406,14 +406,14 @@ function SignInSection() {
                 <SegmentedOption
                   value="none"
                   disabled={saving}
-                  {...stylex.props(styles.signInOption)}
+                  xstyle={styles.signInOption}
                 >
                   None
                 </SegmentedOption>
                 <SegmentedOption
                   value="github"
                   disabled={saving}
-                  {...stylex.props(styles.signInOption)}
+                  xstyle={styles.signInOption}
                 >
                   GitHub
                 </SegmentedOption>
@@ -559,13 +559,9 @@ const styles = stylex.create({
     position: "relative",
   },
   signInOption: {
-    // Over SegmentedOption's phone height (settingsMedia.over).
     minHeight: {
       default: null,
-      [settingsMedia.over]: {
-        default: null,
-        [media.phone]: controlHeight.touch,
-      },
+      [media.phone]: controlHeight.touch,
     },
   },
   header: {

@@ -141,7 +141,7 @@ export function OpenAIKeySection() {
                   key={value}
                   value={value}
                   disabled={!status || busy}
-                  {...stylex.props(styles.sourceOption)}
+                  xstyle={styles.sourceOption}
                 >
                   {label}
                 </SegmentedOption>
@@ -166,13 +166,9 @@ const styles = stylex.create({
     width: settingsSize.input,
   },
   sourceOption: {
-    // Over SegmentedOption's own value (settingsMedia.over).
     minHeight: {
       default: null,
-      [settingsMedia.over]: {
-        default: null,
-        [media.phone]: controlHeight.touch,
-      },
+      [media.phone]: controlHeight.touch,
     },
   },
 });

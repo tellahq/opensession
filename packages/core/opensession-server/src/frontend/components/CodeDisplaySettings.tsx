@@ -134,7 +134,7 @@ export function CodeOrganizationSettings({
                 key={value}
                 value={value}
                 closeOnClick
-                {...stylex.props(styles.sortOption)}
+                xstyle={styles.sortOption}
               >
                 <span {...stylex.props(styles.sortLabel)}>{label}</span>
                 <Menu.Check on={sortDirection === value} />
@@ -216,8 +216,7 @@ const styles = stylex.create({
   },
   sortOption: {
     justifyContent: "space-between",
-    // Over Menu.RadioItem's own value (settingsMedia.over).
-    gap: { default: null, [settingsMedia.over]: space.s12 },
+    gap: space.s12,
   },
   sortLabel: {
     minWidth: 0,

@@ -41,7 +41,7 @@ const styles = stylex.create({
   // Over the menu row's own gap (settingsMedia.over).
   option: {
     justifyContent: "space-between",
-    gap: { default: null, [settingsMedia.over]: space.s12 },
+    gap: space.s12,
   },
   chevron: {
     marginRight: `calc(-1 * ${space.s2})`,
@@ -159,7 +159,7 @@ export function ValueOptions({
           key={option.value}
           value={option.value}
           closeOnClick
-          {...stylex.props(styles.option)}
+          xstyle={styles.option}
         >
           <span {...stylex.props(styles.optionLead)}>
             {glyphs && (
