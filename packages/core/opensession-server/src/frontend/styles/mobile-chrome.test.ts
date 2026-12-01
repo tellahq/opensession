@@ -135,6 +135,12 @@ test("every floating phone header control is made of the same glass", async () =
   expect(floatingHeader).toContain(
     "phone:[.app:has(.session-tabs)_&]:before:h-full",
   );
+  // The root bar floats over the sidebar list, so its scroll edge fades from
+  // the sidebar grey; a pushed page keeps the page colour.
+  expect(floatingHeader).toContain("phone:[--scroll-edge:var(--sidebar-bg)]");
+  expect(appHeader({ detail: true, floating: true })).not.toContain(
+    "--scroll-edge:",
+  );
 
   // Glass is an enhancement: both opt-outs collapse the fill back to opaque.
   const optOuts = css.match(/--mobile-header-control-surface: var\(--bg\);/g);

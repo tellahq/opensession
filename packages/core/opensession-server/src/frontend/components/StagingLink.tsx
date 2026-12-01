@@ -8,6 +8,7 @@ import { WS_SUMMARY_ICON } from "../lib/workspace-summary-classes";
 import { cn } from "../ui/cn";
 import { Tooltip } from "../ui/tooltip";
 import { Button } from "../ui/button";
+import { Spinner } from "../ui/spinner";
 import { toast } from "../ui/toast";
 import { CopyCheck, useCopy } from "../ui/copy";
 import { ContextMenu, MENU_ICON, MenuLabel } from "../ui/menu";
@@ -54,18 +55,11 @@ const SUMMARY_MARK =
    reads as the headline's own icon, not as a separate link. */
 const SUMMARY_MARK_PAIR = "mr-1";
 
-/* Spinning ring around the globe while the preview environment builds.
-   border-t-current picks up the amber/green icon tone; the ring sits just
-   outside the thin globe circle so it reads as a halo, not a second outline.
-   The bar variant's globe is only 15px, so its ring shrinks to hug it. */
+/* Spinning arc around the globe while the preview environment builds. It
+   picks up the amber/green icon tone and sits just outside the thin globe
+   circle at a hairline weight, so it reads as a halo, not a second outline. */
 const RING_BASE =
-  "pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-transparent border-t-current opacity-90 animate-spin";
-/* base.css freezes every animation under prefers-reduced-motion and then hands
-   the progress spinners their duration back — this is one of them (a stopped
-   spinner makes a live deploy look hung), so it restates it for itself now that
-   it no longer carries the class base.css lists. */
-const RING_MOTION =
-  "motion-reduce:[animation-duration:0.7s]! motion-reduce:[animation-iteration-count:infinite]!";
+  "pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-90";
 // The 22px ring haloes the globe glyph.
 const RING = "size-5.5";
 
@@ -237,12 +231,7 @@ export function StagingLink({
       <CopyCheck copied size={size} idle={restingIcon(size)} />
     ) : (
       <span className="relative inline-flex items-center justify-center">
-        {spinning && (
-          <span
-            className={`${RING_BASE} ${RING_MOTION} ${ring}`}
-            aria-hidden="true"
-          />
-        )}
+        {spinning && <Spinner weight={1} className={`${RING_BASE} ${ring}`} />}
         {restingIcon(size)}
       </span>
     );

@@ -88,6 +88,7 @@ function Reactions({
           trigger={
             <ListRow
               aria-label="Add reaction"
+              // ui-audit-keep: Slack's add-reaction pill; always shown on touch.
               className="inline-flex h-6 min-h-0 w-auto items-center rounded-full border border-transparent bg-hover px-2 py-0 text-dim phone:h-8 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 hover:border-line-strong [@media(hover:none)]:opacity-100"
             >
               <IconReactionAdd size={20} />
@@ -402,7 +403,10 @@ export function ChannelMessageRow({
               className="mt-0.5 rounded-md"
             />
           ) : (
-            <span className="invisible block text-right text-meta leading-5.5 text-faint tabular-nums group-hover:visible">
+            <span
+              // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
+              className="invisible block text-right text-meta leading-5.5 text-faint tabular-nums group-hover:visible"
+            >
               {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
             </span>
           )}
@@ -515,6 +519,7 @@ export function ChannelMessageRow({
             className={cn(
               "absolute -top-5 right-5 z-sticky flex items-center gap-0.5 rounded-lg border border-line bg-panel p-1 shadow-ring-sm",
               // Hidden bars take no taps, or they would cover the text above.
+              // ui-audit-keep: Slack's message hover bar; touch opens the same actions with a long press.
               "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 has-[[data-popup-open]]:pointer-events-auto has-[[data-popup-open]]:opacity-100",
             )}
           >

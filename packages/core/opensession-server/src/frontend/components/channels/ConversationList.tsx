@@ -3,6 +3,7 @@ import { prefetchConversation } from "../../lib/channel-message-cache";
 import { useActivitySeen } from "../../lib/channel-activity";
 import { unseenCount } from "../../lib/channel-activity-model";
 import { mentionCounts } from "../../lib/channel-notify-model";
+import { unreadConversations } from "../../lib/channel-unreads-model";
 import { useReadMarks } from "../../lib/channel-read-marks";
 import { useState } from "react";
 import { usePeopleStatus } from "../../hooks/usePeopleStatus";
@@ -44,6 +45,7 @@ import {
   IconMessages,
   IconPencil,
   IconBell,
+  IconInbox,
   IconPlus,
   IconSearch,
   IconSend,
@@ -117,6 +119,7 @@ const PLUS_GLYPH = <IconPlus />;
 const PAGES = [
   { id: "search", label: "Search", icon: <IconSearch /> },
   { id: "activity", label: "Activity", icon: <IconBell /> },
+  { id: "unreads", label: "Unreads", icon: <IconInbox /> },
   { id: "threads", label: "Threads", icon: <IconMessages /> },
   { id: "drafts", label: "Drafts & sent", icon: <IconSend /> },
 ] as const;
@@ -128,11 +131,14 @@ function PageRows({
   activeId,
   onOpen,
   mentions,
+  unreads,
 }: {
   activeId?: string;
   onOpen: (id: string) => void;
   /** Messages that mention you, for Activity's count. */
   mentions: readonly SearchResult[];
+  /** Unread conversations you have not hidden, for Unreads' count. */
+  unreads: number;
 }) {
   const drafts = useChannelDrafts().length;
   const unseen = unseenCount(mentions, useActivitySeen());
@@ -158,7 +164,9 @@ function PageRows({
                   ? drafts
                   : page.id === "activity" && activeId !== "activity"
                     ? unseen
-                    : undefined
+                    : page.id === "unreads"
+                      ? unreads
+                      : undefined
               }
               active={active}
             />
@@ -521,6 +529,7 @@ export function ConversationList({
 }) {
   const sections = useChannelSections();
   const hidden = useHiddenChannels();
+  const unreads = unreadConversations(conversations, hidden).length;
   const [naming, setNaming] = useState<Naming | null>(null);
   const [confirm, confirmDialog] = useConfirm();
   const [newMessage, setNewMessage] = useState(false);
@@ -545,6 +554,7 @@ export function ConversationList({
           activeId={activeId}
           onOpen={onOpen}
           mentions={activity.items ?? []}
+          unreads={unreads}
         />
         <ListSkeleton rows={8} variant="bare" className="px-2" />
       </div>
@@ -556,6 +566,7 @@ export function ConversationList({
           activeId={activeId}
           onOpen={onOpen}
           mentions={activity.items ?? []}
+          unreads={unreads}
         />
         <InlineAlert appearance="plain" className="mx-3 my-4">
           {error}
@@ -575,6 +586,7 @@ export function ConversationList({
         activeId={activeId}
         onOpen={onOpen}
         mentions={activity.items ?? []}
+        unreads={unreads}
       />
       {groups.map((group, index) => (
         <Group

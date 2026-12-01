@@ -40,7 +40,7 @@ import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { Dot, type DotTone, WorkingPill } from "../ui/status";
 import { ListRow } from "../ui/list-row";
 import { Badge, type BadgeProps } from "../ui/badge";
-import { LIBRARY_PAGE } from "../lib/library-classes";
+import { LIBRARY_PAGE, LIBRARY_PAGE_UNDER_BAR } from "../lib/library-classes";
 import { errorMessage } from "../lib/error-message";
 
 /* Goals is a tool surface hosted inside Settings, so it reads as one of its
@@ -63,6 +63,9 @@ interface Props {
   selectedId?: string;
   /** Change the selection ("" closes the detail drawer). Routed by App. */
   onSelect: (id: string) => void;
+  /** The top bar's action slot when the page has a bar naming it (the new
+   *  layout's Library). Its header's button moves up there. */
+  topbarActionsEl?: HTMLElement | null;
 }
 
 const STATUS_TONE: Record<GoalStatus, DotTone> = {
@@ -78,7 +81,12 @@ const STATUS_BADGE = {
   failed: "danger",
 } as const satisfies Record<GoalStatus, BadgeProps["tone"]>;
 
-export function Goals({ onOpenSession, selectedId, onSelect }: Props) {
+export function Goals({
+  onOpenSession,
+  selectedId,
+  onSelect,
+  topbarActionsEl,
+}: Props) {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [defaultModel, setDefaultModel] = useState("");
   const [modelLoadError, setModelLoadError] = useState<string | null>(null);
@@ -175,12 +183,15 @@ export function Goals({ onOpenSession, selectedId, onSelect }: Props) {
         className={
           sel
             ? "flex min-w-0 flex-[0_0_340px] justify-center overflow-y-auto border-r border-line px-2.5 pt-4 pb-10 max-[900px]:hidden"
-            : LIBRARY_PAGE
+            : topbarActionsEl
+              ? LIBRARY_PAGE_UNDER_BAR
+              : LIBRARY_PAGE
         }
       >
         <SettingsPanel className={cn("self-start", sel && "max-w-none")}>
           <SettingsHeader
             title="Goals"
+            barEl={topbarActionsEl}
             description={
               sel
                 ? undefined
@@ -229,7 +240,11 @@ export function Goals({ onOpenSession, selectedId, onSelect }: Props) {
           {loading ? (
             <LoadingState>Loading…</LoadingState>
           ) : goals.length === 0 && !showForm ? (
-            <EmptyState icon={<IconTarget size={22} />} title="No goals yet">
+            <EmptyState
+              placement="page"
+              icon={<IconTarget size={22} />}
+              title="No goals yet"
+            >
               A goal pursues one mission over days or weeks. It wakes itself,
               reads its ledger, ships work via PRs, measures, and iterates until
               the objective is met.

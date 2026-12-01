@@ -186,7 +186,7 @@ function resetTitle(resetsAt: string | null): string | undefined {
     weekday: "short",
     month: "short",
     day: "numeric",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
     ...clockOptions(),
   })}`;

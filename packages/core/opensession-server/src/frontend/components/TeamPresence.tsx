@@ -120,7 +120,7 @@ export function useTeamPresence({
       session: running || live || latest.get(key),
       localTime: person.timezone
         ? new Intl.DateTimeFormat([], {
-            hour: "2-digit",
+            hour: "numeric",
             minute: "2-digit",
             ...clockOptions(),
             timeZone: person.timezone,

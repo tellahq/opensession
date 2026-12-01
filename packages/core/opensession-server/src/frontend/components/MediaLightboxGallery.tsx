@@ -873,15 +873,9 @@ export function MediaLightboxGallery({
         inert={isPhone && !chromeVisible ? true : undefined}
         aria-hidden={isPhone && !chromeVisible ? true : undefined}
       >
-        {/* Where it came from, quietly in the corner. What it shows is
-            described under the picture itself. */}
-        <div className="min-w-0">
-          {!isPhone && caption && (
-            <div className="min-w-0 truncate text-sm font-medium text-fg">
-              {caption}
-            </div>
-          )}
-        </div>
+        {/* The caption reads under the picture, as on the phone, so the
+            corner beside the window controls stays clear. */}
+        <div />
         <div />
         <div className="flex min-w-0 items-center justify-self-end gap-1.5">
           {!isPhone && tools}
@@ -1257,19 +1251,28 @@ export function MediaLightboxGallery({
           }}
         >
           <div className="flex w-full max-w-2xl min-w-0 flex-col items-center gap-3">
-            {/* What the picture shows, read straight under it. Before or
-                After names the picture too, so it leads the line. */}
-            {(item.walkthroughLabel || description) && (
-              <div className="flex max-w-full flex-col items-center gap-1.5 px-4 text-center">
-                {item.walkthroughLabel && (
-                  <span
-                    className={cn(
-                      WALKTHROUGH_LABEL_CLASS,
-                      WALKTHROUGH_LABEL_TONE[item.walkthroughLabel],
+            {/* Where it came from and what it shows, read straight under
+                the picture, the same block the phone puts there. */}
+            {(item.walkthroughLabel || caption || description) && (
+              <div className="flex max-w-full flex-col items-center gap-0.5 px-4 text-center">
+                {(caption || item.walkthroughLabel) && (
+                  <div className="flex max-w-full items-center justify-center gap-2">
+                    {caption && (
+                      <div className="min-w-0 truncate text-sm font-medium leading-snug text-fg">
+                        {caption}
+                      </div>
                     )}
-                  >
-                    {WALKTHROUGH_LABEL_TEXT[item.walkthroughLabel]}
-                  </span>
+                    {item.walkthroughLabel && (
+                      <span
+                        className={cn(
+                          WALKTHROUGH_LABEL_CLASS,
+                          WALKTHROUGH_LABEL_TONE[item.walkthroughLabel],
+                        )}
+                      >
+                        {WALKTHROUGH_LABEL_TEXT[item.walkthroughLabel]}
+                      </span>
+                    )}
+                  </div>
                 )}
                 {description && (
                   <p className="m-0 line-clamp-3 max-w-full text-sm leading-snug text-dim">

@@ -25,6 +25,7 @@ export interface PlaceNavItem {
 const PLACE_TITLES: Record<Place, string> = {
   sessions: "Sessions",
   channels: "Channels",
+  team: "Team",
   activity: "Activity",
   support: "Support",
   library: "Library",

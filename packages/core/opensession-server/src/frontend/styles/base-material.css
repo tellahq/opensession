@@ -3,19 +3,17 @@
 
    A theme-level layer like the accents: it re-points a handful of
    properties under html[data-material="glass"] and leaves every layout
-   alone. Three ideas, all drawn from the same light source below the
-   window:
+   alone. Three ideas:
 
      · glossy plates: a filled control (primary, send, stop, a switch that
        is on) catches light along its top and casts its own colour on the
        surface under it, the way a candy button does;
      · lit rims: every raised or floating surface gets a bright top edge,
        which is what reads as thickness on glass;
-     · glow: one soft field of accent light rises from the bottom of the
-       window. The chrome shows it in full; the workspace panel is a
-       white (or dark) sheet over it that lets the lower part through, as
-       frosted glass would, so the light runs on across the seam instead of
-       stopping at it, and comes up through the composer's floor.
+     · a tinted window: the minibar, sidebar and window row are one soft
+       gradient of the accent, and the workspace is a card on it with a
+       breath of the same hue, continuous corners and a soft shadow, as in
+       Dia.
 
    The primitives read these through `material.*` in ui/tokens.stylex.ts,
    whose fallbacks are the flat look. The hooks this file reaches through
@@ -34,24 +32,65 @@ html[data-material="glass"] {
 	   leans indigo. */
   --glass-tint-2: color-mix(in oklch, var(--accent) 50%, oklch(0.68 0.16 300));
   --glass-glow: 45%;
+  /* Grain over the light: specks a shade lighter and darker than what is
+	   under them, so the field reads as a printed surface and its long
+	   gradients do not band. Averages to no change in brightness. */
+  --glass-grain: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0'/><feComponentTransfer><feFuncR type='discrete' tableValues='0 1'/><feFuncG type='discrete' tableValues='0 1'/><feFuncB type='discrete' tableValues='0 1'/><feFuncA type='table' tableValues='.1 0 .1'/></feComponentTransfer></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  /* Press: a deeper sink, and a spring that overshoots a little on the
+	   way back up. */
+  --glass-press-scale: 0.94;
+  --glass-press-ease: linear(
+    0,
+    0.09,
+    0.307,
+    0.572,
+    0.826,
+    1.028,
+    1.161,
+    1.225,
+    1.23,
+    1.194,
+    1.137,
+    1.074,
+    1.019,
+    0.978,
+    0.954,
+    0.946,
+    0.949,
+    0.96,
+    0.974,
+    0.988,
+    1,
+    1.008,
+    1.012,
+    1.011,
+    1
+  );
+  --glass-press-duration: 480ms;
+  /* A filled plate is candy: lit well down from the top, a bright rim on
+     its upper edge and its own colour glowing under it. */
   --glass-plate-gloss: linear-gradient(
     to bottom,
-    rgb(255 255 255 / 0.3),
-    rgb(255 255 255 / 0.06) 50%,
-    rgb(0 0 0 / 0.06)
+    rgb(255 255 255 / 0.36),
+    rgb(255 255 255 / 0.08) 55%,
+    rgb(0 0 0 / 0.05)
   );
   --glass-plate-rim:
-    inset 0 1px 0.5px rgb(255 255 255 / 0.45),
-    inset 0 -1px 2px rgb(0 0 0 / 0.14);
-  /* Dark first: the light block below re-points each of these. */
-  --glass-control-gloss: linear-gradient(
-    to bottom,
-    rgb(255 255 255 / 0.07),
-    rgb(255 255 255 / 0) 60%
+    inset 0 1px 0.5px rgb(255 255 255 / 0.55),
+    inset 0 -1px 2px rgb(0 0 0 / 0.12);
+  /* A neutral control is told apart by colour, not by an edge or a cast
+     shadow: a soft tone of whatever it sits on, which a little more of
+     marks the pointer. Dark first: the light block below re-points each. */
+  --glass-control-fill: rgb(255 255 255 / 0.08);
+  --glass-control-hover: linear-gradient(
+    rgb(255 255 255 / 0.06),
+    rgb(255 255 255 / 0.06)
   );
-  --glass-control-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.09), 0 0 0 0.5px rgb(255 255 255 / 0.08),
-    0 1px 2px rgb(0 0 0 / 0.3), 0 3px 8px -3px rgb(0 0 0 / 0.35);
+  --glass-control-gloss: none;
+  --glass-control-shadow: none;
+  /* A block in the conversation (a file tree, a folded detail) is a tone of
+     the panel rather than a box drawn around it. */
+  --glass-block: rgb(255 255 255 / 0.045);
   --glass-control-edge: transparent;
   --glass-knob-plate-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.35),
@@ -62,73 +101,54 @@ html[data-material="glass"] {
   --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.08);
   /* A selected place: the row you are in stands up off the chrome as a
 	   plate, rather than sitting in a grey wash. */
-  --glass-row-plate: color-mix(in srgb, #ffffff 9%, var(--sidebar-bg));
-  /* The light field. Hugs the bottom edge in dark, where a wash any
-	   taller turns a hue to mud on charcoal. */
-  --glass-field:
-    radial-gradient(
-      70% 42% at 0% 106%,
-      color-mix(in srgb, var(--glass-tint) 34%, transparent),
-      transparent 70%
+  --glass-row-plate: rgb(255 255 255 / 0.1);
+  /* The chrome's colour, after Arc: the accent washing diagonally into
+	   its companion hue across the minibar, sidebar and window row, with a
+	   soft light in the top corner. Set by lightness and a share of each
+	   hue's chroma rather than mixed toward black or white, so every accent
+	   lands at the same depth and stays clean. Deep in dark, so the
+	   sidebar's text keeps its contrast. The workspace panel is an opaque
+	   card on it and takes none of it. A browser without relative colours
+	   drops the gradient and keeps the flat chrome. */
+  --glass-chrome: linear-gradient(
+    170deg,
+    oklch(
+      from var(--glass-tint) 0.27 calc(c * 0.2) h / var(--glass-chrome-alpha, 1)
     ),
-    radial-gradient(
-      60% 40% at 100% 106%,
-      color-mix(in srgb, var(--glass-tint-2) 32%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      50% 30% at 50% 112%,
-      color-mix(in srgb, var(--glass-tint-2) 24%, transparent),
-      transparent 80%
-    );
-  /* The panel's sheet over the field: nearly opaque where you read, thinner
-	   toward the floor. */
-  --glass-panel-veil: linear-gradient(
-    color-mix(in srgb, var(--bg) 94%, transparent) 40%,
-    color-mix(in srgb, var(--bg) 66%, transparent)
+    oklch(
+      from var(--glass-tint-2) 0.23 calc(c * 0.12) h /
+        var(--glass-chrome-alpha, 1)
+    )
   );
-  /* A phone's light: pooled under the composer, from the dock's floor. */
-  --glass-dock-light:
-    radial-gradient(
-      80% 130% at 0% 115%,
-      color-mix(in srgb, var(--glass-tint) 30%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      80% 130% at 100% 115%,
-      color-mix(in srgb, var(--glass-tint-2) 28%, transparent),
-      transparent 72%
-    );
-  --glass-composer-sheen:
-    radial-gradient(
-      70% 90% at 50% 130%,
-      color-mix(in srgb, var(--glass-tint) 22%, transparent),
-      transparent 70%
-    ),
-    linear-gradient(
-      to bottom,
-      rgb(255 255 255 / 0.06),
-      rgb(255 255 255 / 0) 40%
-    );
+  /* A plate in the side panel: a veil of white over the tint. */
+  --glass-panel-plate: rgb(255 255 255 / 0.05);
+  --glass-composer-alpha: 88%;
+  /* The panel's own colour: the page, with a breath of the chrome's hue,
+     so it reads as part of the same window (WORKSPACE below). */
+  --glass-panel: oklch(from var(--glass-tint) 0.215 calc(c * 0.06) h);
+  /* The panel's shadow on the chrome, after Dia: no edge of its own (the
+     panel's outline is the edge), only light falling under it. Both
+     layers are pulled in and dropped, so the sides take a faint, wide
+     shade that fades in from the window row rather than a dark line, and
+     the weight gathers at the foot. */
+  --glass-pane-shadow:
+    0 2px 3px -2px rgb(0 0 0 / 0.3), 0 14px 36px -12px rgb(0 0 0 / 0.55);
+  --glass-composer-sheen: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.06),
+    rgb(255 255 255 / 0) 40%
+  );
   --glass-composer-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.1),
-    inset 0 0 0 1px rgb(255 255 255 / 0.05),
-    inset 0 -1px 0 color-mix(in srgb, var(--glass-tint) 30%, transparent),
-    0 2px 8px rgb(0 0 0 / 0.25),
-    0 20px 50px -18px
-      color-mix(in srgb, var(--glass-tint) 35%, rgb(0 0 0 / 0.5));
+    inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 2px 8px rgb(0 0 0 / 0.25),
+    0 16px 40px -18px rgb(0 0 0 / 0.5);
 }
 
 html[data-material="glass"][data-theme="light"] {
   --glass-glow: 40%;
-  --glass-control-gloss: linear-gradient(
-    to bottom,
-    rgb(255 255 255 / 0),
-    rgb(0 0 0 / 0.03)
-  );
-  --glass-control-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.95), 0 0 0 0.5px rgb(0 0 0 / 0.07),
-    0 1px 2px rgb(0 0 0 / 0.07), 0 4px 10px -4px rgb(0 0 0 / 0.13);
+  --glass-control-fill: color-mix(in srgb, var(--text) 6%, transparent);
+  --glass-control-hover: linear-gradient(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.04));
+  --glass-block: color-mix(in srgb, var(--text) 4%, transparent);
   --glass-knob-plate-shadow:
     inset 0 1px 0 rgb(255 255 255 / 1), 0 1px 2px rgb(0 0 0 / 0.08),
     0 4px 10px -4px rgb(0 0 0 / 0.14);
@@ -136,118 +156,145 @@ html[data-material="glass"][data-theme="light"] {
     inset 0 -1px 1px rgb(0 0 0 / 0.05), 0 1px 1px rgb(0 0 0 / 0.08),
     0 2px 6px rgb(0 0 0 / 0.16), 0 0 0 0.5px rgb(0 0 0 / 0.08);
   --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.9);
-  --glass-row-plate: #ffffff;
-  --glass-field:
-    radial-gradient(
-      80% 52% at 0% 105%,
-      color-mix(in srgb, var(--glass-tint) 32%, transparent),
-      transparent 72%
+  /* Mostly white, letting a little of the chrome's tint through. */
+  --glass-row-plate: rgb(255 255 255 / 0.72);
+  --glass-chrome: linear-gradient(
+    170deg,
+    oklch(
+      from var(--glass-tint) 0.885 calc(c * 0.16) h /
+        var(--glass-chrome-alpha, 1)
     ),
-    radial-gradient(
-      75% 50% at 100% 105%,
-      color-mix(in srgb, var(--glass-tint-2) 30%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      60% 38% at 50% 110%,
-      color-mix(in srgb, var(--glass-tint-2) 22%, transparent),
-      transparent 80%
-    );
-  --glass-panel-veil: linear-gradient(
-    rgb(255 255 255 / 0.9) 30%,
-    rgb(255 255 255 / 0.55)
+    oklch(
+      from var(--glass-tint-2) 0.935 calc(c * 0.08) h /
+        var(--glass-chrome-alpha, 1)
+    )
   );
-  --glass-dock-light:
-    radial-gradient(
-      80% 130% at 0% 115%,
-      color-mix(in srgb, var(--glass-tint) 22%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(
-      80% 130% at 100% 115%,
-      color-mix(in srgb, var(--glass-tint-2) 20%, transparent),
-      transparent 72%
-    );
-  --glass-composer-sheen:
-    radial-gradient(
-      70% 90% at 50% 130%,
-      color-mix(in srgb, var(--glass-tint) 16%, transparent),
-      transparent 70%
-    ),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0) 45%);
+  --glass-panel: oklch(from var(--glass-tint) 0.975 calc(c * 0.05) h);
+  --glass-panel-plate: rgb(255 255 255 / 0.55);
+  --glass-composer-alpha: 72%;
+  --glass-pane-shadow:
+    0 2px 3px -2px rgb(0 0 0 / 0.1), 0 14px 36px -12px rgb(0 0 0 / 0.2);
+  --glass-composer-sheen: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.6),
+    rgb(255 255 255 / 0) 45%
+  );
   --glass-composer-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 1),
-    inset 0 -1px 0 color-mix(in srgb, var(--glass-tint) 22%, transparent),
-    0 0 0 1px rgb(0 0 0 / 0.06), 0 2px 6px -2px rgb(0 0 0 / 0.06),
-    0 20px 48px -18px
-      color-mix(in srgb, var(--glass-tint) 40%, rgb(0 0 0 / 0.12));
+    inset 0 1px 0 rgb(255 255 255 / 1), 0 0 0 1px rgb(0 0 0 / 0.06),
+    0 2px 6px -2px rgb(0 0 0 / 0.06), 0 16px 40px -18px rgb(0 0 0 / 0.12);
 }
 
 /* The chrome: the body behind the minibar and sidebar (`.app-body`,
    lib/app-shell-classes) and the window row (`[data-pane-top-row]`,
-   PaneTopRow), the two that paint the chrome colour. The sidebar column is
-   see-through over the body, so it takes nothing, or the light doubles
-   there. Fixed to the window, so every piece shows the same field in the
-   same place. */
-html[data-material="glass"] :is(.app-body, [data-pane-top-row]) {
-  background-image: var(--glass-field);
+   PaneTopRow, unless it is a page's own title row inside the panel), the
+   two that paint the chrome colour. The sidebar column is
+   see-through over the body, so it takes nothing, or the colour doubles
+   there. Fixed to the window, so the pieces read as one sheet. */
+html[data-material="glass"]
+  :is(.app-body, [data-pane-top-row]:not([data-in-panel])) {
+  background-image: var(--glass-grain), var(--glass-chrome);
   background-attachment: fixed;
 }
 
-/* The workspace panel (`[data-workspace-shell]`, AppShell): its own fill,
-   then the veil and the same fixed field, so the light carries on under
-   the panel at the strength the veil lets through. */
-html[data-material="glass"] [data-workspace-shell] {
-  background-image: var(--glass-panel-veil), var(--glass-field);
-  background-attachment: fixed;
-}
-
-/* A page that scrolls on its own page-colour fill (Pull requests, Issues,
-   the PR tabs and others: `bg-surface` on an `overflow-*-auto` scroller)
-   repaints the panel's colour over the panel and hides its light. A
-   scroller's fill only ever sits under its own content, and what is behind
-   it is the panel painting the same colour, so it can step aside. Sticky
-   bars and overlays that cover content keep their fill. */
+/* The workspace panel in the new layout (`[data-workspace-shell]` after the
+   minibar, lib/app-shell-classes), after Dia: a card that takes a breath of
+   the chrome's hue, rounded with continuous corners and set on the chrome
+   with a soft shadow. Desktop only; a phone has no panel. */
 @media (min-width: 721px) {
-  html[data-material="glass"]
-    [data-workspace-shell]
-    :is(.overflow-y-auto, .overflow-auto).bg-surface {
-    background-color: transparent;
+  /* The page colour inside the panel is the tinted one, so every surface
+     in it that paints the page (the transcript, the composer's dock, the
+     active tab) takes it; colours derived from the page on <html>, like
+     the composer's paper, stay as they are. */
+  html[data-material="glass"] [data-minibar] ~ [data-workspace-shell] {
+    --bg: var(--glass-panel);
+    anchor-name: --glass-pane;
   }
-}
 
-/* The session composer's dock (`.composer-dock`, VIEWER_INPUT) hides the
-   transcript scrolling under the composer behind a solid page-colour strip
-   and a fade above it, which would cut the light off right where it is
-   brightest. The fade layer takes over both: it runs down to the floor,
-   paints the light itself, and a mask does the fade. The strip steps
-   aside. On a phone there is no panel sheet, so the light is the dock's
-   own, pooling under the composer; on desktop it paints the panel's layers,
-   fixed like the panel's, so its pixels are the panel's. */
-html[data-material="glass"] .composer-dock {
-  background: none;
-}
+  /* The side panel (`.viewer-panel`, lib/session-panel-classes) is the
+     same card as the conversation beside it: its tab strip
+     (`[data-panel-tabs]`) is chrome, carrying the window row across, and
+     below it the column takes the panel's tint instead of its own near
+     white. Its plates are a translucent veil over that tint rather than a
+     flat grey, so they keep the hue. The seam to the conversation starts
+     under the strip. */
+  html[data-material="glass"] [data-minibar] ~ [data-workspace-shell] {
+    --panel-surface: var(--bg);
+    --panel-plate: var(--glass-panel-plate);
+  }
 
-html[data-material="glass"] .composer-dock::before {
-  height: auto;
-  bottom: 0;
-  /* Desktop leaves the overlay scrollbar's gutter unpainted; a phone's
-     scrollbar is transient, and an unlit sliver there would show. */
-  right: 0;
-  background-color: var(--bg);
-  background-image: var(--glass-dock-light);
-  mask-image: linear-gradient(
-    to bottom,
-    transparent,
-    #000 calc(32px + var(--session-under, 0px))
-  );
-}
+  html[data-material="glass"]
+    [data-minibar]
+    ~ [data-workspace-shell]
+    .viewer-panel {
+    border-left-color: transparent;
+    background:
+      linear-gradient(var(--divider), var(--divider)) left 0 top
+        var(--desktop-header-h) / 1px 100% no-repeat border-box,
+      linear-gradient(
+          transparent calc(var(--desktop-header-h) - 1px),
+          var(--panel-surface) 0
+        )
+        border-box;
+  }
 
-@media (min-width: 721px) {
-  html[data-material="glass"] .composer-dock::before {
-    right: 14px;
-    background-image: var(--glass-panel-veil), var(--glass-field);
+  html[data-material="glass"]
+    [data-minibar]
+    ~ [data-workspace-shell]
+    .viewer-panel
+    > [data-panel-tabs] {
+    /* Over the column's (transparent) left border too, or the card shows
+       through as a sliver in the row. */
+    margin-left: -1px;
+    border-bottom-color: transparent;
+    background-image: var(--glass-grain), var(--glass-chrome);
     background-attachment: fixed;
+  }
+
+  html.material-backdrop[data-material="glass"]
+    .viewer-panel
+    > [data-panel-tabs] {
+    background-image: none;
+  }
+
+  /* The window row is what the panel hangs from: the shadow starts at its
+     foot. */
+  html[data-material="glass"] [data-pane-top-row]:not([data-in-panel]) {
+    anchor-name: --glass-row;
+  }
+
+  /* The shadow. The panel clips what is inside it and carries the window
+     row above its top edge, so it cannot cast its own; a layer anchored to
+     it, just under it, does. It covers the panel from the row's foot (or
+     its own top, on a page with no row) and paints only outside itself.
+     Without anchor positioning it has no box and draws nothing. */
+  html[data-material="glass"] .app-body:has(> [data-minibar])::after {
+    content: "";
+    position: fixed;
+    z-index: calc(var(--layer-shell-pane) - 1);
+    pointer-events: none;
+    top: anchor(--glass-row bottom, anchor(--glass-pane top));
+    right: anchor(--glass-pane right);
+    bottom: anchor(--glass-pane bottom);
+    left: anchor(--glass-pane left);
+    border-radius: var(--pane-r);
+    corner-shape: var(--cs);
+    box-shadow: var(--glass-pane-shadow);
+  }
+
+  /* In the desktop shell the window behind is the macOS material, so the
+     chrome lets it through: the gradient thins and the solid grey under
+     it goes most of the way, and the window row paints nothing of its
+     own, or it would double over the body behind it. */
+  html.material-backdrop[data-material="glass"] {
+    --glass-chrome-alpha: 0.55;
+  }
+
+  html.material-backdrop.app-ready[data-material="glass"] .app-body {
+    background-color: color-mix(in srgb, var(--sidebar-bg) 35%, transparent);
+  }
+
+  html.material-backdrop[data-material="glass"] [data-pane-top-row] {
+    background-image: none;
   }
 }
 
@@ -258,6 +305,13 @@ html[data-material="glass"] .composer-dock::before {
    it would lose their own blur and show the transcript through. The box's
    hairline steps aside for the edge in the shadow stack. */
 html[data-material="glass"] .composer {
+  /* A little of the panel's tint comes through, so the box sits in the
+     card rather than on it. Translucent fill only: no backdrop-filter. */
+  background-color: color-mix(
+    in srgb,
+    var(--composer-surface) var(--glass-composer-alpha),
+    transparent
+  );
   background-image: var(--glass-composer-sheen);
   border-color: transparent;
   box-shadow: var(--glass-composer-shadow);
@@ -265,8 +319,10 @@ html[data-material="glass"] .composer {
 
 /* The plate under the place you are in: a sidebar row (`[data-sidebar-row]`,
    lib/sidebar-selection) and a minibar tile (`[data-minibar]`, Minibar.tsx).
-   The avatar rings on a row are opaque composites of its fill, so they are
-   re-pointed at the same plate. */
+   The avatar rings on a row are composites of its fill, so they are
+   re-pointed at the same plate. In dark the plate is a translucent white
+   that takes the chrome's colour under it, which no one opaque colour
+   could match across the gradient. */
 html[data-material="glass"] {
   --sidebar-row-selected: var(--glass-row-plate);
   --sidebar-row-selected-hover: var(--glass-row-plate);
@@ -279,9 +335,58 @@ html[data-material="glass"] [data-minibar] [aria-current="page"] {
   box-shadow: var(--glass-control-shadow);
 }
 
+/* Floating surfaces (menus, selects, popovers, hover cards; the
+   `--popup-surface` behind ui/popup-styles and friends) are made of the
+   chrome's material instead of the flat grey paper: the same hue, a step
+   lighter in dark and a breath of it in light, so a menu opened from the
+   minibar reads as part of the window it came from. --popup-glass and the
+   Mac app's solid menus (base-platform.css) both mix from this, so every
+   popup follows. A browser without relative colours keeps the flat paper. */
+@supports (color: oklch(from red l c h)) {
+  html[data-material="glass"] {
+    --popup-surface: oklch(from var(--glass-tint) 0.3 calc(c * 0.13) h);
+    --popup-ring: oklch(from var(--glass-tint) 0.42 calc(c * 0.14) h);
+  }
+
+  html[data-material="glass"][data-theme="light"] {
+    --popup-surface: oklch(from var(--glass-tint) 0.988 calc(c * 0.035) h);
+    --popup-ring: oklch(from var(--glass-tint) 0.86 calc(c * 0.08) h);
+  }
+}
+
 /* Quick replies (`.md-choice`, styles/blocks/choices.css): little raised
    bubbles rather than outlined pills. */
 html[data-material="glass"] .md-choice {
+  background-color: var(--glass-control-fill);
   background-image: var(--glass-control-gloss);
   box-shadow: var(--glass-control-shadow);
+  transition:
+    background-color 120ms ease,
+    scale var(--glass-press-duration) var(--glass-press-ease);
+}
+
+html[data-material="glass"] .md-choice:active {
+  scale: var(--glass-press-scale);
+}
+
+/* Blocks in the conversation: a file tree (`.md-tree`, blocks/tree.css) and
+   a folded detail (`.md-details`, base-markdown.css) sit on a tone of the
+   panel instead of inside a hairline. The code well keeps its dark fill,
+   which already sets it apart, and drops its edge. */
+html[data-material="glass"] :is(.md-tree, .markdown .md-details) {
+  border-color: transparent;
+  background: var(--glass-block);
+}
+
+html[data-material="glass"] .markdown .md-code-well {
+  border-color: transparent;
+}
+
+/* Still for anyone who asked for less motion: the flat press, no spring. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-material="glass"] {
+    --glass-press-scale: 0.96;
+    --glass-press-ease: var(--ease);
+    --glass-press-duration: var(--dur-micro);
+  }
 }

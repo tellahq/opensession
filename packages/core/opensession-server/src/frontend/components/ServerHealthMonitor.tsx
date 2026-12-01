@@ -57,7 +57,7 @@ function ResourceGraph({
 }
 
 /** Desktop sidebar only. Phones keep the top bar clear of host metrics.
- * Hidden unless enabled in Preferences > Debug; unmounting also stops polling. */
+ * Hidden unless enabled in Settings, Storage; unmounting also stops polling. */
 export function ServerHealthMonitor() {
   const [enabled, setEnabled] = useState(getServerHealthMonitorPref);
   useEffect(

@@ -48,4 +48,8 @@ test("Electron titlebar drag regions do not depend on WCO visibility", async () 
   expect(css).toMatch(
     /html:is\(\.wco, \.desktop-shell\) \.settings-modal \{\s*padding-top: var\(--desktop-header-h\);/,
   );
+  // The full-height minibar must not swallow the scrim's outside click.
+  expect(css).toMatch(
+    /html:is\(\.wco, \.desktop-shell\):has\(\.settings-modal\) \[data-minibar\]\.wco-chrome \{\s*-webkit-app-region: no-drag;/,
+  );
 });

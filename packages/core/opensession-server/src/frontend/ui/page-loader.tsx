@@ -2,13 +2,13 @@ import * as React from "react";
 import { Spinner } from "./spinner";
 
 /**
- * The page loader: a quiet turning ring, for a whole region that has nothing
+ * The page loader: a quiet spinning arc, for a whole region that has nothing
  * in it yet.
  *
  * The app has three loading marks, and they are not interchangeable. Each says
  * a different thing, and the size of what is waiting picks between them:
  *
- *  - `PageLoader` (this) is for a whole page, pane or region. Same ring as the
+ *  - `PageLoader` (this) is for a whole page, pane or region. Same arc as the
  *    small spinner, one size up, so an empty canvas reads as waiting without a
  *    second piece of choreography competing with the copy under it. It used to
  *    be the launch splash's five-bar wave. At label scale that wave drew more

@@ -116,6 +116,7 @@ import { InlineAlert } from "../ui/state";
 import { mainSession } from "../lib/landing-session";
 import { sessionCarriesPr } from "../lib/session-prs";
 import { useNewLayoutPref } from "../lib/new-layout-pref";
+import { useRoomAfterResize } from "../lib/shell-resize";
 import type { NewTabMorphOrigin } from "../lib/session-tabs-types";
 import { ArchivedSessionItems } from "./ArchivedSessionItems";
 import { RenameDialog } from "./RenameDialog";
@@ -646,7 +647,7 @@ export function WorkspacePane({
         {sidePanel.resizeHandle}
         {/* The header's toggle moves here while the panel is open, so it
             keeps its top-right spot instead of riding the main area's edge. */}
-        <div className={cn(PANEL_TABS, "justify-end")}>
+        <div className={cn(PANEL_TABS, "justify-end")} data-panel-tabs>
           <SidePanelToggle inPanel onClick={() => setPanelOpen(false)} />
         </div>
         <div className={PANEL_BODY}>
@@ -690,7 +691,9 @@ export function WorkspacePane({
     observer.observe(el);
     return () => observer.disconnect();
   }, [topbarEl]);
-  const reviewSummaryHasRoom = paneW === 0 || paneW >= WS_SUMMARY_ROOM_W;
+  const reviewSummaryHasRoom = useRoomAfterResize(
+    paneW === 0 || paneW >= WS_SUMMARY_ROOM_W,
+  );
 
   function commitWorkspaceRename() {
     const name = renameDraft?.trim();

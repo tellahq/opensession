@@ -461,6 +461,10 @@
   --type-dialog-title: 17px;
   --type-section-title: 19px;
   --type-page-title: 24px;
+  /* The name a place's own page opens with (ui/page.tsx: Notifications,
+     Tasks, the Channels pages): larger than a Settings page's, since it is
+     the only heading the page has. */
+  --type-page-display: 30px;
   --type-stat: 28px;
   --type-stat-line: 32px;
   --type-input-phone: 16px;
@@ -507,6 +511,41 @@
 	   in Safari. Derived from --rf rather than declared twice, so the
 	   `@supports` flip below stays the only place either one moves. */
   --rp: calc(var(--rf) / 1.35);
+  /* The workspace panel's corner in the new layout (WORKSPACE_SHELL,
+	   lib/app-shell-classes): all four of its corners, a split's inner ones
+	   and the Glass look's. The same corner as the macOS window around it
+	   (measured on macOS 26 it matches a ~30px squircle), so the panel
+	   follows the window's rounding rather than sitting inside it with a
+	   tighter one. It is the scale's 2xl step, scaled by --rf like every
+	   other radius, so it is continuous (a squircle) wherever the browser
+	   can draw one, as the window's corner is.
+
+	   The corners a box cannot round for itself (the panel's top ones sit
+	   under the window row, inside its box) are cut or painted with these
+	   quarter shapes, each the part of its corner square that the rounding
+	   takes away: a circle here, the squircle base-global.css swaps in
+	   where corner-shape is supported. */
+  --pane-r: calc(22px * var(--rf));
+  --pane-corner-tl: radial-gradient(
+    circle farthest-side at 100% 100%,
+    transparent calc(100% - 0.5px),
+    #000
+  );
+  --pane-corner-tr: radial-gradient(
+    circle farthest-side at 0% 100%,
+    transparent calc(100% - 0.5px),
+    #000
+  );
+  --pane-corner-bl: radial-gradient(
+    circle farthest-side at 100% 0%,
+    transparent calc(100% - 0.5px),
+    #000
+  );
+  --pane-corner-br: radial-gradient(
+    circle farthest-side at 0% 0%,
+    transparent calc(100% - 0.5px),
+    #000
+  );
   /* Session column width — messages, work blocks, composer, ask cards all share
 	   it so the conversation reads as one column. */
   --session-col: 780px;
@@ -816,7 +855,20 @@ html[data-theme="light"][data-accent] {
   );
   --on-accent: var(--on-accent-light, #ffffff);
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
-  --bubble-user: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+
+/* Declared again on the workspace panel, because a custom property resolves
+   var() where it is declared: Glass gives the panel its own tinted --bg, and
+   a wash mixed into the white page on <html> came out lighter than the page
+   it sits on. A light accent (Honey, Lime) has no depth to separate it from
+   a light page, so it washes a deeper form of its hue in more strongly. */
+html[data-theme="light"][data-accent],
+html[data-theme="light"][data-accent] [data-workspace-shell] {
+  --bubble-user: color-mix(
+    in srgb,
+    var(--bubble-tint-light, var(--accent)) var(--bubble-mix-light, 12%),
+    var(--bg)
+  );
 }
 
 html[data-accent="sky"] {
@@ -827,6 +879,13 @@ html[data-accent="sky"] {
 html[data-accent="indigo"] {
   --accent-light: #356df3;
   --accent-dark: #5386f6;
+}
+
+/* Pink: the magenta of a candy button. White on it clears text contrast in
+   light; the dark fill trades a little of that for glow, as Coral does. */
+html[data-accent="pink"] {
+  --accent-light: #d4147f;
+  --accent-dark: #f0289a;
 }
 
 html[data-accent="coral"] {
@@ -844,22 +903,27 @@ html[data-accent="orange"] {
    as gold on a dark one, and one colour spares the picker a swatch that
    changes identity with the theme.
 
-   Its white glyph is a deliberate exception to the contrast rule the other
-   accents keep, at 1.62:1. It is the pairing this palette was drawn from and
-   it is only ever a glyph on a plate, never body text. The ink form is what
-   carries a label, and that deepens until it clears text contrast instead.
+   Its glyph is a deep honey brown, at 8.3:1, as Lime's is a dark green: white
+   on it was 1.62:1 and disappeared at the size of an arrow in a disc. The ink
+   form is what carries a label, and that deepens until it clears text
+   contrast instead.
 
    A switch or a checkbox has to read as on/off rather than as a colour, and
-   yellow does neither: it is 1.3:1 against a white page, and its white glyph is
-   the 1.62:1 that only works at the size of an arrow in a disc. Controls borrow
-   Sky in both appearances. */
+   yellow does neither: it is 1.3:1 against a white page. Controls borrow Sky
+   in both appearances, with their white glyph. */
 html[data-accent="lime"] {
   --accent-light: #eec75c;
   --accent-dark: #eec75c;
+  --on-accent-light: #3d2c00;
+  --on-accent-dark: #3d2c00;
   --accent-ink-light: #8d7110;
   --accent-ink-dark: #eec75c;
   --accent-control: #2495d6;
   --on-accent-control: #ffffff;
+  /* The surface gold (--yellow-tint): 12% of the honey itself is about as
+	   light as the page and leaves your bubble almost invisible. */
+  --bubble-tint-light: #f0b400;
+  --bubble-mix-light: 20%;
 }
 
 /* Black is the accent with no hue: it inverts with the page, so its fill is
@@ -879,6 +943,25 @@ html[data-accent="mono"] {
 html[data-theme="dark"][data-accent="mono"] {
   --accent-control: #2495d6;
   --on-accent-control: #ffffff;
+}
+
+/* Lime is Honey's case in green: a light fill with one value in both
+   appearances. Unlike Honey it carries a glyph well, in dark green rather
+   than white, at 8:1. Its ink deepens to clear text contrast on a white
+   page, and a control borrows that deeper green, which reads as on against
+   the page where the lime itself is 1.6:1. */
+html[data-accent="chartreuse"] {
+  --accent-light: #a8e02e;
+  --accent-dark: #a8e02e;
+  --on-accent-light: #1d3300;
+  --on-accent-dark: #1d3300;
+  --accent-ink-light: #3f7a00;
+  --accent-ink-dark: #a8e02e;
+  --accent-control: #4a8506;
+  --on-accent-control: #ffffff;
+  /* Honey's case for your bubble: a deeper lime, washed in more strongly. */
+  --bubble-tint-light: #7cc400;
+  --bubble-mix-light: 20%;
 }
 
 html[data-accent="green"] {
@@ -1023,6 +1106,17 @@ html[data-accent="green"] {
 	   1s spinners need no entry at all — the rule above already names them
 	   by their animation utility. */
 
+  /* The shared Spinner (ui/spinner.tsx) runs two clocks, the turn and its
+	   arc growing and shrinking. Both keep going, at half speed: gentler, but
+	   still plainly working. */
+  [data-progress="arc"] {
+    animation-duration: 2.8s !important;
+  }
+  [data-progress-arc] {
+    animation-duration: 2.4s !important;
+    animation-iteration-count: infinite !important;
+  }
+
   /* Status pulses — opacity breathing that encodes live session state
 	   (running vs waiting vs idle). The rule for this preference is "gentler,
 	   not zero: keep opacity, drop movement", and these are pure opacity.
@@ -1061,6 +1155,10 @@ html[data-accent="green"] {
   :root {
     --composer-shadow:
       0 2px 6px rgba(0, 0, 0, 0.16), 0 4px 20px rgba(0, 0, 0, 0.2);
+    /* Open on a phone, the field moves to its own line above the toolbar, and
+       the desktop corner made that two-row box read as a fat capsule. The
+       resting one-row pill stays fully round (Composer.tsx). */
+    --composer-radius: calc(18px * var(--rf));
   }
   html[data-theme="light"] {
     --composer-shadow:
@@ -1082,6 +1180,7 @@ html[data-accent="green"] {
     --type-dialog-title: 19px;
     --type-section-title: 24px;
     --type-page-title: 28px;
+    --type-page-display: 32px;
     --type-stat: 34px;
     --type-stat-line: 38px;
     --type-input-phone: 17px;

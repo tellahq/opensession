@@ -108,6 +108,55 @@ export function IconArrowDown(p: IconProps) {
   );
 }
 
+/** A stubby arrow, for a glyph beside a label inside a button (Push, Pull):
+ *  IconArrowUp/Down's long stem towers over the label there. The stem is
+ *  cut to the head's own width and the head drawn a little larger, so the
+ *  glyph reads as a square mark rather than a tall one. */
+export function IconArrowUpShort(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path {...stroke} d="M18 12L12 6L6 12" />
+      <path {...stroke} d="M12 18V7" />
+    </Svg>
+  );
+}
+
+export function IconArrowDownShort(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path {...stroke} d="M18 12L12 18L6 12" />
+      <path {...stroke} d="M12 6v11" />
+    </Svg>
+  );
+}
+
+/** An arrow down in a ring: an update to take, where IconArrowDown is a
+ *  direction and IconDownload is a file. `arrowClassName` moves the arrow
+ *  alone, and the ring clips it, so it can drop out of the ring and land
+ *  again inside it. */
+export function IconArrowDownCircle({
+  arrowClassName,
+  ...p
+}: IconProps & { arrowClassName?: string }) {
+  const clipId = React.useId();
+  return (
+    <Svg {...p}>
+      <defs>
+        <clipPath id={clipId}>
+          <circle cx="12" cy="12" r="6.5" />
+        </clipPath>
+      </defs>
+      <circle {...stroke} cx="12" cy="12" r="7.25" />
+      <g clipPath={`url(#${clipId})`}>
+        <g className={arrowClassName}>
+          <path {...stroke} d="M9 12.75L12 15.75L15 12.75" />
+          <path {...stroke} d="M12 8.25v7" />
+        </g>
+      </g>
+    </Svg>
+  );
+}
+
 /** Arrow down into a tray: save a file, where IconArrowDown is a direction. */
 export function IconDownload(p: IconProps) {
   return (
@@ -1111,6 +1160,25 @@ export function IconBook(p: IconProps) {
         d="M5.75 19.25V6.75C5.75 5.64543 6.64543 4.75 7.75 4.75H18.25V16.25H7.5C6.5335 16.25 5.75 17.0335 5.75 18V19.25Z"
       />
       <path {...stroke} d="M5.75 19.25H18.25" />
+    </Svg>
+  );
+}
+
+/** Books on a shelf, one leaning: the Library place, a collection rather
+ *  than one book to read. */
+export function IconBooks(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M4.75 19.25V7.75C4.75 7.19772 5.19772 6.75 5.75 6.75H7.25C7.80228 6.75 8.25 7.19772 8.25 7.75V19.25"
+      />
+      <path
+        {...stroke}
+        d="M8.25 19.25V5.75C8.25 5.19772 8.69772 4.75 9.25 4.75H11.25C11.8023 4.75 12.25 5.19772 12.25 5.75V19.25"
+      />
+      <path {...stroke} d="M13.33 18.52L15.72 7.27L19.14 8L16.75 19.25Z" />
+      <path {...stroke} d="M3.75 19.25H20.25" />
     </Svg>
   );
 }

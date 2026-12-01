@@ -65,12 +65,12 @@ function luminance(hex: string) {
 }
 
 describe("accent theme", () => {
-  test("matches the native seven-colour palette", () => {
-    expect(ACCENT_THEME_OPTIONS).toHaveLength(7);
+  test("has nine distinct colours", () => {
+    expect(ACCENT_THEME_OPTIONS).toHaveLength(9);
     expect(
       new Set(ACCENT_THEME_OPTIONS.map(({ light, dark }) => `${light}-${dark}`))
         .size,
-    ).toBe(7);
+    ).toBe(9);
   });
 
   test("the CSS tokens and pre-paint bootstrap contain the same palette", async () => {
@@ -112,7 +112,7 @@ describe("accent theme", () => {
     // The pre-paint bootstrap has to retire the same selections the bundle
     // does, or a migrated accent flashes its old id for one frame.
     expect(html).toMatch(
-      /var retired = \{\s*gold: "lime",\s*purple: "coral",\s*pink: "coral",\s*brown: "orange",\s*teal: "sky",?\s*\}/,
+      /var retired = \{\s*gold: "lime",\s*purple: "coral",\s*brown: "orange",\s*teal: "sky",?\s*\}/,
     );
   });
 
@@ -125,19 +125,8 @@ describe("accent theme", () => {
     expect(panel).not.toContain("title={option.label}");
   });
 
-  // Honey is the one deliberate exception, at 1.62:1. It is the pairing the
-  // palette was drawn from, and it is only ever a glyph on a plate; a label
-  // takes --accent-ink, which deepens until it clears text contrast. Asserting
-  // the number rather than skipping the case keeps the exception visible.
-  test("honey's white glyph is the one low-contrast pairing", () => {
-    const honey = getAccentThemeOption("lime");
-    expect(getOnAccentInk("lime", "light")).toBe("#ffffff");
-    expect(contrast(honey.light, "#ffffff")).toBeCloseTo(1.62, 1);
-  });
-
-  test("every other fill carries a legible glyph", () => {
+  test("every fill carries a legible glyph", () => {
     for (const option of ACCENT_THEME_OPTIONS) {
-      if (option.value === "lime") continue;
       for (const tone of ["light", "dark"] as const) {
         const fill = option[tone];
         const ink = getOnAccentInk(option.value, tone);
@@ -169,7 +158,6 @@ describe("accent theme", () => {
   test("migrates every retired accent to a hue still in the palette", () => {
     const retirements: [string, AccentTheme][] = [
       ["purple", "coral"],
-      ["pink", "coral"],
       ["brown", "orange"],
       ["teal", "sky"],
       ["gold", "lime"],
@@ -183,8 +171,18 @@ describe("accent theme", () => {
 
   test("defaults to sky for missing or unknown values", () => {
     expect(getAccentTheme()).toBe(DEFAULT_ACCENT_THEME);
-    storage.setItem("opensession-accent", "chartreuse");
+    storage.setItem("opensession-accent", "magenta");
     expect(getAccentTheme()).toBe(DEFAULT_ACCENT_THEME);
+  });
+
+  test("pink is a colour again, not a retired id", () => {
+    storage.setItem("opensession-accent", "pink");
+    expect(getAccentTheme()).toBe("pink");
+  });
+
+  test("lime takes a dark glyph", () => {
+    expect(getOnAccentInk("chartreuse", "light")).toBe("#1d3300");
+    expect(contrast("#a8e02e", "#1d3300")).toBeGreaterThan(4.5);
   });
 
   test("persists and applies a selection", () => {
@@ -203,7 +201,7 @@ describe("accent theme", () => {
     expect(isAccentTheme("lime")).toBe(true);
     expect(isAccentTheme("gold")).toBe(false);
     expect(isAccentTheme("teal")).toBe(false);
-    expect(isAccentTheme("chartreuse")).toBe(false);
+    expect(isAccentTheme("magenta")).toBe(false);
     expect(getAccentThemeOption("mono").dark).toBe("#ffffff");
   });
 });

@@ -11,17 +11,22 @@ import { whenCurrentUserReady } from "./auth-ready";
 import { repairDesktopPalettePaint } from "./palette-repaint";
 
 /**
- * Seven accents, ordered as a walk around the hue wheel from the blues.
+ * Nine accents, ordered as a walk around the hue wheel from the blues.
  *
  * Each fill runs at 92% of the chroma its hue can physically reach in sRGB at
  * its lightness, which keeps the palette vivid without clipping. That share is
  * flat across the wheel, but the results are not: Sky tops out below Indigo
  * and Coral, so the cool end reads calmer than the warm one.
  *
- * Two entries sit outside the rule. `lime` (Honey) is a yellow, and yellow only
- * exists at high lightness, so it keeps one value in both appearances; its ink
- * form deepens instead, since a label has to clear text contrast that a plate
- * does not. `mono` (Black) has no hue at all and inverts with the page.
+ * Three entries sit outside the rule. `lime` (Honey) is a yellow, and yellow
+ * only exists at high lightness, so it keeps one value in both appearances;
+ * its ink form deepens instead, since a label has to clear text contrast that
+ * a plate does not, and its plate carries a deep brown glyph rather than
+ * white. `chartreuse` (Lime) is light for the same reason and takes the same
+ * treatment, with a dark green glyph. `mono` (Black) has no hue at all and inverts with the page.
+ *
+ * Mind the ids: Honey is stored as `lime`, so Lime is `chartreuse`. `pink`
+ * was once retired to Coral and is a colour of its own again.
  *
  * The `value` is persisted per person, so these ids outlive their colours:
  * changing a hex re-themes everyone who chose that slot, while renaming one
@@ -48,7 +53,6 @@ const PREF_KEY = "accent";
 const RETIRED_THEMES = new Map<string, AccentTheme>([
   ["gold", "lime"],
   ["purple", "coral"],
-  ["pink", "coral"],
   ["brown", "orange"],
   ["teal", "sky"],
 ]);
@@ -63,13 +67,15 @@ export function getAccentTheme(): AccentTheme {
   return isAccentTheme(stored) ? stored : DEFAULT_ACCENT_THEME;
 }
 
-/** Black's fill inverts with the page, so it is the only accent whose glyph
- *  changes with the appearance. Honey's white glyph is the palette's one
- *  deliberate low-contrast pairing; see its block in base.css. */
+/** The glyph on an accent plate. Black's fill inverts with the page, so it
+ *  is the only accent whose glyph changes with the appearance; the two light
+ *  fills, Honey and Lime, carry a dark glyph of their own hue. */
 export function getOnAccentInk(
   theme: AccentTheme,
   tone: "light" | "dark",
-): "#000000" | "#ffffff" {
+): "#000000" | "#1d3300" | "#3d2c00" | "#ffffff" {
+  if (theme === "chartreuse") return "#1d3300";
+  if (theme === "lime") return "#3d2c00";
   return theme === "mono" && tone === "dark" ? "#000000" : "#ffffff";
 }
 

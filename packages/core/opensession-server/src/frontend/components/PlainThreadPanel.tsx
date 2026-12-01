@@ -113,7 +113,7 @@ function timeOf(iso: string): string {
   return d.toLocaleString([], {
     month: "short",
     day: "numeric",
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
     ...clockOptions(),
   });
@@ -416,7 +416,6 @@ export function PlainThreadActions({
           <Menu.Trigger
             render={
               <Button
-                size="sm"
                 variant="default"
                 icon={statusGlyph}
                 iconTone="full"
@@ -435,7 +434,6 @@ export function PlainThreadActions({
         </Menu.Root>
         {status === "DONE" ? (
           <Button
-            size="sm"
             variant="default"
             icon={<IconRestore size={20} />}
             disabled={busy}
@@ -446,7 +444,6 @@ export function PlainThreadActions({
           </Button>
         ) : (
           <Button
-            size="sm"
             variant="default"
             icon={<IconCheck size={20} />}
             disabled={busy}
@@ -460,7 +457,6 @@ export function PlainThreadActions({
           <Menu.Trigger
             render={
               <Button
-                size="sm"
                 variant="default"
                 icon={flagGlyph}
                 iconTone={flagTone ? "full" : "muted"}
@@ -485,7 +481,6 @@ export function PlainThreadActions({
           <Menu.Trigger
             render={
               <Button
-                size="sm"
                 variant="default"
                 icon={assigneeGlyph}
                 iconTone={thread.assignee ? "full" : "muted"}
@@ -524,7 +519,6 @@ export function PlainThreadActions({
             <Menu.Trigger
               render={
                 <Button
-                  size="sm"
                   variant="default"
                   icon={<IconTag size={20} />}
                   caret
@@ -581,7 +575,6 @@ export function PlainThreadActions({
         )}
         {plainUrl && !inBar && (
           <Button
-            size="sm"
             variant="default"
             trailing={<IconArrowUpRight size={20} />}
             render={<a href={plainUrl} target="_blank" rel="noreferrer" />}
@@ -595,7 +588,6 @@ export function PlainThreadActions({
             <Menu.Trigger
               render={
                 <Button
-                  size="sm"
                   variant="default"
                   icon={<IconDotsHorizontal size={20} />}
                   disabled={busy}
@@ -632,7 +624,6 @@ export function PlainThreadActions({
         ) : (
           <>
             <Button
-              size="sm"
               variant="default"
               icon={<IconPencil size={20} />}
               disabled={busy}
@@ -642,7 +633,6 @@ export function PlainThreadActions({
               Rename
             </Button>
             <Button
-              size="sm"
               variant="default"
               icon={<IconForbid size={20} />}
               disabled={busy}

@@ -17,7 +17,6 @@ import {
   IconChart,
   IconChevronRight,
   IconCopy,
-  IconDesk,
   IconFeed,
   IconDatabase,
   IconFile,
@@ -42,8 +41,6 @@ interface BuildAppCommandActionsOptions {
   currentTheme: EffectiveTheme;
   copyLinkPath: string | null;
   isPhone: boolean;
-  /** Settings → Preferences → Desk. Off drops "Open Desk". */
-  deskShown: boolean;
   nextChatAvailable: boolean;
   openNextChat: () => void;
   restorableArchived: UnifiedSession[];
@@ -62,10 +59,6 @@ interface BuildAppCommandActionsOptions {
   reopenLastArchived: ReturnType<
     typeof useSessionTabs
   >["archive"]["reopenLastArchived"];
-  setDeskOverlay: (next: {
-    open: boolean;
-    origin: "center" | "bottom-right";
-  }) => void;
   toggleSidebarCollapsed: () => void;
   showToast: (message: string) => void;
 }
@@ -75,7 +68,6 @@ export function buildAppCommandActions({
   currentTheme,
   copyLinkPath,
   isPhone,
-  deskShown,
   nextChatAvailable,
   openNextChat,
   restorableArchived,
@@ -86,7 +78,6 @@ export function buildAppCommandActions({
   closeSession,
   unarchiveSession,
   reopenLastArchived,
-  setDeskOverlay,
   toggleSidebarCollapsed,
   showToast,
 }: BuildAppCommandActionsOptions): CommandPaletteAction[] {
@@ -245,20 +236,6 @@ export function buildAppCommandActions({
       icon: <IconListCircles size={20} />,
       run: () => navigate({ view: "tasks" }),
     },
-    ...(deskShown
-      ? [
-          {
-            id: "desk",
-            label: "Open Desk",
-            description: "Open the standing concierge session",
-            category: "Actions",
-            keywords: ["concierge", "assistant"],
-            shortcut: shortcutPrimaryKeys("desk") ?? undefined,
-            icon: <IconDesk size={20} />,
-            run: () => setDeskOverlay({ open: true, origin: "center" }),
-          } satisfies CommandPaletteAction,
-        ]
-      : []),
     {
       id: "toggle-sidebar",
       label: sidebarCollapsed ? "Show sidebar" : "Hide sidebar",

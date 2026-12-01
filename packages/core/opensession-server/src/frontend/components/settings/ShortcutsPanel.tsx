@@ -369,34 +369,42 @@ export function ShortcutsPanel() {
     );
   }
 
+  // A capsule on the page's own card fill: beside the title on desktop, on
+  // its own row under the header on a phone. The list is the page; the
+  // search only narrows it.
+  const search = (
+    <div className="relative w-56 phone:w-full">
+      <IconSearch
+        size={20}
+        className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint"
+      />
+      <Input
+        className="rounded-full border-transparent bg-settings-plate pl-10 [&::-webkit-search-cancel-button]:hidden"
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search"
+        aria-label="Search shortcuts"
+      />
+    </div>
+  );
+
   return (
     <SettingsPanel>
       <SettingsHeader
         title="Keyboard shortcuts"
-        description="Change any shortcut from its row menu."
         actions={
-          customizedCount > 0 ? (
-            <Button size="sm" variant="soft" onClick={resetAllShortcuts}>
-              Reset all
-            </Button>
-          ) : undefined
+          <>
+            {customizedCount > 0 && (
+              <Button size="sm" variant="soft" onClick={resetAllShortcuts}>
+                Reset all
+              </Button>
+            )}
+            <div className="phone:hidden">{search}</div>
+          </>
         }
       />
-
-      <div className="relative px-5">
-        <IconSearch
-          size={20}
-          className="pointer-events-none absolute left-8 top-1/2 -translate-y-1/2 text-faint"
-        />
-        <Input
-          className="pl-10"
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search shortcuts"
-          aria-label="Search shortcuts"
-        />
-      </div>
+      <div className="hidden px-5 phone:block">{search}</div>
 
       {SHORTCUT_GROUPS.map((group) => {
         const rows = matches.filter((c) => c.group === group);

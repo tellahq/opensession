@@ -12,6 +12,7 @@ import { WorkspaceRow } from "../components/sidebar/WorkspaceRow";
 import { blockingOverlayOpen } from "../lib/blocking-overlay";
 import { setHide } from "../lib/hides";
 import type { NavigationActions } from "../lib/navigation";
+import { AIM_REST_MS, aimsAtRect, type AimPoint } from "../lib/hover-aim";
 import { pointerCanHover } from "../lib/pointer";
 import { markRead, markUnread } from "../lib/reads";
 import { sessionHasPr } from "../lib/session-prs";
@@ -366,16 +367,59 @@ export function useSidebarWorkspaceController({
     source: HTMLButtonElement;
   } | null>(null);
 
+  // The safe triangle (lib/hover-aim.ts). The card sits beside its row and
+  // runs well below it, so the way there crosses the rows underneath; each of
+  // them used to take the card on the way. Where the pointer left the card's
+  // row, and the card itself, say whether it is still heading for the card.
+  const wsCardRef = useRef<HTMLDivElement | null>(null);
+  const wsAimFrom = useRef<AimPoint | null>(null);
+  const wsAimStop = useRef<(() => void) | null>(null);
+
   const cancelWsHoverTimers = () => {
     if (wsHoverOpenT.current) clearTimeout(wsHoverOpenT.current);
     if (wsHoverCloseT.current) clearTimeout(wsHoverCloseT.current);
     wsHoverOpenT.current = null;
     wsHoverCloseT.current = null;
+    wsAimStop.current?.();
   };
-  function wsRowHoverEnter(row: WsRow, el: HTMLElement) {
+  function wsAimingAtCard(point: AimPoint) {
+    const card = wsCardRef.current;
+    const from = wsAimFrom.current;
+    return (
+      !!card && !!from && aimsAtRect(from, point, card.getBoundingClientRect())
+    );
+  }
+  /** The pointer crossed into another row on its way to the card: keep the
+   *  card while it keeps heading there, and hand it to this row once the
+   *  pointer strays out of the triangle or comes to rest. */
+  function holdWsCardWhileAiming(row: WsRow, el: HTMLElement) {
+    const swap = () => {
+      cancelWsHoverTimers();
+      setWsHover({ row, el });
+    };
+    const rest = () => {
+      if (wsHoverOpenT.current) clearTimeout(wsHoverOpenT.current);
+      wsHoverOpenT.current = setTimeout(swap, AIM_REST_MS);
+    };
+    const onMove = (event: MouseEvent) => {
+      if (wsAimingAtCard({ x: event.clientX, y: event.clientY })) rest();
+      else swap();
+    };
+    window.addEventListener("mousemove", onMove);
+    wsAimStop.current = () => {
+      window.removeEventListener("mousemove", onMove);
+      wsAimStop.current = null;
+    };
+    rest();
+  }
+  function wsRowHoverEnter(row: WsRow, el: HTMLElement, point: AimPoint) {
     if (rowRenameEditing(row) || !pointerCanHover()) return;
     cancelWsHoverTimers();
     if (wsHover) {
+      if (wsHover.el !== el && wsAimingAtCard(point)) {
+        holdWsCardWhileAiming(row, el);
+        return;
+      }
       setWsHover({ row, el });
       return;
     }
@@ -386,6 +430,7 @@ export function useSidebarWorkspaceController({
   function scheduleWsHoverClose() {
     if (wsHoverOpenT.current) clearTimeout(wsHoverOpenT.current);
     wsHoverOpenT.current = null;
+    wsAimStop.current?.();
     if (wsHoverCloseT.current) clearTimeout(wsHoverCloseT.current);
     wsHoverCloseT.current = setTimeout(() => setWsHover(null), 140);
   }
@@ -834,8 +879,16 @@ export function useSidebarWorkspaceController({
             );
             openWsRow(row, review);
           },
-          onMouseEnter: (event) => wsRowHoverEnter(row, event.currentTarget),
-          onMouseLeave: scheduleWsHoverClose,
+          onMouseEnter: (event) =>
+            wsRowHoverEnter(row, event.currentTarget, {
+              x: event.clientX,
+              y: event.clientY,
+            }),
+          onMouseLeave: (event) => {
+            if (wsHover?.el === event.currentTarget)
+              wsAimFrom.current = { x: event.clientX, y: event.clientY };
+            scheduleWsHoverClose();
+          },
           onMouseDown: (event) => {
             closeWsHover();
             if (event.button === 0 && !editing)
@@ -938,7 +991,14 @@ export function useSidebarWorkspaceController({
       >
         {wsHover && (
           <RowCardPopup anchor={wsHover.el}>
+            {/* Stretched over the card's 12px padding, so the pointer is
+                over the card as soon as it reaches the edge. React's
+                enter and leave (not native ones) on purpose: they count the
+                card's own portalled menus, like the repo switcher, as
+                inside it. */}
             <div
+              ref={wsCardRef}
+              className="-m-3 p-3"
               onMouseEnter={cancelWsHoverTimers}
               onMouseLeave={scheduleWsHoverClose}
             >

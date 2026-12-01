@@ -1,12 +1,6 @@
 import type { RefObject } from "react";
 import { useEffect, useEffectEvent, useRef } from "react";
 import type { CommandMenuHandle } from "../components/CommandMenuHost";
-import {
-  deskPanelOwnsFocus,
-  focusDeskPanel,
-  openDeskPanel,
-} from "../lib/desk-panel";
-import { getDeskShownPref } from "../lib/desk-pref";
 import { absoluteLink, copyToClipboard } from "../lib/share-link";
 import { matchesShortcut } from "../lib/shortcuts";
 
@@ -17,9 +11,6 @@ interface UseAppGlobalHotkeysOptions {
   closePalette: () => void;
   toggleSidebarCollapsed: () => void;
   showToast: (message: string) => void;
-  setDeskOverlay: React.Dispatch<
-    React.SetStateAction<{ open: boolean; origin: "center" | "bottom-right" }>
-  >;
   setShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
@@ -30,7 +21,6 @@ export function useAppGlobalHotkeys({
   closePalette,
   toggleSidebarCollapsed,
   showToast,
-  setDeskOverlay,
   setShortcutsOpen,
 }: UseAppGlobalHotkeysOptions) {
   // The link ⌘⇧C copies: the open session/workspace, or the open PR preview.
@@ -54,22 +44,6 @@ export function useAppGlobalHotkeys({
       if (matchesShortcut(e, "command-menu")) {
         e.preventDefault();
         commandMenuRef.current?.toggle();
-        return;
-      }
-      // A hidden Desk (Settings → Preferences) leaves ⌘J to the browser.
-      if (getDeskShownPref() && matchesShortcut(e, "desk")) {
-        // Summon the Desk, jump back into it, or dismiss it. On desktop the
-        // Desk is a floating panel that stays open while you work elsewhere,
-        // so an open Desk you are not in gets the caret rather than closing
-        // under you; a second press from inside it is the dismiss. A
-        // keyboard summon grows from the center because there is no spatial
-        // trigger to connect it to.
-        e.preventDefault();
-        const panel = openDeskPanel();
-        if (!panel) setDeskOverlay({ open: true, origin: "center" });
-        else if (deskPanelOwnsFocus(panel))
-          setDeskOverlay((desk) => ({ ...desk, open: false }));
-        else focusDeskPanel(panel);
         return;
       }
       if (matchesShortcut(e, "shortcuts-help")) {
@@ -114,7 +88,7 @@ export function useAppGlobalHotkeys({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [paletteOpenRef, commandMenuRef, setDeskOverlay, setShortcutsOpen]);
+  }, [paletteOpenRef, commandMenuRef, setShortcutsOpen]);
 
   return copyLinkPathRef;
 }

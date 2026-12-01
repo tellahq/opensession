@@ -225,6 +225,8 @@ export const text = stylex.defineConsts({
   dialogTitle: "var(--type-dialog-title)",
   sectionTitle: "var(--type-section-title)",
   pageTitle: "var(--type-page-title)",
+  /** A place's own page (ui/page.tsx), whose title is its only heading. */
+  pageDisplay: "var(--type-page-display)",
   stat: "var(--type-stat)",
   /** A lone emoji that is the whole illustration of a screen. */
   glyphHero: "2.25rem",
@@ -326,8 +328,13 @@ export const motion = stylex.defineConsts({
   /** A sliding indicator (the underline under a tab). */
   slide: "200ms",
   easeOut: "cubic-bezier(0, 0, 0.2, 1)",
-  /** One turn of a progress spinner. */
-  spin: "1s",
+  /** One turn of a progress spinner, and one grow-and-shrink of its arc:
+   *  two clocks that never line up, so the motion never visibly loops. */
+  spin: "1.4s",
+  arc: "1.2s",
+  /** The arc's ease: its front races ahead, then creeps while the back
+   *  catches up. */
+  arcEase: "cubic-bezier(0.4, 0, 0.2, 1)",
   /** Spatial changes that cross the screen: a sheet sliding up. */
   long: "var(--dur-lg)",
   /** A dialog's enter and exit, a step slower than a control's. */
@@ -443,11 +450,17 @@ export const material = stylex.defineConsts({
   plateRim: "var(--glass-plate-rim, 0 0 #0000)",
   /** The coloured light a filled plate casts on what is under it. */
   accentGlow:
-    "0 4px 14px -4px color-mix(in srgb, var(--accent) var(--glass-glow, 0%), transparent)",
+    "0 6px 18px -6px color-mix(in srgb, var(--accent) var(--glass-glow, 0%), transparent)",
   redGlow:
-    "0 4px 14px -4px color-mix(in srgb, var(--red) var(--glass-glow, 0%), transparent)",
+    "0 6px 18px -6px color-mix(in srgb, var(--red) var(--glass-glow, 0%), transparent)",
   /** A raised neutral control (Button `default`, the segmented knob). */
   controlGloss: "var(--glass-control-gloss, none)",
+  /** A neutral button's fill: paper when flat; under Glass a soft tone of
+   *  the surface it sits on, which separates it by colour instead of by an
+   *  edge, and the wash it takes under the pointer, which the flat look
+   *  shows with a firmer edge instead. */
+  controlFill: "var(--glass-control-fill, var(--button-surface))",
+  controlHover: "var(--glass-control-hover, none)",
   /** A raised control's hairline, and the firmer one under the pointer.
    *  Glass draws the edge in its shadow stack instead. */
   controlEdge: "var(--glass-control-edge, var(--border))",
@@ -460,6 +473,12 @@ export const material = stylex.defineConsts({
     "var(--glass-knob-shadow, 0 1px 3px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.07))",
   /** The lit top edge of a floating surface: popups and floating pills. */
   rim: "var(--glass-rim, 0 0 #0000)",
+  /** How far a pressed control sinks, and the curve it moves on: a spring
+   *  that overshoots on the way back up under Glass, the shared ease when
+   *  flat. Only the scale takes it; colours keep `motion.ease`. */
+  pressScale: "var(--glass-press-scale, 0.96)",
+  pressEase: "var(--glass-press-ease, var(--ease))",
+  pressDuration: "var(--glass-press-duration, var(--dur-micro))",
 });
 
 /**
@@ -591,6 +610,9 @@ export const geometry = stylex.defineConsts({
   pageBottom: "60px",
   pageTopNarrow: "18px",
   pageHeaderGap: "22px",
+  /** A page's empty state (EmptyState placement="page"): the plate its 40px
+   *  glyph sits on, and the air above it, so an empty page reads as resting
+   *  rather than as a list that failed to arrive. */
   pageFiltersGap: "18px",
   /** The Running pill's block padding. */
   pillPadBlock: "3px",
@@ -649,6 +671,18 @@ export const geometry = stylex.defineConsts({
   /** A pane's waiting state: at least this tall, its copy this wide. */
   paneEmptyMinHeight: "240px",
   paneEmptyMeasure: "340px",
+  /** A page's empty state: it rests a little above the middle, under this
+   *  much air, and leads with two sheets of paper this size, the back one
+   *  peeking out to the left by `emptyArtWidth` less a sheet. */
+  emptyPageTop: "clamp(56px, 21vh, 210px)",
+  emptyArtWidth: "96px",
+  emptyArtHeight: "92px",
+  emptySheetWidth: "66px",
+  emptySheetHeight: "84px",
+  emptySheetPad: "11px",
+  emptySheetBar: "4px",
+  emptySheetBarGap: "5px",
+  emptyPageMeasure: "44ch",
   turnGap: "18px",
   /** A toast: as wide as its message, up to 480px, never past the window. */
   toastMaxWidth: "min(480px, calc(100vw - 32px))",
@@ -698,11 +732,6 @@ export const geometry = stylex.defineConsts({
    *  thumb meets stays past 44px across. */
   headerSegmentWidth: "52px",
   headerSegmentHeight: "40px",
-  /** The middle dot between runs of metadata: glyph geometry, sized so it
-   *  lands centred against 11px text. */
-  metaDot: "16px",
-  /** The model name in the session subtitle gives way before the cost. */
-  headerModelMax: "45vw",
   /** The connection dot on the organization mark, and its cut-out ring. */
   logoStatusDot: "10px",
   logoStatusRing: "2px",
@@ -904,6 +933,11 @@ export const sidebarScale = stylex.defineConsts({
   reserve3: "98px",
   reserve4: "128px",
   reserveStandingPhone: "52px",
+  /** A standing add mark's reserve on desktop: its 10px edge plus its box
+   *  (the row chip plus 6px), less the 2px its glyph sits inside that box,
+   *  plus 6px of air, so the robot or origin mark beside the title keeps a
+   *  clear gap from the inbox glyph. */
+  reserveStanding: "calc(var(--sidebar-row-action, 26px) + 20px)",
   /** A row title: its leading, and where its trailing fade starts. */
   titleLeading: "1.35",
   titleFade: "calc(100% - 24px)",

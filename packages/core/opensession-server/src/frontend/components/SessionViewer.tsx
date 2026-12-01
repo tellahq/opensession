@@ -172,7 +172,6 @@ import { TypingIndicator } from "./TypingIndicator";
 import { ComposerAgents } from "./ComposerAgents";
 import { WorkersFlap } from "./threads/WorkersFlap";
 import { liveThreads } from "../lib/session-threads";
-import { UsageMeter } from "./UsageMeter";
 import { SchedulePromptButton } from "./SchedulePrompt";
 import {
   ShippedChangeComposer,
@@ -342,12 +341,7 @@ import {
   SCROLL_ACTION_CLEARANCE,
   SUGGESTIONS_CLEARANCE,
 } from "../lib/session-viewer-classes";
-import {
-  HEADER_SESSIONBAR,
-  HEADER_SESSIONBAR_MODEL,
-  HEADER_SESSIONBAR_SEP,
-  MOBILE_CONTROL_GLASS,
-} from "../lib/app-header-classes";
+import { MOBILE_CONTROL_GLASS } from "../lib/app-header-classes";
 import type { SessionViewerProps } from "../lib/session-viewer-bindings";
 
 import {
@@ -424,7 +418,7 @@ export function SessionViewer({
     topbarEl,
     headerRepoEl,
     headerActionsEl,
-    headerModelEl,
+    headerStatusEl,
     rightPanelEl,
   },
   workspace: {
@@ -1540,7 +1534,7 @@ export function SessionViewer({
           topbarEl,
           headerActionsEl,
           headerRepoEl,
-          headerModelEl,
+          headerStatusEl,
           headerRef,
           headerActionsRef,
           panelAvailable,

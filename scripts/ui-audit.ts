@@ -600,6 +600,32 @@ export function countSmallIconLabelButtons(source: string): number {
   return n;
 }
 
+/**
+ * A class string that reveals something on hover or focus-within of a group
+ * (`group-hover:opacity-100`, `group-focus-within/row:visible`). An action
+ * that waits for the pointer can't be found on touch or at a glance, so a
+ * row's own action is always shown. A deliberate reveal (a tab's close, a
+ * glyph that swaps for a chevron) carries a keep marker just above it.
+ */
+export function countHoverReveals(source: string): number {
+  const marked = source.replace(KEEP_COMMENT, ` "${KEEP_MARKER}" `);
+  const clean = stripComments(marked);
+  const reveal =
+    /(?:^|[\s:])group-(?:hover|focus-within)(?:\/[\w-]+)?:(?:opacity-100|visible)\b/;
+  let n = 0;
+  let lastEnd = 0;
+  for (const match of clean.matchAll(STRING_LITERAL)) {
+    const start = match.index ?? 0;
+    const end = start + match[0].length;
+    if (!reveal.test(match[2] ?? "")) continue;
+    const before = clean.slice(Math.max(lastEnd, start - 400), start);
+    lastEnd = end;
+    if (before.includes(KEEP_MARKER)) continue;
+    n++;
+  }
+  return n;
+}
+
 type Signal = {
   id: string;
   /** One line, printed beside the count: what to reach for instead. */
@@ -923,6 +949,13 @@ const SIGNALS: Signal[] = [
       'size="md" for a Button with an icon and a label; sm is for text-only and icon-only',
     exempt: ["ui/"],
     count: countSmallIconLabelButtons,
+  },
+  {
+    id: "hover-reveal",
+    instead:
+      "show the action always; keep a deliberate reveal with // ui-audit-keep: <reason>",
+    exempt: ["ui/"],
+    count: countHoverReveals,
   },
   {
     id: "button-skin",

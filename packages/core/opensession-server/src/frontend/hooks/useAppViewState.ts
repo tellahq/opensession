@@ -247,13 +247,6 @@ export function useAppViewState({
   // not reconcile the active route, viewer, and sidebar before the overlay can
   // paint.
   const commandMenuRef = useRef<CommandMenuHandle>(null);
-  // The Desk overlay (⌘J / the floating desk button): a standing concierge
-  // session on top of whatever view is open. Its entrance origin follows the
-  // invocation: the corner launcher is spatial, while the shortcut is not.
-  const [deskOverlay, setDeskOverlay] = useState<{
-    open: boolean;
-    origin: "center" | "bottom-right";
-  }>({ open: false, origin: "bottom-right" });
   // The shortcut cheat sheet (⌘/): every chord on one card, over any view.
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // Open-task count for the Tasks toolbar entry — refreshed on every
@@ -326,8 +319,6 @@ export function useAppViewState({
     setSessionComposerPrefills,
     addToSessionInput,
     commandMenuRef,
-    deskOverlay,
-    setDeskOverlay,
     shortcutsOpen,
     setShortcutsOpen,
     taskCount,

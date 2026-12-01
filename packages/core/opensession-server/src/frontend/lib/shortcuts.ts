@@ -39,7 +39,6 @@ export type { Chord } from "./shortcut-chord";
 
 export type ShortcutId =
   | "command-menu"
-  | "desk"
   | "history-back"
   | "history-forward"
   | "notifications"
@@ -109,13 +108,6 @@ export const SHORTCUT_COMMANDS: ShortcutCommand[] = [
     description: "Open your notifications",
     group: "Navigation",
     defaults: ["mod+shift+u"],
-  },
-  {
-    id: "desk",
-    title: "Desk",
-    description: "Open the desk overlay",
-    group: "Navigation",
-    defaults: ["mod+j"],
   },
   {
     id: "history-back",

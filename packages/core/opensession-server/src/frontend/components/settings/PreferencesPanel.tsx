@@ -42,12 +42,6 @@ import {
   onDefaultRepoPrefChanged,
   setDefaultRepoPref,
 } from "../../lib/default-repo-pref";
-import { setDeskShownPref, useDeskShown } from "../../lib/desk-pref";
-import {
-  getDeskVoicePref,
-  onDeskVoiceChanged,
-  setDeskVoicePref,
-} from "../../lib/desk-voice-pref";
 import {
   getPinNewSessions,
   getPinNewWorkspaces,
@@ -75,11 +69,6 @@ import {
   setTurnWorkPref,
 } from "../../lib/turn-activity";
 import {
-  getLiveTypingPref,
-  onLiveTypingChanged,
-  setLiveTypingPref,
-} from "../../lib/live-typing-pref";
-import {
   getThinkingMessagesPref,
   onThinkingMessagesChanged,
   setThinkingMessagesPref,
@@ -99,32 +88,12 @@ import {
   setReplySuggestionsPref,
 } from "../../lib/reply-suggestions";
 import {
-  getNextChatButtonPref,
-  onNextChatButtonChanged,
-  setNextChatButtonPref,
-} from "../../lib/next-chat-pref";
-import {
-  getPrLinksOnGithubPref,
-  onPrLinksOnGithubChanged,
-  setPrLinksOnGithubPref,
-} from "../../lib/pr-links-on-github";
-import {
   getPreviewAutoOpenPref,
   onPreviewAutoOpenChanged,
   setPreviewAutoOpenPref,
 } from "../../lib/preview-auto-open-pref";
 import { setLinksInBrowserTabPref } from "../../lib/links-in-browser-tab-pref";
 import { useLinksInBrowserTab } from "../../lib/links-in-browser-tab";
-import {
-  getServerHealthMonitorPref,
-  onServerHealthMonitorChanged,
-  setServerHealthMonitorPref,
-} from "../../lib/server-health-pref";
-import {
-  getSessionContextRowPref,
-  onSessionContextRowChanged,
-  setSessionContextRowPref,
-} from "../../lib/session-context-pref";
 import { Textarea } from "../../ui/input";
 import { Button } from "../../ui/button";
 import {
@@ -574,11 +543,7 @@ function ComposerSection() {
     getComposerAutocompletePref,
     onComposerAutocompleteChanged,
   );
-  const nextChatButton = usePref(
-    getNextChatButtonPref,
-    onNextChatButtonChanged,
-  );
-  const [autocompleteAvailable, setAutocompleteAvailable] = useState(true);
+  const [autocompleteAvailable, setAutocompleteAvailable] = useState(false);
   useEffect(() => {
     let live = true;
     void composerAutocompleteAvailable().then((ok) => {
@@ -631,35 +596,27 @@ function ComposerSection() {
             }
           />
         </SettingGroup>
-        <SettingGroup>
-          <SwitchRow
-            title="Quick replies"
-            checked={quickReplies}
-            onChange={setReplySuggestionsPref}
-          />
-          <SwitchRow
-            title="Predicted reply"
-            checked={predictions}
-            onChange={setComposerPredictionsPref}
-          />
+        {/* Quick replies and the predicted reply are one choice: whether
+            the composer offers what to say next. */}
+        <SwitchRow
+          title="Suggestions"
+          desc="Quick replies and a predicted reply after each answer."
+          checked={quickReplies || predictions}
+          onChange={(on) => {
+            setReplySuggestionsPref(on);
+            setComposerPredictionsPref(on);
+          }}
+        />
+        {/* Each autocomplete is a paid call on the OpenAI key, so it stays
+            its own opt-in, and only where there is a key to pay with. */}
+        {autocompleteAvailable && (
           <SwitchRow
             title="Autocomplete"
-            desc={
-              autocompleteAvailable
-                ? undefined
-                : "Needs an OpenAI key in Settings, Models."
-            }
-            checked={autocomplete && autocompleteAvailable}
-            disabled={!autocompleteAvailable}
+            desc="Finishes your sentence as you type."
+            checked={autocomplete}
             onChange={setComposerAutocompletePref}
           />
-        </SettingGroup>
-        <SwitchRow
-          title="Next button"
-          desc="Jump to the next unread chat."
-          checked={nextChatButton}
-          onChange={setNextChatButtonPref}
-        />
+        )}
       </SettingCard>
     </>
   );
@@ -668,7 +625,6 @@ function ComposerSection() {
 function TranscriptSection() {
   const turnActivity = usePref(getTurnActivityPrefs, onTurnActivityChanged);
   const thinking = usePref(getThinkingMessagesPref, onThinkingMessagesChanged);
-  const liveTyping = usePref(getLiveTypingPref, onLiveTypingChanged);
   return (
     <>
       <SettingsGroupLabel>Transcript</SettingsGroupLabel>
@@ -719,12 +675,6 @@ function TranscriptSection() {
             }
           />
         </SettingGroup>
-        <SwitchRow
-          title="Live typing"
-          desc="Show replies as they are written."
-          checked={liveTyping}
-          onChange={setLiveTypingPref}
-        />
         <YouShouldKnowRow />
       </SettingCard>
     </>
@@ -757,7 +707,6 @@ function SidebarSection() {
 }
 
 function LinksSection() {
-  const onGithub = usePref(getPrLinksOnGithubPref, onPrLinksOnGithubChanged);
   const autoOpen = usePref(getPreviewAutoOpenPref, onPreviewAutoOpenChanged);
   const inBrowserTab = useLinksInBrowserTab();
   return (
@@ -777,67 +726,6 @@ function LinksSection() {
             onChange={setPreviewAutoOpenPref}
           />
         )}
-        <SwitchRow
-          title="Open pull requests on GitHub"
-          desc="This device only."
-          checked={onGithub}
-          onChange={setPrLinksOnGithubPref}
-        />
-      </SettingCard>
-    </>
-  );
-}
-
-function DeskSection() {
-  const shown = useDeskShown();
-  const voice = usePref(getDeskVoicePref, onDeskVoiceChanged);
-  return (
-    <>
-      <SettingsGroupLabel>Desk</SettingsGroupLabel>
-      <SettingCard>
-        <SwitchRow
-          title="Show Desk"
-          desc="Adds the Desk button and ⌘J."
-          checked={shown}
-          onChange={setDeskShownPref}
-        />
-        {shown && (
-          <SwitchRow
-            title="Voice mode"
-            checked={voice}
-            onChange={setDeskVoicePref}
-          />
-        )}
-      </SettingCard>
-    </>
-  );
-}
-
-function DebugSection() {
-  const sessionContext = usePref(
-    getSessionContextRowPref,
-    onSessionContextRowChanged,
-  );
-  const serverHealth = usePref(
-    getServerHealthMonitorPref,
-    onServerHealthMonitorChanged,
-  );
-  return (
-    <>
-      <SettingsGroupLabel>Debug</SettingsGroupLabel>
-      <SettingCard>
-        <SwitchRow
-          title="Session context"
-          desc="Show what the model received first."
-          checked={sessionContext}
-          onChange={setSessionContextRowPref}
-        />
-        <SwitchRow
-          title="Server health"
-          desc="CPU, memory and disk in the sidebar."
-          checked={serverHealth}
-          onChange={setServerHealthMonitorPref}
-        />
       </SettingCard>
     </>
   );
@@ -847,18 +735,13 @@ function DebugSection() {
 export function PreferencesPanel() {
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Preferences"
-        description="How new sessions start and the composer behaves."
-      />
+      <SettingsHeader title="Preferences" />
       <NewSessionsSection />
       <ComposerSection />
       <LinksSection />
       <VoiceAudioSection />
       <DictationVocabularySection />
-      <DeskSection />
       <PersonalPromptPanel />
-      <DebugSection />
     </SettingsPanel>
   );
 }
@@ -931,10 +814,7 @@ function DictationVocabularySection() {
 export function AppearancePanel() {
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Appearance"
-        description="Theme, transcript and sidebar."
-      />
+      <SettingsHeader title="Appearance" />
       <AppearanceSection />
       <TranscriptSection />
       <SidebarSection />

@@ -225,7 +225,12 @@ export function SidePanelHost({
     ) : null;
 
   const strip = (
-    <div className={PANEL_TABS} role="tablist" aria-label="Side panel">
+    <div
+      className={PANEL_TABS}
+      role="tablist"
+      aria-label="Side panel"
+      data-panel-tabs
+    >
       <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
         {shown.map((tab) => {
           const active = current === tab;
@@ -257,7 +262,8 @@ export function SidePanelHost({
                       "-mr-1 inline-flex shrink-0 transition-opacity",
                       active
                         ? "opacity-100"
-                        : "opacity-0 group-hover/ptab:opacity-100 has-[:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100",
+                        : // ui-audit-keep: a tab's close button shows on hover, as browser tabs do; the active tab always shows it.
+                          "opacity-0 group-hover/ptab:opacity-100 has-[:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100",
                     )}
                   >
                     <Button

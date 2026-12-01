@@ -33,11 +33,14 @@ export interface NavigationActions {
   openPrs(): void;
   openIssues(): void;
   openFeed(): void;
+  /** Your notifications as a page. */
+  openInbox(): void;
   openSettings(section?: SettingsSectionKey): void;
   openTasks(): void;
   openAutomation(name: string): void;
   openPrItem(item: ReviewQueueItem): Promise<void>;
-  openPlain(): void;
+  /** The Support page, with `threadId`'s ticket open when given. */
+  openPlain(threadId?: string): void;
   openSupportTinder(): void;
   openReports(target?: NavigationReportTarget): void;
   openDatabases(databaseId?: string): void;

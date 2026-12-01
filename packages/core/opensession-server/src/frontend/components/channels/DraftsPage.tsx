@@ -56,13 +56,13 @@ function MessageListRow({
   trailing?: ReactNode;
 }) {
   return (
-    <li className="group relative">
+    <li className="relative">
       <ListRow
         onClick={onOpen}
         className={cn(
           "-mx-3 w-[calc(100%+24px)] items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-hover",
-          // A touch screen shows the action all the time, beside the time.
-          trailing && isTouchPrimary && "pr-12",
+          // The action stays beside the time, never waiting for a hover.
+          trailing && "pr-12",
         )}
       >
         <span className="pt-px">
@@ -76,12 +76,7 @@ function MessageListRow({
             {inThread && (
               <span className="shrink-0 text-meta text-faint">In a thread</span>
             )}
-            <span
-              className={cn(
-                "ml-auto shrink-0 text-meta text-faint tabular-nums",
-                trailing && !isTouchPrimary && "group-hover:invisible",
-              )}
-            >
+            <span className="ml-auto shrink-0 text-meta text-faint tabular-nums">
               {when}
             </span>
           </span>
@@ -91,13 +86,7 @@ function MessageListRow({
         </span>
       </ListRow>
       {trailing && (
-        <span
-          className={cn(
-            isTouchPrimary
-              ? "absolute top-1/2 -right-3 -translate-y-1/2"
-              : "absolute top-1.5 right-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100",
-          )}
-        >
+        <span className="absolute top-1/2 -right-3 -translate-y-1/2">
           {trailing}
         </span>
       )}
@@ -216,8 +205,8 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
                   trailing={
                     <Tooltip label="Delete draft">
                       <Button
-                        variant="ghost"
-                        size={isTouchPrimary ? "xl" : "md"}
+                        variant="quiet"
+                        size={isTouchPrimary ? "xl" : "sm"}
                         icon={TRASH_GLYPH}
                         aria-label={`Delete draft to ${label}`}
                         onClick={() =>
@@ -231,7 +220,11 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
             })}
           </ul>
         ) : (
-          <EmptyState icon={<IconPencil size={22} />} title="No drafts">
+          <EmptyState
+            placement="page"
+            icon={<IconPencil size={22} />}
+            title="No drafts"
+          >
             Anything you leave unsent in a message box waits here.
           </EmptyState>
         )
@@ -261,8 +254,8 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
                   trailing={
                     <Tooltip label="Cancel">
                       <Button
-                        variant="ghost"
-                        size={isTouchPrimary ? "xl" : "md"}
+                        variant="quiet"
+                        size={isTouchPrimary ? "xl" : "sm"}
                         icon={CANCEL_GLYPH}
                         aria-label={`Cancel scheduled message to ${label}`}
                         onClick={() => void cancel(message)}
@@ -275,7 +268,7 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
           </ul>
         ) : (
           <EmptyState
-            className="py-12"
+            placement="page"
             icon={<IconClock size={22} />}
             title="Nothing scheduled"
           >
@@ -310,7 +303,11 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
           })}
         </ul>
       ) : (
-        <EmptyState icon={<IconSend size={22} />} title="Nothing sent yet">
+        <EmptyState
+          placement="page"
+          icon={<IconSend size={22} />}
+          title="Nothing sent yet"
+        >
           Messages you send in Slack show here.
         </EmptyState>
       )}

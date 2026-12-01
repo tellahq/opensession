@@ -97,10 +97,7 @@ export function AuditPanel() {
 
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Audit log"
-        description="Every prompt, tool decision and account switch. Kept for 400 days."
-      />
+      <SettingsHeader title="Audit log" />
 
       <div className="mb-3 flex flex-wrap items-center gap-2 px-5">
         <Select

@@ -9,6 +9,7 @@ import {
 import { cn } from "./cn";
 import { SELECTABLE } from "./dialog-styles";
 import { focusStyles } from "./focus-styles";
+import { emptyArtMarker } from "./markers.stylex";
 import { PageLoader } from "./page-loader";
 import { Spinner } from "./spinner";
 import { sx } from "./sx";
@@ -21,6 +22,7 @@ import {
   motion,
   opacity,
   radius,
+  shadow,
   space,
   text,
   weight,
@@ -65,13 +67,22 @@ import {
 
 /** Where the state sits — decides padding, alignment and whether it draws its
  * own surface. Never the meaning: the same state reads the same everywhere. */
-export type StatePlacement = "block" | "card" | "row";
+export type StatePlacement = "block" | "card" | "row" | "page";
 
 /** A tone's ink at a fixed strength over whatever is behind it. */
 const ink = (c: string, pct: number) =>
   `color-mix(in oklab, ${c} ${pct}%, transparent)`;
 
 const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
+
+// A page's empty sheets arrive as one stack and fan apart, so the picture
+// lands as a small gesture rather than appearing whole.
+const fanBack = stylex.keyframes({
+  from: { opacity: 0, transform: `translateX(${space.s20}) rotate(0deg)` },
+});
+const fanFront = stylex.keyframes({
+  from: { opacity: 0, transform: `translateY(${space.s4}) rotate(0deg)` },
+});
 
 const styles = stylex.create({
   // Stands in for a whole region: the `.loading`/`.empty` look (40px of air,
@@ -97,6 +108,98 @@ const styles = stylex.create({
   // Lives inside a card's row list: matches SettingRow's padding so it lands
   // on the same left edge as the rows it replaces.
   row: { paddingInline: space.s20, paddingBlock: space.s16 },
+
+  // Stands in for a whole page: rests a little above the middle, as a page
+  // would read if it had one thing on it, and leads with a picture of what
+  // will fill it rather than a lone glyph.
+  page: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    paddingTop: geometry.emptyPageTop,
+    paddingBottom: space.s40,
+    paddingInline: space.s20,
+    textAlign: "center",
+  },
+  art: {
+    position: "relative",
+    flexShrink: 0,
+    width: geometry.emptyArtWidth,
+    height: geometry.emptyArtHeight,
+    marginBottom: space.s20,
+  },
+  sheet: {
+    position: "absolute",
+    display: "flex",
+    flexDirection: "column",
+    gap: geometry.emptySheetBarGap,
+    width: geometry.emptySheetWidth,
+    height: geometry.emptySheetHeight,
+    padding: geometry.emptySheetPad,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popup,
+    boxShadow: shadow.ringSm,
+    transformOrigin: "50% 100%",
+    animationDuration: motion.long,
+    animationTimingFunction: motion.toastEase,
+    animationFillMode: "backwards",
+    transitionProperty: { default: "transform", [media.reducedMotion]: "none" },
+    transitionDuration: motion.long,
+    transitionTimingFunction: motion.toastEase,
+  },
+  sheetBack: {
+    left: 0,
+    top: space.s6,
+    transform: {
+      default: "rotate(-7deg)",
+      [stylex.when.ancestor(":hover", emptyArtMarker)]: {
+        default: null,
+        [media.hover]: `translateX(calc(-1 * ${space.s4})) rotate(-11deg)`,
+      },
+    },
+    animationName: { default: fanBack, [media.reducedMotion]: "none" },
+  },
+  sheetFront: {
+    right: 0,
+    top: 0,
+    transform: {
+      default: "rotate(3deg)",
+      [stylex.when.ancestor(":hover", emptyArtMarker)]: {
+        default: null,
+        [media.hover]: `translate(${space.s4}, calc(-1 * ${space.s2})) rotate(6deg)`,
+      },
+    },
+    animationName: { default: fanFront, [media.reducedMotion]: "none" },
+  },
+  sheetBar: {
+    flexShrink: 0,
+    height: geometry.emptySheetBar,
+    borderRadius: radius.pill,
+    backgroundColor: color.hover,
+  },
+  sheetGlyph: {
+    position: "absolute",
+    right: space.s8,
+    bottom: space.s8,
+    display: "flex",
+    color: color.faint,
+  },
+  pageTitle: {
+    fontSize: text.body,
+    fontWeight: weight.medium,
+    lineHeight: leading.tight,
+    color: color.dim,
+  },
+  pageBody: {
+    marginTop: space.s4,
+    maxWidth: geometry.emptyPageMeasure,
+    fontSize: text.label,
+    lineHeight: leading.snug,
+    color: color.faint,
+    textWrap: "balance",
+  },
+  actionPage: { marginTop: space.s16 },
 
   emptyIcon: { color: color.faint },
   emptyTitle: {
@@ -304,7 +407,31 @@ const placements = {
   block: styles.block,
   card: styles.card,
   row: styles.row,
+  page: styles.page,
 } satisfies Record<StatePlacement, StyleXStyles>;
+
+const FRONT_BARS = ["72%", "52%", "80%", "38%"];
+const BACK_BARS = ["64%", "84%", "46%", "70%", "30%"];
+
+/** Two sheets of paper, the feature's glyph on the front one: a picture of
+ *  the thing that will fill the page. Decorative, so hidden from readers. */
+function EmptyArt({ icon }: { icon?: React.ReactNode }) {
+  return (
+    <div aria-hidden {...stylex.props(styles.art)}>
+      <div {...stylex.props(styles.sheet, styles.sheetBack)}>
+        {BACK_BARS.map((w) => (
+          <div key={w} {...stylex.props(styles.sheetBar, styles.barWidth(w))} />
+        ))}
+      </div>
+      <div {...stylex.props(styles.sheet, styles.sheetFront)}>
+        {FRONT_BARS.map((w) => (
+          <div key={w} {...stylex.props(styles.sheetBar, styles.barWidth(w))} />
+        ))}
+        {icon && <span {...stylex.props(styles.sheetGlyph)}>{icon}</span>}
+      </div>
+    </div>
+  );
+}
 
 export function EmptyState({
   icon,
@@ -316,14 +443,26 @@ export function EmptyState({
   children,
   ...props
 }: Omit<React.ComponentPropsWithoutRef<"div">, "title"> & {
-  /** 22px glyph from components/icons.tsx. Block placement only — in a row
-   *  or card it would out-weigh the sentence beside it. */
+  /** 22px glyph from components/icons.tsx. Block and page placement only: in
+   *  a row or card it would out-weigh the sentence beside it. */
   icon?: React.ReactNode;
   title?: React.ReactNode;
   /** Usually a <Button size="sm">: the one thing that fills the emptiness. */
   action?: React.ReactNode;
+  /** `page` is for a state that IS the page (no reports, no databases): it
+   *  sits higher and leads with a picture. Its parent should not centre it
+   *  vertically, or the picture lands in the middle after all. */
   placement?: StatePlacement;
 }) {
+  if (placement === "page")
+    return (
+      <div {...props} {...sx([styles.page, emptyArtMarker], className, style)}>
+        <EmptyArt icon={icon} />
+        {title && <div {...stylex.props(styles.pageTitle)}>{title}</div>}
+        {children && <div {...sx(styles.pageBody, SELECTABLE)}>{children}</div>}
+        {action && <div {...stylex.props(styles.actionPage)}>{action}</div>}
+      </div>
+    );
   const block = placement === "block";
   return (
     <div {...props} {...sx(placements[placement], className, style)}>

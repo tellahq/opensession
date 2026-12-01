@@ -32,11 +32,10 @@ import {
   Tasks,
   WorkspacePane,
 } from "./components/DeferredPanes";
-import { DeskOverlay } from "./components/DeskOverlay";
 import { SessionVoiceHost } from "./components/SessionVoiceHost";
 import { DesktopLinkToast } from "./components/DesktopLinkToast";
 import { refWebPanel } from "./components/FeedWebPane";
-import { IconDesk, IconPlus, IconSidebarLeft } from "./components/icons";
+import { IconPlus, IconSidebarLeft } from "./components/icons";
 import { BlockExpandHost } from "./components/BlockExpandDialog";
 import { MediaLightboxHost } from "./components/MediaLightbox";
 import { NavigationProvider } from "./components/NavigationProvider";
@@ -87,7 +86,6 @@ import {
   settingsSectionOf,
   type Route,
 } from "./lib/app-route";
-import { useDeskShowNavigation } from "./hooks/useDeskShowNavigation";
 import {
   APP_BODY,
   DETAIL_TOPBAR,
@@ -99,12 +97,11 @@ import {
   tabSplitDropPreviewClass,
   TOPBAR_ACTION_VIEWS,
 } from "./lib/app-shell-classes";
-import { appTopbarTitle } from "./lib/app-topbar-title";
+import { appTopbarTitle, TOOL_PAGE_TITLES } from "./lib/app-topbar-title";
 import type { AppProps, PendingCreateDraft } from "./lib/app-types";
 import { dropStagingAttachments } from "./lib/attachments";
 import { NEW_SESSION_DRAFT_KEY, clearDraft, saveDraft } from "./lib/drafts";
-import { useDeskShown } from "./lib/desk-pref";
-import { DESK_FAB, MOBILE_FAB } from "./lib/fab-classes";
+import { MOBILE_FAB } from "./lib/fab-classes";
 import { pickLandingSession } from "./lib/landing-session";
 import { receiveMention, receiveMentionsCleared } from "./lib/mentions";
 import { InboxPage } from "./components/notifications/InboxPage";
@@ -129,6 +126,7 @@ import {
 } from "./lib/pins";
 import { resyncUserMap, resyncUserMaps } from "./lib/user-map";
 import { ARCHIVED_PAGE_COLUMN } from "./lib/archived-classes";
+import { LIBRARY_BAR_COLUMN } from "./lib/library-classes";
 import { PR_PAGE_COLUMN } from "./lib/pr-list-classes";
 import { NO_REPO } from "./lib/session-repo";
 import type { NewTabMorphOrigin } from "./lib/session-tabs-types";
@@ -265,8 +263,8 @@ export function AppContent({
     mobileTopbar: {
       appHeaderEl,
       setAppHeaderEl,
-      headerModelEl,
-      setHeaderModelEl,
+      headerStatusEl,
+      setHeaderStatusEl,
       headerRepoEl,
       setHeaderRepoEl,
       headerActionsEl,
@@ -476,23 +474,10 @@ export function AppContent({
     setSessionComposerPrefills,
     addToSessionInput,
     commandMenuRef,
-    deskOverlay,
-    setDeskOverlay,
     shortcutsOpen,
     setShortcutsOpen,
     taskCount,
   } = appViewState;
-  // A Desk voice call outlives a minimised Desk; the trigger shows it is live.
-  const [deskCallActive, setDeskCallActive] = useState(false);
-  const deskCallShown = deskCallActive && !deskOverlay.open;
-  // Settings → Preferences → Desk, off by default: no trigger, no overlay.
-  // Hiding it closes an open Desk so turning it back on does not reopen it.
-  const deskShown = useDeskShown();
-  useEffect(() => {
-    if (deskShown) return;
-    setDeskOverlay((desk) => (desk.open ? { ...desk, open: false } : desk));
-    setDeskCallActive(false);
-  }, [deskShown, setDeskOverlay]);
   const { closePalette, startNewSessionCreate } = useNewSessionCreateStart({
     getCurrentRoute,
     navigate,
@@ -516,7 +501,6 @@ export function AppContent({
     closePalette,
     toggleSidebarCollapsed,
     showToast,
-    setDeskOverlay,
     setShortcutsOpen,
   });
 
@@ -828,16 +812,6 @@ export function AppContent({
     openReviewForSession,
   } = workspacePanes;
 
-  useDeskShowNavigation({
-    sessions,
-    wsKeyFor,
-    openReviewForSession,
-    setActiveViewTabState,
-    navigate,
-    isPhone,
-    setDeskOverlay,
-  });
-
   const sessionTabs = useSessionTabs({
     routing: {
       route,
@@ -920,7 +894,6 @@ export function AppContent({
     strip: {
       activeTabSplit,
       tabStripVisible,
-      deskFabPosition,
       toStoredSplit,
       focusedSide,
       focusSide,
@@ -958,7 +931,14 @@ export function AppContent({
     },
   } = sessionTabs;
 
-  const topbarTitle = appTopbarTitle(route, routeWorkspace);
+  // Automations, Goals and Security are pages of the app in the new layout
+  // (ToolPage), named in the bar at the top of the panel like the rest of
+  // Library. Inside Settings, Settings names them.
+  const toolPageView =
+    !settingsActive && isToolView(route.view) ? route.view : null;
+  const topbarTitle =
+    appTopbarTitle(route, routeWorkspace) ||
+    (toolPageView ? TOOL_PAGE_TITLES[toolPageView] : "");
   // Review owns the phone screen, like GitHub's app: its own header carries
   // the way back to the session, so the workspace tab strip steps aside.
   const focusedPhoneReview =
@@ -970,6 +950,14 @@ export function AppContent({
             routeWorkspace &&
             Boolean(routeWorkspace.branch || reviewFocusPr?.branch)))));
   const tabStripShown = !focusedPhoneReview && tabStripVisible;
+  // Routes whose bar is the page's own name and controls rather than a
+  // session's or workspace's header (PaneTopRow's `pageRow`).
+  const plainTitleRow =
+    route.view !== "session" &&
+    // A workspace portals in the same header row a session does
+    // (WorkspacePane) rather than taking the plain title.
+    !(route.view === "workspace" && routeWorkspace) &&
+    Boolean(topbarTitle);
 
   // Whether the bar is holding that name yet. It stays quiet while the page
   // below heads itself with the same word, and picks the name up once that
@@ -1000,7 +988,6 @@ export function AppContent({
     currentTheme,
     copyLinkPath,
     isPhone,
-    deskShown,
     nextChatAvailable,
     openNextChat,
     restorableArchived,
@@ -1011,7 +998,6 @@ export function AppContent({
     closeSession,
     unarchiveSession,
     reopenLastArchived,
-    setDeskOverlay,
     toggleSidebarCollapsed,
     showToast,
   });
@@ -1148,7 +1134,7 @@ export function AppContent({
       portals={{
         topbarEl,
         headerActionsEl,
-        headerModelEl,
+        headerStatusEl,
         headerRepoEl,
         rightPanelEl,
       }}
@@ -1218,11 +1204,13 @@ export function AppContent({
     openPrs: () => navigate({ view: "prs" }),
     openIssues: () => navigate({ view: "issues" }),
     openFeed: () => navigate({ view: "feed" }),
+    openInbox: () => navigate({ view: "inbox" }),
     openSettings: (section) => navigate(settingsRoute(section)),
     openTasks: () => navigate({ view: "tasks" }),
     openAutomation: (name) => navigate({ view: "automations", id: name }),
     openPrItem: openPrWorkspace,
-    openPlain: () => navigate({ view: "plain" }),
+    openPlain: (threadId) =>
+      navigate(threadId ? { view: "plain", threadId } : { view: "plain" }),
     openSupportTinder: () => navigate({ view: "supporttinder" }),
     openReports: (target) => navigate({ view: "reports", ...target }),
     openDatabases: (databaseId) =>
@@ -1300,13 +1288,9 @@ export function AppContent({
                 topbarTitle={topbarTitle}
                 phoneTitleHandedOver={phoneTitleHandedOver}
                 commandMenuRef={commandMenuRef}
-                deskCallActive={deskCallShown}
-                onOpenDesk={() =>
-                  setDeskOverlay({ open: true, origin: "bottom-right" })
-                }
                 setAppHeaderEl={setAppHeaderEl}
                 setHeaderRepoEl={setHeaderRepoEl}
-                setHeaderModelEl={setHeaderModelEl}
+                setHeaderStatusEl={setHeaderStatusEl}
                 setHeaderActionsEl={setHeaderActionsEl}
               />
             )}
@@ -1423,7 +1407,10 @@ export function AppContent({
                     </Tooltip>
                   }
                 >
-                  <PaneTopRow strip={tabStripShown && renderTabBar(null)}>
+                  <PaneTopRow
+                    strip={tabStripShown && renderTabBar(null)}
+                    pageRow={plainTitleRow}
+                  >
                     <TopBar
                       className={cn(
                         DETAIL_TOPBAR,
@@ -1431,40 +1418,40 @@ export function AppContent({
                       )}
                       ref={setTopbarEl}
                     >
-                      {route.view !== "session" &&
-                        // A workspace portals in the same header row a session
-                        // does (WorkspacePane) rather than taking the plain title.
-                        !(route.view === "workspace" && routeWorkspace) &&
-                        topbarTitle && (
-                          // Where you are, not the page's heading: these routes are
-                          // pages, and a page keeps its name in its body. The bar picks
-                          // that name up once it has scrolled out of sight, the way the
-                          // chat header names the session. See hooks/useLargeTitle.ts.
-                          <TopBarTitle
-                            className={cn(
-                              DETAIL_TOPBAR_TITLE,
-                              LIST_COLUMN_VIEWS.has(route.view) &&
-                                PR_PAGE_COLUMN,
-                              route.view === "archived" && ARCHIVED_PAGE_COLUMN,
-                            )}
+                      {plainTitleRow && (
+                        // Where you are, not the page's heading: these routes are
+                        // pages, and a page keeps its name in its body. The bar picks
+                        // that name up once it has scrolled out of sight, the way the
+                        // chat header names the session. See hooks/useLargeTitle.ts.
+                        <TopBarTitle
+                          className={cn(
+                            DETAIL_TOPBAR_TITLE,
+                            LIST_COLUMN_VIEWS.has(route.view) && PR_PAGE_COLUMN,
+                            route.view === "archived" && ARCHIVED_PAGE_COLUMN,
+                            // Over the page's column; an open item's drawer
+                            // puts the list in a rail at the left instead.
+                            toolPageView &&
+                              !("id" in route && route.id) &&
+                              LIBRARY_BAR_COLUMN,
+                          )}
+                        >
+                          <span
+                            className={DETAIL_TOPBAR_TITLE_TEXT}
+                            data-shown={titleHandedOver || undefined}
                           >
-                            <span
-                              className={DETAIL_TOPBAR_TITLE_TEXT}
-                              data-shown={titleHandedOver || undefined}
-                            >
-                              {topbarTitle}
-                            </span>
-                            {/* Filled by the page, if it has controls to put here. */}
-                            <TopBarActions
-                              className={cn(
-                                DETAIL_TOPBAR_ACTIONS,
-                                TOPBAR_ACTION_VIEWS.has(route.view) &&
-                                  "ml-4 flex-1 pl-0",
-                              )}
-                              ref={setTopbarActionsEl}
-                            />
-                          </TopBarTitle>
-                        )}
+                            {topbarTitle}
+                          </span>
+                          {/* Filled by the page, if it has controls to put here. */}
+                          <TopBarActions
+                            className={cn(
+                              DETAIL_TOPBAR_ACTIONS,
+                              TOPBAR_ACTION_VIEWS.has(route.view) &&
+                                "ml-4 flex-1 pl-0",
+                            )}
+                            ref={setTopbarActionsEl}
+                          />
+                        </TopBarTitle>
+                      )}
                     </TopBar>
                   </PaneTopRow>
                   {splitDropSide && (
@@ -1584,7 +1571,12 @@ export function AppContent({
                     <Analytics />
                   ) : !settingsActive && isToolView(route.view) ? (
                     // The new layout: these are pages of the app, not Settings.
-                    <ToolPage route={route} navigate={navigate} pane />
+                    <ToolPage
+                      route={route}
+                      navigate={navigate}
+                      pane
+                      topbarActionsEl={topbarActionsEl}
+                    />
                   ) : route.view === "feed" ? (
                     <Feed
                       sessions={sessions}
@@ -1861,71 +1853,9 @@ export function AppContent({
               />
             )}
 
-            {/* The Desk trigger — desktop: a quiet floating button in the
-				    bottom-right corner; phones: a second FAB beside the new-session +
-				    on the root page. ⌘J and the command palette still
-				    summon it too. */}
-            {deskShown && (!isPhone || !mobileDetail) && (
-              <Tooltip
-                label={deskCallShown ? "Desk call in progress" : "Desk"}
-                side="left"
-                shortcut={["⌘", "J"]}
-              >
-                <Button
-                  variant="default"
-                  size="fab"
-                  className={DESK_FAB}
-                  style={
-                    deskFabPosition
-                      ? {
-                          left: deskFabPosition.left,
-                          right: "auto",
-                          bottom: deskFabPosition.bottom,
-                        }
-                      : undefined
-                  }
-                  onClick={() =>
-                    setDeskOverlay({ open: true, origin: "bottom-right" })
-                  }
-                  aria-label={
-                    deskCallShown
-                      ? "Desk call in progress. Open the Desk"
-                      : "Open the Desk"
-                  }
-                  icon={
-                    <>
-                      <IconDesk size={24} />
-                      {/* The call keeps running behind a minimised Desk; the
-                          dot says so until the call ends or Desk is back up.
-                          It rides the button's corner: the glyph slot is not
-                          positioned, the fixed button is. */}
-                      {deskCallShown && (
-                        <PulseDot className="absolute top-0 right-0 ring-2 ring-button" />
-                      )}
-                    </>
-                  }
-                />
-              </Tooltip>
-            )}
-
             <SessionVoiceHost
               onOpenSession={(id) => navigate({ view: "session", id })}
             />
-
-            {/* ⌘J Desk overlay — standing concierge session. Hiding the
-                Desk unmounts it, which also ends a call in progress. */}
-            {deskShown && (
-              <DeskOverlay
-                open={deskOverlay.open}
-                openOrigin={deskOverlay.origin}
-                onClose={() =>
-                  setDeskOverlay((desk) => ({ ...desk, open: false }))
-                }
-                phone={isPhone}
-                onOpenSession={(id) => navigate({ view: "session", id })}
-                onCallActiveChange={setDeskCallActive}
-              />
-            )}
 
             {/* ⌘K command palette — actions, PRs, and sessions across every view. */}
             <CommandMenuHost

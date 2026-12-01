@@ -114,6 +114,9 @@ export const PANE_TOP_ROW =
   // A container, so a split's strips (SplitTabRow) can line up with the
   // columns under them: the row is as wide as the pane.
   "@container relative flex min-w-0 shrink-0 items-stretch bg-sidebar [html.material-backdrop_&]:bg-transparent " +
+  // A page's own title and controls with no tabs beside them are the top of
+  // the panel, not chrome over it (PaneTopRow's `inPanel`).
+  "data-[in-panel]:bg-transparent " +
   "[&:not(:has(>:not(:empty)))]:hidden " +
   // The header's controls keep to the lights' line (NEW_LAYOUT_PANE_ROW).
   "[&_.wco-chrome]:pt-[var(--row-drop,0px)]";
@@ -152,9 +155,12 @@ export const WORKSPACE_SHELL =
   "[.app-body.sidebar-collapsed_&]:border-l-0 [.app-body.sidebar-collapsed_&]:[box-shadow:none] " +
   // The new layout: the minibar, the sidebar and the window row are one grey
   // chrome, and the workspace is the only panel on it. A quiet one: a
-  // hairline outline, a 10px corner, a 6px gap to the window at the right
-  // and a 4px one at the bottom. Nothing is cast across the seam. A variant rather than
-  // state, so AppShell stays free of hooks.
+  // hairline outline, a 6px gap to the window at the right and a 4px one at
+  // the bottom, and the window's own corner (`--pane-r`, a squircle like the
+  // window's continuous one) at all four of its corners, so its rounding
+  // follows the window's instead of sitting inside it with a tighter one.
+  // Nothing is cast across the seam. A variant rather than state, so
+  // AppShell stays free of hooks.
   //
   // The outline is one opaque colour, shared with the active tab's border and
   // the curve at its foot (lib/session-tab-classes.ts): the divider as it
@@ -162,38 +168,42 @@ export const WORKSPACE_SHELL =
   // strokes of it overlap it doubles.
   "new-layout:border-l-0 new-layout:[box-shadow:none] " +
   "new-layout:[--tab-edge:color-mix(in_srgb,var(--border)_55%,var(--sidebar-bg))] " +
-  "new-layout:mr-1.5 new-layout:mb-1 new-layout:rounded-b-pane new-layout:[corner-shape:round] " +
+  "new-layout:mr-1.5 new-layout:mb-1 new-layout:rounded-b-pane " +
   // The outline is drawn over the content rather than as a border, because
   // the window row is inside this box and a border would run up its sides.
   // Under a row it starts at the row's bottom edge. The tab strip sits above
   // it (TAB_SCROLL_ATTACHED), so the active tab can cover the line.
   "new-layout:before:pointer-events-none new-layout:before:absolute new-layout:before:inset-0 new-layout:before:z-shell-overlay " +
-  "new-layout:before:rounded-pane new-layout:before:rounded-tl-[var(--panel-tl)] new-layout:before:border new-layout:before:border-[color:var(--tab-edge)] new-layout:before:content-[''] " +
-  "new-layout:[&:has([data-pane-top-row]>:not(:empty))]:before:top-[calc(var(--desktop-header-h)-1px)] " +
+  "new-layout:before:rounded-pane new-layout:before:rounded-tl-[var(--panel-tl)] new-layout:before:[corner-shape:var(--cs)] new-layout:before:border new-layout:before:border-[color:var(--tab-edge)] new-layout:before:content-[''] " +
+  "new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:before:top-[calc(var(--desktop-header-h)-1px)] " +
   // The bottom corners are this box's own, so its clip rounds them. The top
   // ones are under the row and inside the box, so the chrome is painted back
-  // over the content outside each arc.
-  "new-layout:[&:has([data-pane-top-row]>:not(:empty))]:after:pointer-events-none new-layout:[&:has([data-pane-top-row]>:not(:empty))]:after:absolute new-layout:[&:has([data-pane-top-row]>:not(:empty))]:after:inset-x-0 new-layout:[&:has([data-pane-top-row]>:not(:empty))]:after:top-[calc(var(--desktop-header-h)-1px)] " +
-  "new-layout:[&:has([data-pane-top-row]>:not(:empty))]:after:z-shell-overlay new-layout:[&:has([data-pane-top-row]>:not(:empty))]:after:h-2.5 new-layout:[&:has([data-pane-top-row]>:not(:empty))]:after:content-[''] " +
-  "new-layout:[&:has([data-pane-top-row]>:not(:empty))]:after:[background:radial-gradient(circle_at_100%_100%,transparent_9.75px,var(--sidebar-bg)_10.25px)_left_top/var(--panel-tl)_var(--panel-tl)_no-repeat,radial-gradient(circle_at_0_100%,transparent_9.75px,var(--sidebar-bg)_10.25px)_right_top/10px_10px_no-repeat] " +
+  // over the content outside each corner: a band as tall as the corner,
+  // showing only what the rounding takes away (`--pane-corner-*`).
+  "new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:after:pointer-events-none new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:after:absolute new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:after:inset-x-0 new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:after:top-[calc(var(--desktop-header-h)-1px)] " +
+  "new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:after:z-shell-overlay new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:after:h-(--pane-r) new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:after:content-[''] " +
+  "new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:after:bg-[var(--sidebar-bg)] " +
+  "new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:after:[mask:var(--pane-corner-tl)_left_top/var(--panel-tl)_var(--panel-tl)_no-repeat,var(--pane-corner-tr)_right_top/var(--pane-r)_var(--pane-r)_no-repeat] " +
   // Over the desktop shell's translucent material, opaque grey under the
   // row or at those corners would not match the chrome around it. There the
-  // panel's fill starts at the row's bottom edge, and the corners are cut
-  // out of the box instead of painted over.
-  "[html.material-backdrop_&]:new-layout:[&:has([data-pane-top-row]>:not(:empty))]:[background:linear-gradient(transparent_calc(var(--desktop-header-h)-1px),var(--bg)_0)] " +
-  "[html.material-backdrop_&]:new-layout:[&:has([data-pane-top-row]>:not(:empty))]:after:hidden " +
-  "[html.material-backdrop_&]:new-layout:[&:has([data-pane-top-row]>:not(:empty))]:[clip-path:shape(from_0_0,hline_to_100%,vline_to_calc(var(--desktop-header-h)-1px),hline_to_calc(100%-10px),arc_to_100%_calc(var(--desktop-header-h)+9px)_of_10px_cw,vline_to_100%,hline_to_0,vline_to_calc(var(--desktop-header-h)-1px+var(--panel-tl)),arc_to_var(--panel-tl)_calc(var(--desktop-header-h)-1px)_of_var(--panel-tl)_cw,hline_to_0,close)] " +
+  // panel's fill starts at the row's bottom edge, and the same quarter
+  // shapes are masked out of the box instead of painted over. The Glass look's chrome is a
+  // gradient, which no flat paint matches either, so it masks them too.
+  "[html.material-backdrop_&]:new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:[background:linear-gradient(transparent_calc(var(--desktop-header-h)-1px),var(--bg)_0)] " +
+  "[html:is(.material-backdrop,[data-material=glass])_&]:new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:after:hidden " +
+  "[html:is(.material-backdrop,[data-material=glass])_&]:new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:[mask:linear-gradient(#000_0_0)_subtract,var(--pane-corner-tl)_left_0_top_calc(var(--desktop-header-h)-1px)/var(--panel-tl)_var(--panel-tl)_no-repeat,var(--pane-corner-tr)_right_0_top_calc(var(--desktop-header-h)-1px)/var(--pane-r)_var(--pane-r)_no-repeat] " +
   // The first tab stands on the panel's left edge. While it is the open
   // one its side is that edge carried straight up, so the panel has no corner
   // of its own there. Not with the sidebar collapsed, where the strip starts
   // further in and the corner is the panel's again.
-  "new-layout:[--panel-tl:10px] " +
+  "new-layout:[--panel-tl:var(--pane-r)] " +
   // The same for a split's right page under its own strip (SessionSplit).
-  "new-layout:[--split-tl:10px] [&:has([data-trailing-strip]_.session-tab-reorder:first-child>[aria-selected=true])]:[--split-tl:0px] " +
+  "new-layout:[--split-tl:var(--pane-r)] [&:has([data-trailing-strip]_.session-tab-reorder:first-child>[aria-selected=true])]:[--split-tl:0px] " +
   "[.app-body:not(.sidebar-collapsed)_&]:[&:has([data-pane-top-row-tabs]_[data-tab-strip]:not([data-trailing-strip])_.session-tab-reorder:first-child>[aria-selected=true])]:[--panel-tl:0px] " +
-  // A page with no row is the whole panel: it keeps the same gap at the top
-  // and rounds its own top corners.
-  "new-layout:[&:not(:has([data-pane-top-row]>:not(:empty)))]:mt-1.5 new-layout:[&:not(:has([data-pane-top-row]>:not(:empty)))]:rounded-t-pane " +
+  // A page with no row, or whose row is only its own title and controls
+  // (PaneTopRow's `inPanel`), is the whole panel: it keeps the same gap at
+  // the top and rounds its own top corners.
+  "new-layout:[&:not(:has([data-pane-top-row]:not([data-in-panel])>:not(:empty)))]:mt-1.5 new-layout:[&:not(:has([data-pane-top-row]:not([data-in-panel])>:not(:empty)))]:rounded-t-pane " +
   NEW_LAYOUT_PANE_ROW +
   " " +
   // An open media viewer lifts the session input above its scrim, which
@@ -257,7 +267,7 @@ export const DETAIL_PANE =
 export const tabSplitDropPreviewClass = (side: "left" | "right" | "panel") =>
   "pointer-events-none absolute top-[calc(var(--desktop-header-h)+36px)] bottom-2 z-shell-pane " +
   "w-[calc(var(--split-preview-share,50%)-12px)] " +
-  "rounded-pane [corner-shape:round] border-2 border-accent " +
+  "rounded-pane border-2 border-accent " +
   "bg-accent/16 " +
   // A hairline of white inside the accent edge, so the outline still reads
   // against a light screenshot or a pale diff behind it.

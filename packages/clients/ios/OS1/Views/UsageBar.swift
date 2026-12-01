@@ -39,6 +39,50 @@ struct ComposerUsageBar: View {
     }
 }
 
+/// The usage bar folded down to a ring after the composer's model pill while
+/// the bar is off, the web's `UsageRing`: the ring is the context fill, and a
+/// tap opens what the conversation has spent and what fills its context, with
+/// a way to bring the bar back.
+struct ComposerUsageRing: View {
+    @AppStorage(UsageBarPref.storageKey) private var isOn = UsageBarPref.standard
+    @State private var isOpen = false
+
+    let viewModel: SessionViewModel
+
+    var body: some View {
+        if !isOn, ComposerUsageBar.captureHook == nil,
+           let usage = viewModel.usage, usage.turns > 0, usage.contextFill.limit > 0
+        {
+            Button {
+                isOpen = true
+            } label: {
+                ContextFillRing(usage: usage, quiet: true)
+                    .frame(width: 28, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Usage")
+            .accessibilityValue(
+                "Context \(usage.contextFill.percent) percent full, \(usage.costLabel()) spent"
+            )
+            .popover(isPresented: $isOpen) {
+                VStack(alignment: .leading, spacing: 8) {
+                    UsageDetailsView(usage: usage)
+                    Divider()
+                    Button("Show usage bar") {
+                        isOpen = false
+                        UsageBarPref.set(true)
+                    }
+                    .font(.footnote)
+                }
+                .padding(14)
+                .frame(width: 280)
+                .presentationCompactAdaptation(.popover)
+            }
+        }
+    }
+}
+
 /// The strip itself, free of the view model so a preview or a test host can
 /// draw it from a plain `SessionUsage`.
 struct UsageBarStrip: View {

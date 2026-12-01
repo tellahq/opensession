@@ -1,5 +1,5 @@
-// Glass (Settings → Appearance → Glass, default off): glossy controls, a
-// frosted composer and a soft accent glow in the chrome. A makeUserPref
+// Glass (Settings → Appearance → Glass, default off): glossy controls and a
+// tinted window, the workspace a shaded card on it. A makeUserPref
 // instance, so the choice follows the person across devices. Applied as
 // `html[data-material="glass"]`, which styles/base-material.css reads.
 //

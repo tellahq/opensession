@@ -296,6 +296,12 @@ button {
   :root {
     --rf: 1.35;
     --cs: squircle;
+    /* The panel's quarter corners (base-theme.css) as the squircle
+	   `corner-shape` draws, so a cut corner meets a rounded one. */
+    --pane-corner-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath d='M0 0L0 1L.001 .744L.004 .639L.01 .558L.017 .491L.027 .433L.039 .381L.053 .335L.069 .293L.088 .255L.109 .22L.133 .188L.159 .159L.188 .133L.22 .109L.255 .088L.293 .069L.335 .053L.381 .039L.433 .027L.491 .017L.558 .01L.639 .004L.744 .001L1 0Z'/%3E%3C/svg%3E");
+    --pane-corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath d='M1 0L1 1L.999 .744L.996 .639L.99 .558L.983 .491L.973 .433L.961 .381L.947 .335L.931 .293L.912 .255L.891 .22L.867 .188L.841 .159L.812 .133L.78 .109L.745 .088L.707 .069L.665 .053L.619 .039L.567 .027L.509 .017L.442 .01L.361 .004L.256 .001L0 0Z'/%3E%3C/svg%3E");
+    --pane-corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath d='M0 1L0 0L.001 .256L.004 .361L.01 .442L.017 .509L.027 .567L.039 .619L.053 .665L.069 .707L.088 .745L.109 .78L.133 .812L.159 .841L.188 .867L.22 .891L.255 .912L.293 .931L.335 .947L.381 .961L.433 .973L.491 .983L.558 .99L.639 .996L.744 .999L1 1Z'/%3E%3C/svg%3E");
+    --pane-corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath d='M1 1L1 0L.999 .256L.996 .361L.99 .442L.983 .509L.973 .567L.961 .619L.947 .665L.931 .707L.912 .745L.891 .78L.867 .812L.841 .841L.812 .867L.78 .891L.745 .912L.707 .931L.665 .947L.619 .961L.567 .973L.509 .983L.442 .99L.361 .996L.256 .999L0 1Z'/%3E%3C/svg%3E");
   }
 
   :where([class*="rounded-"]:not([class*="rounded-full"]), [class~="rounded"]) {

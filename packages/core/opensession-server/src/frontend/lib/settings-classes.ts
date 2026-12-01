@@ -32,7 +32,6 @@
 
 import * as stylex from "@stylexjs/stylex";
 import { cn } from "../ui/cn";
-import { settingsNavRowMarker } from "../ui/markers.stylex";
 import { SELECTABLE } from "../ui/dialog-styles";
 import { classString as sx } from "../ui/sx";
 import {
@@ -72,6 +71,10 @@ const panelOut = stylex.keyframes({
   to: { opacity: 0, transform: "scale(0.98)" },
 });
 
+/** The Settings window's glass: a heavy blur, so text behind it never reads
+ *  through, and a saturation lift so the colour that does is not greyed. */
+const WINDOW_GLASS = "blur(40px) saturate(1.8)";
+
 const styles = stylex.create({
   // The desktop modal: a scrim over the page Settings was opened from, and a
   // large panel inset from the window's edges, the way Amp's settings sit.
@@ -87,7 +90,10 @@ const styles = stylex.create({
   scrim: {
     position: "absolute",
     inset: space.s0,
-    backgroundColor: color.scrimSheet,
+    // Half the modal tier's dimming: the window over it is glass, and a
+    // full scrim left it nothing behind to pick up but grey.
+    backgroundColor: `color-mix(in srgb, ${color.scrim} 45%, transparent)`,
+    backdropFilter: blur.scrim,
     animationName: fadeIn,
     animationDuration: motion.standard,
     animationTimingFunction: motion.ease,
@@ -99,8 +105,8 @@ const styles = stylex.create({
   },
   close: {
     position: "absolute",
-    top: space.s12,
-    right: space.s12,
+    top: space.s16,
+    right: space.s16,
     zIndex: layer.float,
   },
   panel: {
@@ -111,13 +117,21 @@ const styles = stylex.create({
     minHeight: 0,
     flexDirection: "column",
     overflow: "hidden",
-    borderRadius: radius.xl,
+    // A dialog's shell, at its size: Modal's corner, ring and lift.
+    borderRadius: radius.xxl,
     ["cornerShape"]: corner.squircle,
-    borderWidth: geometry.hairline,
-    borderStyle: "solid",
-    borderColor: color.dialogRing,
-    backgroundColor: color.settingsNav,
-    boxShadow: shadow.lg,
+    "--smooth-ring-color": color.dialogRing,
+    // Glass: the page shows through, blurred and a little more saturated,
+    // the way a macOS window takes the colour of what is behind it.
+    backgroundColor: `color-mix(in srgb, ${color.settingsCanvas} 70%, transparent)`,
+    backdropFilter: WINDOW_GLASS,
+    WebkitBackdropFilter: WINDOW_GLASS,
+    // The window takes a wash of the accent, light pooling from the top left
+    // and the bottom right, the way a macOS window picks up the wallpaper
+    // behind it. The nav and the page are clear over it, so it reads as one
+    // tinted window with white cards on it rather than two grey slabs.
+    backgroundImage: `radial-gradient(70% 60% at 0% 0%, color-mix(in oklab, ${color.accent} 20%, transparent), transparent), radial-gradient(70% 70% at 100% 100%, color-mix(in oklab, ${color.accent} 15%, transparent), transparent)`,
+    boxShadow: shadow.ringLg,
     animationName: { default: panelIn, [media.reducedMotion]: fadeIn },
     animationDuration: motion.standard,
     animationTimingFunction: motion.ease,
@@ -129,7 +143,6 @@ const styles = stylex.create({
     height: "100%",
     minHeight: 0,
     flex: "1 1 0%",
-    backgroundColor: color.settingsNav,
   },
   nav: {
     display: "flex",
@@ -173,9 +186,11 @@ const styles = stylex.create({
     borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     borderStyle: "none",
+    // The selected row takes a shade of the accent the window is washed in,
+    // not a grey plate laid on top of it.
     backgroundColor: {
       default: color.transparent,
-      ":is([data-active])": color.selected,
+      ":is([data-active])": `color-mix(in oklab, ${color.accent} 15%, transparent)`,
     },
     paddingBlock: sidebarScale.rowPadVar,
     paddingRight: space.s8,
@@ -183,24 +198,12 @@ const styles = stylex.create({
     textAlign: "left",
     fontSize: text.itemTitle,
     fontWeight: weight.medium,
-    color: {
-      default: color.dim,
-      ":hover": { default: null, [media.hover]: color.fg },
-      ":is([data-active])": color.fg,
-    },
+    // Full ink, as a macOS settings list sets its labels: the coloured tile
+    // beside each one already carries the row, so a dim label only made the
+    // list read greyed out.
+    color: color.fg,
   },
   section: { marginTop: space.s2, width: "100%" },
-  navIcon: {
-    color: {
-      default: color.faint,
-      [stylex.when.ancestor(":hover", settingsNavRowMarker)]: {
-        default: null,
-        [media.hover]: color.fg,
-      },
-      [stylex.when.ancestor(":is([data-active])", settingsNavRowMarker)]:
-        color.fg,
-    },
-  },
   content: {
     display: "flex",
     minWidth: 0,
@@ -213,7 +216,6 @@ const styles = stylex.create({
     borderLeftWidth: geometry.hairline,
     borderLeftStyle: "solid",
     borderLeftColor: color.divider,
-    backgroundColor: color.settingsCanvas,
     paddingInline: space.s32,
     paddingTop: geometry.settingsContentTop,
   },
@@ -307,7 +309,6 @@ const styles = stylex.create({
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
-    color: color.dim,
   },
   sheetLabel: {
     minWidth: 0,
@@ -343,7 +344,9 @@ const styles = stylex.create({
     borderTopWidth: geometry.hairline,
     borderTopStyle: "solid",
     borderTopColor: color.divider,
-    backgroundColor: color.sidebar,
+    // Clear, like the nav above it: the section list scrolls in its own box,
+    // so nothing passes under the footer, and a fill here cut a grey band
+    // across the tinted window.
     paddingInline: space.s6,
     paddingBottom: space.s16,
     paddingTop: space.s12,
@@ -393,7 +396,7 @@ export const SETTINGS_CLOSE = sx(styles.close);
 /** Each group as a card on the desktop window's sunken page, as Granola does
  *  it. The phone sheet keeps its own plates. */
 export const SETTINGS_CARDS =
-  "[--settings-plate:var(--settings-card)] [--settings-plate-edge:var(--settings-card-edge)]";
+  "[--settings-plate:color-mix(in_srgb,var(--settings-card)_78%,transparent)] [--settings-plate-edge:var(--settings-card-edge)]";
 
 /**
  * The nav column. No fill, no edge: the page under it is already the sidebar
@@ -538,7 +541,6 @@ export const SETTINGS_NAV_ROW = cn(
     sidebarStyles.railGap,
     sidebarStyles.hoverLayer,
     styles.section,
-    settingsNavRowMarker,
   ),
 );
 
@@ -548,7 +550,7 @@ export const SETTINGS_NAV_ROW = cn(
  * every settings label on the same left edge as every sidebar title, and it
  * centres each mark on that column.
  */
-export const SETTINGS_NAV_ICON = sx(sidebarStyles.rail, styles.navIcon);
+export const SETTINGS_NAV_ICON = sx(sidebarStyles.rail);
 
 /**
  * The phone sheet's root list: a caption over each group, the group's plate

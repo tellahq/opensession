@@ -42,7 +42,7 @@ import { clockOptions } from "../../lib/time";
 export function commentTime(ts: number): string {
   const d = new Date(ts);
   const time = d.toLocaleTimeString([], {
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
     ...clockOptions(),
   });
@@ -54,10 +54,8 @@ function same(a?: string, b?: string): boolean {
   return !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-/** Holds a comment's "…" trigger: visible on hover, keyboard focus, or while
- *  open, and always on touch, where there is no hover. */
-const QUIET_REVEAL =
-  "ml-auto flex shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover/comment:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100";
+/** Holds a comment's "…" trigger, always shown like every row's own action. */
+const COMMENT_MENU_SLOT = "ml-auto flex shrink-0";
 
 function CommentBody({
   comment,
@@ -143,10 +141,7 @@ function CommentItem({
   }
 
   return (
-    <div
-      className="group/comment flex flex-col gap-1"
-      data-comment-id={comment.id}
-    >
+    <div className="flex flex-col gap-1" data-comment-id={comment.id}>
       <div className="flex min-h-7 items-center gap-3">
         {!comment.agent && <UserAvatar name={comment.user} size={20} />}
         <span className="min-w-0 truncate text-supporting font-semibold text-fg">
@@ -163,7 +158,7 @@ function CommentItem({
           </span>
         ) : (mine || canDelete) && !editing ? (
           <Menu.Root>
-            <span className={QUIET_REVEAL}>
+            <span className={COMMENT_MENU_SLOT}>
               <Menu.Trigger
                 render={
                   <Button

@@ -7,10 +7,7 @@ import { TeamSection } from "../SetupTeam";
 export function MembersPanel() {
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Members"
-        description="The people in this organization."
-      />
+      <SettingsHeader title="Members" />
       <TeamSection onChanged={() => {}} />
     </SettingsPanel>
   );

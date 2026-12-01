@@ -19,6 +19,7 @@ function navigationFixture(openPrs: () => void): NavigationActions {
     openNextChat() {},
     openPrs,
     openFeed() {},
+    openInbox() {},
     openIssues() {},
     openSettings() {},
     openTasks() {},
