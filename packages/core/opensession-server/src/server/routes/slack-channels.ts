@@ -327,8 +327,22 @@ function demoPerson(userId: string): SlackPerson | undefined {
       deleted: false,
     },
   };
-  return people[userId];
+  const person = people[userId];
+  if (userId !== "UDEMOYOU" || !person) return person;
+  if (demoSelf.statusText) person.statusText = demoSelf.statusText;
+  if (demoSelf.statusEmoji) person.statusEmoji = demoSelf.statusEmoji;
+  if (demoSelf.away) person.presence = "away";
+  return person;
 }
+
+/** The demo person's own status and presence, as they last set them. */
+const demoSelf = {
+  statusText: "",
+  statusEmoji: "",
+  statusCode: "",
+  statusExpiresAt: 0,
+  away: false,
+};
 
 /** The demo's scheduled messages, as the reader schedules and cancels. */
 const demoScheduled: ScheduledMessage[] = [];
@@ -410,7 +424,7 @@ function demoPins(channelId: string) {
       },
       { id: "BkDEMO2", title: "Crit notes", link: "https://example.test/crit" },
     ],
-    pins: [history[0], history[4]].filter(Boolean),
+    pins: history.filter((m) => m.pinned).reverse(),
     reconnect: false,
   };
 }
@@ -675,6 +689,120 @@ export async function handleSlackChannelRoutes(
       return new Response(res.body, { status: res.status, headers: out });
     }
     return new Response("Not found", { status: 404 });
+  }
+
+  // Pin a message to its conversation, or take the pin off.
+  const pinMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/pin$/);
+  if (pinMatch && req.method === "POST") {
+    const channelId = decodeURIComponent(pinMatch[1]!);
+    const { PinBody, messageActionError } =
+      await import("../../shared/slack-message-actions");
+    const parsed = PinBody.safeParse(await req.json().catch(() => null));
+    if (!parsed.success)
+      return Response.json({ error: "ts required" }, { status: 400 });
+    const { ts, unpin } = parsed.data;
+    if (process.env.OPENSESSION_DEMO === "1") {
+      const message = demoHistory(channelId).find((m) => m.ts === ts);
+      if (!message)
+        return Response.json({ error: "message_not_found" }, { status: 404 });
+      if (unpin) delete message.pinned;
+      else message.pinned = true;
+      return Response.json({ ok: true });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall } = await import("../../agents/slack/slack-api");
+    const res = await slackApiCall(
+      unpin ? "pins.remove" : "pins.add",
+      { channel: channelId, timestamp: ts },
+      grantToken,
+    ).catch(() => null);
+    if (res?.ok || res?.error === "already_pinned" || res?.error === "no_pin") {
+      const { forgetChannelPins } =
+        await import("../../agents/slack/channel-pins");
+      forgetChannelPins(caller, channelId);
+      return Response.json({ ok: true });
+    }
+    return Response.json(
+      { error: messageActionError("pin", res?.error) },
+      { status: res?.error === "missing_scope" ? 403 : 502 },
+    );
+  }
+
+  // Remind the person of a message later, as Slack's Remind me does.
+  const remindMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/remind$/);
+  if (remindMatch && req.method === "POST") {
+    const channelId = decodeURIComponent(remindMatch[1]!);
+    const { RemindBody, messageActionError, reminderText } =
+      await import("../../shared/slack-message-actions");
+    const parsed = RemindBody.safeParse(await req.json().catch(() => null));
+    if (!parsed.success || parsed.data.at <= Date.now() / 1000)
+      return Response.json(
+        { error: "Pick a time in the future" },
+        { status: 400 },
+      );
+    const { ts, at } = parsed.data;
+    if (process.env.OPENSESSION_DEMO === "1") {
+      if (!demoHistory(channelId).some((m) => m.ts === ts))
+        return Response.json({ error: "message_not_found" }, { status: 404 });
+      return Response.json({ ok: true });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall, slackApiGet, resolveSlackUser } =
+      await import("../../agents/slack/slack-api");
+    const [link, history] = await Promise.all([
+      slackApiGet(
+        "chat.getPermalink",
+        { channel: channelId, message_ts: ts },
+        grantToken,
+      ).catch(() => null),
+      slackApiGet(
+        "conversations.history",
+        { channel: channelId, latest: ts, inclusive: true, limit: 1 },
+        grantToken,
+      ).catch(() => null),
+    ]);
+    if (!link?.ok || typeof link.permalink !== "string")
+      return Response.json(
+        { error: "Couldn't find that message" },
+        { status: 502 },
+      );
+    // A thread reply is not in the channel's history: name no author then.
+    const first = history?.ok ? history.messages?.[0] : undefined;
+    const raw = first?.ts === ts ? first : undefined;
+    const author = raw?.user
+      ? (await resolveSlackUser(raw.user).catch(() => null))?.name || "someone"
+      : raw?.username || "someone";
+    const res = await slackApiCall(
+      "reminders.add",
+      {
+        text: reminderText(author, String(raw?.text || ""), link.permalink),
+        time: at,
+      },
+      grantToken,
+    ).catch(() => null);
+    if (res?.ok) return Response.json({ ok: true });
+    return Response.json(
+      { error: messageActionError("remind", res?.error) },
+      { status: res?.error === "missing_scope" ? 403 : 502 },
+    );
   }
 
   const reactMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/reactions$/);
@@ -1046,6 +1174,156 @@ export async function handleSlackChannelRoutes(
         { status: e?.message === "missing_scope" ? 403 : 502 },
       );
     }
+  }
+
+  // You: your card, status and whether you set yourself away.
+  if (path === "/api/slack/me" && req.method === "GET") {
+    if (process.env.OPENSESSION_DEMO === "1") {
+      if (
+        demoSelf.statusExpiresAt &&
+        demoSelf.statusExpiresAt * 1000 < Date.now()
+      )
+        Object.assign(demoSelf, {
+          statusText: "",
+          statusEmoji: "",
+          statusCode: "",
+          statusExpiresAt: 0,
+        });
+      return Response.json({
+        person: demoPerson("UDEMOYOU"),
+        away: demoSelf.away,
+        statusCode: demoSelf.statusCode,
+        statusExpiresAt: demoSelf.statusExpiresAt,
+      });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackSelfId } = await import("../../agents/slack/conversations");
+    const selfId = await slackSelfId(caller, grantToken);
+    if (!selfId)
+      return Response.json({ error: "Couldn't reach Slack" }, { status: 502 });
+    const { slackPerson } = await import("../../agents/slack/people");
+    const { slackApiGet } = await import("../../agents/slack/slack-api");
+    const [person, presence, profile] = await Promise.all([
+      slackPerson(caller, grantToken, selfId).catch(() => null),
+      slackApiGet("users.getPresence", {}, grantToken).catch(() => null),
+      slackApiGet("users.profile.get", {}, grantToken).catch(() => null),
+    ]);
+    if (!person)
+      return Response.json({ error: "Couldn't reach Slack" }, { status: 502 });
+    const raw = profile?.ok ? profile.profile : undefined;
+    return Response.json({
+      person,
+      away: presence?.manual_away === true,
+      statusCode: typeof raw?.status_emoji === "string" ? raw.status_emoji : "",
+      statusExpiresAt: Number(raw?.status_expiration) || 0,
+    });
+  }
+
+  // Set your Slack status, or clear it.
+  if (path === "/api/slack/me/status" && req.method === "POST") {
+    const { StatusBody, statusError } =
+      await import("../../shared/slack-status");
+    const parsed = StatusBody.safeParse(await req.json().catch(() => null));
+    if (!parsed.success)
+      return Response.json({ error: "Status not understood" }, { status: 400 });
+    const { text, emoji, expiresAt } = parsed.data;
+    const clearing = !text && !emoji;
+    if (process.env.OPENSESSION_DEMO === "1") {
+      const { standardEmoji } = await import("../../agents/slack/emoji");
+      const code = emoji || (text ? ":speech_balloon:" : "");
+      Object.assign(demoSelf, {
+        statusText: text,
+        statusEmoji: code ? (standardEmoji(code.slice(1, -1)) ?? "") : "",
+        statusCode: code,
+        statusExpiresAt: clearing ? 0 : expiresAt,
+      });
+      return Response.json({ ok: true });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall } = await import("../../agents/slack/slack-api");
+    const res = await slackApiCall(
+      "users.profile.set",
+      {
+        profile: {
+          status_text: text,
+          status_emoji: emoji,
+          status_expiration: clearing ? 0 : expiresAt,
+        },
+      },
+      grantToken,
+    ).catch(() => null);
+    if (!res?.ok)
+      return Response.json(
+        { error: statusError(res?.error) },
+        { status: res?.error === "missing_scope" ? 403 : 502 },
+      );
+    const { slackSelfId } = await import("../../agents/slack/conversations");
+    const selfId = await slackSelfId(caller, grantToken);
+    if (selfId) {
+      const { forgetPerson } = await import("../../agents/slack/people");
+      forgetPerson(caller, selfId);
+    }
+    return Response.json({ ok: true });
+  }
+
+  // Set yourself away, or back to active.
+  if (path === "/api/slack/me/presence" && req.method === "POST") {
+    const { PresenceBody, statusError } =
+      await import("../../shared/slack-status");
+    const parsed = PresenceBody.safeParse(await req.json().catch(() => null));
+    if (!parsed.success)
+      return Response.json({ error: "away required" }, { status: 400 });
+    const { away } = parsed.data;
+    if (process.env.OPENSESSION_DEMO === "1") {
+      demoSelf.away = away;
+      return Response.json({ ok: true });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall } = await import("../../agents/slack/slack-api");
+    const res = await slackApiCall(
+      "users.setPresence",
+      { presence: away ? "away" : "auto" },
+      grantToken,
+    ).catch(() => null);
+    if (!res?.ok)
+      return Response.json(
+        { error: statusError(res?.error) },
+        { status: res?.error === "missing_scope" ? 403 : 502 },
+      );
+    const { slackSelfId } = await import("../../agents/slack/conversations");
+    const selfId = await slackSelfId(caller, grantToken);
+    if (selfId) {
+      const { forgetPerson } = await import("../../agents/slack/people");
+      forgetPerson(caller, selfId);
+    }
+    return Response.json({ ok: true });
   }
 
   // The sidebar's direct messages: who is around, and their status emoji.
@@ -1961,6 +2239,28 @@ const demoFiles = new Map<
   { name: string; type: string; bytes: Uint8Array<ArrayBuffer> }
 >();
 
+/** A placeholder screen for the demo's shared images, kept with the
+ *  uploads so the same route serves it. */
+function demoMockup(step: number, tint: string) {
+  const id = `FDEMO90${step}`;
+  if (!demoFiles.has(id)) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><rect width="1200" height="800" fill="#f4f5f7"/><rect x="80" y="80" width="1040" height="640" rx="24" fill="#fff" stroke="#d9dce1"/><rect x="140" y="150" width="${step * 180}" height="16" rx="8" fill="${tint}"/><rect x="140" y="150" width="900" height="16" rx="8" fill="${tint}" opacity="0.15"/><text x="140" y="260" font-family="sans-serif" font-size="48" font-weight="700" fill="#1d1f24">Step ${step} of 5</text><text x="140" y="320" font-family="sans-serif" font-size="28" fill="#6b7078">Add your photo so your team knows it's you</text><circle cx="600" cy="480" r="90" fill="${tint}" opacity="0.2"/><rect x="900" y="620" width="160" height="56" rx="12" fill="${tint}"/></svg>`;
+    demoFiles.set(id, {
+      name: `onboarding-step-${step}.svg`,
+      type: "image/svg+xml",
+      bytes: new TextEncoder().encode(svg),
+    });
+  }
+  const src = `/api/slack/demo-files/${id}`;
+  return {
+    name: `Onboarding step ${step}.png`,
+    thumb: src,
+    full: src,
+    width: 1200,
+    height: 800,
+  };
+}
+
 // The demo instance has no Slack: each demo conversation keeps a short,
 // in-memory history so the Channels place can be shown and posted to.
 const demoHistories = new Map<string, any[]>();
@@ -2004,6 +2304,21 @@ function demoHistory(channelId: string): any[] {
     reactions:
       index === 5 ? [{ name: "tada", count: 3, emoji: "🎉", mine: true }] : [],
   }));
+  // #design has two messages pinned, as its Pinned tab lists them.
+  if (channelId === "CDEMO0001")
+    for (const index of [0, 4])
+      if (history[index]) history[index].pinned = true;
+  // #design shares two screens, to browse in the lightbox.
+  if (channelId === "CDEMO0001")
+    history.push({
+      ts: `${now - 86400 + 200}.000100`,
+      text: "The two onboarding screens, before and after",
+      userName: "Ada Lovelace",
+      userId: "UDEMOADA",
+      isBot: false,
+      reactions: [],
+      files: [demoMockup(1, "#5b6cf0"), demoMockup(2, "#2fa37a")],
+    });
   // #design carries one message in every rich text shape Slack draws.
   if (channelId === "CDEMO0001")
     history.push({

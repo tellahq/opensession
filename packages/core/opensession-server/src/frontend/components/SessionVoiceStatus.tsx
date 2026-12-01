@@ -1,4 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
 import { Button } from "../ui/button";
+import { color, space, text, weight } from "../ui/tokens.stylex";
 import { SessionVoiceOrb } from "./SessionVoiceOrb";
 import { SessionVoicePauseButton } from "./SessionVoicePauseButton";
 import type { SessionVoiceLevels } from "../lib/session-voice-audio";
@@ -6,6 +8,19 @@ import {
   SESSION_VOICE_STATUS,
   type SessionVoiceState,
 } from "../lib/session-voice-client";
+
+const styles = stylex.create({
+  status: {
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+    fontSize: text.meta,
+    color: color.dim,
+  },
+  line: { display: "flex", alignItems: "center", gap: space.s12 },
+  text: { minWidth: 0, flex: 1 },
+  state: { fontWeight: weight.medium, color: color.fg },
+  dismiss: { flexShrink: 0 },
+});
 
 export function SessionVoiceStatus({
   state,
@@ -21,20 +36,19 @@ export function SessionVoiceStatus({
   onDismiss: () => void;
 }) {
   return (
-    <div className="px-3 py-2 text-meta text-dim">
-      <div className="flex items-center gap-3">
+    <div {...stylex.props(styles.status)}>
+      <div {...stylex.props(styles.line)}>
         <SessionVoiceOrb
           levels={levels}
           active={state !== "idle" && state !== "error" && state !== "paused"}
           connecting={state === "connecting"}
-          className="size-12"
         />
-        <div className="min-w-0 flex-1" role={error ? "alert" : "status"}>
+        <div {...stylex.props(styles.text)} role={error ? "alert" : "status"}>
           {error ? (
             <p>{error}</p>
           ) : (
             <>
-              <p className="font-medium text-fg">
+              <p {...stylex.props(styles.state)}>
                 {SESSION_VOICE_STATUS[state]}
               </p>
               <p>
@@ -54,7 +68,7 @@ export function SessionVoiceStatus({
           <Button
             size="sm"
             variant="ghost"
-            className="shrink-0"
+            xstyle={styles.dismiss}
             onClick={onDismiss}
           >
             Dismiss

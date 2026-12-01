@@ -3,6 +3,7 @@ import { viewerLayout as styles } from "./session-viewer/layout-styles";
 import { BASE_PATH } from "../lib/base";
 import { useLocalFoldersFlap } from "./LocalFoldersFlap";
 import { useBuildsFlap } from "./BuildsFlap";
+import { useScriptRunsFlap } from "./ScriptRunsFlap";
 import React, {
   useCallback,
   useEffect,
@@ -329,7 +330,6 @@ import {
   WS_SUMMARY_ROOM_W,
   workspaceSummaryShift,
 } from "../lib/workspace-summary-open";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { matchesShortcut } from "../lib/shortcuts";
 import { useComposerNoteShortcut } from "../hooks/useComposerNoteShortcut";
 import { PulseDot } from "../ui/status";
@@ -1242,9 +1242,9 @@ export function SessionViewer({
     headerController.layout;
   const { desktopChangesRef, headerW, compactHeader } = headerController.layout;
   const { summaryOpen, setSummaryOpen, isPhone } = headerController.layout;
-  // The new layout's summary card and side panel are one surface: closing the
+  // On desktop the summary card and side panel are one surface: closing the
   // panel puts the card away too, and Changes can fold back into the card.
-  const oneSummarySurface = useNewLayoutPref() && !isPhone;
+  const oneSummarySurface = !isPhone;
   const openPortalInPreferredPlacement = useSimulatorPortalPlacement({
     sessionId: session.id,
     focused,
@@ -1338,6 +1338,7 @@ export function SessionViewer({
   // composer still rests as a pill).
   const foldersFlap = useLocalFoldersFlap(session.id);
   const buildsFlap = useBuildsFlap(session.id, connected);
+  const scriptsFlap = useScriptRunsFlap(session.id);
   // Workers this workspace's chats started that are still going: they keep
   // the workspace busy after its own turn ends, so they stay in view here.
   const liveWorkers = liveThreads(allSessions ?? [], [
@@ -1350,9 +1351,15 @@ export function SessionViewer({
     liveWorkers.length > 0 ? <WorkersFlap workers={liveWorkers} /> : null;
   // The composer takes one `attached` node: stack the live flaps above the queue.
   const attachedComposer =
-    buildsFlap || foldersFlap || workersFlap || agentBubble || attachedQueue ? (
+    buildsFlap ||
+    scriptsFlap ||
+    foldersFlap ||
+    workersFlap ||
+    agentBubble ||
+    attachedQueue ? (
       <>
         {buildsFlap}
+        {scriptsFlap}
         {foldersFlap}
         {workersFlap}
         {agentBubble}

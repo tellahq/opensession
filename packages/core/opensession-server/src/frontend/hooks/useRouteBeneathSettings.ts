@@ -6,7 +6,6 @@ import {
   routePath,
   type Route,
 } from "../lib/app-route";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { useIsPhone } from "./useIsPhone";
 
 // The page under Settings, per tab, so a reload with Settings open still
@@ -32,16 +31,13 @@ export type RouteBeneathSettings = {
  * On desktop Settings is a modal over the page it was opened from, so the app
  * keeps rendering that page underneath while the URL names a Settings
  * section. Returns the route the app body should render, and whether the
- * Settings modal is open. Phones keep the sheet, and the new layout's tool
+ * Settings modal is open. Phones keep the sheet, and the desktop tool
  * pages (Automations, Goals, Security) are app pages, not Settings.
  */
 export function useRouteBeneathSettings(route: Route): RouteBeneathSettings {
   const isPhone = useIsPhone();
-  const newLayout = useNewLayoutPref();
   const settingsModal =
-    !isPhone &&
-    isSettingsRoute(route) &&
-    !(newLayout && isToolView(route.view));
+    !isPhone && isSettingsRoute(route) && !isToolView(route.view);
   const [beneath, setBeneath] = useState<Route>(() =>
     settingsModal ? rememberedBeneath() : route,
   );

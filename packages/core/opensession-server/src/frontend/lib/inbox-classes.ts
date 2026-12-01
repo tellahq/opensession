@@ -11,8 +11,9 @@
 export const INBOX_POPUP =
   "flex max-h-[min(640px,calc(100vh-96px))] w-popover flex-col overflow-hidden";
 
-/** Title, then its actions as icon buttons: the popover has no footer. The
- *  title starts on the rows' content edge (the list's 6px plus a row's 10px). */
+/** Title, then settings and Open inbox as icon buttons; the bulk actions
+ *  sit in the footer. The title starts on the rows' content edge (the
+ *  list's 6px plus a row's 10px). */
 export const INBOX_POPUP_HEADER =
   "flex shrink-0 items-center gap-0.5 pt-2.5 pr-2 pl-4";
 
@@ -33,9 +34,18 @@ export const INBOX_POPUP_LIST =
   "flex min-h-0 flex-1 flex-col overflow-y-auto p-1.5 " +
   "[&_.inbox-row]:rounded-popup-row [&_.inbox-row]:px-2.5 [&_.inbox-row]:py-2 [&_.inbox-row]:after:hidden";
 
+/** Mark all as read and Mark all as done, one click each, under a rule
+ *  inset the way a menu separates a group. */
+export const INBOX_POPUP_FOOTER =
+  "mx-2 flex shrink-0 items-center gap-1 border-t border-line py-1.5";
+
 /** The page's list reaches past the content edge so the hover wash can
  *  breathe, as Archived's does; rows put their text back on the edge. */
 export const INBOX_PAGE_LIST = "-mx-3";
+
+/** The page's bulk actions side by side; on a phone they share the row. */
+export const INBOX_PAGE_ACTIONS =
+  "flex items-center gap-2 phone:w-full phone:[&>*]:flex-1";
 
 export const INBOX_LIST = "m-0 list-none p-0";
 
