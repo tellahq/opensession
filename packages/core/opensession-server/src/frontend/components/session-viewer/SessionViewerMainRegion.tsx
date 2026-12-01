@@ -295,7 +295,9 @@ interface TranscriptContent {
   ask: AskState;
   busySince: ComponentProps<typeof BusyInline>["since"];
   stopRequestedAt: ComponentProps<typeof BusyInline>["stoppingSince"];
-  settingUpWorkspace: boolean;
+  /** A new session's environment is still being prepared. Sends join the
+   *  conversation right away instead of queueing behind the opening turn. */
+  workspacePreparing: boolean;
   transcriptIndexExpected: boolean;
   historyTruncated: boolean;
   atTop: boolean;
@@ -566,7 +568,7 @@ export function SessionViewerMainRegion({
     ask,
     busySince,
     stopRequestedAt,
-    settingUpWorkspace,
+    workspacePreparing,
     transcriptIndexExpected,
     historyTruncated,
     atTop,
@@ -1258,7 +1260,7 @@ export function SessionViewerMainRegion({
               {/* The grey catch-up dot steps aside for the busy row's working
                   dot: one dot at a time, and "working" already says live. */}
               <AnimatePresence initial={false}>
-                {syncing && !isBusy && !loading && !settingUpWorkspace && (
+                {syncing && !isBusy && !loading && !workspacePreparing && (
                   <TranscriptSyncing key="transcript-syncing" />
                 )}
               </AnimatePresence>
@@ -1400,7 +1402,7 @@ export function SessionViewerMainRegion({
                             ? "New direction…"
                             : promoting
                               ? "Setting up code workspace…"
-                              : isBusy
+                              : isBusy && !workspacePreparing
                                 ? "Queue for when it finishes…"
                                 : isAsk
                                   ? `Ask ${AGENT_NAME}, read-only…`

@@ -259,7 +259,7 @@ describe("filterForPlace", () => {
   });
 
   test("any other place, and the old layout, keep the stored lens", () => {
-    expect(filterForPlace(teammate, "activity")).toBe(teammate);
+    expect(filterForPlace(teammate, "team")).toBe(teammate);
     expect(filterForPlace(teammate, "library")).toBe(teammate);
     expect(filterForPlace(teammate, undefined)).toBe(teammate);
   });
