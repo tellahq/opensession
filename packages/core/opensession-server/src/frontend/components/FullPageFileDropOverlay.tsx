@@ -2,11 +2,30 @@ import React from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import * as stylex from "@stylexjs/stylex";
+import {
+  blur,
+  color,
+  geometry,
+  layer,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { IconArrowUpToLine } from "./icons";
 import { duration, ease } from "../ui/motion";
-import { blur, color, layer, space, text, weight } from "../ui/tokens.stylex";
 
 const styles = stylex.create({
+  status: {
+    position: "absolute",
+    width: geometry.hairline,
+    height: geometry.hairline,
+    padding: 0,
+    margin: `-${geometry.hairline}`,
+    overflow: "hidden",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
+    borderWidth: 0,
+  },
   wash: {
     pointerEvents: "none",
     position: "fixed",
@@ -67,7 +86,7 @@ export function FullPageFileDropOverlay({
         )}
       </AnimatePresence>
       {active && (
-        <span className="sr-only" role="status">
+        <span {...stylex.props(styles.status)} role="status">
           Drop files anywhere to attach
         </span>
       )}

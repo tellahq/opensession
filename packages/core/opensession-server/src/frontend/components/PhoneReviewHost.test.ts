@@ -43,9 +43,10 @@ test("both Review hosts supply a visible workspace exit and preserve safe-area c
   for (const source of [workspace, session]) {
     expect(source).toContain("phoneNavigation={");
     expect(source).toContain("<PhoneTopBarAction");
-    // The Tailwind form, or the StyleX host that pads only the status bar.
+    // The StyleX hosts that pad only the status bar: the session's shared
+    // class, or the workspace pane's own style.
     expect(source).toMatch(
-      /isPhone &&\s*!tabStripVisible\s*(?:&&\s*"phone:pt-\[env\(safe-area-inset-top,0px\)\]"|\?\s*VIEWER_REVIEW_MAIN_SAFE_TOP)/,
+      /isPhone &&\s*!tabStripVisible\s*(?:&&\s*styles\.viewMainNoStrip|\?\s*VIEWER_REVIEW_MAIN_SAFE_TOP)/,
     );
   }
   expect(workspace).toContain('aria-label="Back to workspace"');

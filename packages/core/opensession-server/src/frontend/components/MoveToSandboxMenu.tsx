@@ -1,3 +1,5 @@
+import * as stylex from "@stylexjs/stylex";
+import { color, space, text, weight } from "../ui/tokens.stylex";
 import { useEffect, useState } from "react";
 import { fetchSandboxStatus } from "../lib/api/automations";
 import { ApiError } from "../lib/api/request";
@@ -200,11 +202,9 @@ export function MoveToSandboxMenu({
           </Menu.Item>
         )}
         {providers === null ? (
-          <div className="px-2.5 py-2 text-meta text-dim">
-            Checking Sandboxes…
-          </div>
+          <div {...stylex.props(styles.note)}>Checking Sandboxes…</div>
         ) : destinations.length === 0 ? (
-          <div className="px-2.5 py-2 text-meta text-dim">
+          <div {...stylex.props(styles.note)}>
             {current
               ? "No other Sandbox provider is ready."
               : "No Sandbox is ready. Connect Daytona or Boat in Workspace > Sandboxes."}
@@ -224,3 +224,13 @@ export function MoveToSandboxMenu({
     </Menu.SubmenuRoot>
   );
 }
+
+const styles = stylex.create({
+  note: {
+    paddingInline: space.s10,
+    paddingBlock: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+});
