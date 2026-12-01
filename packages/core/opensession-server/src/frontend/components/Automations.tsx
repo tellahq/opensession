@@ -1447,7 +1447,7 @@ function McpPicker({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search MCPs…"
-            className="min-w-0 flex-1"
+            xstyle={styles.searchField}
           />
           <span {...stylex.props(styles.mcpPickerMeta)}>
             {all ? "all connectors" : `${selected.length} selected`}
@@ -2292,6 +2292,7 @@ const styles = stylex.create({
   },
   retrigger: { marginBlock: `-${space.s4}`, flexShrink: 0 },
   noShrink: { flexShrink: 0 },
+  searchField: { minWidth: 0, flex: 1 },
   triggerIcon: {
     pointerEvents: "none",
     position: "relative",
