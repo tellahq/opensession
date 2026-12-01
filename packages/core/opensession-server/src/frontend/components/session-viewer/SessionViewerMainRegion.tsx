@@ -54,6 +54,7 @@ import { LiveRunStatusContext, type LiveRunStatus } from "./live-run-status";
 import { PhoneTopBarAction } from "../../ui/top-bar";
 import { IconChevronLeft } from "../icons";
 import { NextUnreadButton } from "../NextUnreadButton";
+import { DeskEmptyState } from "../DeskEmptyState";
 import { TranscriptView } from "../session/TranscriptView";
 import { SessionSafetyNotice } from "../SessionSafetyNotice";
 import { AskCard } from "../AskCard";
@@ -997,6 +998,16 @@ export function SessionViewerMainRegion({
                       <EmptyState>
                         No transcript available for this session
                       </EmptyState>
+                    ) : session.desk ? (
+                      <DeskEmptyState
+                        onPick={(text) =>
+                          setComposerPrefill((p) => ({
+                            seq: (p?.seq ?? 0) + 1,
+                            text,
+                            replace: true,
+                          }))
+                        }
+                      />
                     ) : (
                       // The composer below is the whole UI of a fresh session.
                       // The agent learns the workspace's other sessions on its
@@ -1402,9 +1413,11 @@ export function SessionViewerMainRegion({
                               ? "Setting up code workspace…"
                               : isBusy
                                 ? "Queue for when it finishes…"
-                                : isAsk
-                                  ? `Ask ${AGENT_NAME}, read-only…`
-                                  : `Ask ${AGENT_NAME}…`,
+                                : session.desk
+                                  ? "Ask about your sessions…"
+                                  : isAsk
+                                    ? `Ask ${AGENT_NAME}, read-only…`
+                                    : `Ask ${AGENT_NAME}…`,
                       // Same conditions as the chips: it answers a finished
                       // turn, and an ask card or a fork is a different reply.
                       // Tab takes it, or a double tap on phones.
@@ -1431,8 +1444,9 @@ export function SessionViewerMainRegion({
                           (noteMode || files.length === 0) &&
                           !forkFrom),
                       // Names the mode in a green chip above
-                      // the field. Only opensession sessions can promote.
-                      askMode: isAsk,
+                      // the field. Only opensession sessions can promote. The
+                      // Desk is always read-only, with no code to switch to.
+                      askMode: isAsk && !session.desk,
                       askExitPending: promoting,
                       // Team notes post to the human transcript, never to the agent.
                       noteMode,
@@ -1482,7 +1496,9 @@ export function SessionViewerMainRegion({
                       onRemovePendingFile: cancelPendingFile,
                       onQuoteClear: clearQuote,
                       onAskModeExit:
-                        isAsk && session.source === "opensession"
+                        isAsk &&
+                        session.source === "opensession" &&
+                        !session.desk
                           ? () => void handlePromote()
                           : undefined,
                       onNoteModeChange: setNoteMode,

@@ -3,6 +3,8 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { getCurrentUser } from "../components/UserPicker";
 import type { SessionSocketSend } from "../hooks/useSessionSocket";
 import { createThreadApi } from "./api";
+import { deskNavigationFor } from "./desk";
+import { randomUUID } from "./random-uuid";
 import { MAX_PROMPT_IMAGES } from "@tellahq/opensession-protocol/session";
 import { dropStagingAttachments } from "./attachments";
 import type { ComposerSendOptions } from "./composer-types";
@@ -178,106 +180,119 @@ export function sendSessionMessage(
   }
 
   if (identity.noEngine) return false;
-  // Two follow-up behaviors while busy: plain send QUEUES (parked until
-  // the run FULLY finishes — including any auto-continue turns the server
-  // holds the queue behind), and the steer button / ⌘Ctrl+Enter STEERS
-  // (folds into the LIVE run at its next step boundary — busyMode:"steer",
-  // real in-band steering since 2026-07-12; the server falls back to the
-  // queue when nothing is steerable or files are attached). The turn keeps
-  // running on both paths: no abort, no lost work. Idle: just run it.
-  // Attachments ride along on every path — images fold into the run as
-  // content blocks; files route to the queue server-side.
-  const steerNow = runtime.isBusy && !!options?.steer;
-  const optimisticTail = [...runtime.pendingRef.current]
-    .reverse()
-    .find((item) => item.busyMode !== "queue");
-  const transcriptTail = transcript.viewStore.getSnapshot().at(-1);
-  const transcriptAfterEntryId = optimisticTail
-    ? optimisticTail.id.startsWith("outbox-")
-      ? optimisticTail.id.slice("outbox-".length)
-      : optimisticTail.id
-    : (transcriptTail?.id ?? null);
-  const transcriptAfterSeq =
-    transcript.sequenceRef.current?.sessionId === identity.session.id
-      ? transcript.sequenceRef.current.lastSeq
-      : undefined;
-  let outboxItem: PromptOutboxItem;
-  try {
-    const input: PromptOutboxInput = {
-      sessionId: identity.session.id,
+  // A Desk turn may open another session in this browser (show_in_app). The
+  // server only grants that to a prompt this page registered before sending,
+  // so the Desk waits for the registration, which never blocks the message.
+  if (identity.session.desk) {
+    const clientId = randomUUID();
+    return deskNavigationFor(identity.session.id)
+      .prepare(clientId)
+      .then(() => deliver(clientId));
+  }
+  return deliver();
+
+  function deliver(clientId?: string): boolean {
+    // Two follow-up behaviors while busy: plain send QUEUES (parked until
+    // the run FULLY finishes — including any auto-continue turns the server
+    // holds the queue behind), and the steer button / ⌘Ctrl+Enter STEERS
+    // (folds into the LIVE run at its next step boundary — busyMode:"steer",
+    // real in-band steering since 2026-07-12; the server falls back to the
+    // queue when nothing is steerable or files are attached). The turn keeps
+    // running on both paths: no abort, no lost work. Idle: just run it.
+    // Attachments ride along on every path — images fold into the run as
+    // content blocks; files route to the queue server-side.
+    const steerNow = runtime.isBusy && !!options?.steer;
+    const optimisticTail = [...runtime.pendingRef.current]
+      .reverse()
+      .find((item) => item.busyMode !== "queue");
+    const transcriptTail = transcript.viewStore.getSnapshot().at(-1);
+    const transcriptAfterEntryId = optimisticTail
+      ? optimisticTail.id.startsWith("outbox-")
+        ? optimisticTail.id.slice("outbox-".length)
+        : optimisticTail.id
+      : (transcriptTail?.id ?? null);
+    const transcriptAfterSeq =
+      transcript.sequenceRef.current?.sessionId === identity.session.id
+        ? transcript.sequenceRef.current.lastSeq
+        : undefined;
+    let outboxItem: PromptOutboxItem;
+    try {
+      const input: PromptOutboxInput = {
+        sessionId: identity.session.id,
+        content: text,
+        user,
+        effort: runtime.effort,
+        // fastMode keeps older servers and the outbox's legacy readers working.
+        fastMode: runtime.speed !== "standard",
+        speed: runtime.speed,
+        busyMode: runtime.isBusy ? (steerNow ? "steer" : "queue") : undefined,
+        transcriptAfterEntryId,
+        transcriptAfterSeq,
+      };
+      if (images.length) input.images = images;
+      if (files.length) input.files = filePayload;
+      if (pastedTexts.length) input.pastedTexts = pastedTexts;
+      if (!isolated && draft.contextSessions.length)
+        input.contextSessions = draft.contextSessions;
+      outboxItem = promptOutbox.enqueue(input, clientId);
+    } catch (error) {
+      toast(
+        error instanceof Error
+          ? error.message
+          : "Couldn't save this message for delivery.",
+      );
+      return false;
+    }
+    unhideForSession(identity.session);
+    if (!runtime.isBusy) {
+      runtime.dispatch({ type: "mark_running" });
+      runtime.onRunningChange?.(identity.session.id, true);
+    }
+    const pending: OptimisticPendingPrompt = {
+      id: `outbox-${outboxItem.clientId}`,
       content: text,
       user,
-      effort: runtime.effort,
-      // fastMode keeps older servers and the outbox's legacy readers working.
-      fastMode: runtime.speed !== "standard",
-      speed: runtime.speed,
-      busyMode: runtime.isBusy ? (steerNow ? "steer" : "queue") : undefined,
+      sentAt: outboxItem.createdAt,
       transcriptAfterEntryId,
       transcriptAfterSeq,
+      images: images.length ? images : undefined,
+      pastedTexts: pastedTexts.length ? pastedTexts : undefined,
+      ...(steerNow
+        ? { busyMode: "steer" }
+        : runtime.isBusy
+          ? { busyMode: "queue" }
+          : {}),
     };
-    if (images.length) input.images = images;
-    if (files.length) input.files = filePayload;
-    if (pastedTexts.length) input.pastedTexts = pastedTexts;
-    if (!isolated && draft.contextSessions.length)
-      input.contextSessions = draft.contextSessions;
-    outboxItem = promptOutbox.enqueue(input);
-  } catch (error) {
-    toast(
-      error instanceof Error
-        ? error.message
-        : "Couldn't save this message for delivery.",
-    );
-    return false;
+    if (!runtime.isBusy || steerNow) {
+      // Sent messages always enter the conversation immediately. A busy steer
+      // keeps its delivery mode only so the bubble can remain slightly muted
+      // until the engine reads it.
+      transcript.tailActionNeedsLayoutScrollRef.current = true;
+      runtime.setPending((current) => [...current, pending]);
+      requestAnimationFrame(() =>
+        measureSessionPerf("send_to_optimistic_paint_ms", sendStartedAt),
+      );
+    } else {
+      // Only deliberately queued messages live above the composer.
+      runtime.setPending((current) => [...current, pending]);
+    }
+    // Your own send always lands in view. relayout's glue only runs while
+    // `following`, so once the reader has scrolled up into history the
+    // optimistic bubble arrives below the fold with nothing moving — and a
+    // send is unambiguous intent to watch this turn. Instant, not smooth: the
+    // glue that follows sets scrollTop directly and would fight an animation.
+    transcript.cancelIndexAnchorHold();
+    transcript.scrollToLatest("auto");
+    if (!isolated) {
+      dropStagingAttachments(draft.draftKey);
+      draft.setImages([]);
+      draft.setFiles([]);
+      draft.setQuote(null);
+      draft.setContextSessions([]);
+    }
+    measureSessionPerf("send_handler_ms", sendStartedAt);
+    return true;
   }
-  unhideForSession(identity.session);
-  if (!runtime.isBusy) {
-    runtime.dispatch({ type: "mark_running" });
-    runtime.onRunningChange?.(identity.session.id, true);
-  }
-  const pending: OptimisticPendingPrompt = {
-    id: `outbox-${outboxItem.clientId}`,
-    content: text,
-    user,
-    sentAt: outboxItem.createdAt,
-    transcriptAfterEntryId,
-    transcriptAfterSeq,
-    images: images.length ? images : undefined,
-    pastedTexts: pastedTexts.length ? pastedTexts : undefined,
-    ...(steerNow
-      ? { busyMode: "steer" }
-      : runtime.isBusy
-        ? { busyMode: "queue" }
-        : {}),
-  };
-  if (!runtime.isBusy || steerNow) {
-    // Sent messages always enter the conversation immediately. A busy steer
-    // keeps its delivery mode only so the bubble can remain slightly muted
-    // until the engine reads it.
-    transcript.tailActionNeedsLayoutScrollRef.current = true;
-    runtime.setPending((current) => [...current, pending]);
-    requestAnimationFrame(() =>
-      measureSessionPerf("send_to_optimistic_paint_ms", sendStartedAt),
-    );
-  } else {
-    // Only deliberately queued messages live above the composer.
-    runtime.setPending((current) => [...current, pending]);
-  }
-  // Your own send always lands in view. relayout's glue only runs while
-  // `following`, so once the reader has scrolled up into history the
-  // optimistic bubble arrives below the fold with nothing moving — and a
-  // send is unambiguous intent to watch this turn. Instant, not smooth: the
-  // glue that follows sets scrollTop directly and would fight an animation.
-  transcript.cancelIndexAnchorHold();
-  transcript.scrollToLatest("auto");
-  if (!isolated) {
-    dropStagingAttachments(draft.draftKey);
-    draft.setImages([]);
-    draft.setFiles([]);
-    draft.setQuote(null);
-    draft.setContextSessions([]);
-  }
-  measureSessionPerf("send_handler_ms", sendStartedAt);
-  return true;
 }
 
 export function discardSessionOutboxItem(
