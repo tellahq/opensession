@@ -438,10 +438,7 @@ export function DesignSystemGallery() {
               <Popover.Trigger
                 render={<Button variant="default">Open popover</Button>}
               />
-              <Popover.Popup
-                align="start"
-                className={stylex.props(styles.popover).className}
-              >
+              <Popover.Popup align="start" xstyle={styles.popover}>
                 <div {...stylex.props(styles.popoverTitle)}>
                   Floating surface
                 </div>
@@ -462,8 +459,9 @@ export function DesignSystemGallery() {
             onClose={() => setDialogOpen(false)}
             phone={isPhone}
             label="Sample responsive dialog"
-            // The dialog takes ResponsiveDialog's own width; its padding
-            // sits on the content, clear of the sheet's safe-area padding.
+            modalXstyle={styles.dialog}
+            // The padding sits on the content, clear of the sheet's
+            // safe-area padding.
           >
             {(dismiss) => (
               <div {...stylex.props(styles.dialogBody)}>
@@ -572,7 +570,7 @@ export function DesignSystemGallery() {
             <TranscriptSkeleton />
           </div>
 
-          <SettingCard className={stylex.props(styles.spaced).className}>
+          <SettingCard xstyle={styles.spaced}>
             <SettingRow>
               <SettingRowText>
                 <SettingRowTitle>acme/web</SettingRowTitle>
@@ -580,9 +578,7 @@ export function DesignSystemGallery() {
                   A connected row carries its state and a quiet menu.
                 </SettingRowDescription>
               </SettingRowText>
-              <SettingRowControl
-                className={stylex.props(styles.rowControls).className}
-              >
+              <SettingRowControl xstyle={styles.rowControls}>
                 <StatusChip label="Connected" dot="var(--green)" />
                 <Menu.Root>
                   <Menu.Trigger
@@ -597,7 +593,7 @@ export function DesignSystemGallery() {
             </SettingRow>
           </SettingCard>
 
-          <SettingsForm className={stylex.props(styles.spaced).className}>
+          <SettingsForm xstyle={styles.spaced}>
             <SettingsFormTitle>New runner</SettingsFormTitle>
             <SettingsFormRow>
               <SettingsField>
@@ -841,6 +837,7 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     color: color.dim,
   },
+  dialog: { width: gallery.dialogWidth, maxWidth: gallery.dialogMaxWidth },
   dialogBody: {
     display: "flex",
     flexDirection: "column",

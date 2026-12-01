@@ -222,7 +222,7 @@ export function GithubAuthCard({
           !onboarding && styles.githubColumnSettings,
         )}
       >
-        <SettingsSection className={stylex.props(styles.section).className}>
+        <SettingsSection xstyle={styles.section}>
           <GithubManifestSetup
             github={github}
             returnTo="welcome"

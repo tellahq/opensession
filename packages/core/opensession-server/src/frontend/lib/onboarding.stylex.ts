@@ -181,6 +181,9 @@ export const gallery = stylex.defineConsts({
   swatchHeight: "80px",
   shadowMinHeight: "96px",
   popoverWidth: "256px",
+  /** The sample responsive dialog's width on desktop, inside a 16px margin. */
+  dialogWidth: "440px",
+  dialogMaxWidth: "calc(100vw - 32px)",
   overlayHeight: "96px",
   overlayWidth: "144px",
   deckHeight: "224px",

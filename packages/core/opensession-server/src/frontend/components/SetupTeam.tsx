@@ -129,7 +129,7 @@ export function TeamSection({
     <>
       <SettingsGroupLabel
         // A group with no page title above it sits flush at the top.
-        style={title ? undefined : { marginTop: 0 }}
+        xstyle={!title && styles.flush}
         actions={
           <>
             <Button
@@ -245,9 +245,7 @@ function MemberRow({
       <SettingRowText>
         <SettingRowTitle>{member.name}</SettingRowTitle>
         {!compact && details.length > 0 && (
-          <SettingRowDescription
-            className={stylex.props(styles.truncate).className}
-          >
+          <SettingRowDescription xstyle={styles.truncate}>
             {details.join(" · ")}
           </SettingRowDescription>
         )}
@@ -651,6 +649,7 @@ function MemberDialog({
 }
 
 const styles = stylex.create({
+  flush: { marginTop: 0 },
   truncate: {
     overflow: "hidden",
     textOverflow: "ellipsis",

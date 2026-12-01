@@ -280,7 +280,7 @@ function RepositoryRow({
     );
 
   return (
-    <SettingRow style={ALIGN_START}>
+    <SettingRow xstyle={styles.alignStart}>
       <RepoTileButton
         repo={appearance}
         id={repo.id}
@@ -288,7 +288,7 @@ function RepositoryRow({
       />
       <SettingRowText>
         <div {...stylex.props(styles.titleRow)}>
-          <SettingRowTitle className={stylex.props(styles.truncate).className}>
+          <SettingRowTitle xstyle={styles.truncate}>
             {repo.label}
           </SettingRowTitle>
           <span {...stylex.props(styles.chipPhone)}>
@@ -296,10 +296,8 @@ function RepositoryRow({
           </span>
         </div>
         <SettingRowDescription
-          className={stylex.props(styles.truncate).className}
-          // The path in mono at the meta size: over the description's own
-          // type, which a class would only tie with.
-          style={PATH_TYPE}
+          // The path in mono at the meta size.
+          xstyle={[styles.truncate, styles.pathType]}
         >
           {repo.path}
         </SettingRowDescription>
@@ -648,10 +646,7 @@ export function RepoTileButton({
           className={stylex.props(styles.tileRing).className}
         />
       </Popover.Trigger>
-      <Popover.Popup
-        className={stylex.props(styles.iconPopup).className}
-        initialFocus
-      >
+      <Popover.Popup xstyle={styles.iconPopup} initialFocus>
         <div {...stylex.props(styles.iconHeading)}>Icon</div>
         {/* Faded while automatic is on: these choices aren't in effect.
 				    Still live, though — picking one is how you leave automatic,
@@ -1450,16 +1445,16 @@ function RemoteRepoPicker({
 }
 
 /** Over a primitive's own value, which a class would only tie with. */
-const ALIGN_START: React.CSSProperties = { alignItems: "flex-start" };
-const PATH_TYPE: React.CSSProperties = {
-  fontFamily: font.mono,
-  fontSize: text.meta,
-  fontWeight: weight.regular,
-};
 const EMPTY_INSET: React.CSSProperties = { paddingInline: space.s4 };
 const HIDDEN: React.CSSProperties = { display: "none" };
 
 const styles = stylex.create({
+  alignStart: { alignItems: "flex-start" },
+  pathType: {
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+  },
   truncate: {
     minWidth: 0,
     overflow: "hidden",
