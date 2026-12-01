@@ -96,7 +96,9 @@ describe("TranscriptBlocks shipped change action", () => {
     // not a bare <select> with an overlaid chevron.
     expect(html).toContain("aria-haspopup=");
     expect(html).not.toContain("<select");
-    // It is the composer itself, not a card around a form.
+    // It is the composer itself, not a card around a form: its own box
+    // (lib/composer-classes) around the field.
+    expect(html).toContain("composer-classes__composerBoxStyles.box");
     expect(html).toContain("<textarea");
   });
 

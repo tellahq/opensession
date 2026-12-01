@@ -304,9 +304,9 @@ class LocalServer extends EventEmitter {
       if (this.stopping) await this.stopping;
       this.setState("starting");
       try {
-        const manage = await this.boot();
+        await this.boot();
         this.setState("ready");
-        this.tools.watch({ manage });
+        this.tools.watch();
         return await this.url();
       } catch (error) {
         await this.teardown();
@@ -335,7 +335,7 @@ class LocalServer extends EventEmitter {
     this.ports = null;
     const ports = await this.resolvePorts();
     const childEnv = await this.childEnvironment(ports);
-    const manage = await this.prepareTools(childEnv);
+    await this.prepareTools(childEnv);
     await this.seedState(childEnv);
     fs.mkdirSync(this.logDir, { recursive: true, mode: 0o700 });
 
@@ -368,40 +368,51 @@ class LocalServer extends EventEmitter {
       this.readyTimeouts.server,
       (response) => response.ok,
     );
-    return manage;
   }
 
-  /** Point the server at the model tools. A `claude` already on the Mac is
-   * used as it is. Otherwise the app keeps its own copy, and the first start
-   * waits for that download. Codex is fetched the first time something runs
-   * it (local-tools.js). Resolves with the tools the app keeps current. */
+  /** Point the server at the model tools. Claude Code is the version this
+   * release of the app was tested with, downloaded before the server starts:
+   * on the first start, and again after an app update that moves to a newer
+   * one. Codex is fetched the first time something runs it (local-tools.js). */
   async prepareTools(childEnv) {
     this.tools.prepare();
-    const own = this.findTool("claude", childEnv.PATH);
     // Last, so a Codex the person installed is the one that runs.
     childEnv.PATH = `${childEnv.PATH}:${this.tools.binDir}`;
-    if (own) return [];
+    if (!this.tools.current("claude")) {
+      const label = this.tools.label("claude");
+      const update = !!this.tools.installed("claude");
+      try {
+        this.setStep({ label, update, done: 0, total: 0 });
+        await this.tools.ensure("claude", {
+          onProgress: (done, total) =>
+            this.setStep({ label, update, done, total }),
+        });
+      } catch (error) {
+        if (this.state !== "starting")
+          throw new LocalServerError("Starting was cancelled.");
+        // The server is still worth having without it. The download is tried
+        // again while the app runs.
+        this.note(
+          "tools",
+          `${label} could not be downloaded: ${error.message}`,
+        );
+      } finally {
+        this.setStep(null);
+      }
+    }
+    // Nothing downloaded yet, but the Mac has its own Claude Code: the server
+    // finds that one on PATH until the next start.
+    if (
+      !this.tools.installed("claude") &&
+      this.findTool("claude", childEnv.PATH)
+    )
+      return;
+    // Also set when the download failed and there is nothing else: this is
+    // where it lands, so the server picks it up without a restart.
     childEnv.OPENSESSION_CLAUDE_BIN = this.tools.path("claude");
     // The app replaces its copy itself. `claude update` would install a
     // second one into the person's home instead.
     childEnv.OPENSESSION_CLAUDE_AUTO_UPDATE = "0";
-    if (this.tools.installed("claude")) return ["claude"];
-    const label = this.tools.label("claude");
-    try {
-      this.setStep({ label, done: 0, total: 0 });
-      await this.tools.ensure("claude", {
-        onProgress: (done, total) => this.setStep({ label, done, total }),
-      });
-    } catch (error) {
-      if (this.state !== "starting")
-        throw new LocalServerError("Starting was cancelled.");
-      // The server is still worth having without it. The download is tried
-      // again while the app runs, and the path above works once it lands.
-      this.note("tools", `${label} could not be downloaded: ${error.message}`);
-    } finally {
-      this.setStep(null);
-    }
-    return ["claude"];
   }
 
   async childEnvironment(ports) {

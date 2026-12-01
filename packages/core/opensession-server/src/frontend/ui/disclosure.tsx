@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Collapsible, collapsible } from "./collapsible";
 import { focusStyles } from "./focus-styles";
 import { disclosureMarker } from "./markers.stylex";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 import {
   color,
   corner,
@@ -94,6 +94,7 @@ export function Disclosure({
   actions,
   defaultOpen,
   className,
+  xstyle,
   panelClassName,
   children,
 }: {
@@ -102,11 +103,17 @@ export function Disclosure({
   actions?: React.ReactNode;
   defaultOpen?: boolean;
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
   panelClassName?: string;
   children: React.ReactNode;
 }) {
   return (
-    <Collapsible.Root defaultOpen={defaultOpen} {...sx(styles.root, className)}>
+    <Collapsible.Root
+      defaultOpen={defaultOpen}
+      {...sx([styles.root, xstyle], className)}
+    >
       <div {...stylex.props(styles.head)}>
         <Collapsible.Trigger
           {...stylex.props(styles.trigger, focusStyles.ring, disclosureMarker)}

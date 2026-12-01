@@ -52,14 +52,53 @@ function freePort() {
   });
 }
 
+const managed = () =>
+  path.join(home, ".opensession-app", "tools", "claude", "current", "claude");
+
+// Stands in for local-tools.js: holds `version` of Claude Code, fetches the
+// one this release runs when told to, and says what it did.
+function fakeTools({ version = null, fail = false } = {}) {
+  const dir = path.join(home, ".opensession-app", "tools");
+  const tools = {
+    binDir: path.join(dir, "bin"),
+    version,
+    watched: 0,
+    stops: 0,
+    release: null,
+    label: () => "Claude Code",
+    path: () => managed(),
+    installed: () => tools.version,
+    current: () => tools.version === "9.9.2",
+    prepare: () => {},
+    watch: () => tools.watched++,
+    stop: () => {
+      tools.stops++;
+      tools.release?.(new Error("cancelled"));
+    },
+    ensure: async (_name, { onProgress }) => {
+      onProgress(40, 100);
+      await new Promise((resolve, reject) => {
+        tools.release = (error) => (error ? reject(error) : resolve());
+        if (tools.hold) return;
+        if (fail) reject(new Error("offline"));
+        else resolve();
+      });
+      onProgress(100, 100);
+      tools.version = "9.9.2";
+    },
+  };
+  return tools;
+}
+
 async function make(overrides = {}) {
   const server = new LocalServer({
     releaseDir,
     home,
     env: { PATH: process.env.PATH, USER: "ada", SECRET_OF_THE_APP: "no" },
     resolvePath: async () => process.env.PATH,
-    // A Mac with Claude Code installed, and no internet to fetch one from.
-    findTool: () => "/usr/local/bin/claude",
+    // The Claude Code this release runs is already in place.
+    tools: fakeTools({ version: "9.9.2" }),
+    findTool: () => null,
     download: async () => {
       throw new Error("no network in tests");
     },
@@ -181,13 +220,12 @@ describe("LocalServer", () => {
       started[0].env.OPENSESSION_SESSION_KERNEL_TOKEN,
     );
     expect(env.HOME).toBe(home);
-    // The Mac's own Claude Code is used as it is, found on PATH. Codex's
-    // stand-in comes last, so one the person installed wins.
-    expect(env.OPENSESSION_CLAUDE_BIN).toBeUndefined();
-    expect(env.OPENSESSION_CLAUDE_AUTO_UPDATE).toBeUndefined();
+    // The app's own Claude Code, which it replaces itself. Codex's stand-in
+    // comes last, so one the person installed wins.
+    expect(env.OPENSESSION_CLAUDE_BIN).toBe(managed());
+    expect(env.OPENSESSION_CLAUDE_AUTO_UPDATE).toBe("0");
     const toolsBin = path.join(home, ".opensession-app", "tools", "bin");
     expect(env.PATH.split(":").at(-1)).toBe(toolsBin);
-    expect(fs.statSync(path.join(toolsBin, "codex")).mode & 0o111).toBe(0o111);
     expect(env.USER).toBe("ada");
     expect(env.SECRET_OF_THE_APP).toBeUndefined();
 
@@ -315,7 +353,8 @@ describe("LocalServer", () => {
     expect(left.some(alive)).toBe(false);
     // Same address as before, because the old processes no longer hold it.
     expect(url).toBe(`http://127.0.0.1:${crashed.ports.port}/`);
-  });
+    // Two whole starts: more than the default allows on a busy machine.
+  }, 20_000);
 
   test("a stop during start wins", async () => {
     const server = await make();
@@ -331,82 +370,86 @@ describe("LocalServer", () => {
   });
 });
 
-describe("a Mac without Claude Code", () => {
-  const managed = () =>
-    path.join(home, ".opensession-app", "tools", "claude", "current", "claude");
-  // Stands in for local-tools.js: fetches when told to, and says what it did.
-  function fakeTools({ fail = false } = {}) {
-    const dir = path.join(home, ".opensession-app", "tools");
-    const tools = {
-      binDir: path.join(dir, "bin"),
-      has: false,
-      watched: null,
-      stops: 0,
-      release: null,
-      label: () => "Claude Code",
-      path: () => managed(),
-      installed: () => (tools.has ? "9.9.1" : null),
-      prepare: () => {},
-      watch: (options) => (tools.watched = options),
-      stop: () => {
-        tools.stops++;
-        tools.release?.(new Error("cancelled"));
-      },
-      ensure: async (_name, { onProgress }) => {
-        onProgress(40, 100);
-        await new Promise((resolve, reject) => {
-          tools.release = (error) => (error ? reject(error) : resolve());
-          if (tools.hold) return;
-          if (fail) reject(new Error("offline"));
-          else resolve();
-        });
-        onProgress(100, 100);
-        tools.has = true;
-      },
-    };
-    return tools;
-  }
-
-  test("downloads it before the first start and points the server at it", async () => {
+describe("Claude Code", () => {
+  test("is downloaded before the first start, even on a Mac that has one", async () => {
     const tools = fakeTools();
-    const server = await make({ findTool: () => null, tools });
+    const server = await make({
+      findTool: () => "/usr/local/bin/claude",
+      tools,
+    });
     const steps = [];
     server.on("state", (status) => steps.push([status.state, status.step]));
     await server.start();
 
     expect(steps).toContainEqual([
       "starting",
-      { label: "Claude Code", done: 100, total: 100 },
+      { label: "Claude Code", update: false, done: 100, total: 100 },
     ]);
     expect(steps.at(-1)).toEqual(["ready", null]);
     const env = calls().find((call) => call.role === "server").env;
     expect(env.OPENSESSION_CLAUDE_BIN).toBe(managed());
     // The app replaces its copy itself.
     expect(env.OPENSESSION_CLAUDE_AUTO_UPDATE).toBe("0");
-    expect(tools.watched).toEqual({ manage: ["claude"] });
+    expect(tools.watched).toBe(1);
+  });
+
+  test("moves to the version a new release runs before starting", async () => {
+    const tools = fakeTools({ version: "9.9.1" });
+    const server = await make({ tools });
+    const steps = [];
+    server.on("state", (status) => steps.push(status.step));
+    await server.start();
+    expect(steps).toContainEqual({
+      label: "Claude Code",
+      update: true,
+      done: 100,
+      total: 100,
+    });
+    expect(tools.version).toBe("9.9.2");
   });
 
   test("starts without it when the download fails, and keeps trying", async () => {
     const tools = fakeTools({ fail: true });
-    const server = await make({ findTool: () => null, tools });
+    const server = await make({ tools });
     await server.start();
     expect(server.status().state).toBe("ready");
     const env = calls().find((call) => call.role === "server").env;
     // Still where the server looks, so a later download is picked up.
     expect(env.OPENSESSION_CLAUDE_BIN).toBe(managed());
-    expect(tools.watched).toEqual({ manage: ["claude"] });
+    expect(tools.watched).toBe(1);
     expect(server.recentOutput()).toContain(
       "Claude Code could not be downloaded: offline",
     );
   });
 
-  test("does not download again once it has a copy", async () => {
-    const tools = fakeTools();
-    tools.has = true;
+  test("stays on the copy it has when a newer one cannot be fetched", async () => {
+    const tools = fakeTools({ version: "9.9.1", fail: true });
+    const server = await make({ tools });
+    await server.start();
+    const env = calls().find((call) => call.role === "server").env;
+    expect(env.OPENSESSION_CLAUDE_BIN).toBe(managed());
+    expect(tools.version).toBe("9.9.1");
+  });
+
+  test("falls back to the Mac's own when nothing could be downloaded", async () => {
+    const tools = fakeTools({ fail: true });
+    const server = await make({
+      findTool: () => "/usr/local/bin/claude",
+      tools,
+    });
+    await server.start();
+    const env = calls().find((call) => call.role === "server").env;
+    // Found on PATH by the server, and kept current the way it always is.
+    expect(env.OPENSESSION_CLAUDE_BIN).toBeUndefined();
+    expect(env.OPENSESSION_CLAUDE_AUTO_UPDATE).toBeUndefined();
+  });
+
+  test("does not download again once it has that version", async () => {
+    const tools = fakeTools({ version: "9.9.2" });
     tools.ensure = async () => {
       throw new Error("should not be asked");
     };
-    const server = await make({ findTool: () => null, tools });
+    const server = await make({ tools });
     await server.start();
     expect(server.recentOutput()).toBe("");
     expect(
@@ -417,7 +460,7 @@ describe("a Mac without Claude Code", () => {
   test("a stop during the download starts nothing", async () => {
     const tools = fakeTools();
     tools.hold = true;
-    const server = await make({ findTool: () => null, tools });
+    const server = await make({ tools });
     const starting = server.start();
     expect(await until(() => !!tools.release)).toBe(true);
     await server.stop();

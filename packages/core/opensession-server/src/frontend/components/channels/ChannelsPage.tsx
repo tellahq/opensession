@@ -25,7 +25,11 @@ import {
   useHiddenChannels,
 } from "../../lib/channel-sections";
 import { stepConversation } from "../../lib/channel-switcher";
-import { lastEditable, layoutMessages } from "../../lib/channel-messages";
+import {
+  lastEditable,
+  layoutMessages,
+  newSince,
+} from "../../lib/channel-messages";
 import { docTitle } from "../../lib/brand";
 import { changeMembership } from "../../lib/channel-membership";
 import {
@@ -42,9 +46,11 @@ import { errorMessage } from "../../lib/error-message";
 import { scheduledWhen } from "../../../shared/slack-scheduled";
 import { withPin } from "../../lib/channel-pin-overrides";
 import { ListRow } from "../../ui/list-row";
+import { UnderlineTabs } from "../../ui/tabs";
 import { Menu } from "../../ui/menu";
 import { Tooltip } from "../../ui/tooltip";
 import {
+  IconArrowDown,
   IconDotsVertical,
   IconHash,
   IconLogOut,
@@ -62,6 +68,7 @@ import { BrowseChannelsPage } from "./BrowseChannelsPage";
 import { DraftsPage } from "./DraftsPage";
 import { SearchPage } from "./SearchPage";
 import { FileDropZone } from "./FileDropZone";
+import { MeetingList, MeetingNotePanel } from "./MeetingsTab";
 import { ForwardDialog } from "./ForwardDialog";
 import { ImageViewer } from "./ImageViewer";
 import { YouMenu } from "./YouMenu";
@@ -74,6 +81,10 @@ import { ThreadsPage } from "./ThreadsPage";
  *  it; its rule stays, since a chat is always scrolled to its newest line. */
 const CONVERSATION_HEADER =
   "wco-chrome flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5 desktop:h-[var(--desktop-header-h)]";
+/** A conversation's own header: the Messages and Meetings tabs under it
+ *  draw the divider instead. */
+const CONVERSATION_HEADER_ABOVE_TABS =
+  "wco-chrome flex h-12 shrink-0 items-center gap-2 px-5 desktop:h-[var(--desktop-header-h)]";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
@@ -87,6 +98,7 @@ function displayName(info: { name: string; kind: Conversation["kind"] }) {
 const NO_GRANT_HINT = "Connect Slack in Settings, Account to post";
 const MORE_GLYPH = <IconDotsVertical size={22} />;
 const PIN_GLYPH = <IconPin size={22} />;
+const DOWN_GLYPH = <IconArrowDown size={20} />;
 
 function MessageList({
   state,
@@ -223,6 +235,33 @@ function MessageList({
   // Follow new messages while you are at the bottom, and stay put when
   // older ones load above.
   const previousHeight = useRef(0);
+  // Scrolled up: "Jump to latest", with how many came in since. The day
+  // whose divider has scrolled away stays pinned at the top.
+  const [away, setAway] = useState(false);
+  const [seen, setSeen] = useState<string | undefined>(undefined);
+  const [pinnedDay, setPinnedDay] = useState("");
+  const fresh = away ? newSince(state.messages, seen) : 0;
+  const readScroll = (el: HTMLDivElement) => {
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    stick.current = atBottom;
+    const nextAway = anchor === "bottom" && !atBottom;
+    if (nextAway !== away) {
+      setAway(nextAway);
+      setSeen(nextAway ? state.messages.at(-1)?.ts : undefined);
+    }
+    let day = "";
+    for (const divider of el.querySelectorAll<HTMLElement>("[data-day]")) {
+      if (divider.offsetTop < el.scrollTop) day = divider.dataset.day ?? "";
+      else break;
+    }
+    if (day !== pinnedDay) setPinnedDay(day);
+  };
+  const toLatest = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    stick.current = true;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  };
   const previousFirst = useRef<string | undefined>(undefined);
   const previousLast = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
@@ -264,124 +303,152 @@ function MessageList({
 
   return (
     <div
-      ref={scrollRef}
       className={cn(
-        "min-h-0 overflow-y-auto",
+        "relative flex min-h-0 flex-col",
         // Top: only as tall as the thread, so the composer follows it.
         anchor === "bottom" ? "flex-1" : "flex-initial",
       )}
-      onScroll={(event) => {
-        const el = event.currentTarget;
-        stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-      }}
     >
-      <div
-        ref={contentRef}
-        className={cn(
-          "flex min-h-full flex-col pt-4 pb-2",
-          anchor === "bottom" && "justify-end",
-        )}
-      >
-        {state.hasMore && onOpenThread && (
-          <div className="mb-2 flex justify-center">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => void state.loadOlder()}
-              disabled={state.loadingOlder}
-            >
-              {state.loadingOlder ? "Loading…" : "Load earlier messages"}
-            </Button>
-          </div>
-        )}
-        {intro}
-        {state.loading && !state.messages.length ? (
-          <LoadingState className="py-10" />
-        ) : state.error && !state.messages.length ? (
-          <InlineAlert
-            appearance="plain"
-            onRetry={state.reload}
-            className="mx-3 my-6"
+      {pinnedDay && (
+        <div className="pointer-events-none absolute inset-x-0 top-2 z-sticky flex justify-center">
+          <span className="rounded-full border border-line bg-surface px-3.5 py-0.5 text-meta font-semibold text-fg">
+            {pinnedDay}
+          </span>
+        </div>
+      )}
+      {away && (
+        <div className="absolute inset-x-0 bottom-3 z-sticky flex justify-center">
+          <Button
+            variant="default"
+            size="md"
+            icon={DOWN_GLYPH}
+            onClick={toLatest}
           >
-            {state.error}
-          </InlineAlert>
-        ) : !state.messages.length && !intro ? (
-          <EmptyState className="py-10" title="No messages yet" />
-        ) : (
-          items.map((item) =>
-            item.kind === "new" ? (
-              // Slack's "New" line: a red rule with the word at its end.
-              <div
-                key={item.key}
-                data-new-line
-                role="separator"
-                aria-label="New messages"
-                className="my-1 flex scroll-mt-4 items-center gap-2 pr-5"
-              >
-                <span className="h-px flex-1 bg-red" />
-                <span className="text-meta font-semibold text-red">New</span>
-              </div>
-            ) : item.kind === "day" ? (
-              // Slack's day divider: a rule across, the day in a pill on it.
-              <div
-                key={item.key}
-                className="relative my-3 flex justify-center before:absolute before:inset-x-0 before:top-1/2 before:h-px before:bg-divider"
-              >
-                <span className="relative rounded-full border border-line bg-surface px-3.5 py-0.5 text-meta font-semibold text-fg">
-                  {item.label}
-                </span>
-              </div>
-            ) : (
-              <ChannelMessageRow
-                key={item.key}
-                channelId={conversationId}
-                message={withPin(item.message, pinOverrides)}
-                head={item.head}
-                threadOpen={openThread === item.message.ts}
-                onOpenImage={
-                  onOpenImage
-                    ? (index) => onOpenImage(item.message, index)
-                    : undefined
-                }
-                highlight={highlighted === item.message.ts}
-                onReact={
-                  state.asUser
-                    ? (name, emoji) => state.react(item.message, name, emoji)
-                    : undefined
-                }
-                onOpenThread={
-                  onOpenThread ? () => onOpenThread(item.message.ts) : undefined
-                }
-                onForward={
-                  state.asUser ? () => setForwarding(item.message) : undefined
-                }
-                onPin={
-                  state.asUser && onOpenThread
-                    ? () => void togglePin(item.message)
-                    : undefined
-                }
-                onRemind={
-                  state.asUser
-                    ? (at) => void remind(item.message, at)
-                    : undefined
-                }
-                onMarkUnread={
-                  state.asUser && onOpenThread
-                    ? () => state.markUnread(item.message)
-                    : undefined
-                }
-                {...ownMessageProps(state, item.message, askDelete)}
-              />
-            ),
-          )
+            {fresh
+              ? `${fresh} new ${fresh === 1 ? "message" : "messages"}`
+              : "Jump to latest"}
+          </Button>
+        </div>
+      )}
+      <div
+        ref={scrollRef}
+        className={cn(
+          "min-h-0 overflow-y-auto",
+          anchor === "bottom" ? "flex-1" : "flex-initial",
         )}
+        onScroll={(event) => readScroll(event.currentTarget)}
+      >
+        <div
+          ref={contentRef}
+          className={cn(
+            "flex min-h-full flex-col pt-4 pb-2",
+            anchor === "bottom" && "justify-end",
+          )}
+        >
+          {state.hasMore && onOpenThread && (
+            <div className="mb-2 flex justify-center">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void state.loadOlder()}
+                disabled={state.loadingOlder}
+              >
+                {state.loadingOlder ? "Loading…" : "Load earlier messages"}
+              </Button>
+            </div>
+          )}
+          {intro}
+          {state.loading && !state.messages.length ? (
+            <LoadingState className="py-10" />
+          ) : state.error && !state.messages.length ? (
+            <InlineAlert
+              appearance="plain"
+              onRetry={state.reload}
+              className="mx-3 my-6"
+            >
+              {state.error}
+            </InlineAlert>
+          ) : !state.messages.length && !intro ? (
+            <EmptyState className="py-10" title="No messages yet" />
+          ) : (
+            items.map((item) =>
+              item.kind === "new" ? (
+                // Slack's "New" line: a red rule with the word at its end.
+                <div
+                  key={item.key}
+                  data-new-line
+                  role="separator"
+                  aria-label="New messages"
+                  className="my-1 flex scroll-mt-4 items-center gap-2 pr-5"
+                >
+                  <span className="h-px flex-1 bg-red" />
+                  <span className="text-meta font-semibold text-red">New</span>
+                </div>
+              ) : item.kind === "day" ? (
+                // Slack's day divider: a rule across, the day in a pill on it.
+                <div
+                  key={item.key}
+                  data-day={item.label}
+                  className="relative my-3 flex justify-center before:absolute before:inset-x-0 before:top-1/2 before:h-px before:bg-divider"
+                >
+                  <span className="relative rounded-full border border-line bg-surface px-3.5 py-0.5 text-meta font-semibold text-fg">
+                    {item.label}
+                  </span>
+                </div>
+              ) : (
+                <ChannelMessageRow
+                  key={item.key}
+                  channelId={conversationId}
+                  message={withPin(item.message, pinOverrides)}
+                  head={item.head}
+                  threadOpen={openThread === item.message.ts}
+                  onOpenImage={
+                    onOpenImage
+                      ? (index) => onOpenImage(item.message, index)
+                      : undefined
+                  }
+                  highlight={highlighted === item.message.ts}
+                  onReact={
+                    state.asUser
+                      ? (name, emoji) => state.react(item.message, name, emoji)
+                      : undefined
+                  }
+                  onOpenThread={
+                    onOpenThread
+                      ? () => onOpenThread(item.message.ts)
+                      : undefined
+                  }
+                  onForward={
+                    state.asUser ? () => setForwarding(item.message) : undefined
+                  }
+                  onPin={
+                    state.asUser && onOpenThread
+                      ? () => void togglePin(item.message)
+                      : undefined
+                  }
+                  onRemind={
+                    state.asUser
+                      ? (at) => void remind(item.message, at)
+                      : undefined
+                  }
+                  onMarkUnread={
+                    state.asUser && onOpenThread
+                      ? () => state.markUnread(item.message)
+                      : undefined
+                  }
+                  {...ownMessageProps(state, item.message, askDelete)}
+                />
+              ),
+            )
+          )}
+        </div>
+        {confirmDialog}
+        <ForwardDialog
+          message={forwarding}
+          from={conversationId}
+          onClose={() => setForwarding(null)}
+        />
       </div>
-      {confirmDialog}
-      <ForwardDialog
-        message={forwarding}
-        from={conversationId}
-        onClose={() => setForwarding(null)}
-      />
     </div>
   );
 }
@@ -710,6 +777,8 @@ export function ChannelsPage({
       key={route.id}
       channelId={route.id}
       thread={route.thread}
+      meetings={!!route.meetings}
+      note={route.note}
       listed={payload?.conversations.find((c) => c.id === route.id)}
       navigate={navigate}
     />
@@ -719,11 +788,17 @@ export function ChannelsPage({
 function ConversationView({
   channelId,
   thread,
+  meetings,
+  note,
   listed,
   navigate,
 }: {
   channelId: string;
   thread?: string;
+  /** The Meetings tab instead of the messages. */
+  meetings: boolean;
+  /** On the Meetings tab, the open note. */
+  note?: string;
   listed?: Conversation;
   navigate: Navigate;
 }) {
@@ -795,6 +870,20 @@ function ConversationView({
   const parent = thread
     ? main.messages.find((m) => m.ts === thread)
     : undefined;
+  const showTab = (tab: string) =>
+    navigate(
+      tab === "meetings"
+        ? { view: "channels", id: channelId, meetings: true }
+        : { view: "channels", id: channelId },
+      { replace: true },
+    );
+  const openNote = (id?: string) =>
+    navigate(
+      id
+        ? { view: "channels", id: channelId, meetings: true, note: id }
+        : { view: "channels", id: channelId, meetings: true },
+      { replace: !!note && !!id },
+    );
   const openThread = (ts?: string) =>
     navigate(
       ts
@@ -831,7 +920,7 @@ function ConversationView({
     <div className="relative flex min-h-0 flex-1">
       <FileDropZone
         label={label ? `Upload to ${label}` : "Upload"}
-        disabled={!main.asUser}
+        disabled={!main.asUser || meetings}
         onFiles={(files) => composer.current?.addFiles(files)}
         className="flex min-w-0 flex-1 flex-col"
       >
@@ -839,7 +928,7 @@ function ConversationView({
           aria-label={label || "Channel"}
           className="relative flex min-h-0 min-w-0 flex-1 flex-col"
         >
-          <header className={CONVERSATION_HEADER}>
+          <header className={CONVERSATION_HEADER_ABOVE_TABS}>
             {isChannel && head ? (
               // Slack opens a channel's details from its name.
               <ListRow
@@ -915,15 +1004,38 @@ function ConversationView({
               )}
             </div>
           </header>
-          <MessageList
-            state={main}
-            channelId={channelId}
-            conversationId={channelId}
-            openThread={thread}
-            onOpenThread={(ts) => openThread(ts)}
-            onOpenImage={viewImage}
-          />
-          <div className="shrink-0 px-5 pt-1 pb-[max(16px,env(safe-area-inset-bottom))] phone:px-3">
+          {/* Slack's tabs under a conversation's name. */}
+          <div className="flex shrink-0 border-b border-divider-soft px-3.5">
+            <UnderlineTabs.Root
+              label="Conversation views"
+              value={meetings ? "meetings" : "messages"}
+              onValueChange={showTab}
+            >
+              <UnderlineTabs.Tab value="messages">Messages</UnderlineTabs.Tab>
+              <UnderlineTabs.Tab value="meetings">Meetings</UnderlineTabs.Tab>
+            </UnderlineTabs.Root>
+          </div>
+          {meetings ? (
+            <MeetingList
+              channelId={channelId}
+              label={label}
+              selected={note}
+              onOpen={openNote}
+            />
+          ) : (
+            <MessageList
+              state={main}
+              channelId={channelId}
+              conversationId={channelId}
+              openThread={thread}
+              onOpenThread={(ts) => openThread(ts)}
+              onOpenImage={viewImage}
+            />
+          )}
+          <div
+            hidden={meetings}
+            className="shrink-0 px-5 pt-1 pb-[max(16px,env(safe-area-inset-bottom))] phone:px-3"
+          >
             {isChannel && info?.isMember === false ? (
               // Slack's preview of a channel you are not in: read it, then join.
               <div className="flex flex-wrap items-center gap-3 rounded-xl bg-panel px-4 py-3">
@@ -996,7 +1108,10 @@ function ConversationView({
           )}
         </section>
       </FileDropZone>
-      {thread && (
+      {meetings && note && (
+        <MeetingNotePanel key={note} id={note} onClose={() => openNote()} />
+      )}
+      {!meetings && thread && (
         <ThreadPanel
           key={thread}
           channelId={channelId}

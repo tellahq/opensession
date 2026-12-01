@@ -542,3 +542,10 @@ html[data-lightbox-composer] .viewer-input > :has(.composer) {
     max-width: 100%;
   }
 }
+
+/* The composer's flaps (components/Composer.tsx): each flap under another
+   squares its top, so a stack of them reads as one panel. */
+[data-composer-flaps] > :not(:first-child) {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}

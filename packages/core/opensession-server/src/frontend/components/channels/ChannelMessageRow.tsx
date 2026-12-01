@@ -8,7 +8,12 @@ import type {
 import { fetchSlackUsers } from "../../lib/api/shipped-changes";
 import { fetchPermalink, fileSrc } from "../../lib/api/slack-channels";
 import { openLightbox } from "../../lib/media-lightbox";
-import { messageTime, replySummary, timeAgo } from "../../lib/channel-messages";
+import {
+  fullDate,
+  messageTime,
+  replySummary,
+  timeAgo,
+} from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { copyToClipboard } from "../../lib/share-link";
 import { Button } from "../../ui/button";
@@ -470,12 +475,14 @@ export function ChannelMessageRow({
               className="mt-0.5 rounded-md"
             />
           ) : (
-            <span
-              // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
-              className="invisible block text-right text-meta leading-5.5 text-faint tabular-nums group-hover:visible"
-            >
-              {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
-            </span>
+            <Tooltip label={fullDate(message.ts)}>
+              <span
+                // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
+                className="invisible block text-right text-meta leading-5.5 text-faint tabular-nums group-hover:visible"
+              >
+                {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
+              </span>
+            </Tooltip>
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -511,9 +518,11 @@ export function ChannelMessageRow({
                   {messageTime(message.ts)}
                 </ListRow>
               ) : (
-                <span className="text-meta text-faint tabular-nums">
-                  {messageTime(message.ts)}
-                </span>
+                <Tooltip label={fullDate(message.ts)}>
+                  <span className="text-meta text-faint tabular-nums">
+                    {messageTime(message.ts)}
+                  </span>
+                </Tooltip>
               )}
             </div>
           )}
