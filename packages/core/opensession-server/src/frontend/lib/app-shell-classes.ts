@@ -128,9 +128,12 @@ export const PANE_TOP_ROW =
  * left in the row (NEW_LAYOUT_SIDEBAR_REOPEN). A 30px box with 22px glyphs,
  * a step up from the pane's own 28px controls: these are the window's
  * navigation, not one session's actions.
+ * A `[data-own-size]` slot in the row (the server health readout) keeps its
+ * own sizes: squared to 22px, its sparklines read as stray dashes.
  */
 export const NEW_LAYOUT_CHROME_CONTROLS =
-  "[&_:is(button,a)]:size-7.5 [&_:is(button,a)]:min-h-7.5 [&_:is(button,a)]:p-0 [&_svg]:size-5.5";
+  "[&_:is(button,a):not([data-own-size]_*)]:size-7.5 [&_:is(button,a):not([data-own-size]_*)]:min-h-7.5 " +
+  "[&_:is(button,a):not([data-own-size]_*)]:p-0 [&_svg:not([data-own-size]_*)]:size-5.5";
 
 /** The sidebar toggle while the sidebar is closed, at the size and the spot
  *  it has in the open sidebar's row (NEW_LAYOUT_CHROME_CONTROLS). Set on the
@@ -167,8 +170,9 @@ export const WORKSPACE_SHELL =
   "[.app-body.sidebar-collapsed_&]:border-l-0 [.app-body.sidebar-collapsed_&]:[box-shadow:none] " +
   // The new layout: the minibar, the sidebar and the window row are one grey
   // chrome, and the workspace is the only panel on it. A quiet one: a
-  // hairline outline, a 6px gap to the window at the right and a 4px one at
-  // the bottom, and the window's own corner (`--pane-r`, a squircle like the
+  // hairline outline, one 4px gap to the window at the right and the bottom
+  // (and the top, without a row), so the strip of chrome around the corner
+  // stays one width, and the window's own corner (`--pane-r`, a squircle like the
   // window's continuous one) at all four of its corners, so its rounding
   // follows the window's instead of sitting inside it with a tighter one.
   // Nothing is cast across the seam. A variant rather than state, so
@@ -180,7 +184,7 @@ export const WORKSPACE_SHELL =
   // strokes of it overlap it doubles.
   "new-layout:border-l-0 new-layout:[box-shadow:none] " +
   "new-layout:[--tab-edge:color-mix(in_srgb,var(--border)_55%,var(--sidebar-bg))] " +
-  "new-layout:mr-1.5 new-layout:mb-1 new-layout:rounded-b-pane " +
+  "new-layout:mr-1 new-layout:mb-1 new-layout:rounded-b-pane " +
   // The outline is drawn over the content rather than as a border, because
   // the window row is inside this box and a border would run up its sides.
   // Under a row it starts at the row's bottom edge. The tab strip sits above
@@ -219,7 +223,7 @@ export const WORKSPACE_SHELL =
   // A page with no row, or whose row is only its own title and controls
   // (PaneTopRow's `inPanel`), is the whole panel: it keeps the same gap at
   // the top and rounds its own top corners.
-  "new-layout:[&:not(:has([data-pane-top-row]:not([data-in-panel])>:not(:empty)))]:mt-1.5 new-layout:[&:not(:has([data-pane-top-row]:not([data-in-panel])>:not(:empty)))]:rounded-t-pane " +
+  "new-layout:[&:not(:has([data-pane-top-row]:not([data-in-panel])>:not(:empty)))]:mt-1 new-layout:[&:not(:has([data-pane-top-row]:not([data-in-panel])>:not(:empty)))]:rounded-t-pane " +
   NEW_LAYOUT_PANE_ROW +
   " " +
   // An open media viewer lifts the session input above its scrim, which
