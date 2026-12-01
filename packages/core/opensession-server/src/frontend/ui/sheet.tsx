@@ -1,7 +1,6 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import * as stylex from "@stylexjs/stylex";
-import { cn } from "./cn";
 import { sx } from "./sx";
 import { PhoneTopBarAction } from "./top-bar";
 import {
@@ -488,19 +487,15 @@ export function SheetSeparator({ className }: { className?: string }) {
  *
  * `tone` exists instead of a colour className because the row colours its icon
  * as well as its label, so each variant names both of its colours in one
- * place. The icon's colour is a descendant rule StyleX cannot write, so it
- * stays a utility until the icon is a part of the row.
+ * place. The icon is the caller's child, which StyleX cannot reach, so
+ * base-global.css colours it off `data-sheet-item`.
  */
-const SHEET_ITEM_ICON = {
-  /** Icons stay quiet against the label: the legacy sheet's look. */
-  default: "[&_svg]:text-faint",
-  danger: "[&_svg]:text-red",
-  accent: "[&_svg]:text-faint",
-  green: "[&_svg]:text-faint",
-  purple: "[&_svg]:text-faint",
-} as const;
-
-export type SheetItemTone = keyof typeof SHEET_ITEM_ICON;
+export type SheetItemTone =
+  | "default"
+  | "danger"
+  | "accent"
+  | "green"
+  | "purple";
 
 export function SheetItem({
   tone = "default",
@@ -511,10 +506,8 @@ export function SheetItem({
   return (
     <button
       type="button"
-      {...sx(
-        [styles.item, styles[tone]],
-        cn("[&_svg]:shrink-0", SHEET_ITEM_ICON[tone], className),
-      )}
+      data-sheet-item={tone}
+      {...sx([styles.item, styles[tone]], className)}
       {...rest}
     >
       {children}

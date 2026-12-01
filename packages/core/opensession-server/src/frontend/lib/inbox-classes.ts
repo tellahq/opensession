@@ -18,9 +18,13 @@ export const INBOX_POPUP_HEADER =
 
 export const INBOX_POPUP_TITLE = "mr-auto text-dialog-title font-title text-fg";
 
-/** The filter as tabs on a rule, the tab text on the same edge as the title
- *  (8px in, plus a tab's own 8px). */
-export const INBOX_POPUP_TABS = "flex shrink-0 border-b border-line px-2 pt-1";
+/** The filter as floating pills under the title, no rule: the first pill's
+ *  plate starts on the title's edge. */
+export const INBOX_POPUP_FILTERS =
+  "flex shrink-0 items-center gap-1 px-4 pt-1.5 pb-1";
+
+/** Unread's count inside its pill: the label's size, a fainter ink. */
+export const INBOX_PILL_COUNT = "tabular-nums text-faint";
 
 /** The rows as a menu holds them: 6px in from the glass, each row its own
  *  rounded wash, and no rules between them (the page list keeps its rules).
