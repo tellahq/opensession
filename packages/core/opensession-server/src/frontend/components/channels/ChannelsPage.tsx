@@ -80,6 +80,7 @@ function MessageList({
   openThread,
   onOpenThread,
   intro,
+  anchor = "bottom",
 }: {
   state: ReturnType<typeof useChannelMessages>;
   /** Keys the scroll position: a channel, or a thread in it. */
@@ -90,9 +91,12 @@ function MessageList({
   onOpenThread?: (ts: string) => void;
   /** Above a thread's replies: its first message. */
   intro?: React.ReactNode;
+  /** A channel opens at its latest message; a thread reads from its first,
+   * with the composer right under the last reply, as in Slack. */
+  anchor?: "top" | "bottom";
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const stick = useRef(true);
+  const stick = useRef(anchor === "bottom");
   const items = layoutMessages(state.messages, undefined, state.unreadFrom);
   const [confirm, confirmDialog] = useConfirm();
   const [forwarding, setForwarding] = useState<ChannelMessage | null>(null);
@@ -159,10 +163,15 @@ function MessageList({
   // older ones load above.
   const previousHeight = useRef(0);
   const previousFirst = useRef<string | undefined>(undefined);
+  const previousLast = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const first = state.messages[0]?.ts;
+    const last = state.messages.at(-1);
+    // Your own send shows, wherever you were reading.
+    if (last?.pending && last.ts !== previousLast.current) stick.current = true;
+    previousLast.current = last?.ts;
     if (
       previousFirst.current &&
       first !== previousFirst.current &&
@@ -174,9 +183,9 @@ function MessageList({
     previousFirst.current = first;
   }, [state.messages]);
   useEffect(() => {
-    stick.current = true;
+    stick.current = anchor === "bottom";
     previousFirst.current = undefined;
-  }, [channelId]);
+  }, [channelId, anchor]);
   // Images and files load after the messages lay out: keep the bottom in
   // view while you are there.
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -195,7 +204,11 @@ function MessageList({
   return (
     <div
       ref={scrollRef}
-      className="min-h-0 flex-1 overflow-y-auto"
+      className={cn(
+        "min-h-0 overflow-y-auto",
+        // Top: only as tall as the thread, so the composer follows it.
+        anchor === "bottom" ? "flex-1" : "flex-initial",
+      )}
       onScroll={(event) => {
         const el = event.currentTarget;
         stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -203,7 +216,10 @@ function MessageList({
     >
       <div
         ref={contentRef}
-        className="flex min-h-full flex-col justify-end pt-4 pb-2"
+        className={cn(
+          "flex min-h-full flex-col pt-4 pb-2",
+          anchor === "bottom" && "justify-end",
+        )}
       >
         {state.hasMore && onOpenThread && (
           <div className="mb-2 flex justify-center">
@@ -379,6 +395,7 @@ function ThreadPanel({
           state={replies}
           channelId={`${channelId}:${thread}`}
           conversationId={channelId}
+          anchor="top"
           intro={
             parent && (
               <div className="mb-1">

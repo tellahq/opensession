@@ -50,6 +50,8 @@ export interface Props {
   databasesActive: boolean;
   /** True while the Analytics surface is open. */
   analyticsActive: boolean;
+  /** True while the ChartMogul page is open. */
+  chartmogulActive: boolean;
   /**
    * Show the row for the session that hasn't started yet: with nothing in the
    * list, the sidebar still has one entry, and the main panel is its input.

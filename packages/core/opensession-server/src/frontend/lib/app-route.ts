@@ -20,6 +20,7 @@ export type Route =
   | { view: "reports"; automationId?: string; reportId?: string }
   | { view: "databases"; databaseId?: string; table?: string }
   | { view: "analytics" }
+  | { view: "chartmogul" }
   | { view: "tasks" }
   | { view: "reviews"; id?: string }
   | { view: "supporttinder" }
@@ -229,6 +230,7 @@ export function parseRoute(pathname: string): Route {
   }
 
   if (path === "/analytics") return { view: "analytics" };
+  if (path === "/chartmogul") return { view: "chartmogul" };
   if (path === "/feed" || path === "/people") return { view: "feed" };
   if (path === "/tasks") return { view: "tasks" };
   if (path === "/issues") return { view: "issues" };
@@ -314,6 +316,8 @@ export function routePath(route: Route): string {
         : `${BASE_PATH}/databases`;
     case "analytics":
       return `${BASE_PATH}/analytics`;
+    case "chartmogul":
+      return `${BASE_PATH}/chartmogul`;
     case "feed":
       return `${BASE_PATH}/feed`;
     case "tasks":
