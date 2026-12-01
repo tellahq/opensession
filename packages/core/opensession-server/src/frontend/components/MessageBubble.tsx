@@ -527,7 +527,7 @@ function MsgTime({ ts }: { ts?: string }) {
 function TeammateAvatar({ name }: { name: string }) {
   return (
     <span className="inline-flex" aria-hidden="true">
-      <UserAvatar name={name} size={16} />
+      <UserAvatar name={name} size={14} />
     </span>
   );
 }
