@@ -35,6 +35,7 @@ function harness(initial: OpenPrEntry[] = []) {
     title: string;
     url?: string;
     kind?: string;
+    actor?: string;
   }> = [];
   const notifier = createPrReviewNotifier({
     refresh: async () => {
@@ -48,6 +49,7 @@ function harness(initial: OpenPrEntry[] = []) {
         user,
         title: event.reason,
         url: event.url,
+        actor: event.actor,
         ...(event.kind === "review_requested" ? {} : { kind: event.kind }),
       });
     },
@@ -80,6 +82,7 @@ describe("GitHub review request push notifications", () => {
         user: "Alex",
         title: "Review requested from you",
         url: "/pr/tella-fusion/review-2",
+        actor: "author",
       },
     ]);
   });
@@ -161,6 +164,7 @@ describe("GitHub review request push notifications", () => {
         user: "Alex",
         title: "Review requested from Code Owners",
         url: "/pr/tella-fusion/review-1",
+        actor: "author",
         kind: "team_review_requested",
       },
     ]);

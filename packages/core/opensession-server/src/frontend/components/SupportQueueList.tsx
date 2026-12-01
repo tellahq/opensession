@@ -44,7 +44,7 @@ import { cn } from "../ui/cn";
 import { ListRow } from "../ui/list-row";
 import { Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import { Dot } from "../ui/status";
-import { InlineAlert, LoadingState } from "../ui/state";
+import { InlineAlert, ListSkeleton } from "../ui/state";
 import { toast } from "../ui/toast";
 import { IconTag } from "./icons";
 import { SupportTicketContextMenu } from "./SupportTicketContextMenu";
@@ -234,7 +234,13 @@ export function SupportQueueList({
 
   const body =
     threads === null || shown === null ? (
-      <LoadingState>Loading tickets…</LoadingState>
+      <ListSkeleton
+        variant="bare"
+        lines={2}
+        rows={8}
+        label="Loading tickets"
+        rowClassName="mt-0.5 py-2.5 pr-3 pl-8"
+      />
     ) : error && threads.length === 0 ? (
       <InlineAlert className="mt-2">{error}</InlineAlert>
     ) : threads.length === 0 ? (
