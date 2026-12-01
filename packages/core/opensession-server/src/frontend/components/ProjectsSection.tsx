@@ -625,11 +625,7 @@ function NewProjectModal({
           <label className={labelCls}>Tile color</label>
           <Input value={tileBg} onChange={(e) => setTileBg(e.target.value)} />
 
-          {error && (
-            <InlineAlert className={stylex.props(styles.after).className}>
-              {error}
-            </InlineAlert>
-          )}
+          {error && <InlineAlert xstyle={styles.after}>{error}</InlineAlert>}
           {busy && <div {...stylex.props(styles.busy)}>{busy}</div>}
         </div>
         <Modal.Footer>

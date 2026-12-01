@@ -61,9 +61,7 @@ export function PeopleBand({
     return emptyHint ? (
       // The same empty state Sessions shows with nothing to list.
       // Longhands, so they outrank the state's own padding block.
-      <EmptyState className={stylex.props(styles.empty).className}>
-        {emptyHint}
-      </EmptyState>
+      <EmptyState xstyle={styles.empty}>{emptyHint}</EmptyState>
     ) : null;
 
   return (

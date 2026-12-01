@@ -1248,10 +1248,7 @@ function CollaboratorsSheetPage({
           <div {...stylex.props(styles.empty)}>No teammates</div>
         )}
         {state?.error && (
-          <InlineAlert
-            appearance="plain"
-            className={stylex.props(styles.alert).className}
-          >
+          <InlineAlert appearance="plain" xstyle={styles.alert}>
             {state.error}
           </InlineAlert>
         )}

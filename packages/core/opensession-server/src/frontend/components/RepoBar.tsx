@@ -367,27 +367,18 @@ export function RepoBar({
         {trigger}
         <Menu.Popup align="start" sideOffset={6} xstyle={styles.popup}>
           {controlsLoadError && (
-            <InlineAlert
-              appearance="plain"
-              className={stylex.props(styles.alert).className}
-            >
+            <InlineAlert appearance="plain" xstyle={styles.alert}>
               {controlsLoadError}
             </InlineAlert>
           )}
           {reposLoadError && (
-            <InlineAlert
-              appearance="plain"
-              className={stylex.props(styles.alert).className}
-            >
+            <InlineAlert appearance="plain" xstyle={styles.alert}>
               {reposLoadError}
             </InlineAlert>
           )}
           {!repos.length ? (
             reposLoadError ? null : (
-              <LoadingState
-                placement="row"
-                className={stylex.props(styles.loading).className}
-              >
+              <LoadingState placement="row" xstyle={styles.loading}>
                 Loading…
               </LoadingState>
             )

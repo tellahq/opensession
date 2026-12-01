@@ -1707,9 +1707,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
 				    sidebar's own column in a border and outshouted the rows. */}
                 {sessionsError && sessions.length === 0 && !sessionsLoading && (
                   <EmptyState
-                    className={
-                      stylex.props(styles.empty, styles.emptyTight).className
-                    }
+                    xstyle={[styles.empty, styles.emptyTight]}
                     action={
                       <Button size="sm" onClick={onRetrySessions}>
                         Try again
@@ -1767,9 +1765,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                   !sessionsLoading &&
                   !sessionsError &&
                   hasWorkspaceFilter && (
-                    <EmptyState
-                      className={stylex.props(styles.empty).className}
-                    >
+                    <EmptyState xstyle={styles.empty}>
                       No matching workspaces
                     </EmptyState>
                   )}
@@ -1791,9 +1787,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                   !hasWorkspaceFilter &&
                   !draftRow &&
                   (!isPhone || !productEmpty) && (
-                    <EmptyState
-                      className={stylex.props(styles.empty).className}
-                    >
+                    <EmptyState xstyle={styles.empty}>
                       No workspaces yet
                     </EmptyState>
                   )}
@@ -1803,7 +1797,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                   !hasWorkspaceFilter &&
                   isPhone && (
                     <EmptyState
-                      className={stylex.props(styles.emptyPhone).className}
+                      xstyle={styles.emptyPhone}
                       icon={<IconMessages size={22} />}
                       title="No sessions"
                       action={
