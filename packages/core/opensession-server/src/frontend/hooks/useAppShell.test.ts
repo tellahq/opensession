@@ -32,7 +32,6 @@ describe("app shell ownership", () => {
     );
     for (const setter of [
       "setTopbarEl",
-      "setTopbarActionsEl",
       "setAppHeaderEl",
       "setHeaderStatusEl",
       "setHeaderRepoEl",

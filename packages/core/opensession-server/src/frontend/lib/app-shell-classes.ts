@@ -370,34 +370,19 @@ export const DETAIL_TOPBAR_TITLE =
   "desktop:[.app-body.sidebar-collapsed_&]:pl-collapsed-nav " +
   "phone:hidden";
 
-/**
- * The trailing slot of that row: a page's own controls, portaled up out of its
- * column so the bar naming the page also holds what you do to it.
- *
- * The bar spans the pane and holds nothing at rest, since the name only arrives
- * once the page's heading has gone under it, while the page below could be
- * paying two or three rows of its own before its first item. A page with
- * controls puts them here instead (Pull requests does), and what is left in the
- * body is the title and its one line of numbers.
- *
- * `font-normal` because the row is a heading: without it a search field in this
- * slot renders its placeholder semibold. `empty:hidden` because the slot is on
- * every named route and only one page fills it, and an empty box still spends
- * its own padding in the row.
- */
-export const DETAIL_TOPBAR_ACTIONS =
-  "ml-auto flex min-w-0 items-center gap-2 pl-4 font-normal empty:hidden";
-
-/** List pages laid out in the pull request list's centred column: the bar's
- *  title takes the same column so it lines up with the list below. */
-export const LIST_COLUMN_VIEWS: ReadonlySet<Route["view"]> = new Set<
-  Route["view"]
->(["prs", "feed", "issues"]);
-
-/** Pages whose controls fill the actions slot beside the title. */
-export const TOPBAR_ACTION_VIEWS: ReadonlySet<Route["view"]> = new Set<
-  Route["view"]
->(["prs", "issues", "archived"]);
+/** Routes whose page heads itself with a `Page` (ui/page.tsx): the app's
+ *  plain title row stays out of their way, so the page's header row is the
+ *  top of the panel. `new` is the New session dialog over the home page,
+ *  which names itself. */
+export const PAGE_VIEWS: ReadonlySet<Route["view"]> = new Set<Route["view"]>([
+  "prs",
+  "feed",
+  "issues",
+  "archived",
+  "inbox",
+  "tasks",
+  "new",
+]);
 
 /**
  * The word inside that row, which is only there once the page's own heading has
