@@ -1,5 +1,4 @@
 import * as stylex from "@stylexjs/stylex";
-import { classString } from "../../ui/sx";
 import {
   color,
   controlHeight,
