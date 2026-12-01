@@ -45,6 +45,8 @@ export interface NavigationActions {
   openReports(target?: NavigationReportTarget): void;
   openDatabases(databaseId?: string): void;
   openAnalytics(): void;
+  /** The company's subscription revenue (Library → ChartMogul). */
+  openChartMogul(): void;
   openArchived(): void;
   openCatchUp(): void;
   /** The Channels place: a conversation id, `threads` or `drafts`, or
