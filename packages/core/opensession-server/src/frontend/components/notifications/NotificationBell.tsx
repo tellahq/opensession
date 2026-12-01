@@ -93,13 +93,18 @@ export function NotificationBell() {
         <div className={INBOX_POPUP_HEADER}>
           <span className={INBOX_POPUP_TITLE}>Notifications</span>
           <InboxFilterControl
+            size="sm"
             value={filter}
             onChange={setFilter}
             unread={unread}
           />
         </div>
         <div className={INBOX_POPUP_LIST}>
-          <NotificationList filter={filter} onOpen={() => setOpen(false)} />
+          <NotificationList
+            filter={filter}
+            dense
+            onOpen={() => setOpen(false)}
+          />
         </div>
         <div className={INBOX_POPUP_FOOTER}>
           {unread > 0 && (
@@ -117,13 +122,12 @@ export function NotificationBell() {
                 size="sm"
                 variant="ghost"
                 aria-label="Notification settings"
+                icon={<IconGear size={20} />}
                 onClick={() => {
                   setOpen(false);
                   openInAppUrl("/settings/notifications");
                 }}
-              >
-                <IconGear size={20} />
-              </Button>
+              />
             </Tooltip>
             <Button
               size="sm"

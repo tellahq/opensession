@@ -123,7 +123,7 @@ export function createSidebarToolsModel({
       label: SIDEBAR_TOOL_LABELS.plain,
       icon: <IconMail />,
       active: plainActive,
-      onClick: navigation.openPlain,
+      onClick: () => navigation.openPlain(),
       title: "Support tickets waiting in Plain",
     },
     {

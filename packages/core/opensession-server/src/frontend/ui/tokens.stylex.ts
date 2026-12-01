@@ -613,8 +613,6 @@ export const geometry = stylex.defineConsts({
   /** A page's empty state (EmptyState placement="page"): the plate its 40px
    *  glyph sits on, and the air above it, so an empty page reads as resting
    *  rather than as a list that failed to arrive. */
-  emptyPageMark: "80px",
-  emptyPageTop: "72px",
   pageFiltersGap: "18px",
   /** The Running pill's block padding. */
   pillPadBlock: "3px",
@@ -673,6 +671,18 @@ export const geometry = stylex.defineConsts({
   /** A pane's waiting state: at least this tall, its copy this wide. */
   paneEmptyMinHeight: "240px",
   paneEmptyMeasure: "340px",
+  /** A page's empty state: it rests a little above the middle, under this
+   *  much air, and leads with two sheets of paper this size, the back one
+   *  peeking out to the left by `emptyArtWidth` less a sheet. */
+  emptyPageTop: "clamp(56px, 21vh, 210px)",
+  emptyArtWidth: "96px",
+  emptyArtHeight: "92px",
+  emptySheetWidth: "66px",
+  emptySheetHeight: "84px",
+  emptySheetPad: "11px",
+  emptySheetBar: "4px",
+  emptySheetBarGap: "5px",
+  emptyPageMeasure: "44ch",
   turnGap: "18px",
   /** A toast: as wide as its message, up to 480px, never past the window. */
   toastMaxWidth: "min(480px, calc(100vw - 32px))",

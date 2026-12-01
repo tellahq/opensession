@@ -273,6 +273,9 @@
 	   corner reads as a square box. It sits below the composer's 28px, which
 	   stays the roundest thing on a session page. */
   --radius-popup: calc(16px * var(--rf));
+  /* A row inside a popup: the popup's corner less its 6px padding, the
+	   StyleX `radius.popupRow` the menus' rows take. */
+  --radius-popup-row: calc(10px * var(--rf));
 
   /* base.css sets html { font-size: 14px }, which silently shrinks every
 	   rem-based utility to 87.5% of its px design value (p-3 → 10.5px). Anchor
@@ -316,12 +319,13 @@
   /* The composer's own corner, and a sheet's (the new-session card). */
   --radius-composer: var(--composer-radius);
   --radius-sheet: calc(var(--sheet-radius, 34px) * var(--rf));
-  /* The new layout's tab and pane corners: round, unscaled px, because they
-	   meet hand-drawn curves of the same radius (the pane's joint with the
-	   sidebar is a 10px radial gradient). Each call site sets
-	   `[corner-shape:round]` beside them. */
+  /* The new layout's tab corner: round, unscaled px, because it meets the
+	   hand-drawn 8px arcs at the tab's feet. Each call site sets
+	   `[corner-shape:round]` beside it. */
   --radius-tab: 8px;
-  --radius-pane: 10px;
+  /* The workspace panel's corner, the window's own (--pane-r,
+	   base-theme.css): continuous like every other `rounded-*`. */
+  --radius-pane: var(--pane-r);
   /* Named shadows beside the smooth-shadow elevation tiers. A halo is a
 	   status dot's or a focused field's soft 3px ring in its tone; a glow
 	   lights a dot that needs a person. The rest name a surface's own edge,
