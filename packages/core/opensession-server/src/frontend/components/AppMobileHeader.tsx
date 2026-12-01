@@ -5,8 +5,9 @@ import type { useWebSocket } from "../hooks/useWebSocket";
 import {
   APP_HEADER_ACTIONS,
   APP_HEADER_ACTIONS_DETAIL,
-  appHeader,
-  ARCHIVED_SEARCH_HEADER,
+  APP_HEADER_LEADING,
+  appHeaderStyle,
+  HEADER_TITLE_AGENT,
   HEADER_TITLE_COL,
   headerTitlePill,
   HEADER_TITLE_REPO,
@@ -80,6 +81,14 @@ export function AppMobileHeader({
   setHeaderStatusEl,
   setHeaderActionsEl,
 }: AppMobileHeaderProps) {
+  // Home, Feed, a session and Support: the bar floats over the content.
+  // Support scrolls under the bar like a session does: the queue under its
+  // large title, a ticket under its subject.
+  const floating =
+    route.view === "prs" ||
+    route.view === "feed" ||
+    route.view === "session" ||
+    route.view === "plain";
   return (
     <>
       {/* Mobile-only top bar. On the sidebar-root page the organization icon
@@ -91,18 +100,14 @@ export function AppMobileHeader({
         <TopBar
           as="header"
           ref={setAppHeaderEl}
-          className={cn(
-            appHeader({
-              detail: mobileDetail,
-              floating:
-                route.view === "prs" ||
-                route.view === "feed" ||
-                route.view === "session",
-            }),
-            route.view === "archived" && ARCHIVED_SEARCH_HEADER,
-          )}
+          className={floating ? "app-header-overlay" : undefined}
+          xstyle={appHeaderStyle({
+            detail: mobileDetail,
+            floating,
+            archivedSearch: route.view === "archived",
+          })}
         >
-          <TopBarLeading className="shrink-0">
+          <TopBarLeading className={APP_HEADER_LEADING}>
             {mobileDetail ? (
               <TopBarBack
                 floating
@@ -196,7 +201,7 @@ export function AppMobileHeader({
                   {currentSession && sessionWasAgentStarted(currentSession) && (
                     <IconRobot
                       size={20}
-                      className="shrink-0 text-faint"
+                      className={HEADER_TITLE_AGENT}
                       aria-label="Started by an agent"
                     />
                   )}
@@ -217,6 +222,9 @@ export function AppMobileHeader({
               mobileDetail ? APP_HEADER_ACTIONS_DETAIL : APP_HEADER_ACTIONS
             }
             ref={setHeaderActionsEl}
+            // The grouped capsule: base-platform.css sizes the glyphs
+            // portaled into it.
+            data-grouped={mobileDetail ? undefined : ""}
           >
             {/* On the root page the actions slot is otherwise empty (session
 						    actions only portal in on pushed pages) — it carries Search,

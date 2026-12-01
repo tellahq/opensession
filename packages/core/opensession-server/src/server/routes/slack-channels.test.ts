@@ -55,6 +55,7 @@ describe("Slack files in the Channels place", () => {
         thumb_720: "https://files.slack.com/t/shot.png",
         thumb_720_w: 720,
         thumb_720_h: 400,
+        url_private: "https://files.slack.com/f/shot.png",
         permalink: "https://acme.slack.com/files/1",
       },
       { title: "notes.pdf", mimetype: "application/pdf" },
@@ -75,7 +76,9 @@ describe("Slack files in the Channels place", () => {
         thumb: `/api/slack/file?url=${encodeURIComponent("https://files.slack.com/t/shot.png")}`,
         width: 720,
         height: 400,
+        full: `/api/slack/file?url=${encodeURIComponent("https://files.slack.com/f/shot.png")}`,
         permalink: "https://acme.slack.com/files/1",
+        download: `/api/slack/file?url=${encodeURIComponent("https://files.slack.com/f/shot.png")}&download=1&name=shot.png`,
       },
       { name: "notes.pdf" },
       {
@@ -87,6 +90,54 @@ describe("Slack files in the Channels place", () => {
         durationMs: 68068,
       },
     ]);
+  });
+});
+
+describe("audio, documents and downloads", () => {
+  test("a voice memo plays with its waveform, a PDF shows its first page", async () => {
+    const { messageFiles } = await import("./slack-channels");
+    const { waveformBars } = await import("../../agents/slack/message-view");
+    const enc = (u: string) => `/api/slack/file?url=${encodeURIComponent(u)}`;
+    const [memo, pdf] = messageFiles([
+      {
+        name: "audio_message.m4a",
+        title: "Voice memo",
+        mimetype: "audio/mp4",
+        subtype: "slack_audio",
+        aac: "https://files.slack.com/f/memo.aac",
+        duration_ms: 4200,
+        audio_wave_samples: [0, 50, 120, 30],
+      },
+      {
+        name: "plan.pdf",
+        mimetype: "application/pdf",
+        pretty_type: "PDF",
+        size: 52000,
+        thumb_pdf: "https://files.slack.com/t/plan_thumb_pdf.png",
+        thumb_pdf_w: 909,
+        thumb_pdf_h: 1286,
+        url_private_download: "https://files.slack.com/d/plan.pdf",
+      },
+    ]);
+    expect(memo).toMatchObject({
+      name: "Voice memo",
+      audio: enc("https://files.slack.com/f/memo.aac"),
+      durationMs: 4200,
+      waveform: [0, 50, 100, 30],
+    });
+    expect(memo?.preview).toBeUndefined();
+    expect(pdf).toMatchObject({
+      preview: enc("https://files.slack.com/t/plan_thumb_pdf.png"),
+      width: 909,
+      height: 1286,
+      kind: "PDF",
+      size: 52000,
+      download: `${enc("https://files.slack.com/d/plan.pdf")}&download=1&name=plan.pdf`,
+    });
+    expect(
+      waveformBars(Array.from({ length: 200 }, (_, i) => i % 100)),
+    ).toHaveLength(48);
+    expect(waveformBars([5])).toBeUndefined();
   });
 });
 

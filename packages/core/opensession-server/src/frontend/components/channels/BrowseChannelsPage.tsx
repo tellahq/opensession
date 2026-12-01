@@ -9,7 +9,7 @@ import { errorMessage } from "../../lib/error-message";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
-import { PageLayout } from "../../ui/page";
+import { Page } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { rankChannels } from "../../../shared/slack-browse";
 import { IconCheck, IconHash } from "../icons";
@@ -84,10 +84,10 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
   );
 
   return (
-    <PageLayout
+    <Page
       title="Browse channels"
-      filters={filters}
-      actions={
+      controls={filters}
+      action={
         <Button variant="primary" onClick={() => setCreating(true)}>
           Create channel
         </Button>
@@ -110,7 +110,7 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
         </InlineAlert>
       ) : !shown.length ? (
         <EmptyState
-          placement="page"
+          placement={filter ? "block" : "page"}
           icon={HASH_GLYPH}
           title="No channels found"
         >
@@ -177,6 +177,6 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
           )}
         </div>
       )}
-    </PageLayout>
+    </Page>
   );
 }

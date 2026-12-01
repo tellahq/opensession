@@ -26,7 +26,7 @@ function Inline({ node }: { node: SlackInline }): ReactNode {
       return node.text;
     case "bold":
       return (
-        <strong className="font-bold">
+        <strong className="font-semibold">
           <Inlines nodes={node.children} />
         </strong>
       );
@@ -266,10 +266,12 @@ export function SlackText({
   /** Type size and ink, for text smaller than a message's. */
   className?: string;
 }) {
+  // The weight a session's chat prose takes (.markdown, 450): the app's
+  // medium reads as bold across a column of running text.
   return (
     <div
       className={cn(
-        "select-text whitespace-pre-wrap break-words text-body leading-body text-fg",
+        "select-text whitespace-pre-wrap break-words text-body leading-body font-[450] text-fg",
         className,
       )}
     >

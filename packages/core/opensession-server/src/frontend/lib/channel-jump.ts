@@ -3,6 +3,14 @@
 // until that message list mounts and takes it.
 
 const pending = new Map<string, string>();
+/** Message lists already showing, told when a jump for them arrives. */
+const listeners = new Set<(key: string) => void>();
+
+/** A mounted message list hears of jumps asked for while it shows. */
+export function onJump(listener: (key: string) => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
 /** The key a message list answers to: a channel, or a thread in it. */
 export function jumpKey(channelId: string, thread?: string): string {
@@ -11,6 +19,7 @@ export function jumpKey(channelId: string, thread?: string): string {
 
 export function requestJump(key: string, ts: string): void {
   pending.set(key, ts);
+  for (const listener of listeners) listener(key);
 }
 
 /** The message to open `key` at, once: taking it clears it. */

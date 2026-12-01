@@ -349,16 +349,6 @@ export function IconCheck(p: IconProps) {
   );
 }
 
-/** Two checks, the second tucked behind the first: mark everything read. */
-export function IconCheckDouble(p: IconProps) {
-  return (
-    <Svg {...p}>
-      <path {...stroke} d="M3.75 12.75L7.5 16.25L16.25 7.75" />
-      <path {...stroke} d="M10.75 15.1L12 16.25L20.75 7.75" />
-    </Svg>
-  );
-}
-
 export function IconCheckCircle(p: IconProps) {
   return (
     <Svg {...p}>
@@ -608,6 +598,31 @@ export function IconSmile(p: IconProps) {
       <path {...stroke} d="M9 14.25c.75.9 1.8 1.5 3 1.5s2.25-.6 3-1.5" />
       <circle cx="9.5" cy="10" r="1" fill="currentColor" />
       <circle cx="14.5" cy="10" r="1" fill="currentColor" />
+    </Svg>
+  );
+}
+
+// A leaf with its vein: the emoji picker's Nature & food tab.
+export function IconLeaf(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M5.75 18.25C5.75 10.75 9.75 5.75 18.25 5.75C18.25 14.25 13.25 18.25 5.75 18.25Z"
+      />
+      <path {...stroke} d="M5.75 18.25L12.75 11.25" />
+    </Svg>
+  );
+}
+
+// An outlined heart: the emoji picker's Symbols tab.
+export function IconHeart(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M12 18.75C11.6 18.75 4.75 14.75 4.75 9.85A3.85 3.85 0 0 1 12 7.6A3.85 3.85 0 0 1 19.25 9.85C19.25 14.75 12.4 18.75 12 18.75Z"
+      />
     </Svg>
   );
 }

@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import type { UnifiedSession } from "../lib/types";
 import {
   fetchOpenIssues,
@@ -12,15 +11,13 @@ import { renderPrCommentMarkdown } from "../lib/markdown";
 import {
   PR_GROUP_LABEL,
   PR_LIST,
-  LIST_PAGE_SCROLL,
-  PR_PAGE_COLUMN,
-  PR_PAGE_PADDING,
   PR_ROW,
   PR_SECTION_LABEL,
 } from "../lib/pr-list-classes";
 import { Button } from "../ui/button";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { ResponsiveDialog } from "../ui/sheet";
+import { Page } from "../ui/page";
 import { toast } from "../ui/toast";
 import { Menu, MenuLabel } from "../ui/menu";
 import { Badge } from "../ui/badge";
@@ -37,8 +34,6 @@ import { IconIssue, IconRepo, IconX } from "./icons";
 interface Props {
   sessions: UnifiedSession[];
   onOpenSession: (id: string) => void;
-  /** The pane's top bar, where this page's controls go. */
-  topbarActionsEl?: HTMLElement | null;
 }
 
 const POLL_MS = 60_000;
@@ -56,7 +51,7 @@ function sessionState(
   return null;
 }
 
-export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
+export function Issues({ sessions, onOpenSession }: Props) {
   const currentUser = useCurrentUser();
   const isPhone = useIsPhone();
   const [issues, setIssues] = useState<OpenIssue[] | null>(null);
@@ -203,16 +198,8 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
   const previewStarting = preview ? started.has(preview.sessionId) : false;
 
   return (
-    <div data-page-scroll className={LIST_PAGE_SCROLL}>
-      {topbarActionsEl && !isPhone
-        ? createPortal(actions, topbarActionsEl)
-        : null}
-      <div className={cn(PR_PAGE_COLUMN, PR_PAGE_PADDING)}>
-        {/* The phone's bar has no actions slot, and a pane without a bar has
-            none either: the controls sit above the list instead. */}
-        {(!topbarActionsEl || isPhone) && (
-          <div className="mb-4 flex min-h-11 items-center gap-2">{actions}</div>
-        )}
+    <Page title="Issues" controls={actions}>
+      <div>
         {issues === null ? (
           error ? (
             <EmptyState
@@ -230,7 +217,7 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
           )
         ) : groups.length === 0 ? (
           <EmptyState
-            placement="page"
+            placement={query ? "block" : "page"}
             icon={<IconIssue size={22} />}
             title={query ? "No matching issues" : "No open issues"}
           >
@@ -411,6 +398,6 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
           </>
         )}
       </ResponsiveDialog>
-    </div>
+    </Page>
   );
 }

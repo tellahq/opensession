@@ -1,6 +1,54 @@
 import { useState } from "react";
 import type { SessionSafetyState } from "../lib/types";
+import * as stylex from "@stylexjs/stylex";
 import { Button } from "../ui/button";
+import {
+  color,
+  corner,
+  geometry,
+  leading,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  card: {
+    marginInline: "auto",
+    marginBlock: { default: space.s16, [media.phone]: space.s12 },
+    width: "100%",
+    maxWidth: geometry.sessionColumn,
+    borderRadius: { default: radius.xxl, [media.phone]: radius.xl },
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.yellowSoft,
+    padding: space.s16,
+    color: color.fg,
+  },
+  title: { margin: 0, fontSize: text.body, fontWeight: weight.strong },
+  explanation: {
+    marginTop: space.s4,
+    textWrap: "pretty",
+    fontSize: text.body,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  error: {
+    marginTop: space.s12,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.red,
+  },
+  actions: {
+    marginTop: space.s16,
+    display: "flex",
+    flexWrap: "wrap",
+    flexDirection: { default: "row", [media.phone]: "column" },
+    alignItems: { default: "center", [media.phone]: "stretch" },
+    gap: space.s8,
+  },
+});
 
 export function SessionSafetyNotice({
   safety,
@@ -17,20 +65,22 @@ export function SessionSafetyNotice({
   return (
     <section
       aria-labelledby="session-safety-title"
-      className="mx-auto my-4 w-full max-w-[var(--session-col)] rounded-2xl bg-yellow-soft p-4 text-fg phone:my-3 phone:rounded-xl"
+      {...stylex.props(styles.card)}
     >
-      <h2 id="session-safety-title" className="m-0 text-body font-semibold">
+      <h2 id="session-safety-title" {...stylex.props(styles.title)}>
         Paused for safety
       </h2>
-      <p className="mt-1 text-pretty text-body leading-relaxed text-dim">
-        {safety.explanation}
-      </p>
+      <p {...stylex.props(styles.explanation)}>{safety.explanation}</p>
       {repairError && (
-        <p role="alert" className="mt-3 text-supporting text-red">
+        <p
+          role="alert"
+          // `selectable`: base.css lets a reader copy an error out.
+          className={`selectable ${stylex.props(styles.error).className}`}
+        >
           {repairError}
         </p>
       )}
-      <div className="mt-4 flex flex-wrap items-center gap-2 phone:flex-col phone:items-stretch">
+      <div {...stylex.props(styles.actions)}>
         {onRepair && safety.repairAvailable ? (
           <>
             <Button

@@ -51,23 +51,23 @@ describe("pasted text attachments", () => {
 
   test("a note folds pasted blocks behind a divider, message first", () => {
     expect(
-      composePastedText("Summarize this", ["First block", "Second block"]),
+      composePastedText("Summarize this", ["First paste", "Second paste"]),
     ).toBe(
       [
         "Summarize this",
         "---",
         "Pasted text:",
-        "First block",
+        "First paste",
         "---",
         "Pasted text:",
-        "Second block",
+        "Second paste",
       ].join("\n\n"),
     );
     expect(composePastedText("Visible", [])).toBe("Visible");
   });
 
   test("a lone paste goes out bare, later ones still split", () => {
-    expect(composePastedText("", ["Only block"])).toBe("Only block");
+    expect(composePastedText("", ["Only paste"])).toBe("Only paste");
     expect(composePastedText("", ["First", "Second"])).toBe(
       "First\n\n---\n\nPasted text:\n\nSecond",
     );

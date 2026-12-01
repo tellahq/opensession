@@ -2,25 +2,24 @@ import { z } from "zod";
 import type { PanelBrowserTarget } from "./portal-pin";
 
 /**
- * Whether the panel is open, and on which page, is each session's own: one
- * session can sit with the panel closed and only the summary card, another
- * with its browser open beside the conversation. Tabs and where Review and
- * Browser open stay browser-wide choices.
+ * Storage for the side panel's state (lib/side-panel-store.ts): whether it is
+ * open and on which page, the page its Browser tab shows, and its tabs.
  */
 export const SIDE_PANEL_VIEWS_KEY = "opensession-panel-views";
 export const SIDE_PANEL_BROWSERS_KEY = "opensession-panel-browsers";
 export const SIDE_PANEL_PAGE_KEY = "opensession-panel-page";
 export const SIDE_PANEL_TABS_KEY = "opensession-panel-tabs";
-export const SIDE_PANEL_DOCK_KEY = "opensession-panel-dock";
 
 /**
  * What the side panel can hold, one tab each. Review and Browser are the two
- * that can also live in the main tab strip (see SidePanelDock). Threads shows
+ * that can also live in the main tab strip (SidePanelDockable). Threads shows
  * for a conversation that coordinates or has started threads
- * (components/threads/ThreadsPanel.tsx).
+ * (components/threads/ThreadsPanel.tsx); Slack, for one a Slack mention
+ * started (the thread it was asked in).
  */
 export const SIDE_PANEL_TABS = [
   "threads",
+  "slack",
   "changes",
   "review",
   "browser",
@@ -34,9 +33,8 @@ export type SidePanelTab = (typeof SIDE_PANEL_TABS)[number];
 /** A tab, or `new`: the panel's own new-tab page listing what it can open. */
 export type SidePanelPage = SidePanelTab | "new";
 
-/** Surfaces that open in the side panel by default and can move to the strip. */
+/** Surfaces that open in the main tabs and can move to the panel and back. */
 export type SidePanelDockable = "review" | "browser";
-export type SidePanelDock = Record<SidePanelDockable, "panel" | "main">;
 
 type Read = Pick<Storage, "getItem">;
 type Write = Pick<Storage, "setItem">;
@@ -51,12 +49,6 @@ export function isSidePanelPage(value: string | null): value is SidePanelPage {
 
 /** The strip as stored: a list of names, unknown or repeated ones dropped. */
 const storedTabsSchema = z.array(z.string());
-
-const placeSchema = z.enum(["panel", "main"]).optional().catch(undefined);
-const storedDockSchema = z.object({
-  review: placeSchema,
-  browser: placeSchema,
-});
 
 /** The panel's open tabs and the selected page, as one change. */
 export interface SidePanelTabsState {
@@ -219,30 +211,6 @@ export function storeSidePanelTabs(
   storage: Write = localStorage,
 ): void {
   storage.setItem(SIDE_PANEL_TABS_KEY, JSON.stringify(tabs));
-}
-
-/** Where Review and Browser open. Both start in the side panel. */
-export function sidePanelDock(storage: Read = localStorage): SidePanelDock {
-  try {
-    const parsed = storedDockSchema.safeParse(
-      JSON.parse(storage.getItem(SIDE_PANEL_DOCK_KEY) ?? "{}"),
-    );
-    if (parsed.success)
-      return {
-        review: parsed.data.review ?? "panel",
-        browser: parsed.data.browser ?? "panel",
-      };
-  } catch {
-    /* defaults */
-  }
-  return { review: "panel", browser: "panel" };
-}
-
-export function storeSidePanelDock(
-  dock: SidePanelDock,
-  storage: Write = localStorage,
-): void {
-  storage.setItem(SIDE_PANEL_DOCK_KEY, JSON.stringify(dock));
 }
 
 /** Add `tab` to the strip (at the end) if it is not there yet. */

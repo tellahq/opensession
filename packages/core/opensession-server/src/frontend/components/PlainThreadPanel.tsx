@@ -22,7 +22,9 @@ import {
   uploadPlainAttachmentApi,
 } from "../lib/api";
 import { BASE_PATH } from "../lib/base";
-import { MENU_ICON, Menu, MenuLabel } from "../ui/menu";
+import { MENU_ICON, Menu, MenuLabel, MenuSubmenuArrow } from "../ui/menu";
+import { FloatingPillButton } from "../ui/floating-pill-button";
+import { TopBarAction } from "../ui/top-bar";
 import { renderMarkdown } from "../lib/markdown";
 import { MarkdownBody } from "./MarkdownBody";
 import { loadDraft, saveDraft, clearDraft } from "../lib/drafts";
@@ -32,7 +34,12 @@ import { SendButton } from "../ui/send-button";
 import { composer } from "../ui/composer-styles";
 import { PLAIN_WORKSPACE_ID, PRODUCT_NAME } from "../lib/brand";
 import { PlainStatusBadge } from "./PlainStatusBadge";
-import { composerBox, composerBoxExpanded } from "../lib/composer-classes";
+import {
+  composerBox,
+  composerBoxExpanded,
+  composerBoxMinimized,
+} from "../lib/composer-classes";
+import { useIsPhone } from "../hooks/useIsPhone";
 import { noAutofill } from "../lib/composer-autofill";
 import { noteSurface } from "../lib/tinted-surface";
 import { ComposerContextChip } from "./ComposerContextChip";
@@ -294,9 +301,10 @@ export function PlainThreadActions({
   /** `stack`: every action, in one wrapping row (the session's Plain tab).
    *  `properties`: the ticket's fields as chips (status, priority, assignee,
    *  labels). `commands`: Mark done and the overflow menu, for a bar. */
-  layout?: "stack" | "properties" | "commands";
+  layout?: "stack" | "properties" | "commands" | "floating" | "menu";
   className?: string;
-  /** Extra items, placed after the chips or before the commands. */
+  /** Extra items, placed after the chips or before the commands. In the
+   *  `menu` layout, menu items placed at its top. */
   children?: React.ReactNode;
 }) {
   // The fields sit in a row of their own, so they are chips: a grey plate
@@ -566,6 +574,26 @@ export function PlainThreadActions({
       </Menu.Popup>
     </Menu.Root>
   );
+  const rareItems = (
+    <>
+      {plainUrl && (
+        <Menu.Item
+          render={<a href={plainUrl} target="_blank" rel="noreferrer" />}
+        >
+          <IconArrowUpRight size={20} className={MENU_ICON} />
+          <MenuLabel>Open in Plain</MenuLabel>
+        </Menu.Item>
+      )}
+      <Menu.Item onClick={renameThread}>
+        <IconPencil size={20} className={MENU_ICON} />
+        <MenuLabel>Rename</MenuLabel>
+      </Menu.Item>
+      <Menu.Item onClick={toggleSpam}>
+        <IconForbid size={20} className={MENU_ICON} />
+        <MenuLabel>{isSpam ? "Not spam" : "Mark as spam"}</MenuLabel>
+      </Menu.Item>
+    </>
+  );
   // The way out to Plain folds in here with the two rare actions, so the
   // ticket's own commands stay one button and a menu.
   const overflowMenu = (
@@ -581,24 +609,7 @@ export function PlainThreadActions({
           />
         }
       />
-      <Menu.Popup align="end">
-        {plainUrl && (
-          <Menu.Item
-            render={<a href={plainUrl} target="_blank" rel="noreferrer" />}
-          >
-            <IconArrowUpRight size={20} className={MENU_ICON} />
-            <MenuLabel>Open in Plain</MenuLabel>
-          </Menu.Item>
-        )}
-        <Menu.Item onClick={renameThread}>
-          <IconPencil size={20} className={MENU_ICON} />
-          <MenuLabel>Rename</MenuLabel>
-        </Menu.Item>
-        <Menu.Item onClick={toggleSpam}>
-          <IconForbid size={20} className={MENU_ICON} />
-          <MenuLabel>{isSpam ? "Not spam" : "Mark as spam"}</MenuLabel>
-        </Menu.Item>
-      </Menu.Popup>
+      <Menu.Popup align="end">{rareItems}</Menu.Popup>
     </Menu.Root>
   );
   const errorLine = error && (
@@ -612,6 +623,174 @@ export function PlainThreadActions({
       {error}
     </span>
   );
+
+  // Floating over the top of the ticket, the transcript's own pills: close
+  // it, or the rest. The pills' lid is what separates them from the thread
+  // scrolling underneath, so they need no bar behind them.
+  if (layout === "floating")
+    return (
+      <div className={cn("flex min-w-0 items-center gap-1.5", className)}>
+        {errorLine}
+        {children}
+        <FloatingPillButton
+          disabled={busy}
+          onClick={() => setStatus(status === "DONE" ? "todo" : "done")}
+          title={
+            status === "DONE"
+              ? "Reopen this thread (back to Todo)"
+              : "Mark this thread Done in Plain"
+          }
+        >
+          {status === "DONE" ? (
+            <IconRestore size={20} className="text-dim" aria-hidden />
+          ) : (
+            <IconCheck size={20} className="text-dim" aria-hidden />
+          )}
+          {status === "DONE" ? "Reopen" : "Mark done"}
+        </FloatingPillButton>
+        <Menu.Root>
+          <Menu.Trigger
+            render={
+              <FloatingPillButton
+                kind="icon"
+                disabled={busy}
+                aria-label="More ticket actions"
+                title="More actions"
+              />
+            }
+          >
+            <IconDotsHorizontal size={20} aria-hidden />
+          </Menu.Trigger>
+          <Menu.Popup align="end">{rareItems}</Menu.Popup>
+        </Menu.Root>
+      </div>
+    );
+
+  // Everything in one menu, for a phone's top bar: the screen is the
+  // conversation, and the ticket's fields are submenus that show their value.
+  if (layout === "menu")
+    return (
+      <Menu.Root>
+        <Menu.Trigger
+          render={
+            // The bar's own floating disc, the one Back sits in.
+            <TopBarAction
+              floating
+              icon={<IconDotsHorizontal size={22} />}
+              disabled={busy}
+              aria-label="Ticket actions"
+              title="Ticket actions"
+            />
+          }
+        />
+        <Menu.Popup
+          align="end"
+          sideOffset={6}
+          className="min-w-menu-wide max-w-[min(300px,calc(100vw-24px))]"
+        >
+          {children}
+          {status === "DONE" ? (
+            <Menu.Item onClick={() => setStatus("todo")}>
+              <IconRestore size={20} className={MENU_ICON} />
+              <MenuLabel>Reopen</MenuLabel>
+            </Menu.Item>
+          ) : (
+            <Menu.Item onClick={() => setStatus("done")}>
+              <IconCheck size={20} className={MENU_ICON} />
+              <MenuLabel>Mark done</MenuLabel>
+            </Menu.Item>
+          )}
+          <Menu.Separator />
+          <Menu.SubmenuRoot>
+            <Menu.SubmenuTrigger>
+              <StatusIcon size={20} className={plainStatusInk(status || "")} />
+              <MenuLabel>Status</MenuLabel>
+              <Menu.Shortcut>{statusLabel}</Menu.Shortcut>
+              <MenuSubmenuArrow />
+            </Menu.SubmenuTrigger>
+            <Menu.Popup>
+              <PlainStatusItems status={status} onPick={setStatus} />
+            </Menu.Popup>
+          </Menu.SubmenuRoot>
+          <Menu.SubmenuRoot>
+            <Menu.SubmenuTrigger>
+              <IconFlag size={20} className={flagTone ?? MENU_ICON} />
+              <MenuLabel>Priority</MenuLabel>
+              <Menu.Shortcut>{priorityLabel(thread.priority)}</Menu.Shortcut>
+              <MenuSubmenuArrow />
+            </Menu.SubmenuTrigger>
+            <Menu.Popup>
+              <PlainPriorityItems
+                priority={thread.priority}
+                onPick={(p) =>
+                  run(() => setPlainThreadPriorityApi(threadId, p, currentUser))
+                }
+              />
+            </Menu.Popup>
+          </Menu.SubmenuRoot>
+          <Menu.SubmenuRoot>
+            <Menu.SubmenuTrigger>
+              <IconPerson size={20} className={MENU_ICON} />
+              <MenuLabel>Assign</MenuLabel>
+              {thread.assignee && (
+                <Menu.Shortcut className="max-w-30 truncate">
+                  {thread.assignee.name}
+                </Menu.Shortcut>
+              )}
+              <MenuSubmenuArrow />
+            </Menu.SubmenuTrigger>
+            <Menu.Popup>
+              <PlainAssigneeItems
+                assigneeId={thread.assignee?.id}
+                users={users}
+                error={usersError}
+                onPick={(userId) =>
+                  run(() =>
+                    setPlainThreadAssigneeApi(threadId, userId, currentUser),
+                  )
+                }
+              />
+            </Menu.Popup>
+          </Menu.SubmenuRoot>
+          {(labelTypesError || (labelTypes?.length || 0) > 0) && (
+            <Menu.SubmenuRoot>
+              <Menu.SubmenuTrigger>
+                <IconTag size={20} className={MENU_ICON} />
+                <MenuLabel>Labels</MenuLabel>
+                {labels.length > 0 && (
+                  <Menu.Shortcut className="max-w-30 truncate">
+                    {labels.length > 1
+                      ? `${labels[0].name} +${labels.length - 1}`
+                      : labels[0].name}
+                  </Menu.Shortcut>
+                )}
+                <MenuSubmenuArrow />
+              </Menu.SubmenuTrigger>
+              <Menu.Popup className="max-h-[min(420px,70vh)]">
+                <PlainLabelItems
+                  labels={labels}
+                  labelTypes={labelTypes}
+                  error={labelTypesError}
+                  onToggle={(lt, existing) =>
+                    run(() =>
+                      changePlainThreadLabelsApi(
+                        threadId,
+                        existing
+                          ? { removeLabelIds: [existing.id] }
+                          : { addLabelTypeIds: [lt.id] },
+                        currentUser,
+                      ),
+                    )
+                  }
+                />
+              </Menu.Popup>
+            </Menu.SubmenuRoot>
+          )}
+          <Menu.Separator />
+          {rareItems}
+        </Menu.Popup>
+      </Menu.Root>
+    );
 
   // The ticket's fields, as a row of quiet chips under its subject: what
   // the ticket is, each one a menu to change it.
@@ -716,6 +895,15 @@ export function PlainReplyBox({
   useEffect(() => () => clearTimeout(sentTimer.current), []);
   const currentUser = useCurrentUser();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // On a phone the box rests as the session composer's one-line capsule
+  // ([+] [Reply…] [send]) and opens into the full box while you write.
+  const isPhone = useIsPhone();
+  const [focused, setFocused] = useState(false);
+  // A tap on one of the box's own buttons blurs the field before the click
+  // lands; without this the box would fold away under the finger.
+  const pressingRef = useRef(false);
+  const minimized =
+    isPhone && !focused && !text && attachments.length === 0 && !sending;
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -798,12 +986,29 @@ export function PlainReplyBox({
       className={cn(
         "composer shrink-0",
         composerBox,
-        composerBoxExpanded,
+        minimized
+          ? cn("composer-min", composerBoxMinimized)
+          : cn(composerBoxExpanded, "phone:mx-2"),
         className,
       )}
       style={noteStyle}
+      onPointerDownCapture={() => {
+        pressingRef.current = true;
+      }}
+      onClickCapture={() => {
+        setTimeout(() => {
+          pressingRef.current = false;
+        }, 0);
+      }}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (pressingRef.current) return;
+        const next = e.relatedTarget;
+        if (!(next instanceof Node) || !e.currentTarget.contains(next))
+          setFocused(false);
+      }}
     >
-      {kind === "note" && (
+      {kind === "note" && !minimized && (
         <div className="flex">
           <ComposerContextChip
             icon={<IconNote size={20} />}
@@ -833,12 +1038,18 @@ export function PlainReplyBox({
         {...noAutofill}
         // `composer-textarea` is the class NAME hook the swipe guard and the
         // viewer's global keys look for, as on the session composer.
-        xstyle={composer.field}
-        className="composer-textarea text-fg placeholder:text-faint"
+        xstyle={[composer.field, minimized && composer.fieldMinimized]}
+        className={cn(
+          "composer-textarea text-fg placeholder:text-faint",
+          minimized && "order-2 min-w-0 flex-auto",
+        )}
         placeholder={
           kind === "note"
             ? "Internal note for the team (English)…"
-            : `Reply to ${customerName || "the customer"}, sent via Plain…`
+            : minimized
+              ? // The resting capsule has one short line: who it goes to.
+                `Reply to ${customerName?.split(/[\s@]/)[0] || "the customer"}`
+              : `Reply to ${customerName || "the customer"}, sent via Plain…`
         }
         value={text}
         disabled={sending}
@@ -855,10 +1066,15 @@ export function PlainReplyBox({
           {error}
         </div>
       )}
-      <div {...stylex.props(composer.toolbar)}>
+      <div
+        {...stylex.props(
+          composer.toolbar,
+          minimized && composer.toolbarMinimized,
+        )}
+      >
         <Tooltip label="Add attachments">
           <PaletteIconButton
-            className="-ml-1.5"
+            className={minimized ? "order-1 ml-0" : "-ml-1.5"}
             onClick={() => void pickFiles().then(addPicked)}
             disabled={sending}
             aria-label="Add attachments"
@@ -872,13 +1088,16 @@ export function PlainReplyBox({
 				    session composer's team note: a control here turns it on, and
 				    once on it names itself in a chip above the field whose ✕
 				    turns it off. */}
-        {kind !== "note" && (
+        {kind !== "note" && !minimized && (
           <Tooltip label="Write a note only the team sees">
             <Button
               variant="ghost"
               className="shrink-0"
               icon={<IconNote size={20} />}
-              onClick={() => setKind("note")}
+              onClick={() => {
+                setKind("note");
+                textareaRef.current?.focus({ preventScroll: true });
+              }}
               disabled={sending}
             >
               Internal note
@@ -890,13 +1109,13 @@ export function PlainReplyBox({
             ? `Posted as ${currentUser} (via ${PRODUCT_NAME})`
             : `Via Plain, signed “${currentUser.split(/\s+/)[0]}”`}
         </span>
-        {sent && (
+        {sent && !minimized && (
           <span className="shrink-0 text-meta font-semibold text-green">
             Sent ✓
           </span>
         )}
         <SendButton
-          className="ml-auto"
+          className={minimized ? "order-3" : "ml-auto"}
           onClick={handleSend}
           disabled={sending || (!text.trim() && attachments.length === 0)}
           title="Send (⌘↵)"
@@ -1184,13 +1403,20 @@ export function PlainEntryRow({
   );
   return (
     <div className={plainEntryRow}>
+      {/* A phone gives the words the full width: the picture moves into
+          the name line, small, instead of holding a column of its own. */}
       <UserAvatar
         name={author.name || "?"}
         size={36}
-        className={plainEntryAvatar}
+        className={cn(plainEntryAvatar, "phone:hidden")}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className={plainEntryHead}>
+          <UserAvatar
+            name={author.name || "?"}
+            size={22}
+            className="self-center rounded-sm desktop:hidden"
+          />
           <span className={plainEntryName}>{author.name}</span>
           {isNote && (
             <span

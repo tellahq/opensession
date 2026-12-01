@@ -5,12 +5,15 @@ import { errorMessage } from "../lib/error-message";
 import type { TicketChange } from "../lib/plain-ticket";
 import {
   SIDEBAR_DENSITY_VARS,
+  SIDEBAR_GROUP_COUNT,
   SIDEBAR_GROUP_NAME,
   SIDEBAR_LANE_COUNT,
   SIDEBAR_LANE_NAME,
   SIDEBAR_NAV_X,
   SIDEBAR_PLACE_TITLE,
+  SIDEBAR_PLACE_TITLE_GAP,
   SIDEBAR_RAIL,
+  SIDEBAR_RAIL_GAP,
   sidebarHeader,
 } from "../lib/sidebar-classes";
 import {
@@ -44,7 +47,7 @@ import { cn } from "../ui/cn";
 import { ListRow } from "../ui/list-row";
 import { Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import { Dot } from "../ui/status";
-import { InlineAlert, ListSkeleton } from "../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import { toast } from "../ui/toast";
 import { IconTag } from "./icons";
 import { SupportTicketContextMenu } from "./SupportTicketContextMenu";
@@ -75,10 +78,18 @@ const SCROLL =
  *  report's because a queue is scanned rather than read. */
 const ROW = "group mt-0.5 py-2.5 pr-3 pl-2.5";
 
+/** In the sidebar a ticket's dot sits on the rail the session rows' marks
+ *  do, with their gap before the name, so the two lists share a column. */
+const SIDEBAR_ROW = cn(
+  "group mt-0.5 py-2.5 pr-3 pl-[calc(var(--sidebar-icon-left)-var(--sidebar-nav-x))]",
+  SIDEBAR_RAIL_GAP,
+);
+
 const ROW_HEAD = "flex min-w-0 items-baseline gap-2";
 
+/** The customer, at a session row title's size and weight. */
 const ROW_NAME =
-  "min-w-0 flex-1 truncate text-label font-medium text-dim " +
+  "min-w-0 flex-1 truncate text-body font-medium text-dim desktop:text-item-title " +
   "group-hover:text-fg group-data-active:text-fg";
 
 const ROW_TIME = "shrink-0 text-right text-meta tabular-nums text-faint";
@@ -163,7 +174,7 @@ export function SupportQueueList({
         onChange={(change) => void changeTicket(t, change)}
       >
         <ListRow
-          className={ROW}
+          className={variant === "sidebar" ? SIDEBAR_ROW : ROW}
           data-active={open || undefined}
           aria-current={open || undefined}
           onClick={() => onSelectThread(t.id)}
@@ -233,7 +244,9 @@ export function SupportQueueList({
   );
 
   const body =
-    threads === null || shown === null ? (
+    threads === null && error ? (
+      <InlineAlert className="mt-2">{error}</InlineAlert>
+    ) : threads === null || shown === null ? (
       <ListSkeleton
         variant="bare"
         lines={2}
@@ -244,16 +257,21 @@ export function SupportQueueList({
     ) : error && threads.length === 0 ? (
       <InlineAlert className="mt-2">{error}</InlineAlert>
     ) : threads.length === 0 ? (
-      <div className="px-3 py-6 text-center text-label text-faint">
+      // The same empty state Sessions shows with nothing to list.
+      <EmptyState className="mx-4 my-8 py-0">
         Nothing waiting in Plain.
-      </div>
+      </EmptyState>
     ) : shown.length === 0 ? (
-      <div className="flex flex-col items-center gap-3 px-3 py-6 text-center text-label text-faint">
+      <EmptyState
+        className="mx-4 my-8 py-0"
+        action={
+          <Button variant="ghost" size="sm" onClick={() => setLabel("")}>
+            Show all labels
+          </Button>
+        }
+      >
         No tickets labelled {label}.
-        <Button variant="ghost" size="sm" onClick={() => setLabel("")}>
-          Show all labels
-        </Button>
-      </div>
+      </EmptyState>
     ) : (
       SUPPORT_PRIORITY_GROUPS.map((group) => {
         const items = shown.filter((t) => (t.priority ?? 2) === group.p);
@@ -296,17 +314,49 @@ export function SupportQueueList({
         <div
           className={cn(
             SIDEBAR_PLACE_TITLE,
+            SIDEBAR_PLACE_TITLE_GAP,
             "flex h-[var(--sidebar-band-slot)] shrink-0 items-center gap-2 pr-2 pl-4",
           )}
         >
           Support
-          {shown && <span className={COUNT}>{shown.length}</span>}
+          {/* Part of the title it counts, so it keeps the title's size and
+              is set apart by ink, as every sidebar count is. */}
+          {shown && (
+            <span className={cn(SIDEBAR_GROUP_COUNT, "tabular-nums")}>
+              {shown.length}
+            </span>
+          )}
           {labelMenu}
         </div>
         <div className={cn(SCROLL, "px-[var(--sidebar-nav-x)] pb-3")}>
           {body}
         </div>
       </nav>
+    );
+
+  // A phone: one scroll under the app's floating glass bar, led by an iOS
+  // large title that the bar takes over once it scrolls out of sight
+  // (useLargeTitleHandoff, keyed by `data-large-title`).
+  if (isPhone)
+    return (
+      <div
+        className={cn(
+          SCROLL,
+          "pt-[calc(var(--header-h)+8px)] pb-[max(24px,env(safe-area-inset-bottom,0px))]",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-2 px-4 pt-1 pb-2">
+          <h1
+            data-large-title
+            className="m-0 text-page-title font-title text-fg"
+          >
+            Support
+          </h1>
+          {shown && <span className={COUNT}>{shown.length}</span>}
+          {labelMenu}
+        </div>
+        <div className="px-1.5">{body}</div>
+      </div>
     );
 
   return (

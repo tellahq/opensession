@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
 import { fetchSessionOverview } from "../../lib/api/workspaces";
 import { shortTime } from "../../lib/time";
@@ -9,11 +10,89 @@ import {
 import { sessionPrRefs } from "../../lib/session-prs";
 import type { SessionPrRef, UnifiedSession } from "../../lib/types";
 import { PrRefStagingMark, usePrRefStaging } from "../PrRefStagingMark";
-import { cn } from "../../ui/cn";
+import { focusStyles } from "../../ui/focus-styles";
 import { UserAvatar } from "../UserAvatar";
 import { ListRow } from "../../ui/list-row";
-import { THREAD_DOT, THREAD_DOT_WORKING } from "./thread-classes";
+import { THREAD_DOT, threadStyles } from "./thread-classes";
 import { Dot } from "../../ui/status";
+import {
+  color,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+
+const COLOR_TRANSITION =
+  "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke";
+
+const styles = stylex.create({
+  /** The row and the preview link beside it share one hover wash. */
+  frame: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "flex-start",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    transitionProperty: COLOR_TRANSITION,
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+  },
+  /** The row itself: the frame around it carries the hover wash, so the
+   *  row's own stays off. */
+  row: { flex: 1, backgroundColor: color.transparent },
+  dot: { marginTop: space.s6 },
+  text: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  title: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  status: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    color: color.dim,
+  },
+  tabular: { fontVariantNumeric: "tabular-nums" },
+  added: { color: color.green },
+  removed: { color: color.red },
+  gist: { color: color.faint },
+  trail: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s6,
+    paddingTop: space.s2,
+  },
+  time: {
+    fontSize: text.meta,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
+  staging: {
+    marginTop: space.s4,
+    marginRight: space.s4,
+    flexShrink: 0,
+  },
+});
 
 /** Summaries by `id:lastActivity`, so a thread is asked again only after it
  *  moved. Module-wide: the panel and the transcript cards share it. */
@@ -93,35 +172,44 @@ export function ThreadRow({
   return (
     // The preview link sits beside the row rather than inside it: the row is
     // a button, and links and buttons do not nest.
-    <div className="flex min-w-0 items-start rounded-md transition-colors hover:bg-hover">
+    <div {...stylex.props(styles.frame)}>
       <ListRow
+        variant="bare"
         onClick={() => onOpen?.(thread.id)}
         title={thread.title}
-        className="flex-1 hover:bg-transparent"
+        className={
+          stylex.props(threadStyles.row, styles.row, focusStyles.ringInset)
+            .className
+        }
       >
         <Dot
           tone={THREAD_DOT[state]}
-          className={cn("mt-1.5", state === "working" && THREAD_DOT_WORKING)}
+          className={
+            stylex.props(
+              styles.dot,
+              state === "working" && threadStyles.dotWorking,
+            ).className
+          }
         />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate text-label font-medium text-fg">
-            {thread.title}
-          </span>
-          <span className="truncate text-meta text-dim">
+        <span {...stylex.props(styles.text)}>
+          <span {...stylex.props(styles.title)}>{thread.title}</span>
+          <span {...stylex.props(styles.status)}>
             {status}
             {diff && (
-              <span className="tabular-nums">
+              <span {...stylex.props(styles.tabular)}>
                 {" · "}
-                <span className="text-green">+{diff.additions}</span>{" "}
-                <span className="text-red">−{diff.deletions}</span>
+                <span {...stylex.props(styles.added)}>
+                  +{diff.additions}
+                </span>{" "}
+                <span {...stylex.props(styles.removed)}>−{diff.deletions}</span>
               </span>
             )}
-            {gist && <span className="text-faint"> · {gist}</span>}
+            {gist && <span {...stylex.props(styles.gist)}> · {gist}</span>}
           </span>
         </span>
-        <span className="flex shrink-0 items-center gap-1.5 pt-0.5">
+        <span {...stylex.props(styles.trail)}>
           {showStarter && <UserAvatar name={starter} size={16} edge={false} />}
-          <span className="text-meta tabular-nums text-faint">
+          <span {...stylex.props(styles.time)}>
             {shortTime(thread.lastActivity)}
           </span>
         </span>
@@ -130,7 +218,7 @@ export function ThreadRow({
         <PrRefStagingMark
           staging={staging}
           number={pr?.number}
-          className="mt-1 mr-1 shrink-0"
+          className={stylex.props(styles.staging).className}
         />
       )}
     </div>
