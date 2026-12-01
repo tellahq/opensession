@@ -167,27 +167,48 @@ body.pointer-dragging :is(iframe, webview, embed, object) {
    pinned heading's bottom edge measured from the top of the list, on the
    heading's parent (`--pin-line`).
 
-   A row fades over the last 12px before the line, pixel by pixel, so it
-   thins out at the heading's edge rather than being sliced through its
-   letters, and only the part of it that is that close fades. The fade is a
-   mask: a gradient twice the row's height, clear for its first 12px, that
-   slides down the row by exactly as far as the row has crossed the line
-   less 12px. A block holding headings of its own (a project's lanes) is cut
-   hard at the line instead: a lane heading pinned right under the project
-   sits in that 12px and must not fade, but one pushed up out of its lane
-   is cut there.
+   A row is hidden above the line and thins out over a fade just below it,
+   so it is not sliced through its letters. The fade grows from nothing to
+   12px over the row's first 12px past the line: a row resting right under
+   its heading (the first one, before any scroll) has not crossed it and
+   stays whole. The mask reaches 12px past the row on every side, so a
+   selected row's raised shadow (Glass) is not clipped at its own edges.
+   --pin-cut is where the hidden part ends, measured down that mask from
+   its top; it runs from 0 to the mask's full height as the row, shadow
+   margin and all, crosses the line. A block holding headings of its own (a
+   project's lanes) is cut hard at the line instead: a lane heading pinned
+   right under the project must not fade, but one pushed up out of its
+   lane is cut there.
 
    Scroll-driven animations rather than a scroll listener: the browser runs
    them in step with the scroll, where a listener runs after the frame it
    reacts to is drawn. `view()` reads the nearest scroll container above the
    element, which is the list itself: nothing between them may clip its
    overflow, or the line is measured from the wrong box. */
-@keyframes sidebar-pin-fade {
+@property --pin-cut {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --pin-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes sidebar-pin-fade-cut {
   from {
-    mask-position: 0 -12px;
+    --pin-cut: 0px;
   }
   to {
-    mask-position: 0 -100%;
+    --pin-cut: 100%;
+  }
+}
+@keyframes sidebar-pin-fade-grow {
+  from {
+    --pin-fade: 0px;
+  }
+  to {
+    --pin-fade: 12px;
   }
 }
 @keyframes sidebar-pin-cut {
@@ -205,12 +226,19 @@ body.pointer-dragging :is(iframe, webview, embed, object) {
     animation-fill-mode: both;
   }
   [data-pin-clip="fade"] {
-    mask-image: linear-gradient(transparent, #000 12px);
-    mask-size: 100% 200%;
+    mask-image: linear-gradient(
+      transparent var(--pin-cut),
+      #000 calc(var(--pin-cut) + var(--pin-fade))
+    );
+    mask-clip: no-clip;
+    mask-position: -12px -12px;
+    mask-size: calc(100% + 24px) calc(100% + 24px);
     mask-repeat: no-repeat;
-    animation-name: sidebar-pin-fade;
+    animation-name: sidebar-pin-fade-cut, sidebar-pin-fade-grow;
     animation-timeline: view(block calc(var(--pin-line, 0px) + 12px) 0px);
-    animation-range: exit-crossing 0% exit-crossing calc(100% + 12px);
+    animation-range:
+      exit-crossing 0% exit-crossing calc(100% + 24px),
+      exit-crossing 12px exit-crossing 24px;
   }
   [data-pin-clip="cut"] {
     animation-name: sidebar-pin-cut;
@@ -276,6 +304,14 @@ html:is(.wco, .desktop-shell)
    lights and the window's drag region stay usable while it is open. */
 html:is(.wco, .desktop-shell) .settings-modal {
   padding-top: var(--desktop-header-h);
+}
+/* The minibar is a drag region down the window's full height, and Chromium
+   gives a drag region the press even where the Settings scrim covers it, so
+   a click on the rail could not dismiss Settings. Hand the rail back to the
+   page while Settings is open; the header rows across the top still drag. */
+html:is(.wco, .desktop-shell):has(.settings-modal) [data-minibar].wco-chrome {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
 }
 /* Chromium withholds pointer events from native drag regions. While a visible
    menu is mounted, temporarily return the chrome to the page so its outside
