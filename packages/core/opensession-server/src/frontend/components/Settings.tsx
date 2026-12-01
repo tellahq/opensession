@@ -389,13 +389,22 @@ export function Settings({
   const close = () => setClosing(true);
 
   // Esc closes the modal from anywhere in it, fields included, unless a menu
-  // or dialog opened from Settings is up (that Esc closes the popup), or a
-  // field used it (search clears first). Popups in the page beneath do not
-  // count: it is inert, and a kept-mounted one is in the DOM while hidden.
+  // or dialog opened from Settings is up (that Esc closes the popup), or the
+  // search has text to clear. It listens in the capture phase: a popover left
+  // open in the inert page beneath still dismisses on Esc from the document,
+  // and stops the key there, so a bubbling listener never heard it. Popups in
+  // that page do not count either, nor a kept-mounted one while hidden.
   useEffect(() => {
     if (isPhone) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement &&
+        target.type === "search" &&
+        target.value
+      )
+        return;
       const popupOpen = [
         ...document.querySelectorAll(
           '[role="dialog"]:not([data-settings-modal]), [role="alertdialog"], [role="menu"], [role="listbox"]',
@@ -404,10 +413,12 @@ export function Settings({
         (popup) => !popup.closest("[inert]") && popup.getClientRects().length,
       );
       if (popupOpen) return;
+      event.preventDefault();
+      event.stopPropagation();
       setClosing(true);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [isPhone]);
 
   const panel = (key: SettingsSectionKey) => (
