@@ -154,7 +154,6 @@ import { Tooltip } from "./ui/tooltip";
 import { TopBar, TopBarActions, TopBarTitle } from "./ui/top-bar";
 import { ChannelsPage } from "./components/channels/ChannelsPage";
 import { channelsRoute } from "./lib/slack-conversations";
-
 import { useSupportTicketTitle } from "./lib/support-ticket-title";
 
 interface PendingInitialPrompt {
@@ -990,9 +989,15 @@ export function AppContent({
   // A phone names an open ticket in its bar, where a desktop gives the
   // ticket a heading of its own (SupportInbox).
   const supportTicketTitle = useSupportTicketTitle();
+  // The queue's own large title hands "Support" to the bar once it has
+  // scrolled under it, the way an iOS list does.
   const phoneTopbarTitle =
     topbarTitle ||
-    (route.view === "plain" && route.threadId ? supportTicketTitle : "");
+    (route.view === "plain"
+      ? route.threadId
+        ? supportTicketTitle
+        : "Support"
+      : "");
   const phoneTitleHandedOver = useLargeTitleHandoff(
     appHeaderEl,
     phoneTopbarTitle,
@@ -1431,9 +1436,6 @@ export function AppContent({
                         <Button
                           variant="ghost"
                           size="md"
-                          // The row's control size in the new layout: a
-                          // condition on the app body, so it outranks the
-                          // Button's own size.
                           className={stylex.props(shell.reopenButton).className}
                           icon={
                             <IconSidebarLeft
@@ -1830,9 +1832,7 @@ export function AppContent({
                     </EmptyState>
                   ) : productEmpty && githubConnectionState === "loading" ? (
                     <LoadingState
-                      className={
-                        stylex.props(styles.fill, styles.fillShrink).className
-                      }
+                      className={stylex.props(styles.fillShrink).className}
                     >
                       Checking GitHub…
                     </LoadingState>

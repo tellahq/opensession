@@ -393,7 +393,8 @@ export const appShellStyles = stylex.create({
     display: { default: "none", [media.desktop]: "inline-flex" },
   },
   /** In the new layout the toggle is one of the window row's 30px controls
-   *  with a 22px glyph (NEW_LAYOUT_CHROME_CONTROLS). */
+   *  with a 22px glyph (NEW_LAYOUT_CHROME_CONTROLS): a condition on the app
+   *  body, so it outranks the Button's own size. */
   reopenButton: {
     width: {
       default: null,
@@ -708,7 +709,7 @@ export const appContentStyles = stylex.create({
     height: space.s32,
     color: color.accent,
   },
-  fillShrink: { minHeight: 0 },
+  fillShrink: { flex: 1, minHeight: 0 },
   /** With nothing to open, the page IS the new-session card. */
   inlinePalette: {
     alignItems: "center",

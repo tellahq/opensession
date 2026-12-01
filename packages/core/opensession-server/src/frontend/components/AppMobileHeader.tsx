@@ -81,9 +81,14 @@ export function AppMobileHeader({
   setHeaderStatusEl,
   setHeaderActionsEl,
 }: AppMobileHeaderProps) {
-  // Home, Feed and a session: the bar floats over the content.
+  // Home, Feed, a session and Support: the bar floats over the content.
+  // Support scrolls under the bar like a session does: the queue under its
+  // large title, a ticket under its subject.
   const floating =
-    route.view === "prs" || route.view === "feed" || route.view === "session";
+    route.view === "prs" ||
+    route.view === "feed" ||
+    route.view === "session" ||
+    route.view === "plain";
   return (
     <>
       {/* Mobile-only top bar. On the sidebar-root page the organization icon

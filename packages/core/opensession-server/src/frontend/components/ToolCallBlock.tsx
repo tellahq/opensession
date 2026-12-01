@@ -20,14 +20,29 @@ import {
 import { PlanChecklist } from "./PlanChecklist";
 import { resolveEntryImageSrc } from "../lib/osBlob";
 import { BASE_PATH } from "../lib/base";
+import * as stylex from "@stylexjs/stylex";
 import { cn } from "../ui/cn";
+import { focusStyles } from "../ui/focus-styles";
+import type { Styles } from "../ui/sx";
 import {
-  TOOL_CODE_WELL,
-  TOOL_PRE,
-  TOOL_RESULT_MEDIA,
-  TOOL_ROW_CHIP,
-  TOOL_ROW_MEDIA_HINT,
-} from "../lib/tool-classes";
+  color,
+  corner,
+  leading,
+  media,
+  motion,
+  opacity,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { toolStyles } from "../lib/tool-classes";
+import { stepRow } from "../lib/transcript-rows";
+import {
+  toolCallScale,
+  toolRowMarker,
+  transcriptRail,
+} from "../lib/transcript.stylex";
 import { tidyPath, type PathRoot } from "../lib/tidy-path";
 import {
   assetToolPath,
@@ -53,7 +68,7 @@ import { Fold } from "../ui/fold";
 import { TextShimmer } from "../ui/text-shimmer";
 import { MediaExpandButton } from "../ui/media-expand";
 import { ListRow } from "../ui/list-row";
-import { msgActivityShimmer } from "../lib/msg-classes";
+import { msgStyles } from "../lib/msg-classes";
 import { ExtBadge, fileExt } from "./lang-marks";
 import { openGalleryFrom } from "../lib/media-lightbox-gallery";
 import { useOpenAsset, useOpenAssetPaths } from "../lib/open-asset";
@@ -319,9 +334,9 @@ export function PathSummary({ path }: { path: string }) {
   const { directory, separator, filename } = pathSummaryParts(path);
   if (!separator) return <>{filename}</>;
   return (
-    <span className="block min-w-0 truncate" title={path}>
-      {directory && <span className="opacity-55">{directory}</span>}
-      <span className="opacity-55">{separator}</span>
+    <span {...stylex.props(styles.pathSummary)} title={path}>
+      {directory && <span {...stylex.props(styles.pathDir)}>{directory}</span>}
+      <span {...stylex.props(styles.pathDir)}>{separator}</span>
       <span>{filename}</span>
     </span>
   );
@@ -362,10 +377,7 @@ function RunningToolDuration({ entry }: { entry: TranscriptEntry }) {
   const durationMs = toolDurationMs(entry, undefined, nowMs);
   if (durationMs === null) return null;
   return (
-    <span
-      data-tool-duration
-      className="flex-shrink-0 text-meta tabular-nums text-faint"
-    >
+    <span data-tool-duration {...stylex.props(styles.duration)}>
       {formatToolDuration(durationMs)}
     </span>
   );
@@ -520,12 +532,12 @@ export const ToolCallBlock = function ToolCallBlock({
   const subagentLive = canOpenSubagent && !result;
 
   return (
-    <div className="relative" data-eid={entry.id}>
+    <div {...stylex.props(styles.root)} data-eid={entry.id}>
       {/* Tool rows have no spare inline space for a timestamp, so reveal the
           call's wall-clock time on hover or keyboard focus. */}
       <Tooltip label={fullTime(entry.timestamp)}>
         <ListRow
-          variant="step"
+          variant="bare"
           aria-expanded={expanded}
           onClick={(e) => {
             // The session chip sits inside this button, and its click has to
@@ -547,19 +559,21 @@ export const ToolCallBlock = function ToolCallBlock({
           // the 11px trailing meta all ride this row, and centring aligns
           // their boxes rather than their text. Items with no text baseline
           // (the glyph, the failure mark) opt back into centring.
-          className="group items-baseline"
+          {...stepRow(styles.row, toolRowMarker)}
         >
-          <span className="relative z-1 flex size-step-glyph flex-shrink-0 self-center items-center justify-center text-faint">
-            <span className="transition-opacity duration-micro group-hover:opacity-0">
+          <span {...stylex.props(styles.glyphSlot)}>
+            <span {...stylex.props(styles.glyph)}>
               <ToolGlyph toolName={toolName} size={20} />
             </span>
             <IconChevronRight
               size={20}
-              className={cn(
-                // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
-                "absolute block text-dim opacity-0 transition-[opacity,transform] duration-micro group-hover:opacity-100",
-                expanded && "rotate-90",
-              )}
+              className={
+                stylex.props(
+                  // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
+                  styles.chevron,
+                  expanded && styles.chevronOpen,
+                ).className
+              }
             />
           </span>
 
@@ -569,7 +583,7 @@ export const ToolCallBlock = function ToolCallBlock({
             // same on every row, so it should read as the path to the part that
             // differs rather than compete with it.
             <span
-              className="flex min-w-0 items-baseline gap-1 overflow-hidden text-item-title leading-5 font-medium text-dim transition-colors group-hover:text-fg phone:flex-shrink-0"
+              {...stylex.props(styles.nameType, styles.nameInk, styles.mcpName)}
               title={mcpParts.join(" · ")}
             >
               {mcpParts.map((part, i) => {
@@ -578,31 +592,38 @@ export const ToolCallBlock = function ToolCallBlock({
                   <React.Fragment key={i}>
                     {i > 0 && (
                       <span
-                        className={cn(
-                          "flex-shrink-0 text-faint",
-                          scopedOpenSession && i === 1 && "phone:hidden",
+                        {...stylex.props(
+                          styles.mcpSeparator,
+                          scopedOpenSession && i === 1 && styles.phoneHidden,
                         )}
                       >
                         ·
                       </span>
                     )}
                     {shimmer && !context ? (
+                      // The leaf is never part 0 of a scoped Open Session
+                      // call (that takes three parts), so it never hides.
+                      // `shimmer-truncate`: base-global.css truncates the
+                      // band's copy of the words too.
                       <TextShimmer
                         className={cn(
-                          "min-w-0 truncate phone:flex-shrink-0 [&_[aria-hidden]>span]:truncate",
-                          msgActivityShimmer,
-                          scopedOpenSession && i === 0 && "phone:hidden",
+                          "shimmer-truncate",
+                          stylex.props(
+                            styles.truncate,
+                            styles.mcpLeaf,
+                            msgStyles.activityShimmer,
+                          ).className,
                         )}
                       >
                         {part}
                       </TextShimmer>
                     ) : (
                       <span
-                        className={cn(
+                        {...stylex.props(
                           context
-                            ? "flex-shrink-0 font-normal opacity-70"
-                            : "truncate phone:flex-shrink-0",
-                          scopedOpenSession && i === 0 && "phone:hidden",
+                            ? styles.mcpContext
+                            : [styles.truncate, styles.mcpLeaf],
+                          scopedOpenSession && i === 0 && styles.phoneHidden,
                         )}
                       >
                         {part}
@@ -616,15 +637,20 @@ export const ToolCallBlock = function ToolCallBlock({
             // Running, the tool's own name shimmers rather than a spinner
             // waiting at the far end of the row.
             <TextShimmer
-              className={cn(
-                "flex-shrink-0 text-item-title leading-5 font-medium",
-                msgActivityShimmer,
-              )}
+              className={
+                stylex.props(
+                  styles.fixed,
+                  styles.nameType,
+                  msgStyles.activityShimmer,
+                ).className
+              }
             >
               {toolName}
             </TextShimmer>
           ) : (
-            <span className="flex-shrink-0 text-item-title leading-5 font-medium text-dim transition-colors group-hover:text-fg">
+            <span
+              {...stylex.props(styles.fixed, styles.nameType, styles.nameInk)}
+            >
               {toolName}
             </span>
           )}
@@ -635,30 +661,31 @@ export const ToolCallBlock = function ToolCallBlock({
             aligning it to one hangs the drawn logo below the path it labels.
             Nothing grows into spare room here: changes and duration should
             follow the tool summary instead of lining up against the right edge. */}
-          <span
-            className={cn(
-              "flex min-w-0 items-baseline gap-2",
-              mcp && "phone:hidden",
-            )}
-          >
-            <span className="flex min-w-0 items-baseline gap-1.5">
-              {fileMark && <ExtBadge name={fileMark} className="self-center" />}
+          <span {...stylex.props(styles.detail, mcp && styles.detailMcp)}>
+            <span {...stylex.props(styles.summary)}>
+              {fileMark && (
+                <ExtBadge name={fileMark} xstyle={styles.selfCenter} />
+              )}
               <span
-                className={cn(
-                  "min-w-0 text-label leading-4 text-dim",
-                  isFileTool ? "flex overflow-hidden" : "truncate",
+                {...stylex.props(
+                  isFileTool ? styles.summaryPath : styles.truncate,
+                  styles.summaryText,
                 )}
               >
                 {isFileTool ? <PathSummary path={summary} /> : summary}
               </span>
             </span>
             {lineStats && (
-              <span className="flex flex-shrink-0 gap-1.5 text-label leading-4">
+              <span {...stylex.props(styles.lineStats)}>
                 {lineStats.additions > 0 && (
-                  <span className="text-green">+{lineStats.additions}</span>
+                  <span {...stylex.props(styles.added)}>
+                    +{lineStats.additions}
+                  </span>
                 )}
                 {lineStats.deletions > 0 && (
-                  <span className="text-red">-{lineStats.deletions}</span>
+                  <span {...stylex.props(styles.removed)}>
+                    -{lineStats.deletions}
+                  </span>
                 )}
               </span>
             )}
@@ -670,7 +697,7 @@ export const ToolCallBlock = function ToolCallBlock({
             <span
               role="button"
               tabIndex={0}
-              className={TOOL_ROW_CHIP}
+              {...stylex.props(toolStyles.rowChip, focusStyles.ring)}
               onClick={(e) => {
                 e.stopPropagation();
                 showAsset();
@@ -684,7 +711,9 @@ export const ToolCallBlock = function ToolCallBlock({
               title="Open this file"
             >
               Open
-              <IconArrowUpRight className="size-4 shrink-0 opacity-70" />
+              <IconArrowUpRight
+                className={stylex.props(styles.chipGlyph).className}
+              />
             </span>
           )}
 
@@ -698,7 +727,7 @@ export const ToolCallBlock = function ToolCallBlock({
             <span
               role="button"
               tabIndex={0}
-              className={TOOL_ROW_CHIP}
+              {...stylex.props(toolStyles.rowChip, focusStyles.ring)}
               data-session-id={linkedSessionId}
               onKeyDown={(e) => {
                 if (e.key !== "Enter" && e.key !== " ") return;
@@ -710,7 +739,9 @@ export const ToolCallBlock = function ToolCallBlock({
               aria-label={`Open ${agentName}'s session`}
             >
               {agentName}
-              <IconArrowUpRight className="size-4 shrink-0 opacity-70" />
+              <IconArrowUpRight
+                className={stylex.props(styles.chipGlyph).className}
+              />
             </span>
           )}
 
@@ -718,7 +749,7 @@ export const ToolCallBlock = function ToolCallBlock({
             <span
               role="button"
               tabIndex={0}
-              className={TOOL_ROW_CHIP}
+              {...stylex.props(toolStyles.rowChip, focusStyles.ring)}
               onClick={(e) => {
                 e.stopPropagation();
                 onOpenSubagent!(agentId!, summary);
@@ -726,7 +757,9 @@ export const ToolCallBlock = function ToolCallBlock({
               title="Open this sub-agent's conversation"
             >
               {subagentLive ? "Watch" : "Open"}
-              <IconArrowUpRight className="size-4 shrink-0 opacity-70" />
+              <IconArrowUpRight
+                className={stylex.props(styles.chipGlyph).className}
+              />
             </span>
           )}
 
@@ -736,24 +769,24 @@ export const ToolCallBlock = function ToolCallBlock({
               // never hover-gated — hover isn't a way to discover anything on a
               // phone, and this is the whole discovery path now that incidental
               // media no longer opens its own row.
-              <span className={TOOL_ROW_MEDIA_HINT}>{mediaLabel}</span>
+              <span {...stylex.props(toolStyles.rowMediaHint)}>
+                {mediaLabel}
+              </span>
             )}
 
           {duration && (
-            <span className="flex-shrink-0 text-meta tabular-nums text-faint">
-              {duration}
-            </span>
+            <span {...stylex.props(styles.duration)}>{duration}</span>
           )}
           {pending && durationVisible && <RunningToolDuration entry={entry} />}
 
           {!pending && !result && (
-            <span className="flex-shrink-0 text-meta text-faint">–</span>
+            <span {...stylex.props(styles.fixed, styles.meta)}>–</span>
           )}
         </ListRow>
       </Tooltip>
 
       <Fold open={expanded}>
-        <div className="relative z-1 mb-1.5 ml-step-glyph mt-1 space-y-1.5 pl-2">
+        <div {...stylex.props(styles.detailBody)}>
           <ToolInputDetail toolName={canonical} input={callInput} />
           {shownResult &&
             (resultContent ||
@@ -761,11 +794,11 @@ export const ToolCallBlock = function ToolCallBlock({
               shownResult.videos?.length) && (
               <>
                 {resultContent && (
-                  <div className="space-y-1">
-                    <div className="px-1 text-meta font-medium leading-4 text-faint">
+                  <div {...stylex.props(styles.result)}>
+                    <div {...stylex.props(styles.resultLabel)}>
                       {failed ? "Error" : "Output"}
                     </div>
-                    <div className={TOOL_CODE_WELL}>
+                    <div {...stylex.props(toolStyles.codeWell)}>
                       {renderResultContent(
                         canonical,
                         shownInput,
@@ -775,9 +808,7 @@ export const ToolCallBlock = function ToolCallBlock({
                   </div>
                 )}
                 {shownResult.images && shownResult.images.length > 0 && (
-                  <div
-                    className={cn(TOOL_RESULT_MEDIA, !resultContent && "!mt-0")}
-                  >
+                  <div {...stylex.props(toolStyles.resultMedia, styles.media)}>
                     {shownResult.images.map((raw, i) => {
                       const src = resolveEntryImageSrc(raw, sessionId);
                       return (
@@ -788,10 +819,13 @@ export const ToolCallBlock = function ToolCallBlock({
                           rel="noopener noreferrer"
                           className="md-image-link"
                         >
+                          {/* md-image is what opens the lightbox
+                              (MediaLightbox.tsx). */}
                           <img
                             className={cn(
                               "md-image",
-                              !resultContent && "!my-0",
+                              !resultContent &&
+                                stylex.props(styles.imageFlush).className,
                             )}
                             src={src}
                             alt=""
@@ -803,7 +837,7 @@ export const ToolCallBlock = function ToolCallBlock({
                   </div>
                 )}
                 {shownResult.videos && shownResult.videos.length > 0 && (
-                  <div className={TOOL_RESULT_MEDIA}>
+                  <div {...stylex.props(toolStyles.resultMedia, styles.media)}>
                     {shownResult.videos.map((src, i) => {
                       // A recording the call saved to the scratch folder opens as
                       // that asset, so the file is one press from Download instead
@@ -872,11 +906,7 @@ function ToolInputDetail({
   const inputNode = toolInputNode(toolName, input);
   if (!inputNode) return null;
   return (
-    <div
-      className={cn(
-        toolName === "TodoWrite" && "overflow-hidden rounded-lg bg-panel p-1.5",
-      )}
-    >
+    <div {...stylex.props(toolName === "TodoWrite" && styles.plan)}>
       {inputNode}
     </div>
   );
@@ -898,7 +928,7 @@ function toolInputNode(
 
   if (toolName === "Bash" && command) {
     return (
-      <div className={TOOL_CODE_WELL}>
+      <div {...stylex.props(toolStyles.codeWell)}>
         <CodeHighlight code={command} lang="bash" />
       </div>
     );
@@ -908,7 +938,7 @@ function toolInputNode(
     const script = codemodeScript(inp);
     if (script) {
       return (
-        <div className={TOOL_CODE_WELL}>
+        <div {...stylex.props(toolStyles.codeWell)}>
           <ExpandableCode code={script} lang="javascript" />
         </div>
       );
@@ -928,7 +958,7 @@ function toolInputNode(
     const patch = pickStr(inp, "patchText", "patch");
     if (patch) {
       return (
-        <div className={TOOL_CODE_WELL}>
+        <div {...stylex.props(toolStyles.codeWell)}>
           <ExpandableCode code={patch} lang="diff" />
         </div>
       );
@@ -940,7 +970,7 @@ function toolInputNode(
   if (toolName === "TodoWrite") {
     const items = parsePlanItems(input.value);
     if (items.length > 0)
-      return <PlanChecklist items={items} className="px-1 py-1.5" />;
+      return <PlanChecklist items={items} xstyle={styles.planList} />;
   }
 
   // Read's input is fully covered by the row summary (plus offset/limit when
@@ -952,7 +982,7 @@ function toolInputNode(
     );
     if (extras.length === 0) return null;
     return (
-      <pre className={cn(TOOL_PRE, TOOL_CODE_WELL)}>
+      <pre {...stylex.props(toolStyles.pre, toolStyles.codeWell)}>
         {extras.map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join("\n")}
       </pre>
     );
@@ -960,7 +990,9 @@ function toolInputNode(
 
   const text = formatInput(input);
   if (!text) return null;
-  return <ExpandablePre text={text} className={cn(TOOL_PRE, TOOL_CODE_WELL)} />;
+  return (
+    <ExpandablePre text={text} xstyle={[toolStyles.pre, toolStyles.codeWell]} />
+  );
 }
 
 /**
@@ -998,7 +1030,7 @@ function renderResultContent(
   ) {
     return <ExpandableCode code={text} lang="diff" />;
   }
-  return <ExpandablePre text={text} className={TOOL_PRE} />;
+  return <ExpandablePre text={text} xstyle={toolStyles.pre} />;
 }
 
 const TOOL_DETAIL_PREVIEW_CHARS = 32 * 1024;
@@ -1024,7 +1056,7 @@ function DetailDisclosure({
       size="sm"
       variant="quiet"
       aria-expanded={expanded}
-      className="mt-1 self-start"
+      xstyle={styles.disclosure}
       onClick={onClick}
     >
       {expanded
@@ -1059,18 +1091,14 @@ function ExpandableCode(props: {
   );
 }
 
-function ExpandablePre({
-  text,
-  className,
-}: {
-  text: string;
-  className: string;
-}) {
+function ExpandablePre({ text, xstyle }: { text: string; xstyle: Styles }) {
   const [showAll, setShowAll] = useState(false);
   const long = text.length > TOOL_DETAIL_PREVIEW_CHARS;
   return (
     <>
-      <pre className={className}>{showAll ? text : detailPreview(text)}</pre>
+      <pre {...stylex.props(xstyle)}>
+        {showAll ? text : detailPreview(text)}
+      </pre>
       {long && (
         <DetailDisclosure
           expanded={showAll}
@@ -1128,3 +1156,178 @@ function truncate(str: string, max: number): string {
   if (str.length <= max) return str;
   return str.slice(0, max) + "…";
 }
+
+const styles = stylex.create({
+  pathSummary: {
+    display: "block",
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  pathDir: { opacity: toolCallScale.pathDirOpacity },
+  duration: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
+  root: { position: "relative" },
+  /** Baseline, not centre: see the row's own comment. */
+  row: { alignItems: "baseline" },
+  glyphSlot: {
+    position: "relative",
+    zIndex: toolCallScale.overWash,
+    display: "flex",
+    width: transcriptRail.stepGlyph,
+    height: transcriptRail.stepGlyph,
+    flexShrink: 0,
+    alignSelf: "center",
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.faint,
+  },
+  glyph: {
+    opacity: {
+      default: 1,
+      [stylex.when.ancestor(":hover", toolRowMarker)]: {
+        default: 1,
+        [media.hover]: 0,
+      },
+    },
+    transitionProperty: "opacity",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  chevron: {
+    position: "absolute",
+    display: "block",
+    color: color.dim,
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(":hover", toolRowMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
+    },
+    transitionProperty: "opacity, transform",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  chevronOpen: { rotate: "90deg" },
+  nameType: {
+    fontSize: text.itemTitle,
+    lineHeight: leading.box20,
+    fontWeight: weight.medium,
+  },
+  /** The tool's name: dim, firming with the row's hover. */
+  nameInk: {
+    color: {
+      default: color.dim,
+      [stylex.when.ancestor(":hover", toolRowMarker)]: {
+        default: color.dim,
+        [media.hover]: color.fg,
+      },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  mcpName: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s4,
+    overflow: "hidden",
+    flexShrink: { default: null, [media.phone]: 0 },
+  },
+  mcpSeparator: { flexShrink: 0, color: color.faint },
+  mcpContext: {
+    flexShrink: 0,
+    fontWeight: weight.regular,
+    opacity: opacity.quiet,
+  },
+  mcpLeaf: { flexShrink: { default: null, [media.phone]: 0 } },
+  phoneHidden: { display: { default: null, [media.phone]: "none" } },
+  truncate: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  fixed: { flexShrink: 0 },
+  meta: { fontSize: text.meta, color: color.faint },
+  detail: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s8,
+  },
+  /** An MCP call's name already fills a phone's row. */
+  detailMcp: { display: { default: "flex", [media.phone]: "none" } },
+  summary: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s6,
+  },
+  selfCenter: { alignSelf: "center" },
+  summaryPath: { display: "flex", overflow: "hidden" },
+  summaryText: {
+    minWidth: 0,
+    fontSize: text.label,
+    lineHeight: leading.box16,
+    color: color.dim,
+  },
+  lineStats: {
+    display: "flex",
+    flexShrink: 0,
+    gap: space.s6,
+    fontSize: text.label,
+    lineHeight: leading.box16,
+  },
+  added: { color: color.green },
+  removed: { color: color.red },
+  chipGlyph: {
+    width: space.s16,
+    height: space.s16,
+    flexShrink: 0,
+    opacity: opacity.quiet,
+  },
+  /** The opened detail, lined up under the title past the glyph slot. A
+   *  flex column, so `gap` spaces its blocks as `space-y` did. */
+  detailBody: {
+    position: "relative",
+    zIndex: toolCallScale.overWash,
+    marginTop: space.s4,
+    marginBottom: space.s6,
+    marginLeft: transcriptRail.stepGlyph,
+    paddingLeft: space.s8,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s6,
+  },
+  result: { display: "flex", flexDirection: "column", gap: space.s4 },
+  resultLabel: {
+    paddingInline: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    lineHeight: leading.box16,
+    color: color.faint,
+  },
+  /** The detail column's gap spaces the media; its own top margin would
+   *  add to it (margins collapsed in the old block flow). */
+  media: { marginTop: 0 },
+  /** With no text above, a lone image drops markdown's 6px margins. */
+  imageFlush: { marginBlock: 0 },
+  plan: {
+    overflow: "hidden",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    padding: space.s6,
+  },
+  planList: { paddingInline: space.s4, paddingBlock: space.s6 },
+  disclosure: { marginTop: space.s4, alignSelf: "flex-start" },
+});
