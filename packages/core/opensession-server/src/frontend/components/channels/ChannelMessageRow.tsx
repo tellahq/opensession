@@ -8,7 +8,12 @@ import type {
 import { fetchSlackUsers } from "../../lib/api/shipped-changes";
 import { fetchPermalink, fileSrc } from "../../lib/api/slack-channels";
 import { openLightbox } from "../../lib/media-lightbox";
-import { messageTime, replySummary, timeAgo } from "../../lib/channel-messages";
+import {
+  fullDate,
+  messageTime,
+  replySummary,
+  timeAgo,
+} from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { copyToClipboard } from "../../lib/share-link";
 import { Button } from "../../ui/button";
@@ -38,6 +43,8 @@ import { ChannelComposer } from "./ChannelComposer";
 import { VideoPlayer } from "../media/VideoPlayer";
 import { AudioClip, FileCard } from "./MessageFileCards";
 import { EmojiPicker } from "./EmojiPicker";
+import { emojiByChar } from "../../lib/emoji";
+import { noteEmojiUse } from "../../lib/emoji-frequent-pref";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
 import { SlackText } from "./SlackText";
@@ -468,12 +475,14 @@ export function ChannelMessageRow({
               className="mt-0.5 rounded-md"
             />
           ) : (
-            <span
-              // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
-              className="invisible block text-right text-meta leading-5.5 text-faint tabular-nums group-hover:visible"
-            >
-              {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
-            </span>
+            <Tooltip label={fullDate(message.ts)}>
+              <span
+                // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
+                className="invisible block text-right text-meta leading-5.5 text-faint tabular-nums group-hover:visible"
+              >
+                {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
+              </span>
+            </Tooltip>
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -509,9 +518,11 @@ export function ChannelMessageRow({
                   {messageTime(message.ts)}
                 </ListRow>
               ) : (
-                <span className="text-meta text-faint tabular-nums">
-                  {messageTime(message.ts)}
-                </span>
+                <Tooltip label={fullDate(message.ts)}>
+                  <span className="text-meta text-faint tabular-nums">
+                    {messageTime(message.ts)}
+                  </span>
+                </Tooltip>
               )}
             </div>
           )}
@@ -675,7 +686,11 @@ export function ChannelMessageRow({
               <ContextMenu.Item
                 key={name}
                 aria-label={`React with :${name}:`}
-                onClick={() => onReact(name, char)}
+                onClick={() => {
+                  onReact(name, char);
+                  const entry = emojiByChar(char);
+                  if (entry) noteEmojiUse(entry);
+                }}
                 className="size-8 justify-center p-0 text-item-title phone:size-11 phone:text-section-title"
               >
                 {char}

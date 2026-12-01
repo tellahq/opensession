@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 import { popup } from "../ui/popup-styles";
-import { sx } from "../ui/sx";
 import { CountBadge } from "../ui/badge";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -19,6 +18,56 @@ import { ComposerPressButton } from "../ui/composer-press-button";
 import { errorMessage } from "../lib/error-message";
 import { InlineAlert } from "../ui/state";
 import { clockOptions } from "../lib/time";
+import { schedule as scheduleGeometry } from "../lib/composer.stylex";
+import { color, media, space, stroke, text, weight } from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  /** Positioned: the send-later menu below hangs off it. */
+  root: { position: "relative", display: "block", width: "100%" },
+  /** `relative` anchors the pending count. */
+  row: { position: "relative" },
+  pendingList: {
+    marginBottom: space.s2,
+    display: "flex",
+    flexDirection: "column",
+    gap: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.line,
+    paddingBottom: space.s4,
+  },
+  pending: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s8,
+    paddingBlock: space.s2,
+    fontSize: text.meta,
+  },
+  when: { flexShrink: 0, fontWeight: weight.strong, color: color.yellow },
+  prompt: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.dim,
+  },
+  cancel: { marginInlineStart: "auto" },
+  error: {
+    paddingInline: space.s8,
+    paddingTop: space.s4,
+    paddingBottom: space.s2,
+  },
+  fields: { display: "flex", gap: space.s8 },
+  date: { minWidth: 0, flex: "1 1 0%" },
+  time: {
+    width: {
+      default: scheduleGeometry.time,
+      [media.phone]: scheduleGeometry.timePhone,
+    },
+    flex: "none",
+  },
+});
 
 /** "in 45m" / "in 3h" / "in 2d" for a future instant (short form). */
 function inTime(iso: string): string {
@@ -192,13 +241,13 @@ export function SchedulePromptButton({
 
   return (
     // Positioned: the send-later menu below hangs off it.
-    <div ref={rootRef} className="relative block w-full">
+    <div ref={rootRef} {...stylex.props(styles.root)}>
       {/* The menu's own rows are composer press buttons: hand-built rather
           than a Base UI menu, so opening them keeps the phone keyboard up. */}
       <ComposerPressButton
         type="button"
         // The shared menu row; `relative` anchors the pending count.
-        {...sx([popup.item, popup.plainItem], "relative")}
+        {...stylex.props(popup.item, popup.plainItem, styles.row)}
         onPress={() => setOpen(!open)}
         disabled={disabled}
         aria-haspopup="menu"
@@ -227,25 +276,22 @@ export function SchedulePromptButton({
         >
           {/* Pending scheduled messages, listed above the picks with a cancel. */}
           {pending.length > 0 && (
-            <div className="mb-0.5 flex flex-col gap-px border-b border-line pb-1">
+            <div {...stylex.props(styles.pendingList)}>
               {pending.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex min-w-0 items-center gap-2 px-2 py-0.5 text-meta"
-                >
+                <div key={p.id} {...stylex.props(styles.pending)}>
                   <span
-                    className="shrink-0 font-semibold text-yellow"
+                    {...stylex.props(styles.when)}
                     title={new Date(p.at).toLocaleString()}
                   >
                     {inTime(p.at)}
                   </span>
-                  <span className="truncate text-dim" title={p.prompt}>
+                  <span {...stylex.props(styles.prompt)} title={p.prompt}>
                     {p.prompt}
                   </span>
                   <Button
                     variant="quiet"
                     size="sm"
-                    className="ml-auto"
+                    xstyle={styles.cancel}
                     title="Cancel this scheduled message"
                     aria-label="Cancel this scheduled message"
                     icon={<IconX size={20} />}
@@ -287,9 +333,9 @@ export function SchedulePromptButton({
             Custom time
           </ComposerPressButton>
           {error && !customOpen && (
-            <InlineAlert appearance="plain" className="px-2 pt-1 pb-0.5">
-              {error}
-            </InlineAlert>
+            <div {...stylex.props(styles.error)}>
+              <InlineAlert appearance="plain">{error}</InlineAlert>
+            </div>
           )}
         </div>
       )}
@@ -302,21 +348,21 @@ export function SchedulePromptButton({
             title="Schedule message"
             description={`Time zone: ${tz}`}
           />
-          <div className="flex gap-2">
+          <div {...stylex.props(styles.fields)}>
             <Input
               type="date"
               aria-label="Date"
               value={date}
               min={toDateInput(new Date())}
               onChange={(e) => setDate(e.target.value)}
-              className="min-w-0 flex-1"
+              xstyle={styles.date}
             />
             <Input
               type="time"
               aria-label="Time"
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              className="w-32 flex-none phone:w-36"
+              xstyle={styles.time}
             />
           </div>
           {error && <InlineAlert appearance="plain">{error}</InlineAlert>}

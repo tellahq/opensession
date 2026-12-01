@@ -7,6 +7,18 @@ import { Modal } from "../../ui/modal";
 import { ResponsiveDialog, SheetBody, SheetIconButton } from "../../ui/sheet";
 import { toast } from "../../ui/toast";
 import { IconX } from "../icons";
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  font,
+  geometry,
+  leading,
+  space,
+  text,
+  tracking,
+  weight,
+} from "../../ui/tokens.stylex";
+import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
 /**
  * Edit a lifecycle script kept in Workspace settings (a project's setup
@@ -52,7 +64,7 @@ export function SandboxScriptDialog({
   const editor = (
     <Textarea
       aria-label={title}
-      className="min-h-56 font-mono text-meta leading-relaxed"
+      xstyle={styles.editor}
       spellCheck={false}
       value={draft}
       placeholder={placeholder}
@@ -64,7 +76,7 @@ export function SandboxScriptDialog({
       {value ? (
         <Button
           variant="danger"
-          className="mr-auto"
+          xstyle={styles.remove}
           disabled={saving}
           onClick={() => void save(null)}
         >
@@ -95,12 +107,10 @@ export function SandboxScriptDialog({
         onClose={() => onOpenChange(false)}
         phone
         label={title}
-        sheetClassName="max-h-[88dvh]"
+        sheetXstyle={styles.sheet}
       >
-        <div className="flex shrink-0 items-center gap-3 px-6 pb-2 pt-0.5">
-          <h2 className="m-0 min-w-0 flex-1 text-dialog-title font-semibold leading-tight tracking-tight text-fg">
-            {title}
-          </h2>
+        <div {...stylex.props(styles.sheetHead)}>
+          <h2 {...stylex.props(styles.sheetTitle)}>{title}</h2>
           <SheetIconButton
             aria-label="Close"
             onClick={() => onOpenChange(false)}
@@ -108,14 +118,10 @@ export function SandboxScriptDialog({
             <IconX />
           </SheetIconButton>
         </div>
-        <SheetBody className="flex flex-1 flex-col gap-3 px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-          <p className="m-0 text-supporting leading-relaxed text-dim">
-            {description}
-          </p>
+        <SheetBody {...stylex.props(styles.sheetBody)}>
+          <p {...stylex.props(styles.description)}>{description}</p>
           {editor}
-          <div className="flex flex-wrap items-center justify-end gap-2 [&>button]:min-h-11">
-            {actions}
-          </div>
+          <div {...stylex.props(styles.actions)}>{actions}</div>
         </SheetBody>
       </ResponsiveDialog>
     );
@@ -130,3 +136,68 @@ export function SandboxScriptDialog({
     </Modal.Root>
   );
 }
+
+const styles = stylex.create({
+  // Over the sheet's own height cap (settingsMedia.over).
+  sheet: {
+    maxHeight: settingsSize.scriptSheetMax,
+  },
+  editor: {
+    minHeight: settingsSize.scriptEditor,
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+  },
+  remove: {
+    marginInlineEnd: "auto",
+  },
+  sheetHead: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s12,
+    paddingInline: space.s24,
+    paddingTop: space.s2,
+    paddingBottom: space.s8,
+  },
+  sheetTitle: {
+    margin: 0,
+    minWidth: 0,
+    flex: 1,
+    fontSize: text.dialogTitle,
+    lineHeight: leading.tight,
+    fontWeight: weight.strong,
+    letterSpacing: tracking.tight,
+    color: color.fg,
+  },
+  sheetBody: {
+    display: "flex",
+    flex: 1,
+    flexDirection: "column",
+    gap: space.s12,
+    // Over SheetBody's own padding (settingsMedia.over).
+    paddingInline: { default: null, [settingsMedia.over]: space.s24 },
+    paddingBottom: {
+      default: null,
+      [settingsMedia.over]: geometry.sheetPadBottom,
+    },
+  },
+  description: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  actions: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: space.s8,
+  },
+});

@@ -1,3 +1,13 @@
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  leading,
+  media,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import React from "react";
 import type { ExternalRef } from "../lib/types";
 import { feedForRefKind } from "../lib/feeds-meta";
@@ -61,25 +71,21 @@ export function refWebPanel(ref: ExternalRef): RefWebPanel | null {
 export function FeedWebPane({
   panel,
   title,
-  className,
 }: {
   panel: RefWebPanel;
   title?: string;
-  className?: string;
 }) {
   return (
-    <div className={`flex h-full min-h-0 flex-col ${className || ""}`}>
-      <div className="flex items-center gap-3 border-b border-divider px-3 py-2">
-        <span className="min-w-0 flex-1 truncate text-label font-medium text-fg">
-          {title || panel.label}
-        </span>
+    <div {...stylex.props(styles.pane)}>
+      <div {...stylex.props(styles.header)}>
+        <span {...stylex.props(styles.title)}>{title || panel.label}</span>
         {panel.links.map((l) => (
           <a
             key={l.href}
             href={l.href}
             target="_blank"
             rel="noreferrer"
-            className="whitespace-nowrap text-xs font-medium text-dim hover:text-fg"
+            {...stylex.props(styles.link)}
           >
             {l.label} ↗
           </a>
@@ -88,9 +94,59 @@ export function FeedWebPane({
       <iframe
         src={panel.embedUrl || "about:blank"}
         title={title || panel.label}
-        className="min-h-0 w-full flex-1 border-0 bg-black"
+        {...stylex.props(styles.frame)}
         allow="fullscreen; autoplay; clipboard-write"
       />
     </div>
   );
 }
+
+const styles = stylex.create({
+  pane: {
+    display: "flex",
+    height: "100%",
+    minHeight: 0,
+    flexDirection: "column",
+  },
+  header: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s12,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.divider,
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+  },
+  title: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  link: {
+    fontSize: text.label,
+    lineHeight: leading.small,
+    fontWeight: weight.medium,
+    whiteSpace: "nowrap",
+    color: {
+      default: color.dim,
+      ":hover": {
+        default: null,
+        [media.hover]: color.fg,
+      },
+    },
+  },
+  frame: {
+    minHeight: 0,
+    width: "100%",
+    flex: 1,
+    borderStyle: "solid",
+    borderWidth: 0,
+    backgroundColor: color.mask,
+  },
+});

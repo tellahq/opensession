@@ -30,18 +30,16 @@ test("Electron titlebar drag regions do not depend on WCO visibility", async () 
   expect(css).toMatch(
     /html:is\(\.wco, \.desktop-shell\)\s+\.app-body\.sidebar-collapsed\s+\.detail-pane\s+\.wco-nav-pane/,
   );
-  expect(userPicker).toContain(
-    "[html.desktop-shell_&]:[-webkit-app-region:drag]",
-  );
+  // The sign-in scene is the window's handle; the card opts back out.
+  expect(userPicker).toContain('WebkitAppRegion: "drag"');
+  expect(userPicker).toContain('WebkitAppRegion: "no-drag"');
   // The header stays draggable with the sidebar collapsed; the floating
   // controls carve themselves out by following it in document order.
   expect(css).not.toMatch(/\.sidebar-collapsed\s+\.wco-chrome\s*\{/);
   expect(appShell.indexOf("{children}")).toBeLessThan(
     appShell.indexOf("<TitleBar pane />"),
   );
-  expect(firstMile).toContain(
-    'className="wco-chrome relative z-float flex h-11 shrink-0 items-start justify-center"',
-  );
+  expect(firstMile).toContain('{...sx(styles.progress, "wco-chrome")}');
   // Settings is a modal inset under the titlebar row, so the window stays
   // draggable above it; base-platform.css reads the plain class hook.
   expect(settingsClasses).toContain('cn("settings-modal", sx(styles.modal))');
