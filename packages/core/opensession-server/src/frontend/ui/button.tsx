@@ -97,6 +97,11 @@ const styles = stylex.create({
     justifyContent: "center",
     borderStyle: "solid",
     borderWidth: 1,
+    // A gloss starts at the border edge, not inside it. From the padding
+    // edge it tiles into the transparent 1px border, so the gradient's dark
+    // foot painted a seam along the top and its lit head one along the
+    // bottom of every filled plate.
+    backgroundOrigin: "border-box",
     whiteSpace: "nowrap",
     userSelect: "none",
     // Inert on a <button>, load-bearing under `render`: an <a> underlines

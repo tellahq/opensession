@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { dedupeViewers, facepileAvatarStyle, otherViewers } from "./presence";
+import {
+  dedupeViewers,
+  facepileAvatarStyle,
+  otherViewers,
+  workspacePeople,
+} from "./presence";
 
 describe("otherViewers", () => {
   test("your own devices come out: all of them, not just the first", () => {
@@ -46,5 +51,33 @@ describe("facepileAvatarStyle", () => {
       boxShadow: "var(--avatar-edge), 0 0 0 2px var(--bg)",
     });
     expect(facepileAvatarStyle(2, 3, "var(--bg)").zIndex).toBe(1);
+  });
+});
+
+describe("workspacePeople", () => {
+  test("people here lead, the workspace's others follow as away", () => {
+    expect(workspacePeople(["Jaap"], ["Alex", "Jaap", "Sam"], "Kent")).toEqual([
+      { name: "Jaap", here: true },
+      { name: "Alex", here: false },
+      { name: "Sam", here: false },
+    ]);
+  });
+
+  test("a person with two devices is one face, and you are never one", () => {
+    expect(
+      workspacePeople(["Jaap", "Jaap"], ["Kent", "Jaap"], "Kent de Bruin"),
+    ).toEqual([{ name: "Jaap", here: true }]);
+  });
+
+  test("a workspace nobody was added to shows presence only", () => {
+    expect(workspacePeople(["Sam"], [], "Kent")).toEqual([
+      { name: "Sam", here: true },
+    ]);
+  });
+
+  test("a blank creator adds no face", () => {
+    expect(workspacePeople([], ["", "Sam"], "Kent")).toEqual([
+      { name: "Sam", here: false },
+    ]);
   });
 });
