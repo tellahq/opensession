@@ -50,12 +50,6 @@ import {
   preloadKeptFrame,
   viewTabScope,
 } from "../lib/kept-frames";
-import {
-  getSidePanelState,
-  opensInSidePanel,
-  sidePanelBrowserOf,
-  sidePanelKey,
-} from "../lib/side-panel-store";
 import { claimPreviewAutoOpen } from "../lib/preview-auto-open";
 import {
   getPreviewAutoOpenPref,
@@ -537,21 +531,13 @@ export function useSessionRuntimeController({
     previewOpenable(staging);
   const autoOpen = useEffectEvent((prUrl: string) => {
     if (!navigation || !staging || !claimPreviewAutoOpen(prUrl)) return;
-    // Decided before openStaging, which is what routes the tab there.
-    const inPanel = opensInSidePanel("browser");
     navigation.openStaging({ background: true });
     // A deploy that refuses framing shows an Open link instead of a page.
     if (!staging.embeddable) return;
-    // The panel's Browser tab shows the preview only when nothing else was
-    // handed to it.
-    if (inPanel && sidePanelBrowserOf(getSidePanelState(), session.id)) return;
-    preloadKeptFrame(
-      keptFrameKey(
-        inPanel ? "panel" : "staging",
-        inPanel ? sidePanelKey(session.id) : viewTabScope(session),
-      ),
-      { ...PREVIEW_FRAME, url: stagingHref(staging, session.previewPath) },
-    );
+    preloadKeptFrame(keptFrameKey("staging", viewTabScope(session)), {
+      ...PREVIEW_FRAME,
+      url: stagingHref(staging, session.previewPath),
+    });
   });
   useEffect(() => {
     if (autoOpenReady && stagingPrUrl) autoOpen(stagingPrUrl);
