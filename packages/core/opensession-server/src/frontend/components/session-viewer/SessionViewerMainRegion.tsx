@@ -25,6 +25,7 @@ import { geometry, media, motion, space } from "../../ui/tokens.stylex";
 import { AGENT_NAME } from "../../lib/brand";
 import { withQuotes, type Quote } from "../../lib/quotes";
 import { messageLink } from "../../lib/message-link";
+import { runFailureText } from "../../lib/run-failure";
 import { closeLightbox } from "../../lib/media-lightbox";
 import {
   fetchFileMentions,
@@ -1084,12 +1085,14 @@ export function SessionViewerMainRegion({
                   />
                 )}
 
-                {inlineRunFailure && (
+                {/* The failure belongs after the conversation it ended. Shown
+                    under the loading ghosts, it reads as all the session has. */}
+                {inlineRunFailure && !loading && (
                   <InlineAlert
                     title="Run failed"
                     {...stylex.props(styles.column)}
                   >
-                    {inlineRunFailure.message}
+                    {runFailureText(inlineRunFailure.message)}
                   </InlineAlert>
                 )}
 
