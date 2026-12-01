@@ -12,6 +12,7 @@ import {
   renameSessionApi,
 } from "../lib/api";
 import { isToolView, type Route } from "../lib/app-route";
+import { sidebarStaysOpen } from "../lib/sidebar-stays-open";
 import { conversationExists, type Place } from "../lib/new-layout-place";
 import {
   NEW_LAYOUT_CHROME_CONTROLS,
@@ -244,18 +245,20 @@ export function AppSidebar({
           )}
         >
           <div className="sidebar-brand-actions flex shrink-0 items-center gap-2">
-            <Tooltip
-              label="Hide sidebar"
-              side="bottom"
-              shortcut={sidebarToggleKeys ?? undefined}
-            >
-              <Button
-                variant="ghost"
-                icon={panelIcon}
-                onClick={toggleSidebarCollapsed}
-                aria-label="Hide sidebar"
-              />
-            </Tooltip>
+            {!sidebarStaysOpen(route, desktop) && (
+              <Tooltip
+                label="Hide sidebar"
+                side="bottom"
+                shortcut={sidebarToggleKeys ?? undefined}
+              >
+                <Button
+                  variant="ghost"
+                  icon={panelIcon}
+                  onClick={toggleSidebarCollapsed}
+                  aria-label="Hide sidebar"
+                />
+              </Tooltip>
+            )}
           </div>
           {!isPhone && !sidebarCollapsed && (
             <div
