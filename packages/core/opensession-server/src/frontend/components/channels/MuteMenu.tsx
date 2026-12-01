@@ -43,8 +43,10 @@ export function MuteButton({ id }: { id: string }) {
         />
       </Tooltip>
       <Menu.Popup align="end">
-        <Menu.GroupLabel>Notify me about</Menu.GroupLabel>
-        <LevelItems id={id} />
+        <Menu.Group>
+          <Menu.GroupLabel>Notify me about</Menu.GroupLabel>
+          <LevelItems id={id} />
+        </Menu.Group>
       </Menu.Popup>
     </Menu.Root>
   );

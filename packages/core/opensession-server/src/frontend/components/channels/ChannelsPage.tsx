@@ -501,18 +501,20 @@ function MessageList({
                       {item.label}
                     </Menu.Trigger>
                     <Menu.Popup align="center">
-                      <Menu.GroupLabel>Jump to</Menu.GroupLabel>
-                      <Menu.Item onClick={toLatest}>
-                        <Menu.Label>Most recent</Menu.Label>
-                      </Menu.Item>
-                      {jumpPresets().map((preset) => (
-                        <Menu.Item
-                          key={preset.label}
-                          onClick={() => jumpToDay(preset.ts)}
-                        >
-                          <Menu.Label>{preset.label}</Menu.Label>
+                      <Menu.Group>
+                        <Menu.GroupLabel>Jump to</Menu.GroupLabel>
+                        <Menu.Item onClick={toLatest}>
+                          <Menu.Label>Most recent</Menu.Label>
                         </Menu.Item>
-                      ))}
+                        {jumpPresets().map((preset) => (
+                          <Menu.Item
+                            key={preset.label}
+                            onClick={() => jumpToDay(preset.ts)}
+                          >
+                            <Menu.Label>{preset.label}</Menu.Label>
+                          </Menu.Item>
+                        ))}
+                      </Menu.Group>
                       <Menu.Separator />
                       <Menu.Item onClick={() => setPickingDate(true)}>
                         <Menu.Label>Jump to a specific date…</Menu.Label>
