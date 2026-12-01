@@ -61,7 +61,6 @@ import { LocalFilesRequestCard } from "../LocalFilesRequestCard";
 import { ForceMergeCard } from "../ForceMergeCard";
 import { CredentialRegistrationCard } from "../CredentialRegistrationCard";
 import { KeychainAskCard } from "../KeychainAskCard";
-import { ScriptRunsCard } from "../ScriptRunsCard";
 import {
   ShippedChangeComposer,
   SlackSentNotice,
@@ -1146,8 +1145,6 @@ export function SessionViewerMainRegion({
                 <KeychainAskCard sessionId={session.id} />
 
                 <ForceMergeCard sessionId={session.id} />
-
-                <ScriptRunsCard sessionId={session.id} />
 
                 {slackComposer && (
                   <ShippedChangeComposer

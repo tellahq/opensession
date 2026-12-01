@@ -3,6 +3,7 @@ import { viewerLayout as styles } from "./session-viewer/layout-styles";
 import { BASE_PATH } from "../lib/base";
 import { useLocalFoldersFlap } from "./LocalFoldersFlap";
 import { useBuildsFlap } from "./BuildsFlap";
+import { useScriptRunsFlap } from "./ScriptRunsFlap";
 import React, {
   useCallback,
   useEffect,
@@ -1339,6 +1340,7 @@ export function SessionViewer({
   // composer still rests as a pill).
   const foldersFlap = useLocalFoldersFlap(session.id);
   const buildsFlap = useBuildsFlap(session.id, connected);
+  const scriptsFlap = useScriptRunsFlap(session.id);
   // Workers this workspace's chats started that are still going: they keep
   // the workspace busy after its own turn ends, so they stay in view here.
   const liveWorkers = liveThreads(allSessions ?? [], [
@@ -1351,9 +1353,15 @@ export function SessionViewer({
     liveWorkers.length > 0 ? <WorkersFlap workers={liveWorkers} /> : null;
   // The composer takes one `attached` node: stack the live flaps above the queue.
   const attachedComposer =
-    buildsFlap || foldersFlap || workersFlap || agentBubble || attachedQueue ? (
+    buildsFlap ||
+    scriptsFlap ||
+    foldersFlap ||
+    workersFlap ||
+    agentBubble ||
+    attachedQueue ? (
       <>
         {buildsFlap}
+        {scriptsFlap}
         {foldersFlap}
         {workersFlap}
         {agentBubble}
