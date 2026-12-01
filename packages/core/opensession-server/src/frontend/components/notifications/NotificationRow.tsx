@@ -3,6 +3,7 @@ import type { NotificationKind } from "../../lib/api/notifications";
 import {
   INBOX_AVATAR_CUT,
   INBOX_KIND_BADGE,
+  INBOX_KIND_TILE,
   INBOX_LEAD,
   INBOX_ROW,
   INBOX_ROW_ACTIONS,
@@ -20,6 +21,7 @@ import {
   INBOX_SWIPE_READ,
   INBOX_SWIPE_ROW,
 } from "../../lib/inbox-classes";
+import { inboxLeadPerson } from "../../lib/inbox-lead";
 import { inboxTime } from "../../lib/inbox-time";
 import {
   markNotifications,
@@ -44,6 +46,7 @@ import {
 import { ListRow } from "../../ui/list-row";
 import { Dot } from "../../ui/status";
 import { UserAvatar } from "../UserAvatar";
+import { useCurrentUser } from "../UserPicker";
 
 type KindIcon = typeof IconEye;
 
@@ -58,18 +61,18 @@ const KIND_ICON: Record<NotificationKind, KindIcon> = {
   huddle: IconHeadphones,
 };
 
-/** Who it is from, with the kind on a badge; the kind alone when nobody is. */
+/** Who it is from, with the kind on a badge; the kind on a tile of the
+ *  same size when there is nobody to picture, so no row's lead is blank. */
 function RowLead({ thread }: { thread: NotificationThread }) {
   const Kind = KIND_ICON[thread.kind];
-  const actor = thread.actor?.trim();
+  const person = inboxLeadPerson(thread, useCurrentUser());
   return (
     <span className={INBOX_LEAD} aria-hidden="true">
-      {actor ? (
+      {person ? (
         <>
           <UserAvatar
-            name={actor}
-            // A pull request's actor is its author's GitHub login.
-            login={thread.subject.type === "pr" ? actor : undefined}
+            name={person.name}
+            login={person.login}
             size={32}
             edge={false}
             className={INBOX_AVATAR_CUT}
@@ -79,7 +82,9 @@ function RowLead({ thread }: { thread: NotificationThread }) {
           </span>
         </>
       ) : (
-        <Kind size={20} />
+        <span className={INBOX_KIND_TILE}>
+          <Kind size={20} />
+        </span>
       )}
     </span>
   );

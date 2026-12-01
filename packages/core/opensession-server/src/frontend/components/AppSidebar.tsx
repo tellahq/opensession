@@ -259,7 +259,10 @@ export function AppSidebar({
             </Tooltip>
           </div>
           {!isPhone && !sidebarCollapsed && (
-            <div className="@container/server-health flex min-w-0 flex-1 items-center justify-center">
+            <div
+              data-own-size=""
+              className="@container/server-health flex min-w-0 flex-1 items-center justify-center"
+            >
               <ServerHealthMonitor />
             </div>
           )}
@@ -303,6 +306,7 @@ export function AppSidebar({
           reportsActive={route.view === "reports"}
           databasesActive={route.view === "databases"}
           analyticsActive={route.view === "analytics"}
+          chartmogulActive={route.view === "chartmogul"}
           showDraftRow={productEmpty && githubConnectionState !== "loading"}
           footerAccessory={
             newLayout ? undefined : (

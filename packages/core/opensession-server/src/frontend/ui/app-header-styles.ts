@@ -6,6 +6,7 @@ import {
   controlHeight,
   focus,
   geometry,
+  layer,
   leading,
   media,
   motion,
@@ -43,7 +44,10 @@ export const appHeaderStyles = stylex.create({
     },
     paddingBottom: space.s0,
   },
-  inFlow: { position: phone("relative") },
+  // Over the page below it, as the floating face is: Back and the title pill
+  // cast their shadow past the band's foot, and a pane painted after the
+  // band would cut it off in a straight line.
+  inFlow: { position: phone("relative"), zIndex: phone(layer.chrome) },
   // A pushed page lets the content show through behind its controls. The
   // default restates the bar's: merged after it, this replaces the whole
   // property, desktop value included.
@@ -264,6 +268,9 @@ export const appHeaderStyles = stylex.create({
   },
   filterSegmentActive: { color: phone(color.fg) },
 
+  // The ring is a gap, not a paint: the border stays transparent and the
+  // mark under it is masked away (logoStatusCutout), so whatever the sidebar
+  // shows there (a flat fill, glass grain, a hover wash) shows through.
   logoStatus: {
     position: "absolute",
     right: geometry.logoStatusOffset,
@@ -273,6 +280,11 @@ export const appHeaderStyles = stylex.create({
     borderRadius: radius.pill,
     borderWidth: geometry.logoStatusRing,
     borderStyle: "solid",
-    borderColor: color.raised,
+    borderColor: color.transparent,
+    backgroundClip: "padding-box",
+  },
+  // The mark's notch for the dot: a circle the dot's full size, centred on it.
+  logoStatusCutout: {
+    maskImage: `radial-gradient(circle at calc(100% - ${geometry.logoStatusDot} / 2 - ${geometry.logoStatusOffset}) calc(100% - ${geometry.logoStatusDot} / 2 - ${geometry.logoStatusOffset}), transparent calc(${geometry.logoStatusDot} / 2), black calc(${geometry.logoStatusDot} / 2 + ${geometry.logoStatusFeather}))`,
   },
 });
