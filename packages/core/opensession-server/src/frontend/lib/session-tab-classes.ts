@@ -621,12 +621,6 @@ export const tabStyles = stylex.create({
   },
   /** The inline rename field gives way inside the tab's cap. */
   rename: { minWidth: 0 },
-  /** An empty tab's title and glyph, which the open/close morph animates. */
-  morphPart: { display: "inline-flex", minWidth: 0 },
-  morphGlyph: { display: "inline-flex" },
-  /** The ⋯ menu's slot inside the open tab, and where the session viewer
-   *  portals the menu into it. */
-  menuSlot: { display: "flex" },
   contents: { display: "contents" },
 
   /* ── Per-tab close, and the trailing controls ─────────────────────── */
