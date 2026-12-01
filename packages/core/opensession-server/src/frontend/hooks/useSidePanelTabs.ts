@@ -15,10 +15,7 @@ import {
   openSidePanelTab,
   registerSidePanelHost,
   addSidePanelTab,
-  setSidePanelDock,
-  sidePanelDockOf,
   sidePanelTouched,
-  subscribeSidePanel,
 } from "../lib/side-panel-store";
 import { summaryBrowserFrame } from "../lib/panel-browser-frame";
 import { viewTabScope } from "../lib/kept-frames";
@@ -32,7 +29,6 @@ import { useIsCoordinating } from "../lib/coordinator-mode";
 import { useSessionRecords } from "../lib/session-records";
 import { useWorkspaceRecord } from "../lib/workspace-records";
 import type { Workspace } from "../lib/types";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { sessionSlackThread } from "../lib/slack-thread-prompt";
 
 /** The Space tab's inputs: the space and the conversation coordinating it. */
@@ -119,8 +115,8 @@ export function useSidePanelTabs({
     : threads
       ? withBrowser
       : withBrowser.filter((tab) => tab !== "threads");
-  // While this viewer's panel is on screen, Review and Browser requests from
-  // anywhere in the app open in it (see opensInSidePanel).
+  // While this viewer's panel is on screen, a Review or Browser tab dragged
+  // onto it moves in (see sidePanelHostOnScreen).
   const hostKey = preview.sessionId;
   useEffect(
     () => (canHost ? registerSidePanelHost(hostKey) : undefined),
@@ -156,10 +152,8 @@ export function useSidePanelTabs({
     ...(hasWorkspace ? (["terminal"] as const) : []),
   ];
 
-  /** Hand Review or Browser to the main tab strip, and open them there from
-   *  now on. */
+  /** Hand Review or Browser back to the main tab strip. */
   const moveToMain = (tab: SidePanelDockable) => {
-    setSidePanelDock(tab, "main");
     if (tab === "review") {
       closePanelTab("review");
       openReview?.();
@@ -179,13 +173,9 @@ export function useSidePanelTabs({
 
   // The summary card previews the Browser tab's page while it is not on
   // screen, opening that tab when clicked.
-  // In the new layout Browser opens in the main tabs, so the card's page
-  // lives there, unless this session's page was moved to the panel.
-  const newLayout = useNewLayoutPref();
-  const storedDock = useSyncExternalStore(subscribeSidePanel, () =>
-    sidePanelDockOf("browser"),
-  );
-  const browserDock = newLayout && panelBrowser ? "panel" : storedDock;
+  // Browser opens in the main tabs, so the card's page lives there, unless
+  // this session's page was moved to the panel.
+  const browserDock = panelBrowser ? "panel" : "main";
   const autoOpenPref = useSyncExternalStore(
     onPreviewAutoOpenChanged,
     getPreviewAutoOpenPref,

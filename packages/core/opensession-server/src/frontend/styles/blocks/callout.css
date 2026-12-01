@@ -1,16 +1,19 @@
 /* ── GitHub callout (`> [!NOTE]` … `> [!CAUTION]`) ──────────────────────
    Emitted by lib/markdown.ts in place of the blockquote: a title row in the
-   kind's colour over the quote's body as ordinary markdown. A callout is a
-   card, not a quote: a soft wash of the kind's colour on the message surface,
-   squircled like the other transcript blocks (metrics, code wells) and with
-   no border (frontend/AGENTS.md). The plain blockquote keeps its rule, so the
-   two still read apart at a glance. */
+   kind's colour over the quote's body as ordinary markdown. It takes the
+   InlineAlert box (ui/state.tsx): a faint wash of the kind's colour, a
+   hairline edge in it and the small `radius.md` corner. That keeps it from
+   reading as a message bubble, which is a borderless fill with a large
+   corner, and the light theme's bubble is itself an accent wash. It spans
+   the text column like the paragraphs around it; a shrink-wrapped or capped
+   width is what a bubble does. The plain blockquote keeps its rule. */
 .md-callout {
   --callout: var(--text-dim);
   margin: 4px 0 10px;
-  padding: 10px 14px 11px;
-  background: color-mix(in srgb, var(--callout) 9%, transparent);
-  border-radius: calc(14px * var(--rf));
+  padding: 9px 12px 10px;
+  background: color-mix(in srgb, var(--callout) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--callout) 24%, transparent);
+  border-radius: calc(7px * var(--rf));
   corner-shape: var(--cs);
 }
 .md-callout-note {

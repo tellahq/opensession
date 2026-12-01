@@ -47,6 +47,7 @@ import {
 import { ShellPanel } from "../TerminalPanel";
 import { Button } from "../../ui/button";
 import { TabSelect } from "../../ui/tabs";
+import { PanelGap } from "./PanelGap";
 import { SidePanelToggle } from "./SidePanelToggle";
 
 interface SidePanelHostProps {
@@ -374,7 +375,10 @@ export function SidePanelHost({
   const region = (
     <>
       {!isPhone && available && open && (
-        <div className={PANEL_OVERLAY} onClick={() => onOpenChange(false)} />
+        <>
+          <div className={PANEL_OVERLAY} onClick={() => onOpenChange(false)} />
+          <PanelGap />
+        </>
       )}
       {!isPhone && available && open ? (
         <div

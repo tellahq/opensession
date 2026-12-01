@@ -35,11 +35,16 @@ import { IconArrowUp, IconPencil, IconPullRequest, IconTrash } from "./icons";
 /** The label carries its own motion instead of standing next to a spinner:
  *  a highlight crosses the word, which reads as "not settled yet" without a
  *  second moving thing in the row. Settled states ("Queued") do not take it. */
-const sendingShimmer =
-  "text-faint [--text-shimmer-highlight:var(--text-dim)] " +
-  "[--text-shimmer-duration:1.8s] [--text-shimmer-easing:linear]";
 
 const styles = stylex.create({
+  /** The sending label's shimmer: faint ink, a dim highlight, an even
+   *  1.8s sweep. */
+  sending: {
+    color: color.faint,
+    "--text-shimmer-highlight": color.dim,
+    "--text-shimmer-duration": "1.8s",
+    "--text-shimmer-easing": "linear",
+  },
   list: { display: "flex", flexDirection: "column", gap: space.s8 },
   /** One queued row. Centred: the body is a single truncated line, so the
    *  tallest thing in it is the attachment preview, if any. */
@@ -145,12 +150,16 @@ const styles = stylex.create({
     display: "inline-flex",
     flexShrink: 0,
     alignItems: "center",
-    gap: space.s2,
+    gap: { default: space.s2, [media.phone]: space.s0 },
     marginBlock: {
       default: `calc(-1 * ${space.s4})`,
       [media.phone]: `calc(-1 * ${space.s12})`,
     },
   },
+  /** An icon button in that cluster. A phone keeps the full 44px height
+   *  but not the 44px width: three of those side by side spread the
+   *  glyphs a thumb apart, and the row reads as gaps. */
+  action: { width: { default: null, [media.phone]: controlHeight.lg } },
 });
 
 interface Props {
@@ -315,6 +324,7 @@ export function SessionQueue({
                       variant="quiet"
                       size="sm"
                       icon={<IconPencil />}
+                      xstyle={styles.action}
                       aria-label="Edit in composer"
                       onClick={() => onEditQueued(item)}
                     />
@@ -325,6 +335,7 @@ export function SessionQueue({
                     variant="quiet"
                     size="sm"
                     icon={<IconTrash />}
+                    xstyle={styles.action}
                     aria-label={label}
                     onClick={() => onDeleteQueued(item.id, index)}
                   />
@@ -344,6 +355,7 @@ export function SessionQueue({
                         variant="quiet"
                         size="sm"
                         icon={<IconArrowUp />}
+                        xstyle={styles.action}
                         aria-label="Send now"
                         disabled={!canSteer}
                         onClick={() => onSteerQueued(item.id, index)}
@@ -387,7 +399,9 @@ export function SessionQueue({
               {settingUpWorkspace ? (
                 "Queued"
               ) : (
-                <TextShimmer className={sendingShimmer}>Queueing</TextShimmer>
+                <TextShimmer className={stylex.props(styles.sending).className}>
+                  Queueing
+                </TextShimmer>
               )}
             </span>
           </div>
@@ -413,7 +427,7 @@ export function SessionQueue({
           {item.state !== "failed" && (
             <div {...stylex.props(styles.actions)}>
               <span {...stylex.props(styles.status)} role="status">
-                <TextShimmer className={sendingShimmer}>
+                <TextShimmer className={stylex.props(styles.sending).className}>
                   {item.state === "sending" ? "Sending" : "Waiting to send"}
                 </TextShimmer>
               </span>

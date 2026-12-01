@@ -1,25 +1,20 @@
 import type { PanelBrowserTarget } from "./portal-pin";
 import {
   SIDE_PANEL_BROWSERS_KEY,
-  SIDE_PANEL_DOCK_KEY,
   SIDE_PANEL_PAGE_KEY,
   SIDE_PANEL_TABS_KEY,
   SIDE_PANEL_VIEWS_KEY,
   sidePanelBrowsers,
-  sidePanelDock,
   sidePanelPage,
   sidePanelTabs,
   sidePanelViewFor,
   sidePanelViews,
   storeSidePanelBrowsers,
-  storeSidePanelDock,
   storeSidePanelPage,
   storeSidePanelTabs,
   storeSidePanelViews,
   withSidePanelTab,
   withoutSidePanelTab,
-  type SidePanelDock,
-  type SidePanelDockable,
   type SidePanelPage,
   type SidePanelTab,
   type SidePanelView,
@@ -28,11 +23,12 @@ import {
 /**
  * The right side panel's state, one copy for the whole window.
  *
- * Each session (keyed by its id; a session-less workspace by `workspace:<id>`)
- * has its own view: whether the panel is open, the selected page, and the
- * page its Browser tab shows. The tab strip and where Review and Browser open
- * are shared. Every write goes to localStorage, and another browser tab's
- * write arrives as a storage event.
+ * The panel is one for the window, not one per session: switching tabs
+ * leaves it as it is (open or closed, its page, its Browser page), and only
+ * its content follows the session on screen. Callers still name the session
+ * (by its id; a session-less workspace by `workspace:<id>`), and sidePanelKey
+ * maps every one to the window's state. Every write goes to localStorage, and
+ * another browser tab's write arrives as a storage event.
  *
  * It is a module store rather than component state because opening a tab is
  * something the app shell does too (a Review or Browser request routed to the
@@ -44,7 +40,6 @@ export interface SidePanelState {
   /** The page a session nobody has chosen one for opens on. */
   lastPage: SidePanelPage;
   tabs: SidePanelTab[];
-  dock: SidePanelDock;
   /** A main-strip tab is being dragged over the open panel. Never stored. */
   dropHover: boolean;
   /** The session whose panel an action just opened, so it can slide in
@@ -55,25 +50,12 @@ export interface SidePanelState {
 let state: SidePanelState | null = null;
 const listeners = new Set<() => void>();
 
-/**
- * Whether the panel is one for the whole window rather than each session's
- * own: the new layout's rule, so switching tabs leaves the panel as it is
- * (open or closed, its page, its Browser page). Only its content follows the
- * session on screen. lib/new-layout-pref registers the getter, which keeps
- * this store free of the user-pref module.
- */
-let windowWide: () => boolean = () => false;
-
-export function setSidePanelWindowWide(getter: () => boolean): void {
-  windowWide = getter;
-}
-
 /** The key one window-wide panel is stored under. */
 const WINDOW_KEY = "window";
 
-/** The key `key`'s panel state lives under: its own, or the window's. */
-export function sidePanelKey(key: string): string {
-  return windowWide() ? WINDOW_KEY : key;
+/** The key `key`'s panel state lives under: the window's, for every key. */
+export function sidePanelKey(_key: string): string {
+  return WINDOW_KEY;
 }
 
 function load(): SidePanelState {
@@ -83,7 +65,6 @@ function load(): SidePanelState {
       browsers: sidePanelBrowsers(),
       lastPage: sidePanelPage(),
       tabs: sidePanelTabs(),
-      dock: sidePanelDock(),
       dropHover: false,
       opening: null,
     };
@@ -93,7 +74,6 @@ function load(): SidePanelState {
       browsers: {},
       lastPage: "changes",
       tabs: ["changes"],
-      dock: { review: "panel", browser: "panel" },
       dropHover: false,
       opening: null,
     };
@@ -110,7 +90,6 @@ const STORED_KEYS = new Set([
   SIDE_PANEL_BROWSERS_KEY,
   SIDE_PANEL_PAGE_KEY,
   SIDE_PANEL_TABS_KEY,
-  SIDE_PANEL_DOCK_KEY,
 ]);
 
 function onStorage(event: StorageEvent) {
@@ -145,7 +124,6 @@ function update(patch: Partial<SidePanelState>) {
     if (next.browsers !== prev.browsers) storeSidePanelBrowsers(next.browsers);
     if (next.lastPage !== prev.lastPage) storeSidePanelPage(next.lastPage);
     if (next.tabs !== prev.tabs) storeSidePanelTabs(next.tabs);
-    if (next.dock !== prev.dock) storeSidePanelDock(next.dock);
   } catch {
     /* private mode / quota: the in-memory state still works */
   }
@@ -303,31 +281,10 @@ export function finishSidePanelOpening(key: string): void {
 }
 
 /**
- * Where `kind` opens. In the new layout Review and Browser pages always open
- * in the main tabs, where a pull request gets the full width a review needs;
- * moving one to the panel (tab menu, or dragging it over) is for that page
- * only, and does not make the next one open there.
- */
-export function sidePanelDockOf(kind: SidePanelDockable): "panel" | "main" {
-  if (windowWide()) return "main";
-  return getSidePanelState().dock[kind];
-}
-
-export function setSidePanelDock(
-  kind: SidePanelDockable,
-  place: "panel" | "main",
-): void {
-  if (windowWide()) return;
-  const { dock } = getSidePanelState();
-  if (dock[kind] !== place) update({ dock: { ...dock, [kind]: place } });
-}
-
-/**
  * Register `key`'s viewer as one that can show a panel right now: a focused
- * desktop session whose panel is available. Review and Browser only route to
- * the panel while one is, so a request from a phone, or from a session with
- * no panel, still opens in the main strip instead of disappearing into a
- * panel nobody sees.
+ * desktop session whose panel is available. A tab only moves to the panel
+ * while one is, so a drop from a phone, or beside a session with no panel,
+ * stays in the main strip instead of disappearing into a panel nobody sees.
  */
 export function registerSidePanelHost(key: string): () => void {
   hosts = [...hosts, key];
@@ -340,12 +297,9 @@ export function registerSidePanelHost(key: string): () => void {
   };
 }
 
-/** Whether a viewer can show the panel right now (see registerSidePanelHost):
- *  any viewer, or the one for `key`. */
-export function sidePanelHostOnScreen(key?: string): boolean {
-  return key
-    ? hosts.some((host) => sidePanelKey(host) === sidePanelKey(key))
-    : hosts.length > 0;
+/** Whether a viewer can show the panel right now (see registerSidePanelHost). */
+export function sidePanelHostOnScreen(): boolean {
+  return hosts.length > 0;
 }
 
 /** Light the open panel up as a drop target while a tab is dragged over it. */
@@ -353,14 +307,8 @@ export function setSidePanelDropHover(dropHover: boolean): void {
   if (getSidePanelState().dropHover !== dropHover) update({ dropHover });
 }
 
-/** Whether `kind` should open in the side panel rather than the main strip. */
-export function opensInSidePanel(kind: SidePanelDockable): boolean {
-  return hosts.length > 0 && sidePanelDockOf(kind) === "panel";
-}
-
 /** Test seam: forget the loaded state so the next read reloads storage. */
 export function resetSidePanelStateForTest(): void {
   state = null;
   hosts = [];
-  windowWide = () => false;
 }

@@ -272,7 +272,7 @@ export function SlackThreadCard({
   const openThread =
     origin && sessionId && navigation
       ? () => {
-          if (!phone && sidePanelHostOnScreen(sessionId))
+          if (!phone && sidePanelHostOnScreen())
             openSidePanelTab("slack", sessionId);
           else navigation.openChannels(origin.channel, origin.threadTs);
         }

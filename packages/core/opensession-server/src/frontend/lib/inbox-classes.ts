@@ -37,6 +37,10 @@ export const INBOX_POPUP_LIST =
  *  breathe, as Archived's does; rows put their text back on the edge. */
 export const INBOX_PAGE_LIST = "-mx-3";
 
+/** The page's bulk actions side by side; on a phone they share the row. */
+export const INBOX_PAGE_ACTIONS =
+  "flex items-center gap-2 phone:w-full phone:[&>*]:flex-1";
+
 export const INBOX_LIST = "m-0 list-none p-0";
 
 /** Swipe frame: the actions sit behind the row's opaque surface. */

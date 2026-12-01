@@ -6,7 +6,6 @@ import {
   useEffectEvent,
   useLayoutEffect,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { refWebPanel } from "../components/FeedWebPane";
 import { IconFile, IconGlobe } from "../components/icons";
@@ -55,14 +54,6 @@ import {
 import type { useAppRoute } from "./useAppRoute";
 import type { useAppViewState } from "./useAppViewState";
 import { useOnDemandViewTabs } from "./useOnDemandViewTabs";
-import { useIsPhone } from "./useIsPhone";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
-import {
-  getSidePanelState,
-  openSidePanelTab,
-  opensInSidePanel,
-  subscribeSidePanel,
-} from "../lib/side-panel-store";
 
 interface UseWorkspacePanesOptions {
   route: Route;
@@ -118,24 +109,6 @@ export function useWorkspacePanes({
     suppressWsSeedRef,
     composeInWorkspaceRef,
   } = viewState;
-  // Review opens in the side panel on desktop unless it was moved to the
-  // main strip (see lib/side-panel-store). Phones have no side panel, and the
-  // new layout opens it in the main tabs, where a review has the full width.
-  const isPhone = useIsPhone();
-  const newLayout = useNewLayoutPref();
-  const panelDock = useSyncExternalStore(
-    subscribeSidePanel,
-    () => getSidePanelState().dock,
-  );
-  const reviewInPanel = !isPhone && !newLayout && panelDock.review === "panel";
-  // Read at the moment a Review request lands, not a reason to re-run one.
-  const reviewInPanelNow = useEffectEvent(() => reviewInPanel);
-  /** Open Review in the current session's panel, when that is where it goes. */
-  const openReviewInPanelNow = useEffectEvent(() => {
-    if (!reviewInPanel) return false;
-    openSidePanelTab("review", currentSession?.id);
-    return true;
-  });
   // Stable key the view-tab state (Review/Preview/Assets panes) is stored
   // under: the workspace id, the shared isolated worktree, or the lone session
   // id — the same grouping rule as the tab strip (tabOrderKey below), so a
@@ -191,7 +164,6 @@ export function useWorkspacePanes({
     closePortalTab,
   } = useOnDemandViewTabs({
     workspaceKey: wsKey,
-    sessionId: currentSession?.id,
     activeViewTab,
     setActiveViewTab,
   });
@@ -221,7 +193,7 @@ export function useWorkspacePanes({
   // consume the pulse. Runs after the reset effect above, so it wins.
   useEffect(() => {
     if (pendingReviewOpen && pendingReviewOpen === wsKey) {
-      if (!openReviewInPanelNow()) setActiveViewTab("review");
+      setActiveViewTab("review");
       setPendingReviewOpen(null);
     }
   }, [wsKey, pendingReviewOpen, setActiveViewTab, setPendingReviewOpen]);
@@ -326,14 +298,8 @@ export function useWorkspacePanes({
             )
           : undefined;
       const landOn = carrier ?? first;
-      // Review opens beside the session in its side panel, unless it was
-      // moved to the main strip or there is no session to sit beside.
-      if (landOn && reviewInPanelNow()) {
-        openSidePanelTab("review", landOn.id);
-      } else {
-        addReviewTab(setReviewOpen, setReviewClosed, key);
-        setActiveViewTab("review");
-      }
+      addReviewTab(setReviewOpen, setReviewClosed, key);
+      setActiveViewTab("review");
       if (landOn)
         navigate({ view: "session", id: landOn.id }, { replace: true });
     } else if (tab === "conversation") {
@@ -542,9 +508,7 @@ export function useWorkspacePanes({
     sessionId: currentSession?.id,
     activeViewTab,
     reviewCapable,
-    // With Review opening in the side panel, a session's strip no longer
-    // carries it by default; a session-less PR workspace still leads with it.
-    reviewIsDefault: prBackedWorkspace && (!currentSession || !reviewInPanel),
+    reviewIsDefault: prBackedWorkspace,
     reviewOpen,
     reviewClosed,
     reviewDotTone,
@@ -612,10 +576,6 @@ export function useWorkspacePanes({
   // Foreground/dismiss the Review view-tab; onOpenReview re-adds a dismissed
   // one (fired by the PR status chip / "open PR" affordances in SessionViewer).
   function openReview() {
-    if (opensInSidePanel("review")) {
-      openSidePanelTab("review", currentSession?.id);
-      return;
-    }
     if (!wsKey) return;
     // Also un-dismisses a PR-backed workspace's default-present tab.
     addReviewTab(setReviewOpen, setReviewClosed, wsKey);

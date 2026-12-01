@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { useNotifications } from "../../hooks/useNotifications";
 import { useShortcutKeys } from "../../hooks/useShortcutBindings";
@@ -9,6 +10,7 @@ import {
   INBOX_POPUP_TITLE,
 } from "../../lib/inbox-classes";
 import {
+  markAllNotificationsDone,
   markAllNotificationsRead,
   openInAppUrl,
   unreadNotificationCount,
@@ -16,9 +18,23 @@ import {
 } from "../../lib/notifications";
 import { matchesShortcut } from "../../lib/shortcuts";
 import { Button } from "../../ui/button";
+import { Menu, MENU_ICON } from "../../ui/menu";
 import { Popover } from "../../ui/popover";
+import { toast } from "../../ui/toast";
 import { Tooltip } from "../../ui/tooltip";
-import { IconCheckDouble, IconExpand, IconGear } from "../icons";
+import { viewerPopup } from "../../lib/viewer.stylex";
+
+const styles = stylex.create({
+  /** Its rows carry a glyph and a longer label than a plain menu's. */
+  menu: { minWidth: viewerPopup.menuWide },
+});
+import {
+  IconCheckCircle,
+  IconCheckDouble,
+  IconDotsHorizontal,
+  IconExpand,
+  IconGear,
+} from "../icons";
 import { BellGlyph } from "./BellGlyph";
 import { InboxFilterPills, NotificationList } from "./NotificationList";
 
@@ -48,6 +64,12 @@ export function NotificationBell() {
   }, []);
 
   const label = unread ? `Notifications, ${unread} unread` : "Notifications";
+  const anyOpen = threads.some((thread) => !thread.done);
+  const markAllDone = () => {
+    const undo = markAllNotificationsDone();
+    if (undo)
+      toast("Marked all as done", { action: { label: "Undo", onClick: undo } });
+  };
 
   return (
     <Popover.Root
@@ -80,29 +102,43 @@ export function NotificationBell() {
       >
         <div className={INBOX_POPUP_HEADER}>
           <span className={INBOX_POPUP_TITLE}>Notifications</span>
-          {unread > 0 && (
-            <Tooltip label="Mark all as read" side="top">
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label="Mark all as read"
-                icon={<IconCheckDouble size={20} />}
-                onClick={markAllNotificationsRead}
+          <Menu.Root>
+            <Tooltip label="More" side="top">
+              <Menu.Trigger
+                render={
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label="More"
+                    icon={<IconDotsHorizontal size={20} />}
+                  />
+                }
               />
             </Tooltip>
-          )}
-          <Tooltip label="Notification settings" side="top">
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label="Notification settings"
-              icon={<IconGear size={20} />}
-              onClick={() => {
-                setOpen(false);
-                openInAppUrl("/settings/notifications");
-              }}
-            />
-          </Tooltip>
+            <Menu.Popup align="end" xstyle={styles.menu}>
+              <Menu.Item
+                disabled={unread === 0}
+                onClick={markAllNotificationsRead}
+              >
+                <IconCheckDouble size={20} className={MENU_ICON} />
+                Mark all as read
+              </Menu.Item>
+              <Menu.Item disabled={!anyOpen} onClick={markAllDone}>
+                <IconCheckCircle size={20} className={MENU_ICON} />
+                Mark all as done
+              </Menu.Item>
+              <Menu.Separator />
+              <Menu.Item
+                onClick={() => {
+                  setOpen(false);
+                  openInAppUrl("/settings/notifications");
+                }}
+              >
+                <IconGear size={20} className={MENU_ICON} />
+                Notification settings
+              </Menu.Item>
+            </Menu.Popup>
+          </Menu.Root>
           <Tooltip label="Open inbox" side="top">
             <Button
               size="sm"

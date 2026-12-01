@@ -94,6 +94,10 @@ const SWIPE_PX = 88;
 const SWIPE_THRESHOLD = 40;
 const SWIPE_AXIS_LOCK = 8;
 
+/** A hook INBOX_ROW_ITEM (lib/inbox-classes.ts) names for its separator
+ *  rules; it carries no styling of its own. */
+const INBOX_ROW_HOOK = "inbox-row";
+
 interface SwipeStyle extends CSSProperties {
   "--swipe-read-w"?: string;
   "--swipe-done-w"?: string;
@@ -210,7 +214,14 @@ export function NotificationRow({
     </Tooltip>
   );
 
-  const rowStyle: SwipeStyle = { "--swipe-x": `${open}px` };
+  // Under the finger the row follows the touch directly: no easing on the
+  // transform, and a layer of its own. Inline rather than a StyleX class
+  // because the row's own transition is still a utility in INBOX_ROW
+  // (lib/inbox-classes.ts), which a StyleX class cannot outrank.
+  const rowStyle: SwipeStyle = {
+    "--swipe-x": `${open}px`,
+    ...(dragging && { transitionProperty: "none", willChange: "transform" }),
+  };
   const frameStyle: SwipeStyle = {
     "--swipe-read-w": `${Math.max(0, open)}px`,
     "--swipe-done-w": `${Math.max(0, -open)}px`,
@@ -249,12 +260,8 @@ export function NotificationRow({
         </ListRow>
         <div
           ref={rowRef}
-          className={cn(
-            INBOX_ROW,
-            // A hook for INBOX_ROW_ITEM's separator rules.
-            "inbox-row",
-            dragging && "phone:transition-none phone:will-change-transform",
-          )}
+          // `inbox-row` is a hook for INBOX_ROW_ITEM's separator rules.
+          className={cn(INBOX_ROW, INBOX_ROW_HOOK)}
           data-unread={thread.unread || undefined}
           style={rowStyle}
           onTouchStart={onTouchStart}
