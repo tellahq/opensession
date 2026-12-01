@@ -1,6 +1,9 @@
 import React, { useState } from "react";
 import { useOrganizationName } from "../hooks/useOrganizationIcon";
-import { APP_LOGO_STATUS } from "../lib/app-header-classes";
+import {
+  APP_LOGO_STATUS,
+  APP_LOGO_STATUS_CUTOUT,
+} from "../lib/app-header-classes";
 import { BASE_PATH } from "../lib/base";
 import { SidebarToolRow } from "./sidebar/SidebarRowButton";
 import { Button } from "../ui/button";
@@ -34,6 +37,49 @@ import { cn } from "../ui/cn";
 /** A small icon button on the Organizations label: the row's box, squared. */
 const ORG_ACTION =
   "w-7 shrink-0 justify-center px-0 text-dim data-[highlighted]:text-fg phone:w-11";
+
+/**
+ * The organization's picture with its connection dot. The dot sits in a notch
+ * cut out of the picture, so the surface behind it shows as the dot's ring.
+ */
+function OrganizationMark({
+  connected,
+  status,
+  className,
+  iconClassName,
+}: {
+  connected: boolean;
+  /** Hover title for the dot; omit where the dot is decorative. */
+  status?: string;
+  className: string;
+  iconClassName: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "relative inline-flex shrink-0 items-center justify-center",
+        className,
+      )}
+    >
+      <span
+        className={cn(
+          "inline-flex size-full items-center justify-center",
+          APP_LOGO_STATUS_CUTOUT,
+        )}
+      >
+        <OrganizationAppIcon className={iconClassName} />
+      </span>
+      <span
+        className={APP_LOGO_STATUS}
+        style={{
+          backgroundColor: connected ? "var(--green)" : "var(--red)",
+        }}
+        title={status}
+        aria-hidden={status ? undefined : true}
+      />
+    </span>
+  );
+}
 
 /** Active organization identity and account switcher. */
 export function OrganizationSwitcher({
@@ -114,26 +160,15 @@ export function OrganizationSwitcher({
   // The organization's picture with its connection dot, as the minibar's
   // tile (30px) or the phone top bar's (40px).
   const orgMark = (
-    <span
-      className={cn(
-        "relative inline-flex items-center justify-center",
-        variant === "minibar" ? "size-7.5" : "size-10",
+    <OrganizationMark
+      connected={connected}
+      status={status}
+      className={variant === "minibar" ? "size-7.5" : "size-10"}
+      iconClassName={cn(
+        "size-full object-cover",
+        variant === "minibar" ? "rounded-md" : "rounded-control",
       )}
-    >
-      <OrganizationAppIcon
-        className={cn(
-          "size-full object-cover",
-          variant === "minibar" ? "rounded-md" : "rounded-control",
-        )}
-      />
-      <span
-        className={APP_LOGO_STATUS}
-        style={{
-          background: connected ? "var(--green)" : "var(--red)",
-        }}
-        title={status}
-      />
-    </span>
+    />
   );
 
   return (
@@ -155,16 +190,12 @@ export function OrganizationSwitcher({
             render={<SidebarToolRow />}
             aria-label={`Open organization menu, current: ${name}`}
           >
-            <span className="relative inline-flex size-5.5 shrink-0 items-center justify-center">
-              <OrganizationAppIcon className="size-5 rounded-sm object-cover" />
-              <span
-                className={APP_LOGO_STATUS}
-                style={{
-                  background: connected ? "var(--green)" : "var(--red)",
-                }}
-                title={status}
-              />
-            </span>
+            <OrganizationMark
+              connected={connected}
+              status={status}
+              className="size-5.5"
+              iconClassName="size-5 rounded-sm object-cover"
+            />
             <span className="min-w-0 truncate text-fg">{name}</span>
             <IconChevronsUpDown
               size={20}
@@ -182,16 +213,11 @@ export function OrganizationSwitcher({
           className="min-w-menu-wide"
         >
           <div className="flex items-center gap-2.5 px-2 pt-2 pb-2.5">
-            <span className="relative inline-flex size-8 shrink-0 items-center justify-center">
-              <OrganizationAppIcon className="size-8 rounded-md object-cover" />
-              <span
-                className={APP_LOGO_STATUS}
-                style={{
-                  background: connected ? "var(--green)" : "var(--red)",
-                }}
-                aria-hidden="true"
-              />
-            </span>
+            <OrganizationMark
+              connected={connected}
+              className="size-8"
+              iconClassName="size-8 rounded-md object-cover"
+            />
             <span className="min-w-0">
               <span className="block truncate text-item-title text-fg">
                 {name}
