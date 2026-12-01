@@ -52,8 +52,9 @@ its odd values. A rule in a document does not stop that. A type does.
    arbitrary or numbered durations, easings, scales and animations.
    Radius is the `--rf` scale (`rounded-xs` to `rounded-2xl`, `control`,
    `popup`) plus named shapes: `rounded-capsule` (a squircled pill),
-   `rounded-composer`, `rounded-sheet`, and the new layout's round, unscaled
-   `rounded-tab` and `rounded-pane`. Tailwind emits a theme value such as
+   `rounded-composer`, `rounded-sheet`, the new layout's round, unscaled
+   `rounded-tab`, and `rounded-pane`, the workspace panel's corner
+   (`--pane-r`, the 2xl step, matched to the macOS window's). Tailwind emits a theme value such as
    `--radius-popup` as a custom property only when some source references
    it, so an inline style or a stylesheet writes `calc(<step>px * var(--rf))`
    rather than depending on that.
