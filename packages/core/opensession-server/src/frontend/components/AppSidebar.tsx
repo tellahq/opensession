@@ -12,12 +12,12 @@ import {
   renameSessionApi,
 } from "../lib/api";
 import { isToolView, type Route } from "../lib/app-route";
+import { sidebarStaysOpen } from "../lib/sidebar-stays-open";
 import { conversationExists, type Place } from "../lib/new-layout-place";
 import {
   NEW_LAYOUT_CHROME_CONTROLS,
   NEW_LAYOUT_ROW_HEIGHT,
 } from "../lib/app-shell-classes";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { Minibar } from "./shell/Minibar";
 import { UpdatePill } from "./UpdatePill";
 import type { UnifiedSession, Workspace } from "../lib/types";
@@ -151,16 +151,16 @@ export function AppSidebar({
     setSessionLanes,
   },
 }: AppSidebarProps) {
-  // The new layout leaves only the minibar on the chrome material. The
-  // sidebar takes the page's fill, and every pinned heading inside it reads
-  // its backing from the same two variables, so they are set once here.
-  const newLayout = useNewLayoutPref() && !isPhone;
+  // On desktop only the minibar sits on the chrome material. The sidebar
+  // takes the page's fill, and every pinned heading inside it reads its
+  // backing from the same two variables, so they are set once here.
+  const desktop = !isPhone;
   const sidebarStyle: CSSProperties & { "--sidebar-w": string } = {
     "--sidebar-w": `${sidebarWidth}px`,
   };
   return (
     <>
-      {newLayout && (
+      {desktop && (
         <Minibar
           place={places.current}
           route={route}
@@ -197,9 +197,9 @@ export function AppSidebar({
           "desktop:[background:linear-gradient(var(--sidebar-material),var(--sidebar-material)),var(--sidebar-bg)]",
           // `!`: the desktop shell's vibrancy rule clears this background by
           // name (html.material-backdrop .sidebar-container).
-          // The new layout: this column is part of the grey chrome the
-          // minibar and the window row are, so it paints nothing of its own.
-          newLayout && cn("desktop:![background:none]", NEW_LAYOUT_ROW_HEIGHT),
+          // This column is part of the grey chrome the minibar and the
+          // window row are, so it paints nothing of its own.
+          desktop && cn("desktop:![background:none]", NEW_LAYOUT_ROW_HEIGHT),
           // On phones the sidebar is the root PAGE of the iOS-style
           // stack — full bleed under the pushed detail pane — rather than
           // a fixed-width column.
@@ -230,10 +230,10 @@ export function AppSidebar({
             "sidebar-brand wco-chrome h-[var(--desktop-header-h)] min-w-0 shrink-0 items-center justify-start gap-2 py-0 pr-3 pl-[calc(var(--sidebar-icon-left)-8px)]",
             // The minibar already covers its own width of the traffic
             // lights, so this row clears only what is left of them.
-            newLayout &&
+            desktop &&
               "[html.wco_&]:!pl-[max(calc(env(titlebar-area-x,78px)-56px),calc(var(--sidebar-icon-left)-8px))]",
             // One size for the row's controls, open or closed.
-            newLayout && NEW_LAYOUT_CHROME_CONTROLS,
+            desktop && NEW_LAYOUT_CHROME_CONTROLS,
             // No scroll hairline: the tools sit fixed below this row and
             // only the workspace list scrolls, so nothing passes under it.
             // The brand row (and its account menu) is a desktop
@@ -245,18 +245,20 @@ export function AppSidebar({
           )}
         >
           <div className="sidebar-brand-actions flex shrink-0 items-center gap-2">
-            <Tooltip
-              label="Hide sidebar"
-              side="bottom"
-              shortcut={sidebarToggleKeys ?? undefined}
-            >
-              <Button
-                variant="ghost"
-                icon={panelIcon}
-                onClick={toggleSidebarCollapsed}
-                aria-label="Hide sidebar"
-              />
-            </Tooltip>
+            {!sidebarStaysOpen(route, desktop) && (
+              <Tooltip
+                label="Hide sidebar"
+                side="bottom"
+                shortcut={sidebarToggleKeys ?? undefined}
+              >
+                <Button
+                  variant="ghost"
+                  icon={panelIcon}
+                  onClick={toggleSidebarCollapsed}
+                  aria-label="Hide sidebar"
+                />
+              </Tooltip>
+            )}
           </div>
           {!isPhone && !sidebarCollapsed && (
             <div
@@ -308,11 +310,6 @@ export function AppSidebar({
           analyticsActive={route.view === "analytics"}
           chartmogulActive={route.view === "chartmogul"}
           showDraftRow={productEmpty && githubConnectionState !== "loading"}
-          footerAccessory={
-            newLayout ? undefined : (
-              <UpdatePill addHandler={addHandler} variant="footer" />
-            )
-          }
           draftRowActive={productEmpty && route.view === "prs"}
           onRenameWorkspace={renameWorkspaceFromSidebar}
           onDeleteWorkspace={deleteWorkspaceFromSidebar}
@@ -325,7 +322,7 @@ export function AppSidebar({
           catchUpActive={route.view === "catchup"}
           onUnreadChatsChange={setUnreadChats}
           archivedActive={route.view === "archived"}
-          place={newLayout ? places.current : undefined}
+          place={desktop ? places.current : undefined}
           toolPage={isToolView(route.view) ? route.view : undefined}
           channelId={
             route.view === "channels" ? (route.page ?? route.id) : undefined

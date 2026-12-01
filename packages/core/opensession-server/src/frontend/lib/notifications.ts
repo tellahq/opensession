@@ -232,6 +232,23 @@ export function markNotifications(
   );
 }
 
+/**
+ * Move everything still in the inbox to Done. Returns an undo that puts
+ * those rows back as they were (unread ones unread again), or null when
+ * there was nothing to move.
+ */
+export function markAllNotificationsDone(): (() => void) | null {
+  const open = state.threads.filter((thread) => !thread.done);
+  if (!open.length) return null;
+  const ids = open.map((thread) => thread.id);
+  const unread = open.filter((thread) => thread.unread).map((t) => t.id);
+  markNotifications(ids, { done: true });
+  return () => {
+    markNotifications(ids, { done: false });
+    if (unread.length) markNotifications(unread, { unread: true });
+  };
+}
+
 export function markAllNotificationsRead(): void {
   const ids = state.threads
     .filter((thread) => thread.unread && !thread.done)

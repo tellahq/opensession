@@ -22,12 +22,10 @@ const styles = stylex.create({
 interface Props {
   addHandler: (handler: (msg: WSServerMessage) => void) => () => void;
   // "card" is the standalone notice card. "pill" is the compact topbar
-  // variant that sits next to the brand logo on phones. "footer" is the
-  // desktop one: a small accent button beside Settings at the bottom of the
-  // sidebar, so the nudge lives in the chrome rather than floating over it.
-  // "icon" is the new layout's: one round accent button in the minibar, above
-  // your account, with the words in its tooltip.
-  variant?: "card" | "pill" | "footer" | "icon";
+  // variant that sits next to the brand logo on phones. "icon" is the
+  // desktop one: one round accent button in the minibar, above your account,
+  // with the words in its tooltip.
+  variant?: "card" | "pill" | "icon";
 }
 
 /** Grace before a forced update reloads a VISIBLE tab (hidden tabs reload
@@ -98,8 +96,8 @@ function os1Updates(): ShellUpdates | undefined {
  *
  * Acting is normally optional — new page loads already get the new build; this
  * just nudges already-open tabs — so it's non-blocking (it never covers the
- * composer). Desktop shows a button in the sidebar's account footer; phones
- * show a compact pill in the top bar, right after the brand logo.
+ * composer). Desktop shows a round button in the minibar; phones show a
+ * compact pill in the top bar, right after the brand logo.
  *
  * `force: true` broadcasts (POST /api/admin/frontend-reload — sent before a
  * server-side protocol change that old bundles can't follow) auto-reload
@@ -258,37 +256,6 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
           aria-label={hint}
           xstyle={styles.icon}
         />
-      </Tooltip>
-    );
-  }
-
-  if (variant === "footer") {
-    const label = refreshing
-      ? restart
-        ? "Restarting…"
-        : "Refreshing…"
-      : forced
-        ? `Update ${secondsLeft}s`
-        : "Update";
-    const hint = forced
-      ? `Updating in ${secondsLeft}s. Click to refresh now.`
-      : restart
-        ? `${PRODUCT_NAME} ${shellVersion ?? "update"} is ready. Restart to install it.`
-        : `New update available${by ? ` (${by})` : ""}. Click to refresh.`;
-    return (
-      <Tooltip label={hint} side="top" multiline>
-        <Button
-          variant="primary"
-          size="sm"
-          className="animate-toast-in motion-reduce:animate-none"
-          onClick={refresh}
-          disabled={refreshing}
-          role="status"
-          aria-live="polite"
-          aria-label={hint}
-        >
-          {label}
-        </Button>
       </Tooltip>
     );
   }

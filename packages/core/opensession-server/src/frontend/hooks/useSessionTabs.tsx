@@ -78,12 +78,10 @@ import type { useSessions } from "./useSessions";
 import { useWorkspaceArchive } from "./useWorkspaceArchive";
 import { useWorkspaceMutations } from "./useWorkspaceMutations";
 import type { useWorkspacePanes } from "./useWorkspacePanes";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { TAB_STRIP_SELECTOR } from "../lib/session-tab-classes";
 import { requestPanelBrowser, requestPortalPin } from "../lib/portal-pin";
 import {
   openSidePanelTab,
-  setSidePanelDock,
   setSidePanelDropHover,
   sidePanelHostOnScreen,
 } from "../lib/side-panel-store";
@@ -526,9 +524,9 @@ export function useSessionTabs({
   // either column of a split either. The split is kept, not cleared — going back
   // up to the parent restores it.
   const activeTabSplit = currentSession && !viewingWorker ? tabSplit : null;
-  // The new layout draws the strip in the window row, attached to the sheet,
-  // and draws it for a single tab too: there the tab is the session's name.
-  const attachedTabs = useNewLayoutPref() && !isPhone;
+  // Desktop draws the strip in the window row, attached to the sheet, and
+  // draws it for a single tab too: there the tab is the session's name.
+  const attachedTabs = !isPhone;
   // A split keeps its tabs in the window row too, one strip over each column
   // (SplitTabRow); the old layout's columns each carry a band of their own.
   const tabStripVisible: TabStripPlacement = !shouldShowTabStrip(
@@ -629,17 +627,15 @@ export function useSessionTabs({
   });
 
   /**
-   * Hand a Review, Browser or Portal tab to the side panel, and open that kind
-   * there from now on: the reverse of the panel tab's "Move to main tabs".
+   * Hand a Review, Browser or Portal tab to the side panel: the reverse of
+   * the panel tab's "Move to main tabs".
    */
   function moveViewToPanel(id: string) {
     const kind = viewTabKind(id);
     if (kind === "review") {
-      setSidePanelDock("review", "panel");
       closeReviewTab();
       openSidePanelTab("review", currentSession?.id);
     } else if (kind === "staging") {
-      setSidePanelDock("browser", "panel");
       requestPanelBrowser(
         currentBrowserUrl
           ? { kind: "url", url: currentBrowserUrl }
@@ -647,7 +643,6 @@ export function useSessionTabs({
       );
       closeStagingTab();
     } else if (kind === "portal") {
-      setSidePanelDock("browser", "panel");
       if (currentPortalTarget) requestPortalPin(currentPortalTarget);
       closePortalTab();
     }

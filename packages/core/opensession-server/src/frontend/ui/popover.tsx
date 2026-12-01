@@ -2,7 +2,7 @@ import * as React from "react";
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import * as stylex from "@stylexjs/stylex";
 import { popup } from "./popup-styles";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 import {
   color,
   corner,
@@ -222,9 +222,18 @@ function Popup({
   initialFocus = false,
   finalFocus,
   "aria-label": ariaLabel,
+  xstyle,
+  positionerXstyle,
   children,
 }: {
   className?: string;
+  /** StyleX merged after the popup's own styles in one call, so it wins by
+   *  argument order (a card that takes its own corner or width). A look
+   *  several surfaces share belongs in a variant here. */
+  xstyle?: Styles;
+  /** The same for the positioner: a surface that must sit on another layer
+   *  (`zIndex: layer.frameHole`, under hover previews). */
+  positionerXstyle?: Styles;
   /** Override the portal layer for standing page-level surfaces that should
    * sit behind modal and palette backdrops. */
   positionerClassName?: string;
@@ -293,7 +302,7 @@ function Popup({
         collisionBoundary={collisionBoundary}
         // Keep the diamond clear of the popup's rounded corners.
         arrowPadding={14}
-        {...sx(popup.positioner, positionerClassName)}
+        {...sx([popup.positioner, positionerXstyle], positionerClassName)}
       >
         <BasePopover.Popup
           initialFocus={initialFocus}
@@ -304,6 +313,7 @@ function Popup({
               styles.surface,
               ring === "soft" ? styles.ringSoft : styles.ringDefault,
               styles[elevation],
+              xstyle,
             ],
             className,
           )}

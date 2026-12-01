@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import { useNotifications } from "../../hooks/useNotifications";
 import { docTitle, DEFAULT_DOC_TITLE } from "../../lib/brand";
-import { INBOX_PAGE_LIST } from "../../lib/inbox-classes";
+import { INBOX_PAGE_ACTIONS, INBOX_PAGE_LIST } from "../../lib/inbox-classes";
 import {
+  markAllNotificationsDone,
   markAllNotificationsRead,
   unreadNotificationCount,
   type InboxFilter,
 } from "../../lib/notifications";
 import { Button } from "../../ui/button";
 import { PageLayout } from "../../ui/page";
+import { toast } from "../../ui/toast";
 import { InboxFilterControl, NotificationList } from "./NotificationList";
 
 /**
@@ -19,6 +21,12 @@ export function InboxPage() {
   const { threads } = useNotifications();
   const unread = unreadNotificationCount(threads);
   const [filter, setFilter] = useState<InboxFilter>("all");
+  const anyOpen = threads.some((thread) => !thread.done);
+  const markAllDone = () => {
+    const undo = markAllNotificationsDone();
+    if (undo)
+      toast("Marked all as done", { action: { label: "Undo", onClick: undo } });
+  };
 
   useEffect(() => {
     document.title = docTitle("Notifications");
@@ -32,15 +40,21 @@ export function InboxPage() {
       title="Notifications"
       description={unread ? `${unread} unread` : "You're all caught up"}
       actions={
-        unread ? (
-          <Button
-            size="md"
-            variant="default"
-            onClick={markAllNotificationsRead}
-            className="phone:w-full"
-          >
-            Mark all as read
-          </Button>
+        unread || anyOpen ? (
+          <div className={INBOX_PAGE_ACTIONS}>
+            {unread > 0 && (
+              <Button
+                size="md"
+                variant="default"
+                onClick={markAllNotificationsRead}
+              >
+                Mark all as read
+              </Button>
+            )}
+            <Button size="md" variant="default" onClick={markAllDone}>
+              Mark all as done
+            </Button>
+          </div>
         ) : undefined
       }
       filters={

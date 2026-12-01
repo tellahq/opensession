@@ -4,17 +4,106 @@ import { useNavigation } from "../hooks/useNavigation";
 import { useShortcutKeys } from "../hooks/useShortcutBindings";
 import { availableHeldChats, type UnreadChat } from "../lib/unread-chats";
 import { LONG_PRESS_MS, LONG_PRESS_SLOP } from "../lib/sidebar-swipe";
-import { cn } from "../ui/cn";
-import { MOBILE_CONTROL_GLASS } from "../lib/app-header-classes";
+import { appHeaderStyles } from "../ui/app-header-styles";
 import { RepoTile } from "./RepoTile";
 import { Button } from "../ui/button";
 import { ListRow } from "../ui/list-row";
 import { Popover } from "../ui/popover";
 import { IconArrowRight, IconX } from "./icons";
+import {
+  color,
+  controlHeight,
+  corner,
+  leading,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+} from "../ui/tokens.stylex";
+import { viewerPopup } from "../lib/viewer.stylex";
 
 const styles = stylex.create({
   // Shrinks with the pill so a long title truncates inside it.
   fill: { minWidth: 0, maxWidth: "100%" },
+  glass: {
+    display: "inline-flex",
+    minWidth: 0,
+    borderRadius: radius.pill,
+    ["cornerShape"]: corner.squircle,
+  },
+  /** Desktop: the scroll arrow's material, on the transcript's floating
+   *  ring. */
+  glassDesktop: {
+    maxWidth: viewerPopup.nextPillMax,
+    backgroundColor: color.popupGlass,
+    backdropFilter: "var(--popup-blur)",
+    "--smooth-ring-color": color.floatingRing,
+    boxShadow: shadow.ringSm,
+  },
+  /** Phone: the header controls' glass and edge. */
+  glassPhone: {
+    maxWidth: "100%",
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: color.headerControlEdge,
+    boxShadow: shadow.headerControl,
+  },
+  allRead: {
+    display: "flex",
+    alignItems: "center",
+    paddingInline: space.s14,
+    fontSize: text.label,
+    color: color.dim,
+    height: controlHeight.md,
+  },
+  allReadPhone: { height: controlHeight.touch },
+  truncate: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  popup: {
+    width: viewerPopup.unreadMenu,
+    maxWidth: viewerPopup.unreadMenuMax,
+    padding: space.s6,
+  },
+  popupHead: {
+    display: "flex",
+    minHeight: controlHeight.lg,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s12,
+    paddingInline: space.s10,
+    fontSize: text.label,
+    lineHeight: leading.small,
+    color: color.faint,
+  },
+  list: {
+    maxHeight: viewerPopup.unreadListMax,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+  },
+  /** Longhand gaps, so they settle over the list row's own `gap`. */
+  row: {
+    alignItems: "flex-start",
+    columnGap: space.s8,
+    rowGap: space.s8,
+    fontSize: text.label,
+  },
+  rowText: { minWidth: 0, flex: 1 },
+  rowTitle: { display: "block", overflowWrap: "break-word", color: color.fg },
+  rowWorkspace: {
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    lineHeight: leading.small,
+    color: color.faint,
+  },
+  tile: { display: "flex" },
 });
 
 export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
@@ -44,14 +133,15 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
   // transcript shares: lighter than a menu's in light, the same in dark.
   const glass = (control: React.ReactNode) => (
     <span
-      className={cn(
-        "inline-flex min-w-0 rounded-full",
+      {...stylex.props(
+        styles.glass,
         phone
-          ? cn(
-              "max-w-full border border-[color:var(--mobile-header-control-border)] shadow-header-control",
-              MOBILE_CONTROL_GLASS,
-            )
-          : "max-w-[min(20rem,100%)] bg-popup-glass [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-sm",
+          ? [
+              styles.glassPhone,
+              appHeaderStyles.glassEffects,
+              appHeaderStyles.glassFill,
+            ]
+          : styles.glassDesktop,
       )}
     >
       {control}
@@ -60,7 +150,7 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
   // A flex box, not an inline span: inline, an icon tile (unlike a letter
   // tile) sits on the text baseline and rides ~2px above the label.
   const repo = (name: string) => (
-    <span aria-hidden className="flex">
+    <span aria-hidden {...stylex.props(styles.tile)}>
       <RepoTile name={name} size={phone ? 18 : 16} />
     </span>
   );
@@ -91,10 +181,7 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
       ? glass(
           <span
             role="status"
-            className={cn(
-              "flex items-center px-3.5 text-label text-dim",
-              phone ? "h-11" : "h-8",
-            )}
+            {...stylex.props(styles.allRead, phone && styles.allReadPhone)}
           >
             All read
           </span>,
@@ -237,12 +324,12 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
           choose(next.id);
         }}
       >
-        <span className="min-w-0 truncate">{nextLabel}</span>
+        <span {...stylex.props(styles.truncate)}>{nextLabel}</span>
       </Popover.Trigger>
       <Popover.Popup
         side="top"
         align="end"
-        className="w-80 max-w-[calc(100vw-24px)] p-1.5"
+        className={stylex.props(styles.popup).className}
         aria-label="Unread sessions"
         finalFocus={(interaction) =>
           !navigating.current && interaction === "keyboard"
@@ -250,7 +337,7 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
             : false
         }
       >
-        <div className="flex min-h-9 items-center justify-between gap-3 px-2.5 text-xs text-faint">
+        <div {...stylex.props(styles.popupHead)}>
           <span>Unread sessions · {chats.length}</span>
           {phone ? (
             <Button
@@ -267,7 +354,7 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
         </div>
         <div
           ref={list}
-          className="max-h-72 overflow-y-auto overscroll-contain"
+          {...stylex.props(styles.list)}
           onKeyDown={(event) => {
             if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key))
               return;
@@ -296,17 +383,17 @@ export function NextUnreadButton({ phone = false }: { phone?: boolean }) {
             <ListRow
               key={chat.id}
               data-unread-destination
-              className="items-start gap-2 text-label"
+              className={stylex.props(styles.row).className}
               onClick={() => choose(chat.id)}
               aria-label={`Open unread session: ${chat.title}`}
             >
               <span aria-hidden>
                 <RepoTile name={chat.repo} size={18} />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block break-words text-fg">{chat.title}</span>
+              <span {...stylex.props(styles.rowText)}>
+                <span {...stylex.props(styles.rowTitle)}>{chat.title}</span>
                 {chat.workspace && chat.workspace !== chat.title && (
-                  <span className="block truncate text-xs text-faint">
+                  <span {...stylex.props(styles.rowWorkspace)}>
                     {chat.workspace}
                   </span>
                 )}
