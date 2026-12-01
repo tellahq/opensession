@@ -53,7 +53,7 @@ export function createScriptsMcpServer(ctx: {
             .max(120)
             .optional()
             .describe(
-              "Short name people see on the card, e.g. 'Backfill workspace plans'. Defaults to the command.",
+              "What the run does, in plain words a non-engineer understands, e.g. 'Backfill workspace plans' or 'Check the build', never the command or a flag. People see it above the composer. Defaults to the command.",
             ),
           cwd: z
             .string()

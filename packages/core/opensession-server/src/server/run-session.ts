@@ -23,6 +23,7 @@ import {
 } from "../agents/slack/turn-progress";
 
 import { deskTextNavigation } from "./desk-text-navigation";
+import { DESK_COMPACTION } from "./desk";
 import type { McpScope } from "./runner-shared";
 import { mkdir, readFile } from "node:fs/promises";
 import {
@@ -2485,6 +2486,7 @@ export async function maybeLaunchSandboxedRun(
       fastMode: session.fastMode,
       speed: session.speed,
       pstackMode: session.pstackMode,
+      ...(session.desk ? { compaction: DESK_COMPACTION } : {}),
       // A disposable automation resume carries the automation's hard pin for
       // its own turns; a person's takeover turn carries none (runAccountSpec).
       ...runAccountSpec(session, opts, owningAutomation),
@@ -3721,6 +3723,7 @@ async function runSessionPromptInner(
           fastMode: session.fastMode,
           speed: session.speed,
           pstackMode: session.pstackMode,
+          ...(session.desk ? { compaction: DESK_COMPACTION } : {}),
           // Session pin, except for a person's turn in an automation-owned
           // session: they pay personal-first with the pool as backup.
           ...runAccountSpec(session, runInputs),
@@ -3778,6 +3781,7 @@ async function runSessionPromptInner(
       fastMode: session.fastMode,
       speed: session.speed,
       pstackMode: session.pstackMode,
+      ...(session.desk ? { compaction: DESK_COMPACTION } : {}),
       // Pinned subscription for this session (claude-runner prefers it, pool
       // fallback on exhaustion). Ignored by Codex models. A person's turn in
       // an automation-owned session carries no pin, so their own subscription

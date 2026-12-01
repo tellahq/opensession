@@ -417,6 +417,51 @@ html[data-lightbox-composer] .viewer-input > :has(.composer) {
   flex-shrink: 0;
 }
 
+/* `ProgressStatusRow` (components/ProgressStatusRow.tsx): opened, the work
+   under a status row is the caller's blocks, and the last one drops its own
+   bottom margin so the row's margin alone closes the section. */
+[data-progress-work] > :last-child {
+  margin-bottom: 0;
+}
+
+/* A truncating `TextShimmer` (a tool row's live name, a run's live summary):
+   the band's copy of the words truncates too, so the sweep never uncovers the
+   glyphs the ellipsis hides. The copy is the primitive's own markup, so the
+   caller's hook class reaches it here. */
+.shimmer-truncate [aria-hidden] > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* `SettingCard` (ui/settings.tsx): an inset rule between its direct children,
+   starting where a row's title starts (SettingRow's 20px inline padding). A
+   child spreading `FULL_RULE` takes the card's full width. Zero specificity
+   (`:where`), so a caller's own StyleX on the child always wins, as it did
+   when this was a layered utility. */
+:where([data-setting-card] > * + *) {
+  position: relative;
+}
+:where([data-setting-card] > * + *)::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 20px;
+  top: 0;
+  height: 1px;
+  background-color: var(--border);
+}
+:where([data-setting-card] > [data-setting-rule="full"])::before {
+  inset-inline: 0;
+}
+
+/* `SettingRowControl`: on a phone its children cap at the row's width. */
+@media (max-width: 720px) {
+  :where([data-setting-control] > *) {
+    max-width: 100%;
+  }
+}
+
 /* The composer's flaps (components/Composer.tsx): each flap under another
    squares its top, so a stack of them reads as one panel. */
 [data-composer-flaps] > :not(:first-child) {

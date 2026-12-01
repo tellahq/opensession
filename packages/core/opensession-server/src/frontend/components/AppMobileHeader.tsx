@@ -97,7 +97,10 @@ export function AppMobileHeader({
               floating:
                 route.view === "prs" ||
                 route.view === "feed" ||
-                route.view === "session",
+                route.view === "session" ||
+                // Support scrolls under the bar like a session does: the
+                // queue under its large title, a ticket under its subject.
+                route.view === "plain",
             }),
             route.view === "archived" && ARCHIVED_SEARCH_HEADER,
           )}

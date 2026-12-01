@@ -105,3 +105,4 @@ export const composerBoxStyles = stylex.create({
  *  composes it with its own classes (the Plain reply panel). */
 export const composerBox = classString(composerBoxStyles.box);
 export const composerBoxExpanded = classString(composerBoxStyles.expanded);
+export const composerBoxMinimized = classString(composerBoxStyles.minimized);

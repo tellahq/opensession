@@ -95,6 +95,11 @@ export function ModelRow({
         <motion.div
           key="model-effort"
           layout="position"
+          // Measured only when the pill morphs, like its siblings in the
+          // toolbar. Measured every render, it slid in from its old spot
+          // whenever the composer moved for another reason (the side panel
+          // or sidebar closing), crossing the + on the way.
+          layoutDependency={minimized}
           {...composerChipMotion}
           {...stylex.props(styles.select)}
         >
