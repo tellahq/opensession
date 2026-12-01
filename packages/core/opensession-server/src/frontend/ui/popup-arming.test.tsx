@@ -9,9 +9,7 @@ function MenuWithTooltip() {
   return (
     <Menu.Root>
       <Tooltip label="Add reaction">
-        <Menu.Trigger aria-label="Add reaction" className="size-7">
-          +
-        </Menu.Trigger>
+        <Menu.Trigger aria-label="Add reaction">+</Menu.Trigger>
       </Tooltip>
       <Menu.Popup>
         <Menu.Item>Thumbs up</Menu.Item>
@@ -30,7 +28,7 @@ describe("PopupArmingRegion", () => {
       </TooltipProvider>,
     );
     expect(html).toBe(
-      '<div class="row"><button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Add reaction" class="focus-styles__focusStyles.ring size-7">+</button></div>',
+      '<div class="row"><button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Add reaction" class="focus-styles__focusStyles.ring">+</button></div>',
     );
   });
 

@@ -7,6 +7,9 @@ import {
 } from "react";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { useEdgeSwipeBack } from "../../hooks/useEdgeSwipeBack";
+import { usePullToRefresh } from "../../hooks/usePullToRefresh";
+import { PULL_TRIGGER } from "../../lib/edge-swipe";
+import { Spinner } from "../../ui/spinner";
 import { useChannelMessages } from "../../hooks/useChannelMessages";
 import { useNavigation } from "../../hooks/useNavigation";
 import type { Route } from "../../lib/app-route";
@@ -19,7 +22,14 @@ import {
   type Conversation,
   type ConversationInfo,
 } from "../../lib/api/slack-channels";
-import { needsOlder, onJump, takeJump } from "../../lib/channel-jump";
+import {
+  dayTs,
+  jumpPresets,
+  landingTs,
+  needsOlder,
+  onJump,
+  takeJump,
+} from "../../lib/channel-jump";
 import {
   recallScroll,
   rememberScroll,
@@ -43,6 +53,7 @@ import {
   channelsRoute,
   rememberChannel,
   useSlackConversations,
+  refreshConversations,
 } from "../../lib/slack-conversations";
 import { Button } from "../../ui/button";
 import * as stylex from "@stylexjs/stylex";
@@ -95,6 +106,7 @@ import { FileDropZone } from "./FileDropZone";
 import { MeetingList, MeetingNotePanel } from "./MeetingsTab";
 import { ForwardDialog } from "./ForwardDialog";
 import { ImageViewer } from "./ImageViewer";
+import { JumpToDateDialog } from "./JumpToDateDialog";
 import { MuteButton } from "./MuteMenu";
 import { YouMenu } from "./YouMenu";
 import { UnreadsPage } from "./UnreadsPage";
@@ -189,6 +201,15 @@ function MessageList({
   const [jumpTo, setJumpTo] = useState(() => takeJump(channelId));
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const pagesLeft = useRef(10);
+  // Slack's Jump to on a day divider: a day's start, landing on the first
+  // message from then. Up to 20 older pages are read to get there.
+  const datedJump = useRef(false);
+  const [pickingDate, setPickingDate] = useState(false);
+  const jumpToDay = (ts: string) => {
+    datedJump.current = true;
+    pagesLeft.current = 20;
+    setJumpTo(ts);
+  };
   const stepJump = useEffectEvent(() => {
     if (!jumpTo || state.loading || state.loadingOlder) return;
     if (needsOlder(state.messages, jumpTo, state.hasMore, pagesLeft.current)) {
@@ -197,16 +218,22 @@ function MessageList({
       return;
     }
     setJumpTo(undefined);
-    const row = scrollRef.current?.querySelector(
-      `[data-ts="${CSS.escape(jumpTo)}"]`,
-    );
+    // A jump to a date lands on its first message.
+    const landing = landingTs(state.messages, jumpTo);
+    const row =
+      landing &&
+      scrollRef.current?.querySelector(`[data-ts="${CSS.escape(landing)}"]`);
     if (!row) {
-      toast("That message is too far back to show here");
+      toast(
+        datedJump.current
+          ? "No messages from then on here"
+          : "That message is too far back to show here",
+      );
       return;
     }
     stick.current = false;
-    row.scrollIntoView({ block: "center" });
-    setHighlighted(jumpTo);
+    row.scrollIntoView({ block: datedJump.current ? "start" : "center" });
+    setHighlighted(landing);
   });
   useEffect(() => {
     stepJump();
@@ -216,6 +243,7 @@ function MessageList({
     () =>
       onJump((key) => {
         if (key !== channelId) return;
+        datedJump.current = false;
         pagesLeft.current = 10;
         setJumpTo(takeJump(key));
       }),
@@ -451,7 +479,37 @@ function MessageList({
                   data-day={item.label}
                   {...stylex.props(styles.day)}
                 >
-                  <span {...stylex.props(styles.dayPill)}>{item.label}</span>
+                  <Menu.Root>
+                    <Menu.Trigger
+                      render={
+                        <ListRow
+                          variant="bare"
+                          aria-label={`${item.label}, jump to a date`}
+                          className={classString(styles.dayPill)}
+                        />
+                      }
+                    >
+                      {item.label}
+                    </Menu.Trigger>
+                    <Menu.Popup align="center">
+                      <Menu.GroupLabel>Jump to</Menu.GroupLabel>
+                      <Menu.Item onClick={toLatest}>
+                        <Menu.Label>Most recent</Menu.Label>
+                      </Menu.Item>
+                      {jumpPresets().map((preset) => (
+                        <Menu.Item
+                          key={preset.label}
+                          onClick={() => jumpToDay(preset.ts)}
+                        >
+                          <Menu.Label>{preset.label}</Menu.Label>
+                        </Menu.Item>
+                      ))}
+                      <Menu.Separator />
+                      <Menu.Item onClick={() => setPickingDate(true)}>
+                        <Menu.Label>Jump to a specific date…</Menu.Label>
+                      </Menu.Item>
+                    </Menu.Popup>
+                  </Menu.Root>
                 </div>
               ) : (
                 <ChannelMessageRow
@@ -501,6 +559,14 @@ function MessageList({
           )}
         </div>
         {confirmDialog}
+        <JumpToDateDialog
+          open={pickingDate}
+          onClose={() => setPickingDate(false)}
+          onJump={(date) => {
+            setPickingDate(false);
+            jumpToDay(dayTs(date));
+          }}
+        />
         <ForwardDialog
           message={forwarding}
           from={conversationId}
@@ -746,6 +812,7 @@ export function ChannelsPage({
 }) {
   const phone = useIsPhone();
   const { payload, error } = useSlackConversations(!route.id || phone);
+  const pullToRefresh = usePullToRefresh(refreshConversations);
   const navigation = useNavigation();
 
   // Option+Up and Down step through the sidebar's conversations, as in
@@ -822,7 +889,25 @@ export function ChannelsPage({
   if (!route.id) {
     if (phone)
       return (
-        <div {...stylex.props(styles.phoneList)}>
+        <div {...stylex.props(styles.phoneList)} {...pullToRefresh.handlers}>
+          {/* Pull down from the top to read the list from Slack again. */}
+          {pullToRefresh.pull > 0 && (
+            <div
+              aria-live="polite"
+              {...stylex.props(styles.pullSlot)}
+              style={{ height: pullToRefresh.pull }}
+            >
+              <Spinner
+                size="md"
+                aria-label={
+                  pullToRefresh.refreshing ? "Refreshing" : "Pull to refresh"
+                }
+                style={{
+                  opacity: Math.min(1, pullToRefresh.pull / PULL_TRIGGER),
+                }}
+              />
+            </div>
+          )}
           <YouMenu row />
           <ConversationList
             conversations={payload?.conversations ?? []}
@@ -1394,6 +1479,12 @@ const styles = stylex.create({
     paddingBottom: space.s24,
   },
   mAuto: { margin: "auto" },
+  pullSlot: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
   page: {
     position: "relative",
     display: "flex",

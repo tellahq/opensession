@@ -53,11 +53,3 @@ export const LIBRARY_PAGE_SCROLL = classString(styles.pageScroll);
 /** The settings column inside it, widened to the list pages' column, for
  *  SettingsPanel's `xstyle`. */
 export const libraryPanel = styles.pagePanel;
-
-/** The same column as Tailwind, for callers that still hand SettingsPanel
- *  a className: a StyleX class there would tie with the panel's own
- *  padding. Goes once those pages pass `libraryPanel` as `xstyle`. */
-export const LIBRARY_PAGE_PANEL = "mx-auto px-6 pt-2 pb-12";
-export const LIBRARY_PAGE_PANEL_STYLE = {
-  maxWidth: "var(--container-page-wide)",
-} as const;

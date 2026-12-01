@@ -70,7 +70,6 @@ import {
 } from "../lib/brand";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
-import { cn } from "../ui/cn";
 import { Input, Select, Textarea } from "../ui/input";
 import { Modal, useEnterOnMount } from "../ui/modal";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
@@ -79,8 +78,7 @@ import { ListRow } from "../ui/list-row";
 import { Badge } from "../ui/badge";
 import {
   LIBRARY_PAGE,
-  LIBRARY_PAGE_PANEL,
-  LIBRARY_PAGE_PANEL_STYLE,
+  libraryPanel,
   LIBRARY_PAGE_SCROLL,
 } from "../lib/library-classes";
 import { Page } from "../ui/page";
@@ -331,11 +329,7 @@ export function Automations({
       >
         {/* The Library page shape Goals and Security use: the settings
             reading column with a SettingsHeader on top. */}
-        <SettingsPanel
-          xstyle={styles.panel}
-          className={asPage && !sel ? LIBRARY_PAGE_PANEL : undefined}
-          style={asPage && !sel ? LIBRARY_PAGE_PANEL_STYLE : undefined}
-        >
+        <SettingsPanel xstyle={[styles.panel, asPage && !sel && libraryPanel]}>
           {!asPage && (
             <SettingsHeader
               title={

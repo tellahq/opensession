@@ -275,7 +275,6 @@ test("wide Review keeps page navigation in the identity bar", () => {
   expect(reviewToolbarSource).toContain(
     "paddingBottom: {\n      default: null,\n      [media.desktop]: {\n        default: space.s8,",
   );
-  expect(reviewToolbarSource).not.toContain("-mb-2.5");
   expect(reviewToolbarSource).toContain("prScale.summaryClearance");
   expect(prFilesPageSource).not.toContain("canvasClearance");
   expect(prOverviewPageSource).toContain("prScale.canvasClearance");
