@@ -477,13 +477,13 @@ export function ChannelMessageRow({
                   name={message.userName}
                   avatarUrl={message.avatarUrl}
                   trigger={
-                    <ListRow className="min-h-0 w-auto p-0 text-body leading-body font-bold text-fg hover:underline" />
+                    <ListRow className="min-h-0 w-auto p-0 text-body leading-body font-semibold text-fg hover:underline" />
                   }
                 >
                   {message.userName}
                 </PersonPopover>
               ) : (
-                <span className="select-text text-body leading-body font-bold text-fg">
+                <span className="select-text text-body leading-body font-semibold text-fg">
                   {message.userName}
                 </span>
               )}
