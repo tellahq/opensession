@@ -234,15 +234,6 @@ function EntryControl({ entry }: { entry: LibraryEntry }) {
 }
 
 /**
- * A section's heading, over a rule that runs the width of what it names.
- *
- * This panel does not use `SettingsGroupLabel`. That label is a caption over a
- * filled card, and it is the card's own edge that says where the group starts
- * and ends. These rows carry no fill, so nothing else here divides the page,
- * and a 13px faint caption over 17 unfenced rows is not a division. It takes
- * the in-page heading the PR list and Setup already use.
- */
-/**
  * The catalog on its way: a section under way, and the rows it will hold, in
  * the two-up grid they land in.
  *
@@ -283,6 +274,15 @@ const CATALOG_GHOST_ROWS = [
   { name: "w-[23%]", description: "w-[74%]" },
 ];
 
+/**
+ * A section's heading, over a rule that runs the width of what it names.
+ *
+ * This panel does not use `SettingsGroupLabel`. That label is a caption over a
+ * filled card, and it is the card's own edge that says where the group starts
+ * and ends. These rows carry no fill, so nothing else here divides the page,
+ * and a 13px faint caption over 17 unfenced rows is not a division. It takes
+ * the in-page heading the PR list and Setup already use.
+ */
 function SectionHeading({
   children,
   count,
@@ -311,14 +311,11 @@ function EntryCard({ entry }: { entry: LibraryEntry }) {
     <div className="flex items-center gap-3.5 py-3.5">
       <EntryIcon entry={entry} size={36} />
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className="truncate text-item-title font-medium text-fg">
-            {entry.name}
-          </span>
-          {/* A template is the odd one out: it opens a pre-filled form to
-					    edit rather than installing on the click, which its "Use"
-					    already says and this confirms before the click. */}
-          {entry.install === "draft" && <Badge>Template</Badge>}
+        {/* No "Template" chip: a template's "Use" button already says it
+            opens a form to edit rather than installing, and on a phone the
+            chip cut the name to a few words. */}
+        <div className="truncate text-item-title font-medium text-fg">
+          {entry.name}
         </div>
         <div className="truncate text-supporting text-dim">
           {entry.description}

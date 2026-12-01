@@ -90,14 +90,14 @@ function MessageRow({
     const today = new Date().toDateString() === d.toDateString();
     return today
       ? d.toLocaleTimeString([], {
-          hour: "2-digit",
+          hour: "numeric",
           minute: "2-digit",
           ...clockOptions(),
         })
       : d.toLocaleDateString([], { month: "short", day: "numeric" }) +
           " " +
           d.toLocaleTimeString([], {
-            hour: "2-digit",
+            hour: "numeric",
             minute: "2-digit",
             ...clockOptions(),
           });

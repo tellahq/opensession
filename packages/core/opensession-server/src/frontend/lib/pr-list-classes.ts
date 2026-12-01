@@ -44,11 +44,33 @@ const GROUP_LABEL =
  *  indent. */
 export const PR_GROUP_LABEL = `${GROUP_LABEL} pb-1.5 text-meta`;
 
-/** The same label in the feed, one step up the scale. The feed is grouped by
- *  day and nothing else, so the day is the heading a reader navigates by; on
- *  the pull request list a date sits under Open or Merged, which is the heading
- *  there, and stays the quieter of the two. */
-export const PR_FEED_GROUP_LABEL = `${GROUP_LABEL} pb-2 text-label`;
+/** The feed's day: the heading a reader navigates by, since the feed is
+ *  grouped by day and nothing else. It sticks to the top of the page while
+ *  its rows scroll under it, so a long day still says which day it is. The
+ *  phone page scrolls under a floating header instead, so it stays put there.
+ *  Its fill is the page's, so rows pass under it rather than through it. */
+export const FEED_DAY_LABEL =
+  "sticky top-0 z-sticky m-0 flex items-baseline gap-2 bg-surface px-3 pb-2 pt-3 " +
+  "text-item-title font-semibold text-fg phone:static";
+
+/**
+ * A row in the feed.
+ *
+ * No hairlines between rows. The feed is a stream of one kind of thing under a
+ * day heading, not a table of records, so the rows are held together by
+ * rhythm and the hover wash alone: a rule under every line of a forty-row day
+ * read as ruled paper and was the busiest thing on the page.
+ *
+ * Desktop is one line: owner, title, size, age. A phone has no room for the
+ * size and the title, so it drops the size and gives the title two lines,
+ * with the reference and age on a quiet line under it instead of eating into
+ * the title's width.
+ */
+export const FEED_ROW =
+  "group focus-ring grid w-full grid-cols-[24px_minmax(0,1fr)_150px_40px] " +
+  "cursor-pointer items-center gap-3 rounded-control border-0 bg-transparent px-3 py-2.5 " +
+  "text-left transition-colors duration-micro ease-standard hover:bg-hover " +
+  "phone:grid-cols-[24px_minmax(0,1fr)] phone:items-start phone:gap-x-3 phone:py-3";
 
 /**
  * A pull request row.
@@ -61,30 +83,6 @@ export const PR_FEED_GROUP_LABEL = `${GROUP_LABEL} pb-2 text-label`;
  * `:has(+ button:hover)` hides the one above it — so a lit row reads as a clean
  * slab instead of a strip with a line cutting its corner.
  */
-/**
- * The same row, in the People page's shipped feed.
- *
- * One column narrower: everything in the feed has merged, so the state glyph
- * would be the same mark on every line. The face takes its place, because who
- * shipped it is the one thing the feed is sorted around.
- */
-/**
- * Both rows are one line now, and a one-line row wants more padding than a
- * two-line one did: `py-2.5` was set when a branch or a repo name sat under
- * every title, and once that went the rows read as a tighter list than the
- * rest of the app. `py-3` puts a row at the 44px the sidebar and the settings
- * rows already stand at. The column gap goes up with it.
- */
-export const PR_FEED_ROW =
-  "group focus-ring relative grid w-full grid-cols-[24px_minmax(0,1fr)_130px_44px] " +
-  "cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent px-3 py-3 " +
-  "text-left transition-colors duration-micro ease-standard hover:bg-hover " +
-  "after:pointer-events-none after:absolute after:col-[2/-1] after:inset-x-0 after:bottom-0 " +
-  "after:h-px after:bg-line after:transition-opacity after:duration-micro " +
-  "last:after:opacity-0 hover:after:opacity-0 " +
-  "[&:has(+button:hover)]:after:opacity-0 " +
-  "phone:grid-cols-[24px_minmax(0,1fr)_44px]";
-
 export const PR_ROW =
   "group focus-ring relative grid w-full grid-cols-[22px_24px_minmax(0,1fr)_130px_44px] " +
   "cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent px-3 py-3 " +

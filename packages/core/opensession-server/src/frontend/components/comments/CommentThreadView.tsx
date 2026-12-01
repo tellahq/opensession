@@ -42,7 +42,7 @@ import { clockOptions } from "../../lib/time";
 export function commentTime(ts: number): string {
   const d = new Date(ts);
   const time = d.toLocaleTimeString([], {
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
     ...clockOptions(),
   });
