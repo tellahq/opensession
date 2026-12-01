@@ -405,9 +405,7 @@ export function Databases({
             here and point a session at it.
           </EmptyState>
           {error && (
-            <InlineAlert className={stylex.props(styles.emptyAlert).className}>
-              {error}
-            </InlineAlert>
+            <InlineAlert xstyle={styles.emptyAlert}>{error}</InlineAlert>
           )}
           {formDialog}
         </div>
@@ -542,9 +540,7 @@ export function Databases({
             ))}
           </div>
           {error && (
-            <InlineAlert className={stylex.props(styles.alertListed).className}>
-              {error}
-            </InlineAlert>
+            <InlineAlert xstyle={styles.alertListed}>{error}</InlineAlert>
           )}
         </aside>
       )}
@@ -573,9 +569,7 @@ export function Databases({
           ) : null}
 
           {detailError && (
-            <InlineAlert className={stylex.props(styles.alertPane).className}>
-              {detailError}
-            </InlineAlert>
+            <InlineAlert xstyle={styles.alertPane}>{detailError}</InlineAlert>
           )}
 
           {database && (
@@ -643,9 +637,7 @@ export function Databases({
                     </EmptyState>
                   </div>
                 ) : rowsError ? (
-                  <InlineAlert
-                    className={stylex.props(styles.alertPane).className}
-                  >
+                  <InlineAlert xstyle={styles.alertPane}>
                     {rowsError}
                   </InlineAlert>
                 ) : page === null ? (
@@ -742,9 +734,7 @@ export function Databases({
                     </div>
                   </div>
                   {queryError && (
-                    <InlineAlert
-                      className={stylex.props(styles.queryAlert).className}
-                    >
+                    <InlineAlert xstyle={styles.queryAlert}>
                       {queryError}
                     </InlineAlert>
                   )}

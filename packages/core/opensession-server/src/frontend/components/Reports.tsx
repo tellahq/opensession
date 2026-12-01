@@ -189,9 +189,7 @@ export function Reports({
             and the full history in one place.
           </EmptyState>
           {error && (
-            <InlineAlert className={stylex.props(styles.emptyAlert).className}>
-              {error}
-            </InlineAlert>
+            <InlineAlert xstyle={styles.emptyAlert}>{error}</InlineAlert>
           )}
         </div>
       </Page>

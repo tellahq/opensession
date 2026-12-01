@@ -685,10 +685,7 @@ export function Analytics() {
 				    which is the gap under the bar. */}
         <div {...stylex.props(styles.column, styles.columnFoot)}>
           {error && (
-            <InlineAlert
-              appearance="plain"
-              className={stylex.props(styles.blockTop).className}
-            >
+            <InlineAlert appearance="plain" xstyle={styles.blockTop}>
               {error}
             </InlineAlert>
           )}

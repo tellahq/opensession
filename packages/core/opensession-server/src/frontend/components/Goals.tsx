@@ -242,16 +242,13 @@ export function Goals({
           )}
 
           {error && (
-            <InlineAlert
-              className={stylex.props(styles.alert).className}
-              onDismiss={() => setError(null)}
-            >
+            <InlineAlert xstyle={styles.alert} onDismiss={() => setError(null)}>
               {error}
             </InlineAlert>
           )}
           {modelLoadError && (
             <InlineAlert
-              className={stylex.props(styles.alert).className}
+              xstyle={styles.alert}
               onDismiss={() => setModelLoadError(null)}
             >
               {modelLoadError}

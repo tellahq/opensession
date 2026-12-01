@@ -323,13 +323,11 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
             variant="bare"
             key={member.key}
             type="button"
-            className={
-              stylex.props(
-                focusStyles.ring,
-                styles.member,
-                selected && styles.memberSelected,
-              ).className
-            }
+            xstyle={[
+              focusStyles.ring,
+              styles.member,
+              selected && styles.memberSelected,
+            ]}
             onClick={() =>
               pick(
                 selected
@@ -367,7 +365,7 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
         <ListRow
           variant="bare"
           type="button"
-          className={stylex.props(focusStyles.ring, styles.more).className}
+          xstyle={[focusStyles.ring, styles.more]}
           onClick={() => setShowAllMembers(true)}
           aria-label={`Show ${hiddenMemberCount} more people`}
         >
@@ -435,7 +433,7 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
     >
       {recentPrsError && (
         <InlineAlert
-          className={stylex.props(styles.alert).className}
+          xstyle={styles.alert}
           onDismiss={() => setRecentPrsError(null)}
         >
           {recentPrsError}
@@ -443,7 +441,7 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
       )}
       {commitsError && (
         <InlineAlert
-          className={stylex.props(styles.alert).className}
+          xstyle={styles.alert}
           onDismiss={() => setCommitsError(null)}
         >
           {commitsError}
@@ -451,7 +449,7 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
       )}
       {personPrsError && (
         <InlineAlert
-          className={stylex.props(styles.alert).className}
+          xstyle={styles.alert}
           onDismiss={() => setPersonPrsError(null)}
         >
           {personPrsError}
