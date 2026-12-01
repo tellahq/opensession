@@ -1,10 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { getCurrentUser } from "./UserPicker";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/input";
 import { IconMessage } from "./icons";
 import { cn } from "../ui/cn";
-import { popupSurfaceClasses } from "../ui/popup-classes";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { popup } from "../ui/popup-styles";
+import { selectionPopScale } from "../lib/transcript.stylex";
+import { color, layer, space, stroke, text, weight } from "../ui/tokens.stylex";
 import { noAutofill } from "../lib/composer-autofill";
 import type { WSClientMessage } from "../lib/types";
 
@@ -130,16 +134,13 @@ export function SelectionToSession({
 
   return (
     // display:contents so wrapping a region doesn't disturb its layout.
-    <div ref={hostRef} className="contents" onMouseUp={onMouseUp}>
+    <div ref={hostRef} {...stylex.props(styles.host)} onMouseUp={onMouseUp}>
       {children}
       {sel && send && (
         <div
           ref={popRef}
           // The menus' surface, so a selection's popover reads as one of them.
-          className={cn(
-            popupSurfaceClasses,
-            "fixed z-inline-float max-w-[min(340px,90vw)] min-w-0 -translate-x-1/2 font-sans",
-          )}
+          {...stylex.props(popup.surface, styles.pop)}
           style={
             sel.above
               ? { left: sel.x, bottom: sel.y }
@@ -148,12 +149,13 @@ export function SelectionToSession({
           onMouseDown={(e) => e.stopPropagation()}
         >
           {sent ? (
-            <div className="px-3.5 py-2 text-label whitespace-nowrap text-accent">
-              Sent to session ✓
-            </div>
+            <div {...stylex.props(styles.sent)}>Sent to session ✓</div>
           ) : composing ? (
-            <div className="flex flex-col gap-2 p-2.5">
-              <div className="max-h-16 overflow-y-auto border-l-2 border-line-strong pl-2 text-supporting break-words whitespace-pre-wrap text-faint">
+            <div {...stylex.props(styles.compose)}>
+              <div
+                // The quote stays selectable (base.css opts it back in).
+                className={cn(SELECTABLE, stylex.props(styles.quote).className)}
+              >
                 {sel.text}
               </div>
               <Textarea
@@ -170,7 +172,7 @@ export function SelectionToSession({
                   }
                 }}
               />
-              <div className="flex justify-end gap-2">
+              <div {...stylex.props(styles.actions)}>
                 <Button variant="ghost" size="sm" onClick={dismiss}>
                   Cancel
                 </Button>
@@ -180,7 +182,7 @@ export function SelectionToSession({
               </div>
             </div>
           ) : (
-            <div className="p-1">
+            <div {...stylex.props(styles.offer)}>
               <Button
                 variant="ghost"
                 size="md"
@@ -196,3 +198,43 @@ export function SelectionToSession({
     </div>
   );
 }
+
+const styles = stylex.create({
+  host: { display: "contents" },
+  pop: {
+    position: "fixed",
+    zIndex: layer.inlineFloat,
+    maxWidth: selectionPopScale.maxWidth,
+    minWidth: 0,
+    translate: "-50% 0",
+    fontFamily: "var(--sans)",
+  },
+  sent: {
+    paddingInline: space.s14,
+    paddingBlock: space.s8,
+    fontSize: text.label,
+    whiteSpace: "nowrap",
+    color: color.accent,
+  },
+  compose: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+    padding: space.s10,
+  },
+  quote: {
+    maxHeight: selectionPopScale.quoteMax,
+    overflowY: "auto",
+    borderLeftStyle: "solid",
+    borderLeftWidth: stroke.double,
+    borderLeftColor: color.lineStrong,
+    paddingLeft: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    overflowWrap: "break-word",
+    whiteSpace: "pre-wrap",
+    color: color.faint,
+  },
+  actions: { display: "flex", justifyContent: "flex-end", gap: space.s8 },
+  offer: { padding: space.s4 },
+});

@@ -75,7 +75,8 @@ import { cn } from "../ui/cn";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { PhoneDiffCommentComposer } from "./PhoneDiffCommentComposer";
 import {
-  DIFF_SURFACE_STYLE,
+  diffSurfaceStyle,
+  DIFF_SCROLLBAR_CSS,
   FLAT_SEPARATOR_CSS,
   diffAppearanceOptions,
 } from "../lib/commentable-diff-appearance";
@@ -269,6 +270,7 @@ export function CommentableDiff({ patch, options }: Props) {
   const isPhone = useIsPhone();
   const resolvedTheme = useResolvedTheme();
   const theme = codeTheme === "system" ? resolvedTheme : codeTheme;
+  const surfaceStyle = diffSurfaceStyle(theme, resolvedTheme);
   // Parse once per patch and visible order, not once per render: a fresh parse
   // hands every FileDiff a new object, and FileDiff then redraws the whole
   // file, which on a phone throws the reader's scroll position. The compiler
@@ -687,7 +689,7 @@ export function CommentableDiff({ patch, options }: Props) {
         )}
         key={`${file.name}-${i}`}
         data-diff-file={file.name}
-        style={stickyFileHeaders ? undefined : DIFF_SURFACE_STYLE[theme]}
+        style={stickyFileHeaders ? undefined : surfaceStyle}
       >
         <div
           className={`group ${stickyFileHeaders ? STICKY_FILE_HEADER : ""}`}
@@ -955,7 +957,7 @@ export function CommentableDiff({ patch, options }: Props) {
               FILE_BODY,
               (flush || !stickyFileHeaders) && "mt-0 rounded-none",
             )}
-            style={DIFF_SURFACE_STYLE[theme]}
+            style={surfaceStyle}
           >
             {isOpen &&
               (imageSrcs && IMAGE_EXT.test(file.name) ? (
@@ -966,6 +968,7 @@ export function CommentableDiff({ patch, options }: Props) {
                   file={file}
                   fileIndex={i}
                   theme={theme}
+                  surfaceStyle={surfaceStyle}
                   diffStyle={diffStyle}
                   wrapLines={wrapLines}
                   structuralHighlighting={structuralHighlighting}
@@ -1394,6 +1397,7 @@ const FileDiffRow = function FileDiffRow({
   file,
   fileIndex,
   theme,
+  surfaceStyle,
   diffStyle,
   wrapLines,
   structuralHighlighting,
@@ -1409,6 +1413,7 @@ const FileDiffRow = function FileDiffRow({
   file: FileDiffMetadata;
   fileIndex: number;
   theme: "light" | "dark";
+  surfaceStyle: ReturnType<typeof diffSurfaceStyle>;
   diffStyle: "unified" | "split";
   wrapLines: boolean;
   structuralHighlighting: boolean;
@@ -1455,7 +1460,9 @@ const FileDiffRow = function FileDiffRow({
     // caret instead.
     enableLineSelection: !editing,
     onLineSelected: handlers.onLineSelected,
-    unsafeCSS: flatSeparators ? FLAT_SEPARATOR_CSS : undefined,
+    unsafeCSS: flatSeparators
+      ? DIFF_SCROLLBAR_CSS + FLAT_SEPARATOR_CSS
+      : DIFF_SCROLLBAR_CSS,
   };
   if (canLoadFiles)
     Object.assign(options, { loadDiffFiles: handlers.loadDiffFiles });
@@ -1468,7 +1475,7 @@ const FileDiffRow = function FileDiffRow({
       lineAnnotations={annotations}
       selectedLines={selectedLines}
       renderAnnotation={renderAnnotation}
-      style={DIFF_SURFACE_STYLE[theme]}
+      style={surfaceStyle}
       // Not the lever it looks like: the prop only decides whether to pass the
       // pool down from @pierre/diffs' WorkerPoolContext, and nothing in this
       // app mounts that provider, so highlighting is on the main thread either

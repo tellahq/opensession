@@ -51,21 +51,6 @@ const styles = stylex.create({
   ready: { color: color.green },
   dialogTitle: { display: "flex", alignItems: "center", gap: space.s10 },
   body: { display: "flex", flexDirection: "column", gap: space.s16 },
-  /** A flat panel in the dialog rather than a settings plate: no edge, the
-   *  panel fill and a tighter pad. Stated per width (and padding as
-   *  longhands) so each outranks the plate's own value. */
-  panel: {
-    borderWidth: { default: 0, [media.phone]: 0, [media.desktop]: 0 },
-    backgroundColor: {
-      default: color.panel,
-      [media.phone]: color.panel,
-      [media.desktop]: color.panel,
-    },
-    paddingTop: space.s16,
-    paddingRight: space.s16,
-    paddingBottom: space.s16,
-    paddingLeft: space.s16,
-  },
   panelStack: { display: "flex", flexDirection: "column", gap: space.s16 },
   toggleRow: { display: "flex", alignItems: "center", gap: space.s16 },
   toggleText: { minWidth: 0, flex: 1 },
@@ -251,9 +236,7 @@ function AppleMobileSetupDialog({
         <div {...stylex.props(styles.body)}>
           {error ? <InlineAlert>{error}</InlineAlert> : null}
 
-          <SettingsSection
-            className={stylex.props(styles.panel, styles.panelStack).className}
-          >
+          <SettingsSection appearance="flat" xstyle={styles.panelStack}>
             <div {...stylex.props(styles.toggleRow)}>
               <div {...stylex.props(styles.toggleText)}>
                 <div {...stylex.props(styles.title)}>Development builds</div>
@@ -276,9 +259,7 @@ function AppleMobileSetupDialog({
             </div>
           </SettingsSection>
 
-          <SettingsSection
-            className={stylex.props(styles.panel, styles.panelStack).className}
-          >
+          <SettingsSection appearance="flat" xstyle={styles.panelStack}>
             <div {...stylex.props(styles.toggleRow)}>
               <div {...stylex.props(styles.toggleText)}>
                 <div {...stylex.props(styles.title)}>
@@ -368,7 +349,7 @@ function AppleMobileSetupDialog({
             ) : null}
           </SettingsSection>
 
-          <SettingsSection className={stylex.props(styles.panel).className}>
+          <SettingsSection appearance="flat">
             <div {...stylex.props(styles.title)}>
               Before the first ad-hoc build
             </div>

@@ -25,8 +25,14 @@ import {
   registerTranscriptVirtualNavigation,
   type TranscriptVirtualNavigation,
 } from "../lib/transcript-virtual-navigation";
+import * as stylex from "@stylexjs/stylex";
 import { cn } from "../ui/cn";
 import { PopupArmingRegion } from "../ui/popup-arming-region";
+
+const styles = stylex.create({
+  list: { position: "relative", width: "100%" },
+  row: { position: "absolute", left: 0, top: 0, width: "100%" },
+});
 
 export interface VirtualTranscriptItem {
   key: string;
@@ -1080,7 +1086,7 @@ class TranscriptVirtualizer extends React.Component<
     const result = (
       <div
         ref={this.setRoot}
-        className="relative w-full"
+        {...stylex.props(styles.list)}
         style={{ height: totalSize }}
         data-virtual-transcript
         data-virtual-count={this.props.items.length}
@@ -1100,7 +1106,7 @@ class TranscriptVirtualizer extends React.Component<
               // compensated by instant scrollTop writes (the virtualizer's
               // and this adapter's), and a 200ms glide against an instant
               // scroll reads as the transcript wobbling on its own.
-              className={cn("absolute left-0 top-0 w-full", item.className)}
+              className={cn(stylex.props(styles.row).className, item.className)}
               style={{ transform: `translateY(${virtualItem.start}px)` }}
             >
               <EnterRow enter={enteringSet.has(item.key)}>
