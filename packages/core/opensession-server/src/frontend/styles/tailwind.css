@@ -515,6 +515,11 @@
 	   inset, its 28px glyph and the 12px gap, so the rule runs under the
 	   label rather than the glyph. `after:left-sheet-row-inset`. */
   --spacing-sheet-row-inset: 54px;
+  /* Where an Inbox page row's divider starts: the row's 12px inset (14px
+	   on a phone), its 32px avatar and the 12px gap, so the rule runs under
+	   the text rather than the picture. `after:left-inbox-rule`. */
+  --spacing-inbox-rule: 56px;
+  --spacing-inbox-rule-phone: 58px;
   /* Room a scrolling dialog body leaves under its content for an action
 	   bar pinned to the dialog's bottom edge, with its buttons in a row
 	   (desktop) or stacked (phone). `pb-pinned-actions`. */

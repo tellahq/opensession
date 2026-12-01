@@ -48,6 +48,8 @@ interface SendDraft {
 
 interface SendRuntime {
   isBusy: boolean;
+  /** A new session's environment is still being prepared. */
+  workspacePreparing?: boolean;
   effort: string;
   speed: SessionSpeed;
   pendingRef: MutableRefObject<OptimisticPendingPrompt[]>;
@@ -201,7 +203,12 @@ export function sendSessionMessage(
     // running on both paths: no abort, no lost work. Idle: just run it.
     // Attachments ride along on every path — images fold into the run as
     // content blocks; files route to the queue server-side.
-    const steerNow = runtime.isBusy && !!options?.steer;
+    // While a new session's workspace is still being prepared, nothing has
+    // started yet, so a plain send is not queued behind the opening turn: it
+    // goes in as a steer, which the server records in the conversation right
+    // after the opening message and delivers as soon as the agent can take it.
+    const steerNow =
+      runtime.isBusy && (!!options?.steer || !!runtime.workspacePreparing);
     const optimisticTail = [...runtime.pendingRef.current]
       .reverse()
       .find((item) => item.busyMode !== "queue");
