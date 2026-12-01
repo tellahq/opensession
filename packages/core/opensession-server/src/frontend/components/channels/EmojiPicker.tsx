@@ -53,7 +53,7 @@ export function EmojiPicker({
       <Popover.Popup
         side={side}
         align={align}
-        className="flex w-81 max-w-[calc(100vw-16px)] flex-col gap-2 p-2"
+        className="flex w-89 max-w-[calc(100vw-16px)] flex-col gap-2 p-2"
         aria-label="Emoji"
         initialFocus
       >
@@ -70,13 +70,15 @@ export function EmojiPicker({
             }
           }}
         />
-        <div className="grid max-h-62 grid-cols-8 gap-0.5 overflow-y-auto">
+        {/* Slack's size: a 24px glyph in a ~36px cell, nine to a row (eight
+          on a phone, so each cell stays near a 44px target). */}
+        <div className="grid max-h-80 grid-cols-9 gap-0.5 overflow-y-auto phone:grid-cols-8">
           {shown.map((entry) => (
             <ListRow
               key={entry.name}
               title={`:${entry.name}:`}
               aria-label={`:${entry.name}:`}
-              className="size-9 min-h-0 items-center justify-center p-0 text-dialog-title"
+              className="aspect-square min-h-0 w-full items-center justify-center p-0 text-page-title leading-none"
               onClick={() => {
                 onPick(entry);
                 setOpen(false);
@@ -86,7 +88,7 @@ export function EmojiPicker({
             </ListRow>
           ))}
           {!shown.length && (
-            <p className="col-span-8 py-6 text-center text-meta text-faint">
+            <p className="col-span-full py-6 text-center text-meta text-faint">
               No emoji match
             </p>
           )}

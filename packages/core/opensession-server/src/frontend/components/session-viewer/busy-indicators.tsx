@@ -5,6 +5,7 @@ import { TranscriptSkeleton } from "../../ui/state";
 import { PageLoader } from "../../ui/page-loader";
 import { PulseDot } from "../../ui/status";
 import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../../ui/visually-hidden";
 import { sx } from "../../ui/sx";
 import {
   color,
@@ -15,7 +16,6 @@ import {
   leading,
   media,
   opacity,
-  stroke,
 } from "../../ui/tokens.stylex";
 import { transcript } from "../../lib/viewer.stylex";
 import { TextShimmer } from "../../ui/text-shimmer";
@@ -26,18 +26,6 @@ import { TRANSCRIPT_SYNC_SPOT } from "../../lib/session-viewer-classes";
 import type { LiveTurnStore } from "../../lib/live-turn-store";
 
 const styles = stylex.create({
-  /** Read by assistive tech, not drawn. */
-  srOnly: {
-    position: "absolute",
-    width: stroke.hairline,
-    height: stroke.hairline,
-    padding: 0,
-    margin: `calc(-1 * ${stroke.hairline})`,
-    overflow: "hidden",
-    clipPath: "inset(50%)",
-    whiteSpace: "nowrap",
-    borderWidth: 0,
-  },
   /** The column steps aside with the workspace summary card, as the
    *  transcript does (`VIEWER_SUMMARY_STEP`). */
   summaryStep: {
@@ -219,7 +207,9 @@ export function TranscriptSyncing() {
         <span {...stylex.props(styles.dotSlot)}>
           <PulseDot size={9} quiet />
         </span>
-        <span {...stylex.props(styles.srOnly)}>Checking for new messages</span>
+        <span {...stylex.props(a11y.visuallyHidden)}>
+          Checking for new messages
+        </span>
       </div>
     </motion.div>
   );
@@ -279,7 +269,7 @@ function BusyWorking({
             {status.label}
           </TextShimmer>
         ) : (
-          <span {...stylex.props(styles.srOnly)}>{status.spoken}</span>
+          <span {...stylex.props(a11y.visuallyHidden)}>{status.spoken}</span>
         )}
       </span>
       {status.detail && (

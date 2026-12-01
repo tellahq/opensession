@@ -202,14 +202,15 @@ test("sidebar Changes shares Review's code display options", () => {
     '(flush || !stickyFileHeaders) && "mt-0 rounded-none"',
   );
   expect(commentableDiffSource).toContain(
-    "style={stickyFileHeaders ? undefined : DIFF_SURFACE_STYLE[theme]}",
+    "style={stickyFileHeaders ? undefined : surfaceStyle}",
   );
   expect(commentableDiffSource).toContain(
     'stickyFileHeaders ? "gap-2.5" : "gap-4"',
   );
   expect(commentableDiffSource).toContain(
-    "flatSeparators ? FLAT_SEPARATOR_CSS : undefined",
+    "? DIFF_SCROLLBAR_CSS + FLAT_SEPARATOR_CSS",
   );
+  expect(commentableDiffSource).toContain(": DIFF_SCROLLBAR_CSS,");
   expect(commentableDiffSource).toContain(
     'stickyFileHeaders ? "gap-2" : "gap-4"',
   );
@@ -219,7 +220,10 @@ test("sidebar Changes shares Review's code display options", () => {
   expect(commentableDiffSource).toContain(
     "...diffAppearanceOptions(theme, structuralHighlighting)",
   );
-  expect(commentableDiffSource).toContain("style={DIFF_SURFACE_STYLE[theme]}");
+  expect(commentableDiffSource).toContain(
+    "diffSurfaceStyle(theme, resolvedTheme)",
+  );
+  expect(commentableDiffSource).toContain("style={surfaceStyle}");
   expect(baseCssSource).toContain("--review-code-light: #ffffff");
   expect(baseCssSource).toContain("--review-code-dark: #1c1c1c");
   expect(commentableDiffSource).not.toContain("border border-line bg-bg");
