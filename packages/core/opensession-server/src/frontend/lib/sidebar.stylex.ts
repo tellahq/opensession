@@ -118,14 +118,6 @@ export const customizeScale = stylex.defineConsts({
   modalMaxHeight: "80dvh",
 });
 
-/** Text for a screen reader only (Tailwind's `sr-only`): a 1px box pulled
- *  out of the flow. */
-export const visuallyHidden = stylex.defineConsts({
-  box: "1px",
-  pull: "-1px",
-  clip: "rect(0, 0, 0, 0)",
-});
-
 /** The New project dialog (components/ProjectsSection). */
 export const projectScale = stylex.defineConsts({
   /** The form scrolls inside the dialog past this. */

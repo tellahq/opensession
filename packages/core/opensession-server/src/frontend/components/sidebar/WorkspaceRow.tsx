@@ -10,12 +10,12 @@ import {
   SIDEBAR_WS_ACTION_STYLES,
   SIDEBAR_WS_FACE,
   SIDEBAR_WS_FACES,
-  sidebarRow,
+  sidebarRowStyles,
   sidebarRowActions,
   sidebarRowTime,
   SIDEBAR_SWIPE_GLYPH,
   sidebarStyles,
-  sidebarSwipeAction,
+  sidebarSwipeActionStyles,
   sidebarWsAction,
 } from "../../lib/sidebar-classes";
 import {
@@ -264,7 +264,7 @@ export function WorkspaceRow({
       {isPhone && row.sessions.length > 0 && (
         <ListRow
           variant="bare"
-          className={sidebarSwipeAction({
+          xstyle={sidebarSwipeActionStyles({
             side: "archive",
             open: swipeSide === "archive",
             dragging: draggingRow,
@@ -287,7 +287,7 @@ export function WorkspaceRow({
       {isPhone && isDraft && (
         <ListRow
           variant="bare"
-          className={sidebarSwipeAction({
+          xstyle={sidebarSwipeActionStyles({
             side: "archive",
             open: swipeSide === "archive",
             dragging: draggingRow,
@@ -310,7 +310,7 @@ export function WorkspaceRow({
       {isPhone && snoozed && (
         <ListRow
           variant="bare"
-          className={sidebarSwipeAction({
+          xstyle={sidebarSwipeActionStyles({
             side: "unsnooze",
             open: swipeSide === "star",
             dragging: draggingRow,
@@ -330,7 +330,7 @@ export function WorkspaceRow({
       {isPhone && !snoozed && (
         <ListRow
           variant="bare"
-          className={sidebarSwipeAction({
+          xstyle={sidebarSwipeActionStyles({
             side: pinned ? "starOn" : "star",
             open: swipeSide === "star",
             dragging: draggingRow,
@@ -353,7 +353,7 @@ export function WorkspaceRow({
       )}
       <ListRow
         variant="bare"
-        className={cn(
+        xstyle={[
           // Inside a swipe row: the wrapper carries the 2px gap and the
           // row carries the slide. The reserve follows the chips that
           // actually appear: Keep sits rightmost after Archive, adding one
@@ -363,15 +363,16 @@ export function WorkspaceRow({
           // waiting, not a failure, and the row's one background slot
           // belongs to selection. The blue mark in the rail and the bold
           // title carry it, same as the native app.
-          sidebarRow({
+          sidebarRowStyles({
             layout: "rail",
             swipe: true,
             selected: active,
             chips: canKeepInSidebar ? 3 : 2,
             slide: draggingRow ? "drag" : swipeSide ? "open" : "rest",
           }),
-          stylex.props(styles.swipeX, !!tint && rowTintStyles.tint).className,
-        )}
+          styles.swipeX,
+          !!tint && rowTintStyles.tint,
+        ]}
         data-sidebar-row=""
         data-ws-row=""
         data-sidebar-item-key={`workspace:${row.key}`}

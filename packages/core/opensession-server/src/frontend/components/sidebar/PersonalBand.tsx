@@ -180,9 +180,7 @@ export function PersonalBand({
       {autoCreatedRows > 0 && (
         <ListRow
           variant="bare"
-          className={
-            stylex.props(styles.autoToggle, sidebarStyles.hoverLayer).className
-          }
+          xstyle={[styles.autoToggle, sidebarStyles.hoverLayer]}
           onClick={onToggleAutoCreated}
         >
           <IconRobot size={20} {...stylex.props(sidebarStyles.shrink0)} />

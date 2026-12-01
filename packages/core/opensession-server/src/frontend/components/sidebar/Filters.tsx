@@ -566,7 +566,8 @@ function RepoChipButton({
     <ListRow
       variant="bare"
       {...props}
-      className={cn(REPO_CHIP_BODY, className)}
+      xstyle={styles.chipBody}
+      className={className}
     />
   );
 }
@@ -660,7 +661,7 @@ export const RepoFilterChip = React.forwardRef<
       )}
       <ListRow
         variant="bare"
-        className={stylex.props(styles.clear).className}
+        xstyle={[styles.clear]}
         title="Clear repo filter"
         tabIndex={probe ? -1 : undefined}
         onClick={probe ? undefined : onClear}

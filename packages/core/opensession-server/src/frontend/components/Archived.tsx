@@ -1065,7 +1065,7 @@ export function Archived({
                         <ListRow
                           variant="bare"
                           type="button"
-                          className={stylex.props(styles.swipeAction).className}
+                          xstyle={[styles.swipeAction]}
                           data-open={dragging || swipeOffset ? "" : undefined}
                           disabled={busy === s.id}
                           onClick={(e) => {
@@ -1085,10 +1085,7 @@ export function Archived({
                             <ListRow
                               variant="bare"
                               type="button"
-                              className={
-                                stylex.props(styles.open, focusStyles.ring)
-                                  .className
-                              }
+                              xstyle={[styles.open, focusStyles.ring]}
                               onClick={() => {
                                 if (restoreSwipe?.id === s.id) {
                                   closeRestoreSwipe();

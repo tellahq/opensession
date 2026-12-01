@@ -291,22 +291,20 @@ export function SidebarChrome({
           ) : (
             <ListRow
               variant="bare"
-              className={
-                stylex.props(
-                  sidebarBandMarker,
-                  styles.toggle,
-                  focusStyles.ringInset,
-                  // On phones the caption is hidden and the chevron only paints on
-                  // hover, so while the band is open this button is a 22px row of
-                  // nothing between the tool cards and the first project. That row
-                  // is most of what made the strip read bottom-heavy, and an
-                  // invisible tap target is not an affordance worth its space.
-                  // Collapsed it stays: the chevron IS visible then
-                  // (sidebarBandChevron), and it is the only way to
-                  // open the band back up.
-                  isPhone && workspacesOpen && styles.hidden,
-                ).className
-              }
+              xstyle={[
+                sidebarBandMarker,
+                styles.toggle,
+                focusStyles.ringInset,
+                // On phones the caption is hidden and the chevron only paints on
+                // hover, so while the band is open this button is a 22px row of
+                // nothing between the tool cards and the first project. That row
+                // is most of what made the strip read bottom-heavy, and an
+                // invisible tap target is not an affordance worth its space.
+                // Collapsed it stays: the chevron IS visible then
+                // (sidebarBandChevron), and it is the only way to
+                // open the band back up.
+                isPhone && workspacesOpen && styles.hidden,
+              ]}
               onClick={() => onToggleWorkspaces()}
               aria-expanded={workspacesOpen}
               title={

@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../../ui/visually-hidden";
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Reorder } from "motion/react";
 import { useIsPhone } from "../../hooks/useIsPhone";
@@ -279,7 +280,7 @@ function OrderSection<T extends string>({
           })}
         </Reorder.Group>
       )}
-      <div {...stylex.props(sidebarStyles.srOnly)} aria-live="polite">
+      <div {...stylex.props(a11y.visuallyHidden)} aria-live="polite">
         {announcement}
       </div>
     </section>

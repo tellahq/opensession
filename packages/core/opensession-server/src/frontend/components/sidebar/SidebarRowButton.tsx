@@ -1,12 +1,11 @@
 import type React from "react";
 import {
-  sidebarHeader,
-  sidebarRow,
-  sidebarToolRow,
+  sidebarHeaderStyles,
+  sidebarRowStyles,
+  sidebarToolRowStyles,
   type SidebarHeaderOptions,
   type SidebarRowOptions,
 } from "../../lib/sidebar-classes";
-import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
 
 /** `className` is only for what a popup trigger hands the row it renders
@@ -29,7 +28,8 @@ export function SidebarRowButton({
     <ListRow
       variant="bare"
       {...props}
-      className={cn(sidebarRow(row), className)}
+      xstyle={sidebarRowStyles(row)}
+      className={className}
     />
   );
 }
@@ -44,7 +44,8 @@ export function SidebarHeaderButton({
     <ListRow
       variant="bare"
       {...props}
-      className={cn(sidebarHeader(header), className)}
+      xstyle={sidebarHeaderStyles(header)}
+      className={className}
     />
   );
 }
@@ -60,7 +61,8 @@ export function SidebarToolRow({
     <ListRow
       variant="bare"
       {...props}
-      className={cn(sidebarToolRow(active), className)}
+      xstyle={sidebarToolRowStyles(active)}
+      className={className}
     />
   );
 }

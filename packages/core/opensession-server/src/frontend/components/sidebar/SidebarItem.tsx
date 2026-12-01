@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../../ui/visually-hidden";
 import { StatusDot, Dot } from "../../ui/status";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { useShortcutKeys } from "../../hooks/useShortcutBindings";
@@ -13,7 +14,7 @@ import {
   sidebarRowChip,
   sidebarRowChipStyles,
   SIDEBAR_SWIPE_GLYPH,
-  sidebarSwipeAction,
+  sidebarSwipeActionStyles,
   SIDEBAR_ROW_META_INDENT,
   sidebarStyles,
 } from "../../lib/sidebar-classes";
@@ -421,7 +422,7 @@ export function SidebarItem({
         {isPhone && !canKeepInSidebar && (
           <ListRow
             variant="bare"
-            className={sidebarSwipeAction({
+            xstyle={sidebarSwipeActionStyles({
               side: "archive",
               open: openSide === "archive",
               dragging: dragging,
@@ -441,7 +442,7 @@ export function SidebarItem({
         {isPhone && (
           <ListRow
             variant="bare"
-            className={sidebarSwipeAction({
+            xstyle={sidebarSwipeActionStyles({
               side: pinned ? "starOn" : "star",
               open: openSide === "star",
               dragging: dragging,
@@ -551,12 +552,12 @@ export function SidebarItem({
 				    though it is waiting for a reply. */}
             <span className={SIDEBAR_RAIL}>
               {waitingForInput && (
-                <span {...stylex.props(sidebarStyles.srOnly)}>
+                <span {...stylex.props(a11y.visuallyHidden)}>
                   Waiting for your input
                 </span>
               )}
               {failed && (
-                <span {...stylex.props(sidebarStyles.srOnly)}>
+                <span {...stylex.props(a11y.visuallyHidden)}>
                   Last run failed
                 </span>
               )}

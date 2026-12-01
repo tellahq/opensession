@@ -5,7 +5,7 @@ import {
   SIDEBAR_AUTOMATION_RUNS,
   SIDEBAR_AUTO_COG,
   SIDEBAR_AUTO_COG_GLYPH,
-  SIDEBAR_BAND_TOGGLE,
+  SIDEBAR_BAND_TOGGLE_STYLES,
   SIDEBAR_GROUP_COUNT,
   SIDEBAR_GROUP_DOT,
   SIDEBAR_GROUP_NAME,
@@ -72,7 +72,7 @@ export function AutomationsBand({
       <div className={sidebarBandHeading()} data-sticky-head>
         <ListRow
           variant="bare"
-          className={SIDEBAR_BAND_TOGGLE}
+          xstyle={SIDEBAR_BAND_TOGGLE_STYLES}
           onClick={onToggleBand}
           title={open ? "Collapse automations" : "Expand automations"}
         >

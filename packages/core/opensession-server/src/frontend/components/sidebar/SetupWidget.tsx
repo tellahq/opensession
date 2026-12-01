@@ -284,13 +284,11 @@ function SetupStep({
     <ListRow
       variant="bare"
       type="button"
-      className={
-        stylex.props(
-          styles.step,
-          complete ? styles.dim : styles.fg,
-          focusStyles.ring,
-        ).className
-      }
+      xstyle={[
+        styles.step,
+        complete ? styles.dim : styles.fg,
+        focusStyles.ring,
+      ]}
       onClick={() =>
         item.target === "new-session"
           ? onNewSession()
@@ -435,9 +433,7 @@ export function SetupWidget({
             variant="bare"
             type="button"
             aria-expanded={completedOpen}
-            className={
-              stylex.props(styles.completed, focusStyles.ring).className
-            }
+            xstyle={[styles.completed, focusStyles.ring]}
             onClick={() => setCompletedOpen((open) => !open)}
           >
             <IconCheckCircleFilled

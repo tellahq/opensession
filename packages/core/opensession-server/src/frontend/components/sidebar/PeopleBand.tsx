@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import React from "react";
 import {
   SIDEBAR_AUTOMATION_RUNS,
-  SIDEBAR_BAND_TOGGLE,
+  SIDEBAR_BAND_TOGGLE_STYLES,
   SIDEBAR_GROUP_COUNT,
   SIDEBAR_GROUP_NAME,
   SIDEBAR_INDEPENDENT_SCROLL,
@@ -77,7 +77,7 @@ export function PeopleBand({
       <div className={sidebarBandHeading()} data-sticky-head>
         <ListRow
           variant="bare"
-          className={SIDEBAR_BAND_TOGGLE}
+          xstyle={SIDEBAR_BAND_TOGGLE_STYLES}
           onClick={onToggleBand}
           title={open ? `Collapse ${title}` : `Expand ${title}`}
           aria-expanded={open}

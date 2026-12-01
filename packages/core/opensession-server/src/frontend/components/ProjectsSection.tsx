@@ -302,7 +302,7 @@ export function ProjectsSection() {
         ))}
         <ListRow
           variant="bare"
-          className={stylex.props(styles.add).className}
+          xstyle={[styles.add]}
           onClick={() => setOpen(true)}
         >
           <IconPlus size={20} /> New feed project

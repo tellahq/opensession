@@ -98,7 +98,6 @@ import {
   sidebarToolScale,
   bandDragScale,
   rowMetaScale,
-  visuallyHidden,
 } from "./sidebar.stylex";
 
 /** A row's right padding: at rest, at rest on a phone, and under a pointer. */
@@ -185,18 +184,6 @@ export const sidebarStyles = stylex.create({
       default: color.faint,
       ":hover": { default: null, [media.hover]: color.red },
     },
-  },
-  // Text for a screen reader only (Tailwind's `sr-only`).
-  srOnly: {
-    position: "absolute",
-    width: visuallyHidden.box,
-    height: visuallyHidden.box,
-    padding: space.s0,
-    margin: visuallyHidden.pull,
-    overflow: "hidden",
-    clip: visuallyHidden.clip,
-    whiteSpace: "nowrap",
-    borderWidth: space.s0,
   },
   // See SIDEBAR_DENSITY_VARS. Compact is desktop-only and keyed on the same
   // element's `data-density`.
@@ -1564,8 +1551,13 @@ export interface SidebarHeaderOptions {
  * and padding beat the base's by argument order.
  */
 export function sidebarHeader(options: SidebarHeaderOptions): string {
+  return sx(sidebarHeaderStyles(options));
+}
+
+/** {@link sidebarHeader} as StyleX, for a primitive's `xstyle`. */
+export function sidebarHeaderStyles(options: SidebarHeaderOptions): Styles {
   const { kind, sticky = false, nested = false } = options;
-  return sx(
+  return [
     HEADER,
     kind === "item" ? HEADER_ITEM : HEADER_LANE,
     options.navigates === true && sidebarStyles.hoverLayer,
@@ -1575,7 +1567,7 @@ export function sidebarHeader(options: SidebarHeaderOptions): string {
     sticky && STICKY_LANE,
     sticky && nested && STICKY_LANE_NESTED,
     sidebarHeaderMarker,
-  );
+  ];
 }
 
 /**
@@ -1678,10 +1670,11 @@ export const SIDEBAR_PLACE_TITLE_GAP = sx(sidebarStyles.placeTitleGap);
  * Tools, Workspaces and lane captions; phones keep the tighter base inset.
  * It carries sidebarBandMarker, so the chevron keys off its hover.
  */
-export const SIDEBAR_BAND_TOGGLE = sx(
+export const SIDEBAR_BAND_TOGGLE_STYLES: Styles = [
   sidebarStyles.bandToggle,
   sidebarBandMarker,
-);
+];
+export const SIDEBAR_BAND_TOGGLE = sx(SIDEBAR_BAND_TOGGLE_STYLES);
 
 /**
  * The chevron reveals on hover but stays IN LAYOUT at all times (visibility,
@@ -1942,7 +1935,14 @@ export interface SidebarSwipeActionOptions {
  * SIDEBAR_SWIPE_GLYPH.
  */
 export function sidebarSwipeAction(options: SidebarSwipeActionOptions): string {
-  return sx(
+  return sx(sidebarSwipeActionStyles(options));
+}
+
+/** {@link sidebarSwipeAction} as StyleX, for a primitive's `xstyle`. */
+export function sidebarSwipeActionStyles(
+  options: SidebarSwipeActionOptions,
+): Styles {
+  return [
     sidebarStyles.swipeAction,
     options.side === "archive"
       ? sidebarStyles.swipeArchive
@@ -1953,7 +1953,7 @@ export function sidebarSwipeAction(options: SidebarSwipeActionOptions): string {
           : sidebarStyles.swipeUnsnooze,
     options.open && sidebarStyles.swipeOpen,
     !options.dragging && sidebarStyles.swipeEase,
-  );
+  ];
 }
 
 /** A swipe action's glyph (see sidebarSwipeAction). */
@@ -1993,6 +1993,11 @@ export interface SidebarRowOptions {
  * 13px pad at both densities: there the row is a tap target.
  */
 export function sidebarRow(options: SidebarRowOptions): string {
+  return sx(sidebarRowStyles(options));
+}
+
+/** {@link sidebarRow} as StyleX, for a primitive's `xstyle`. */
+export function sidebarRowStyles(options: SidebarRowOptions): Styles {
   const { chips, standing = false } = options;
   const reserve = standing
     ? chips === 1
@@ -2005,7 +2010,7 @@ export function sidebarRow(options: SidebarRowOptions): string {
         : chips === 3
           ? sidebarStyles.reserve3
           : sidebarStyles.reserve4;
-  return sx(
+  return [
     sidebarStyles.row,
     options.layout === "rail" ? sidebarStyles.rowRail : sidebarStyles.rowBlock,
     options.swipe === true && sidebarStyles.rowSwipe,
@@ -2016,7 +2021,7 @@ export function sidebarRow(options: SidebarRowOptions): string {
     options.slide === "open" && sidebarStyles.slideOpen,
     options.slide === "rest" && sidebarStyles.slideRest,
     sidebarRowMarker,
-  );
+  ];
 }
 
 /**
@@ -2105,15 +2110,15 @@ export function sidebarRowTime(options: SidebarRowTimeOptions): string {
  *  Padding, corner and gap are longhands: the place lists put this on a
  *  plain `ListRow`, whose shorthands they then outrank. */
 export function sidebarToolRow(active: boolean): string {
-  return cn(
-    // A hook, not styling: OrganizationSwitcher's chevron still brightens
-    // with the row through Tailwind's `group-hover:`.
-    "group",
-    sx(
-      sidebarStyles.toolRow,
-      sidebarStyles.hoverLayer,
-      active && sidebarStyles.toolRowActive,
-      sidebarToolMarker,
-    ),
-  );
+  return sx(sidebarToolRowStyles(active));
+}
+
+/** {@link sidebarToolRow} as StyleX, for a primitive's `xstyle`. */
+export function sidebarToolRowStyles(active: boolean): Styles {
+  return [
+    sidebarStyles.toolRow,
+    sidebarStyles.hoverLayer,
+    active && sidebarStyles.toolRowActive,
+    sidebarToolMarker,
+  ];
 }
