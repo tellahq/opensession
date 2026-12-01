@@ -15,7 +15,7 @@ import { ModelPickerTrigger } from "./ModelPickerTrigger";
 import { RowCheck } from "./composer/RowCheck";
 import * as stylex from "@stylexjs/stylex";
 import { picker } from "../lib/composer.stylex";
-import { composerSx } from "../lib/composer-styles";
+import { a11y } from "../ui/visually-hidden";
 import {
   color,
   corner,
@@ -1618,13 +1618,15 @@ export function ModelEffortSelect({
             {hasSpeed && effectiveSpeed === "fast" && (
               <>
                 <IconBolt className={cx(styles.glyphNone)} size={20} />
-                <span {...stylex.props(composerSx.srOnly)}>Fast mode</span>
+                <span {...stylex.props(a11y.visuallyHidden)}>Fast mode</span>
               </>
             )}
             {hasSpeed && effectiveSpeed === "ultrafast" && (
               <>
                 <IconRocket className={cx(styles.glyphNone)} size={20} />
-                <span {...stylex.props(composerSx.srOnly)}>Ultrafast mode</span>
+                <span {...stylex.props(a11y.visuallyHidden)}>
+                  Ultrafast mode
+                </span>
               </>
             )}
             <span {...stylex.props(styles.truncate)}>{modelLabel}</span>

@@ -89,12 +89,12 @@ const styles = stylex.create({
   hang: {
     marginInline: `calc(-1 * ${space.s8})`,
     marginBlock: `calc(-1 * ${space.s6})`,
+    width: `calc(100% + ${space.s16})`,
+    gap: space.s8,
     fontSize: text.label,
     fontWeight: weight.medium,
     color: color.fg,
   },
-  /** The row's own gap is 10px; its parts sit 8px apart. */
-  tight: { marginInlineEnd: `calc(-1 * ${space.s2})` },
   count: {
     flex: "none",
     fontWeight: weight.medium,
@@ -204,9 +204,6 @@ const styles = stylex.create({
   none: { flex: "none" },
 });
 
-/** One StyleX class string, for a primitive that takes `className`. */
-const cx = (...s: stylex.StyleXStyles[]) => stylex.props(...s).className;
-
 export function ComposerAgents({ runs, subagents, plan, onOpenPanel }: Props) {
   const [open, setOpen] = useState(
     () => localStorage.getItem(OPEN_KEY) === "1",
@@ -280,54 +277,53 @@ export function ComposerAgents({ runs, subagents, plan, onOpenPanel }: Props) {
   const planStep = currentPlanItem(planItems);
   const summary = (
     <div {...stylex.props(open && styles.ruled)}>
-      <div {...stylex.props(styles.hang)}>
-        <ListRow
-          align="center"
-          aria-expanded={open}
-          aria-label={open ? "Collapse run status" : "Show run status"}
-          onClick={toggle}
-        >
-          {!open && <Dot tone="yellow" xstyle={[styles.live, styles.tight]} />}
-          {total === 0 && (
-            <span {...stylex.props(styles.count, styles.tight)}>
-              {planDone}/{planTotal}
-            </span>
-          )}
-          <span {...stylex.props(styles.label, styles.tight)}>
-            {total > 0 ? (
-              <>
-                <strong {...stylex.props(styles.strong)}>
-                  {runningCount} running
-                </strong>
-                {total > runningCount ? (
-                  <span {...stylex.props(styles.quiet)}>
-                    {" "}
-                    · {done}/{total} done
-                  </span>
-                ) : null}
-                {planTotal > 0 ? (
-                  <span {...stylex.props(styles.quiet)}>
-                    {" "}
-                    · Plan {planDone}/{planTotal}
-                  </span>
-                ) : !open && phase ? (
-                  <span {...stylex.props(styles.quiet)}> · {phase}</span>
-                ) : null}
-              </>
-            ) : (
-              <strong {...stylex.props(styles.strong)}>
-                {!open && planStep ? planStep : "Plan"}
-              </strong>
-            )}
+      <ListRow
+        align="center"
+        xstyle={styles.hang}
+        aria-expanded={open}
+        aria-label={open ? "Collapse run status" : "Show run status"}
+        onClick={toggle}
+      >
+        {!open && <Dot tone="yellow" xstyle={styles.live} />}
+        {total === 0 && (
+          <span {...stylex.props(styles.count)}>
+            {planDone}/{planTotal}
           </span>
-          {/* Points the way the card moves, not at the content: closed it opens
+        )}
+        <span {...stylex.props(styles.label)}>
+          {total > 0 ? (
+            <>
+              <strong {...stylex.props(styles.strong)}>
+                {runningCount} running
+              </strong>
+              {total > runningCount ? (
+                <span {...stylex.props(styles.quiet)}>
+                  {" "}
+                  · {done}/{total} done
+                </span>
+              ) : null}
+              {planTotal > 0 ? (
+                <span {...stylex.props(styles.quiet)}>
+                  {" "}
+                  · Plan {planDone}/{planTotal}
+                </span>
+              ) : !open && phase ? (
+                <span {...stylex.props(styles.quiet)}> · {phase}</span>
+              ) : null}
+            </>
+          ) : (
+            <strong {...stylex.props(styles.strong)}>
+              {!open && planStep ? planStep : "Plan"}
+            </strong>
+          )}
+        </span>
+        {/* Points the way the card moves, not at the content: closed it opens
 			    upward, open it folds back down into this row. */}
-          <IconChevronDown
-            size={20}
-            className={cx(styles.caret, !open && styles.caretUp)}
-          />
-        </ListRow>
-      </div>
+        <IconChevronDown
+          size={20}
+          {...stylex.props(styles.caret, !open && styles.caretUp)}
+        />
+      </ListRow>
     </div>
   );
 

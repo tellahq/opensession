@@ -332,8 +332,6 @@ const styles = stylex.create({
 /** One StyleX class string, for a primitive that takes `className`. */
 const cx = (...s: stylex.StyleXStyles[]) => stylex.props(...s).className;
 
-const ITEM = cx(styles.item, searchRowMarker);
-
 const STATUS_META: Record<Status, { label: string; tone: DotTone }> = {
   paused: { label: "Paused for safety", tone: "yellow" },
   needsinput: { label: "Needs input", tone: "accent" },
@@ -1299,7 +1297,7 @@ export function SessionSearch({
                     role="option"
                     aria-selected={i === active}
                     tabIndex={-1}
-                    className={ITEM}
+                    xstyle={[styles.item, searchRowMarker]}
                     onMouseMove={() => setActiveKey(resultKey(result))}
                     onClick={() => selectResult(result)}
                   >
@@ -1348,7 +1346,7 @@ export function SessionSearch({
                     role="option"
                     aria-selected={i === active}
                     tabIndex={-1}
-                    className={ITEM}
+                    xstyle={[styles.item, searchRowMarker]}
                     onMouseMove={() => setActiveKey(resultKey(result))}
                     onClick={() => selectResult(result)}
                   >
@@ -1395,7 +1393,7 @@ export function SessionSearch({
                     role="option"
                     aria-selected={i === active}
                     tabIndex={-1}
-                    className={ITEM}
+                    xstyle={[styles.item, searchRowMarker]}
                     onMouseMove={() => setActiveKey(resultKey(result))}
                     onClick={() => selectResult(result)}
                   >
@@ -1444,7 +1442,7 @@ export function SessionSearch({
                   role="option"
                   aria-selected={i === active}
                   tabIndex={-1}
-                  className={ITEM}
+                  xstyle={[styles.item, searchRowMarker]}
                   onMouseMove={() => setActiveKey(resultKey(result))}
                   onClick={() => selectResult(result)}
                 >

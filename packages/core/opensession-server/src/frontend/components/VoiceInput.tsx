@@ -13,7 +13,7 @@ import { Tooltip } from "../ui/tooltip";
 import { Spinner } from "../ui/spinner";
 import { PRODUCT_NAME } from "../lib/brand";
 import * as stylex from "@stylexjs/stylex";
-import { composerSx } from "../lib/composer-styles";
+import { a11y } from "../ui/visually-hidden";
 import { voice } from "../lib/composer.stylex";
 import {
   color,
@@ -608,7 +608,7 @@ export function VoiceInput({
           {...PILL_MOTION}
         >
           <span
-            {...stylex.props(composerSx.srOnly)}
+            {...stylex.props(a11y.visuallyHidden)}
             role="status"
             aria-live="polite"
           >

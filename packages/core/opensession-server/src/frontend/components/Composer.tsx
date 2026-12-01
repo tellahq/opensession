@@ -76,7 +76,7 @@ import {
 } from "./icons";
 import { composerBoxStyles } from "../lib/composer-classes";
 import { composerBox as boxGeometry } from "../lib/composer.stylex";
-import { composerSx } from "../lib/composer-styles";
+import { a11y } from "../ui/visually-hidden";
 import { noAutofill } from "../lib/composer-autofill";
 import {
   isBareTab,
@@ -1857,7 +1857,7 @@ export function Composer({
           disabled={disabled}
         />
         {attachingLabel(activeStaging) && (
-          <span {...stylex.props(composerSx.srOnly)} role="status">
+          <span {...stylex.props(a11y.visuallyHidden)} role="status">
             {attachingLabel(activeStaging)}
           </span>
         )}

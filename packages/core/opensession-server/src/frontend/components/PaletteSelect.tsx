@@ -100,9 +100,6 @@ const styles = stylex.create({
   },
 });
 
-/** One StyleX class string, for a primitive that takes `className`. */
-const cx = (...s: stylex.StyleXStyles[]) => stylex.props(...s).className;
-
 /** The phone select's value for the action row. A NUL can't be a repo
  *  id, a model id, or anything else a caller would list. */
 const ACTION_VALUE = "\0action";

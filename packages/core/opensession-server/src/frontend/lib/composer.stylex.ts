@@ -111,12 +111,6 @@ export const guidance = stylex.defineConsts({
   coarseTouch: "@media (hover: none) and (pointer: coarse)",
 });
 
-/** Text kept for a screen reader and drawn nowhere (Tailwind's `sr-only`):
- *  a 1px box pulled out of the flow by its own size. */
-export const srOnly = stylex.defineConsts({
-  margin: "-1px",
-});
-
 /** Dictation's live pill (VoiceInput). */
 export const voice = stylex.defineConsts({
   /** The meter bars follow each level sample at the meter's own pace. */

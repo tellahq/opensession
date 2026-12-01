@@ -24,6 +24,10 @@ import { OVERLAY_ACTION_HOST, OverlayAction } from "../ui/overlay-action";
 const breathe = stylex.keyframes({ "50%": { opacity: 0.5 } });
 
 const styles = stylex.create({
+  mediaCorner: {
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+  },
   row: {
     marginBottom: space.s8,
     display: "flex",
@@ -109,6 +113,9 @@ export function ImageThumbs({
       {images.map((src, i) => (
         <div key={i} className={host(styles.item)}>
           <MediaButton
+            // The radius is only visible through the focus ring, which has to
+            // follow the thumbnail's corner rather than cut across it.
+            xstyle={styles.mediaCorner}
             onClick={(event) =>
               openLightbox(
                 images.map((image, imageIndex) => {

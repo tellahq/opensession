@@ -46,7 +46,7 @@ import type { ImageRegionAnnotation } from "../lib/media-lightbox";
 import { FileChips } from "./FileChips";
 import { PastedTextContext } from "./PastedTextContext";
 import { AnimatePresence } from "motion/react";
-import { composerSx } from "../lib/composer-styles";
+import { a11y } from "../ui/visually-hidden";
 import { newSession, prompt as promptGeometry } from "../lib/composer.stylex";
 import { color, leading, media, space, text } from "../ui/tokens.stylex";
 import { Textarea } from "../ui/input";
@@ -611,7 +611,7 @@ export function NewSessionPrompt({
 			    nothing out loud. This is the same news for a reader who cannot
 			    see them. */}
       {attachingLabel(staging) && (
-        <span {...stylex.props(composerSx.srOnly)} role="status">
+        <span {...stylex.props(a11y.visuallyHidden)} role="status">
           {attachingLabel(staging)}
         </span>
       )}

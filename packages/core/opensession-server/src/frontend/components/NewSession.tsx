@@ -154,7 +154,7 @@ import {
   text,
   weight,
 } from "../ui/tokens.stylex";
-import { composerSx } from "../lib/composer-styles";
+import { a11y } from "../ui/visually-hidden";
 import {
   MULTI_MODIFIER,
   newSessionStyles as ns,
@@ -1490,7 +1490,7 @@ export function NewSession({
             />
             {/* The sheet still has a name, it just isn't drawn: the dialog
                 needs one, and a screen reader has no card to look at. */}
-            <div {...stylex.props(composerSx.srOnly)}>
+            <div {...stylex.props(a11y.visuallyHidden)}>
               <Modal.Title>New session</Modal.Title>
             </div>
           </>

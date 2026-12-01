@@ -212,9 +212,6 @@ const styles = stylex.create({
   },
 });
 
-/** One StyleX class string, for a primitive that takes `className`. */
-const cx = (...s: stylex.StyleXStyles[]) => stylex.props(...s).className;
-
 /**
  * The device code at display size: `DeviceCode`'s copy behaviour on the
  * sign-in card's paper, in the app's sans at page-title size. A row button
@@ -230,7 +227,7 @@ function AuthCode({ code }: { code: string }) {
         variant="bare"
         aria-label={`${label} ${code}`}
         onClick={() => copy(code, { toast: "Code copied" })}
-        className={cx(styles.code, focusStyles.ring, authCodeMarker)}
+        xstyle={[styles.code, focusStyles.ring, authCodeMarker]}
       >
         <span {...stylex.props(styles.codeText)}>{code}</span>
         <CopyCheck
@@ -567,7 +564,7 @@ export function UserGate({ children }: { children: React.ReactNode }) {
             <ListRow
               variant="bare"
               key={name}
-              className={cx(styles.tile, focusStyles.ring)}
+              xstyle={[styles.tile, focusStyles.ring]}
               onClick={() => setStoredUser(name)}
             >
               <UserAvatar name={name} size={36} />
