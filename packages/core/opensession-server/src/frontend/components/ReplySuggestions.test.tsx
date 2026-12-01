@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { composerBoxExpanded } from "../lib/composer-classes";
 import type { ReplySuggestion } from "../lib/reply-suggestions";
 import {
   ACTION_CLEARANCE,
@@ -55,13 +54,16 @@ describe("ReplySuggestions", () => {
       <ReplySuggestions suggestions={suggestions} onPick={() => {}} />,
     );
 
-    expect(html).toContain("overflow-x-auto");
+    expect(html).toContain("styles.row");
     // Each chip is the floating pill's chip form, which never wraps its label.
     expect(html).toContain("floatingPill.chip");
-    expect(html).toContain(
-      "data-[overflow-end]:[--reply-fade-end:transparent]",
+    const source = readFileSync(
+      join(import.meta.dir, "ReplySuggestions.tsx"),
+      "utf8",
     );
-    expect(html).not.toContain("flex-wrap");
+    expect(source).toContain('overflowX: "auto"');
+    expect(source).toContain('":is([data-overflow-end])": color.transparent');
+    expect(source).not.toContain("flexWrap");
   });
 
   test("the pills start on the composer's own content rail", () => {
@@ -74,16 +76,19 @@ describe("ReplySuggestions", () => {
       Number(pattern.exec(source)?.[1]);
     const SHADOW_PAD = 4;
 
+    // The composer box's `--composer-inset-left`, in its area token file.
+    const box = readFileSync(
+      join(import.meta.dir, "../lib/composer.stylex.ts"),
+      "utf8",
+    );
     expect(viewerClasses).toMatch(
       /paddingLeft: \{\s*default: viewerHeader\.suggestionsInset,\s*\[media\.phone\]: viewerHeader\.suggestionsInsetPhone,/,
     );
     expect(px(viewerTokens, /suggestionsInset: "(\d+)px"/)).toBe(
-      SHADOW_PAD +
-        px(composerBoxExpanded, /(?:^|\s)\[--composer-inset-left:(\d+)px\]/),
+      SHADOW_PAD + px(box, /\binsetExpanded:\s*"(\d+)px"/),
     );
     expect(px(viewerTokens, /suggestionsInsetPhone: "(\d+)px"/)).toBe(
-      SHADOW_PAD +
-        px(composerBoxExpanded, /\sphone:\[--composer-inset-left:(\d+)px\]/),
+      SHADOW_PAD + px(box, /\binsetExpandedPhone:\s*"(\d+)px"/),
     );
   });
 

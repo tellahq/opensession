@@ -6,7 +6,7 @@ import { cn } from "./cn";
 import { field } from "./field-styles";
 import { POPUP_HOOK } from "./popup-classes";
 import { popup } from "./popup-styles";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 import { selectTriggerClasses } from "./select-classes";
 import { restoreSelectFocusAfterClose } from "./select-focus";
 
@@ -93,6 +93,9 @@ type TriggerProps = Omit<
   "className"
 > & {
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
   size?: Size;
   /** Shown when nothing is selected. */
   placeholder?: React.ReactNode;
@@ -100,6 +103,7 @@ type TriggerProps = Omit<
 
 function Trigger({
   className,
+  xstyle,
   size = "md",
   placeholder,
   children,
@@ -108,7 +112,7 @@ function Trigger({
   return (
     <BaseCombobox.Trigger
       {...props}
-      className={selectTriggerClasses(size, false, className)}
+      className={selectTriggerClasses(size, false, className, xstyle)}
     >
       <span {...stylex.props(field.triggerLabel)}>
         {children ?? <BaseCombobox.Value placeholder={placeholder} />}
@@ -230,6 +234,7 @@ export function SearchSelect<T extends string>({
   emptyText,
   disabled,
   className,
+  xstyle,
   size,
   align = "end",
   autoHighlight,
@@ -245,6 +250,9 @@ export function SearchSelect<T extends string>({
   emptyText?: React.ReactNode;
   disabled?: boolean;
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
   size?: Size;
   align?: React.ComponentProps<typeof Popup>["align"];
   /** Highlight the first match while searching, so Enter picks it. */
@@ -265,6 +273,7 @@ export function SearchSelect<T extends string>({
       <Combobox.Trigger
         aria-label={label}
         className={className}
+        xstyle={xstyle}
         size={size}
         placeholder={placeholder}
       />
