@@ -121,7 +121,9 @@ export function useAppShell() {
     // property. Routing every pointer event through state instead re-ran the
     // whole shell (list filter + sort, command actions, every pane prop) at
     // pointer rate; the state catches up once, on drop.
-    let width = sidebarWidthRef.current;
+    const startWidth = sidebarWidthRef.current;
+    const startX = e.clientX;
+    let width = startWidth;
     let frame = 0;
     const paint = () => {
       frame = 0;
@@ -137,8 +139,11 @@ export function useAppShell() {
     };
     trackPointerDrag({
       move: (ev) => {
-        // The sidebar is the leftmost element, so the pointer's x is its width.
-        width = Math.min(480, Math.max(200, ev.clientX));
+        // Follow the pointer's travel from the press, not its x: the minibar
+        // sits left of the column in the new layout, and the grab strip is
+        // wider than the edge, so reading x as the width jumped the edge away
+        // from the cursor on the first move.
+        width = Math.min(480, Math.max(200, startWidth + ev.clientX - startX));
         sidebarWidthRef.current = width;
         if (!frame) frame = requestAnimationFrame(paint);
       },

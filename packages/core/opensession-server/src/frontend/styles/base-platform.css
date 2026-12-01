@@ -51,6 +51,12 @@ body:is(.resizing-sidebar, .resizing-panel, .resizing-tab-split) {
   cursor: col-resize;
   user-select: none;
 }
+/* Inheriting is not enough on its own: a button or row with its own cursor
+   (cursor-pointer) would still swap the arrow in as the drag passes over it,
+   e.g. once the sidebar stops at its min or max width. */
+body:is(.resizing-sidebar, .resizing-panel, .resizing-tab-split) * {
+  cursor: inherit;
+}
 
 /* An iframe under a drag would take the moves and the release for itself, so
    the page never hears the drop. lib/pointer-drag.ts sets this while any drag
