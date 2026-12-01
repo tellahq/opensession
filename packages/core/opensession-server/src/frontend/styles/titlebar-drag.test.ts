@@ -39,9 +39,7 @@ test("Electron titlebar drag regions do not depend on WCO visibility", async () 
   expect(appShell.indexOf("{children}")).toBeLessThan(
     appShell.indexOf("<TitleBar pane />"),
   );
-  expect(firstMile).toContain(
-    'className="wco-chrome relative z-float flex h-11 shrink-0 items-start justify-center"',
-  );
+  expect(firstMile).toContain('{...sx(styles.progress, "wco-chrome")}');
   // Settings is a modal inset under the titlebar row, so the window stays
   // draggable above it; base-platform.css reads the plain class hook.
   expect(settingsClasses).toContain('cn("settings-modal", sx(styles.modal))');

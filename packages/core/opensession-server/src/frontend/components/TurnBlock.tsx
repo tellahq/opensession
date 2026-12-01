@@ -653,21 +653,10 @@ function ToolRunBlock({
             tool names stay in the aria-label for a screen reader. */}
         {shimmerSummary ? (
           // Live, the sentence itself shimmers, the way a thinking title does,
-          // instead of a spinner at the far end of the row. The copy under
-          // the band truncates too, so the sweep never uncovers the glyphs
-          // the ellipsis hides.
+          // instead of a spinner at the far end of the row.
           <TextShimmer
-            // `shimmer-truncate`: base-global.css truncates the band's copy
-            // of the words too, so the sweep never uncovers the glyphs the
-            // ellipsis hides.
-            className={cn(
-              "shimmer-truncate",
-              stylex.props(
-                styles.truncate,
-                styles.runSummary,
-                msgStyles.activityShimmer,
-              ).className,
-            )}
+            truncate
+            xstyle={[styles.runSummary, msgStyles.activityShimmer]}
           >
             {summary}
           </TextShimmer>

@@ -602,6 +602,31 @@ export function IconSmile(p: IconProps) {
   );
 }
 
+// A leaf with its vein: the emoji picker's Nature & food tab.
+export function IconLeaf(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M5.75 18.25C5.75 10.75 9.75 5.75 18.25 5.75C18.25 14.25 13.25 18.25 5.75 18.25Z"
+      />
+      <path {...stroke} d="M5.75 18.25L12.75 11.25" />
+    </Svg>
+  );
+}
+
+// An outlined heart: the emoji picker's Symbols tab.
+export function IconHeart(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M12 18.75C11.6 18.75 4.75 14.75 4.75 9.85A3.85 3.85 0 0 1 12 7.6A3.85 3.85 0 0 1 19.25 9.85C19.25 14.75 12.4 18.75 12 18.75Z"
+      />
+    </Svg>
+  );
+}
+
 // A paper plane: send a chat message, as Slack draws it.
 export function IconSend(p: IconProps) {
   return (

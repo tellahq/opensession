@@ -11,6 +11,7 @@ import { useNavigation } from "../../hooks/useNavigation";
 import type { Route } from "../../lib/app-route";
 import {
   fetchConversationInfo,
+  fetchThreadParent,
   pinMessage,
   remindMessage,
   type ChannelMessage,
@@ -24,7 +25,11 @@ import {
   useHiddenChannels,
 } from "../../lib/channel-sections";
 import { stepConversation } from "../../lib/channel-switcher";
-import { lastEditable, layoutMessages } from "../../lib/channel-messages";
+import {
+  lastEditable,
+  layoutMessages,
+  newSince,
+} from "../../lib/channel-messages";
 import { docTitle } from "../../lib/brand";
 import { changeMembership } from "../../lib/channel-membership";
 import {
@@ -44,6 +49,7 @@ import { ListRow } from "../../ui/list-row";
 import { Menu } from "../../ui/menu";
 import { Tooltip } from "../../ui/tooltip";
 import {
+  IconArrowDown,
   IconDotsVertical,
   IconHash,
   IconLogOut,
@@ -62,9 +68,17 @@ import { DraftsPage } from "./DraftsPage";
 import { SearchPage } from "./SearchPage";
 import { FileDropZone } from "./FileDropZone";
 import { ForwardDialog } from "./ForwardDialog";
+import { ImageViewer } from "./ImageViewer";
 import { YouMenu } from "./YouMenu";
 import { UnreadsPage } from "./UnreadsPage";
 import { ThreadsPage } from "./ThreadsPage";
+
+/** A conversation's header and its thread's: the window row's height, the
+ *  one every page's header row takes (ui/page.tsx), with the name at the
+ *  page title's size. The conversation is a workspace, so the header spans
+ *  it; its rule stays, since a chat is always scrolled to its newest line. */
+const CONVERSATION_HEADER =
+  "wco-chrome flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5 desktop:h-[var(--desktop-header-h)]";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
@@ -78,6 +92,7 @@ function displayName(info: { name: string; kind: Conversation["kind"] }) {
 const NO_GRANT_HINT = "Connect Slack in Settings, Account to post";
 const MORE_GLYPH = <IconDotsVertical size={22} />;
 const PIN_GLYPH = <IconPin size={22} />;
+const DOWN_GLYPH = <IconArrowDown size={20} />;
 
 function MessageList({
   state,
@@ -85,6 +100,7 @@ function MessageList({
   conversationId,
   openThread,
   onOpenThread,
+  onOpenImage,
   intro,
   anchor = "bottom",
 }: {
@@ -95,6 +111,8 @@ function MessageList({
   conversationId: string;
   openThread?: string;
   onOpenThread?: (ts: string) => void;
+  /** Opens a message's image in the image viewer. */
+  onOpenImage?: (message: ChannelMessage, index: number) => void;
   /** Above a thread's replies: its first message. */
   intro?: React.ReactNode;
   /** A channel opens at its latest message; a thread reads from its first,
@@ -211,6 +229,33 @@ function MessageList({
   // Follow new messages while you are at the bottom, and stay put when
   // older ones load above.
   const previousHeight = useRef(0);
+  // Scrolled up: "Jump to latest", with how many came in since. The day
+  // whose divider has scrolled away stays pinned at the top.
+  const [away, setAway] = useState(false);
+  const [seen, setSeen] = useState<string | undefined>(undefined);
+  const [pinnedDay, setPinnedDay] = useState("");
+  const fresh = away ? newSince(state.messages, seen) : 0;
+  const readScroll = (el: HTMLDivElement) => {
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    stick.current = atBottom;
+    const nextAway = anchor === "bottom" && !atBottom;
+    if (nextAway !== away) {
+      setAway(nextAway);
+      setSeen(nextAway ? state.messages.at(-1)?.ts : undefined);
+    }
+    let day = "";
+    for (const divider of el.querySelectorAll<HTMLElement>("[data-day]")) {
+      if (divider.offsetTop < el.scrollTop) day = divider.dataset.day ?? "";
+      else break;
+    }
+    if (day !== pinnedDay) setPinnedDay(day);
+  };
+  const toLatest = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    stick.current = true;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  };
   const previousFirst = useRef<string | undefined>(undefined);
   const previousLast = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
@@ -252,119 +297,152 @@ function MessageList({
 
   return (
     <div
-      ref={scrollRef}
       className={cn(
-        "min-h-0 overflow-y-auto",
+        "relative flex min-h-0 flex-col",
         // Top: only as tall as the thread, so the composer follows it.
         anchor === "bottom" ? "flex-1" : "flex-initial",
       )}
-      onScroll={(event) => {
-        const el = event.currentTarget;
-        stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-      }}
     >
-      <div
-        ref={contentRef}
-        className={cn(
-          "flex min-h-full flex-col pt-4 pb-2",
-          anchor === "bottom" && "justify-end",
-        )}
-      >
-        {state.hasMore && onOpenThread && (
-          <div className="mb-2 flex justify-center">
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => void state.loadOlder()}
-              disabled={state.loadingOlder}
-            >
-              {state.loadingOlder ? "Loading…" : "Load earlier messages"}
-            </Button>
-          </div>
-        )}
-        {intro}
-        {state.loading && !state.messages.length ? (
-          <LoadingState className="py-10" />
-        ) : state.error && !state.messages.length ? (
-          <InlineAlert
-            appearance="plain"
-            onRetry={state.reload}
-            className="mx-3 my-6"
+      {pinnedDay && (
+        <div className="pointer-events-none absolute inset-x-0 top-2 z-sticky flex justify-center">
+          <span className="rounded-full border border-line bg-surface px-3.5 py-0.5 text-meta font-semibold text-fg">
+            {pinnedDay}
+          </span>
+        </div>
+      )}
+      {away && (
+        <div className="absolute inset-x-0 bottom-3 z-sticky flex justify-center">
+          <Button
+            variant="default"
+            size="md"
+            icon={DOWN_GLYPH}
+            onClick={toLatest}
           >
-            {state.error}
-          </InlineAlert>
-        ) : !state.messages.length && !intro ? (
-          <EmptyState className="py-10" title="No messages yet" />
-        ) : (
-          items.map((item) =>
-            item.kind === "new" ? (
-              // Slack's "New" line: a red rule with the word at its end.
-              <div
-                key={item.key}
-                data-new-line
-                role="separator"
-                aria-label="New messages"
-                className="my-1 flex scroll-mt-4 items-center gap-2 pr-5"
-              >
-                <span className="h-px flex-1 bg-red" />
-                <span className="text-meta font-semibold text-red">New</span>
-              </div>
-            ) : item.kind === "day" ? (
-              // Slack's day divider: a rule across, the day in a pill on it.
-              <div
-                key={item.key}
-                className="relative my-3 flex justify-center before:absolute before:inset-x-0 before:top-1/2 before:h-px before:bg-divider"
-              >
-                <span className="relative rounded-full border border-line bg-surface px-3.5 py-0.5 text-meta font-semibold text-fg">
-                  {item.label}
-                </span>
-              </div>
-            ) : (
-              <ChannelMessageRow
-                key={item.key}
-                channelId={conversationId}
-                message={withPin(item.message, pinOverrides)}
-                head={item.head}
-                threadOpen={openThread === item.message.ts}
-                highlight={highlighted === item.message.ts}
-                onReact={
-                  state.asUser
-                    ? (name, emoji) => state.react(item.message, name, emoji)
-                    : undefined
-                }
-                onOpenThread={
-                  onOpenThread ? () => onOpenThread(item.message.ts) : undefined
-                }
-                onForward={
-                  state.asUser ? () => setForwarding(item.message) : undefined
-                }
-                onPin={
-                  state.asUser && onOpenThread
-                    ? () => void togglePin(item.message)
-                    : undefined
-                }
-                onRemind={
-                  state.asUser
-                    ? (at) => void remind(item.message, at)
-                    : undefined
-                }
-                onMarkUnread={
-                  state.asUser && onOpenThread
-                    ? () => state.markUnread(item.message)
-                    : undefined
-                }
-                {...ownMessageProps(state, item.message, askDelete)}
-              />
-            ),
-          )
+            {fresh
+              ? `${fresh} new ${fresh === 1 ? "message" : "messages"}`
+              : "Jump to latest"}
+          </Button>
+        </div>
+      )}
+      <div
+        ref={scrollRef}
+        className={cn(
+          "min-h-0 overflow-y-auto",
+          anchor === "bottom" ? "flex-1" : "flex-initial",
         )}
+        onScroll={(event) => readScroll(event.currentTarget)}
+      >
+        <div
+          ref={contentRef}
+          className={cn(
+            "flex min-h-full flex-col pt-4 pb-2",
+            anchor === "bottom" && "justify-end",
+          )}
+        >
+          {state.hasMore && onOpenThread && (
+            <div className="mb-2 flex justify-center">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void state.loadOlder()}
+                disabled={state.loadingOlder}
+              >
+                {state.loadingOlder ? "Loading…" : "Load earlier messages"}
+              </Button>
+            </div>
+          )}
+          {intro}
+          {state.loading && !state.messages.length ? (
+            <LoadingState className="py-10" />
+          ) : state.error && !state.messages.length ? (
+            <InlineAlert
+              appearance="plain"
+              onRetry={state.reload}
+              className="mx-3 my-6"
+            >
+              {state.error}
+            </InlineAlert>
+          ) : !state.messages.length && !intro ? (
+            <EmptyState className="py-10" title="No messages yet" />
+          ) : (
+            items.map((item) =>
+              item.kind === "new" ? (
+                // Slack's "New" line: a red rule with the word at its end.
+                <div
+                  key={item.key}
+                  data-new-line
+                  role="separator"
+                  aria-label="New messages"
+                  className="my-1 flex scroll-mt-4 items-center gap-2 pr-5"
+                >
+                  <span className="h-px flex-1 bg-red" />
+                  <span className="text-meta font-semibold text-red">New</span>
+                </div>
+              ) : item.kind === "day" ? (
+                // Slack's day divider: a rule across, the day in a pill on it.
+                <div
+                  key={item.key}
+                  data-day={item.label}
+                  className="relative my-3 flex justify-center before:absolute before:inset-x-0 before:top-1/2 before:h-px before:bg-divider"
+                >
+                  <span className="relative rounded-full border border-line bg-surface px-3.5 py-0.5 text-meta font-semibold text-fg">
+                    {item.label}
+                  </span>
+                </div>
+              ) : (
+                <ChannelMessageRow
+                  key={item.key}
+                  channelId={conversationId}
+                  message={withPin(item.message, pinOverrides)}
+                  head={item.head}
+                  threadOpen={openThread === item.message.ts}
+                  onOpenImage={
+                    onOpenImage
+                      ? (index) => onOpenImage(item.message, index)
+                      : undefined
+                  }
+                  highlight={highlighted === item.message.ts}
+                  onReact={
+                    state.asUser
+                      ? (name, emoji) => state.react(item.message, name, emoji)
+                      : undefined
+                  }
+                  onOpenThread={
+                    onOpenThread
+                      ? () => onOpenThread(item.message.ts)
+                      : undefined
+                  }
+                  onForward={
+                    state.asUser ? () => setForwarding(item.message) : undefined
+                  }
+                  onPin={
+                    state.asUser && onOpenThread
+                      ? () => void togglePin(item.message)
+                      : undefined
+                  }
+                  onRemind={
+                    state.asUser
+                      ? (at) => void remind(item.message, at)
+                      : undefined
+                  }
+                  onMarkUnread={
+                    state.asUser && onOpenThread
+                      ? () => state.markUnread(item.message)
+                      : undefined
+                  }
+                  {...ownMessageProps(state, item.message, askDelete)}
+                />
+              ),
+            )
+          )}
+        </div>
+        {confirmDialog}
+        <ForwardDialog
+          message={forwarding}
+          from={conversationId}
+          onClose={() => setForwarding(null)}
+        />
       </div>
-      {confirmDialog}
-      <ForwardDialog
-        message={forwarding}
-        from={conversationId}
-        onClose={() => setForwarding(null)}
-      />
     </div>
   );
 }
@@ -398,19 +476,27 @@ function ThreadPanel({
   channelLabel,
   parent,
   onReactParent,
+  onOpenImage,
+  quiet = false,
   onClose,
+  docked = false,
 }: {
   channelId: string;
   thread: string;
+  /** Opened beside a picture: leave the keys to the image viewer. */
+  quiet?: boolean;
+  onOpenImage: (message: ChannelMessage, index: number) => void;
   channelLabel: string;
   parent: ChannelMessage | undefined;
   /** Reacting to the thread's first message updates the channel's copy. */
-  onReactParent: (
+  onReactParent?: (
     message: ChannelMessage,
     name: string,
     emoji?: string,
   ) => void;
-  onClose: () => void;
+  onClose?: () => void;
+  /** Filling a session's side panel, which brings its own edge and close. */
+  docked?: boolean;
 }) {
   const replies = useChannelMessages(channelId, thread);
   const phone = useIsPhone();
@@ -420,9 +506,11 @@ function ThreadPanel({
       aria-label="Thread"
       className={cn(
         "flex min-h-0 flex-col",
-        phone
-          ? "absolute inset-0 z-float bg-surface"
-          : "w-[min(420px,42%)] shrink-0 border-l border-divider",
+        docked
+          ? "h-full"
+          : phone
+            ? "absolute inset-0 z-float bg-surface"
+            : "w-[min(420px,42%)] shrink-0 border-l border-divider",
       )}
     >
       <FileDropZone
@@ -431,14 +519,14 @@ function ThreadPanel({
         onFiles={(files) => composer.current?.addFiles(files)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5">
+        <header className={CONVERSATION_HEADER}>
           <div className="min-w-0 flex-1">
-            <span className="text-item-title font-bold text-fg">Thread</span>
+            <span className="text-label font-medium text-fg">Thread</span>
             <span className="ml-2 truncate text-meta text-faint">
               {channelLabel}
             </span>
           </div>
-          {!phone && (
+          {!phone && onClose && (
             <Tooltip label="Close thread">
               <Button
                 variant="ghost"
@@ -455,6 +543,7 @@ function ThreadPanel({
           channelId={`${channelId}:${thread}`}
           conversationId={channelId}
           anchor="top"
+          onOpenImage={onOpenImage}
           intro={
             parent && (
               <div className="mb-1">
@@ -462,8 +551,9 @@ function ThreadPanel({
                   channelId={channelId}
                   message={parent}
                   head
+                  onOpenImage={(index) => onOpenImage(parent, index)}
                   onReact={
-                    replies.asUser
+                    replies.asUser && onReactParent
                       ? (name, emoji) => onReactParent(parent, name, emoji)
                       : undefined
                   }
@@ -491,13 +581,73 @@ function ThreadPanel({
             onSend={replies.send}
             onSchedule={replies.schedule}
             onEditLast={() => editLast(replies)}
-            autoFocus={!phone}
+            autoFocus={!phone && !quiet}
             acceptFiles
             ref={composer}
           />
         </div>
       </FileDropZone>
     </aside>
+  );
+}
+
+/**
+ * A Slack thread in a session's side panel: the thread a mention started the
+ * session from, read and answered beside the conversation it started.
+ */
+export function SlackThreadPane({
+  channelId,
+  thread,
+}: {
+  channelId: string;
+  thread: string;
+}) {
+  const [info, setInfo] = useState<ConversationInfo | null>(null);
+  const [parent, setParent] = useState<ChannelMessage | undefined>();
+  const { payload } = useSlackConversations();
+  const listed = payload?.conversations.find((c) => c.id === channelId);
+  useEffect(() => {
+    let alive = true;
+    void fetchConversationInfo(channelId)
+      .then((next) => alive && setInfo(next))
+      .catch(() => {});
+    void fetchThreadParent(channelId, thread)
+      .then((next) => alive && setParent(next ?? undefined))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [channelId, thread]);
+  const head = info ?? listed;
+  const label = head ? displayName(head) : "";
+  // A picture opens over the thread itself: the panel has no channel
+  // column to show it in.
+  const [viewing, setViewing] = useState<{
+    message: ChannelMessage;
+    index: number;
+  } | null>(null);
+  return (
+    <div className="relative flex h-full min-h-0 flex-col">
+      <ThreadPanel
+        key={`${channelId}:${thread}`}
+        channelId={channelId}
+        thread={thread}
+        channelLabel={label}
+        parent={parent}
+        onOpenImage={(message, index) => setViewing({ message, index })}
+        quiet={!!viewing}
+        docked
+      />
+      {viewing && (
+        <ImageViewer
+          message={viewing.message}
+          index={viewing.index}
+          channelLabel={label}
+          onIndex={(index) => setViewing({ ...viewing, index })}
+          onClose={() => setViewing(null)}
+        />
+      )}
+    </div>
   );
 }
 
@@ -713,13 +863,33 @@ function ConversationView({
         : { view: "channels", id: channelId },
       { replace: !!thread && !!ts },
     );
+  // Slack's image view: the picture over the conversation, its thread on
+  // the right. Closing it puts back the thread that was open before.
+  const [viewing, setViewing] = useState<{
+    message: ChannelMessage;
+    index: number;
+    /** The thread the picture belongs to, open on the right. */
+    thread: string;
+    before?: string;
+  } | null>(null);
+  const viewImage = (
+    message: ChannelMessage,
+    index: number,
+    inThread = false,
+  ) => {
+    // A reply keeps its thread; a channel message opens its own.
+    const own = inThread && thread ? thread : message.ts;
+    setViewing({ message, index, thread: own, before: thread });
+    if (!phone && thread !== own) openThread(own);
+  };
+  const closeImage = () => {
+    if (!viewing) return;
+    setViewing(null);
+    if (!phone && thread !== viewing.before) openThread(viewing.before);
+  };
 
-  // In dark mode macOS thickens light-on-dark text, and a column of messages
-  // reads bold even at regular weight. Slack draws it antialiased (thinner
-  // stems); the conversation does the same. Light mode keeps the app's
-  // default rendering. No effect off macOS.
   return (
-    <div className="relative flex min-h-0 flex-1 [html:not([data-theme=light])_&]:antialiased">
+    <div className="relative flex min-h-0 flex-1">
       <FileDropZone
         label={label ? `Upload to ${label}` : "Upload"}
         disabled={!main.asUser}
@@ -728,9 +898,9 @@ function ConversationView({
       >
         <section
           aria-label={label || "Channel"}
-          className="flex min-h-0 min-w-0 flex-1 flex-col"
+          className="relative flex min-h-0 min-w-0 flex-1 flex-col"
         >
-          <header className="flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5">
+          <header className={CONVERSATION_HEADER}>
             {isChannel && head ? (
               // Slack opens a channel's details from its name.
               <ListRow
@@ -738,15 +908,15 @@ function ConversationView({
                 aria-label={`${label} details`}
                 className="-ml-1.5 w-auto shrink items-center gap-2 rounded-lg px-1.5 py-1"
               >
-                <ConversationGlyph conversation={head} size={22} />
-                <h1 className="m-0 min-w-0 truncate text-dialog-title font-bold text-fg">
+                <ConversationGlyph conversation={head} size={20} />
+                <h1 className="m-0 min-w-0 truncate text-label font-medium text-fg">
                   {head.name}
                 </h1>
               </ListRow>
             ) : (
               <>
-                {head && <ConversationGlyph conversation={head} size={22} />}
-                <h1 className="m-0 min-w-0 truncate text-dialog-title font-bold text-fg">
+                {head && <ConversationGlyph conversation={head} size={20} />}
+                <h1 className="m-0 min-w-0 truncate text-label font-medium text-fg">
                   {head?.name ?? ""}
                 </h1>
               </>
@@ -812,6 +982,7 @@ function ConversationView({
             conversationId={channelId}
             openThread={thread}
             onOpenThread={(ts) => openThread(ts)}
+            onOpenImage={viewImage}
           />
           <div className="shrink-0 px-5 pt-1 pb-[max(16px,env(safe-area-inset-bottom))] phone:px-3">
             {isChannel && info?.isMember === false ? (
@@ -851,6 +1022,23 @@ function ConversationView({
               />
             )}
           </div>
+          {viewing && (
+            <ImageViewer
+              message={viewing.message}
+              index={viewing.index}
+              channelLabel={label}
+              onIndex={(index) => setViewing({ ...viewing, index })}
+              onClose={closeImage}
+              onOpenThread={
+                phone
+                  ? () => {
+                      setViewing(null);
+                      openThread(viewing.thread);
+                    }
+                  : undefined
+              }
+            />
+          )}
           {leaveDialog}
           {isChannel && info && (
             <ChannelDetailsDialog
@@ -877,7 +1065,12 @@ function ConversationView({
           channelLabel={label}
           parent={parent}
           onReactParent={main.react}
-          onClose={() => openThread()}
+          onOpenImage={(message, index) => viewImage(message, index, true)}
+          quiet={!!viewing}
+          onClose={() => {
+            setViewing(null);
+            openThread();
+          }}
         />
       )}
     </div>

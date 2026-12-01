@@ -15,7 +15,7 @@ describe("BusyInline", () => {
       />,
     );
     expect(html).toMatch(
-      /<span role="status" aria-live="polite" class="[^"]*"><span class="busy-indicators__styles\.srOnly">Working<\/span><\/span>/,
+      /<span role="status" aria-live="polite" class="[^"]*"><span class="visually-hidden__a11y\.visuallyHidden">Working<\/span><\/span>/,
     );
     expect(html).not.toContain("data-text-shimmer");
     expect(html).toMatch(/>24s<\/span>/);

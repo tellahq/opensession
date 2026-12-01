@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../ui/visually-hidden";
 import { useTurnActivityPrefs } from "./TurnBlock";
 import { IconChevronRight, IconCheckCircle, IconX } from "./icons";
-import { cn } from "../ui/cn";
 import { ListRow } from "../ui/list-row";
 import { TextShimmer } from "../ui/text-shimmer";
 import { msgStyles } from "../lib/msg-classes";
@@ -236,16 +236,7 @@ function LoopDisclosure({
         {live ? (
           // Live, the words themselves shimmer, the way a running turn fold
           // does, instead of a spinner trailing the chevron.
-          <TextShimmer
-            // `shimmer-truncate`: base-global.css truncates the band's copy
-            // of the words too, so the sweep never uncovers the glyphs the
-            // ellipsis hides. TextShimmer sets none of these properties.
-            className={cn(
-              "shimmer-truncate",
-              stylex.props(styles.truncate, msgStyles.activityShimmer)
-                .className,
-            )}
-          >
+          <TextShimmer truncate xstyle={msgStyles.activityShimmer}>
             {text}
           </TextShimmer>
         ) : (
@@ -260,7 +251,7 @@ function LoopDisclosure({
         </span>
       </ListRow>
       {live && (
-        <span {...stylex.props(styles.srOnly)} role="status">
+        <span {...stylex.props(a11y.visuallyHidden)} role="status">
           {liveLabel}
         </span>
       )}
@@ -394,17 +385,6 @@ const styles = stylex.create({
   },
   chevronOpen: { rotate: "90deg" },
   chevronGlyph: { display: "block" },
-  srOnly: {
-    position: "absolute",
-    width: geometry.hairline,
-    height: geometry.hairline,
-    padding: 0,
-    margin: `-${geometry.hairline}`,
-    overflow: "hidden",
-    clipPath: "inset(50%)",
-    whiteSpace: "nowrap",
-    borderWidth: 0,
-  },
   work: { marginTop: space.s2 },
   result: {
     marginTop: space.s4,
