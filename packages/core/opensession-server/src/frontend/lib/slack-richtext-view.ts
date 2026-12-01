@@ -1,7 +1,7 @@
 // Small rules for drawing rich text the way Slack's client does.
 import * as stylex from "@stylexjs/stylex";
 import type { RichStyle } from "../../shared/slack-richtext";
-import { classString, type Styles } from "../ui/sx";
+import type { Styles } from "../ui/sx";
 import {
   color,
   corner,
@@ -59,11 +59,6 @@ export function richStyles(style: RichStyle | undefined): Styles {
         : style.underline && styles.underline,
     style.code && styles.code,
   ];
-}
-
-/** `richStyles` as one class string, for a run that wears nothing else. */
-export function richStyleClass(style: RichStyle | undefined): string {
-  return classString(richStyles(style));
 }
 
 /** A date element in the reader's own time, as Slack shows it. */

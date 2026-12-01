@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { listMarker, richDate, richStyleClass } from "./slack-richtext-view";
+import * as stylex from "@stylexjs/stylex";
+import { listMarker, richDate, richStyles } from "./slack-richtext-view";
+
+const richStyleClass = (style: Parameters<typeof richStyles>[0]) =>
+  stylex.props(richStyles(style)).className ?? "";
 
 test("list markers change with depth, as Slack's do", () => {
   expect(listMarker("bullet", 0)).toBe("disc");
