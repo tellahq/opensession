@@ -1,7 +1,6 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
-import { cn } from "./cn";
 import { type LayoutStyles, sx } from "./sx";
 import { color, corner, radius, space } from "./tokens.stylex";
 
@@ -60,17 +59,8 @@ export function Card(props: CardProps): React.ReactElement {
 /**
  * A card of rows with a hairline between each. The divider is drawn on the
  * caller's own children, which StyleX cannot reach (it only styles elements
- * it renders), so that one structural rule stays a utility.
+ * it renders), so base-global.css draws it off `data-card-list`.
  */
-export function CardList({
-  className,
-  ...props
-}: CardProps): React.ReactElement {
-  return cardProps(
-    {
-      ...props,
-      className: cn("[&>*+*]:border-t [&>*+*]:border-line", className),
-    },
-    styles.clip,
-  );
+export function CardList(props: CardProps): React.ReactElement {
+  return cardProps({ ...props, ...{ "data-card-list": "" } }, styles.clip);
 }

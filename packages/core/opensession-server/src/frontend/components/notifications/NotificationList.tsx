@@ -1,8 +1,8 @@
 import { useNotifications } from "../../hooks/useNotifications";
-import { INBOX_LIST } from "../../lib/inbox-classes";
+import { INBOX_LIST, INBOX_PILL_COUNT } from "../../lib/inbox-classes";
 import { filterThreads, type InboxFilter } from "../../lib/notifications";
 import { Segmented, SegmentedOption } from "../../ui/segmented";
-import { UnderlineTabs } from "../../ui/tabs";
+import { Button } from "../../ui/button";
 import { EmptyState, ListSkeleton } from "../../ui/state";
 import { IconInbox } from "../icons";
 import { NotificationRow } from "./NotificationRow";
@@ -58,9 +58,9 @@ const FILTERS: readonly [InboxFilter, string][] = [
   ["done", "Done"],
 ];
 
-/** The bell's popover filters as tabs on a rule, the unread count beside
- *  Unread. */
-export function InboxFilterTabs({
+/** The bell's popover filters as floating pills: the one in effect on a
+ *  soft plate, the others bare, the unread count beside Unread. */
+export function InboxFilterPills({
   value,
   onChange,
   unread,
@@ -72,25 +72,27 @@ export function InboxFilterTabs({
   className?: string;
 }) {
   return (
-    <UnderlineTabs.Root
-      label="Show"
-      value={value}
-      onValueChange={(next) => {
-        if (next === "all" || next === "unread" || next === "done")
-          onChange(next);
-      }}
-      className={className}
-    >
-      {FILTERS.map(([key, label]) => (
-        <UnderlineTabs.Tab
-          key={key}
-          value={key}
-          count={key === "unread" && unread > 0 ? unread : undefined}
-        >
-          {label}
-        </UnderlineTabs.Tab>
-      ))}
-    </UnderlineTabs.Root>
+    <div role="group" aria-label="Show" className={className}>
+      {FILTERS.map(([key, label]) => {
+        const on = key === value;
+        return (
+          <Button
+            key={key}
+            size="sm"
+            variant={on ? "soft" : "ghost"}
+            aria-pressed={on}
+            onClick={() => onChange(key)}
+            trailing={
+              key === "unread" && unread > 0 ? (
+                <span className={INBOX_PILL_COUNT}>{unread}</span>
+              ) : undefined
+            }
+          >
+            {label}
+          </Button>
+        );
+      })}
+    </div>
   );
 }
 

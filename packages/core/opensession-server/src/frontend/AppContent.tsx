@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import {
   useCallback,
   useEffect,
@@ -147,6 +148,8 @@ import { getWorkspaceLastSession } from "./lib/workspace-last-session";
 import { sessionlessWorkspacePanes } from "./lib/workspace-pane-tabs";
 import { Button } from "./ui/button";
 import { cn } from "./ui/cn";
+import { appBodyMarker } from "./ui/markers.stylex";
+import { useNewLayoutPref } from "./lib/new-layout-pref";
 import { EmptyState, LoadingState } from "./ui/state";
 import { ToastHost, toast } from "./ui/toast";
 import { PulseDot } from "./ui/status";
@@ -193,6 +196,9 @@ export function AppContent({
   const goBack = () =>
     goBackRoute(currentSessionRef.current?.parentSessionId ?? undefined);
   const currentUser = useCurrentUser();
+  // The minibar shows on desktop only; the app body says so for StyleX
+  // (`appBodyMarker`), as `[data-minibar] ~ &` does for Tailwind.
+  const newLayout = useNewLayoutPref();
   const sidebarFilter = useSidebarFilter();
   const listFilter = useListFilter(sidebarFilter, places.current);
   const liveSessionsQueryInput: SidebarSessionsQueryOptions = {
@@ -1319,8 +1325,12 @@ export function AppContent({
             {(!settingsActive || isPhone) && (
               <div
                 inert={settingsModal || undefined}
+                data-new-layout={(newLayout && !isPhone) || undefined}
+                data-sidebar-collapsed={sidebarCollapsed || undefined}
+                data-mobile-detail={mobileDetail || undefined}
                 className={cn(
                   APP_BODY,
+                  stylex.props(appBodyMarker).className,
                   /* `mobile-detail` / `mobile-root` and `sidebar-collapsed` stay as
 						   state hooks: the pane, the workspace shell and the session
 						   header all read them from an ancestor, and base.css hides the
