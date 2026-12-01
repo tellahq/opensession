@@ -433,3 +433,31 @@ html[data-lightbox-composer] .viewer-input > :has(.composer) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* `SettingCard` (ui/settings.tsx): an inset rule between its direct children,
+   starting where a row's title starts (SettingRow's 20px inline padding). A
+   child spreading `FULL_RULE` takes the card's full width. Zero specificity
+   (`:where`), so a caller's own StyleX on the child always wins, as it did
+   when this was a layered utility. */
+:where([data-setting-card] > * + *) {
+  position: relative;
+}
+:where([data-setting-card] > * + *)::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 20px;
+  top: 0;
+  height: 1px;
+  background-color: var(--border);
+}
+:where([data-setting-card] > [data-setting-rule="full"])::before {
+  inset-inline: 0;
+}
+
+/* `SettingRowControl`: on a phone its children cap at the row's width. */
+@media (max-width: 720px) {
+  :where([data-setting-control] > *) {
+    max-width: 100%;
+  }
+}

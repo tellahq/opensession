@@ -178,12 +178,11 @@ const styles = stylex.create({
     paddingRight: space.s2,
   },
   /** The menu's group label without its bottom pad, so it centres beside
-   *  the two buttons. Stated per width: a media rule outranks the
-   *  primitive's plain one, which would otherwise win the tie. */
+   *  the two buttons. */
   groupLabel: {
     minWidth: 0,
     flex: 1,
-    paddingBottom: { default: 0, [media.phone]: 0, [media.desktop]: 0 },
+    paddingBottom: 0,
   },
   /** A small icon button on the Organizations label: the row's box,
    *  squared. */
@@ -214,10 +213,8 @@ const styles = stylex.create({
     color: color.onAccent,
     fontVariantNumeric: "tabular-nums",
   },
-  /** The tick in the quieter ink. `:nth-child(n)` always matches; it ranks
-   *  this above the tick's own accent, which it would otherwise tie with
-   *  (Menu.Check takes no xstyle). */
-  check: { color: { default: color.dim, ":nth-child(n)": color.dim } },
+  /** The tick in the quieter ink. */
+  check: { color: color.dim },
   link: {
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -424,9 +421,7 @@ export function OrganizationSwitcher({
             {/* Adding and managing act on the list, so they sit on its
                 label as two small buttons rather than as rows of their own. */}
             <div {...stylex.props(styles.groupHead)}>
-              <Menu.GroupLabel
-                className={stylex.props(styles.groupLabel).className}
-              >
+              <Menu.GroupLabel xstyle={styles.groupLabel}>
                 Organizations
               </Menu.GroupLabel>
               {bridge?.inlineAdd && bridge.add && (
@@ -480,10 +475,7 @@ export function OrganizationSwitcher({
                     {account.shortcut !== null && (
                       <Menu.Shortcut>⌘⇧{account.shortcut}</Menu.Shortcut>
                     )}
-                    <Menu.Check
-                      on={active}
-                      className={stylex.props(styles.check).className}
-                    />
+                    <Menu.Check on={active} xstyle={styles.check} />
                   </Menu.RadioItem>
                 );
               })}

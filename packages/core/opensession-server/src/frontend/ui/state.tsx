@@ -193,7 +193,10 @@ const styles = stylex.create({
     animationName: { default: fanFront, [media.reducedMotion]: "none" },
   },
   // The conversation picture: a message, and a reply landing on it.
-  artChat: { width: geometry.emptyChatArtWidth },
+  artChat: {
+    width: geometry.emptyChatArtWidth,
+    height: geometry.emptyChatArtHeight,
+  },
   chatBubble: {
     position: "absolute",
     display: "flex",
@@ -222,7 +225,7 @@ const styles = stylex.create({
   // Theirs: on the left, its tail corner at the bottom left.
   bubbleIn: {
     left: 0,
-    top: space.s4,
+    top: 0,
     backgroundColor: color.popup,
     borderBottomLeftRadius: radius.xs,
     transformOrigin: "0% 100%",
@@ -234,11 +237,15 @@ const styles = stylex.create({
       },
     },
   },
-  // Yours: on the right, in the accent's soft wash, arriving a beat later.
+  // Yours: on the right, overlapping the message's foot, in the accent's
+  // soft wash laid over the popup surface so the message under it does not
+  // show through. It arrives a beat later, lifted a little higher.
   bubbleOut: {
     right: 0,
-    bottom: space.s4,
-    backgroundColor: color.accentSoft,
+    bottom: 0,
+    backgroundColor: color.popup,
+    backgroundImage: `linear-gradient(${color.accentSoft}, ${color.accentSoft})`,
+    boxShadow: shadow.ringMd,
     color: color.accentInk,
     borderBottomRightRadius: radius.xs,
     transformOrigin: "100% 100%",
@@ -251,7 +258,7 @@ const styles = stylex.create({
       },
     },
   },
-  bubbleOutBar: { backgroundColor: color.accentSoft },
+  bubbleOutBar: { backgroundColor: ink(color.accent, 30) },
   sheetBar: {
     flexShrink: 0,
     height: geometry.emptySheetBar,
