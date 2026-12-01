@@ -429,7 +429,7 @@ export function Issues({ sessions, onOpenSession }: Props) {
 const EMPTY_PLACEMENT = { searched: "block", all: "page" } as const;
 
 const toneStyles = stylex.create({
-  accent: { color: color.accent },
+  accent: { color: color.accentInk },
   dim: { color: color.dim },
 });
 

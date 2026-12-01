@@ -217,6 +217,6 @@ const styles = stylex.create({
   },
   check: {
     flexShrink: 0,
-    color: color.accent,
+    color: color.accentInk,
   },
 });

@@ -268,7 +268,7 @@ const styles = stylex.create({
     fontSize: text.inputPhone,
     lineHeight: leading.snug,
   },
-  spinner: { color: color.accent },
+  spinner: { color: color.accentInk },
   filters: {
     display: "flex",
     flexWrap: "wrap",
