@@ -118,7 +118,7 @@ export function SandboxScriptDialog({
             <IconX />
           </SheetIconButton>
         </div>
-        <SheetBody {...stylex.props(styles.sheetBody)}>
+        <SheetBody xstyle={styles.sheetBody}>
           <p {...stylex.props(styles.description)}>{description}</p>
           {editor}
           <div {...stylex.props(styles.actions)}>{actions}</div>

@@ -523,6 +523,16 @@
 	   shell and the controls inside it move together whatever it is set to. */
   --rf: 0.771;
   --cs: round;
+  /* Lengths and faces other code reads by name. They used to come from
+	   Tailwind's @theme (as --font-*, --radius-*, --spacing-*, --container-*),
+	   which goes away with Tailwind; the names stay so their readers don't
+	   change. */
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+  --radius-tab: calc(14px * var(--rf));
+  --spacing-collapsed-nav: 148px;
+  --spacing-summary-card: 300px;
+  --container-page-wide: 920px;
   /* The same correction for a radius written as a PERCENTAGE of its box,
 	   which --rf cannot scale because the percentage is already relative: the
 	   32% avatar tile, and nothing else. Percentages are authored at the value
