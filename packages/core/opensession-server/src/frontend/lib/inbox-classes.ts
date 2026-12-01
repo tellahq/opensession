@@ -83,14 +83,10 @@ export const INBOX_ROW_ITEM =
   "[&:has(+li:focus-within)_.inbox-row]:after:opacity-0";
 
 /** Who it is from: their picture, with what kind of news it is on a small
- *  badge at its corner (lib/inbox-lead.ts picks the person). */
+ *  badge at its corner (lib/inbox-lead.ts picks the person), or the kind
+ *  on a tile when there is nobody to picture (NotificationRow). */
 export const INBOX_LEAD =
   "relative flex size-8 shrink-0 items-center justify-center";
-
-/** A row with nobody to picture: the kind's glyph on a tile the avatar's
- *  size and shape, so the column never has a hole in it. */
-export const INBOX_KIND_TILE =
-  "flex size-8 items-center justify-center rounded-avatar bg-active text-dim";
 
 /** The gap around the badge is cut out of the picture, not painted: a ring
  *  in one colour shows as a halo on the hover wash and on glass. The hole is
@@ -99,11 +95,6 @@ export const INBOX_KIND_TILE =
 export const INBOX_AVATAR_CUT =
   "[-webkit-mask-image:radial-gradient(circle_at_calc(100%_-_4px)_calc(100%_-_4px),transparent_9.5px,#000_10px)] " +
   "[mask-image:radial-gradient(circle_at_calc(100%_-_4px)_calc(100%_-_4px),transparent_9.5px,#000_10px)]";
-
-/** The kind on a neutral plate: it is a label, not a state, so it carries
- *  no colour of its own. */
-export const INBOX_KIND_BADGE =
-  "absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-active text-fg";
 
 /** Stretched over the row, so a click anywhere opens the notification. */
 export const INBOX_ROW_OPEN =
