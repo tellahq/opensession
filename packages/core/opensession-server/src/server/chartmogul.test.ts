@@ -6,8 +6,11 @@ import {
   CHARTMOGUL_KEY_ENV,
   chartmogulApiKey,
   chartmogulGet,
+  errorDetail,
   getChartMogulSummary,
+  listActivities,
   monthBreakdown,
+  nextDay,
   rangeDates,
   resetChartMogulCaches,
   toActivity,
@@ -178,6 +181,19 @@ describe("shapes", () => {
   });
 });
 
+describe("errors", () => {
+  test("a ChartMogul error reads as its sentence, not its JSON", () => {
+    expect(
+      errorDetail(
+        '{"param":"start-date","message":"start-date should be less than end-date","code":400}',
+      ),
+    ).toBe("start-date should be less than end-date.");
+    expect(errorDetail("Bad gateway")).toBe("Bad gateway");
+    expect(errorDetail("<html>oops</html>")).toBe("");
+    expect(errorDetail("")).toBe("");
+  });
+});
+
 describe("key", () => {
   test("a key saved to the env file works without a restart", async () => {
     expect(await chartmogulApiKey()).toBeNull();
@@ -219,6 +235,30 @@ describe("requests", () => {
       status: 401,
       message: "ChartMogul did not accept the API key.",
     });
+  });
+
+  test("activities include their last day, so one day is a valid range", async () => {
+    process.env[CHARTMOGUL_KEY_ENV] = "cm_test";
+    serve({ "/v1/activities": { entries: [], has_more: false } });
+    expect(nextDay("2026-11-30")).toBe("2026-12-01");
+    expect(nextDay("2026-12-31")).toBe("2027-01-01");
+    await listActivities({ from: "2026-12-01", to: "2026-12-01", limit: 5 });
+    const sent = new URL(`http://x${seen[0]}`).searchParams;
+    expect(sent.get("start-date")).toBe("2026-12-01");
+    expect(sent.get("end-date")).toBe("2026-12-02");
+  });
+
+  test("a failed activities read leaves the charts standing", async () => {
+    process.env[CHARTMOGUL_KEY_ENV] = "cm_test";
+    serve({
+      "/v1/account": { name: "Acme", currency: "USD" },
+      "/v1/metrics/all": { entries: [{ date: "2026-12-01", mrr: 100_000 }] },
+      "/v1/metrics/mrr": { entries: [{ date: "2026-12-01" }] },
+    });
+    const summary = await getChartMogulSummary("12m");
+    expect(summary.points).toHaveLength(1);
+    expect(summary.activities).toEqual([]);
+    expect(summary.month.lines.every((line) => line.count === null)).toBe(true);
   });
 
   test("the summary reads every part and is shared until it goes stale", async () => {

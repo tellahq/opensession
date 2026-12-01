@@ -3,6 +3,7 @@ import type { NotificationKind } from "../../lib/api/notifications";
 import {
   INBOX_AVATAR_CUT,
   INBOX_KIND_BADGE,
+  INBOX_KIND_TILE,
   INBOX_LEAD,
   INBOX_ROW,
   INBOX_ROW_ACTIONS,
@@ -20,6 +21,7 @@ import {
   INBOX_SWIPE_READ,
   INBOX_SWIPE_ROW,
 } from "../../lib/inbox-classes";
+import { inboxLeadPerson } from "../../lib/inbox-lead";
 import { inboxTime } from "../../lib/inbox-time";
 import {
   markNotifications,
@@ -44,6 +46,7 @@ import {
 import { ListRow } from "../../ui/list-row";
 import { Dot } from "../../ui/status";
 import { UserAvatar } from "../UserAvatar";
+import { useCurrentUser } from "../UserPicker";
 
 type KindIcon = typeof IconEye;
 
@@ -58,18 +61,18 @@ const KIND_ICON: Record<NotificationKind, KindIcon> = {
   huddle: IconHeadphones,
 };
 
-/** Who it is from, with the kind on a badge; the kind alone when nobody is. */
+/** Who it is from, with the kind on a badge; the kind on a tile of the
+ *  same size when there is nobody to picture, so no row's lead is blank. */
 function RowLead({ thread }: { thread: NotificationThread }) {
   const Kind = KIND_ICON[thread.kind];
-  const actor = thread.actor?.trim();
+  const person = inboxLeadPerson(thread, useCurrentUser());
   return (
     <span className={INBOX_LEAD} aria-hidden="true">
-      {actor ? (
+      {person ? (
         <>
           <UserAvatar
-            name={actor}
-            // A pull request's actor is its author's GitHub login.
-            login={thread.subject.type === "pr" ? actor : undefined}
+            name={person.name}
+            login={person.login}
             size={32}
             edge={false}
             className={INBOX_AVATAR_CUT}
@@ -79,7 +82,9 @@ function RowLead({ thread }: { thread: NotificationThread }) {
           </span>
         </>
       ) : (
-        <Kind size={20} />
+        <span className={INBOX_KIND_TILE}>
+          <Kind size={20} />
+        </span>
       )}
     </span>
   );
@@ -88,6 +93,10 @@ function RowLead({ thread }: { thread: NotificationThread }) {
 const SWIPE_PX = 88;
 const SWIPE_THRESHOLD = 40;
 const SWIPE_AXIS_LOCK = 8;
+
+/** A hook INBOX_ROW_ITEM (lib/inbox-classes.ts) names for its separator
+ *  rules; it carries no styling of its own. */
+const INBOX_ROW_HOOK = "inbox-row";
 
 interface SwipeStyle extends CSSProperties {
   "--swipe-read-w"?: string;
@@ -205,7 +214,14 @@ export function NotificationRow({
     </Tooltip>
   );
 
-  const rowStyle: SwipeStyle = { "--swipe-x": `${open}px` };
+  // Under the finger the row follows the touch directly: no easing on the
+  // transform, and a layer of its own. Inline rather than a StyleX class
+  // because the row's own transition is still a utility in INBOX_ROW
+  // (lib/inbox-classes.ts), which a StyleX class cannot outrank.
+  const rowStyle: SwipeStyle = {
+    "--swipe-x": `${open}px`,
+    ...(dragging && { transitionProperty: "none", willChange: "transform" }),
+  };
   const frameStyle: SwipeStyle = {
     "--swipe-read-w": `${Math.max(0, open)}px`,
     "--swipe-done-w": `${Math.max(0, -open)}px`,
@@ -244,12 +260,8 @@ export function NotificationRow({
         </ListRow>
         <div
           ref={rowRef}
-          className={cn(
-            INBOX_ROW,
-            // A hook for INBOX_ROW_ITEM's separator rules.
-            "inbox-row",
-            dragging && "phone:transition-none phone:will-change-transform",
-          )}
+          // `inbox-row` is a hook for INBOX_ROW_ITEM's separator rules.
+          className={cn(INBOX_ROW, INBOX_ROW_HOOK)}
           data-unread={thread.unread || undefined}
           style={rowStyle}
           onTouchStart={onTouchStart}

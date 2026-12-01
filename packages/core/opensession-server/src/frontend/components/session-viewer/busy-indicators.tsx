@@ -13,8 +13,11 @@ import {
   text,
   weight,
   leading,
+  media,
   opacity,
+  stroke,
 } from "../../ui/tokens.stylex";
+import { transcript } from "../../lib/viewer.stylex";
 import { TextShimmer } from "../../ui/text-shimmer";
 import { busyActivityStatus } from "../../lib/busy-activity";
 import type { RunActivity } from "@tellahq/opensession-protocol/events";
@@ -23,6 +26,26 @@ import { TRANSCRIPT_SYNC_SPOT } from "../../lib/session-viewer-classes";
 import type { LiveTurnStore } from "../../lib/live-turn-store";
 
 const styles = stylex.create({
+  /** Read by assistive tech, not drawn. */
+  srOnly: {
+    position: "absolute",
+    width: stroke.hairline,
+    height: stroke.hairline,
+    padding: 0,
+    margin: `calc(-1 * ${stroke.hairline})`,
+    overflow: "hidden",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
+    borderWidth: 0,
+  },
+  /** The column steps aside with the workspace summary card, as the
+   *  transcript does (`VIEWER_SUMMARY_STEP`). */
+  summaryStep: {
+    translate: {
+      default: null,
+      [media.desktop]: `${transcript.summaryStep} 0`,
+    },
+  },
   title: {
     fontSize: text.itemTitle,
     fontWeight: weight.strong,
@@ -49,6 +72,15 @@ const styles = stylex.create({
     color: color.dim,
   },
   fill: { minHeight: "100%" },
+  // Under the ghosts, flush with their bars in the transcript's column.
+  slowLoad: {
+    marginInline: "auto",
+    width: "100%",
+    maxWidth: geometry.sessionColumn,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
   faint: { color: color.faint },
   status: { display: "inline-flex" },
   meta: { fontSize: text.meta, fontWeight: weight.regular },
@@ -108,14 +140,23 @@ export function WorkspaceWaiting({ detail }: { detail: string }) {
   );
 }
 
+// A busy host can take a minute to answer a watch. Past this, ghosts alone
+// read as a conversation that is empty or broken, so they say they are late.
+const CONVERSATION_SLOW_LOAD_MS = 5000;
+
 export function ConversationLoading() {
   // Held back for a beat: most transcripts arrive fast enough that a
   // placeholder would flash and go, which is more distracting than the empty
   // canvas it replaced. Only a load slow enough to notice gets stood in for.
   const [visible, setVisible] = useState(false);
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setVisible(true), 180);
-    return () => clearTimeout(t);
+    const shown = setTimeout(() => setVisible(true), 180);
+    const late = setTimeout(() => setSlow(true), CONVERSATION_SLOW_LOAD_MS);
+    return () => {
+      clearTimeout(shown);
+      clearTimeout(late);
+    };
   }, []);
   if (!visible) return <div {...stylex.props(styles.fill)} />;
   // The fade sits on the wrapper, not on the skeleton: Motion writes inline
@@ -127,6 +168,17 @@ export function ConversationLoading() {
       transition={{ type: "tween", duration: duration.base, ease }}
     >
       <TranscriptSkeleton label="Loading transcript" />
+      {slow && (
+        <motion.div
+          role="status"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ type: "tween", duration: duration.base, ease }}
+          {...stylex.props(styles.slowLoad)}
+        >
+          Loading the conversation is taking longer than usual
+        </motion.div>
+      )}
     </motion.div>
   );
 }
@@ -163,16 +215,11 @@ export function TranscriptSyncing() {
       }}
       className={TRANSCRIPT_SYNC_SPOT}
     >
-      <div
-        {...sx(
-          styles.syncColumn,
-          "desktop:translate-x-[var(--ws-summary-step,0px)]",
-        )}
-      >
+      <div {...stylex.props(styles.syncColumn, styles.summaryStep)}>
         <span {...stylex.props(styles.dotSlot)}>
           <PulseDot size={9} quiet />
         </span>
-        <span className="sr-only">Checking for new messages</span>
+        <span {...stylex.props(styles.srOnly)}>Checking for new messages</span>
       </div>
     </motion.div>
   );
@@ -232,7 +279,7 @@ function BusyWorking({
             {status.label}
           </TextShimmer>
         ) : (
-          <span className="sr-only">{status.spoken}</span>
+          <span {...stylex.props(styles.srOnly)}>{status.spoken}</span>
         )}
       </span>
       {status.detail && (

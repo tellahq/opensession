@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useOrganizationName } from "../hooks/useOrganizationIcon";
 import { APP_LOGO_STATUS } from "../lib/app-header-classes";
+import { appHeaderStyles } from "../ui/app-header-styles";
 import { BASE_PATH } from "../lib/base";
 import { SidebarToolRow } from "./sidebar/SidebarRowButton";
 import { Button } from "../ui/button";
@@ -29,11 +30,239 @@ import {
   type OrganizationAccount,
   type OrganizationList,
 } from "./OrganizationsDialog";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { sx, type Styles } from "../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import {
+  organizationRowMarker,
+  organizationSize,
+} from "../lib/integrations.stylex";
 
-/** A small icon button on the Organizations label: the row's box, squared. */
-const ORG_ACTION =
-  "w-7 shrink-0 justify-center px-0 text-dim data-[highlighted]:text-fg phone:w-11";
+const styles = stylex.create({
+  markBox: {
+    position: "relative",
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  /** The picture's own box, which takes the notch the dot sits in. */
+  markNotch: {
+    display: "inline-flex",
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  markBoxMinibar: {
+    width: organizationSize.minibarMark,
+    height: organizationSize.minibarMark,
+  },
+  markBoxTopbar: { width: controlHeight.xl, height: controlHeight.xl },
+  markFill: { width: "100%", height: "100%", objectFit: "cover" },
+  markFillMinibar: {
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+  },
+  markFillTopbar: {
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+  },
+  rowMarkBox: {
+    position: "relative",
+    display: "inline-flex",
+    width: organizationSize.rowMark,
+    height: organizationSize.rowMark,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  smallMark: {
+    width: controlHeight.xs,
+    height: controlHeight.xs,
+    borderRadius: radius.sm,
+    objectFit: "cover",
+    ["cornerShape"]: corner.squircle,
+  },
+  rowName: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.fg,
+  },
+  rowChevron: {
+    marginLeft: `calc(-1 * ${space.s4})`,
+    flexShrink: 0,
+    color: {
+      default: color.faint,
+      [stylex.when.ancestor(":hover", organizationRowMarker)]: {
+        default: null,
+        [media.hover]: color.dim,
+      },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  popup: { minWidth: organizationSize.menuMinWidth },
+  head: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s10,
+    paddingInline: space.s8,
+    paddingTop: space.s8,
+    paddingBottom: space.s10,
+  },
+  headMarkBox: {
+    position: "relative",
+    display: "inline-flex",
+    width: controlHeight.md,
+    height: controlHeight.md,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  headMark: {
+    width: controlHeight.md,
+    height: controlHeight.md,
+    borderRadius: radius.md,
+    objectFit: "cover",
+    ["cornerShape"]: corner.squircle,
+  },
+  headText: { minWidth: 0 },
+  headName: {
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    color: color.fg,
+  },
+  headStatus: {
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  invite: {
+    marginInline: space.s8,
+    marginBottom: space.s8,
+    width: "auto",
+    justifyContent: "center",
+    backgroundColor: {
+      default: color.hover,
+      ":is([data-highlighted])": color.pressed,
+    },
+    fontWeight: weight.medium,
+  },
+  groupHead: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
+    paddingRight: space.s2,
+  },
+  /** The menu's group label without its bottom pad, so it centres beside
+   *  the two buttons. */
+  groupLabel: {
+    minWidth: 0,
+    flex: 1,
+    paddingBottom: 0,
+  },
+  /** A small icon button on the Organizations label: the row's box,
+   *  squared. */
+  orgAction: {
+    width: {
+      default: organizationSize.labelAction,
+      [media.phone]: controlHeight.touch,
+    },
+    flexShrink: 0,
+    justifyContent: "center",
+    paddingInline: 0,
+    color: { default: color.dim, ":is([data-highlighted])": color.fg },
+  },
+  accountMark: {
+    display: "flex",
+    width: controlHeight.xs,
+    height: controlHeight.xs,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  unread: {
+    borderRadius: radius.pill,
+    backgroundColor: color.accent,
+    paddingInline: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.onAccent,
+    fontVariantNumeric: "tabular-nums",
+  },
+  /** The tick in the quieter ink. */
+  check: { color: color.dim },
+  link: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    borderRadius: radius.control,
+    backgroundColor: color.panel,
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+    fontSize: text.label,
+    color: color.dim,
+    ["cornerShape"]: corner.squircle,
+  },
+});
+
+/**
+ * The organization's picture with its connection dot. The dot sits in a notch
+ * cut out of the picture, so the surface behind it shows as the dot's ring.
+ */
+function OrganizationMark({
+  connected,
+  status,
+  box,
+  icon,
+}: {
+  connected: boolean;
+  /** Hover title for the dot; omit where the dot is decorative. */
+  status?: string;
+  box: Styles;
+  icon: Styles;
+}) {
+  return (
+    <span {...stylex.props(styles.markBox, box)}>
+      <span
+        {...stylex.props(styles.markNotch, appHeaderStyles.logoStatusCutout)}
+      >
+        <OrganizationAppIcon xstyle={icon} />
+      </span>
+      <span
+        className={APP_LOGO_STATUS}
+        style={{
+          backgroundColor: connected ? "var(--green)" : "var(--red)",
+        }}
+        title={status}
+        aria-hidden={status ? undefined : true}
+      />
+    </span>
+  );
+}
 
 /** Active organization identity and account switcher. */
 export function OrganizationSwitcher({
@@ -114,26 +343,15 @@ export function OrganizationSwitcher({
   // The organization's picture with its connection dot, as the minibar's
   // tile (30px) or the phone top bar's (40px).
   const orgMark = (
-    <span
-      className={cn(
-        "relative inline-flex items-center justify-center",
-        variant === "minibar" ? "size-7.5" : "size-10",
-      )}
-    >
-      <OrganizationAppIcon
-        className={cn(
-          "size-full object-cover",
-          variant === "minibar" ? "rounded-md" : "rounded-control",
-        )}
-      />
-      <span
-        className={APP_LOGO_STATUS}
-        style={{
-          background: connected ? "var(--green)" : "var(--red)",
-        }}
-        title={status}
-      />
-    </span>
+    <OrganizationMark
+      connected={connected}
+      status={status}
+      box={variant === "minibar" ? styles.markBoxMinibar : styles.markBoxTopbar}
+      icon={[
+        styles.markFill,
+        variant === "minibar" ? styles.markFillMinibar : styles.markFillTopbar,
+      ]}
+    />
   );
 
   return (
@@ -152,23 +370,24 @@ export function OrganizationSwitcher({
           />
         ) : (
           <Menu.Trigger
-            render={<SidebarToolRow />}
+            render={
+              // The marker lets the chevron firm up with the row's hover.
+              <SidebarToolRow
+                className={stylex.props(organizationRowMarker).className}
+              />
+            }
             aria-label={`Open organization menu, current: ${name}`}
           >
-            <span className="relative inline-flex size-5.5 shrink-0 items-center justify-center">
-              <OrganizationAppIcon className="size-5 rounded-sm object-cover" />
-              <span
-                className={APP_LOGO_STATUS}
-                style={{
-                  background: connected ? "var(--green)" : "var(--red)",
-                }}
-                title={status}
-              />
-            </span>
-            <span className="min-w-0 truncate text-fg">{name}</span>
+            <OrganizationMark
+              connected={connected}
+              status={status}
+              box={styles.rowMarkBox}
+              icon={styles.smallMark}
+            />
+            <span {...stylex.props(styles.rowName)}>{name}</span>
             <IconChevronsUpDown
               size={20}
-              className="-ml-1 shrink-0 text-faint transition-colors group-hover:text-dim"
+              {...stylex.props(styles.rowChevron)}
               aria-hidden="true"
             />
           </Menu.Trigger>
@@ -179,49 +398,37 @@ export function OrganizationSwitcher({
           // At the foot of the rail the menu grows upward from the logo.
           align={variant === "minibar" ? "end" : "start"}
           sideOffset={5}
-          className="min-w-menu-wide"
+          xstyle={styles.popup}
         >
-          <div className="flex items-center gap-2.5 px-2 pt-2 pb-2.5">
-            <span className="relative inline-flex size-8 shrink-0 items-center justify-center">
-              <OrganizationAppIcon className="size-8 rounded-md object-cover" />
-              <span
-                className={APP_LOGO_STATUS}
-                style={{
-                  background: connected ? "var(--green)" : "var(--red)",
-                }}
-                aria-hidden="true"
-              />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-item-title text-fg">
-                {name}
-              </span>
-              <span className="block truncate text-supporting text-faint">
-                {subtitle}
-              </span>
+          <div {...stylex.props(styles.head)}>
+            <OrganizationMark
+              connected={connected}
+              box={styles.headMarkBox}
+              icon={styles.headMark}
+            />
+            <span {...stylex.props(styles.headText)}>
+              <span {...stylex.props(styles.headName)}>{name}</span>
+              <span {...sx(styles.headStatus, SELECTABLE)}>{subtitle}</span>
             </span>
           </div>
           {/* The one action this menu exists to offer besides switching, so
               it is a plate rather than a row: a soft button under the name. */}
-          <Menu.Item
-            className="mx-2 mb-2 w-auto justify-center bg-hover font-medium data-[highlighted]:bg-pressed"
-            onClick={() => setInviteOpen(true)}
-          >
+          <Menu.Item xstyle={styles.invite} onClick={() => setInviteOpen(true)}>
             <IconUserPlus size={20} className={MENU_ICON} />
             Invite member
           </Menu.Item>
           <Menu.Group>
             {/* Adding and managing act on the list, so they sit on its
                 label as two small buttons rather than as rows of their own. */}
-            <div className="flex items-center gap-0.5 pr-0.5">
-              <Menu.GroupLabel className="min-w-0 flex-1 pb-0">
+            <div {...stylex.props(styles.groupHead)}>
+              <Menu.GroupLabel xstyle={styles.groupLabel}>
                 Organizations
               </Menu.GroupLabel>
               {bridge?.inlineAdd && bridge.add && (
                 <Tooltip label="Add organization">
                   <Menu.Item
                     aria-label="Add organization"
-                    className={ORG_ACTION}
+                    xstyle={styles.orgAction}
                     onClick={() => setAddOpen(true)}
                   >
                     <IconPlus size={20} />
@@ -232,7 +439,7 @@ export function OrganizationSwitcher({
                 <Tooltip label="Manage organizations">
                   <Menu.Item
                     aria-label="Manage organizations"
-                    className={ORG_ACTION}
+                    xstyle={styles.orgAction}
                     onClick={openManage}
                   >
                     <IconGear size={20} />
@@ -252,23 +459,23 @@ export function OrganizationSwitcher({
                       if (!active) bridge?.switch?.(account.id);
                     }}
                   >
-                    <span className="flex size-5 shrink-0 items-center justify-center">
+                    <span {...stylex.props(styles.accountMark)}>
                       {active ? (
-                        <OrganizationAppIcon className="size-5 rounded-sm object-cover" />
+                        <OrganizationAppIcon xstyle={styles.smallMark} />
                       ) : (
                         <IconTile name={account.label} size={20} />
                       )}
                     </span>
                     <Menu.Label>{active ? name : account.label}</Menu.Label>
                     {account.unread > 0 && (
-                      <span className="rounded-full bg-accent px-1.5 text-meta font-semibold tabular-nums text-on-accent">
+                      <span {...stylex.props(styles.unread)}>
                         {account.unread}
                       </span>
                     )}
                     {account.shortcut !== null && (
                       <Menu.Shortcut>⌘⇧{account.shortcut}</Menu.Shortcut>
                     )}
-                    <Menu.Check on={active} className="text-dim" />
+                    <Menu.Check on={active} xstyle={styles.check} />
                   </Menu.RadioItem>
                 );
               })}
@@ -326,9 +533,7 @@ export function OrganizationSwitcher({
             title="Member added"
             description={`@${invitedLogin || "member"} can now sign in to ${name} with GitHub.`}
           />
-          <div className="truncate rounded-control bg-panel px-3 py-2 text-control-label text-dim">
-            {organizationUrl}
-          </div>
+          <div {...stylex.props(styles.link)}>{organizationUrl}</div>
           <Modal.Footer>
             <Button variant="ghost" onClick={() => setInvitedLogin(null)}>
               Done

@@ -57,11 +57,13 @@ import { pastedTextLineLabel } from "@tellahq/opensession-protocol/pasted-text";
 import { personKey } from "../lib/review-queue";
 import { AnsweredAskCard } from "./AnsweredAskCard";
 import { YouShouldKnowNotice } from "./YouShouldKnowNotice";
-import { AgentIdentity } from "./AgentIdentity";
+import { useAgentName } from "../hooks/useAgentName";
 import { PageCommentCard } from "./PageCommentCard";
 import { parseBrowserComment } from "../lib/browser-annotation";
-import { AgentDeliveryMark } from "./AgentDeliveryMark";
-import { outgoingAgentMessage } from "../lib/agent-message";
+import {
+  agentDeliveryStatus,
+  outgoingAgentMessage,
+} from "../lib/agent-message";
 
 import { fileChip } from "../ui/file-chip";
 import {
@@ -118,7 +120,6 @@ export function ClampedBody({
   entry,
   sessionId,
   transformContent,
-  summary,
   pillWhenSingleLine,
 }: {
   content: string;
@@ -127,8 +128,6 @@ export function ClampedBody({
   sessionId?: string;
   /** Display-only repair applied again after a clamped entry hydrates. */
   transformContent?: (content: string) => string;
-  /** Derived one-line preview; expansion uses the same full-content path. */
-  summary?: { text: string; label: string };
   /** See MarkdownBody: a person's one-line bubble rounds into a pill. */
   pillWhenSingleLine?: boolean;
 }) {
@@ -138,7 +137,6 @@ export function ClampedBody({
   const [showAll, setShowAll] = useState(false);
   const [fetched, setFetched] = useState<string | null>(null);
   const [fetching, setFetching] = useState(false);
-  const bodyId = useId();
 
   // Cut the eager head at a line boundary so we don't render half a line of
   // a diff/log as its own paragraph.
@@ -157,8 +155,7 @@ export function ClampedBody({
   const ownPrs = useMarkdownOwnPrs();
   const assetPaths = useOpenAssetPaths();
   const markdown = { repo, sessionId, assetPaths, ownPrs };
-  const html =
-    asMarkdown && (!summary || showAll) ? renderMarkdown(shown, markdown) : "";
+  const html = asMarkdown ? renderMarkdown(shown, markdown) : "";
 
   const expand = async () => {
     if (wireClamped && !fetched && entry && sessionId) {
@@ -199,42 +196,8 @@ export function ClampedBody({
 
   return (
     <>
-      {summary ? (
-        <>
-          {/* An expandable content row: the bubble's own corners, the
-              row's wash and its 44px phone target. */}
-          <ListRow
-            disabled={fetching}
-            aria-expanded={showAll}
-            aria-controls={bodyId}
-            aria-label={`${showAll ? "Collapse" : "Expand"} message: ${summary.text}`}
-            title={`${summary.label}\n${summary.text}`}
-            onClick={showAll ? () => setShowAll(false) : expand}
-            className="items-center rounded-[inherit] text-label font-normal text-dim"
-          >
-            <IconChevronRight
-              size={20}
-              className={cn(
-                "shrink-0 text-faint transition-transform",
-                showAll && "rotate-90",
-              )}
-            />
-            <span className="min-w-0 truncate">
-              {fetching ? "Loading message…" : summary.text}
-            </span>
-          </ListRow>
-          <div
-            id={bodyId}
-            hidden={!showAll}
-            className={showAll ? "px-2.5 pt-1.5 pb-2.5" : undefined}
-          >
-            {showAll ? body : null}
-          </div>
-        </>
-      ) : (
-        body
-      )}
-      {!summary && isLong && (
+      {body}
+      {isLong && (
         <Button
           variant="quiet"
           size="sm"
@@ -254,33 +217,148 @@ export function ClampedBody({
   );
 }
 
-function AgentMessageBody({
+/**
+ * Correspondence with another agent, drawn as one step row like a tool call
+ * or a thought: a direction glyph, who it went to or came from, and a one-line
+ * preview. Opening it shows the message itself, then who, when and whether it
+ * arrived. A chat bubble here split the work fold around it and read as if a
+ * person had spoken.
+ */
+function AgentMessageStep({
   entry,
-  content,
-  outgoing,
+  toolResult,
   sessionId,
+  step,
+  enterClass,
 }: {
   entry: TranscriptEntry;
-  content: string;
-  outgoing: boolean;
+  toolResult?: TranscriptEntry;
   sessionId?: string;
+  step: boolean;
+  enterClass?: string;
 }) {
+  const e = classifyEntry(entry);
+  const outgoing = outgoingAgentMessage(e);
+  const peerId = outgoing ? outgoing.to : e.notice?.link?.sessionId;
+  const name = useAgentName(peerId);
+  const content = outgoing?.content ?? e.content;
   const summary = useAgentMessageSummary(sessionId, entry.id, content);
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
+  const delivery = outgoing ? agentDeliveryStatus(toolResult) : null;
+  const failed = delivery === "Not sent";
+  const title = outgoing
+    ? `To ${name}`
+    : e.notice?.kind === "worker-report"
+      ? `Report from ${name}`
+      : `From ${name}`;
   return (
-    <ClampedBody
-      summary={summary}
-      className={cn(msgBody, "markdown text-fg")}
-      content={content}
-      entry={outgoing ? undefined : entry}
-      sessionId={sessionId}
-      transformContent={
-        outgoing
-          ? undefined
-          : (full) =>
-              classifyEntry({ ...entry, notice: undefined, content: full })
-                .content
+    <div
+      className={cn(step ? msgStepRowBare : msgRow, enterClass)}
+      data-eid={e.id}
+      data-agent-message={outgoing ? "outgoing" : "incoming"}
+      role="group"
+      aria-label={
+        outgoing ? "Outgoing agent message" : "Incoming agent message"
       }
-    />
+    >
+      <div className="-ml-2 -mr-1">
+        <ListRow
+          variant="step"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          aria-label={`${open ? "Collapse" : "Expand"} message: ${title}`}
+          title={`${summary.label}\n${summary.text}`}
+          onClick={() => setOpen(!open)}
+          className="group items-baseline phone:min-h-10 phone:items-center"
+        >
+          <span className="relative flex size-step-glyph flex-shrink-0 self-center items-center justify-center text-faint">
+            <span className="transition-opacity duration-micro group-hover:opacity-0">
+              <IconArrowUpRight
+                size={20}
+                className={cn(!outgoing && "rotate-180")}
+              />
+            </span>
+            <IconChevronRight
+              size={20}
+              className={cn(
+                // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
+                "absolute block text-dim opacity-0 transition-[opacity,transform] duration-micro group-hover:opacity-100",
+                open && "rotate-90",
+              )}
+            />
+          </span>
+          <span className="min-w-0 max-w-[60%] flex-shrink-0 truncate phone:max-w-none phone:flex-shrink text-item-title leading-5 font-medium text-dim transition-colors group-hover:text-fg">
+            {title}
+          </span>
+          {failed ? (
+            <span className="flex-shrink-0 text-label leading-4 text-red">
+              Not sent
+            </span>
+          ) : (
+            !open && (
+              // Phones have room for who, not what: the preview would cut
+              // both down to a few letters each.
+              <span className="min-w-0 truncate text-label leading-4 text-dim phone:hidden">
+                {summary.text}
+              </span>
+            )
+          )}
+        </ListRow>
+      </div>
+      <div
+        id={bodyId}
+        hidden={!open}
+        className={open ? "mb-1 ml-step-indent mr-1" : undefined}
+      >
+        {open && (
+          <>
+            <ClampedBody
+              className={cn(msgBody, "markdown text-fg")}
+              content={content}
+              entry={outgoing ? undefined : entry}
+              sessionId={sessionId}
+              transformContent={
+                outgoing
+                  ? undefined
+                  : (full) =>
+                      classifyEntry({
+                        ...entry,
+                        notice: undefined,
+                        content: full,
+                      }).content
+              }
+            />
+            <EntryImages
+              images={unplacedMedia(e.images, e.content)}
+              sessionId={sessionId}
+            />
+            <EntryVideos videos={unplacedMedia(e.videos, e.content)} />
+            <EntryFiles files={e.files} />
+            <EntryPastedTexts entry={e} sessionId={sessionId} />
+            <div className="mt-1 flex items-center gap-1.5 text-meta text-faint">
+              {delivery && (
+                <span className={cn(failed && "text-red")}>{delivery}</span>
+              )}
+              {delivery && <span aria-hidden="true">·</span>}
+              <span>{shortTime(e.timestamp)}</span>
+              {peerId && peerId !== sessionId && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href={`${BASE_PATH}/session/${encodeURIComponent(peerId)}`}
+                    data-session-id={peerId}
+                    className="rounded-control text-faint no-underline hover:text-fg hover:underline focus-visible:outline-2 focus-visible:outline-focus-ring"
+                  >
+                    Open session
+                  </a>
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -1086,71 +1164,20 @@ export const MessageBubble = function MessageBubble({
   if (e.notice?.kind === "ask" && e.notice.ask)
     return <AnsweredAskCard record={e.notice.ask} entryId={e.id} />;
 
-  const outgoing = outgoingAgentMessage(e);
-  const peerMessage =
-    e.notice?.kind === "session-notice" || e.notice?.kind === "worker-report";
-  if (outgoing || peerMessage) {
-    const senderId = outgoing ? sessionId : e.notice?.link?.sessionId;
+  if (
+    outgoingAgentMessage(e) ||
+    e.notice?.kind === "session-notice" ||
+    e.notice?.kind === "worker-report"
+  )
     return (
-      <div
-        className={cn(msgRow, enterClass)}
-        data-eid={e.id}
-        data-agent-message={outgoing ? "outgoing" : "incoming"}
-        role="group"
-        aria-label={
-          outgoing ? "Outgoing agent message" : "Incoming agent message"
-        }
-      >
-        <div
-          className={cn(
-            "mb-1 flex w-fit max-w-full min-w-0 items-center gap-1 text-meta text-faint",
-            outgoing ? "self-end" : "self-start",
-          )}
-          data-agent-message-header=""
-        >
-          <span className="inline-flex shrink-0 items-center gap-0.5">
-            <IconArrowUpRight
-              className={cn("size-3.5", !outgoing && "rotate-180")}
-            />
-            {outgoing ? "To agent" : "From agent"}
-          </span>
-          <AgentIdentity
-            sessionId={outgoing?.to ?? senderId}
-            linked
-            current={(outgoing?.to ?? senderId) === sessionId}
-            className="max-w-96 flex-1"
-          />
-          <MsgTime ts={e.timestamp} />
-          {outgoing && <AgentDeliveryMark result={toolResult} />}
-        </div>
-        {e.notice?.kind === "worker-report" && (
-          <span className="mb-1 text-meta text-faint">Worker report</span>
-        )}
-        <div
-          className={cn(
-            msgBubbleUser,
-            "flex w-fit min-w-0 flex-col rounded-xl p-0",
-            // The accent tint is reserved for your own words.
-            outgoing ? "bg-accent/10" : "self-start bg-panel",
-          )}
-        >
-          <AgentMessageBody
-            entry={entry}
-            content={outgoing?.content ?? displayContent}
-            outgoing={!!outgoing}
-            sessionId={sessionId}
-          />
-        </div>
-        <EntryImages
-          images={unplacedMedia(e.images, e.content)}
-          sessionId={sessionId}
-        />
-        <EntryVideos videos={unplacedMedia(e.videos, e.content)} />
-        <EntryFiles files={e.files} />
-        <EntryPastedTexts entry={e} sessionId={sessionId} />
-      </div>
+      <AgentMessageStep
+        entry={entry}
+        toolResult={toolResult}
+        sessionId={sessionId}
+        step={step}
+        enterClass={enterClass}
+      />
     );
-  }
 
   // A side agent's note gets the plugin's answers, not a bare show toggle.
   if (e.notice?.kind === "you-should-know")

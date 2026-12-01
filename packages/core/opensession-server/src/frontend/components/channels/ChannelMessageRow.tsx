@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { reminderPresets } from "../../../shared/slack-message-actions";
 import { decodeSlackMentions } from "../../../shared/slack-mentions";
 import type {
   ChannelMessage,
@@ -6,6 +7,7 @@ import type {
 } from "../../lib/api/slack-channels";
 import { fetchSlackUsers } from "../../lib/api/shipped-changes";
 import { fetchPermalink, fileSrc } from "../../lib/api/slack-channels";
+import { openLightbox } from "../../lib/media-lightbox";
 import { messageTime, replySummary, timeAgo } from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { copyToClipboard } from "../../lib/share-link";
@@ -24,6 +26,8 @@ import {
   IconLink,
   IconMail,
   IconForward,
+  IconClock,
+  IconPin,
   IconMessage,
   IconPencil,
   IconReactionAdd,
@@ -39,6 +43,7 @@ import { RichAttachments, RichBlocks } from "./RichContent";
 import { SlackText } from "./SlackText";
 
 const JUMP_GLYPH = <IconArrowRight size={22} />;
+const PINNED_GLYPH = <IconPin size={14} dense className="text-yellow" />;
 /** Slack's quick reactions, first in a message's long-press menu. */
 const QUICK_REACTIONS: ReadonlyArray<readonly [name: string, char: string]> = [
   ["+1", "\u{1F44D}"],
@@ -134,6 +139,33 @@ function MessageVideo({
 }
 
 function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
+  // The message's images, browsed together in the app's lightbox.
+  const images = files.flatMap((file) =>
+    !file.video && file.thumb
+      ? [
+          {
+            kind: "image" as const,
+            src: fileSrc(file.full ?? file.thumb),
+            description: file.name,
+          },
+        ]
+      : [],
+  );
+  const openImage = (event: React.MouseEvent, file: (typeof files)[number]) => {
+    // A modified click still opens the file in Slack, in a new tab.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey)
+      return;
+    event.preventDefault();
+    const src = fileSrc(file.full ?? file.thumb ?? "");
+    openLightbox(
+      images,
+      Math.max(
+        0,
+        images.findIndex((image) => image.src === src),
+      ),
+      event.currentTarget.querySelector("img"),
+    );
+  };
   return (
     <div className="mt-1 flex flex-col gap-1">
       {files.map((file, index) =>
@@ -146,7 +178,9 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
               href={file.permalink}
               target="_blank"
               rel="noreferrer"
-              className="block w-fit max-w-[min(100%,480px)] overflow-hidden rounded-lg border border-line"
+              aria-label={`Open ${file.name}`}
+              onClick={(event) => openImage(event, file)}
+              className="block w-fit max-w-[min(100%,480px)] cursor-zoom-in overflow-hidden rounded-lg border border-line"
             >
               <img
                 src={fileSrc(file.thumb)}
@@ -254,6 +288,8 @@ export function ChannelMessageRow({
   onDelete,
   onMarkUnread,
   onForward,
+  onPin,
+  onRemind,
   onJump,
   inThread = false,
   highlight = false,
@@ -279,6 +315,10 @@ export function ChannelMessageRow({
   onMarkUnread?: () => void;
   /** Send it on to another conversation. */
   onForward?: () => void;
+  /** Pin it to the conversation, or take the pin off. */
+  onPin?: () => void;
+  /** Have Slack remind you of it at a time (Unix seconds). */
+  onRemind?: (at: number) => void;
   /** A search result: open its conversation at it. */
   onJump?: () => void;
   /** A search result that is a thread reply. */
@@ -329,6 +369,30 @@ export function ChannelMessageRow({
           <IconForward size={20} className={MENU_ICON} />
           <Menu.Label>Forward message</Menu.Label>
         </Menu.Item>
+      )}
+      {onPin && (
+        <Menu.Item onClick={onPin}>
+          <IconPin size={20} className={MENU_ICON} />
+          <Menu.Label>
+            {message.pinned ? "Unpin from channel" : "Pin to channel"}
+          </Menu.Label>
+        </Menu.Item>
+      )}
+      {onRemind && (
+        <Menu.SubmenuRoot>
+          <Menu.SubmenuTrigger>
+            <IconClock size={20} className={MENU_ICON} />
+            <Menu.Label>Remind me about this</Menu.Label>
+            <Menu.SubmenuArrow />
+          </Menu.SubmenuTrigger>
+          <Menu.Popup>
+            {reminderPresets().map((preset) => (
+              <Menu.Item key={preset.label} onClick={() => onRemind(preset.at)}>
+                <Menu.Label>{preset.label}</Menu.Label>
+              </Menu.Item>
+            ))}
+          </Menu.Popup>
+        </Menu.SubmenuRoot>
       )}
       {onMarkUnread && (
         <Menu.Item onClick={onMarkUnread}>
@@ -448,6 +512,12 @@ export function ChannelMessageRow({
                   {messageTime(message.ts)}
                 </span>
               )}
+            </div>
+          )}
+          {message.pinned && (
+            <div className="flex items-center gap-1 text-meta text-faint">
+              {PINNED_GLYPH}
+              Pinned
             </div>
           )}
           {inThread && (
