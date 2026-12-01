@@ -475,6 +475,9 @@ html[data-theme="light"] .composer-hl .cmp-fence {
 .markdown tr:last-child td {
   border-bottom: none;
 }
+.markdown :is(th, td):last-child {
+  padding-right: 0;
+}
 /* On a phone a table squeezes every column into the screen width: a
    description wraps to a word or two per line and `anywhere` splits "#412"
    into three. Keep short values whole, give prose columns (marked by the
@@ -1672,9 +1675,11 @@ html[data-theme="light"] span.commit-ref:hover {
   overflow-x: auto;
   max-width: 100%;
 }
+/* Sized to its content, up to the column: stretching a short table to the
+   full width pushes its columns apart and hands all the slack to whichever
+   column has the longest text. */
 .markdown .md-smart-table-wrap table {
   display: table;
-  width: 100%;
   margin: 0;
   overflow: visible;
 }
