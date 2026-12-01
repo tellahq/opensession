@@ -119,6 +119,7 @@ import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { useRoomAfterResize } from "../lib/shell-resize";
 import type { NewTabMorphOrigin } from "../lib/session-tabs-types";
 import { ArchivedSessionItems } from "./ArchivedSessionItems";
+import { PanelGap } from "./session/PanelGap";
 import { RenameDialog } from "./RenameDialog";
 import {
   contentWidth,
@@ -640,6 +641,7 @@ export function WorkspacePane({
   const infoPanel = !isPhone && panelOpen && (
     <>
       <div className={PANEL_OVERLAY} onClick={() => setPanelOpen(false)} />
+      <PanelGap />
       <aside
         className={cn(PANEL_SHELL, sidePanel.entering && PANEL_ENTER)}
         style={sidePanel.style}
