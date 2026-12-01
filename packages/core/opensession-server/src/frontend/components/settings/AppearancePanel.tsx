@@ -22,7 +22,6 @@ import {
   useMinibarIconsPref,
   type MinibarIconsPref,
 } from "../../lib/minibar-icons-pref";
-import { setNewLayoutPref, useNewLayoutPref } from "../../lib/new-layout-pref";
 import {
   setTimeFormatPref,
   useTimeFormatPref,
@@ -222,7 +221,6 @@ export function AppearanceSection() {
   );
   const [accent, setAccent] = useState<AccentTheme>(getAccentTheme);
   useEffect(() => onAccentThemeChanged(() => setAccent(getAccentTheme())), []);
-  const newLayout = useNewLayoutPref();
   const glass = useGlassPref();
   const minibarIcons = useMinibarIconsPref();
   const timeFormat = useTimeFormatPref();
@@ -323,19 +321,6 @@ export function AppearanceSection() {
             }
           />
           {!isPhone && (
-            <SettingRow
-              title="New layout"
-              desc="Places in a minibar."
-              control={
-                <Switch
-                  aria-label="New layout"
-                  checked={newLayout}
-                  onCheckedChange={setNewLayoutPref}
-                />
-              }
-            />
-          )}
-          {!isPhone && newLayout && (
             <SettingRow
               title="Minibar icons"
               desc="Bubbly draws each place as a glossy bubble."

@@ -37,8 +37,8 @@ describe("thread cards under a turn", () => {
 
   test("working appears once and respects reduced motion", () => {
     const html = render({ isRunning: true });
-    expect(html.match(/Working/g)).toHaveLength(1);
-    expect(html).toContain("motion-safe:animate-pulse");
+    expect(html.match(/\bWorking/g)).toHaveLength(1);
+    expect(html).toContain("thread-classes__threadStyles.dotWorking");
   });
 
   test("a working thread says which step it is on", () => {
@@ -56,7 +56,7 @@ describe("thread cards under a turn", () => {
   test("preserves blockers and failure status", () => {
     const waiting = render({ waitingForInput: true });
     expect(waiting).toContain("Waiting for an answer");
-    expect(waiting).toContain("text-blue");
+    expect(waiting).toContain("ThreadCards__styles.blocked");
     expect(
       render({
         lastRunError: {

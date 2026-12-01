@@ -48,7 +48,6 @@ import {
   setMinibarItemShown,
   useMinibarItems,
 } from "../lib/minibar-pref";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import type { PageAskRequest } from "../lib/page-ask";
 import {
   onSidebarToolsChanged,
@@ -63,19 +62,15 @@ import { cn } from "../ui/cn";
 import { Input } from "../ui/input";
 import { Menu } from "../ui/menu";
 import { Segmented, SegmentedOption } from "../ui/segmented";
-import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
+import { Card } from "../ui/card";
+import { EmptyState, InlineAlert, Skeleton, SkeletonBar } from "../ui/state";
 import { Dot } from "../ui/status";
 import { toast } from "../ui/toast";
 import { Tooltip } from "../ui/tooltip";
 import { space } from "../ui/tokens.stylex";
 import { TopBar, TopBarActions, TopBarTitle } from "../ui/top-bar";
 import { Composer } from "./Composer";
-import {
-  IconCheck,
-  IconDollarCircle,
-  IconDotsHorizontal,
-  IconPin,
-} from "./icons";
+import { IconCheck, IconDotsHorizontal, IconPin } from "./icons";
 import { ChartCard, StatTile, VizStyle, type Series } from "./viz/chart-kit";
 import { LineChart, MovementChart } from "./viz/trend-charts";
 
@@ -109,9 +104,9 @@ function storedRange(): ChartMogulRange {
 }
 
 /** Whether ChartMogul has a place of its own in your navigation: the
- *  minibar in the new layout, the tools list in the old one. */
+ *  minibar on desktop, the tools list on phones. */
 function usePinned(): [boolean, (pinned: boolean) => void] {
-  const newLayout = useNewLayoutPref();
+  const minibarShown = !useIsPhone();
   const minibar = parseMinibarItems(useMinibarItems());
   const [toolShown, setToolShown] = useState(
     () => !readHiddenSidebarTools().has("chartmogul"),
@@ -123,9 +118,9 @@ function usePinned(): [boolean, (pinned: boolean) => void] {
       ),
     [],
   );
-  const pinned = newLayout ? minibar.has("chartmogul") : toolShown;
+  const pinned = minibarShown ? minibar.has("chartmogul") : toolShown;
   const setPinned = (next: boolean) => {
-    if (newLayout) setMinibarItemShown("chartmogul", next);
+    if (minibarShown) setMinibarItemShown("chartmogul", next);
     else setSidebarToolVisible("chartmogul", next);
   };
   return [pinned, setPinned];
@@ -153,7 +148,7 @@ function ConnectForm({
   return (
     <EmptyState
       placement="page"
-      icon={<IconDollarCircle size={22} />}
+      art="chart"
       title="Connect ChartMogul"
       className="mt-12 phone:mt-6"
     >
@@ -162,7 +157,7 @@ function ConnectForm({
         question about them. One key connects it for everyone here.
       </p>
       <form
-        className="mx-auto mt-5 flex w-full max-w-100 gap-2 phone:flex-col"
+        className="mx-auto mt-6 flex w-full max-w-110 gap-2 phone:flex-col"
         onSubmit={(event) => {
           event.preventDefault();
           submit();
@@ -174,16 +169,22 @@ function ConnectForm({
           spellCheck={false}
           aria-label="ChartMogul API key"
           placeholder="API key"
+          size="lg"
           value={key}
           onChange={(event) => setKey(event.target.value)}
           className="min-w-0 flex-1"
         />
-        <Button type="submit" variant="primary" disabled={!key.trim() || busy}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          disabled={!key.trim() || busy}
+        >
           {busy ? "Connecting" : "Connect"}
         </Button>
       </form>
       {error && (
-        <InlineAlert appearance="plain" className="mx-auto mt-3 max-w-100">
+        <InlineAlert appearance="plain" className="mx-auto mt-3 max-w-110">
           {error}
         </InlineAlert>
       )}
@@ -315,6 +316,123 @@ function ActivityCard({
         </div>
       )}
     </ChartCard>
+  );
+}
+
+const TILE_LABELS = ["42%", "38%", "58%", "36%", "64%", "52%"];
+// A rising line and uneven columns: the shapes the cards will draw.
+const GHOST_TREND =
+  "0,78 9,74 18,72 27,66 36,62 45,55 55,50 64,44 73,40 82,33 91,30 100,26";
+const GHOST_ROWS = ["30%", "24%", "34%", "28%", "20%"];
+const GHOST_COLUMNS = [62, 74, 58, 80, 66, 52, 70, 46, 60, 40, 54, 36];
+
+/** A ghost card: its title, its line, and a faint chart on the grid the
+ *  real one draws, so the page reads as charts before the numbers land. */
+function ChartGhost({
+  title,
+  height,
+  kind,
+}: {
+  title: string;
+  height: number;
+  kind: "line" | "bars" | "rows";
+}) {
+  if (kind === "rows")
+    return (
+      <Card className="min-w-0 bg-raised p-5">
+        <SkeletonBar width={title} />
+        <SkeletonBar width="64%" line="supporting" />
+        <div className="mt-3 flex flex-col justify-between" style={{ height }}>
+          {GHOST_ROWS.map((width, index) => (
+            <div
+              key={width}
+              className={cn(
+                "flex items-center gap-3 py-3",
+                index > 0 && "border-t border-line",
+              )}
+            >
+              <Dot tone="current" style={{ color: "var(--hover)" }} />
+              <SkeletonBar width={width} />
+              <SkeletonBar width="12%" className="ml-auto" />
+            </div>
+          ))}
+        </div>
+      </Card>
+    );
+  return (
+    <Card className="min-w-0 bg-raised p-5">
+      <SkeletonBar width={title} />
+      <SkeletonBar width="52%" line="supporting" />
+      <div className="relative mt-4" style={{ height }}>
+        <div className="absolute inset-0 flex flex-col justify-between">
+          {[0, 1, 2, 3].map((line) => (
+            <svg key={line} className="block h-px w-full" aria-hidden>
+              <line
+                x1="0"
+                x2="100%"
+                y1="0.5"
+                y2="0.5"
+                stroke="var(--border)"
+                strokeDasharray="2 4"
+              />
+            </svg>
+          ))}
+        </div>
+        {kind === "line" ? (
+          <svg
+            className="absolute inset-0 size-full overflow-visible"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden
+          >
+            <polyline
+              points={GHOST_TREND}
+              fill="none"
+              stroke="var(--hover)"
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+        ) : (
+          <div className="absolute inset-0 flex items-end gap-2 px-2">
+            {GHOST_COLUMNS.map((column, index) => (
+              <div
+                key={index}
+                className="flex-1 rounded-t-sm bg-hover"
+                style={{ height: `${column}%` }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+/** The dashboard in outline while its numbers load, so they land in place
+ *  instead of replacing a spinner. */
+function DashboardSkeleton() {
+  return (
+    <Skeleton label="Loading ChartMogul">
+      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {TILE_LABELS.map((width) => (
+          <Card key={width} className="min-w-0 bg-raised px-5 py-4">
+            <SkeletonBar width={width} />
+            <SkeletonBar width="72%" className="mt-2" style={{ height: 22 }} />
+            <SkeletonBar width="48%" line="supporting" />
+          </Card>
+        ))}
+      </div>
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="lg:col-span-2">
+          <ChartGhost title="12%" height={240} kind="line" />
+        </div>
+        <ChartGhost title="30%" height={220} kind="bars" />
+        <ChartGhost title="38%" height={220} kind="rows" />
+      </div>
+    </Skeleton>
   );
 }
 
@@ -810,9 +928,7 @@ export function ChartMogul({
               {statusError}
             </InlineAlert>
           )}
-          {!status && !statusError && (
-            <LoadingState className="h-60">Loading ChartMogul</LoadingState>
-          )}
+          {!status && !statusError && <DashboardSkeleton />}
           {showSetup && (
             <ConnectForm
               error={changingKey ? undefined : status?.error}
@@ -843,9 +959,7 @@ export function ChartMogul({
               {error}
             </InlineAlert>
           )}
-          {live && !summary && !error && (
-            <LoadingState className="h-60">Loading ChartMogul</LoadingState>
-          )}
+          {live && !summary && !error && <DashboardSkeleton />}
           {live && summary && (
             <div className={cn("transition-opacity", loading && "opacity-60")}>
               <Dashboard summary={summary} />

@@ -29,16 +29,22 @@ import {
 import { sx } from "../ui/sx";
 import { TextShimmer } from "../ui/text-shimmer";
 import { Tooltip } from "../ui/tooltip";
+import { useIsPhone } from "../hooks/useIsPhone";
 import { IconArrowUp, IconPencil, IconPullRequest, IconTrash } from "./icons";
 
 /** The label carries its own motion instead of standing next to a spinner:
  *  a highlight crosses the word, which reads as "not settled yet" without a
  *  second moving thing in the row. Settled states ("Queued") do not take it. */
-const sendingShimmer =
-  "text-faint [--text-shimmer-highlight:var(--text-dim)] " +
-  "[--text-shimmer-duration:1.8s] [--text-shimmer-easing:linear]";
 
 const styles = stylex.create({
+  /** The sending label's shimmer: faint ink, a dim highlight, an even
+   *  1.8s sweep. */
+  sending: {
+    color: color.faint,
+    "--text-shimmer-highlight": color.dim,
+    "--text-shimmer-duration": "1.8s",
+    "--text-shimmer-easing": "linear",
+  },
   list: { display: "flex", flexDirection: "column", gap: space.s8 },
   /** One queued row. Centred: the body is a single truncated line, so the
    *  tallest thing in it is the attachment preview, if any. */
@@ -120,6 +126,13 @@ const styles = stylex.create({
     color: color.fg,
   },
   bodyDim: { color: color.dim },
+  /** A lone row names its own state instead of standing under a
+   *  "1 message queued" heading: one line, not two. */
+  lead: {
+    marginRight: space.s8,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
   /** Whose message it is: a teammate's name, or "GitHub". */
   from: {
     marginRight: space.s6,
@@ -137,12 +150,16 @@ const styles = stylex.create({
     display: "inline-flex",
     flexShrink: 0,
     alignItems: "center",
-    gap: space.s2,
+    gap: { default: space.s2, [media.phone]: space.s0 },
     marginBlock: {
       default: `calc(-1 * ${space.s4})`,
       [media.phone]: `calc(-1 * ${space.s12})`,
     },
   },
+  /** An icon button in that cluster. A phone keeps the full 44px height
+   *  but not the 44px width: three of those side by side spread the
+   *  glyphs a thumb apart, and the row reads as gaps. */
+  action: { width: { default: null, [media.phone]: controlHeight.lg } },
 });
 
 interface Props {
@@ -171,6 +188,8 @@ interface QueueContentProps {
   github?: boolean;
   /** GitHub and in-flight rows read dim. */
   dim?: boolean;
+  /** Leads the line with "Queued" when it stands alone in the flap. */
+  lead?: boolean;
 }
 
 function QueueContent({
@@ -179,6 +198,7 @@ function QueueContent({
   currentUser,
   github = false,
   dim = false,
+  lead = false,
 }: QueueContentProps) {
   const firstImage = item.images?.[0];
   const imageCount = item.images?.length ?? 0;
@@ -211,6 +231,7 @@ function QueueContent({
       {/* Genuine user content: `.selectable` opts it back in from the app
           chrome's global selection block. */}
       <div {...sx([styles.body, dim && styles.bodyDim], "selectable")}>
+        {lead && <span {...stylex.props(styles.lead)}>Queued</span>}
         {from && <span {...stylex.props(styles.from)}>{from}</span>}
         {github && !isReview && (
           <span {...stylex.props(styles.from)}>GitHub</span>
@@ -245,9 +266,18 @@ export function SessionQueue({
   onEditOutbox,
   onDiscardOutbox,
 }: Props) {
+  const phone = useIsPhone();
+  // One queued message needs no heading over it: the row says "Queued"
+  // itself, or on a phone, where the word would cost the message its room,
+  // the flap over "Queue for when it finishes" does. In-flight rows
+  // already carry their own status.
+  const lone =
+    shownQueued.length === 1 &&
+    pendingQueue.length === 0 &&
+    durableOutbox.length === 0;
   return (
     <div {...stylex.props(composerFlap.flap)} aria-label="Queued messages">
-      <div {...stylex.props(section.label)}>{queueTitle}</div>
+      {!lone && <div {...stylex.props(section.label)}>{queueTitle}</div>}
       <Reorder.Group
         as="div"
         axis="y"
@@ -291,9 +321,10 @@ export function SessionQueue({
                 {canEdit && (
                   <Tooltip label="Edit in composer">
                     <Button
-                      variant="ghost"
+                      variant="quiet"
                       size="sm"
                       icon={<IconPencil />}
+                      xstyle={styles.action}
                       aria-label="Edit in composer"
                       onClick={() => onEditQueued(item)}
                     />
@@ -301,9 +332,10 @@ export function SessionQueue({
                 )}
                 <Tooltip label={label}>
                   <Button
-                    variant="ghost"
+                    variant="quiet"
                     size="sm"
                     icon={<IconTrash />}
+                    xstyle={styles.action}
                     aria-label={label}
                     onClick={() => onDeleteQueued(item.id, index)}
                   />
@@ -316,14 +348,28 @@ export function SessionQueue({
                         : "Messages with files must remain queued"
                     }
                   >
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      icon={<IconArrowUp />}
-                      aria-label="Send now"
-                      disabled={!canSteer}
-                      onClick={() => onSteerQueued(item.id, index)}
-                    />
+                    {/* Labelled where there is room: a bare up arrow in a
+                        list you can drag reads as "move up". */}
+                    {phone ? (
+                      <Button
+                        variant="quiet"
+                        size="sm"
+                        icon={<IconArrowUp />}
+                        xstyle={styles.action}
+                        aria-label="Send now"
+                        disabled={!canSteer}
+                        onClick={() => onSteerQueued(item.id, index)}
+                      />
+                    ) : (
+                      <Button
+                        variant="soft"
+                        size="sm"
+                        disabled={!canSteer}
+                        onClick={() => onSteerQueued(item.id, index)}
+                      >
+                        Send now
+                      </Button>
+                    )}
                   </Tooltip>
                 )}
               </div>
@@ -333,6 +379,7 @@ export function SessionQueue({
                 currentUser={currentUser}
                 github={github}
                 dim={github}
+                lead={lone && !phone}
               />
             </Reorder.Item>
           );
@@ -352,7 +399,9 @@ export function SessionQueue({
               {settingUpWorkspace ? (
                 "Queued"
               ) : (
-                <TextShimmer className={sendingShimmer}>Queueing</TextShimmer>
+                <TextShimmer className={stylex.props(styles.sending).className}>
+                  Queueing
+                </TextShimmer>
               )}
             </span>
           </div>
@@ -378,7 +427,7 @@ export function SessionQueue({
           {item.state !== "failed" && (
             <div {...stylex.props(styles.actions)}>
               <span {...stylex.props(styles.status)} role="status">
-                <TextShimmer className={sendingShimmer}>
+                <TextShimmer className={stylex.props(styles.sending).className}>
                   {item.state === "sending" ? "Sending" : "Waiting to send"}
                 </TextShimmer>
               </span>

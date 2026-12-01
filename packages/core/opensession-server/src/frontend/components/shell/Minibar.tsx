@@ -86,7 +86,12 @@ const MinibarRail = forwardRef<HTMLElement, ComponentPropsWithoutRef<"nav">>(
         data-minibar
         {...props}
         className={cn(
-          "wco-chrome relative flex w-14 shrink-0 flex-col items-center gap-1 pt-1 pb-2 [html.wco_&]:pt-[var(--desktop-header-h)]",
+          // In the desktop shell the places start under the traffic lights
+          // (12px, centred on a 44px row, so they end at 28px). 40px puts
+          // the first glyph 20px under them, the same step as from one
+          // glyph to the next. The full header row left a gap nearly twice
+          // that.
+          "wco-chrome relative flex w-14 shrink-0 flex-col items-center gap-1 pt-2 pb-2 [html.wco_&]:pt-10",
           // A hairline between the rail and the sidebar. It stops short of
           // the window's bottom edge by the workspace panel's own 4px gap
           // (WORKSPACE_SHELL), so the two end on one line. In the desktop
@@ -306,7 +311,7 @@ export function Minibar({
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger render={<MinibarRail />}>
-        <div className="mt-1 flex flex-col items-center gap-1">
+        <div className="flex flex-col items-center gap-1">
           <PlaceButton
             label="Sessions"
             active={place === "sessions" && !pinnedHere}
