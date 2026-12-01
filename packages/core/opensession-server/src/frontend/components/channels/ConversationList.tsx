@@ -1,4 +1,5 @@
 import { useChannelActivity } from "../../hooks/useChannelActivity";
+import { prefetchConversation } from "../../lib/channel-message-cache";
 import { useActivitySeen } from "../../lib/channel-activity";
 import { unseenCount } from "../../lib/channel-activity-model";
 import { mentionCounts } from "../../lib/channel-notify-model";
@@ -208,6 +209,11 @@ function ConversationRow({
           <ListRow
             aria-current={active ? "page" : undefined}
             onClick={() => onOpen(conversation.id)}
+            // Loaded on the way to the click, so it opens at once.
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse")
+                prefetchConversation(conversation.id);
+            }}
             className={cn(
               sidebarToolRowClass(active),
               active ? "hover:bg-selected" : "hover:bg-transparent",
