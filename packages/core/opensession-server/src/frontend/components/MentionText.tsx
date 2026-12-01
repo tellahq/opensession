@@ -1,7 +1,21 @@
+import * as stylex from "@stylexjs/stylex";
 import React from "react";
 import { parseMentions } from "../lib/mention-text";
 import { usePeople } from "../lib/people";
 import { githubLoginFor } from "./UserAvatar";
+import { color, geometry, media, tint } from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  link: {
+    color: color.accent,
+    textDecorationLine: "underline",
+    textDecorationColor: {
+      default: tint.accent40,
+      ":hover": { default: tint.accent40, [media.hover]: color.accent },
+    },
+    textUnderlineOffset: geometry.underlineOffset,
+  },
+});
 
 /**
  * Plain human text with @-mentions rendered as the person they name. Team
@@ -29,7 +43,7 @@ export function MentionText({ text }: { text: string }) {
               href={token.text}
               target="_blank"
               rel="noreferrer"
-              className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+              {...stylex.props(styles.link)}
             >
               {token.text}
             </a>

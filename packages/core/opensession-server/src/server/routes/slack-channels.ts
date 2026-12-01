@@ -2239,6 +2239,28 @@ const demoFiles = new Map<
   { name: string; type: string; bytes: Uint8Array<ArrayBuffer> }
 >();
 
+/** A placeholder screen for the demo's shared images, kept with the
+ *  uploads so the same route serves it. */
+function demoMockup(step: number, tint: string) {
+  const id = `FDEMO90${step}`;
+  if (!demoFiles.has(id)) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800"><rect width="1200" height="800" fill="#f4f5f7"/><rect x="80" y="80" width="1040" height="640" rx="24" fill="#fff" stroke="#d9dce1"/><rect x="140" y="150" width="${step * 180}" height="16" rx="8" fill="${tint}"/><rect x="140" y="150" width="900" height="16" rx="8" fill="${tint}" opacity="0.15"/><text x="140" y="260" font-family="sans-serif" font-size="48" font-weight="700" fill="#1d1f24">Step ${step} of 5</text><text x="140" y="320" font-family="sans-serif" font-size="28" fill="#6b7078">Add your photo so your team knows it's you</text><circle cx="600" cy="480" r="90" fill="${tint}" opacity="0.2"/><rect x="900" y="620" width="160" height="56" rx="12" fill="${tint}"/></svg>`;
+    demoFiles.set(id, {
+      name: `onboarding-step-${step}.svg`,
+      type: "image/svg+xml",
+      bytes: new TextEncoder().encode(svg),
+    });
+  }
+  const src = `/api/slack/demo-files/${id}`;
+  return {
+    name: `Onboarding step ${step}.png`,
+    thumb: src,
+    full: src,
+    width: 1200,
+    height: 800,
+  };
+}
+
 // The demo instance has no Slack: each demo conversation keeps a short,
 // in-memory history so the Channels place can be shown and posted to.
 const demoHistories = new Map<string, any[]>();
@@ -2286,6 +2308,17 @@ function demoHistory(channelId: string): any[] {
   if (channelId === "CDEMO0001")
     for (const index of [0, 4])
       if (history[index]) history[index].pinned = true;
+  // #design shares two screens, to browse in the lightbox.
+  if (channelId === "CDEMO0001")
+    history.push({
+      ts: `${now - 86400 + 200}.000100`,
+      text: "The two onboarding screens, before and after",
+      userName: "Ada Lovelace",
+      userId: "UDEMOADA",
+      isBot: false,
+      reactions: [],
+      files: [demoMockup(1, "#5b6cf0"), demoMockup(2, "#2fa37a")],
+    });
   // #design carries one message in every rich text shape Slack draws.
   if (channelId === "CDEMO0001")
     history.push({

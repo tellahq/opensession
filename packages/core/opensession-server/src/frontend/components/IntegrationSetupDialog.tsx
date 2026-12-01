@@ -61,21 +61,6 @@ const styles = stylex.create({
     marginTop: space.s2,
     lineHeight: leading.relaxed,
   },
-  /** A flat panel in the dialog rather than a settings plate: no edge, the
-   *  panel fill and a tighter pad. Stated per width (and padding as
-   *  longhands) so each outranks the plate's own value. */
-  panel: {
-    borderWidth: { default: 0, [media.phone]: 0, [media.desktop]: 0 },
-    backgroundColor: {
-      default: color.panel,
-      [media.phone]: color.panel,
-      [media.desktop]: color.panel,
-    },
-    paddingTop: space.s16,
-    paddingRight: space.s16,
-    paddingBottom: space.s16,
-    paddingLeft: space.s16,
-  },
   stack: { display: "flex", flexDirection: "column", gap: space.s16 },
   toggle: { display: "flex", alignItems: "center", gap: space.s16 },
   dialogTitle: { display: "flex", alignItems: "center", gap: space.s10 },
@@ -143,9 +128,7 @@ function ConfigurationSection({
           </p>
         )}
       </header>
-      <SettingsSection className={stylex.props(styles.panel).className}>
-        {children}
-      </SettingsSection>
+      <SettingsSection appearance="flat">{children}</SettingsSection>
     </section>
   );
 }
@@ -662,9 +645,7 @@ export function IntegrationSetupDialog({
             }
             description="Create and install the App that connects GitHub to Open Session."
           />
-          <SettingsSection
-            className={stylex.props(styles.panel, styles.stack).className}
-          >
+          <SettingsSection appearance="flat" xstyle={styles.stack}>
             {githubManifestSetup}
           </SettingsSection>
           <Modal.Footer>
@@ -695,9 +676,7 @@ export function IntegrationSetupDialog({
         {(canToggle || integration.env.length > 0) && (
           <div {...stylex.props(styles.stack)}>
             {canToggle && (
-              <SettingsSection
-                className={stylex.props(styles.panel, styles.toggle).className}
-              >
+              <SettingsSection appearance="flat" xstyle={styles.toggle}>
                 {integration.id === "github" && (
                   <IconTile name="github" size={40} />
                 )}

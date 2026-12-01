@@ -28,7 +28,7 @@ describe("images a person sends", () => {
     expect(html.indexOf("example.test/a.png")).toBeLessThan(
       html.indexOf("cool"),
     );
-    expect(html.match(/size-24/g)).toHaveLength(2);
+    expect(html.match(/MessageBubble__styles\.imageTile/g)).toHaveLength(2);
   });
 
   test("keep one picture at its own shape, still above the words", () => {
@@ -41,7 +41,7 @@ describe("images a person sends", () => {
     expect(html.indexOf("example.test/a.png")).toBeLessThan(
       html.indexOf("cool"),
     );
-    expect(html).not.toContain("size-24");
+    expect(html).not.toContain("MessageBubble__styles.imageTile");
   });
 });
 
