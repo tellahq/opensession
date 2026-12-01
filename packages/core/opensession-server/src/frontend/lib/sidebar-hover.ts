@@ -61,7 +61,8 @@ export function hoverState(s: UnifiedSession): HoverState {
 }
 
 const toneStyles = stylex.create({
-  accent: { color: color.accent },
+  // Accent as text is the readable ink (Tailwind's `text-accent`).
+  accent: { color: color.accentInk },
   blue: { color: color.blue },
   green: { color: color.green },
   purple: { color: color.purple },

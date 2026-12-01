@@ -186,8 +186,11 @@ const styles = stylex.create({
     minWidth: searchField.min,
     flexShrink: 100,
   },
+  // Restates the field's own 10px: a null here would unset it, since
+  // xstyle merges into the field's own call.
   searchField: {
-    paddingInline: { default: null, [media.phone]: space.s14 },
+    display: "block",
+    paddingInline: { default: space.s10, [media.phone]: space.s14 },
   },
   shrink0: { flexShrink: 0 },
   pickerLabel: {

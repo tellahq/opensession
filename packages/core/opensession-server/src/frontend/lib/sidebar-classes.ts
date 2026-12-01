@@ -146,7 +146,13 @@ export const sidebarStyles = stylex.create({
     minWidth: 0,
     flex: "1 1 0%",
     fontWeight: weight.medium,
-    fontSize: { default: null, [media.desktop]: text.itemTitle },
+    // The small field's own steps, restated (xstyle merges into its call),
+    // then the title's size on desktop.
+    fontSize: {
+      default: text.label,
+      [media.phone]: text.inputPhone,
+      [media.desktop]: text.itemTitle,
+    },
   },
   // The face of whoever tagged you, in the slot the unread dot would use.
   mention: {
@@ -172,7 +178,8 @@ export const sidebarStyles = stylex.create({
       ":hover": { default: null, [media.hover]: color.fg },
     },
   },
-  actionOn: { color: color.accent },
+  // Accent as text is the readable ink (Tailwind's `text-accent`).
+  actionOn: { color: color.accentInk },
   actionDone: {
     color: {
       default: color.faint,

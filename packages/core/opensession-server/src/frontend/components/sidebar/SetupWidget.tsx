@@ -94,7 +94,7 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
   },
-  checkDone: { marginRight: space.s4, flexShrink: 0, color: color.accent },
+  checkDone: { marginRight: space.s4, flexShrink: 0, color: color.accentInk },
   checkTodo: {
     marginRight: space.s4,
     display: "flex",
@@ -236,7 +236,7 @@ const styles = stylex.create({
     },
     ...pressable,
   },
-  completedCheck: { marginLeft: space.s4, flexShrink: 0, color: color.accent },
+  completedCheck: { marginLeft: space.s4, flexShrink: 0, color: color.accentInk },
   chevron: {
     marginRight: space.s2,
     flexShrink: 0,
