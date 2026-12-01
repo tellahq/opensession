@@ -738,7 +738,7 @@ export function PlainThreadActions({
               <IconPerson size={20} className={MENU_ICON} />
               <MenuLabel>Assign</MenuLabel>
               {thread.assignee && (
-                <Menu.Shortcut className={classString(styles.shortcutValue)}>
+                <Menu.Shortcut xstyle={styles.shortcutValue}>
                   {thread.assignee.name}
                 </Menu.Shortcut>
               )}
@@ -763,7 +763,7 @@ export function PlainThreadActions({
                 <IconTag size={20} className={MENU_ICON} />
                 <MenuLabel>Labels</MenuLabel>
                 {labels.length > 0 && (
-                  <Menu.Shortcut className={classString(styles.shortcutValue)}>
+                  <Menu.Shortcut xstyle={styles.shortcutValue}>
                     {labels.length > 1
                       ? `${labels[0].name} +${labels.length - 1}`
                       : labels[0].name}
@@ -1740,9 +1740,7 @@ const styles = stylex.create({
     minWidth: plainScale.menuWide,
     maxWidth: plainScale.phoneMenuMaxWidth,
   },
-  /** A field's value beside it in the menu. */
-  /** Passed as MenuShortcut's className (it has no xstyle): no property
-   *  here collides with the shortcut's own styles. */
+  /** A field's value beside it in the menu (MenuShortcut's xstyle). */
   shortcutValue: {
     maxWidth: plainScale.shortcutValue,
     overflow: "hidden",
