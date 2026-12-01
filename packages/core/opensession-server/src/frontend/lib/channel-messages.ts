@@ -44,6 +44,30 @@ export function messageTime(ts: string): string {
   });
 }
 
+/** Slack's timestamp tooltip: "Tuesday, December 1 at 3:05 PM". */
+export function fullDate(ts: string, now = new Date()): string {
+  const date = tsDate(ts);
+  const format: Intl.DateTimeFormatOptions = {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  };
+  if (date.getFullYear() !== now.getFullYear()) format.year = "numeric";
+  return `${date.toLocaleDateString([], format)} at ${messageTime(ts)}`;
+}
+
+/** Messages from others that arrived after `seen`, the newest you had in
+ *  view: the count on "Jump to latest". */
+export function newSince(
+  messages: readonly ChannelMessage[],
+  seen: string | undefined,
+): number {
+  if (!seen) return 0;
+  return messages.filter(
+    (m) => Number(m.ts) > Number(seen) && !m.mine && !m.pending,
+  ).length;
+}
+
 /** The first message someone else sent after `lastRead`, where Slack draws
  *  its "New" line. */
 export function firstUnread(

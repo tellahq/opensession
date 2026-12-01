@@ -12,13 +12,9 @@ import { IconSidebarRight } from "../icons";
 export function SidePanelToggle({
   onClick,
   inPanel = false,
-  pressed,
 }: {
   onClick: () => void;
   inPanel?: boolean;
-  /** Set where the button also drives the summary card (the new layout):
-   *  pressed while the card is up, so the card and its button read as one. */
-  pressed?: boolean;
 }) {
   return (
     <Tooltip label="Toggle side panel">
@@ -32,7 +28,6 @@ export function SidePanelToggle({
         // centered content half a pixel up.
         xstyle={inPanel && styles.inPanel}
         onClick={onClick}
-        aria-pressed={pressed}
         aria-label="Toggle side panel"
         icon={<IconSidebarRight size={22} />}
       />

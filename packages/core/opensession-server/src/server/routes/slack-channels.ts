@@ -1189,6 +1189,27 @@ export async function handleSlackChannelRoutes(
     }
   }
 
+  // The workspace's own emoji, for the picker. Read with your grant
+  // (emoji:read), else the workspace app's token; none on failure.
+  if (path === "/api/slack/emoji" && req.method === "GET") {
+    if (process.env.OPENSESSION_DEMO === "1")
+      return Response.json({ emoji: DEMO_CUSTOM_EMOJI });
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    const { customEmojiMap } = await import("../../agents/slack/emoji");
+    const map = await customEmojiMap(grantToken ?? undefined).catch(
+      () => new Map<string, string>(),
+    );
+    return Response.json({
+      emoji: [...map]
+        .map(([name, url]) => ({ name, url }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    });
+  }
+
   // You: your card, status and whether you set yourself away.
   if (path === "/api/slack/me" && req.method === "GET") {
     if (process.env.OPENSESSION_DEMO === "1") {
@@ -2057,8 +2078,11 @@ export async function handleSlackChannelRoutes(
   if (req.method === "GET") {
     // Newest page by default; `before=<ts>` pages older (exclusive), the
     // same shape the transcript's Load-history uses. `thread_ts=<ts>`
-    // returns that thread's replies instead (parent excluded).
+    // returns that thread's replies instead (parent excluded, unless
+    // `parent=1` asks for it: a session's Slack tab has no channel page to
+    // take it from).
     const threadTs = url.searchParams.get("thread_ts") || undefined;
+    const withParent = url.searchParams.get("parent") === "1";
     const before = url.searchParams.get("before") || undefined;
     const limit = Math.min(
       Math.max(parseInt(url.searchParams.get("limit") || "40", 10) || 40, 1),
@@ -2079,7 +2103,7 @@ export async function handleSlackChannelRoutes(
         },
         grantToken,
       );
-      if (threadTs && Array.isArray(data?.messages))
+      if (threadTs && !withParent && Array.isArray(data?.messages))
         data.messages = data.messages.filter((m: any) => m.ts !== threadTs);
       if (!data?.ok)
         return Response.json(
@@ -2672,6 +2696,24 @@ async function demoChannelMessages(
   const history = demoHistory(channelId);
   if (req.method === "GET") {
     const threadTs = url.searchParams.get("thread_ts");
+    if (threadTs && url.searchParams.get("parent") === "1") {
+      // A thread the demo history does not hold (the demo Slack session's)
+      // gets a stand-in first message, as its replies do below.
+      const parent = history.find((m) => m.ts === threadTs) ?? {
+        ts: threadTs,
+        text: "Found one thing: the second step of onboarding skips the avatar upload on Safari.",
+        userName: "Grace Hopper",
+        userId: "UDEMOGRACE",
+        isBot: false,
+        replyCount: 3,
+        reactions: [],
+      };
+      return Response.json({
+        messages: [parent],
+        hasMore: false,
+        asUser: true,
+      });
+    }
     if (threadTs) {
       const replies = demoHistories.get(`${channelId}:${threadTs}`) ?? [
         {
@@ -3015,3 +3057,14 @@ function demoSent() {
     ],
   };
 }
+
+/** Demo workspace emoji: plain drawn badges, so nothing is fetched. */
+const demoBadge = (fill: string, label: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${fill}"/><text x="16" y="21" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">${label}</text></svg>`,
+  )}`;
+const DEMO_CUSTOM_EMOJI = [
+  { name: "lgtm", url: demoBadge("#2f9e5b", "OK") },
+  { name: "ship-it", url: demoBadge("#3b6fd8", "GO") },
+  { name: "this-is-fine", url: demoBadge("#d9822b", "!") },
+];

@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { statusMenuIcon } from "../../lib/sidebar-lanes";
 import { MINE_STATUS_META, type CtxEntry } from "../../lib/sidebar-types";
 import { snoozePresets } from "../../lib/snoozes";
@@ -9,6 +10,29 @@ import { useWorkspaceRecord } from "../../lib/workspace-records";
 import React from "react";
 import { Menu, MENU_ICON } from "../../ui/menu";
 import { InlineAlert } from "../../ui/state";
+import { cn } from "../../ui/cn";
+import { color, radius, space, text, weight } from "../../ui/tokens.stylex";
+
+const styles = stylex.create({
+  glyph: { display: "inline-flex" },
+  empty: {
+    paddingInline: space.s8,
+    paddingBlock: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  // The alert's plain look sets no padding, so a separate class is safe.
+  alert: { paddingInline: space.s8, paddingBlock: space.s4 },
+  slot: { width: space.s20, height: space.s20, flexShrink: 0 },
+  swatchSlot: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  swatch: { width: space.s12, height: space.s12, borderRadius: radius.pill },
+  contents: { display: "contents" },
+});
 
 /** A row's leading glyph, in the menu's quieter ink unless the row is a
  *  destructive one, whose glyph takes the row's red. */
@@ -20,7 +44,10 @@ function Glyph({
   danger?: boolean;
 }) {
   return (
-    <span className={danger ? "inline-flex" : `inline-flex ${MENU_ICON}`}>
+    // MENU_ICON is the menu's icon ink, no property of the glyph box's.
+    <span
+      className={cn(stylex.props(styles.glyph).className, !danger && MENU_ICON)}
+    >
       {children}
     </span>
   );
@@ -72,10 +99,10 @@ function CollaboratorsFlyout({
           </Menu.Item>
         ))
       ) : (
-        <div className="px-2 py-1 text-meta text-faint">No teammates</div>
+        <div {...stylex.props(styles.empty)}>No teammates</div>
       )}
       {state?.error && (
-        <InlineAlert appearance="plain" className="px-2 py-1">
+        <InlineAlert appearance="plain" xstyle={styles.alert}>
           {state.error}
         </InlineAlert>
       )}
@@ -140,7 +167,7 @@ export function SidebarCtxMenu({
               ))}
               <Menu.Separator />
               <Menu.Item onClick={() => entry.onPick(null)}>
-                <span className="size-5 shrink-0" />
+                <span {...stylex.props(styles.slot)} />
                 <Menu.Label>Auto (default)</Menu.Label>
                 <Menu.Check on={entry.current === null} />
               </Menu.Item>
@@ -174,9 +201,9 @@ export function SidebarCtxMenu({
             <Menu.Popup>
               {ROW_COLORS.map((c) => (
                 <Menu.Item key={c.key} onClick={() => entry.onPick(c.key)}>
-                  <span className="flex size-5 shrink-0 items-center justify-center">
+                  <span {...stylex.props(styles.slot, styles.swatchSlot)}>
                     <span
-                      className="size-3 rounded-full"
+                      {...stylex.props(styles.swatch)}
                       style={{ background: c.hex }}
                     />
                   </span>
@@ -186,7 +213,7 @@ export function SidebarCtxMenu({
               ))}
               <Menu.Separator />
               <Menu.Item onClick={() => entry.onPick(null)}>
-                <span className="size-5 shrink-0" />
+                <span {...stylex.props(styles.slot)} />
                 <Menu.Label>None</Menu.Label>
                 <Menu.Check on={entry.current === null} />
               </Menu.Item>
@@ -269,7 +296,10 @@ export function SidebarCtxMenu({
         {/* The rows' owners close this menu on any window click; a click
             inside it (a flyout, a row that stays open) is not one. React
             carries it here from the submenus' portals too. */}
-        <div className="contents" onClick={(e) => e.stopPropagation()}>
+        <div
+          {...stylex.props(styles.contents)}
+          onClick={(e) => e.stopPropagation()}
+        >
           {body}
         </div>
       </Menu.Popup>

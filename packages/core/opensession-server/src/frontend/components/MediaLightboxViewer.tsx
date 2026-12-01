@@ -1,13 +1,30 @@
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { annotationMarker, lightbox } from "../lib/onboarding.stylex";
 import {
   REGION_HANDLES,
+  type EdgeHandle,
   type MediaLightboxViewerProps,
 } from "../lib/media-lightbox-viewer";
 import { useMediaZoomGesture } from "../hooks/useMediaZoomGesture";
 import { IconPencil, IconTrash } from "./icons";
 import { Button } from "../ui/button";
-import { MediaButton } from "../ui/media-button";
 import { Dot } from "../ui/status";
+import { MediaButton } from "../ui/media-button";
+import {
+  blur,
+  color,
+  controlHeight,
+  corner,
+  media,
+  motion,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
 
 /**
  * Pinch, pan, and zoom surface for one image or diagram. The wrapper owns the
@@ -71,13 +88,10 @@ export function MediaLightboxViewer({
   return (
     <div
       ref={wrapRef}
-      className={`relative flex min-h-0 min-w-0 flex-1 touch-none select-none items-center justify-center self-stretch ${
-        commentMode
-          ? "cursor-crosshair"
-          : zoomed
-            ? "cursor-grab"
-            : "cursor-zoom-in"
-      }`}
+      {...stylex.props(
+        styles.stage,
+        commentMode ? styles.crosshair : zoomed ? styles.grab : styles.zoomIn,
+      )}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
@@ -93,8 +107,9 @@ export function MediaLightboxViewer({
           // The same hairline and corner the photo takes, over the well
           // the diagram is drawn on in the transcript: a light-theme
           // chart is near-black ink, which would be unreadable straight
-          // on the scrim.
-          className="box-border shrink-0 rounded-2xl border border-line bg-[var(--diagram-canvas)] p-4 [transform-origin:0_0] [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
+          // on the scrim. The SVG inside fills it (base-global.css, keyed
+          // on data-lightbox-diagram: React does not render that markup).
+          {...stylex.props(styles.diagram)}
           style={{ width: fit?.w, height: fit?.h, viewTransitionName }}
           // The markup is mermaid's own output, already rendered into the
           // transcript by MarkdownBody; this is the same SVG, resized.
@@ -118,8 +133,10 @@ export function MediaLightboxViewer({
             // screen-sized photo reads as a crop rather than a shape.
             // Anything rounder would leave the scale, and it starts
             // clipping content that sits in a screenshot's own corner.
-            className="min-h-0 min-w-0 max-h-full max-w-full rounded-2xl border border-line object-contain [transform-origin:0_0]"
-            style={{ viewTransitionName }}
+            {...stylex.props(
+              styles.image,
+              styles.viewTransition(viewTransitionName),
+            )}
           />
           {commentMode && shownRegionBox && imageBox && (
             /* What you chose stays at full brightness and everything else
@@ -128,7 +145,7 @@ export function MediaLightboxViewer({
 						   it to the picture's own rounded box so it cannot leak over the
 						   scrim and the chrome. */
             <div
-              className="pointer-events-none absolute overflow-hidden rounded-2xl"
+              {...stylex.props(styles.surroundClip)}
               style={{
                 left: imageBox.left,
                 top: imageBox.top,
@@ -138,7 +155,7 @@ export function MediaLightboxViewer({
               aria-hidden="true"
             >
               <div
-                className="absolute shadow-scrim-surround"
+                {...stylex.props(styles.surround)}
                 style={{
                   left: shownRegionBox.left - imageBox.left,
                   top: shownRegionBox.top - imageBox.top,
@@ -159,7 +176,7 @@ export function MediaLightboxViewer({
               return (
                 <div
                   key={annotation.id}
-                  className="group/annotation absolute z-3 flex items-center"
+                  {...stylex.props(styles.annotation, annotationMarker)}
                   style={{
                     left: imageBox.left + centerX * imageBox.width,
                     top: imageBox.top + centerY * imageBox.height,
@@ -170,32 +187,24 @@ export function MediaLightboxViewer({
                   {/* The pin is the dot; the 40px around it is what the
                       pointer or finger gets. */}
                   <MediaButton
-                    className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full phone:size-11"
+                    xstyle={styles.pin}
                     onClick={() =>
                       setOpenAnnotation(open ? null : annotation.id)
                     }
                     aria-label={`Show annotation: ${annotation.text}`}
                     aria-expanded={open}
                   >
-                    <Dot
-                      tone="accent"
-                      size="badge"
-                      className="shadow-on-media transition-transform duration-micro ease-standard group-hover/annotation:scale-grow group-focus-within/annotation:scale-grow motion-reduce:transition-none"
-                    />
+                    <Dot tone="accent" size="badge" xstyle={styles.pinDot} />
                   </MediaButton>
                   <div
-                    className={cn(
-                      "absolute top-1/2 flex w-[min(260px,56vw)] -translate-y-1/2 items-center gap-1 rounded-popup bg-black/70 p-1.5 pl-3 text-white smooth-shadow-lg backdrop-blur-xl transition-[opacity,scale] duration-micro ease-standard motion-reduce:transition-none",
-                      opensLeft
-                        ? "right-full mr-1 origin-right"
-                        : "left-full ml-1 origin-left",
-                      open
-                        ? "pointer-events-auto scale-100 opacity-100"
-                        : // ui-audit-keep: an annotation's note opens over its pin, which stays visible.
-                          "pointer-events-none scale-press opacity-0 group-hover/annotation:pointer-events-auto group-hover/annotation:scale-100 group-hover/annotation:opacity-100 group-focus-within/annotation:pointer-events-auto group-focus-within/annotation:scale-100 group-focus-within/annotation:opacity-100",
+                    {...stylex.props(
+                      styles.note,
+                      opensLeft ? styles.noteLeft : styles.noteRight,
+                      // ui-audit-keep: an annotation's note opens over its pin, which stays visible.
+                      open ? styles.noteOpen : styles.noteClosed,
                     )}
                   >
-                    <span className="min-w-0 flex-1 truncate text-label font-medium">
+                    <span {...stylex.props(styles.noteText)}>
                       {annotation.text}
                     </span>
                     {onEditAnnotation && (
@@ -228,8 +237,7 @@ export function MediaLightboxViewer({
               // what says where the selection is, so the line only has to
               // trace it. The dark hairline under it keeps the white edge
               // legible on a white screenshot.
-              className="absolute cursor-move touch-none rounded-xs border border-white ring-1 ring-black/20"
-              style={shownRegionBox}
+              {...stylex.props(styles.region, styles.box(shownRegionBox))}
               aria-hidden="true"
             >
               {REGION_HANDLES.filter(
@@ -253,21 +261,20 @@ export function MediaLightboxViewer({
                     // The mark stays small so it cannot hide a small
                     // region; the square around it is what the finger
                     // gets.
-                    className={cn(
-                      "absolute grid touch-none place-items-center",
-                      handle.position,
-                      handle.cursor,
+                    {...stylex.props(
+                      styles.handle,
+                      HANDLE_PLACE[handle.id],
+                      styles.handleHit(
+                        handleHit,
+                        `translate(calc(-50% + ${handle.sx * handleStep}px), calc(-50% + ${handle.sy * handleStep}px))`,
+                      ),
                     )}
-                    style={{
-                      width: handleHit,
-                      height: handleHit,
-                      transform: `translate(calc(-50% + ${handle.sx * handleStep}px), calc(-50% + ${handle.sy * handleStep}px))`,
-                    }}
                   >
                     <span
-                      className={cn(
-                        "block border-white drop-shadow-on-media",
-                        handle.mark,
+                      {...stylex.props(
+                        styles.mark,
+                        handle.axis ? styles.edgeMark : styles.cornerMark,
+                        HANDLE_MARK[handle.id],
                       )}
                     />
                   </span>
@@ -279,3 +286,269 @@ export function MediaLightboxViewer({
     </div>
   );
 }
+
+const styles = stylex.create({
+  stage: {
+    position: "relative",
+    display: "flex",
+    minHeight: 0,
+    minWidth: 0,
+    flex: 1,
+    touchAction: "none",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "stretch",
+    WebkitUserSelect: "none",
+    userSelect: "none",
+  },
+  crosshair: { cursor: "crosshair" },
+  grab: { cursor: "grab" },
+  zoomIn: { cursor: "zoom-in" },
+  diagram: {
+    boxSizing: "border-box",
+    flexShrink: 0,
+    transformOrigin: "0 0",
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    backgroundColor: lightbox.diagramCanvas,
+    padding: space.s16,
+  },
+  image: {
+    maxHeight: "100%",
+    minHeight: 0,
+    maxWidth: "100%",
+    minWidth: 0,
+    transformOrigin: "0 0",
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    objectFit: "contain",
+  },
+  viewTransition: (name: string | undefined) => ({
+    viewTransitionName: name ?? null,
+  }),
+  surroundClip: {
+    pointerEvents: "none",
+    position: "absolute",
+    overflow: "hidden",
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+  },
+  /** One spread shadow dims everything around the selection. */
+  surround: { position: "absolute", boxShadow: lightbox.surround },
+  annotation: {
+    position: "absolute",
+    zIndex: lightbox.pinLayer,
+    display: "flex",
+    alignItems: "center",
+  },
+  /** The pin is the dot; the 40px around it is what the pointer or finger
+   *  gets. */
+  pin: {
+    display: "grid",
+    width: { default: controlHeight.xl, [media.phone]: controlHeight.touch },
+    height: { default: controlHeight.xl, [media.phone]: controlHeight.touch },
+    cursor: "pointer",
+    placeItems: "center",
+    borderRadius: radius.pill,
+  },
+  pinDot: {
+    boxShadow: lightbox.onMedia,
+    transitionProperty: {
+      default: "transform, translate, scale, rotate",
+      [media.reducedMotion]: "none",
+    },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    scale: {
+      default: null,
+      [stylex.when.ancestor(":focus-within", annotationMarker)]:
+        lightbox.pinGrow,
+      [stylex.when.ancestor(":hover", annotationMarker)]: {
+        default: null,
+        [media.hover]: lightbox.pinGrow,
+      },
+    },
+  },
+  note: {
+    position: "absolute",
+    top: "50%",
+    display: "flex",
+    width: lightbox.noteWidth,
+    translate: "0 -50%",
+    alignItems: "center",
+    gap: space.s4,
+    borderRadius: radius.popup,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: tint.black70,
+    padding: space.s6,
+    paddingLeft: space.s12,
+    color: color.onScrim,
+    boxShadow: shadow.lg,
+    WebkitBackdropFilter: blur.xl,
+    backdropFilter: blur.xl,
+    transitionProperty: {
+      default: "opacity, scale",
+      [media.reducedMotion]: "none",
+    },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  noteLeft: {
+    right: "100%",
+    marginRight: space.s4,
+    transformOrigin: "right",
+  },
+  noteRight: {
+    left: "100%",
+    marginLeft: space.s4,
+    transformOrigin: "left",
+  },
+  noteOpen: { pointerEvents: "auto", scale: "1", opacity: 1 },
+  noteClosed: {
+    pointerEvents: {
+      default: "none",
+      [stylex.when.ancestor(":focus-within", annotationMarker)]: "auto",
+      [stylex.when.ancestor(":hover", annotationMarker)]: {
+        default: null,
+        [media.hover]: "auto",
+      },
+    },
+    scale: {
+      default: motion.pressScale,
+      [stylex.when.ancestor(":focus-within", annotationMarker)]: "1",
+      [stylex.when.ancestor(":hover", annotationMarker)]: {
+        default: null,
+        [media.hover]: "1",
+      },
+    },
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(":focus-within", annotationMarker)]: 1,
+      [stylex.when.ancestor(":hover", annotationMarker)]: {
+        default: null,
+        [media.hover]: 1,
+      },
+    },
+  },
+  noteText: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+  },
+  /** A hairline, not a coloured frame; the dark ring under it keeps the white
+   *  edge legible on a white screenshot. */
+  region: {
+    position: "absolute",
+    cursor: "move",
+    touchAction: "none",
+    borderRadius: radius.xs,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.onScrim,
+    boxShadow: lightbox.regionRing,
+  },
+  box: (box: { left: number; top: number; width: number; height: number }) => ({
+    left: box.left,
+    top: box.top,
+    width: box.width,
+    height: box.height,
+  }),
+  handle: {
+    position: "absolute",
+    display: "grid",
+    touchAction: "none",
+    placeItems: "center",
+  },
+  handleHit: (size: number, transform: string) => ({
+    width: size,
+    height: size,
+    transform,
+  }),
+  /** What a handle draws, which is not what it catches: white with a soft
+   *  dark halo, since the picture under it may be light or dark. */
+  mark: {
+    display: "block",
+    borderColor: color.onScrim,
+    filter: lightbox.dropOnMedia,
+  },
+  /** A corner is a bracket whose two bars run along the edges it resizes. */
+  cornerMark: {
+    position: "absolute",
+    width: { default: space.s14, [media.phone]: space.s16 },
+    height: { default: space.s14, [media.phone]: space.s16 },
+    borderStyle: "solid",
+    borderWidth: 0,
+  },
+  /** An edge is a short bar lying along the line it moves. */
+  edgeMark: {
+    borderRadius: radius.pill,
+    backgroundColor: color.onScrim,
+  },
+});
+
+const handleStyles = stylex.create({
+  nw: { left: 0, top: 0, cursor: "nwse-resize" },
+  ne: { left: "100%", top: 0, cursor: "nesw-resize" },
+  se: { left: "100%", top: "100%", cursor: "nwse-resize" },
+  sw: { left: 0, top: "100%", cursor: "nesw-resize" },
+  n: { left: "50%", top: 0, cursor: "ns-resize" },
+  s: { left: "50%", top: "100%", cursor: "ns-resize" },
+  w: { left: 0, top: "50%", cursor: "ew-resize" },
+  e: { left: "100%", top: "50%", cursor: "ew-resize" },
+});
+
+const markStyles = stylex.create({
+  nw: {
+    left: "50%",
+    top: "50%",
+    borderTopLeftRadius: radius.xs,
+    borderLeftWidth: lightbox.handleStroke,
+    borderTopWidth: lightbox.handleStroke,
+  },
+  ne: {
+    right: "50%",
+    top: "50%",
+    borderTopRightRadius: radius.xs,
+    borderRightWidth: lightbox.handleStroke,
+    borderTopWidth: lightbox.handleStroke,
+  },
+  se: {
+    right: "50%",
+    bottom: "50%",
+    borderBottomRightRadius: radius.xs,
+    borderRightWidth: lightbox.handleStroke,
+    borderBottomWidth: lightbox.handleStroke,
+  },
+  sw: {
+    left: "50%",
+    bottom: "50%",
+    borderBottomLeftRadius: radius.xs,
+    borderLeftWidth: lightbox.handleStroke,
+    borderBottomWidth: lightbox.handleStroke,
+  },
+  horizontal: { height: lightbox.handleStroke, width: space.s20 },
+  vertical: { height: space.s20, width: lightbox.handleStroke },
+});
+
+const HANDLE_PLACE: Record<EdgeHandle, stylex.StyleXStyles> = handleStyles;
+const HANDLE_MARK: Record<EdgeHandle, stylex.StyleXStyles> = {
+  nw: markStyles.nw,
+  ne: markStyles.ne,
+  se: markStyles.se,
+  sw: markStyles.sw,
+  n: markStyles.horizontal,
+  s: markStyles.horizontal,
+  w: markStyles.vertical,
+  e: markStyles.vertical,
+};

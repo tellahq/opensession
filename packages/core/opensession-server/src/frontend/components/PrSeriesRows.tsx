@@ -13,23 +13,22 @@ import {
   refTone,
   type SessionPrRef,
 } from "../lib/pr-refs";
+import * as stylex from "@stylexjs/stylex";
 import {
-  prChipClass,
-  PR_ROW,
+  prChipStyles,
+  prSeriesStyles,
   PR_ROW_BG,
-  PR_ROW_MAIN,
-  PR_ROW_STATE,
-  PR_ROW_TITLE,
-  PR_STATE_TEXT,
+  PR_STATE_INK,
 } from "../lib/pr-tone-classes";
+import { focusStyles } from "../ui/focus-styles";
+import { color, space } from "../ui/tokens.stylex";
 import {
   WS_SUMMARY_ICON,
   WS_SUMMARY_LABEL,
   WS_SUMMARY_RAIL,
-  WS_SUMMARY_ROW,
-  WS_SUMMARY_STATE,
+  wsSummary,
 } from "../lib/workspace-summary-classes";
-import { cn } from "../ui/cn";
+import { wsRowMarker } from "../lib/workspace.stylex";
 import { IconArrowUpRight, IconPullRequest } from "./icons";
 import { PrRefStagingMark, usePrRefStaging } from "./PrRefStagingMark";
 
@@ -104,23 +103,33 @@ export function PrSeriesRow({
         </span>
         <span className={WS_SUMMARY_LABEL}>
           {refChipText(prRef, primaryRepo)}
-          {prRef.title && <span className="text-dim"> · {prRef.title}</span>}
+          {prRef.title && (
+            <span {...stylex.props(styles.dim)}> · {prRef.title}</span>
+          )}
         </span>
         {action ? (
           // Holds the action's room so the title truncates before it.
-          <span aria-hidden="true" className="invisible flex shrink-0">
+          <span aria-hidden="true" {...stylex.props(styles.holdRoom)}>
             <Button size="sm" tabIndex={-1}>
               {prompted ? action.pending : action.label}
             </Button>
           </span>
         ) : (
-          <span className={cn(WS_SUMMARY_STATE, PR_STATE_TEXT[tone])}>
+          <span {...stylex.props(wsSummary.state, PR_STATE_INK[tone])}>
             {refState(prRef)}
           </span>
         )}
       </>
     );
-    const className = cn(WS_SUMMARY_ROW, "gap-2 no-underline");
+    // One stylex.props call, so the row's own gap and link look win by
+    // argument order rather than by stylesheet order.
+    const className = stylex.props(
+      wsSummary.row,
+      focusStyles.ring,
+      wsRowMarker,
+      styles.plainLink,
+      styles.summaryGap,
+    ).className;
     const title = refLabel(prRef);
     // The preview link takes the PR glyph's place in the rail, the way the
     // primary band leads with its globe, and the fix takes the state's place
@@ -129,29 +138,30 @@ export function PrSeriesRow({
     // buttons do not nest.
     const withPreview = (row: React.ReactNode) =>
       staging || action ? (
-        <div className="relative flex min-w-0">
+        <div {...stylex.props(styles.overRow)}>
           {row}
           {staging && (
             <PrRefStagingMark
               staging={staging}
               number={prRef.number}
-              className="absolute left-3 top-1/2 -translate-y-1/2"
+              xstyle={styles.previewSlot}
             />
           )}
           {action && (
-            <Button
-              size="sm"
-              variant={ROW_ACTION_VARIANT[action.tone]}
-              className="absolute right-4 top-1/2 -translate-y-1/2"
-              title={refLabel(prRef)}
-              disabled={prompted}
-              onClick={() => {
-                onPrompt?.(action.prompt);
-                setPrompted(true);
-              }}
-            >
-              {prompted ? action.pending : action.label}
-            </Button>
+            <span {...stylex.props(styles.actionSlot)}>
+              <Button
+                size="sm"
+                variant={ROW_ACTION_VARIANT[action.tone]}
+                title={refLabel(prRef)}
+                disabled={prompted}
+                onClick={() => {
+                  onPrompt?.(action.prompt);
+                  setPrompted(true);
+                }}
+              >
+                {prompted ? action.pending : action.label}
+              </Button>
+            </span>
           )}
         </div>
       ) : (
@@ -197,18 +207,24 @@ export function PrSeriesRow({
     );
   }
   return (
-    <div className={`${PR_ROW} ${PR_ROW_BG[tone]}`} data-tone={tone}>
+    <div
+      {...stylex.props(prSeriesStyles.row, PR_ROW_BG[tone])}
+      data-tone={tone}
+    >
       <ListRow
-        className={PR_ROW_MAIN}
+        variant="bare"
+        {...stylex.props(prSeriesStyles.main, focusStyles.ringInset)}
         onClick={() => onOpen?.(target)}
         title={`${refLabel(prRef)} · open in the PR tab`}
         aria-label={ariaLabel}
       >
-        <span className={prChipClass(tone, "row")}>
+        <span {...stylex.props(prChipStyles(tone, "row"))}>
           {refChipText(prRef, primaryRepo)}
         </span>
-        {prRef.title && <span className={PR_ROW_TITLE}>{prRef.title}</span>}
-        <span className={`${PR_ROW_STATE} ${PR_STATE_TEXT[tone]}`}>
+        {prRef.title && (
+          <span {...stylex.props(prSeriesStyles.title)}>{prRef.title}</span>
+        )}
+        <span {...stylex.props(prSeriesStyles.state, PR_STATE_INK[tone])}>
           {refState(prRef)}
         </span>
       </ListRow>
@@ -262,3 +278,28 @@ export function PrSeriesRows({
     </>
   );
 }
+
+const styles = stylex.create({
+  /** 8px between a summary row's parts, after the row's own 6px. */
+  summaryGap: { gap: space.s8 },
+  dim: { color: color.dim },
+  plainLink: { textDecorationLine: "none" },
+  /** Holds the action's room so the title truncates before it. */
+  holdRoom: { visibility: "hidden", display: "flex", flexShrink: 0 },
+  /** The preview mark and the fix sit over the row, not inside it: the row
+   *  is itself a link, and links and buttons do not nest. */
+  overRow: { position: "relative", display: "flex", minWidth: 0 },
+  previewSlot: {
+    position: "absolute",
+    left: space.s12,
+    top: "50%",
+    translate: "0 -50%",
+  },
+  actionSlot: {
+    position: "absolute",
+    right: space.s16,
+    top: "50%",
+    display: "flex",
+    translate: "0 -50%",
+  },
+});

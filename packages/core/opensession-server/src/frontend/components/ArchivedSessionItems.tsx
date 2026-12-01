@@ -1,9 +1,29 @@
+import * as stylex from "@stylexjs/stylex";
 import { relativeTime } from "../lib/api";
 import { isAutomationSession } from "../lib/landing-session";
 import type { UnifiedSession } from "../lib/types";
 import { Button } from "../ui/button";
 import { Menu } from "../ui/menu";
 import { IconRestore, IconRobot } from "./icons";
+import { color, space, text, weight } from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  agent: { flexShrink: 0, color: color.faint },
+  title: {
+    minWidth: 0,
+    flex: "1 1 0%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  time: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  restore: { marginBlock: `calc(-1 * ${space.s4})` },
+});
 
 interface Props {
   /** Closed sessions of one workspace, newest activity first. */
@@ -32,18 +52,18 @@ export function ArchivedSessionItems({ sessions, onSelect, onRestore }: Props) {
           {(isAutomationSession(s) || !!s.parentSessionId) && (
             <IconRobot
               size={20}
-              className="shrink-0 text-faint"
+              {...stylex.props(styles.agent)}
               aria-label="Agent run"
             />
           )}
-          <span className="min-w-0 flex-1 truncate">{s.title}</span>
-          <span className="shrink-0 text-meta text-faint">
+          <span {...stylex.props(styles.title)}>{s.title}</span>
+          <span {...stylex.props(styles.time)}>
             {relativeTime(s.lastActivity)}
           </span>
           <Button
             variant="quiet"
             size="sm"
-            className="-my-1"
+            xstyle={styles.restore}
             icon={<IconRestore size={20} />}
             aria-label="Restore session"
             title="Restore to tabs"

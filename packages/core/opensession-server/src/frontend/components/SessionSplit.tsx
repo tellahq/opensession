@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { paneGapStyles } from "../lib/pane-gap-classes";
 import { splitScale } from "../lib/shell.stylex";
 import { appBodyMarker } from "../ui/markers.stylex";
 import { color, layer, media, motion, space } from "../ui/tokens.stylex";
@@ -136,50 +137,6 @@ const styles = stylex.create({
       left: `calc(-1 * ${space.s4})`,
       right: `calc(-1 * ${space.s4})`,
     },
-  },
-  /**
-   * The inner corners of the two pages, at the top and bottom of the gap
-   * (as lib/pane-gap-classes' GAP_CORNERS for the side panel's gap): the
-   * workspace's own corner, painted the way it paints its top ones.
-   * `::after` paints what the rounding takes away in the chrome, and
-   * `::before` under it the same shape 1px smaller and further in, in the
-   * outline's colour, which leaves the outline along the curve. The right
-   * page's top-left square is `--split-tl`, 0 while its first tab is the
-   * open one, so that tab's side carries straight down into the page.
-   */
-  corners: {
-    pointerEvents: "none",
-    position: "absolute",
-    insetInline: "calc(-1 * var(--pane-r))",
-    display: {
-      default: "none",
-      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: "block",
-    },
-    height: "var(--pane-r)",
-    "--pane-r-in": splitScale.cornerInner,
-    "::before": {
-      content: '""',
-      position: "absolute",
-      inset: 0,
-      backgroundColor: "var(--tab-edge)",
-    },
-    "::after": {
-      content: '""',
-      position: "absolute",
-      inset: 0,
-      backgroundColor: color.sidebar,
-    },
-  },
-  cornersTop: {
-    top: 0,
-    "--split-tl-in": splitScale.cornerInnerTl,
-    "::before": { mask: splitScale.cornerTopOutline },
-    "::after": { mask: splitScale.cornerTopChrome },
-  },
-  cornersBottom: {
-    bottom: 0,
-    "::before": { mask: splitScale.cornerBottomOutline },
-    "::after": { mask: splitScale.cornerBottomChrome },
   },
 });
 
@@ -319,8 +276,14 @@ export function SessionSplit({
         aria-label="Resize split tabs"
         onPointerDown={startResize}
       >
-        <span {...stylex.props(styles.corners, styles.cornersTop)} />
-        <span {...stylex.props(styles.corners, styles.cornersBottom)} />
+        {/* The pages' inner corners at either end of the gap, shared with
+            the side panel's gap (lib/pane-gap-classes). */}
+        <span
+          {...stylex.props(paneGapStyles.corners, paneGapStyles.cornersTop)}
+        />
+        <span
+          {...stylex.props(paneGapStyles.corners, paneGapStyles.cornersBottom)}
+        />
       </div>
       {column("right", rightSocket)}
     </div>

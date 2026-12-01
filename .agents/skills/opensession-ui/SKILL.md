@@ -9,7 +9,7 @@ Open Session has a quiet, native-feeling visual language built on surface elevat
 
 Follow this workflow for every user-visible web change:
 
-1. **Look before building.** Read the closest existing component on the same surface (or open `/design-system` in a dev/demo instance) and reuse its exact surface, spacing, control height, and primitive.
+1. **Look before building.** Read the closest existing component on the same surface (or open `/design-system` in a dev/demo instance) and reuse its exact surface, spacing, control height, and primitive. Read the rulings for the pattern you are touching in `docs/design-system.md` → `Patterns` (page, empty, loading, corners, sidebar, popups) and follow them. When the request is feedback on how something looks ("this is not good", "doesn't fit the rest"), run `.agents/skills/systemize/` so the fix covers every copy of the pattern and the ruling is recorded.
 2. **Use only real tokens and `frontend/ui/` primitives.** Never invent a token name or hand-roll a button, input, tab strip, or overlay.
 3. **Build desktop and phone in the same change.** Use `phone:` / `desktop:` (720px boundary), `ResponsiveDialog`, 44px touch targets (`min-h-11`), and `text-input-phone` for inputs.
 4. **Run static checks.** `bun scripts/ui-audit.ts` must pass with zero regressions.

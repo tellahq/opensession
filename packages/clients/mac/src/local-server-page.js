@@ -14,7 +14,7 @@ const megabytes = (bytes) => Math.round(bytes / 1e6);
 function show(state) {
   if (!state) return;
   const failed = state.state === "failed";
-  // A download the first start waits for (local-tools.js).
+  // A download the start waits for (local-tools.js).
   const step = failed ? null : state.step;
   const measured = !!step && step.total > 0;
   title.textContent = failed
@@ -23,7 +23,9 @@ function show(state) {
   message.textContent = failed
     ? state.error || "The server on this Mac did not start."
     : step
-      ? `Downloading ${step.label}. This only happens the first time.`
+      ? step.update
+        ? `Updating ${step.label}.`
+        : `Downloading ${step.label}. This only happens the first time.`
       : STARTING;
   progress.hidden = !measured;
   progress.value = measured ? step.done / step.total : 0;

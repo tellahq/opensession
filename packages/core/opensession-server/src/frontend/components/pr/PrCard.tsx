@@ -1,4 +1,15 @@
 import type React from "react";
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  corner,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 
 /** A titled card: a label row over a body of rows.
  *
@@ -16,12 +27,43 @@ export function PrCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl bg-panel">
-      <div className="flex items-center justify-between gap-3 border-b border-divider px-4 py-3 sm:px-5">
-        <span className="text-label font-semibold text-faint">{title}</span>
+    <div {...stylex.props(styles.card)}>
+      <div {...stylex.props(styles.head)}>
+        <span {...stylex.props(styles.title)}>{title}</span>
         {headExtra}
       </div>
-      <div className="flex flex-col gap-2 px-4 py-3 sm:px-5">{children}</div>
+      <div {...stylex.props(styles.body)}>{children}</div>
     </div>
   );
 }
+
+const styles = stylex.create({
+  card: {
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+  },
+  head: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s12,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.divider,
+    paddingInline: { default: space.s20, [media.small]: space.s16 },
+    paddingBlock: space.s12,
+  },
+  title: {
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  body: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+    paddingInline: { default: space.s20, [media.small]: space.s16 },
+    paddingBlock: space.s12,
+  },
+});

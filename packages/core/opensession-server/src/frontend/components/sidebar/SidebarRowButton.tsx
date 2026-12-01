@@ -1,8 +1,9 @@
 import type React from "react";
 import {
-  sidebarHeader,
-  sidebarRow,
-  sidebarToolRow,
+  sidebarHeaderStyles,
+  sidebarRowStyles,
+  sidebarToolRowStyles,
+  SIDEBAR_TOOL_ROW_HOOK,
   type SidebarHeaderOptions,
   type SidebarRowOptions,
 } from "../../lib/sidebar-classes";
@@ -29,7 +30,8 @@ export function SidebarRowButton({
     <ListRow
       variant="bare"
       {...props}
-      className={cn(sidebarRow(row), className)}
+      xstyle={sidebarRowStyles(row)}
+      className={className}
     />
   );
 }
@@ -44,7 +46,8 @@ export function SidebarHeaderButton({
     <ListRow
       variant="bare"
       {...props}
-      className={cn("group", sidebarHeader(header), className)}
+      xstyle={sidebarHeaderStyles(header)}
+      className={className}
     />
   );
 }
@@ -60,7 +63,8 @@ export function SidebarToolRow({
     <ListRow
       variant="bare"
       {...props}
-      className={cn(sidebarToolRow(active), className)}
+      xstyle={sidebarToolRowStyles(active)}
+      className={cn(active && SIDEBAR_TOOL_ROW_HOOK, className)}
     />
   );
 }

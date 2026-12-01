@@ -697,6 +697,9 @@ export const geometry = stylex.defineConsts({
   sessionColumnPadded: "calc(var(--session-col) + 40px)",
   /** The pinned prompt pill: one line, at most 480px or 70% of the column. */
   stickyPromptMaxWidth: "min(480px, 70%)",
+  /** A card over a person's bubble (the Slack thread it was asked in): as
+   *  wide as the bubble may grow. */
+  bubbleCardMaxWidth: "min(600px, 90%)",
   /** A reply suggestion over the transcript's foot: its height is what the
    *  transcript clears below the last turn (SUGGESTIONS_CLEARANCE). */
   floatingChip: "28px",
@@ -807,6 +810,8 @@ export const geometry = stylex.defineConsts({
   contentEdgeShadow: "var(--content-edge-shadow)",
   /** A month grid: 36px day columns, 44px on a phone (still inside 390px). */
   monthWidth: "252px",
+  /** The named-range column beside a range calendar. */
+  rangeShortcuts: "148px",
   monthWidthPhone: "308px",
   /** The next card peeking out under a swipe deck's top one: a touch
    *  narrower, so its sides tuck in under the card. */

@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useEffect, useState } from "react";
 import { validNewRepoName } from "../../shared/repo-name";
 import { fetchGithubOwnersApi, type GithubOwner } from "../lib/api/repos";
@@ -5,6 +6,15 @@ import { githubNewRepoUrl, validGithubOwner } from "../lib/new-repo";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Select } from "../ui/select";
+import {
+  color,
+  font,
+  leading,
+  media,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 
 /** The location picker's value for a repository that lives only here. */
 const SERVER_ONLY = "";
@@ -90,7 +100,7 @@ export function NewRepoForm({
 
   return (
     <>
-      <div className="text-supporting leading-relaxed text-dim">
+      <div {...stylex.props(styles.prose)}>
         {owners === null ? (
           "Loading GitHub owners…"
         ) : !onGithub ? (
@@ -107,8 +117,8 @@ export function NewRepoForm({
         )}
       </div>
       {owners !== null && (
-        <div className="mt-2.5 flex items-center gap-2 phone:flex-col phone:items-stretch">
-          <span className="shrink-0 text-supporting text-dim">Owner</span>
+        <div {...stylex.props(styles.row)}>
+          <span {...stylex.props(styles.ownerLabel)}>Owner</span>
           <Select.Root
             items={ownerOptions}
             value={location}
@@ -118,16 +128,12 @@ export function NewRepoForm({
             disabled={busy}
           >
             {/* The field fills its column and is 44px on a phone. */}
-            <div className="flex min-w-0 flex-1">
+            <div {...stylex.props(styles.ownerField)}>
               <Select.Trigger size="sm" aria-label="Repository owner" />
             </div>
             <Select.Popup>
               {ownerOptions.map((option) => (
-                <Select.Item
-                  key={option.value}
-                  value={option.value}
-                  className="phone:min-h-11"
-                >
+                <Select.Item key={option.value} value={option.value}>
                   {option.label}
                 </Select.Item>
               ))}
@@ -136,7 +142,7 @@ export function NewRepoForm({
         </div>
       )}
       {ownersError && (
-        <div role="status" className="mt-2.5 text-supporting text-dim">
+        <div role="status" {...stylex.props(styles.status)}>
           {ownersError}{" "}
           <Button
             variant="ghost"
@@ -149,7 +155,7 @@ export function NewRepoForm({
       )}
       {location === OTHER_GITHUB_OWNER && (
         <Input
-          className="mt-2.5 w-full font-mono"
+          xstyle={styles.ownerInput}
           value={customOwner}
           onChange={(event) => setCustomOwner(event.target.value)}
           placeholder="GitHub username or organization"
@@ -160,10 +166,10 @@ export function NewRepoForm({
           spellCheck={false}
         />
       )}
-      <div className="mt-2.5 flex items-center gap-2 phone:flex-col phone:items-stretch">
+      <div {...stylex.props(styles.row)}>
         <Input
           ref={inputRef}
-          className="min-w-0 flex-1 font-mono"
+          xstyle={styles.nameInput}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="my-project"
@@ -191,7 +197,7 @@ export function NewRepoForm({
       </div>
       {onGithub && (
         <>
-          <div className="mt-2.5 flex flex-wrap gap-2 phone:flex-col phone:items-stretch">
+          <div {...stylex.props(styles.actions)}>
             {githubUrl && !busy ? (
               <Button
                 variant={opened ? "soft" : "primary"}
@@ -219,10 +225,7 @@ export function NewRepoForm({
             )}
           </div>
           {opened && (
-            <div
-              role="status"
-              className="mt-2.5 text-supporting leading-relaxed text-dim"
-            >
+            <div role="status" {...stylex.props(styles.prose, styles.spaced)}>
               If you changed the name or owner on GitHub, update them here.
               Grant the App access to the new repository before connecting.
             </div>
@@ -230,12 +233,12 @@ export function NewRepoForm({
         </>
       )}
       {onGithub && owner && !validGithubOwner(owner) && (
-        <div className="mt-1.5 text-meta text-faint">
+        <div {...stylex.props(styles.hint)}>
           Enter a GitHub username or organization, not a URL.
         </div>
       )}
       {trimmed && !validName && (
-        <div className="mt-1.5 text-meta text-faint">
+        <div {...stylex.props(styles.hint)}>
           Letters, digits, dots, dashes and underscores, starting with a letter
           or digit.
         </div>
@@ -243,3 +246,51 @@ export function NewRepoForm({
     </>
   );
 }
+
+const styles = stylex.create({
+  prose: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  spaced: { marginTop: space.s10 },
+  /** A label or field beside its action; stacked on a phone. */
+  row: {
+    marginTop: space.s10,
+    display: "flex",
+    flexDirection: { default: null, [media.phone]: "column" },
+    alignItems: { default: "center", [media.phone]: "stretch" },
+    gap: space.s8,
+  },
+  ownerLabel: {
+    flexShrink: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  /** The field fills its column and is 44px on a phone. */
+  ownerField: { display: "flex", minWidth: 0, flex: 1 },
+  status: {
+    marginTop: space.s10,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  ownerInput: { marginTop: space.s10, fontFamily: font.mono },
+  nameInput: { minWidth: 0, flex: 1, fontFamily: font.mono },
+  actions: {
+    marginTop: space.s10,
+    display: "flex",
+    flexDirection: { default: null, [media.phone]: "column" },
+    flexWrap: "wrap",
+    alignItems: { default: null, [media.phone]: "stretch" },
+    gap: space.s8,
+  },
+  hint: {
+    marginTop: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});

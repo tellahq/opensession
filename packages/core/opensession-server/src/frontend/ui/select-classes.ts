@@ -1,5 +1,5 @@
 import { field } from "./field-styles";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 
 type Size = "sm" | "md" | "lg";
 
@@ -12,6 +12,7 @@ export function selectTriggerClasses(
   size: Size = "md",
   iconSlot = false,
   className?: string,
+  xstyle?: Styles,
 ) {
   return sx(
     [
@@ -19,6 +20,7 @@ export function selectTriggerClasses(
       field[size],
       field.trigger,
       iconSlot ? field.triggerWithIcon : null,
+      xstyle,
     ],
     className,
   ).className;

@@ -4,10 +4,21 @@ import { isApple } from "../lib/platform";
 import type { UnifiedSession } from "../lib/types";
 import { useStagingDeploy } from "../hooks/useStagingDeploy";
 import { stagingHref } from "../lib/preview-url";
-import { WS_SUMMARY_ICON } from "../lib/workspace-summary-classes";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { markStyles } from "../lib/pr-tone-classes";
+import { prScale } from "../lib/prs.stylex";
+import { focusStyles } from "../ui/focus-styles";
+import {
+  color,
+  controlHeight,
+  corner,
+  motion,
+  radius,
+  space,
+  stroke,
+} from "../ui/tokens.stylex";
 import { Tooltip } from "../ui/tooltip";
-import { Button } from "../ui/button";
+import { Button, type ButtonLayoutStyles } from "../ui/button";
 import { Spinner } from "../ui/spinner";
 import { toast } from "../ui/toast";
 import { CopyCheck, useCopy } from "../ui/copy";
@@ -20,48 +31,11 @@ import {
   type IconSize,
 } from "./icons";
 import { useShortcutLabel } from "../hooks/useShortcutBindings";
-import { SUMMARY_MARK_HOVER } from "./PrRefStagingMark";
 import { useLinksInBrowserTab } from "../lib/links-in-browser-tab";
 
 // The open-preview chord's handler lives in SessionViewer: this component
 // mounts once per layout variant, so a listener here would register several
 // times. All that happens here is advertising whatever it is bound to.
-
-/* The header globe's placeholder while a deploy is on its way: the same 32px
-   square as the Button the live link becomes, with nothing to press yet. */
-const ICON_BASE =
-  "inline-flex size-8 items-center justify-center rounded-control border border-transparent bg-transparent no-underline";
-const ICON_PENDING = "cursor-default text-dim";
-
-/* The summary card's preview mark. It leads the PR band's status row, at the
-   far end from Merge, Push or Pull. It sat beside that action for a while so
-   the place to test the work stayed with the action it informs, but a 28px
-   target next to the one button that is hard to undo is a fat-finger trap. Its
-   old place at the head of the row keeps the two apart.
-
-   A 28px square rather than the card's 20px rail, which every other leading
-   mark takes. Those marks are decoration on a row whose whole width is the
-   target; this one IS the target, and 20px is too little to aim at.
-
-   The mark stays bare at rest so it belongs to the tinted status band rather
-   than reading as a disabled grey control. Its own ink supplies the hover and
-   press washes, which makes the band darken under the pointer. */
-const SUMMARY_MARK =
-  "grid size-6.5 shrink-0 place-items-center rounded-md no-underline focus-ring " +
-  "transition-[background-color,scale] duration-micro ease-standard";
-/* The mark's 20px glyph sits inside a 28px target, so its visible edge already
-   sits 4px inside the box. Push the box another 4px off the headline to land a
-   14px gap between the globe and the words: at the row's bare 6px the glyph
-   reads as the headline's own icon, not as a separate link. */
-const SUMMARY_MARK_PAIR = "mr-1";
-
-/* Spinning arc around the globe while the preview environment builds. It
-   picks up the amber/green icon tone and sits just outside the thin globe
-   circle at a hairline weight, so it reads as a halo, not a second outline. */
-const RING_BASE =
-  "pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 opacity-90";
-// The 22px ring haloes the globe glyph.
-const RING = "size-5.5";
 
 /**
  * Header link to the PR's preview environment (a per-branch deploy, e.g. a
@@ -83,6 +57,7 @@ export function StagingLink({
   session,
   variant,
   refreshTick,
+  xstyle,
 }: {
   session: UnifiedSession;
   /** "header" = a compact state-colored icon; "summary" = a mark in the
@@ -90,6 +65,8 @@ export function StagingLink({
   variant: "header" | "summary";
   /** Bumped when GitHub reports PR/check/deployment activity for this session. */
   refreshTick?: number;
+  /** Placement of the header globe in its row (the PR strip's nudge). */
+  xstyle?: ButtonLayoutStyles;
 }) {
   const { copied, copy } = useCopy();
   // Read up here with the other hooks, not beside the tooltip it feeds. Every
@@ -118,10 +95,7 @@ export function StagingLink({
   if (!staging) {
     if (!deployPending) return null;
     const shimmerGlobe = (size: IconSize) => (
-      <span
-        className="relative inline-flex items-center justify-center animate-shimmer"
-        aria-hidden="true"
-      >
+      <span {...stylex.props(styles.globe, styles.shimmer)} aria-hidden="true">
         <IconGlobe size={size} />
       </span>
     );
@@ -136,7 +110,7 @@ export function StagingLink({
 					    nudges this globe flush-left through it. */}
           <span
             data-staging-icon
-            className={`${ICON_BASE} ${ICON_PENDING}`}
+            {...stylex.props(styles.pending, xstyle)}
             aria-disabled="true"
           >
             {shimmerGlobe(24)}
@@ -156,11 +130,11 @@ export function StagingLink({
           data-summary-preview
           // Nothing to open yet, so the mark drops its pointer and its
           // plate rather than offering a target that does nothing.
-          className={cn(
-            SUMMARY_MARK,
-            SUMMARY_MARK_PAIR,
-            WS_SUMMARY_ICON,
-            "cursor-default",
+          {...stylex.props(
+            styles.summary,
+            focusStyles.ring,
+            styles.faint,
+            markStyles.inert,
           )}
           aria-label="Preview environment starting"
         >
@@ -226,12 +200,16 @@ export function StagingLink({
   const production = !!staging.production;
   const label = production ? "Production" : "Preview environment";
   const restingIcon = (size: IconSize) => <IconGlobe size={size} />;
-  const globe = (size: IconSize, ring: string) =>
+  const globe = (size: IconSize) =>
     copied ? (
       <CopyCheck copied size={size} idle={restingIcon(size)} />
     ) : (
-      <span className="relative inline-flex items-center justify-center">
-        {spinning && <Spinner weight={1} className={`${RING_BASE} ${ring}`} />}
+      <span {...stylex.props(styles.globe)}>
+        {spinning && (
+          <span {...stylex.props(styles.ring)}>
+            <Spinner size="lg" weight={1} />
+          </span>
+        )}
         {restingIcon(size)}
       </span>
     );
@@ -277,7 +255,7 @@ export function StagingLink({
               href={href}
               target="_blank"
               rel="noopener"
-              className="no-underline"
+              {...stylex.props(styles.plainLink)}
             />
           }
         >
@@ -288,7 +266,7 @@ export function StagingLink({
 				    matching the PR menu's copy rows. */}
         <ContextMenu.Item closeOnClick={false} onClick={() => copy(href)}>
           {copied ? (
-            <IconCheck size={20} className="text-green" />
+            <IconCheck size={20} {...stylex.props(styles.green)} />
           ) : (
             <IconCopy size={20} className={MENU_ICON} />
           )}
@@ -310,17 +288,18 @@ export function StagingLink({
         // A hook, not styling: PrStatusBar's strip nudges this globe
         // flush-left through it.
         data-staging-icon
+        xstyle={xstyle}
         // The globe glyph only fills ~60% of its box (thin circle in a 24
         // viewBox), so it still needs a hair more than the play/sidebar
         // icons to read at the same weight in the top bar.
         icon={
           <span
-            className={cn(
-              "inline-flex",
-              spinning ? "text-yellow" : "text-green",
+            {...stylex.props(
+              styles.inline,
+              spinning ? styles.yellow : styles.green,
             )}
           >
-            {globe(24, RING)}
+            {globe(24)}
           </span>
         }
         render={
@@ -350,18 +329,100 @@ export function StagingLink({
       // say "Redeploying" and the band has no room for a word that is only
       // true for a minute at a time.
       aria-label={label}
-      className={cn(
-        SUMMARY_MARK,
-        SUMMARY_MARK_PAIR,
+      {...stylex.props(
+        styles.summary,
+        focusStyles.ring,
         // Same three-state colouring as the header globe, because it is
         // the same control moved into the card: green once the preview is
         // up and testable, amber while a deploy is in flight. "Up" is the
         // state you act on here, so it is not the state that goes quiet.
-        spinning ? "text-yellow" : "text-green",
-        building ? "cursor-default" : SUMMARY_MARK_HOVER,
+        spinning ? styles.yellow : styles.green,
+        building ? markStyles.inert : markStyles.live,
       )}
     >
-      {globe(20, RING)}
+      {globe(20)}
     </a>,
   );
 }
+
+/* Deploy is on its way but no preview URL is posted yet: the globe breathes
+   in a muted tone to read as "loading" until the Building link takes over. */
+const shimmer = stylex.keyframes({
+  "0%, 100%": { opacity: 0.35 },
+  "50%": { opacity: 0.85 },
+});
+
+const styles = stylex.create({
+  /* The header globe's placeholder while a deploy is on its way: the same
+     32px square as the Button the live link becomes, with nothing to press
+     yet. */
+  pending: {
+    display: "inline-flex",
+    width: controlHeight.md,
+    height: controlHeight.md,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.transparent,
+    backgroundColor: color.transparent,
+    textDecorationLine: "none",
+    cursor: "default",
+    color: color.dim,
+  },
+  /* The summary card's preview mark. It leads the PR band's status row, at
+     the far end from Merge, Push or Pull, so a 28px target never sits beside
+     the one button that is hard to undo. It IS the target, so it is bigger
+     than the card's 20px rail marks. It stays bare at rest so it belongs to
+     the tinted band; its own ink supplies the hover and press washes.
+
+     The 20px glyph sits inside the box, so the box takes another 4px off the
+     headline to land a 14px gap between the globe and the words. */
+  summary: {
+    display: "grid",
+    width: controlHeight.sm,
+    height: controlHeight.sm,
+    flexShrink: 0,
+    placeItems: "center",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    textDecorationLine: "none",
+    transitionProperty: "background-color, scale",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    marginRight: space.s4,
+  },
+  globe: {
+    position: "relative",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  shimmer: {
+    animationName: shimmer,
+    animationDuration: motion.pulse,
+    animationTimingFunction: "ease-in-out",
+    animationIterationCount: "infinite",
+  },
+  /* Spinning arc around the globe while the preview environment builds. It
+     picks up the amber/green icon tone and sits just outside the thin globe
+     circle at a hairline weight, so it reads as a halo, not a second
+     outline: the 20px spinner grown to 22px. */
+  ring: {
+    pointerEvents: "none",
+    position: "absolute",
+    top: "50%",
+    left: "50%",
+    display: "flex",
+    translate: "-50% -50%",
+    scale: prScale.ringScale,
+    opacity: prScale.ringOpacity,
+  },
+  inline: { display: "inline-flex" },
+  plainLink: { textDecorationLine: "none" },
+  faint: { color: color.faint },
+  green: { color: color.green },
+  yellow: { color: color.yellow },
+});

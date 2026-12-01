@@ -8,12 +8,20 @@ import {
   type UsageSummaryInput,
 } from "../../lib/usage-summary";
 import type { SessionUsage } from "../../lib/types";
-import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
 import { ContextMenu, MENU_ICON } from "../../ui/menu";
 import { composerFlap } from "../../ui/composer-flap";
 import { Popover } from "../../ui/popover";
-import { space } from "../../ui/tokens.stylex";
+import {
+  color,
+  leading,
+  media,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { picker } from "../../lib/composer.stylex";
 import { IconEyeOff } from "../icons";
 import { UsageDetails } from "../UsageMeter";
 import { useCurrentUser } from "../UserPicker";
@@ -22,21 +30,100 @@ import { ACCOUNT_TITLE, AccountValue, LimitRows, Track } from "./UsageParts";
 const styles = stylex.create({
   /** The cells carry their own padding, so the flap's top inset is less. */
   flap: { paddingTop: space.s4 },
+  /** Pulled out by a cell's padding, so the first label lines up with the
+   *  flap. Two columns on a phone. */
+  row: {
+    marginInline: `calc(-1 * ${space.s8})`,
+    display: { default: "flex", [media.phone]: "grid" },
+    alignItems: "stretch",
+    gridTemplateColumns: {
+      default: null,
+      [media.phone]: "repeat(2, minmax(0, 1fr))",
+    },
+  },
+  // Each cell sits in a slot that owns the divider, so a cell's rounded hover
+  // wash never bends the line beside it.
+  slot: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    borderLeftStyle: { default: null, [media.desktop]: "solid" },
+    borderLeftColor: { default: null, [media.desktop]: color.line },
+    borderLeftWidth: {
+      default: null,
+      [media.desktop]: { default: stroke.hairline, ":first-child": 0 },
+    },
+    paddingLeft: {
+      default: null,
+      [media.desktop]: { default: space.s4, ":first-child": 0 },
+    },
+    paddingRight: {
+      default: null,
+      [media.desktop]: { default: space.s4, ":last-child": 0 },
+    },
+  },
+  // A cell that opens a breakdown is a ListRow: its wash, focus ring, padding
+  // and 44px phone target are the row's. A cell with nothing to open takes the
+  // same padding so the labels stay on one rail.
+  cell: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+    gap: space.s2,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+    textAlign: "left",
+  },
+  cellStack: {
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  cellLabel: { fontSize: text.meta, color: color.faint },
+  cellValue: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.label,
+    whiteSpace: "nowrap",
+    fontVariantNumeric: "tabular-nums",
+    color: color.dim,
+  },
+  truncate: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  strong: { fontWeight: weight.medium, color: color.fg },
+  red: { color: color.red },
+  limit: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+  card: {
+    padding: space.s12,
+    fontSize: text.label,
+    lineHeight: leading.small,
+  },
+  usageCard: { width: picker.usageWidth },
+  limitsCard: { width: picker.limitsWidth },
+  cardTitle: {
+    marginBottom: space.s8,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
 });
 
-// Each cell sits in a slot that owns the divider, so a cell's rounded hover
-// wash never bends the line beside it. Cells are padded the same and the row
-// is pulled out by that padding, so the first label lines up with the flap.
-const slot =
-  "flex min-w-0 flex-1 desktop:border-l desktop:border-line desktop:first:border-l-0 desktop:px-1 desktop:first:pl-0 desktop:last:pr-0";
-// A cell that opens a breakdown is a ListRow: its wash, focus ring, padding
-// and 44px phone target are the row's. A cell with nothing to open takes the
-// same padding so the labels stay on one rail.
-const cell = "flex min-w-0 flex-1 flex-col gap-0.5 px-2 py-1.5 text-left";
-const cellStack = "flex min-w-0 flex-col gap-0.5";
-const cellLabel = "text-meta text-faint";
-const cellValue =
-  "flex min-w-0 items-center gap-1.5 text-label whitespace-nowrap tabular-nums text-dim";
+const fills = stylex.create({
+  red: { backgroundColor: color.red },
+  accent: { backgroundColor: color.accent },
+});
 
 /**
  * The usage bar: a strip that folds out from behind the composer with what a
@@ -65,7 +152,7 @@ export function UsageBar(props: UsageSummaryInput) {
           />
         }
       >
-        <div className="-mx-2 flex items-stretch phone:grid phone:grid-cols-2">
+        <div {...stylex.props(styles.row)}>
           <DetailsCell
             label="Context"
             usage={usage}
@@ -75,16 +162,13 @@ export function UsageBar(props: UsageSummaryInput) {
               <>
                 <Track
                   pct={fill.frac * 100}
-                  className={nearlyFull ? "bg-red" : "bg-accent"}
+                  fill={nearlyFull ? fills.red : fills.accent}
                 />
-                <span className="min-w-0 truncate">
+                <span {...stylex.props(styles.truncate)}>
                   {fmtTokens(fill.tokens)} / {fmtTokens(fill.limit)}
                 </span>
                 <span
-                  className={cn(
-                    "font-medium",
-                    nearlyFull ? "text-red" : "text-fg",
-                  )}
+                  {...stylex.props(styles.strong, nearlyFull && styles.red)}
                 >
                   {Math.round(fill.frac * 100)}%
                 </span>
@@ -98,22 +182,26 @@ export function UsageBar(props: UsageSummaryInput) {
             usage={usage}
             ariaLabel={`Usage ${fmtUsd(usage.costUsd)}, ${fmtTokens(tokens)} tokens`}
           >
-            <span className="font-medium text-fg">{fmtUsd(usage.costUsd)}</span>
-            <span className="min-w-0 truncate">{fmtTokens(tokens)} tokens</span>
+            <span {...stylex.props(styles.strong)}>
+              {fmtUsd(usage.costUsd)}
+            </span>
+            <span {...stylex.props(styles.truncate)}>
+              {fmtTokens(tokens)} tokens
+            </span>
           </DetailsCell>
           {limits && (
-            <div className={slot}>
+            <div {...stylex.props(styles.slot)}>
               <LimitsCell rows={limitRows} />
             </div>
           )}
           {limits && (
-            <div className={slot}>
+            <div {...stylex.props(styles.slot)}>
               <div
-                className={cell}
+                {...stylex.props(styles.cell)}
                 title={limits.auto ? ACCOUNT_TITLE.auto : ACCOUNT_TITLE.pinned}
               >
-                <span className={cellLabel}>Account</span>
-                <span className={cellValue}>
+                <span {...stylex.props(styles.cellLabel)}>Account</span>
+                <span {...stylex.props(styles.cellValue)}>
                   <AccountValue account={limits.account} auto={limits.auto} />
                 </span>
               </div>
@@ -144,7 +232,7 @@ function DetailsCell({
   children: ReactNode;
 }) {
   return (
-    <div className={slot}>
+    <div {...stylex.props(styles.slot)}>
       <Popover.Root>
         <Popover.Trigger
           openOnHover
@@ -153,12 +241,16 @@ function DetailsCell({
           aria-label={ariaLabel}
           render={<ListRow />}
         >
-          <span className={cellStack}>
-            <span className={cellLabel}>{label}</span>
-            <span className={cellValue}>{children}</span>
+          <span {...stylex.props(styles.cellStack)}>
+            <span {...stylex.props(styles.cellLabel)}>{label}</span>
+            <span {...stylex.props(styles.cellValue)}>{children}</span>
           </span>
         </Popover.Trigger>
-        <Popover.Popup side="top" align="start" className="w-64 p-3 text-xs">
+        <Popover.Popup
+          side="top"
+          align="start"
+          xstyle={[styles.card, styles.usageCard]}
+        >
           <UsageDetails usage={usage} />
         </Popover.Popup>
       </Popover.Root>
@@ -169,9 +261,12 @@ function DetailsCell({
 function LimitsCell({ rows }: { rows: LimitRow[] }) {
   if (rows.length === 0)
     return (
-      <div className={cell} title="This account reports no limits">
-        <span className={cellLabel}>Limits</span>
-        <span className={cellValue}>–</span>
+      <div
+        {...stylex.props(styles.cell)}
+        title="This account reports no limits"
+      >
+        <span {...stylex.props(styles.cellLabel)}>Limits</span>
+        <span {...stylex.props(styles.cellValue)}>–</span>
       </div>
     );
   return (
@@ -185,17 +280,14 @@ function LimitsCell({ rows }: { rows: LimitRow[] }) {
           .map((row) => `${row.long} ${row.limit.used}% used`)
           .join(", ")}`}
       >
-        <span className={cellStack}>
-          <span className={cellLabel}>Limits</span>
-          <span className={cellValue}>
+        <span {...stylex.props(styles.cellStack)}>
+          <span {...stylex.props(styles.cellLabel)}>Limits</span>
+          <span {...stylex.props(styles.cellValue)}>
             {rows.map((row) => (
-              <span key={row.name} className="flex min-w-0 items-center gap-1">
-                <span className="truncate">{row.name}</span>
+              <span key={row.name} {...stylex.props(styles.limit)}>
+                <span {...stylex.props(styles.truncate)}>{row.name}</span>
                 <span
-                  className={cn(
-                    "font-medium text-fg",
-                    limitTone(row.limit.used),
-                  )}
+                  {...stylex.props(styles.strong, limitTone(row.limit.used))}
                 >
                   {row.limit.used}%
                 </span>
@@ -204,8 +296,12 @@ function LimitsCell({ rows }: { rows: LimitRow[] }) {
           </span>
         </span>
       </Popover.Trigger>
-      <Popover.Popup side="top" align="start" className="w-60 p-3 text-xs">
-        <div className="mb-2 font-medium text-fg">Limits</div>
+      <Popover.Popup
+        side="top"
+        align="start"
+        xstyle={[styles.card, styles.limitsCard]}
+      >
+        <div {...stylex.props(styles.cardTitle)}>Limits</div>
         <LimitRows rows={rows} />
       </Popover.Popup>
     </Popover.Root>

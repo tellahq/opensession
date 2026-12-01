@@ -73,7 +73,7 @@ test("shows the pull request API failure reason beside both retry states", () =>
   );
   expect(statusBarSource).toContain("{prLoadError}");
   expect(panelSource).toContain(
-    '<span className="text-pretty">{loadError}</span>',
+    "<span {...stylex.props(styles.pretty)}>{loadError}</span>",
   );
 });
 

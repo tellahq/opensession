@@ -1,4 +1,6 @@
 import type React from "react";
+import * as stylex from "@stylexjs/stylex";
+import { color, space } from "../../ui/tokens.stylex";
 import { AGENT_NAME } from "../../lib/brand";
 import {
   type GitDotTone,
@@ -7,12 +9,7 @@ import {
   useGitTaskRunner,
 } from "../../lib/pr-git-tasks";
 import { deriveStatus } from "../../lib/pr-status-derive";
-import {
-  GIT_DOT_TONE,
-  GIT_LABEL,
-  GIT_NOTE,
-  GIT_ROW,
-} from "../../lib/pr-tone-classes";
+import { GIT_DOT_TONE, gitStyles } from "../../lib/pr-tone-classes";
 import type {
   GitStatusInfo,
   PrDetails,
@@ -29,7 +26,7 @@ import {
   MERGE_CHOICE_TITLE,
   type MergeChoice,
 } from "../../lib/merge-choices";
-import { Menu, MENU_ICON } from "../../ui/menu";
+import { Menu, MENU_ICON, MenuLabel } from "../../ui/menu";
 import {
   IconChevronDown,
   IconClock,
@@ -147,7 +144,7 @@ export function useGitStatusRows({
             }
           />
         ) : pr.state === "OPEN" && !pr.isDraft && onMerge ? (
-          <span className="inline-flex shrink-0 items-center gap-1">
+          <span {...stylex.props(styles.actions)}>
             {mergeScheduled && (
               <MergeUndoControl
                 compact
@@ -251,11 +248,13 @@ export function useGitStatusRows({
     prompted || error ? (
       <>
         {prompted && (
-          <div className={`${GIT_NOTE} text-faint`}>
+          <div {...stylex.props(gitStyles.note, styles.faint)}>
             Asked {AGENT_NAME} to {prompted} ✓
           </div>
         )}
-        {error && <div className={`${GIT_NOTE} text-red`}>{error}</div>}
+        {error && (
+          <div {...stylex.props(gitStyles.note, styles.red)}>{error}</div>
+        )}
       </>
     ) : null;
   return { rows, notes };
@@ -274,9 +273,9 @@ export function GitStatusRows(props: GitStatusRowsProps) {
   return (
     <>
       {rows.map((row) => (
-        <div key={row.key} className={GIT_ROW}>
-          <Dot tone={GIT_DOT_TONE[row.tone]} size="sm" className="mx-0.5" />
-          <span className={GIT_LABEL}>{row.label}</span>
+        <div key={row.key} {...stylex.props(gitStyles.row)}>
+          <Dot tone={GIT_DOT_TONE[row.tone]} size="sm" xstyle={styles.dot} />
+          <span {...stylex.props(gitStyles.label)}>{row.label}</span>
           {row.action}
         </div>
       ))}
@@ -285,11 +284,14 @@ export function GitStatusRows(props: GitStatusRowsProps) {
   );
 }
 
+// Declared ahead of the module-scope icons below, which read it at import.
+const iconStyles = stylex.create({ red: { color: color.red } });
+
 const MERGE_CHOICE_ICON: Record<MergeChoice, React.ReactNode> = {
   merge: <IconGitMerge size={20} className={MENU_ICON} />,
   auto: <IconClock size={20} className={MENU_ICON} />,
   "cancel-auto": <IconX size={20} className={MENU_ICON} />,
-  force: <IconWarningTriangle size={20} className="text-red" />,
+  force: <IconWarningTriangle size={20} {...stylex.props(iconStyles.red)} />,
 };
 
 /**
@@ -315,7 +317,7 @@ function MergeControl({
   if (!merge.primary && !menu.length) return null;
   const primary = merge.primary;
   return (
-    <span className="inline-flex shrink-0 items-center gap-1">
+    <span {...stylex.props(styles.actions)}>
       {undo}
       {primary && (
         <Button
@@ -360,9 +362,7 @@ function MergeControl({
                 tone={choice === "force" ? "danger" : undefined}
               >
                 {MERGE_CHOICE_ICON[choice]}
-                <span className="min-w-0 flex-1 truncate">
-                  {MERGE_CHOICE_LABEL[choice]}
-                </span>
+                <MenuLabel>{MERGE_CHOICE_LABEL[choice]}</MenuLabel>
               </Menu.Item>
             ))}
           </Menu.Popup>
@@ -371,3 +371,15 @@ function MergeControl({
     </span>
   );
 }
+
+const styles = stylex.create({
+  actions: {
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+  dot: { marginInline: space.s2 },
+  faint: { color: color.faint },
+  red: { color: color.red },
+});

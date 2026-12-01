@@ -71,9 +71,15 @@ const panelOut = stylex.keyframes({
   to: { opacity: 0, transform: "scale(0.98)" },
 });
 
-/** The Settings window's glass: a heavy blur, so text behind it never reads
- *  through, and a saturation lift so the colour that does is not greyed. */
-const WINDOW_GLASS = "blur(40px) saturate(1.8)";
+/** The Settings window's glass: a blur wide enough that the page behind it
+ *  levels out into one soft tone instead of showing through in patches, and
+ *  no saturation lift, so the theme's tint carries the colour. */
+const WINDOW_GLASS = "blur(120px) saturate(1.1)";
+
+/** A settings surface tinted toward the theme's accent, as the Glass shell
+ *  tints its cards: enough to read as the theme, not as a wash of colour. */
+const themed = (surface: string, amount: string) =>
+  `color-mix(in oklab, ${surface}, ${color.accent} ${amount})`;
 
 const styles = stylex.create({
   // The desktop modal: a scrim over the page Settings was opened from, and a
@@ -127,11 +133,10 @@ const styles = stylex.create({
     borderRadius: radius.window,
     ["cornerShape"]: corner.squircle,
     "--smooth-ring-color": color.dialogRing,
-    // Glass: the page shows through, blurred and a little more saturated,
-    // the way a macOS window takes the colour of what is behind it. Mostly
-    // the canvas, so the cards on it carry the light, not
-    // a wash of colour across the whole window.
-    backgroundColor: `color-mix(in srgb, ${color.settingsCanvas} 86%, transparent)`,
+    // Glass: the page shows through only as one even, heavily blurred
+    // tone. The canvas carries a little of the theme's accent, evenly, so
+    // the window takes the theme without a wash pooling anywhere.
+    backgroundColor: `color-mix(in srgb, ${themed(color.settingsCanvas, "9%")} 88%, transparent)`,
     backdropFilter: WINDOW_GLASS,
     WebkitBackdropFilter: WINDOW_GLASS,
     boxShadow: shadow.ringLg,
@@ -160,7 +165,7 @@ const styles = stylex.create({
     borderRightWidth: geometry.hairline,
     borderRightStyle: "solid",
     borderRightColor: color.divider,
-    backgroundColor: `color-mix(in srgb, ${color.settingsNav} 70%, transparent)`,
+    backgroundColor: `color-mix(in srgb, ${themed(color.settingsNav, "13%")} 70%, transparent)`,
     paddingInline: space.s16,
     paddingBlock: space.s16,
   },
@@ -406,7 +411,7 @@ export const SETTINGS_CLOSE = sx(styles.close);
 /** Each group as a card on the desktop window's sunken page, as Granola does
  *  it. The phone sheet keeps its own plates. */
 export const SETTINGS_CARDS =
-  "[--settings-plate:color-mix(in_srgb,var(--settings-card)_78%,transparent)] [--settings-plate-edge:var(--settings-card-edge)]";
+  "[--settings-plate:color-mix(in_srgb,color-mix(in_oklab,var(--settings-card),var(--accent)_6%)_82%,transparent)] [--settings-plate-edge:var(--settings-card-edge)]";
 
 /**
  * The nav column. No fill, no edge: the page under it is already the sidebar

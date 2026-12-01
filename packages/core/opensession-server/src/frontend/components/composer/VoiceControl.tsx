@@ -2,13 +2,20 @@ import { useSyncExternalStore, type Ref, type RefObject } from "react";
 import { sessionVoice } from "../../lib/session-voice-runtime";
 import { motion } from "motion/react";
 import { composerMorph } from "../../ui/motion";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { space } from "../../ui/tokens.stylex";
 import { VoiceInput, type VoiceInputControl } from "../VoiceInput";
+
+const styles = stylex.create({
+  wrap: { display: "inline-flex", flexShrink: 0, alignItems: "center" },
+  /** In the resting pill the mic follows the field. */
+  minimized: { order: 3 },
+  /** Phone dictation: the live pill fills the toolbar row. */
+  wide: { minWidth: 0, flexGrow: 1, flexBasis: space.s0 },
+});
 
 interface VoiceControlProps {
   minimized: boolean;
-  /** Glyph size for the idle mic. */
-  className?: string;
   shortcutActive: boolean;
   focused: boolean;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
@@ -23,7 +30,6 @@ interface VoiceControlProps {
 
 export function VoiceControl({
   minimized,
-  className,
   shortcutActive,
   focused,
   textareaRef,
@@ -43,17 +49,22 @@ export function VoiceControl({
       layout="position"
       transition={composerMorph}
       layoutDependency={minimized}
-      className={cn(
-        "pwa-composer-dictation inline-flex shrink-0 items-center",
-        minimized && "order-3",
-        wide && "min-w-0 grow basis-0",
-      )}
+      // The class below is a hook: the installed phone app hides
+      // dictation from base-platform.css.
+      className={`pwa-composer-dictation ${
+        stylex.props(
+          styles.wrap,
+          minimized && styles.minimized,
+          wide && styles.wide,
+        ).className ?? ""
+      }`}
     >
       {/* The mic is one of the resting pill's circles, so it takes the
           round variant with the "+". Recording swaps it for a compact live
           pill in the same place; the draft above stays visible. */}
       <VoiceInput
-        className={className}
+        // Expanded, the toolbar's glyphs keep their 22px on a phone too.
+        phoneGlyph={minimized ? "sm" : "md"}
         shortcutActive={shortcutActive || focused}
         onText={onText}
         onTextSend={onTextSend}

@@ -2,14 +2,26 @@ import { useRef, useState } from "react";
 import { fileSrc, type MessageFile } from "../../lib/api/slack-channels";
 import { formatBytes } from "../../lib/images";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
 import { Tooltip } from "../../ui/tooltip";
 import { IconDownload, IconFile, IconPause, IconPlay } from "../icons";
 
 const PLAY_GLYPH = <IconPlay size={20} />;
 const PAUSE_GLYPH = <IconPause size={20} />;
 const DOWNLOAD_GLYPH = <IconDownload size={20} />;
-const FILE_GLYPH = <IconFile size={22} className="shrink-0 text-dim" />;
 /** Bars drawn when Slack sent no waveform: a gentle, even shape. */
 const FLAT_BARS = Array.from(
   { length: 40 },
@@ -73,7 +85,7 @@ export function AudioClip({
     seek(((event.clientX - rect.left) / rect.width) * length);
   };
   return (
-    <div className="flex w-full max-w-90 items-center gap-2 rounded-lg border border-line py-1.5 pr-1.5 pl-1.5">
+    <div {...stylex.props(styles.card, styles.clip)}>
       <audio
         ref={ref}
         src={fileSrc(audio)}
@@ -110,7 +122,7 @@ export function AudioClip({
         aria-valuemax={Math.round(length)}
         aria-valuenow={Math.round(at)}
         aria-valuetext={`${clipTime(at)} of ${clipTime(length)}`}
-        className="flex h-8 min-w-0 flex-1 cursor-pointer touch-none items-center gap-px rounded-sm"
+        {...stylex.props(styles.wave)}
         onKeyDown={(event) => {
           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
           event.preventDefault();
@@ -129,15 +141,15 @@ export function AudioClip({
           <span
             key={index}
             aria-hidden
-            className={cn(
-              "min-w-0.5 flex-1 rounded-full",
-              index / bars.length < done ? "bg-accent" : "bg-line-strong",
+            {...stylex.props(
+              styles.bar,
+              index / bars.length < done ? styles.barPlayed : styles.barAhead,
             )}
             style={{ height: `${Math.max(12, height)}%` }}
           />
         ))}
       </div>
-      <span className="w-10 shrink-0 text-right text-meta text-dim tabular-nums">
+      <span {...stylex.props(styles.left)}>
         {clipTime(playing || at ? length - at : length)}
       </span>
       <DownloadButton file={file} />
@@ -155,10 +167,7 @@ export function FileCard({ file }: { file: MessageFile }) {
     .join(", ");
   return (
     <div
-      className={cn(
-        "flex w-full max-w-90 flex-col overflow-hidden rounded-lg border border-line",
-        !file.preview && "w-fit",
-      )}
+      {...stylex.props(styles.card, styles.doc, !file.preview && styles.docFit)}
     >
       {file.preview && (
         <a
@@ -166,7 +175,7 @@ export function FileCard({ file }: { file: MessageFile }) {
           target="_blank"
           rel="noreferrer"
           aria-label={`Open ${file.name} in Slack`}
-          className="block max-h-60 overflow-hidden border-b border-line bg-surface"
+          {...stylex.props(styles.preview)}
         >
           <img
             src={fileSrc(file.preview)}
@@ -174,23 +183,134 @@ export function FileCard({ file }: { file: MessageFile }) {
             loading="lazy"
             width={file.width}
             height={file.height}
-            className="block h-auto w-full object-cover object-top"
+            {...stylex.props(styles.previewImage)}
           />
         </a>
       )}
-      <div className="flex min-w-0 items-center gap-2 py-1.5 pr-1.5 pl-3">
+      <div {...stylex.props(styles.docRow)}>
         {FILE_GLYPH}
         <a
           href={file.permalink}
           target="_blank"
           rel="noreferrer"
-          className="flex min-w-0 flex-1 flex-col text-fg no-underline hover:underline"
+          {...stylex.props(styles.docLink)}
         >
-          <span className="truncate text-body font-medium">{file.name}</span>
-          {meta && <span className="truncate text-meta text-dim">{meta}</span>}
+          <span {...stylex.props(styles.truncate, styles.docName)}>
+            {file.name}
+          </span>
+          {meta && (
+            <span {...stylex.props(styles.truncate, styles.docMeta)}>
+              {meta}
+            </span>
+          )}
         </a>
         <DownloadButton file={file} />
       </div>
     </div>
   );
 }
+
+const styles = stylex.create({
+  /** A file in a message: a hairline card a little narrower than a
+   *  picture. */
+  card: {
+    display: "flex",
+    width: "100%",
+    maxWidth: channelScale.fileCardMaxWidth,
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: color.line,
+  },
+  clip: {
+    alignItems: "center",
+    gap: space.s8,
+    padding: space.s6,
+  },
+  /** The waveform: drag or arrow keys to seek. */
+  wave: {
+    display: "flex",
+    height: controlHeight.md,
+    minWidth: 0,
+    flex: "1 1 0%",
+    cursor: "pointer",
+    touchAction: "none",
+    alignItems: "center",
+    gap: stroke.hairline,
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+  },
+  bar: {
+    minWidth: space.s2,
+    flex: "1 1 0%",
+    borderRadius: radius.pill,
+  },
+  barPlayed: { backgroundColor: color.accent },
+  barAhead: { backgroundColor: color.lineStrong },
+  /** The time left, in a column that does not jitter. */
+  left: {
+    width: space.s40,
+    flexShrink: 0,
+    textAlign: "right",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.dim,
+  },
+  doc: { flexDirection: "column", overflow: "hidden" },
+  docFit: { width: "fit-content" },
+  preview: {
+    display: "block",
+    maxHeight: channelScale.filePreviewMaxHeight,
+    overflow: "hidden",
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.line,
+    backgroundColor: color.page,
+  },
+  previewImage: {
+    display: "block",
+    height: "auto",
+    width: "100%",
+    objectFit: "cover",
+    objectPosition: "top",
+  },
+  docRow: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+    paddingTop: space.s6,
+    paddingBottom: space.s6,
+    paddingRight: space.s6,
+    paddingLeft: space.s12,
+  },
+  fileGlyph: { flexShrink: 0, color: color.dim },
+  docLink: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+    color: color.fg,
+    textDecoration: {
+      default: "none",
+      ":hover": { default: "none", [media.hover]: "underline" },
+    },
+  },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  docName: { fontSize: text.body, fontWeight: weight.medium },
+  docMeta: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+});
+
+const FILE_GLYPH = (
+  <IconFile size={22} className={classString(styles.fileGlyph)} />
+);
