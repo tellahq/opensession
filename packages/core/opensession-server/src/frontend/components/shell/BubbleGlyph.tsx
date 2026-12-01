@@ -1,4 +1,9 @@
+import * as stylex from "@stylexjs/stylex";
 import { useId, type ReactNode } from "react";
+
+const styles = stylex.create({
+  wrap: { position: "relative", display: "inline-flex" },
+});
 
 /**
  * A minibar place drawn as a glossy jelly bubble, for the Bubbly minibar
@@ -143,7 +148,7 @@ export function BubbleGlyph({
   return (
     // The badge sits beside the bubble, not in it, so the dimming of a place
     // you are not in leaves it at full strength.
-    <span className="relative inline-flex" aria-hidden="true">
+    <span {...stylex.props(styles.wrap)} aria-hidden="true">
       <span
         className="bubble-glyph"
         data-tone={art.tone}

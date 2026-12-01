@@ -202,14 +202,15 @@ test("sidebar Changes shares Review's code display options", () => {
     '(flush || !stickyFileHeaders) && "mt-0 rounded-none"',
   );
   expect(commentableDiffSource).toContain(
-    "style={stickyFileHeaders ? undefined : DIFF_SURFACE_STYLE[theme]}",
+    "style={stickyFileHeaders ? undefined : surfaceStyle}",
   );
   expect(commentableDiffSource).toContain(
     'stickyFileHeaders ? "gap-2.5" : "gap-4"',
   );
   expect(commentableDiffSource).toContain(
-    "flatSeparators ? FLAT_SEPARATOR_CSS : undefined",
+    "? DIFF_SCROLLBAR_CSS + FLAT_SEPARATOR_CSS",
   );
+  expect(commentableDiffSource).toContain(": DIFF_SCROLLBAR_CSS,");
   expect(commentableDiffSource).toContain(
     'stickyFileHeaders ? "gap-2" : "gap-4"',
   );
@@ -219,7 +220,10 @@ test("sidebar Changes shares Review's code display options", () => {
   expect(commentableDiffSource).toContain(
     "...diffAppearanceOptions(theme, structuralHighlighting)",
   );
-  expect(commentableDiffSource).toContain("style={DIFF_SURFACE_STYLE[theme]}");
+  expect(commentableDiffSource).toContain(
+    "diffSurfaceStyle(theme, resolvedTheme)",
+  );
+  expect(commentableDiffSource).toContain("style={surfaceStyle}");
   expect(baseCssSource).toContain("--review-code-light: #ffffff");
   expect(baseCssSource).toContain("--review-code-dark: #1c1c1c");
   expect(commentableDiffSource).not.toContain("border border-line bg-bg");
@@ -302,9 +306,10 @@ test("Review loading and errors stay centered beside the summary", () => {
   expect(prPanelSource).toContain(
     "<LoadingState className={`${reviewStateClass} -translate-y-5`}>",
   );
-  expect(prPanelSource).toContain('title="Couldn’t load pull request"');
+  expect(prPanelSource).toContain(': "Couldn’t load pull request"');
+  expect(prPanelSource).toContain("className={reviewStateClass}");
   expect(prPanelSource).toContain(
-    'className={reviewStateClass}\n          role="alert"',
+    'role={loadRateLimited ? "status" : "alert"}',
   );
 });
 
@@ -318,7 +323,9 @@ test("a lone Review hides the tab strip, closes the toolbar gap, and keeps New t
 });
 
 test("the PR top bar leaves merge to the summary and actions menu", () => {
-  const headerStart = prPanelSource.indexOf('<TopBar as="header"');
+  const headerStart = prPanelSource.indexOf(
+    '<header className="shrink-0 bg-surface px-6 pt-4">',
+  );
   const menuStart = prPanelSource.indexOf(
     "<Menu.Root>",
     prPanelSource.indexOf("const prActions"),
@@ -327,8 +334,7 @@ test("the PR top bar leaves merge to the summary and actions menu", () => {
 
   expect(headerStart).toBeGreaterThan(-1);
   expect(menuStart).toBeGreaterThan(-1);
-  const headerEnd = prPanelSource.indexOf("</TopBar>", headerStart);
-  // Both bars (old and new layout) render the shared trailing controls.
+  const headerEnd = prPanelSource.indexOf("</header>", headerStart);
   expect(prPanelSource.slice(headerStart, headerEnd)).toContain("{barActions}");
   const barActionsStart = prPanelSource.indexOf("const barActions");
   expect(

@@ -19,7 +19,7 @@ export function listMarker(
 export function richStyleClass(style: RichStyle | undefined): string {
   if (!style) return "";
   const out: string[] = [];
-  if (style.bold) out.push("font-bold");
+  if (style.bold) out.push("font-semibold");
   if (style.italic) out.push("italic");
   if (style.strike && style.underline)
     out.push("[text-decoration-line:line-through_underline]");

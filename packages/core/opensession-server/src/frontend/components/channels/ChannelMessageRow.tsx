@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { reminderPresets } from "../../../shared/slack-message-actions";
 import { decodeSlackMentions } from "../../../shared/slack-mentions";
 import type {
   ChannelMessage,
@@ -6,7 +7,13 @@ import type {
 } from "../../lib/api/slack-channels";
 import { fetchSlackUsers } from "../../lib/api/shipped-changes";
 import { fetchPermalink, fileSrc } from "../../lib/api/slack-channels";
-import { messageTime, replySummary, timeAgo } from "../../lib/channel-messages";
+import { openLightbox } from "../../lib/media-lightbox";
+import {
+  fullDate,
+  messageTime,
+  replySummary,
+  timeAgo,
+} from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { copyToClipboard } from "../../lib/share-link";
 import { Button } from "../../ui/button";
@@ -19,11 +26,12 @@ import { Tooltip } from "../../ui/tooltip";
 import {
   IconCopy,
   IconDotsVertical,
-  IconFile,
   IconArrowRight,
   IconLink,
   IconMail,
   IconForward,
+  IconClock,
+  IconPin,
   IconMessage,
   IconPencil,
   IconReactionAdd,
@@ -33,12 +41,16 @@ import {
 import { UserAvatar } from "../UserAvatar";
 import { ChannelComposer } from "./ChannelComposer";
 import { VideoPlayer } from "../media/VideoPlayer";
+import { AudioClip, FileCard } from "./MessageFileCards";
 import { EmojiPicker } from "./EmojiPicker";
+import { emojiByChar } from "../../lib/emoji";
+import { noteEmojiUse } from "../../lib/emoji-frequent-pref";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
 import { SlackText } from "./SlackText";
 
 const JUMP_GLYPH = <IconArrowRight size={22} />;
+const PINNED_GLYPH = <IconPin size={14} dense className="text-yellow" />;
 /** Slack's quick reactions, first in a message's long-press menu. */
 const QUICK_REACTIONS: ReadonlyArray<readonly [name: string, char: string]> = [
   ["+1", "\u{1F44D}"],
@@ -133,7 +145,39 @@ function MessageVideo({
   );
 }
 
-function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
+function Files({
+  files,
+  onOpenImage,
+}: {
+  files: NonNullable<ChannelMessage["files"]>;
+  /** Opens the image viewer at the nth image; else the app's lightbox. */
+  onOpenImage?: (index: number) => void;
+}) {
+  // The message's images, browsed together in the app's lightbox.
+  const images = files.flatMap((file) =>
+    !file.video && file.thumb
+      ? [
+          {
+            kind: "image" as const,
+            src: fileSrc(file.full ?? file.thumb),
+            description: file.name,
+          },
+        ]
+      : [],
+  );
+  const openImage = (event: React.MouseEvent, file: (typeof files)[number]) => {
+    // A modified click still opens the file in Slack, in a new tab.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey)
+      return;
+    event.preventDefault();
+    const src = fileSrc(file.full ?? file.thumb ?? "");
+    const index = Math.max(
+      0,
+      images.findIndex((image) => image.src === src),
+    );
+    if (onOpenImage) onOpenImage(index);
+    else openLightbox(images, index, event.currentTarget.querySelector("img"));
+  };
   return (
     <div className="mt-1 flex flex-col gap-1">
       {files.map((file, index) =>
@@ -146,7 +190,9 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
               href={file.permalink}
               target="_blank"
               rel="noreferrer"
-              className="block w-fit max-w-[min(100%,480px)] overflow-hidden rounded-lg border border-line"
+              aria-label={`Open ${file.name}`}
+              onClick={(event) => openImage(event, file)}
+              className="block w-fit max-w-[min(100%,480px)] cursor-zoom-in overflow-hidden rounded-lg border border-line"
             >
               <img
                 src={fileSrc(file.thumb)}
@@ -158,17 +204,10 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
               />
             </a>
           </div>
+        ) : file.audio ? (
+          <AudioClip key={index} file={file} audio={file.audio} />
         ) : (
-          <a
-            key={index}
-            href={file.permalink}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex w-fit max-w-full items-center gap-2 rounded-lg border border-line px-3 py-2 text-body text-fg no-underline hover:bg-hover"
-          >
-            <IconFile size={20} className="shrink-0 text-dim" />
-            <span className="truncate">{file.name}</span>
-          </a>
+          <FileCard key={index} file={file} />
         ),
       )}
     </div>
@@ -254,7 +293,10 @@ export function ChannelMessageRow({
   onDelete,
   onMarkUnread,
   onForward,
+  onPin,
+  onRemind,
   onJump,
+  onOpenImage,
   inThread = false,
   highlight = false,
   className,
@@ -266,6 +308,8 @@ export function ChannelMessageRow({
   onReact?: (name: string, emoji?: string) => void;
   /** Absent inside a thread. */
   onOpenThread?: () => void;
+  /** Opens one of its images in the image viewer. */
+  onOpenImage?: (index: number) => void;
   threadOpen?: boolean;
   /** The person's own message is open in the editor. */
   editing?: boolean;
@@ -279,6 +323,10 @@ export function ChannelMessageRow({
   onMarkUnread?: () => void;
   /** Send it on to another conversation. */
   onForward?: () => void;
+  /** Pin it to the conversation, or take the pin off. */
+  onPin?: () => void;
+  /** Have Slack remind you of it at a time (Unix seconds). */
+  onRemind?: (at: number) => void;
   /** A search result: open its conversation at it. */
   onJump?: () => void;
   /** A search result that is a thread reply. */
@@ -329,6 +377,30 @@ export function ChannelMessageRow({
           <IconForward size={20} className={MENU_ICON} />
           <Menu.Label>Forward message</Menu.Label>
         </Menu.Item>
+      )}
+      {onPin && (
+        <Menu.Item onClick={onPin}>
+          <IconPin size={20} className={MENU_ICON} />
+          <Menu.Label>
+            {message.pinned ? "Unpin from channel" : "Pin to channel"}
+          </Menu.Label>
+        </Menu.Item>
+      )}
+      {onRemind && (
+        <Menu.SubmenuRoot>
+          <Menu.SubmenuTrigger>
+            <IconClock size={20} className={MENU_ICON} />
+            <Menu.Label>Remind me about this</Menu.Label>
+            <Menu.SubmenuArrow />
+          </Menu.SubmenuTrigger>
+          <Menu.Popup>
+            {reminderPresets().map((preset) => (
+              <Menu.Item key={preset.label} onClick={() => onRemind(preset.at)}>
+                <Menu.Label>{preset.label}</Menu.Label>
+              </Menu.Item>
+            ))}
+          </Menu.Popup>
+        </Menu.SubmenuRoot>
       )}
       {onMarkUnread && (
         <Menu.Item onClick={onMarkUnread}>
@@ -403,12 +475,14 @@ export function ChannelMessageRow({
               className="mt-0.5 rounded-md"
             />
           ) : (
-            <span
-              // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
-              className="invisible block text-right text-meta leading-5.5 text-faint tabular-nums group-hover:visible"
-            >
-              {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
-            </span>
+            <Tooltip label={fullDate(message.ts)}>
+              <span
+                // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
+                className="invisible block text-right text-meta leading-5.5 text-faint tabular-nums group-hover:visible"
+              >
+                {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
+              </span>
+            </Tooltip>
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -420,13 +494,13 @@ export function ChannelMessageRow({
                   name={message.userName}
                   avatarUrl={message.avatarUrl}
                   trigger={
-                    <ListRow className="min-h-0 w-auto p-0 text-body leading-body font-bold text-fg hover:underline" />
+                    <ListRow className="min-h-0 w-auto p-0 text-body leading-body font-semibold text-fg hover:underline" />
                   }
                 >
                   {message.userName}
                 </PersonPopover>
               ) : (
-                <span className="select-text text-body leading-body font-bold text-fg">
+                <span className="select-text text-body leading-body font-semibold text-fg">
                   {message.userName}
                 </span>
               )}
@@ -444,10 +518,18 @@ export function ChannelMessageRow({
                   {messageTime(message.ts)}
                 </ListRow>
               ) : (
-                <span className="text-meta text-faint tabular-nums">
-                  {messageTime(message.ts)}
-                </span>
+                <Tooltip label={fullDate(message.ts)}>
+                  <span className="text-meta text-faint tabular-nums">
+                    {messageTime(message.ts)}
+                  </span>
+                </Tooltip>
               )}
+            </div>
+          )}
+          {message.pinned && (
+            <div className="flex items-center gap-1 text-meta text-faint">
+              {PINNED_GLYPH}
+              Pinned
             </div>
           )}
           {inThread && (
@@ -473,7 +555,9 @@ export function ChannelMessageRow({
             </>
           )}
           {!!message.blocks?.length && <RichBlocks blocks={message.blocks} />}
-          {!!message.files?.length && <Files files={message.files} />}
+          {!!message.files?.length && (
+            <Files files={message.files} onOpenImage={onOpenImage} />
+          )}
           {!!message.attachments?.length && (
             <RichAttachments attachments={message.attachments} />
           )}
@@ -519,7 +603,9 @@ export function ChannelMessageRow({
         {!editing && !message.pending && (
           <div
             className={cn(
-              "absolute -top-5 right-5 z-sticky flex items-center gap-0.5 rounded-lg border border-line bg-panel p-1 shadow-ring-sm",
+              // The floating popup's paper and ring, so a tinted theme tints
+              // it the way it tints menus.
+              "absolute -top-5 right-5 z-sticky flex items-center gap-0.5 rounded-lg bg-popup-glass p-1 [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-sm",
               // Hidden bars take no taps, or they would cover the text above.
               // ui-audit-keep: Slack's message hover bar; touch opens the same actions with a long press.
               "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 has-[[data-popup-open]]:pointer-events-auto has-[[data-popup-open]]:opacity-100",
@@ -600,7 +686,11 @@ export function ChannelMessageRow({
               <ContextMenu.Item
                 key={name}
                 aria-label={`React with :${name}:`}
-                onClick={() => onReact(name, char)}
+                onClick={() => {
+                  onReact(name, char);
+                  const entry = emojiByChar(char);
+                  if (entry) noteEmojiUse(entry);
+                }}
                 className="size-8 justify-center p-0 text-item-title phone:size-11 phone:text-section-title"
               >
                 {char}

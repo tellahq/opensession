@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import {
   useDeferredValue,
   useEffect,
@@ -23,11 +24,66 @@ import {
 } from "../lib/transcript-virtual-navigation";
 import { matchesShortcut } from "../lib/shortcuts";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { Input } from "../ui/input";
 import { Tooltip } from "../ui/tooltip";
 import { duration, ease } from "../ui/motion";
 import { IconArrowDown, IconArrowUp, IconSearch, IconX } from "./icons";
+import {
+  color,
+  corner,
+  layer,
+  media,
+  radius,
+  shadow,
+  space,
+  text,
+} from "../ui/tokens.stylex";
+import { findBar, transcript } from "../lib/viewer.stylex";
+
+const styles = stylex.create({
+  /** On the sticky prompt pill's layer and after it in the DOM, so the bar
+   *  the person is typing into is never under it. */
+  bar: {
+    position: "absolute",
+    right: space.s12,
+    top: { default: space.s12, [media.phone]: transcript.belowChrome },
+    zIndex: layer.float,
+    width: findBar.width,
+  },
+  /** A standing summary card holds the same corner from the header's layer,
+   *  above this one: sit beside it (12px edge, 300px card, 12px gap) rather
+   *  than under it. */
+  besideSummary: {
+    right: { default: space.s12, [media.desktop]: findBar.besideSummary },
+  },
+  field: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s4,
+    borderRadius: radius.popup,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popup,
+    paddingBlock: space.s4,
+    paddingLeft: space.s10,
+    paddingRight: space.s4,
+    "--smooth-ring-color": color.floatingRing,
+    boxShadow: shadow.ringMd,
+  },
+  glyph: { flexShrink: 0, color: color.faint },
+  /** Longhand padding, so it settles over the bare input's own. */
+  input: {
+    minWidth: 0,
+    flex: 1,
+    paddingLeft: space.s4,
+    paddingRight: space.s4,
+  },
+  counter: {
+    flexShrink: 0,
+    fontSize: text.label,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
+});
 
 /** Custom Highlight names, painted in styles/base-global.css. */
 const HIGHLIGHT = "find";
@@ -362,19 +418,10 @@ export function TranscriptFind({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}
           transition={{ type: "tween", duration: duration.micro, ease }}
-          className={cn(
-            // On the sticky prompt pill's layer and after it in the DOM, so
-            // the bar the person is typing into is never under it.
-            "absolute right-3 top-3 z-float w-[min(380px,calc(100%-24px))]",
-            // A standing summary card holds the same corner from the header's
-            // layer, above this one: sit beside it (12px edge, 300px card,
-            // 12px gap) rather than under it.
-            besideSummary && "desktop:right-summary-clear",
-            "phone:top-[calc(var(--pane-header-h)+var(--strip-clearance,0px)+8px)]",
-          )}
+          {...stylex.props(styles.bar, besideSummary && styles.besideSummary)}
         >
-          <div className="flex items-center gap-1 rounded-popup bg-popup py-1 pl-2.5 pr-1 [--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-md">
-            <IconSearch size={20} className="shrink-0 text-faint" aria-hidden />
+          <div {...stylex.props(styles.field)}>
+            <IconSearch size={20} {...stylex.props(styles.glyph)} aria-hidden />
             <Input
               appearance="bare"
               ref={inputRef}
@@ -386,12 +433,9 @@ export function TranscriptFind({
               spellCheck={false}
               autoComplete="off"
               enterKeyHint="search"
-              className="min-w-0 flex-1 px-1"
+              className={stylex.props(styles.input).className}
             />
-            <span
-              className="shrink-0 text-label tabular-nums text-faint"
-              aria-live="polite"
-            >
+            <span {...stylex.props(styles.counter)} aria-live="polite">
               {counter}
             </span>
             {hasQuery && count === 0 && onLoadAll && (

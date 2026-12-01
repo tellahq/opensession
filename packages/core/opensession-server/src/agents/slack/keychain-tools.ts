@@ -749,7 +749,7 @@ export function createKeychainMcpServer(ctx: KeychainToolContext) {
           .max(120)
           .optional()
           .describe(
-            "Short name people see on the run's card, e.g. 'Archive agent customers'.",
+            "What the run does, in plain words a non-engineer understands, e.g. 'Archive agent customers', never the command. People see it above the composer.",
           ),
         purpose: z
           .string()

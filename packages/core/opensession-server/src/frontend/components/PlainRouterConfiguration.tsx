@@ -7,6 +7,74 @@ import { Button } from "../ui/button";
 import { OptionSelect } from "../ui/select";
 import { SettingsSection } from "../ui/settings";
 import { InlineAlert, LoadingState } from "../ui/state";
+import * as stylex from "@stylexjs/stylex";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { sx } from "../ui/sx";
+import {
+  color,
+  leading,
+  media,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  /** A tighter pad than a settings section's own. Longhands, so they
+   *  outrank its shorthand. */
+  section: {
+    paddingTop: space.s16,
+    paddingRight: space.s16,
+    paddingBottom: space.s16,
+    paddingLeft: space.s16,
+  },
+  fit: { minWidth: 0 },
+  title: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  intro: {
+    margin: 0,
+    marginTop: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  alert: { marginTop: space.s12 },
+  model: {
+    marginTop: space.s16,
+    display: "flex",
+    minWidth: 0,
+    flexDirection: { default: "row", [media.phone]: "column" },
+    alignItems: { default: "center", [media.phone]: "stretch" },
+    gap: space.s10,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  nowrap: { whiteSpace: "nowrap" },
+  select: { minWidth: 0, flex: 1 },
+  /** Body type on the prompt. The desktop value is stated in a media rule so
+   *  it outranks the field's label size; a phone keeps the field's 16px+
+   *  input size, which is the same step there. */
+  prompt: {
+    marginTop: space.s12,
+    fontSize: { default: text.body, [media.desktop]: text.body },
+  },
+  actions: {
+    marginTop: space.s8,
+    display: "flex",
+    minWidth: 0,
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s10,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});
 
 interface ModelInfo {
   id: string;
@@ -95,7 +163,7 @@ export function PlainRouterConfiguration() {
 
   if (!config) {
     return (
-      <SettingsSection className="p-4">
+      <SettingsSection className={stylex.props(styles.section).className}>
         {loadError ? (
           <InlineAlert>{loadError}</InlineAlert>
         ) : (
@@ -108,22 +176,27 @@ export function PlainRouterConfiguration() {
   const dirty = draft !== config.prompt;
 
   return (
-    <SettingsSection className="min-w-0 p-4">
-      <div className="text-item-title font-medium text-fg">Triage router</div>
-      <p className="m-0 mt-1 text-supporting leading-relaxed text-dim">
+    <SettingsSection
+      className={stylex.props(styles.section, styles.fit).className}
+    >
+      <div {...stylex.props(styles.title)}>Triage router</div>
+      <p {...sx(styles.intro, SELECTABLE)}>
         New tickets first run through a lightweight spam and complexity check.
         Basic tickets use the model below; everything else uses the triage
         automation’s model. Changes apply to the next ticket.
       </p>
       {error && (
-        <InlineAlert className="mt-3" onDismiss={() => setError(null)}>
+        <InlineAlert
+          className={stylex.props(styles.alert).className}
+          onDismiss={() => setError(null)}
+        >
           {error}
         </InlineAlert>
       )}
-      <div className="mt-4 flex min-w-0 items-center gap-2.5 text-meta text-faint phone:flex-col phone:items-stretch">
-        <span className="whitespace-nowrap">Model for basic tickets</span>
+      <div {...stylex.props(styles.model)}>
+        <span {...stylex.props(styles.nowrap)}>Model for basic tickets</span>
         <OptionSelect
-          className="min-w-0 flex-1"
+          className={stylex.props(styles.select).className}
           label="Model for basic tickets"
           value={config.basicModel}
           disabled={saving}
@@ -140,9 +213,9 @@ export function PlainRouterConfiguration() {
         rows={12}
         spellCheck={false}
         aria-label="Routing prompt"
-        className="mt-3 resize-y text-body"
+        xstyle={styles.prompt}
       />
-      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2.5 text-meta text-faint">
+      <div {...stylex.props(styles.actions)}>
         <Button
           variant="primary"
           disabled={saving || !dirty}
@@ -157,7 +230,7 @@ export function PlainRouterConfiguration() {
         >
           Reset to default
         </Button>
-        <span className="min-w-0">
+        <span {...stylex.props(styles.fit)}>
           {dirty
             ? "Unsaved changes"
             : savedAt

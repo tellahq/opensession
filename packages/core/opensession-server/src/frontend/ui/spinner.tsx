@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 import { motion, space } from "./tokens.stylex";
 
 /**
@@ -65,9 +65,13 @@ export function Spinner({
   size = "sm",
   weight = WEIGHT[size],
   className,
+  xstyle,
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"span"> & {
+  /** StyleX merged after the primitive's own styles in one call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
   size?: SpinnerSize;
   /** Line thickness in CSS pixels. Defaults to the size's own. */
   weight?: number;
@@ -79,7 +83,7 @@ export function Spinner({
       // it finds a spinner by this attribute.
       data-progress="arc"
       {...props}
-      {...sx([styles.mark, styles[size]], className, style)}
+      {...sx([styles.mark, styles[size], xstyle], className, style)}
     >
       <svg
         viewBox="0 0 24 24"

@@ -1,9 +1,8 @@
+import * as stylex from "@stylexjs/stylex";
 import { useRef, useState, type CSSProperties, type TouchEvent } from "react";
 import type { NotificationKind } from "../../lib/api/notifications";
 import {
   INBOX_AVATAR_CUT,
-  INBOX_KIND_BADGE,
-  INBOX_KIND_TILE,
   INBOX_LEAD,
   INBOX_ROW,
   INBOX_ROW_ACTIONS,
@@ -30,6 +29,7 @@ import {
 } from "../../lib/notifications";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
+import { color, corner, radius, shadow, space } from "../../ui/tokens.stylex";
 import { Tooltip } from "../../ui/tooltip";
 import {
   IconAtSign,
@@ -49,22 +49,72 @@ import { UserAvatar } from "../UserAvatar";
 import { useCurrentUser } from "../UserPicker";
 
 type KindIcon = typeof IconEye;
+type KindTone = "blue" | "green" | "accent" | "purple" | "yellow";
 
-const KIND_ICON: Record<NotificationKind, KindIcon> = {
-  review_requested: IconEye,
-  team_review_requested: IconPeople,
-  review_done: IconCheckCircle,
-  mention: IconAtSign,
-  comment: IconMessage,
-  collaborator: IconPeople,
-  reminder: IconClock,
-  huddle: IconHeadphones,
+/** Each kind's glyph and colour. The colour sorts the inbox at a glance:
+ *  blue is a review waiting on you (as everywhere else in the app), green
+ *  something finished or live, the accent someone talking to you, purple a
+ *  workspace you were added to, yellow your own reminders. */
+const KIND: Record<NotificationKind, { Icon: KindIcon; tone: KindTone }> = {
+  review_requested: { Icon: IconEye, tone: "blue" },
+  team_review_requested: { Icon: IconPeople, tone: "blue" },
+  review_done: { Icon: IconCheckCircle, tone: "green" },
+  mention: { Icon: IconAtSign, tone: "accent" },
+  comment: { Icon: IconMessage, tone: "accent" },
+  collaborator: { Icon: IconPeople, tone: "purple" },
+  reminder: { Icon: IconClock, tone: "yellow" },
+  huddle: { Icon: IconHeadphones, tone: "green" },
 };
+
+const lead = stylex.create({
+  // The kind as a small coloured bubble on the picture's corner. The gap
+  // around it is cut out of the picture (INBOX_AVATAR_CUT), not painted.
+  badge: {
+    position: "absolute",
+    right: `calc(-1 * ${space.s4})`,
+    bottom: `calc(-1 * ${space.s4})`,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: space.s16,
+    height: space.s16,
+    borderRadius: radius.pill,
+    backgroundImage: shadow.bubbleGloss,
+    boxShadow: shadow.bubbleRim,
+  },
+  // Nobody to picture: the kind fills the picture's place, as a tile in a
+  // soft wash of its colour, so the column never has a hole in it.
+  tile: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: space.s32,
+    height: space.s32,
+    borderRadius: radius.avatar,
+    ["cornerShape"]: corner.squircle,
+  },
+});
+
+const badgeTone = stylex.create({
+  blue: { backgroundColor: color.blue, color: color.onTone },
+  green: { backgroundColor: color.green, color: color.onTone },
+  accent: { backgroundColor: color.accent, color: color.onAccent },
+  purple: { backgroundColor: color.purple, color: color.onTone },
+  yellow: { backgroundColor: color.yellow, color: color.onYellow },
+});
+
+const tileTone = stylex.create({
+  blue: { backgroundColor: color.toneBlue, color: color.blue },
+  green: { backgroundColor: color.toneGreen, color: color.green },
+  accent: { backgroundColor: color.accentSoft, color: color.accentInk },
+  purple: { backgroundColor: color.tonePurple, color: color.purple },
+  yellow: { backgroundColor: color.toneYellow, color: color.yellow },
+});
 
 /** Who it is from, with the kind on a badge; the kind on a tile of the
  *  same size when there is nobody to picture, so no row's lead is blank. */
 function RowLead({ thread }: { thread: NotificationThread }) {
-  const Kind = KIND_ICON[thread.kind];
+  const { Icon, tone } = KIND[thread.kind];
   const person = inboxLeadPerson(thread, useCurrentUser());
   return (
     <span className={INBOX_LEAD} aria-hidden="true">
@@ -77,13 +127,13 @@ function RowLead({ thread }: { thread: NotificationThread }) {
             edge={false}
             className={INBOX_AVATAR_CUT}
           />
-          <span className={INBOX_KIND_BADGE}>
-            <Kind size={12} dense />
+          <span {...stylex.props(lead.badge, badgeTone[tone])}>
+            <Icon size={12} dense />
           </span>
         </>
       ) : (
-        <span className={INBOX_KIND_TILE}>
-          <Kind size={20} />
+        <span {...stylex.props(lead.tile, tileTone[tone])}>
+          <Icon size={20} />
         </span>
       )}
     </span>
@@ -93,6 +143,10 @@ function RowLead({ thread }: { thread: NotificationThread }) {
 const SWIPE_PX = 88;
 const SWIPE_THRESHOLD = 40;
 const SWIPE_AXIS_LOCK = 8;
+
+/** A hook INBOX_ROW_ITEM (lib/inbox-classes.ts) names for its separator
+ *  rules; it carries no styling of its own. */
+const INBOX_ROW_HOOK = "inbox-row";
 
 interface SwipeStyle extends CSSProperties {
   "--swipe-read-w"?: string;
@@ -210,7 +264,14 @@ export function NotificationRow({
     </Tooltip>
   );
 
-  const rowStyle: SwipeStyle = { "--swipe-x": `${open}px` };
+  // Under the finger the row follows the touch directly: no easing on the
+  // transform, and a layer of its own. Inline rather than a StyleX class
+  // because the row's own transition is still a utility in INBOX_ROW
+  // (lib/inbox-classes.ts), which a StyleX class cannot outrank.
+  const rowStyle: SwipeStyle = {
+    "--swipe-x": `${open}px`,
+    ...(dragging && { transitionProperty: "none", willChange: "transform" }),
+  };
   const frameStyle: SwipeStyle = {
     "--swipe-read-w": `${Math.max(0, open)}px`,
     "--swipe-done-w": `${Math.max(0, -open)}px`,
@@ -249,12 +310,8 @@ export function NotificationRow({
         </ListRow>
         <div
           ref={rowRef}
-          className={cn(
-            INBOX_ROW,
-            // A hook for INBOX_ROW_ITEM's separator rules.
-            "inbox-row",
-            dragging && "phone:transition-none phone:will-change-transform",
-          )}
+          // `inbox-row` is a hook for INBOX_ROW_ITEM's separator rules.
+          className={cn(INBOX_ROW, INBOX_ROW_HOOK)}
           data-unread={thread.unread || undefined}
           style={rowStyle}
           onTouchStart={onTouchStart}

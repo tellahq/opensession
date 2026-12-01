@@ -350,3 +350,195 @@ a {
 [data-sheet-item="danger"] svg {
   color: var(--red);
 }
+
+/* ── First run hosting settings sections ─────────────────────────────────
+   FirstMile (components/FirstMile.tsx) hosts settings sections that other
+   components render, and restyles them for the larger onboarding step. It
+   marks its content box `data-first-mile-content="<step>"`; these rules reach
+   the hooks the settings primitives set (ui/settings.tsx). */
+
+/* Row titles step up one heading size (back to body on a phone), group
+   labels read as body text, hints settle to faint, captions open up. */
+[data-first-mile-content] [data-setting-title] {
+  font-size: var(--type-dialog-title);
+}
+@media (max-width: 720px) {
+  [data-first-mile-content] [data-setting-title] {
+    font-size: var(--type-body);
+  }
+}
+[data-first-mile-content] [data-settings-group-label] {
+  font-size: var(--type-body);
+  color: var(--text);
+}
+[data-first-mile-content] [data-settings-hint] {
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+[data-first-mile-content] [data-onboarding-caption] {
+  line-height: 1.5;
+}
+
+/* The panel is already the surface, so the plates inside it go flat. The
+   personal GitHub card keeps one (below). The background is !important
+   because GeneralPanel's onboarding card sets its own with `!`. */
+[data-first-mile-content]:not([data-first-mile-content="github-account"])
+  [data-settings-surface]:not(.personal-github-card) {
+  border-width: 0;
+  background-color: transparent !important;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* The personal GitHub card, and its loading stand-in, sit on a button
+   plate with a control's edge. */
+[data-first-mile-content] .personal-github-card,
+[data-first-mile-skeleton] [data-settings-surface] {
+  border-color: var(--border) !important;
+  background-color: var(--button-surface) !important;
+}
+[data-first-mile-content] .personal-github-card {
+  box-shadow:
+    0 1px 2px -1px
+      color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent),
+    0 2px 5px -3px
+      color-mix(in srgb, var(--tw-shadow-color, black) 7%, transparent);
+}
+[data-first-mile-skeleton] [data-settings-surface] {
+  min-height: 72px;
+}
+
+/* Fields are 36px at body size here, on a phone too; the agent name is the
+   step's large 48px field. */
+[data-first-mile-content] input {
+  height: 36px;
+  min-height: 36px;
+  padding-inline: 12px;
+  font-size: var(--type-body);
+  line-height: 1.5;
+}
+[data-first-mile-content] select,
+[data-first-mile-content] textarea {
+  min-height: 36px;
+}
+[data-first-mile-content] input[data-setup-field="identity"] {
+  height: 48px;
+  min-height: 48px;
+  width: 100%;
+  padding-inline: 14px;
+}
+
+/* A media lightbox diagram (components/MediaLightboxViewer.tsx): the SVG is
+   mermaid's own markup, so it fills its box from here. */
+[data-lightbox-diagram] > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Adding a repository (components/SetupRepos.tsx): the pending label keeps
+   to its column, so a long name wraps instead of widening the dialog. */
+[data-setup-pending] > div {
+  max-width: 100%;
+}
+
+/* The session viewer's reaches into children it does not draw
+   (lib/session-viewer-classes.ts). StyleX styles an element only from itself,
+   and these children are other components' markup: the transcript's rows, the
+   composer, the header's buttons, the info page's sections.
+
+   The transcript's rows take the column's full width: auto side margins centre
+   them, and in a flex column auto cross-axis margins disable stretching. */
+.viewer-messages > * {
+  width: 100%;
+  flex-shrink: 0;
+}
+/* While the workspace summary card is up, the transcript and the composer step
+   aside by `--ws-summary-step` (`workspaceSummaryShift`). The step moves the
+   children, not the scroller, so the scroll container keeps its own box. */
+@media (min-width: 721px) {
+  :is(.viewer-messages, .viewer-input)[data-summary-step] > * {
+    translate: var(--ws-summary-step, 0px) 0;
+  }
+}
+/* An open media viewer keeps the composer (with its queue flaps) above its
+   scrim; the composer band drops its own stacking context to let it out. */
+html[data-lightbox-composer] .viewer-input > :has(.composer) {
+  position: relative;
+  z-index: var(--layer-lightbox-composer);
+}
+/* The phone scroll arrow beside Next: a 44px touch target. */
+.viewer-scroll-touch > button {
+  width: 44px;
+  height: 44px;
+}
+/* The new layout's 40px window row: its controls are 30px with 20px glyphs,
+   the window row's sidebar controls' box. Keyed off the row because they are a
+   mix of shared primitives and one-off plates (the PR chip, Merge, the preview
+   link). The workspace summary card is portaled into the row (`[data-side]` is
+   Base UI's positioner and popup), so its own tiles are left alone; a glyph
+   drawn on another grid (the PR state octicon) sizes itself. */
+[data-new-layout] .viewer-header :is(button, a):not([data-side] *) {
+  height: 30px;
+  min-height: 30px;
+}
+[data-new-layout]
+  .viewer-header
+  :is(button, a):not([data-side] *):is(
+    :has(> svg:only-child),
+    :has(> :only-child svg)
+  ) {
+  width: 30px;
+}
+[data-new-layout] .viewer-header svg:not([data-side] *):not([data-own-size]) {
+  width: 20px;
+  height: 20px;
+}
+@media (max-width: 720px) {
+  /* Phones give every control in the session header a 44px touch target. */
+  .viewer-header-actions button {
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: var(--type-label);
+  }
+}
+/* The phone info page: its sections keep their own height and the page
+   scrolls, rather than squeezing them to fit. */
+.session-info-page > * {
+  flex-shrink: 0;
+}
+
+/* `ProgressStatusRow` (components/ProgressStatusRow.tsx): opened, the work
+   under a status row is the caller's blocks, and the last one drops its own
+   bottom margin so the row's margin alone closes the section. */
+[data-progress-work] > :last-child {
+  margin-bottom: 0;
+}
+
+/* `SettingCard` (ui/settings.tsx): an inset rule between its direct children,
+   starting where a row's title starts (SettingRow's 20px inline padding). A
+   child spreading `FULL_RULE` takes the card's full width. Zero specificity
+   (`:where`), so a caller's own StyleX on the child always wins, as it did
+   when this was a layered utility. */
+:where([data-setting-card] > * + *) {
+  position: relative;
+}
+:where([data-setting-card] > * + *)::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 20px;
+  top: 0;
+  height: 1px;
+  background-color: var(--border);
+}
+:where([data-setting-card] > [data-setting-rule="full"])::before {
+  inset-inline: 0;
+}
+
+/* `SettingRowControl`: on a phone its children cap at the row's width. */
+@media (max-width: 720px) {
+  :where([data-setting-control] > *) {
+    max-width: 100%;
+  }
+}

@@ -1,33 +1,39 @@
+import * as stylex from "@stylexjs/stylex";
 import { DESK_SUGGESTIONS, deskSuggestionText } from "../lib/desk";
 import { Button } from "../ui/button";
-import { EmptyState } from "../ui/state";
-import { IconDesk } from "./icons";
+import { color, space, text } from "../ui/tokens.stylex";
 
-/** A Desk with no conversation yet: what it is for, and a few openings. */
+const styles = stylex.create({
+  root: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+    paddingInline: space.s8,
+  },
+  hint: { margin: space.s0, fontSize: text.label, color: color.faint },
+  pills: { display: "flex", flexWrap: "wrap", gap: space.s8 },
+});
+
+/** Openings for a Desk with no conversation yet. Picking one fills the
+ *  composer, it never sends. */
 export function DeskEmptyState({ onPick }: { onPick: (text: string) => void }) {
   return (
-    <div className="flex min-h-full items-center justify-center px-4 py-12">
-      <EmptyState
-        icon={<IconDesk size={22} />}
-        title="Desk"
-        action={
-          <div className="flex max-w-md flex-wrap justify-center gap-2">
-            {DESK_SUGGESTIONS.map((suggestion) => (
-              <Button
-                key={suggestion}
-                variant="soft"
-                size="sm"
-                onClick={() => onPick(deskSuggestionText(suggestion))}
-              >
-                {suggestion}
-              </Button>
-            ))}
-          </div>
-        }
-      >
-        Ask what's happening across your sessions, start new ones, or steer one
-        from here.
-      </EmptyState>
+    <div {...stylex.props(styles.root)}>
+      <p {...stylex.props(styles.hint)}>
+        Ask about your sessions, start one, or steer one from here.
+      </p>
+      <div {...stylex.props(styles.pills)}>
+        {DESK_SUGGESTIONS.map((suggestion) => (
+          <Button
+            key={suggestion}
+            variant="soft"
+            size="sm"
+            onClick={() => onPick(deskSuggestionText(suggestion))}
+          >
+            {suggestion}
+          </Button>
+        ))}
+      </div>
     </div>
   );
 }

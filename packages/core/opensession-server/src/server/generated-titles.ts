@@ -152,6 +152,45 @@ function scheduleTitleJob(id: string, job: TitleJob): Promise<string | null> {
   return first;
 }
 
+/**
+ * What makes a session title useful, shared by every prompt that writes one.
+ * A sidebar full of "Improve UI appearance", "Fix icon rendering issues" and
+ * "Respond to Slack thread" cannot be told apart, so the rules push towards
+ * the specific thing the work is about and away from the conversation.
+ */
+const TITLE_RULES = [
+  "A good title names the specific thing the work is about, in the product's own words, so a teammate scanning a list of sessions can tell this one apart: the feature, screen, component, bug or question.",
+  'Name the capability, not the button or where it sits: "Add camera mirroring", not "Add mirror button to camera settings".',
+  'Never name the conversation or where it came from: no "Respond to", "Reply to", "Answer" or "Ask", no Slack thread, ticket, message or request, and no names of people.',
+  "Never describe the request itself (vague, unclear, short, untitled). Name what it is about.",
+  'Use 3 to 6 words and start with a verb, like a git branch or PR title. Sentence case, no trailing punctuation, no quotes, no code. Examples of the form only, never reuse their words: "Add onboarding flow", "Fix layout thumbnails".',
+].join("\n- ");
+
+/** The opening-prompt title request. Exported so a scratch eval runs the
+ * exact prompt. */
+export function openingTitlePrompt(source: string): string {
+  return (
+    `Write a short title for the task below.\n\n- ${TITLE_RULES}\n` +
+    `- Always name the task, even when it is a question, an investigation or a discussion rather than a code change. Never comment on the task itself.\n\n` +
+    `Output ONLY the title, nothing else.\n\nTask:\n"""\n${source}\n"""`
+  );
+}
+
+/** The after-first-reply title request. Exported for the same reason. */
+export function settledTitlePrompt(
+  current: string,
+  request: string,
+  reply: string,
+): string {
+  return (
+    `A person asked a coding agent for something and the agent has replied. The session is titled "${current}". Now that the reply shows what the work is, write the title that names it best.\n\n- ${TITLE_RULES}\n` +
+    `- A request often only points at its subject ("this", "these icons", a screenshot you cannot see). The reply usually names it: use those names, and avoid words that fit any session (UI, element, design, issues, stuff) when it does.\n` +
+    `- Name the work, not the agent's progress: never tests, checks, merges, deploys, load or anything that blocked it.\n\n` +
+    `If the current title already names the work as specifically, output exactly: KEEP\nOtherwise output ONLY the new title.\n\n` +
+    `Request:\n"""\n${request}\n"""\n\nReply:\n"""\n${reply}\n"""`
+  );
+}
+
 /** Trim a raw model output into a clean short title, or "" if unusable. */
 function sanitizeTitle(raw: string): string {
   const line = raw
@@ -203,10 +242,10 @@ export async function ensureGeneratedTitle(
     // sessions cache here would be an import cycle).
     if ((await readSessionDoc(id))?.desk) return null;
 
-    const out = await oneShot(
-      `Summarize this task as a short title of 3 to 6 words, phrased as an imperative like a git branch or PR title (e.g. "Add onboarding flow", "Fix layout thumbnails", "Raise timeline playhead"). Sentence case, no trailing punctuation, no quotes, no code. Always name the task, even when it is a question, an investigation or a discussion rather than a code change — never comment on the task itself. Output ONLY the title, nothing else.\n\nTask:\n"""\n${source}\n"""`,
-      { user, label: "generated-titles" },
-    );
+    const out = await oneShot(openingTitlePrompt(source), {
+      user,
+      label: "generated-titles",
+    });
     if (!out) return null;
 
     const title = sanitizeTitle(out);
@@ -390,6 +429,82 @@ export async function refreshGeneratedTitle(
     if (stored) rememberJudged(id, `${stored}\n${source}`);
     return stored;
   });
+}
+
+/* ------------------------------------------------------------------ *
+ * Settle the title after the first reply. An opening prompt often only
+ * points at its subject ("this ui can be better", "fix these icons" under a
+ * screenshot the title model never sees), so the title written from it is
+ * vague. The agent's first reply names the subject, so the title gets one
+ * more look then. Once per session: later prompts go through
+ * refreshGeneratedTitle, and a manual rename always wins.
+ * ------------------------------------------------------------------ */
+
+const settled = new Set<string>();
+
+/**
+ * Re-title a session from its opening request and the agent's first reply.
+ * Resolves with the new title when it was stored, else null. Never throws.
+ * A workspace still wearing the previous generated title follows it.
+ */
+export async function settleGeneratedTitle(
+  id: string,
+  request: string,
+  reply: string,
+  opts: { user?: string } = {},
+): Promise<string | null> {
+  const ask = stripContext(request).trim().slice(0, 1500);
+  const answer = stripContext(reply).trim().slice(0, 1500);
+  if (!ask || !answer || settled.has(id)) return null;
+  settled.add(id);
+  if (settled.size > JUDGED_MAX)
+    settled.delete(settled.keys().next().value as string);
+
+  return scheduleTitleJob(id, async () => {
+    if (await getTitleOverrideAsync(id)) return null;
+    const doc = await readSessionDoc(id);
+    if (doc?.desk || doc?.goalId || doc?.automationId || doc?.automation)
+      return null;
+    const current = (
+      (await getGeneratedTitleAsync(id)) ??
+      doc?.title ??
+      ""
+    ).trim();
+    const out = await oneShot(
+      settledTitlePrompt(current || "New session", ask, answer),
+      { user: opts.user, label: "generated-titles-settle" },
+    );
+    if (!out || saidKeep(out)) return null;
+    const title = sanitizeTitle(out);
+    if (!title || title.toLowerCase() === current.toLowerCase()) return null;
+    if (await getTitleOverrideAsync(id)) return null; // renamed while in flight
+    const stored = await persistTitle(id, title);
+    if (!stored) return null;
+    startRefreshCooldown(id);
+    if (doc?.workspaceId && current)
+      await renameAutoNamedWorkspace(doc.workspaceId, current, stored);
+    return stored;
+  });
+}
+
+/** Rename a workspace only while it still wears the title it was auto-named
+ * with; a manual workspace rename wins inside the catalog CAS. */
+async function renameAutoNamedWorkspace(
+  workspaceId: string,
+  previous: string,
+  title: string,
+): Promise<void> {
+  try {
+    const { getWorkspace, updateWorkspace } = await import("./workspaces");
+    const ws = await getWorkspace(workspaceId);
+    if (ws?.name === previous)
+      await updateWorkspace(workspaceId, { name: title }, previous);
+  } catch (e) {
+    console.warn(
+      `[generated-titles] could not rename workspace ${workspaceId}:`,
+      e,
+    );
+  }
 }
 
 /* ------------------------------------------------------------------ *

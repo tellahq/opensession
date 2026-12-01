@@ -16,7 +16,6 @@ import {
   setMinibarItemShown,
   useMinibarItems,
 } from "../lib/minibar-pref";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import {
   onSidebarToolsChanged,
   readHiddenSidebarTools,
@@ -93,9 +92,9 @@ const styles = stylex.create({
 const cls = (...list: Styles[]) => stylex.props(list).className;
 
 /** Whether Meetings has a place of its own in your navigation: the minibar
- *  in the new layout, the tools list in the old one. */
+ *  on a desktop, the tools list on a phone, which has no minibar. */
 function usePinned(): [boolean, (pinned: boolean) => void] {
-  const newLayout = useNewLayoutPref();
+  const minibarShown = !useIsPhone();
   const minibar = parseMinibarItems(useMinibarItems());
   const [toolShown, setToolShown] = useState(
     () => !readHiddenSidebarTools().has("meetings"),
@@ -107,9 +106,9 @@ function usePinned(): [boolean, (pinned: boolean) => void] {
       ),
     [],
   );
-  const pinned = newLayout ? minibar.has("meetings") : toolShown;
+  const pinned = minibarShown ? minibar.has("meetings") : toolShown;
   const setPinned = (next: boolean) => {
-    if (newLayout) setMinibarItemShown("meetings", next);
+    if (minibarShown) setMinibarItemShown("meetings", next);
     else setSidebarToolVisible("meetings", next);
   };
   return [pinned, setPinned];
