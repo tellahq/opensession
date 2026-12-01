@@ -3,10 +3,15 @@
  * /api/docs/collab?space=<space>&path=<page>. The request already passed
  * the API sign-in gate; this checks the space, then relays binary frames
  * between the socket and the page's room on the docs worker.
+ *
+ * A browser opens a WebSocket from any site without CORS, and a deployment
+ * without sign-in has no cookie to gate it, so a cross-site upgrade is
+ * refused here as well as by the gateway's guard.
  */
 
 import { randomUUID } from "node:crypto";
 import { docsViewer } from "../routes/docs";
+import { crossSiteViolation } from "../web-auth";
 import { normalizeDocPath } from "../../shared/docs/paths";
 import type { DocsAuthor } from "../../shared/docs/types";
 import { docs } from "./client";
@@ -36,6 +41,11 @@ export function handleDocsCollabUpgrade(
     | null
     | undefined,
 ): Response | undefined {
+  const violation = crossSiteViolation(req);
+  if (violation)
+    return new Response(`Cross-site request rejected (${violation})`, {
+      status: 403,
+    });
   const viewer = docsViewer({ authUser });
   if (!viewer) return new Response("Sign in to use Docs.", { status: 401 });
   const space = url.searchParams.get("space") ?? "";

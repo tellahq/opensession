@@ -8,6 +8,7 @@ import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
 import { DocsCollab } from "./collab";
 import { DocsService } from "./service";
+import { applyDocToYDoc, loadMarkdown } from "./model";
 import { normalizeDocPath } from "../../shared/docs/paths";
 import { COLLAB_CONTROL, COLLAB_SYNC } from "../../shared/docs/types";
 import { git } from "../memory-repo/git";
@@ -250,6 +251,63 @@ describe("docs service", () => {
     const file = await readFile(join(base, "work", "team", "Index.md"), "utf8");
     expect(file).toBe("Typed. See [the plan](Roadmap.md).\n");
     expect(a.text()).toContain("Typed. ");
+  }, 30_000);
+
+  test("a link typed but not saved yet follows a rename", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("team", { title: "Plan" });
+    await service.createPage("team", { title: "Index", markdown: "See.\n" });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Index.md", { name: "Ada" });
+    a.hello();
+    applyDocToYDoc(a.doc, loadMarkdown("See [[Plan]].\n"));
+    await service.move("team", "Plan.md", "Roadmap.md");
+    await tick(50);
+    await collab.flush("team", []);
+    expect(await readFile(join(base, "work", "team", "Index.md"), "utf8")).toBe(
+      "See [[Roadmap]].\n",
+    );
+  }, 30_000);
+
+  test("a page and a dotted folder never take each other's name", async () => {
+    const { service } = await setup();
+    await service.createFolder("team", "Release.v2");
+    await service.createPage("team", { folder: "Release.v2", title: "Notes" });
+    const page = await service.createPage("team", { title: "Release.v2" });
+    expect(page.path).toBe("Release.v2 2.md");
+    await service.createFolder("team", "Other");
+    await service.createPage("team", { folder: "Other", title: "Child" });
+    expect(await service.moveFolder("team", "Other", "Release.v2 2")).toBe(
+      "Release.v2 2 2",
+    );
+    await expect(
+      service.writePage("team", "Release.v2.md", "Adopts the folder.\n"),
+    ).rejects.toThrow("A folder already has this name.");
+  }, 30_000);
+
+  test("edits made while a page moves land at its new path", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "One\n" });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Plan.md", { name: "Ada" });
+    a.hello();
+    // A move is under way: what Ada types now is held, not saved at Plan.md.
+    const release = await collab.fence("team", ["Plan.md"]);
+    const paragraph = a.doc.getXmlFragment("default").get(0) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(3, " two");
+    const moving = service.move("team", "Plan.md", "Roadmap.md");
+    await tick(50);
+    release();
+    await moving;
+    await tick(50);
+    await collab.flush("team", []);
+    const work = join(base, "work", "team");
+    expect(await readFile(join(work, "Roadmap.md"), "utf8")).toBe("One two\n");
+    expect(
+      await readFile(join(work, "Plan.md"), "utf8").catch(() => null),
+    ).toBe(null);
   }, 30_000);
 
   test("a reopened room keeps its document identity", async () => {

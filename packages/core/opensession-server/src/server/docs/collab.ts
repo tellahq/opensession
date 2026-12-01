@@ -77,6 +77,10 @@ interface Room {
   ready: Promise<void>;
   saving: Promise<void>;
   closed: boolean;
+  /** Moves and deletes under way on this page (`fence`). */
+  fences: number;
+  /** Frames that arrived while fenced, applied on release. */
+  held: Array<{ connId: string; data: Uint8Array }>;
 }
 
 function roomKey(space: string, path: string): string {
@@ -105,7 +109,7 @@ export class DocsCollab {
       onLinkRewrite: (space, path, edit) => this.rewrite(space, path, edit),
       onMove: (space, from, to) => this.move(space, from, to),
       onRemove: (space, path) => this.remove(space, path),
-      flush: (space, paths) => this.flush(space, paths),
+      fence: (space, paths) => this.fence(space, paths),
     };
   }
 
@@ -163,6 +167,8 @@ export class DocsCollab {
       ready: Promise.resolve(),
       saving: Promise.resolve(),
       closed: false,
+      fences: 0,
+      held: [],
     };
     room.ready = this.load(room);
     this.rooms.set(key, room);
@@ -316,6 +322,11 @@ export class DocsCollab {
       conn.queue.push(new Uint8Array(data));
       return;
     }
+    if (conn.room.fences) {
+      // The page is moving or being deleted: apply after, at its new path.
+      conn.room.held.push({ connId, data: new Uint8Array(data) });
+      return;
+    }
     this.handle(conn, data);
   }
 
@@ -431,6 +442,34 @@ export class DocsCollab {
         )
         .map((room) => this.save(room)),
     );
+  }
+
+  /**
+   * Save these pages' rooms and hold every frame that arrives until the
+   * returned release, so a move or delete works on a final state and no
+   * save of the old path lands while it runs. The caller re-keys or
+   * closes the rooms before releasing: held edits then apply at the new
+   * path, or go with the deleted page.
+   */
+  async fence(space: string, paths: string[]): Promise<() => void> {
+    const wanted = new Set(paths);
+    const rooms = [...this.rooms.values()].filter(
+      (room) => room.space === space && wanted.has(room.path),
+    );
+    for (const room of rooms) room.fences++;
+    await Promise.all(rooms.map((room) => this.save(room)));
+    return () => {
+      for (const room of rooms) {
+        room.fences--;
+        if (room.fences) continue;
+        const held = room.held.splice(0);
+        if (room.closed) continue;
+        for (const { connId, data } of held) {
+          const conn = this.conns.get(connId);
+          if (conn?.room === room) this.handle(conn, data);
+        }
+      }
+    };
   }
 
   async flushAll() {

@@ -564,7 +564,8 @@ const server: import("bun").Server<WSClientData> = hotServe({
     if (workloadIdentity) return workloadIdentity;
 
     // Cross-site rejection (web-auth.ts crossSiteViolation): browser
-    // cross-site mutations and cross-site UI-WS upgrades are refused
+    // cross-site mutations and cross-site UI-WS and Docs co-editing
+    // upgrades are refused
     // regardless of auth mode — SameSite=Lax already blocks the cookie
     // riding along, but no-sign-in deployments have no cookie at all.
     // Non-browser callers (no Origin/Sec-Fetch-Site) pass through; the
@@ -576,7 +577,7 @@ const server: import("bun").Server<WSClientData> = hotServe({
         req.method !== "GET" &&
         req.method !== "HEAD" &&
         req.method !== "OPTIONS";
-      if (mutation || path === "/ws") {
+      if (mutation || path === "/ws" || path === DOCS_COLLAB_PATH) {
         const violation = crossSiteViolation(req);
         if (violation) {
           return Response.json(

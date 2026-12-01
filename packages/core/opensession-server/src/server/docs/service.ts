@@ -114,8 +114,13 @@ export interface DocsServiceHooks {
   onMove?: (space: string, from: string, to: string) => void;
   /** A page went to the trash; its room closes. */
   onRemove?: (space: string, path: string) => void;
-  /** Write any pending edits of these pages to disk before a move. */
-  flush?: (space: string, paths: string[]) => Promise<void>;
+  /**
+   * Write any pending edits of these pages to disk and hold new ones until
+   * the returned release, so a move or delete works on their final state.
+   * Release after `onMove` or `onRemove`: held edits then land on the
+   * page's new path, or are dropped with the deleted page.
+   */
+  fence?: (space: string, paths: string[]) => Promise<() => void>;
 }
 
 const COMMIT_IDLE_MS = 15_000;
@@ -783,19 +788,28 @@ export class DocsService {
   }
 
   /**
-   * The first free path like `wanted`. A page and its folder are one name:
-   * `Plan.md` is free only while `Plan/` is too, and a folder `Plan` only
-   * while `Plan.md` is, so a move never lands a page on someone else's
-   * subpages or half-lands when the second rename fails.
+   * The first free path like `wanted`, for a page, a folder or a file. A
+   * page and its folder are one name: `Plan.md` is free only while `Plan/`
+   * is too, and a folder `Release.v2` only while `Release.v2.md` is, so a
+   * move never lands a page on someone else's subpages (or a folder under
+   * someone else's page) or half-lands when the second rename fails.
    */
-  private async uniquePath(space: string, wanted: string): Promise<string> {
-    const page = isPagePath(wanted);
-    const ext = page ? ".md" : (/\.[^./]+$/.exec(wanted)?.[0] ?? "");
+  private async uniquePath(
+    space: string,
+    wanted: string,
+    kind: "page" | "folder" | "file",
+  ): Promise<string> {
+    const ext =
+      kind === "page"
+        ? ".md"
+        : kind === "file"
+          ? (/\.[^./]+$/.exec(wanted)?.[0] ?? "")
+          : "";
     const stem = ext ? wanted.slice(0, -ext.length) : wanted;
     const taken = async (candidate: string) =>
       (await this.exists(space, candidate)) ||
-      (page && (await this.exists(space, pageFolder(candidate)))) ||
-      (!ext && (await this.exists(space, `${candidate}.md`)));
+      (kind === "page" && (await this.exists(space, pageFolder(candidate)))) ||
+      (kind === "folder" && (await this.exists(space, `${candidate}.md`)));
     let candidate = wanted;
     for (let n = 1; await taken(candidate); n++)
       candidate = `${stem} ${n + 1}${ext}`;
@@ -806,6 +820,26 @@ export class DocsService {
    * Rename a page and then its folder, putting the page back if the folder
    * cannot follow, so a failure never splits them.
    */
+  /**
+   * Hold live edits of these pages while `task` runs (the `fence` hook).
+   * `after` re-keys or closes their rooms before the release.
+   */
+  private async fenced<T>(
+    space: string,
+    paths: string[],
+    task: () => Promise<T>,
+    after: (result: T) => void,
+  ): Promise<T> {
+    const release = (await this.hooks.fence?.(space, paths)) ?? (() => {});
+    try {
+      const result = await task();
+      after(result);
+      return result;
+    } finally {
+      release();
+    }
+  }
+
   private async renamePage(space: string, from: string, to: string) {
     await mkdir(dirname(this.abs(space, to)), { recursive: true });
     await rename(this.abs(space, from), this.abs(space, to));
@@ -835,6 +869,10 @@ export class DocsService {
     const clean = normalizeDocPath(path);
     await this.ensureSpace(space);
     await this.exclusive(space, async () => {
+      // A room saves the page it opened; once that moved or went to the
+      // trash, writing would bring the old path back.
+      if (!(await this.exists(space, clean)))
+        throw new DocsError("Page moved or deleted.", 404);
       await this.writeAtomic(this.abs(space, clean), markdown);
       await this.reindex(space, clean);
     });
@@ -857,6 +895,13 @@ export class DocsService {
     if (!isPagePath(clean)) throw new DocsError("Not a page.");
     await this.ensureSpace(space);
     await this.exclusive(space, async () => {
+      // A new page at an exact path would adopt a plain folder of that
+      // name as its subpages.
+      if (
+        !(await this.exists(space, clean)) &&
+        (await this.exists(space, pageFolder(clean)))
+      )
+        throw new DocsError("A folder already has this name.", 409);
       await this.writeAtomic(this.abs(space, clean), markdown);
       await this.reindex(space, clean);
       await this.commitNow(
@@ -889,7 +934,11 @@ export class DocsService {
       dir = pageFolder(parent);
     } else if (input.folder) dir = normalizeDocPath(input.folder);
     const path = await this.exclusive(space, async () => {
-      const unique = await this.uniquePath(space, joinPath(dir, `${title}.md`));
+      const unique = await this.uniquePath(
+        space,
+        joinPath(dir, `${title}.md`),
+        "page",
+      );
       await this.writeAtomic(this.abs(space, unique), input.markdown ?? "");
       await this.reindex(space, unique);
       await this.commitNow(space, `Create ${pageTitle(unique)}`, author);
@@ -907,7 +956,7 @@ export class DocsService {
     await this.ensureSpace(space);
     const clean = normalizeDocPath(folder);
     return this.exclusive(space, async () => {
-      const unique = await this.uniquePath(space, clean);
+      const unique = await this.uniquePath(space, clean, "folder");
       await mkdir(this.abs(space, unique), { recursive: true });
       // Git does not keep empty folders.
       await writeFile(this.abs(space, joinPath(unique, ".keep")), "");
@@ -938,45 +987,57 @@ export class DocsService {
     const moved = [...index.keys()].filter(
       (p) => p === source || p.startsWith(`${pageFolder(source)}/`),
     );
-    await this.hooks.flush?.(space, moved);
-    const done = await this.exclusive(space, async () => {
-      if (!(await this.exists(space, source)))
-        throw new DocsError("Page not found.", 404);
-      target = await this.uniquePath(space, target);
-      const renames = new Map<string, string>();
-      const sourceFolder = pageFolder(source);
-      const targetFolder = pageFolder(target);
-      for (const p of moved)
-        renames.set(
-          p,
-          p === source ? target : targetFolder + p.slice(sourceFolder.length),
-        );
-      await this.renamePage(space, source, target);
-      // Rewrite links everywhere (and the moved pages' own relative links).
-      const titleChanged = pageTitle(source) !== pageTitle(target);
-      const title = titleChanged
-        ? { from: pageTitle(source), to: pageTitle(target) }
-        : null;
-      const rewritten = await this.rewriteAll(
-        space,
-        [...index.keys()],
-        renames,
-        (text, oldPath, newPath) =>
-          rewriteLinks(text, oldPath, newPath, renames, title),
-      );
-      const state = this.state(space);
-      state.index = null;
-      await this.commitNow(
-        space,
-        titleChanged && dirname(source) === dirname(target)
-          ? `Rename ${pageTitle(source)} to ${pageTitle(target)}`
-          : `Move ${pageTitle(source)}`,
-        author,
-      );
-      return { renames, rewritten };
-    });
-    for (const [oldPath, newPath] of done.renames)
-      this.hooks.onMove?.(space, oldPath, newPath);
+    const done = await this.fenced(
+      space,
+      moved,
+      () =>
+        this.exclusive(space, async () => {
+          if (!(await this.exists(space, source)))
+            throw new DocsError("Page not found.", 404);
+          target = await this.uniquePath(
+            space,
+            target,
+            isPagePath(source) ? "page" : "folder",
+          );
+          const renames = new Map<string, string>();
+          const sourceFolder = pageFolder(source);
+          const targetFolder = pageFolder(target);
+          for (const p of moved)
+            renames.set(
+              p,
+              p === source
+                ? target
+                : targetFolder + p.slice(sourceFolder.length),
+            );
+          await this.renamePage(space, source, target);
+          // Rewrite links everywhere (and the moved pages' own relative links).
+          const titleChanged = pageTitle(source) !== pageTitle(target);
+          const title = titleChanged
+            ? { from: pageTitle(source), to: pageTitle(target) }
+            : null;
+          const rewritten = await this.rewriteAll(
+            space,
+            [...index.keys()],
+            renames,
+            (text, oldPath, newPath) =>
+              rewriteLinks(text, oldPath, newPath, renames, title),
+          );
+          const state = this.state(space);
+          state.index = null;
+          await this.commitNow(
+            space,
+            titleChanged && dirname(source) === dirname(target)
+              ? `Rename ${pageTitle(source)} to ${pageTitle(target)}`
+              : `Move ${pageTitle(source)}`,
+            author,
+          );
+          return { renames, rewritten };
+        }),
+      (result) => {
+        for (const [oldPath, newPath] of result.renames)
+          this.hooks.onMove?.(space, oldPath, newPath);
+      },
+    );
     for (const { path, edit } of done.rewritten)
       this.hooks.onLinkRewrite?.(space, path, edit);
     return target;
@@ -995,35 +1056,51 @@ export class DocsService {
     // A plain folder moves like a page whose folder it is.
     const index = await this.index(space);
     const pages = [...index.keys()].filter((p) => p.startsWith(`${source}/`));
-    await this.hooks.flush?.(space, pages);
-    const done = await this.exclusive(space, async () => {
-      const unique = await this.uniquePath(space, target);
-      await mkdir(dirname(this.abs(space, unique)) || "/", { recursive: true });
-      await rename(this.abs(space, source), this.abs(space, unique));
-      const renames = new Map<string, string>();
-      for (const p of pages) renames.set(p, unique + p.slice(source.length));
-      const rewritten = await this.rewriteAll(
-        space,
-        [...index.keys()],
-        renames,
-        (text, oldPath, newPath) =>
-          rewriteLinks(text, oldPath, newPath, renames, null),
-      );
-      this.state(space).index = null;
-      await this.commitNow(space, `Move folder ${basename(source)}`, author);
-      return { unique, renames, rewritten };
-    });
-    for (const [oldPath, newPath] of done.renames)
-      this.hooks.onMove?.(space, oldPath, newPath);
+    const done = await this.fenced(
+      space,
+      pages,
+      () =>
+        this.exclusive(space, async () => {
+          if (!(await this.exists(space, source)))
+            throw new DocsError("Folder not found.", 404);
+          const unique = await this.uniquePath(space, target, "folder");
+          await mkdir(dirname(this.abs(space, unique)) || "/", {
+            recursive: true,
+          });
+          await rename(this.abs(space, source), this.abs(space, unique));
+          const renames = new Map<string, string>();
+          for (const p of pages)
+            renames.set(p, unique + p.slice(source.length));
+          const rewritten = await this.rewriteAll(
+            space,
+            [...index.keys()],
+            renames,
+            (text, oldPath, newPath) =>
+              rewriteLinks(text, oldPath, newPath, renames, null),
+          );
+          this.state(space).index = null;
+          await this.commitNow(
+            space,
+            `Move folder ${basename(source)}`,
+            author,
+          );
+          return { unique, renames, rewritten };
+        }),
+      (result) => {
+        for (const [oldPath, newPath] of result.renames)
+          this.hooks.onMove?.(space, oldPath, newPath);
+      },
+    );
     for (const { path, edit } of done.rewritten)
       this.hooks.onLinkRewrite?.(space, path, edit);
     return done.unique;
   }
 
   /**
-   * Rewrite links in every page after a move, on disk, and return each
-   * changed page with the edit, for an open page to apply to its live
-   * state instead of taking the disk copy (which may lag its edits).
+   * Rewrite links in every page after a move, on disk, and return every
+   * page with the edit, for an open page to apply to its live state
+   * instead of taking the disk copy, which may lag its edits (or lack a
+   * link someone just typed, so it goes to every page, changed or not).
    */
   private async rewriteAll(
     space: string,
@@ -1040,10 +1117,9 @@ export class DocsService {
       const text = await readFile(this.abs(space, newPath), "utf8").catch(
         () => null,
       );
-      if (text === null) continue;
-      const next = rewrite(text, oldPath, newPath);
-      if (next === null || next === text) continue;
-      await this.writeAtomic(this.abs(space, newPath), next);
+      const next = text === null ? null : rewrite(text, oldPath, newPath);
+      if (next !== null && next !== text)
+        await this.writeAtomic(this.abs(space, newPath), next);
       rewritten.push({
         path: newPath,
         edit: (markdown) => rewrite(markdown, oldPath, newPath),
@@ -1073,50 +1149,61 @@ export class DocsService {
     const moved = [...index.keys()].filter(
       (p) => p === clean || p.startsWith(`${pageFolder(clean)}/`),
     );
-    await this.hooks.flush?.(space, moved);
-    const target = await this.exclusive(toSpace, async () => {
-      const wanted = joinPath(
-        toFolder ? normalizeDocPath(toFolder) : "",
-        basename(clean),
-      );
-      const unique = await this.uniquePath(toSpace, wanted);
-      await mkdir(dirname(this.abs(toSpace, unique)) || "/", {
-        recursive: true,
-      });
-      await cp(this.abs(space, clean), this.abs(toSpace, unique));
-      if (await this.exists(space, pageFolder(clean)))
-        await cp(
-          this.abs(space, pageFolder(clean)),
-          this.abs(toSpace, pageFolder(unique)),
-          { recursive: true, errorOnExist: true, force: false },
-        ).catch(async (error) => {
-          // Leave the destination as it was: no page without its folder.
-          await rm(this.abs(toSpace, unique), { force: true });
-          await rm(this.abs(toSpace, pageFolder(unique)), {
+    return this.fenced(
+      space,
+      moved,
+      async () => {
+        const target = await this.exclusive(toSpace, async () => {
+          const wanted = joinPath(
+            toFolder ? normalizeDocPath(toFolder) : "",
+            basename(clean),
+          );
+          const unique = await this.uniquePath(toSpace, wanted, "page");
+          await mkdir(dirname(this.abs(toSpace, unique)) || "/", {
+            recursive: true,
+          });
+          await cp(this.abs(space, clean), this.abs(toSpace, unique));
+          if (await this.exists(space, pageFolder(clean)))
+            await cp(
+              this.abs(space, pageFolder(clean)),
+              this.abs(toSpace, pageFolder(unique)),
+              { recursive: true, errorOnExist: true, force: false },
+            ).catch(async (error) => {
+              // Leave the destination as it was: no page without its folder.
+              await rm(this.abs(toSpace, unique), { force: true });
+              await rm(this.abs(toSpace, pageFolder(unique)), {
+                recursive: true,
+                force: true,
+              });
+              throw error;
+            });
+          this.state(toSpace).index = null;
+          await this.commitNow(
+            toSpace,
+            `Move ${pageTitle(unique)} here`,
+            author,
+          );
+          return unique;
+        });
+        await this.exclusive(space, async () => {
+          await rm(this.abs(space, clean), { force: true });
+          await rm(this.abs(space, pageFolder(clean)), {
             recursive: true,
             force: true,
           });
-          throw error;
+          this.state(space).index = null;
+          await this.commitNow(
+            space,
+            `Move ${pageTitle(clean)} to another space`,
+            author,
+          );
         });
-      this.state(toSpace).index = null;
-      await this.commitNow(toSpace, `Move ${pageTitle(unique)} here`, author);
-      return unique;
-    });
-    await this.exclusive(space, async () => {
-      await rm(this.abs(space, clean), { force: true });
-      await rm(this.abs(space, pageFolder(clean)), {
-        recursive: true,
-        force: true,
-      });
-      this.state(space).index = null;
-      await this.commitNow(
-        space,
-        `Move ${pageTitle(clean)} to another space`,
-        author,
-      );
-    });
-    for (const p of moved) this.hooks.onRemove?.(space, p);
-    return target;
+        return target;
+      },
+      () => {
+        for (const p of moved) this.hooks.onRemove?.(space, p);
+      },
+    );
   }
 
   /** Move a page (and its subpages) or a folder to the trash. */
@@ -1132,23 +1219,30 @@ export class DocsService {
     const removed = [...index.keys()].filter(
       (p) => p === clean || p.startsWith(`${folder}/`),
     );
-    await this.hooks.flush?.(space, removed);
-    await this.exclusive(space, async () => {
-      if (!(await this.exists(space, clean)))
-        throw new DocsError("Not found.", 404);
-      const trashTarget = await this.uniquePath(
-        space,
-        joinPath(TRASH_DIR, clean),
-      );
-      await this.renamePage(space, clean, trashTarget);
-      this.state(space).index = null;
-      await this.commitNow(
-        space,
-        `Delete ${basename(clean).replace(/\.md$/i, "")}`,
-        author,
-      );
-    });
-    for (const p of removed) this.hooks.onRemove?.(space, p);
+    await this.fenced(
+      space,
+      removed,
+      () =>
+        this.exclusive(space, async () => {
+          if (!(await this.exists(space, clean)))
+            throw new DocsError("Not found.", 404);
+          const trashTarget = await this.uniquePath(
+            space,
+            joinPath(TRASH_DIR, clean),
+            isPagePath(clean) ? "page" : "folder",
+          );
+          await this.renamePage(space, clean, trashTarget);
+          this.state(space).index = null;
+          await this.commitNow(
+            space,
+            `Delete ${basename(clean).replace(/\.md$/i, "")}`,
+            author,
+          );
+        }),
+      () => {
+        for (const p of removed) this.hooks.onRemove?.(space, p);
+      },
+    );
   }
 
   async restoreFromTrash(
@@ -1162,7 +1256,11 @@ export class DocsService {
       const from = joinPath(TRASH_DIR, clean);
       if (!(await this.exists(space, from)))
         throw new DocsError("Not in trash.", 404);
-      const target = await this.uniquePath(space, clean);
+      const target = await this.uniquePath(
+        space,
+        clean,
+        isPagePath(clean) ? "page" : "folder",
+      );
       await this.renamePage(space, from, target);
       this.state(space).index = null;
       await this.commitNow(space, `Restore ${pageTitle(target)}`, author);
@@ -1210,6 +1308,7 @@ export class DocsService {
       const unique = await this.uniquePath(
         space,
         joinPath(pageFolder(page), `${stem}${ext}`),
+        isPagePath(ext) ? "page" : "file",
       );
       await this.writeAtomic(this.abs(space, unique), bytes);
       return unique;
