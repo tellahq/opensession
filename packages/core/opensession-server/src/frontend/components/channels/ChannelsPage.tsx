@@ -7,6 +7,9 @@ import {
 } from "react";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { useEdgeSwipeBack } from "../../hooks/useEdgeSwipeBack";
+import { usePullToRefresh } from "../../hooks/usePullToRefresh";
+import { PULL_TRIGGER } from "../../lib/edge-swipe";
+import { Spinner } from "../../ui/spinner";
 import { useChannelMessages } from "../../hooks/useChannelMessages";
 import { useNavigation } from "../../hooks/useNavigation";
 import type { Route } from "../../lib/app-route";
@@ -50,6 +53,7 @@ import {
   channelsRoute,
   rememberChannel,
   useSlackConversations,
+  refreshConversations,
 } from "../../lib/slack-conversations";
 import { Button } from "../../ui/button";
 import * as stylex from "@stylexjs/stylex";
@@ -808,6 +812,7 @@ export function ChannelsPage({
 }) {
   const phone = useIsPhone();
   const { payload, error } = useSlackConversations(!route.id || phone);
+  const pullToRefresh = usePullToRefresh(refreshConversations);
   const navigation = useNavigation();
 
   // Option+Up and Down step through the sidebar's conversations, as in
@@ -884,7 +889,25 @@ export function ChannelsPage({
   if (!route.id) {
     if (phone)
       return (
-        <div {...stylex.props(styles.phoneList)}>
+        <div {...stylex.props(styles.phoneList)} {...pullToRefresh.handlers}>
+          {/* Pull down from the top to read the list from Slack again. */}
+          {pullToRefresh.pull > 0 && (
+            <div
+              aria-live="polite"
+              {...stylex.props(styles.pullSlot)}
+              style={{ height: pullToRefresh.pull }}
+            >
+              <Spinner
+                size="md"
+                aria-label={
+                  pullToRefresh.refreshing ? "Refreshing" : "Pull to refresh"
+                }
+                style={{
+                  opacity: Math.min(1, pullToRefresh.pull / PULL_TRIGGER),
+                }}
+              />
+            </div>
+          )}
           <YouMenu row />
           <ConversationList
             conversations={payload?.conversations ?? []}
@@ -1456,6 +1479,12 @@ const styles = stylex.create({
     paddingBottom: space.s24,
   },
   mAuto: { margin: "auto" },
+  pullSlot: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
   page: {
     position: "relative",
     display: "flex",
