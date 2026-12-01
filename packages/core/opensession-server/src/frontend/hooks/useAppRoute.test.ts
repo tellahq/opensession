@@ -497,6 +497,37 @@ describe("back behavior", () => {
   });
 });
 
+describe("back inside Channels", () => {
+  test("steps out of a conversation to the Channels list, not home", () => {
+    const fake = fakeBrowser();
+    const controller = new AppRouteController(fake.browser);
+    controller.start(false);
+    controller.navigate({ view: "channels" });
+    controller.navigate({ view: "channels", id: "C1" });
+    fake.calls.length = 0;
+
+    fake.setAutoPop(true);
+    controller.goBack();
+    fake.runTimers();
+
+    expect(fake.calls.at(-1)).toEqual({ type: "go", delta: -1 });
+    expect(controller.getCurrentRoute()).toEqual({ view: "channels" });
+  });
+
+  test("a page opened cold goes back to the Channels list", () => {
+    const fake = fakeBrowser({ singleHistoryEntry: true });
+    const controller = new AppRouteController(fake.browser);
+    controller.navigate(
+      { view: "channels", page: "activity" },
+      { replace: true },
+    );
+
+    controller.goBack();
+
+    expect(controller.getCurrentRoute()).toEqual({ view: "channels" });
+  });
+});
+
 describe("returning from a PR link", () => {
   test("back pops to the session through the PR's redirects", () => {
     const fake = fakeBrowser();
@@ -831,7 +862,7 @@ describe("session memory", () => {
 
 describe("places", () => {
   test("a route that names its place decides it", () => {
-    const fake = fakeBrowser({ path: "/feed" });
+    const fake = fakeBrowser({ path: "/inbox" });
     const controller = new AppRouteController(fake.browser);
     expect(controller.place).toBe("activity");
 
@@ -840,7 +871,7 @@ describe("places", () => {
   });
 
   test("a session opened from Activity keeps Activity, on its entry too", () => {
-    const fake = fakeBrowser({ path: "/feed", state: { d: 0 } });
+    const fake = fakeBrowser({ path: "/inbox", state: { d: 0 } });
     fake.setAutoPop(true);
     const controller = new AppRouteController(fake.browser);
     controller.start(false);
@@ -861,6 +892,20 @@ describe("places", () => {
       id: "theirs",
     });
     expect(controller.place).toBe("activity");
+  });
+
+  test("a teammate's session opened from Team keeps Team", () => {
+    const fake = fakeBrowser({ path: "/feed", state: { d: 0 } });
+    const controller = new AppRouteController(fake.browser);
+    controller.start(false);
+    expect(controller.place).toBe("team");
+
+    controller.navigate({ view: "session", id: "theirs" });
+    expect(controller.place).toBe("team");
+    expect(fake.calls.at(-1)).toMatchObject({
+      type: "push",
+      state: { d: 1, place: "team" },
+    });
   });
 
   test("a place returns to the page last open in it", () => {
@@ -898,7 +943,7 @@ describe("places", () => {
   });
 
   test("Activity returns to the session opened from it, in Activity", () => {
-    const fake = fakeBrowser({ path: "/feed", state: { d: 0 } });
+    const fake = fakeBrowser({ path: "/inbox", state: { d: 0 } });
     const controller = new AppRouteController(fake.browser);
     controller.navigate({ view: "session", id: "theirs" });
     controller.navigate({ view: "issues" });
@@ -934,7 +979,7 @@ describe("places", () => {
   });
 
   test("Sessions keeps the conversation on screen and changes only the list", () => {
-    const fake = fakeBrowser({ path: "/feed", state: { d: 0 } });
+    const fake = fakeBrowser({ path: "/inbox", state: { d: 0 } });
     const controller = new AppRouteController(fake.browser);
     controller.navigate({ view: "session", id: "theirs" });
     let published = 0;
@@ -957,7 +1002,7 @@ describe("places", () => {
   test("Sessions returns to the conversation last open there", () => {
     const fake = fakeBrowser({ path: "/session/mine", state: { d: 0 } });
     const controller = new AppRouteController(fake.browser);
-    controller.navigate({ view: "feed" });
+    controller.navigate({ view: "inbox" });
     controller.navigate({ view: "session", id: "theirs" });
     expect(controller.place).toBe("activity");
     controller.navigate({ view: "issues" });
@@ -972,7 +1017,7 @@ describe("places", () => {
 
   test("closing Settings restores the place it was opened from, without history to pop", () => {
     const fake = fakeBrowser({
-      path: "/feed",
+      path: "/inbox",
       state: { d: 0 },
       singleHistoryEntry: true,
     });
@@ -1000,7 +1045,7 @@ describe("places", () => {
 
   test("Back from a drill-in restores the session's place, without history to pop", () => {
     const fake = fakeBrowser({
-      path: "/feed",
+      path: "/inbox",
       state: { d: 0 },
       singleHistoryEntry: true,
     });

@@ -170,7 +170,8 @@ import { personKey, prReviewCompletion } from "../lib/review-queue";
 import { Composer } from "./Composer";
 import { TypingIndicator } from "./TypingIndicator";
 import { ComposerAgents } from "./ComposerAgents";
-import { UsageMeter } from "./UsageMeter";
+import { WorkersFlap } from "./threads/WorkersFlap";
+import { liveThreads } from "../lib/session-threads";
 import { SchedulePromptButton } from "./SchedulePrompt";
 import {
   ShippedChangeComposer,
@@ -245,7 +246,6 @@ import {
 import {
   BusyInline,
   ConversationLoading,
-  WorkspaceSetup,
   WorkspaceWaiting,
 } from "./session-viewer/busy-indicators";
 import { AskCard } from "./AskCard";
@@ -340,12 +340,7 @@ import {
   SCROLL_ACTION_CLEARANCE,
   SUGGESTIONS_CLEARANCE,
 } from "../lib/session-viewer-classes";
-import {
-  HEADER_SESSIONBAR,
-  HEADER_SESSIONBAR_MODEL,
-  HEADER_SESSIONBAR_SEP,
-  MOBILE_CONTROL_GLASS,
-} from "../lib/app-header-classes";
+import { MOBILE_CONTROL_GLASS } from "../lib/app-header-classes";
 import type { SessionViewerProps } from "../lib/session-viewer-bindings";
 
 import {
@@ -422,7 +417,7 @@ export function SessionViewer({
     topbarEl,
     headerRepoEl,
     headerActionsEl,
-    headerModelEl,
+    headerStatusEl,
     rightPanelEl,
   },
   workspace: {
@@ -1117,7 +1112,6 @@ export function SessionViewer({
         outboxItems,
         landedOutboxIds,
         entries,
-        settingUpWorkspace,
       },
       liveTurnStore,
       isBusy,
@@ -1344,12 +1338,23 @@ export function SessionViewer({
   // composer still rests as a pill).
   const foldersFlap = useLocalFoldersFlap(session.id);
   const buildsFlap = useBuildsFlap(session.id, connected);
+  // Workers this workspace's chats started that are still going: they keep
+  // the workspace busy after its own turn ends, so they stay in view here.
+  const liveWorkers = liveThreads(allSessions ?? [], [
+    session.id,
+    ...(workspaceSessions ?? [])
+      .filter((member) => !member.parentSessionId)
+      .map((member) => member.id),
+  ]);
+  const workersFlap =
+    liveWorkers.length > 0 ? <WorkersFlap workers={liveWorkers} /> : null;
   // The composer takes one `attached` node: stack the live flaps above the queue.
   const attachedComposer =
-    buildsFlap || foldersFlap || agentBubble || attachedQueue ? (
+    buildsFlap || foldersFlap || workersFlap || agentBubble || attachedQueue ? (
       <>
         {buildsFlap}
         {foldersFlap}
+        {workersFlap}
         {agentBubble}
         {attachedQueue}
       </>
@@ -1527,7 +1532,7 @@ export function SessionViewer({
           topbarEl,
           headerActionsEl,
           headerRepoEl,
-          headerModelEl,
+          headerStatusEl,
           headerRef,
           headerActionsRef,
           panelAvailable,

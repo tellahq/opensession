@@ -23,8 +23,13 @@ import { SidebarHeaderButton } from "./SidebarRowButton";
  * Teammates with a running or just-finished session. Each member is an
  * independent, open-by-default disclosure so a busy teammate can be folded
  * without hiding everybody else.
+ *
+ * With nobody to list it renders nothing, unless `emptyHint` asks it to say
+ * so: in the Team place the band is the list, so an empty one is news.
  */
 export function PeopleBand({
+  title = "Team",
+  emptyHint,
   groups,
   open,
   isGroupOpen,
@@ -32,6 +37,8 @@ export function PeopleBand({
   onToggleGroup,
   renderSession,
 }: {
+  title?: string;
+  emptyHint?: string;
   groups: SidebarPersonSessions[];
   open: boolean;
   isGroupOpen: (key: string) => boolean;
@@ -39,7 +46,18 @@ export function PeopleBand({
   onToggleGroup: (key: string) => void;
   renderSession: (session: UnifiedSession) => React.ReactNode;
 }) {
-  if (groups.length === 0) return null;
+  if (groups.length === 0)
+    return emptyHint ? (
+      <p
+        className={cn(
+          SIDEBAR_INDEPENDENT_SECTION,
+          // On the rail the band's heading starts on.
+          "mt-2 px-[calc(var(--sidebar-icon-left,16px)-var(--sidebar-nav-x,10px))] py-1 text-meta text-faint",
+        )}
+      >
+        {emptyHint}
+      </p>
+    ) : null;
 
   return (
     <div className={cn(SIDEBAR_INDEPENDENT_SECTION, "mt-2 pb-8")}>
@@ -48,10 +66,10 @@ export function PeopleBand({
           variant="bare"
           className={SIDEBAR_BAND_TOGGLE}
           onClick={onToggleBand}
-          title={open ? "Collapse team" : "Expand team"}
+          title={open ? `Collapse ${title}` : `Expand ${title}`}
           aria-expanded={open}
         >
-          <span className="min-w-0 truncate">Team</span>
+          <span className="min-w-0 truncate">{title}</span>
           <span className={SIDEBAR_GROUP_COUNT}>
             {groups.reduce(
               (count, group) => count + group.activeSessions.length,

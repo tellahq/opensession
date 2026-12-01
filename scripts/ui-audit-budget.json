@@ -23,7 +23,8 @@
   "stock-shadow": 0,
   "stylex-raw-value": 0,
   "button-restyle": 0,
-  "sm-icon-label": 19,
+  "sm-icon-label": 0,
+  "hover-reveal": 0,
   "button-skin": 0,
   "raw-hex-color": 0
 }

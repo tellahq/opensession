@@ -4,16 +4,17 @@ import type { MinibarItemId } from "../../lib/minibar-items";
 import type { NavigationActions } from "../../lib/navigation";
 import type { Place } from "../../lib/new-layout-place";
 import {
-  IconBook,
+  IconBooks,
   IconChart,
   IconClock,
   IconDatabase,
-  IconFeed,
   IconFile,
   IconHash,
+  IconInbox,
   IconIssue,
   IconLifebuoy,
   IconListCircles,
+  IconPeople,
   IconPullRequest,
   IconShieldCheck,
   IconStack,
@@ -53,11 +54,18 @@ export const MINIBAR_ITEMS: readonly MinibarItem[] = [
     open: (navigation) => navigation.openChannels(),
   },
   {
+    id: "team",
+    label: "Team",
+    icon: <IconPeople size={24} />,
+    place: "team",
+    open: (navigation) => navigation.openFeed(),
+  },
+  {
     id: "activity",
     label: "Activity",
-    icon: <IconFeed size={24} />,
+    icon: <IconInbox size={24} />,
     place: "activity",
-    open: (navigation) => navigation.openFeed(),
+    open: (navigation) => navigation.openInbox(),
   },
   {
     id: "support",
@@ -69,7 +77,7 @@ export const MINIBAR_ITEMS: readonly MinibarItem[] = [
   {
     id: "library",
     label: "Library",
-    icon: <IconBook size={24} />,
+    icon: <IconBooks size={24} />,
     place: "library",
     open: (navigation) => navigation.openPrs(),
   },

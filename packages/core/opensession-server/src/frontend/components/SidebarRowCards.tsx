@@ -6,6 +6,7 @@ import type { OsReview, SupportThread, UnifiedSession } from "../lib/types";
 import type { ReviewQueueItem } from "../lib/review-queue";
 import { relativeTime, type OpenPr } from "../lib/api";
 import { CAP_LABEL } from "../lib/cap-label";
+import { cn } from "../ui/cn";
 import { providerFromUrl } from "../lib/provider";
 import { osReviewText, refTone, type PrTone } from "../lib/pr-refs";
 import { prChipClass } from "../lib/pr-tone-classes";
@@ -169,10 +170,14 @@ export function CardPrChip({
   url,
   number,
   tone,
+  state,
 }: {
   url: string;
   number?: number | null;
   tone: PrTone;
+  /** A settled PR's state ("merged", "closed") read after the number, the
+   *  way "Merge #128" reads the action first: one pill, nothing beside it. */
+  state?: string;
 }) {
   return (
     <a
@@ -184,7 +189,12 @@ export function CardPrChip({
     >
       {/* Cap band, so the number centres on the chip the way the action
 			    button beside it centres its word. */}
-      <span className={CAP_LABEL}>{number != null ? `#${number}` : "PR"}</span>
+      <span className={CAP_LABEL}>
+        {number != null ? `#${number}` : "PR"}
+        {state && (
+          <span className="ml-1.5 font-medium opacity-70">{state}</span>
+        )}
+      </span>
       <IconArrowUpRight size={20} className="opacity-70" />
     </a>
   );
@@ -199,6 +209,7 @@ export function CardFooter({
   children,
   time,
   timeTitle,
+  className,
 }: {
   /** Leading content — the CardLink, and for the workspace card its action. */
   children?: React.ReactNode;
@@ -206,13 +217,15 @@ export function CardFooter({
    *  its content rather than on an empty strip's top margin. */
   time?: string;
   timeTitle?: string;
+  /** Overrides the top margin, e.g. after a list whose rows pad themselves. */
+  className?: string;
 }) {
   // Not `!children`: a caller's children are a live array whose entries are
   // all conditional, so a footer with nothing to show still arrives truthy.
   // Children.toArray drops exactly the ones that render nothing.
   if (React.Children.toArray(children).length === 0 && !time) return null;
   return (
-    <div className="mt-3.5 flex min-w-0 items-center gap-2">
+    <div className={cn("mt-3.5 flex min-w-0 items-center gap-2", className)}>
       {children}
       {time && (
         <span

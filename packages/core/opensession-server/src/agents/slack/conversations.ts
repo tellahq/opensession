@@ -328,6 +328,15 @@ export function forgetConversationList(caller: string): void {
   if (directory) directory.at = 0;
 }
 
+/** Slack said something happened in `channelId` (a message, an edit, a
+ *  reaction): read its state first on everyone's next list refresh. */
+export function noteConversationActivity(channelId: string): void {
+  for (const directory of directories.values()) {
+    const state = directory.states.get(channelId);
+    if (state) state.at = 0;
+  }
+}
+
 /** The person read `channelId` up to `ts`: clear its dot without a refetch. */
 export function markConversationRead(
   caller: string,

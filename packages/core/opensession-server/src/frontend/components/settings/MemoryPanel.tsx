@@ -2,13 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BASE_PATH } from "../../lib/base";
 import { relativeTime, type MemoryScopeDto } from "../../lib/api";
 import { errorMessage } from "../../lib/error-message";
-import {
-  markTileClass,
-  markTileGradient,
-  markTileInk,
-  markTileShadow,
-  type MarkTone,
-} from "../../lib/mark-tile";
+import type { MarkTone } from "../../lib/mark-tile";
+import { GlyphTile } from "../GlyphTile";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
 import { Checkbox } from "../../ui/checkbox";
@@ -28,6 +23,7 @@ import {
 } from "../../ui/settings";
 import { EmptyState, InlineAlert } from "../../ui/state";
 import { toast } from "../../ui/toast";
+import { Tooltip } from "../../ui/tooltip";
 import {
   IconBranches,
   IconArchive,
@@ -123,22 +119,8 @@ const MEMORY_CATEGORIES: MemoryCategory[] = [
 ];
 
 function CategoryIcon({ category }: { category: MemoryCategory }) {
-  const size = 40;
   const Icon = category.icon;
-  return (
-    <span
-      className={markTileClass(size)}
-      style={{
-        width: size,
-        height: size,
-        backgroundImage: markTileGradient(category.tone),
-        color: "#fff",
-        boxShadow: markTileShadow(markTileInk(category.tone)),
-      }}
-    >
-      <Icon size={22} />
-    </span>
-  );
+  return <GlyphTile tone={category.tone} size={40} glyph={<Icon />} />;
 }
 
 function memoryCount(scopes: MemoryScopeSummaryDto[]): number {
@@ -410,7 +392,7 @@ function MemoryRow({
               </div>
             </div>
           ) : (
-            <div className="group/memory relative">
+            <div className="relative">
               <div className="mb-2 flex flex-wrap items-center gap-1.5">
                 <Badge>
                   {kind === "legacy" ? "Unclassified" : memoryKindLabel(kind)}
@@ -451,7 +433,7 @@ function MemoryRow({
               <div className="flex min-h-9 items-center justify-between gap-2 phone:mt-1 phone:flex-wrap">
                 <div className="flex h-9 min-w-0 items-center">
                   {!expanded && (canExpand || row.entry.hasDetails) && (
-                    <span className="flex opacity-0 transition-opacity duration-micro group-hover/memory:opacity-100 group-focus-within/memory:opacity-100 phone:opacity-100">
+                    <span className="flex">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -475,80 +457,104 @@ function MemoryRow({
                     </Button>
                   )}
                 </div>
-                <div className="ml-auto flex h-10 shrink-0 items-center justify-end gap-1 opacity-0 transition-opacity duration-micro group-hover/memory:opacity-100 group-focus-within/memory:opacity-100 phone:opacity-100">
+                <div className="ml-auto flex shrink-0 items-center justify-end gap-0.5">
                   {review && (
-                    <Button
-                      size="lg"
-                      variant="ghost"
-                      aria-label="Confirm memory"
-                      icon={<IconCheck size={20} />}
-                      disabled={busy}
-                      onClick={() => void act("confirm")}
-                    />
+                    <Tooltip label="Confirm memory">
+                      <Button
+                        size="sm"
+                        variant="quiet"
+                        aria-label="Confirm memory"
+                        icon={<IconCheck size={20} />}
+                        disabled={busy}
+                        onClick={() => void act("confirm")}
+                      />
+                    </Tooltip>
                   )}
                   {state === "active" && (
-                    <Button
-                      size="lg"
-                      variant="ghost"
-                      aria-label={
+                    <Tooltip
+                      label={
                         row.entry.tier === "pinned"
                           ? "Unpin memory"
                           : "Pin memory"
                       }
-                      icon={<IconPin size={20} />}
-                      disabled={busy}
-                      onClick={() =>
-                        void act(row.entry.tier === "pinned" ? "unpin" : "pin")
-                      }
-                    />
+                    >
+                      <Button
+                        size="sm"
+                        variant="quiet"
+                        aria-label={
+                          row.entry.tier === "pinned"
+                            ? "Unpin memory"
+                            : "Pin memory"
+                        }
+                        icon={<IconPin size={20} />}
+                        disabled={busy}
+                        onClick={() =>
+                          void act(
+                            row.entry.tier === "pinned" ? "unpin" : "pin",
+                          )
+                        }
+                      />
+                    </Tooltip>
                   )}
-                  <Button
-                    size="lg"
-                    variant="ghost"
-                    aria-label="Edit memory"
-                    icon={<IconPencil size={20} />}
-                    disabled={busy}
-                    onClick={() => {
-                      setDraft(summary);
-                      setEditing(true);
-                    }}
-                  />
-                  <Button
-                    size="lg"
-                    variant="ghost"
-                    aria-label={
+                  <Tooltip label="Edit memory">
+                    <Button
+                      size="sm"
+                      variant="quiet"
+                      aria-label="Edit memory"
+                      icon={<IconPencil size={20} />}
+                      disabled={busy}
+                      onClick={() => {
+                        setDraft(summary);
+                        setEditing(true);
+                      }}
+                    />
+                  </Tooltip>
+                  <Tooltip
+                    label={
                       state === "archived" ? "Restore memory" : "Archive memory"
                     }
-                    icon={
-                      state === "archived" ? (
-                        <IconRestore size={20} />
-                      ) : (
-                        <IconArchive size={20} />
-                      )
-                    }
-                    disabled={busy}
-                    onClick={() =>
-                      void act(state === "archived" ? "restore" : "archive")
-                    }
-                  />
-                  {state === "archived" && (
+                  >
                     <Button
-                      size="lg"
-                      variant="ghost"
-                      aria-label="Delete memory permanently"
-                      icon={<IconTrash size={20} />}
+                      size="sm"
+                      variant="quiet"
+                      aria-label={
+                        state === "archived"
+                          ? "Restore memory"
+                          : "Archive memory"
+                      }
+                      icon={
+                        state === "archived" ? (
+                          <IconRestore size={20} />
+                        ) : (
+                          <IconArchive size={20} />
+                        )
+                      }
                       disabled={busy}
                       onClick={() =>
-                        confirm({
-                          title: "Delete this memory permanently?",
-                          description:
-                            "This cannot be restored. Archive memories you may need later.",
-                          confirmLabel: "Delete",
-                          destructive: true,
-                          onConfirm: () => void permanentlyDelete(),
-                        })
+                        void act(state === "archived" ? "restore" : "archive")
                       }
                     />
+                  </Tooltip>
+                  {state === "archived" && (
+                    <Tooltip label="Delete memory permanently">
+                      <Button
+                        size="sm"
+                        variant="quiet"
+                        aria-label="Delete memory permanently"
+                        icon={<IconTrash size={20} />}
+                        disabled={busy}
+                        onClick={() =>
+                          confirm({
+                            title: "Delete this memory permanently?",
+                            description:
+                              "This cannot be restored. Archive memories you may need later.",
+                            confirmLabel: "Delete",
+                            destructive: true,
+                            onConfirm: () => void permanentlyDelete(),
+                          })
+                        }
+                      />
+                    </Tooltip>
                   )}
                 </div>
               </div>
@@ -1015,6 +1021,7 @@ function CategoryPage({
                   </span>
                   <IconX
                     size={20}
+                    // ui-audit-keep: the chip's glyph swaps for an X; the chip itself is the control.
                     className="col-start-1 row-start-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                   />
                 </span>
@@ -1243,10 +1250,7 @@ export function MemoryPanel() {
   if (!scopes) {
     return (
       <SettingsPanel>
-        <SettingsHeader
-          title="Memory"
-          description="What sessions remember, kept in git."
-        />
+        <SettingsHeader title="Memory" />
         {error ? (
           <InlineAlert>{error}</InlineAlert>
         ) : (
@@ -1292,10 +1296,7 @@ export function MemoryPanel() {
 
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Memory"
-        description="What sessions remember, kept in git."
-      />
+      <SettingsHeader title="Memory" />
       {error && (
         <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
       )}

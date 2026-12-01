@@ -23,8 +23,8 @@ import {
  *
  * Almost all of it applies at phone width alone, so `phone()` wraps a value in
  * that query. Hooks that stylesheets and other modules read stay plain class
- * names on the markup (`app-header-actions`, `header-sessionbar`,
- * `pwa-header-back`, `app-header-overlay`).
+ * names on the markup (`app-header-actions`, `pwa-header-back`,
+ * `app-header-overlay`).
  */
 const phone = <T>(value: T) => ({ default: null, [media.phone]: value });
 
@@ -193,51 +193,13 @@ export const appHeaderStyles = stylex.create({
       },
     },
   },
-  titleModel: {
-    maxWidth: phone("100%"),
-    overflow: phone("hidden"),
-    textOverflow: phone("ellipsis"),
-    whiteSpace: phone("nowrap"),
-    fontSize: phone(text.meta),
-    fontWeight: phone(weight.medium),
-    lineHeight: phone(leading.title),
-    color: phone(color.faint),
-    pointerEvents: phone("auto"),
-  },
-
-  sessionbar: {
-    outline: { default: null, ":focus-visible": focus.ring },
-    outlineOffset: { default: null, ":focus-visible": focus.insetOffset },
-    display: phone("inline-flex"),
-    minHeight: phone(space.s16),
-    minWidth: phone(0),
-    maxWidth: phone("100%"),
-    alignItems: phone("center"),
-    justifyContent: phone("flex-start"),
-    gap: phone(space.s6),
-    cursor: phone("pointer"),
-    pointerEvents: phone("auto"),
-    WebkitTapHighlightColor: phone(color.transparent),
-    opacity: {
+  titleStatus: {
+    display: {
       default: null,
-      [media.phone]: { default: null, ":active": opacity.pressedText },
+      [media.phone]: { default: "flex", ":empty": "none" },
     },
-  },
-  sessionbarSep: {
     flexShrink: phone(0),
-    fontSize: phone(geometry.metaDot),
-    lineHeight: phone(space.s16),
-    color: phone(color.dim),
-  },
-  sessionbarModel: {
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    minWidth: phone(0),
-    maxWidth: phone(geometry.headerModelMax),
-    fontSize: phone(text.meta),
-    fontWeight: phone(weight.medium),
-    color: phone(color.dim),
+    alignItems: phone("center"),
   },
 
   actions: {

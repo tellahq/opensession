@@ -475,6 +475,8 @@ function Legend({
         }
         return (
           <Button
+            // ui-audit-keep: a legend key; its icon is the series' colour
+            // dot, not a glyph, so the chip stays at the legend's size.
             key={value}
             variant="ghost"
             size="sm"

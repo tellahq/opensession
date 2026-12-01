@@ -27,6 +27,7 @@ import {
   subscribeSidePanel,
 } from "../lib/side-panel-store";
 import { trackPointerDrag } from "../lib/pointer-drag";
+import { beginShellResize } from "../lib/shell-resize";
 import { suppressLayoutAnimations } from "../ui/motion";
 
 /**
@@ -124,9 +125,11 @@ export function useSidePanel(key: string): SidePanel {
     // Snap Motion layout morphs while dragging — the composer re-measures on
     // every step, so springing it reads as funky text (mirrors the sidebar).
     const restoreMotion = suppressLayoutAnimations();
+    const endResize = beginShellResize();
     const finish = () => {
       document.body.classList.remove("resizing-panel");
       restoreMotion();
+      endResize();
       localStorage.setItem(
         which === "wide" ? WIDE_WIDTH_KEY : WIDTH_KEY,
         String(Math.round(widthRef.current)),

@@ -16,12 +16,12 @@ const { TranscriptBlocks } = await import("./TranscriptBlocks");
 const WORKED_TITLE = />Worked(?: for [^<]+)?<\/span>/;
 const WORKED_TITLES = new RegExp(WORKED_TITLE.source, "g");
 
-describe("session context slot", () => {
-  test("hides the session context row unless its debug preference is on", () => {
+describe("history loading slot", () => {
+  test("shows the loading status only while older entries load", () => {
     const idle = renderToStaticMarkup(
       <TranscriptBlocks entries={[]} sessionId="os-context-hidden" />,
     );
-    expect(idle).not.toContain("data-session-context");
+    expect(idle).not.toContain("data-history-loading");
     const loading = renderToStaticMarkup(
       <TranscriptBlocks
         entries={[]}

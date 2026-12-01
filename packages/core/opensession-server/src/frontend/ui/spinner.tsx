@@ -1,23 +1,30 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import { sx } from "./sx";
-import { color, motion, radius, space } from "./tokens.stylex";
+import { motion, space } from "./tokens.stylex";
 
 /**
- * The waiting spinner: a turning ring, for anything that is fetching,
- * uploading or preparing.
+ * The waiting spinner: an arc that chases its own tail, for anything that is
+ * fetching, uploading or preparing.
  *
  * It is deliberately not the PixelSpinner. That one is the app's *generating*
  * indicator: the wave a session wears while a model is producing output, so
  * wearing it to fetch a pull request reads as "the agent is working on this"
- * for a PR that has simply not arrived over the network yet. A ring says
+ * for a PR that has simply not arrived over the network yet. An arc says
  * "waiting", which is the truth on those surfaces.
  *
- * The same ring was hand-rolled in eight places (TurnBlock, PortalPane,
- * PreviewWait, CheckStatusIcon, VoiceInput…) at three different border widths;
- * this is that recipe, once. It inherits `currentColor`, so the caller's text
- * class picks the hue, and base-theme.css keeps `[data-progress]` turning
- * under prefers-reduced-motion.
+ * Two motions run at once, on different clocks so they never line up into a
+ * visible loop: the whole mark turns (`spin`), and the arc grows and shrinks
+ * along the circle (`arc`). With `pathLength` 100 the dash pattern is exactly
+ * one lap, so both ends of the arc keep moving forward past the circle's
+ * start: the front races ahead while the arc grows, then keeps creeping on
+ * while the back catches up. It never shrinks below a short dash, so there is
+ * always something moving. There is no track ring behind it.
+ *
+ * The stroke is `non-scaling`, so `weight` is in CSS pixels at every size and
+ * a caller that resizes the mark with a class keeps the same line. It inherits
+ * `currentColor`, so the caller's text class picks the hue. base-theme.css
+ * keeps `[data-progress]` moving under prefers-reduced-motion, at half speed.
  */
 export type SpinnerSize = "sm" | "md" | "lg";
 
@@ -26,38 +33,77 @@ const spin = stylex.keyframes({
   to: { transform: "rotate(360deg)" },
 });
 
+const arc = stylex.keyframes({
+  "0%": { strokeDasharray: "4 96", strokeDashoffset: "0" },
+  "50%": { strokeDasharray: "72 28", strokeDashoffset: "-12" },
+  "100%": { strokeDasharray: "4 96", strokeDashoffset: "-100" },
+});
+
 const styles = stylex.create({
-  ring: {
+  mark: {
     display: "inline-block",
     flexShrink: 0,
-    borderRadius: radius.pill,
-    borderStyle: "solid",
-    borderColor: `color-mix(in oklab, ${color.current} 25%, transparent)`,
-    borderTopColor: color.current,
     animationName: spin,
     animationDuration: motion.spin,
     animationTimingFunction: "linear",
     animationIterationCount: "infinite",
   },
-  sm: { width: space.s12, height: space.s12, borderWidth: 1 },
-  md: { width: space.s16, height: space.s16, borderWidth: 2 },
-  lg: { width: space.s20, height: space.s20, borderWidth: 2 },
+  arc: {
+    animationName: arc,
+    animationDuration: motion.arc,
+    animationTimingFunction: motion.arcEase,
+    animationIterationCount: "infinite",
+  },
+  sm: { width: space.s12, height: space.s12 },
+  md: { width: space.s16, height: space.s16 },
+  lg: { width: space.s20, height: space.s20 },
 });
+
+const WEIGHT: Record<SpinnerSize, number> = { sm: 1.5, md: 2, lg: 2 };
 
 export function Spinner({
   size = "sm",
+  weight = WEIGHT[size],
   className,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"span"> & { size?: SpinnerSize }) {
+}: React.ComponentPropsWithoutRef<"span"> & {
+  size?: SpinnerSize;
+  /** Line thickness in CSS pixels. Defaults to the size's own. */
+  weight?: number;
+}) {
   return (
     <span
       aria-hidden
-      // The reduced-motion policy in base-theme.css keeps progress turning;
+      // The reduced-motion policy in base-theme.css keeps progress moving;
       // it finds a spinner by this attribute.
-      data-progress=""
+      data-progress="arc"
       {...props}
-      {...sx([styles.ring, styles[size]], className, style)}
-    />
+      {...sx([styles.mark, styles[size]], className, style)}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="100%"
+        height="100%"
+        display="block"
+        overflow="visible"
+      >
+        <circle
+          cx="12"
+          cy="12"
+          // Inset so the line stays inside the box at the default sizes;
+          // `overflow: visible` covers a heavier caller weight.
+          r="10.5"
+          pathLength="100"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth={weight}
+          vectorEffect="non-scaling-stroke"
+          data-progress-arc=""
+          {...stylex.props(styles.arc)}
+        />
+      </svg>
+    </span>
   );
 }

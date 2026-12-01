@@ -17,7 +17,7 @@ import { ListRow } from "../ui/list-row";
 import { Dot, WorkingPill, type DotTone } from "../ui/status";
 import { UnderlineTabs } from "../ui/tabs";
 import { ExpandingSearch } from "./ExpandingSearch";
-import { IconArrowUpRight, IconBranches, IconChevronLeft } from "./icons";
+import { IconBranches, IconChevronLeft, IconPullRequest } from "./icons";
 import { PrStateIcon } from "./pr/PrStateIcon";
 
 interface Props {
@@ -423,8 +423,10 @@ export function Reviews({
         </div>
 
         {filtered.length === 0 ? (
-          <div className="flex flex-1 items-center justify-center">
+          <div className="flex flex-1 justify-center">
             <EmptyState
+              placement="page"
+              icon={<IconPullRequest size={22} />}
               title={
                 prSessions.length === 0
                   ? "No pull requests yet"
@@ -467,18 +469,6 @@ export function Reviews({
                       {prNum(s) && (
                         <span className="shrink-0 text-meta text-faint tabular-nums">
                           {prNum(s)}
-                        </span>
-                      )}
-                      {s.prUrl && (
-                        <span
-                          className="inline-flex shrink-0 items-center self-center rounded-sm p-0.5 text-faint opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-link"
-                          title={`Open on ${providerFromUrl(s.prUrl).name}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            window.open(s.prUrl, "_blank", "noopener");
-                          }}
-                        >
-                          <IconArrowUpRight dense size={16} />
                         </span>
                       )}
                     </span>

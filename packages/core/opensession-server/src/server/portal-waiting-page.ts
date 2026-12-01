@@ -62,22 +62,32 @@ const STYLE = `
   p { margin: 0; color: #646464; text-wrap: pretty; }
   a { color: inherit; }
   .ring {
-    width: 1.5rem; height: 1.5rem; margin: 0 auto; box-sizing: border-box;
-    border: 2px solid #646464; border-right-color: transparent; border-radius: 50%;
-    animation: spin 0.9s linear infinite;
+    display: block; width: 1.5rem; height: 1.5rem; margin: 0 auto;
+    color: #646464; overflow: visible;
+    animation: spin 1.4s linear infinite;
+  }
+  .ring circle {
+    fill: none; stroke: currentColor; stroke-width: 2px; stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    animation: arc 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
   .dot {
     width: 0.625rem; height: 0.625rem; margin: 0.4375rem auto;
     border-radius: 50%; background: #949494;
   }
-  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes arc {
+    0% { stroke-dasharray: 4 96; stroke-dashoffset: 0; }
+    50% { stroke-dasharray: 72 28; stroke-dashoffset: -12; }
+    100% { stroke-dasharray: 4 96; stroke-dashoffset: -100; }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .ring { animation-duration: 3s; }
+    .ring { animation-duration: 2.8s; }
+    .ring circle { animation-duration: 2.4s; }
   }
   @media (prefers-color-scheme: dark) {
     body { background: #1c1c1c; color: #e9e9e9; }
-    p, .ring { color: #a2a2a2; border-color: #a2a2a2; }
-    .ring { border-right-color: transparent; }
+    p, .ring { color: #a2a2a2; }
     .dot { background: #767676; }
   }
 `;
@@ -110,7 +120,11 @@ ${refresh}
 </head>
 <body>
 <main>
-<div class="${input.spinner ? "ring" : "dot"}" aria-hidden="true"></div>
+${
+  input.spinner
+    ? '<svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" pathLength="100"></circle></svg>'
+    : '<div class="dot" aria-hidden="true"></div>'
+}
 <h1>${escapeHtml(input.title)}</h1>
 <p>${escapeHtml(input.body)}</p>
 ${link}

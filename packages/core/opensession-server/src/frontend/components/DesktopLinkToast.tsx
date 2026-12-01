@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { IconShare, IconX } from "./icons";
+import { IconX } from "./icons";
 import { desktopProtocolUrlFromBrowser } from "../lib/desktop-link";
 import { PERSISTENT_NOTICE_CARD } from "../lib/notification-classes";
 import { Button } from "../ui/button";
@@ -47,7 +47,6 @@ export function DesktopLinkToast() {
             <Button
               variant="primary"
               size="sm"
-              icon={<IconShare size={20} />}
               onClick={() => {
                 // A user-initiated hidden navigation can open a custom protocol while
                 // keeping this web page available when no desktop app handles it.

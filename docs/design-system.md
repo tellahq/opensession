@@ -52,8 +52,9 @@ its odd values. A rule in a document does not stop that. A type does.
    arbitrary or numbered durations, easings, scales and animations.
    Radius is the `--rf` scale (`rounded-xs` to `rounded-2xl`, `control`,
    `popup`) plus named shapes: `rounded-capsule` (a squircled pill),
-   `rounded-composer`, `rounded-sheet`, and the new layout's round, unscaled
-   `rounded-tab` and `rounded-pane`. Tailwind emits a theme value such as
+   `rounded-composer`, `rounded-sheet`, the new layout's round, unscaled
+   `rounded-tab`, and `rounded-pane`, the workspace panel's corner
+   (`--pane-r`, the 2xl step, matched to the macOS window's). Tailwind emits a theme value such as
    `--radius-popup` as a custom property only when some source references
    it, so an inline style or a stylesheet writes `calc(<step>px * var(--rf))`
    rather than depending on that.
@@ -424,6 +425,13 @@ marker is for a look that belongs to one surface.
 is `md` or larger, and `sm` is for text-only and icon-only buttons. A row or
 group action that has to stay small drops its icon; a toolbar or a control
 standing alone takes `md`. The same keep marker exempts a deliberate case.
+
+`hover-reveal` counts class strings that show something only on a group's
+hover or focus-within (`group-hover:opacity-100`, `group-hover/row:visible`).
+An action that waits for the pointer can't be found on touch or at a glance,
+so a row's own action is always shown, beside the row's meta rather than
+over it. A deliberate reveal, such as a tab's close button or a glyph that
+swaps for a disclosure chevron, carries the keep marker with its reason.
 
 ## What stays CSS
 

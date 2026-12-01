@@ -43,6 +43,7 @@ import {
   RowMenuButton,
 } from "../ui/settings";
 import { ResponsiveDialog } from "../ui/sheet";
+import { Spinner } from "../ui/spinner";
 import { dismissToast, toast, ToastHost } from "../ui/toast";
 import {
   EmptyState,
@@ -506,6 +507,12 @@ export function DesignSystemGallery() {
             </EmptyState>
             <Card className="overflow-hidden">
               <LoadingState placement="row">Checking preview…</LoadingState>
+              <div className="flex items-center gap-4 border-t border-line px-4 py-3 text-dim">
+                <Spinner size="sm" />
+                <Spinner size="md" />
+                <Spinner size="lg" />
+                <Spinner size="lg" className="text-accent" />
+              </div>
               <div className="border-t border-line">
                 <ListSkeleton variant="rows" rows={2} />
               </div>
@@ -539,6 +546,13 @@ export function DesignSystemGallery() {
               action={<Button size="sm">Open sessions</Button>}
             >
               A block stands in for a whole region.
+            </EmptyState>
+            <EmptyState
+              placement="page"
+              icon={<IconChecklist size={22} />}
+              title="No reports yet"
+            >
+              A page stands in for the whole page: higher, with a picture.
             </EmptyState>
             <div className="flex flex-col gap-4">
               <ListSkeleton rows={2} />

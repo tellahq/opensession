@@ -20,6 +20,16 @@ import {
   space,
 } from "./tokens.stylex";
 
+/** The close bubble's light: the coloured tiles' gloss and lit rim
+ *  (lib/mark-tile), at about half strength because this plate is a faint
+ *  grey rather than a saturated colour, and full-strength white on a dark
+ *  page read as a lamp. Spelled here because StyleX only takes values it can
+ *  see in this file or in a .stylex.ts one. */
+const BUBBLE_GLOSS =
+  "radial-gradient(130% 90% at 50% 0%, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0) 62%)";
+const BUBBLE_RIM =
+  "inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 0 0 0.5px rgb(255 255 255 / 0.1)";
+
 const STARTING = ":is([data-starting-style])";
 const ENDING = ":is([data-ending-style])";
 const HIDDEN = ":is([hidden])";
@@ -303,15 +313,24 @@ const styles = stylex.create({
     justifyContent: "center",
     borderRadius: { default: radius.pill, [media.desktop]: radius.control },
     ["cornerShape"]: { default: null, [media.desktop]: corner.squircle },
+    borderStyle: "none",
     padding: space.s0,
     color: {
-      default: color.faint,
+      default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
     },
+    // A grey bubble, as a macOS sheet draws its close: a filled plate with
+    // light pooled on its top half and a lit rim, rather than a bare glyph
+    // that only finds a plate under the pointer.
     backgroundColor: {
-      default: null,
-      ":hover": { default: null, [media.hover]: color.hover },
+      default: `color-mix(in srgb, ${color.fg} 7%, transparent)`,
+      ":hover": {
+        default: null,
+        [media.hover]: `color-mix(in srgb, ${color.fg} 12%, transparent)`,
+      },
     },
+    backgroundImage: BUBBLE_GLOSS,
+    boxShadow: `${BUBBLE_RIM}, ${shadow.xs}`,
     transitionProperty:
       "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
     transitionDuration: motion.micro,
@@ -658,6 +677,22 @@ function Footer({
   children: React.ReactNode;
 }) {
   return <div {...sx(styles.footer, className)}>{children}</div>;
+}
+
+/** The dialog ✕ for a surface that is a modal but not a Base UI dialog (the
+ *  desktop Settings window): the same glyph, box and hover as the header's. */
+export function ModalCloseButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label="Close"
+      title="Close"
+      onClick={onClick}
+      {...stylex.props(styles.close, focusStyles.ring)}
+    >
+      <IconX size={20} />
+    </button>
+  );
 }
 
 export const Modal = {

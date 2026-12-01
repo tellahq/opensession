@@ -47,6 +47,7 @@ import { cn } from "../ui/cn";
 import {
   PR_GROUP_LABEL,
   PR_LIST,
+  LIST_PAGE_SCROLL,
   PR_PAGE_COLUMN,
   PR_PAGE_PADDING,
   PR_ROW,
@@ -616,10 +617,7 @@ export function Prs({
   return (
     // The page frame every other list page in the app uses: one centred
     // column at the shared width and padding, a PageHeader on top.
-    <div
-      data-page-scroll
-      className="min-h-0 w-full flex-1 overflow-y-auto bg-surface"
-    >
+    <div data-page-scroll className={LIST_PAGE_SCROLL}>
       {topbarActionsEl ? createPortal(actions, topbarActionsEl) : null}
       <div className={cn(PR_PAGE_COLUMN, PR_PAGE_PADDING)}>
         {/* The page name and search live together in the top bar. The day's
@@ -634,6 +632,7 @@ export function Prs({
         </div>
         {sections.length === 0 ? (
           <EmptyState
+            placement="page"
             icon={<IconPullRequest size={22} />}
             title={
               query

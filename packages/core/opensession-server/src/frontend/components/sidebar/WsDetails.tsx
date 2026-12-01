@@ -5,8 +5,7 @@ import { WorkspaceFacts } from "../session/WorkspaceTitlePopover";
 
 /**
  * The workspace's facts at the foot of its sidebar hover card: repository
- * (switchable), created, agent cost and tokens across its sessions,
- * branches, and what its sessions started. New layout only: there the tabs
+ * (switchable), branch into its target, and what its sessions started. New layout only: there the tabs
  * name what is open and these facts belong to the whole workspace, not one
  * tab, so the header's repo-tile card that used to hold them is gone.
  */
@@ -38,6 +37,7 @@ export function WsDetails({
         ) : undefined
       }
       active
+      compact
       className="mt-3 border-t border-line pt-2"
       onOpenSession={onClose}
     />

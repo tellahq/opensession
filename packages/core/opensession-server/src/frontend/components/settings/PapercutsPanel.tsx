@@ -39,12 +39,7 @@ export function PapercutsPanel() {
     };
   }, [repoFilter]);
 
-  const header = (
-    <SettingsHeader
-      title="Papercuts"
-      description="Friction agents hit while working."
-    />
-  );
+  const header = <SettingsHeader title="Papercuts" />;
 
   if (!repos)
     return (

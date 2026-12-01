@@ -22,7 +22,7 @@ import { Checkbox } from "../ui/checkbox";
 import { cn } from "../ui/cn";
 import { MENU_ICON, Menu, MenuLabel } from "../ui/menu";
 import { StatusDot } from "../ui/status";
-import { LIBRARY_PAGE } from "../lib/library-classes";
+import { LIBRARY_PAGE, LIBRARY_PAGE_UNDER_BAR } from "../lib/library-classes";
 import { Modal } from "../ui/modal";
 import { CheckStatusIcon } from "./CheckStatusIcon";
 import { IconDotsHorizontal, IconPencil, IconPlus, IconTrash } from "./icons";
@@ -57,6 +57,9 @@ const LINK = "cursor-pointer text-link no-underline hover:underline";
 
 interface Props {
   onOpenSession: (sessionId: string) => void;
+  /** The top bar's action slot when the page has a bar naming it (the new
+   *  layout's Library). Its header's button moves up there. */
+  topbarActionsEl?: HTMLElement | null;
 }
 
 interface RecurringScan {
@@ -95,7 +98,7 @@ function RunGlyph({ ok, title }: { ok: boolean; title?: string }) {
   );
 }
 
-export function Security({ onOpenSession }: Props) {
+export function Security({ onOpenSession, topbarActionsEl }: Props) {
   const [scans, setScans] = useState<SecurityScan[]>([]);
   const [profiles, setProfiles] = useState<ScanProfile[]>([]);
   const [repos, setRepos] = useState<Array<{ id: string }>>([]);
@@ -162,10 +165,11 @@ export function Security({ onOpenSession }: Props) {
   }
 
   return (
-    <div className={LIBRARY_PAGE}>
+    <div className={topbarActionsEl ? LIBRARY_PAGE_UNDER_BAR : LIBRARY_PAGE}>
       <SettingsPanel className="self-start">
         <SettingsHeader
           title="Security"
+          barEl={topbarActionsEl}
           description="deepsec scans across your repos. Every confirmed finding lands as its own PR."
           className="phone:flex-col phone:items-start phone:gap-3"
           actions={
@@ -388,7 +392,9 @@ export function Security({ onOpenSession }: Props) {
                         {` · by ${s.createdBy}`}
                       </div>
                     </SettingRowText>
-                    <SettingRowControl className="flex items-center gap-2">
+                    {/* The ⋯ is a 44px box on a phone: pull the pair up so
+                        the status reads on the title's line. */}
+                    <SettingRowControl className="flex items-center gap-2 phone:-my-3">
                       <StatusChip {...scanStatus(s.status)} />
                       <Menu.Root>
                         <Menu.Trigger

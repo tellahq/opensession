@@ -721,7 +721,7 @@ export function FirstMile({ onDone }: { onDone: () => Promise<void> }) {
     theme === "dark" ? "onboarding-bg-dark" : "onboarding-bg";
   const nextLabel =
     index === 0
-      ? "Setup server"
+      ? "Set up server"
       : index === steps.length - 1
         ? finishing
           ? "Finishing…"

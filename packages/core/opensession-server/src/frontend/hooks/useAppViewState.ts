@@ -22,6 +22,7 @@ import {
 import { useSubagentTabs } from "./useSubagentTabs";
 import type { useWebSocket } from "./useWebSocket";
 import type { TabDropTarget } from "../lib/tab-split-preview";
+import { noteSlackActivity } from "../lib/slack-conversations";
 
 const todosResponseSchema = z.object({ todos: z.array(z.unknown()) });
 
@@ -246,13 +247,6 @@ export function useAppViewState({
   // not reconcile the active route, viewer, and sidebar before the overlay can
   // paint.
   const commandMenuRef = useRef<CommandMenuHandle>(null);
-  // The Desk overlay (⌘J / the floating desk button): a standing concierge
-  // session on top of whatever view is open. Its entrance origin follows the
-  // invocation: the corner launcher is spatial, while the shortcut is not.
-  const [deskOverlay, setDeskOverlay] = useState<{
-    open: boolean;
-    origin: "center" | "bottom-right";
-  }>({ open: false, origin: "bottom-right" });
   // The shortcut cheat sheet (⌘/): every chord on one card, over any view.
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // Open-task count for the Tasks toolbar entry — refreshed on every
@@ -273,6 +267,7 @@ export function useAppViewState({
     void load();
     const unsub = addHandler((msg) => {
       if (msg.type === "todos_changed") void load();
+      if (msg.type === "slack_activity") noteSlackActivity(msg.channel);
     });
     return () => {
       stale = true;
@@ -324,8 +319,6 @@ export function useAppViewState({
     setSessionComposerPrefills,
     addToSessionInput,
     commandMenuRef,
-    deskOverlay,
-    setDeskOverlay,
     shortcutsOpen,
     setShortcutsOpen,
     taskCount,

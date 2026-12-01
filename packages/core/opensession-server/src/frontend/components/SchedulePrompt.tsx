@@ -316,7 +316,7 @@ export function SchedulePromptButton({
               aria-label="Time"
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              className="w-32 flex-none"
+              className="w-32 flex-none phone:w-36"
             />
           </div>
           {error && <InlineAlert appearance="plain">{error}</InlineAlert>}

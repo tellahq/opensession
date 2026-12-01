@@ -67,12 +67,14 @@ import { SessionReportsPanel } from "../SessionReportsPanel";
 import { SessionDatabasesPanel } from "../SessionDatabasesPanel";
 import { SpinOffDialog, SpinOffMenu, type SpinOffFlavor } from "../SpinOffMenu";
 import { StagingLink } from "../StagingLink";
-import { UsageMeter } from "../UsageMeter";
 import { UserAvatar } from "../UserAvatar";
 import { WorkflowPanel } from "../WorkflowPanel";
 import type { PanelBrowserFrame } from "../../lib/panel-browser-frame";
 import { WorkspaceSummary, WorkspaceSummaryBody } from "../WorkspaceSummary";
-import { CollaboratorsSubmenu } from "../WorkspaceCollaborators";
+import {
+  CollaboratorsSubmenu,
+  WorkspacePeoplePile,
+} from "../WorkspaceCollaborators";
 import { WorkspaceWaiting } from "./busy-indicators";
 import { ThreadsDetailsSection } from "../threads/ThreadsPanel";
 import { CoordinatorOverflowItems } from "../threads/CoordinatorMenuItems";
@@ -81,6 +83,7 @@ import {
   IconCopy,
   IconDesk,
   IconDotsHorizontal,
+  IconExpand,
   IconFile,
   IconGlobe,
   IconHistory,
@@ -117,16 +120,10 @@ import { cn } from "../../ui/cn";
 import { useTabMenuSlot } from "../../lib/tab-menu-slot";
 import { toast } from "../../ui/toast";
 import { copySessionTranscript } from "../../lib/transcript-copy";
-import { dedupeViewers, facepileAvatarStyle } from "../../lib/presence";
 import { personKey } from "../../lib/review-queue";
 import { metadataModelLabel } from "./model-labels";
 import { SessionBanners } from "../SessionBanners";
 import { getCurrentUser } from "../UserPicker";
-import {
-  HEADER_SESSIONBAR,
-  HEADER_SESSIONBAR_MODEL,
-  HEADER_SESSIONBAR_SEP,
-} from "../../lib/app-header-classes";
 import {
   infoTopbarClass,
   infoTopbarTitleClass,
@@ -156,7 +153,7 @@ interface ChromeLayout {
   topbarEl: HTMLElement | null | undefined;
   headerActionsEl: HTMLElement | null | undefined;
   headerRepoEl: HTMLElement | null | undefined;
-  headerModelEl: HTMLElement | null | undefined;
+  headerStatusEl: HTMLElement | null | undefined;
   headerRef: RefObject<HTMLDivElement | null>;
   headerActionsRef: RefObject<HTMLDivElement | null>;
   panelAvailable: boolean;
@@ -408,11 +405,6 @@ const styles = stylex.create({
   /** The ⋯ menu's anchor. */
   overflow: { position: "relative", display: "inline-flex" },
   /** Who else is viewing: a facepile between the header actions. */
-  presence: {
-    marginInline: space.s6,
-    display: "flex",
-    alignItems: "center",
-  },
   contents: { display: "contents" },
   diffUnderInfoBar: { "--diff-panel-top": geometry.infoBarClearance },
   dim: { color: color.dim },
@@ -470,7 +462,7 @@ export function SessionViewerChrome({
     topbarEl,
     headerActionsEl,
     headerRepoEl,
-    headerModelEl,
+    headerStatusEl,
     headerRef,
     headerActionsRef,
     panelAvailable,
@@ -1250,36 +1242,18 @@ export function SessionViewerChrome({
               actions={
                 <>
                   {!isPhone && secondaryActions(false)}
-                  {/* Whoever ELSE has the session open, right before Share. Your
-					    own face used to sit here too, which meant every session
-					    you opened showed a face permanently — the one thing a
-					    presence pile must never do, since it reads as somebody
-					    standing behind you. You know you're here; this row is for
-					    the people you can't see. (The native app has always
-					    filtered its own name out — this matches it.) */}
                   {!session.desk && !isPhone && (
                     <HuddleButton target={huddleTarget(session)} />
                   )}
-                  {!isPhone && others.length > 0 && (
-                    <div
-                      {...stylex.props(styles.presence)}
-                      title={`Viewing: ${others.join(", ")}`}
-                    >
-                      {dedupeViewers(others).map((v, index, viewers) => (
-                        <UserAvatar
-                          key={v.name}
-                          name={v.name}
-                          size={24}
-                          // Faces overlap by 8px; the first keeps the row's edge.
-                          className="-ml-2 first:ml-0"
-                          style={facepileAvatarStyle(
-                            index,
-                            viewers.length,
-                            "var(--bg)",
-                          )}
-                        />
-                      ))}
-                    </div>
+                  {/* The workspace's people, right before Share: whoever else
+					    has it open, then its collaborators faded while away.
+					    Never your own face. */}
+                  {!isPhone && (
+                    <WorkspacePeoplePile
+                      workspaceId={session.workspaceId || null}
+                      sessionId={session.id}
+                      viewers={others}
+                    />
                   )}
                   {/* Share rides inline when there's room, else collapses into the ⋯
 					    menu so it never crowds the title. It sits before Workspace so
@@ -1316,6 +1290,21 @@ export function SessionViewerChrome({
                       variant="header"
                       refreshTick={gitRefreshTick}
                     />
+                  )}
+                  {/* While the card stands open, its Open in side panel sits
+					    beside the panel button: the spot the docked panel's Show as
+					    card takes, so the two are one control in two states. Inside
+					    the card it needed a row of its own above the PR band. */}
+                  {!isPhone && oneSummaryButton && summaryVisible && (
+                    <Tooltip label="Open in side panel" side="bottom">
+                      <Button
+                        variant="ghost"
+                        size="md"
+                        icon={<IconExpand size={22} />}
+                        aria-label="Open in side panel"
+                        onClick={() => openActivePanel("changes")}
+                      />
+                    </Tooltip>
                   )}
                   {/* Panel closed → surface the PR chip + its primary action (Merge/
 					    Push/Resolve) inline, grouped with the globe directly left of
@@ -1392,6 +1381,8 @@ export function SessionViewerChrome({
                       send={connected ? send : undefined}
                       refreshTick={gitRefreshTick}
                       onOpenChange={setSummaryOpen}
+                      // The header's face pile shows the workspace's people.
+                      hideCollaborators
                       tabStripVisible={tabStripVisible}
                       bannerHeight={bannerHeight}
                       reviewMode={showReview}
@@ -1402,11 +1393,6 @@ export function SessionViewerChrome({
                       // The new layout's panel button drives the card too,
                       // except in Review, which opens the card on request.
                       ownTrigger={!oneSummaryButton}
-                      onDock={
-                        oneSummaryButton
-                          ? () => openActivePanel("changes")
-                          : undefined
-                      }
                     />
                   )}
                   {/* Open, the panel's tab strip carries this toggle, so it
@@ -1737,64 +1723,13 @@ export function SessionViewerChrome({
           ),
           headerRepoEl,
         )}
-      {/* Compact "session bar" under the mobile top-bar title: it just *shows*
-			    the session's model (no per-item dropdowns) — tapping it (or the
-			    title above) opens the settings menu where they, and every other
-			    workspace/session setting, can be changed. */}
+      {/* The phone title is just the workspace name: the model and usage
+			    live with the composer at the bottom. The running dot rides the
+			    title row's trailing edge, so the name never shifts. */}
       {isPhone &&
-        headerModelEl &&
-        (hasWorkspace || effectiveModel || models.length > 0) &&
-        createPortal(
-          <span
-            className={`${HEADER_SESSIONBAR} session-settings-trigger`}
-            role="button"
-            tabIndex={0}
-            title="Workspace & session settings"
-            onClick={() =>
-              // The metadata line is a React portal, so its clicks bubble
-              // through this component's tree — not App's title button. Fire
-              // the same event so tapping repo/model/cost opens the info page.
-              window.dispatchEvent(
-                new Event("opensession:toggle-session-settings"),
-              )
-            }
-          >
-            {/* The engine-running status dot rides the metadata line on
-						    phones (it used to sit next to the title) so the name stays
-						    steady and the working state reads alongside model · cost. */}
-            {isRunningLive && <PulseDot size={7} />}
-            {/* Repo now leads the pill (portaled into headerRepoEl in front of
-						    the title), so the metadata line is just model · cost. The id
-						    has its own friendly fallback, so the optimistic shell can name
-						    it before this view's catalog fetch finishes. */}
-            {effectiveModel && (
-              <span className={HEADER_SESSIONBAR_MODEL}>
-                {/* Drop the "Claude " prefix — "Opus 4.8" reads fine in the
-								    thin subtitle and leaves room for the cost meter. */}
-                {metadataModelLabel(effectiveModel, models).replace(
-                  /^Claude[\s-]+/i,
-                  "",
-                )}
-              </span>
-            )}
-            {/* Cost/context stays in the phone session bar, after the model and
-						    restyled to the subtitle's size and colour. The cache rate stays
-						    off: the line
-						    is a pill capped by the screen, and "92% cached" was winning
-						    that fight against the model name — the thing you actually
-						    read to know what you are talking to. The full breakdown is
-						    one tap away in the meter's own popup. */}
-            {usage && usage.turns > 0 && (
-              <>
-                <span className={HEADER_SESSIONBAR_SEP} aria-hidden="true">
-                  ·
-                </span>
-                <UsageMeter usage={usage} />
-              </>
-            )}
-          </span>,
-          headerModelEl,
-        )}{" "}
+        headerStatusEl &&
+        isRunningLive &&
+        createPortal(<PulseDot size={7} />, headerStatusEl)}{" "}
       <SessionBanners
         session={session}
         onHeightChange={setBannerHeight}

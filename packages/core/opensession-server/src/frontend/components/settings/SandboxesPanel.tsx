@@ -1221,10 +1221,7 @@ export function SandboxesPanel() {
 
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Sandboxes"
-        description="Isolated machines for sessions, on compute you already pay for."
-      />
+      <SettingsHeader title="Sandboxes" />
       <WorkspaceSandboxDefaults />
       {connectionsError && <InlineAlert>{connectionsError}</InlineAlert>}
       {environmentsError && <InlineAlert>{environmentsError}</InlineAlert>}

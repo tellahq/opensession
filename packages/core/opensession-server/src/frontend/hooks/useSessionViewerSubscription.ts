@@ -16,14 +16,12 @@ import { applyCredentialRegistrationFrame } from "../lib/credential-registration
 import { applyKeychainAsksFrame } from "../lib/keychain-ask-store";
 import { applyForceMergeFrame } from "../lib/force-merge-store";
 import { loadDraft } from "../lib/drafts";
-import { getLiveTypingPref } from "../lib/live-typing-pref";
 import { randomUUID } from "../lib/random-uuid";
 import {
   hasRestartQueueNotice,
   restartQueueNoticeEntryId,
   withoutRestartQueueNotice,
 } from "../lib/restart-queue-notice";
-import { isTimelineOnlyRunnerNotice } from "../lib/runner-events";
 import type { SessionRuntimeAction } from "../lib/session-runtime";
 import { shouldContinueHistoryReveal } from "../lib/transcript-history";
 import type {
@@ -622,17 +620,11 @@ export function useSessionViewerSubscription({
           setReplySuggestions(emptySuggestions);
           setComposerPrediction(null);
           break;
-        case "stream_text": {
-          if (isTimelineOnlyRunnerNotice(msg.text)) break;
-          // Live typing is per viewer (Settings > Preferences), default off.
-          // Dropping the frame is the whole implementation: the durable
-          // entry for the block still lands over the transcript feed, which
-          // is what filled the transcript before streaming existed. Read per
-          // frame rather than captured, so a toggle takes on the running turn.
-          if (!getLiveTypingPref()) break;
-          liveTurnStore.append(msg.text, msg.blockId);
+        // A reply is not typed out as the model writes it: the durable entry
+        // for each block lands over the transcript feed as the block
+        // completes, so text never moves the page while it is being read.
+        case "stream_text":
           break;
-        }
         case "stream_activity":
           if (msg.sessionId && msg.sessionId !== session.id) break;
           liveTurnStore.setActivity(msg.activity);

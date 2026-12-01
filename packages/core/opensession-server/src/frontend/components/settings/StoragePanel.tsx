@@ -17,6 +17,7 @@ import {
   SettingsForm,
   SettingsFormActions,
   SettingsFormRow,
+  SettingsGroupLabel,
   SettingsHeader,
   SettingsHint,
   SettingsPanel,
@@ -25,7 +26,42 @@ import {
 import { InlineAlert } from "../../ui/state";
 import { Switch } from "../../ui/switch";
 import { toast } from "../../ui/toast";
+import {
+  getServerHealthMonitorPref,
+  onServerHealthMonitorChanged,
+  setServerHealthMonitorPref,
+} from "../../lib/server-health-pref";
 import { SettingRow } from "./shared";
+
+/** The server's own CPU, memory and disk, shown in the sidebar. A per-device
+ *  readout for whoever looks after the server, so it lives with the Server
+ *  pages rather than in Preferences. */
+function ServerHealthSection() {
+  const [on, setOn] = useState(getServerHealthMonitorPref);
+  useEffect(
+    () =>
+      onServerHealthMonitorChanged(() => setOn(getServerHealthMonitorPref())),
+    [],
+  );
+  return (
+    <>
+      <SettingsGroupLabel>This server</SettingsGroupLabel>
+      <SettingCard>
+        <SettingRow
+          title="Server health"
+          desc="CPU, memory and disk in the sidebar, on this device."
+          control={
+            <Switch
+              aria-label="Server health"
+              checked={on}
+              onCheckedChange={setServerHealthMonitorPref}
+            />
+          }
+        />
+      </SettingCard>
+    </>
+  );
+}
 
 interface StorageDraft {
   provider: "local" | "s3";
@@ -154,10 +190,7 @@ export function StoragePanel() {
 
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Storage"
-        description="Where session assets are kept."
-      />
+      <SettingsHeader title="Storage" />
       {error && (
         <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
       )}
@@ -321,6 +354,7 @@ export function StoragePanel() {
           )}
         </>
       )}
+      <ServerHealthSection />
     </SettingsPanel>
   );
 }

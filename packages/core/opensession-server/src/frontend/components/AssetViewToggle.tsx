@@ -12,16 +12,8 @@ const OPTIONS = [
  * Pictures or rows, for the two places a session's assets are shown: the
  * workspace summary card and the Workspace panel.
  *
- * It rides in the Assets heading and waits for a hover, because the answer is
- * usually already right: captures want the pictures, a folder of reports wants
- * the names. A control standing up permanently would make a decision out of
- * something most people never touch, in a heading whose job is to label the
- * band under it. Focus brings it back for the keyboard, and a touch client has
- * no hover to wait for, so there it stays up.
- *
- * The parent heading carries `group/assets`; this is what the hover is read
- * from, so the whole heading is the target rather than the 40px the two
- * buttons occupy.
+ * It stays up in the Assets heading like any row's own action: a control
+ * that appears only under the pointer can't be found on touch or at a glance.
  */
 export function AssetViewToggle({
   mode,
@@ -33,13 +25,7 @@ export function AssetViewToggle({
   className?: string;
 }) {
   return (
-    <span
-      className={cn(
-        "flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity",
-        "focus-within:opacity-100 group-hover/assets:opacity-100 phone:opacity-100",
-        className,
-      )}
-    >
+    <span className={cn("flex shrink-0 items-center gap-0.5", className)}>
       {OPTIONS.map((option) => {
         const active = option.mode === mode;
         return (

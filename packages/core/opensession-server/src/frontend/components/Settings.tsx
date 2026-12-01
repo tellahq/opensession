@@ -43,9 +43,15 @@ import {
 import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { ModalCloseButton } from "../ui/modal";
 import { ListRow } from "../ui/list-row";
-import { SETTINGS_PLATE, SettingsInSheet } from "../ui/settings";
+import {
+  SETTINGS_PLATE,
+  SettingsInSheet,
+  SettingsTitleMark,
+} from "../ui/settings";
 import { PhonePage, SheetIconButton } from "../ui/sheet";
+import { GlyphTile } from "./GlyphTile";
 import { PhoneTopBar, PhoneTopBarTitle } from "../ui/top-bar";
 import { Connections } from "./Connections";
 import { IconChevronLeft, IconChevronRight, IconSearch, IconX } from "./icons";
@@ -143,6 +149,21 @@ function filterGroups(groups: SectionGroup[], query: string): FilteredGroup[] {
  * Enter opens the first result and Escape clears, so a search can be run and
  * undone without leaving the keyboard.
  */
+/** A section's coloured tile: the sidebar rail's 22px on desktop, and the
+ *  sheet's 28px glyph slot on a phone, as macOS and iOS settings draw them. */
+const NAV_TILE = 22;
+const SHEET_TILE = 28;
+
+/** The tile a page's title leads with: its nav row's, a size up. */
+const TITLE_TILE = 30;
+
+function titleMark(key: SettingsSectionKey): React.ReactNode {
+  const section = SECTIONS.find((entry) => entry.key === key);
+  return section ? (
+    <GlyphTile tone={section.tone} size={TITLE_TILE} glyph={section.icon} />
+  ) : null;
+}
+
 /** One row of the desktop nav. */
 function NavRow({
   icon,
@@ -197,8 +218,8 @@ function NavSearch({
         <IconSearch
           size={20}
           className={cn(
-            "pointer-events-none absolute top-1/2 -translate-y-1/2 text-faint",
-            sheet ? "left-3" : "left-2",
+            // z-1: the glass field blurs what is under it, the glyph included.
+            "pointer-events-none absolute top-1/2 left-3 z-1 -translate-y-1/2 text-faint",
           )}
         />
         <Input
@@ -225,7 +246,13 @@ function NavSearch({
                   "h-10 rounded-full border-transparent bg-raised pl-10 text-input-phone",
                   value && "pr-10",
                 )
-              : cn("pl-8", value && "pr-8"),
+              : // Glass on the tinted window: a frosted capsule with no
+                // outline, firming up when it takes focus instead of
+                // drawing an accent border around itself.
+                cn(
+                  "rounded-full border-transparent bg-bg/55 pl-10 smooth-shadow-xs backdrop-blur-md focus:border-transparent focus:bg-bg/90",
+                  value && "pr-8",
+                ),
           )}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
@@ -361,24 +388,22 @@ export function Settings({
   }, [closing, onBack]);
   const close = () => setClosing(true);
 
-  // Esc closes the modal, unless it belongs to a field, a menu or a dialog
-  // opened from inside Settings.
+  // Esc closes the modal from anywhere in it, fields included, unless a menu
+  // or dialog opened from Settings is up (that Esc closes the popup), or a
+  // field used it (search clears first). Popups in the page beneath do not
+  // count: it is inert, and a kept-mounted one is in the DOM while hidden.
   useEffect(() => {
     if (isPhone) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      const target = event.target;
-      if (
-        target instanceof Element &&
-        target.closest("input, textarea, select, [contenteditable]")
-      )
-        return;
-      if (
-        document.querySelector(
+      const popupOpen = [
+        ...document.querySelectorAll(
           '[role="dialog"]:not([data-settings-modal]), [role="alertdialog"], [role="menu"], [role="listbox"]',
-        )
-      )
-        return;
+        ),
+      ].some(
+        (popup) => !popup.closest("[inert]") && popup.getClientRects().length,
+      );
+      if (popupOpen) return;
       setClosing(true);
     };
     window.addEventListener("keydown", onKey);
@@ -422,7 +447,7 @@ export function Settings({
       {g.hits.map(({ item: s, hint }) => (
         <NavRow
           key={s.key}
-          icon={s.icon}
+          icon={<GlyphTile tone={s.tone} size={NAV_TILE} glyph={s.icon} />}
           active={active === s.key}
           onClick={() => onSelect(s.key)}
         >
@@ -457,13 +482,7 @@ export function Settings({
         }}
       >
         <div className={SETTINGS_CLOSE}>
-          <Button
-            variant="quiet"
-            aria-label="Close"
-            title="Close"
-            icon={<IconX size={20} />}
-            onClick={close}
-          />
+          <ModalCloseButton onClick={close} />
         </div>
         <div className={SETTINGS_PAGE}>
           {/* Search stays put; only the section list scrolls, so neither it
@@ -508,7 +527,9 @@ export function Settings({
                     : SETTINGS_PANEL_FRAME
                 }
               >
-                {panel(active)}
+                <SettingsTitleMark.Provider value={titleMark(active)}>
+                  {panel(active)}
+                </SettingsTitleMark.Provider>
               </div>
             )}
           </div>
@@ -613,7 +634,13 @@ function MobileSettings({
                           className={SETTINGS_SHEET_ROW}
                           onClick={() => onSelect(s.key)}
                         >
-                          <span className={SETTINGS_SHEET_GLYPH}>{s.icon}</span>
+                          <span className={SETTINGS_SHEET_GLYPH}>
+                            <GlyphTile
+                              tone={s.tone}
+                              size={SHEET_TILE}
+                              glyph={s.icon}
+                            />
+                          </span>
                           <span className={SETTINGS_SHEET_LABEL}>
                             {s.label}
                             {hint && (

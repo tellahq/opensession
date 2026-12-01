@@ -49,7 +49,7 @@ interface AppSessionPaneProps {
   portals: {
     topbarEl: HTMLElement | null;
     headerActionsEl: HTMLElement | null;
-    headerModelEl: HTMLElement | null;
+    headerStatusEl: HTMLElement | null;
     headerRepoEl: HTMLElement | null;
     rightPanelEl: HTMLElement | null;
   };
@@ -137,7 +137,7 @@ export function AppSessionPane({
   portals: {
     topbarEl,
     headerActionsEl,
-    headerModelEl,
+    headerStatusEl,
     headerRepoEl,
     rightPanelEl,
   },
@@ -243,8 +243,12 @@ export function AppSessionPane({
             route.id === pendingSessionId,
           initialPending: pendingInitialPrompts[viewerSession.id],
           onArchive: () => {
-            if (focused) sidebarRef.current?.archiveSelected();
-            else closeSession(viewerSession);
+            // The sidebar picks what opens next, but only for a session it
+            // lists. Any other one still archives, the way closing its tab
+            // does, rather than the button doing nothing.
+            if (focused && sidebarRef.current?.archiveSession(viewerSession.id))
+              return;
+            closeSession(viewerSession);
           },
           onArchived: () => {
             // Only fires when the viewer archived on its own — with onArchive
@@ -271,7 +275,7 @@ export function AppSessionPane({
           sharesPane,
           topbarEl: focused ? topbarEl : null,
           headerActionsEl: focused ? headerActionsEl : null,
-          headerModelEl: focused ? headerModelEl : null,
+          headerStatusEl: focused ? headerStatusEl : null,
           headerRepoEl: focused ? headerRepoEl : null,
           rightPanelEl: focused ? rightPanelEl : null,
         }}

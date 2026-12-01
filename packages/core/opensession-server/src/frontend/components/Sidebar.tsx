@@ -132,6 +132,7 @@ import { AddProjectDialog, type AddRepoMode } from "./SetupRepos";
 import { PrRow } from "./PrRow";
 import { AutomationsBand } from "./sidebar/AutomationsBand";
 import { PlaceNav } from "./shell/PlaceNav";
+import { SupportQueueList } from "./SupportQueueList";
 import { placeNavGroups } from "./shell/place-nav-model";
 import { ChannelsSidebar } from "./channels/ChannelsSidebar";
 import { useNewLayoutPref } from "../lib/new-layout-pref";
@@ -187,9 +188,11 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     onDeleteWorkspace,
     archivedActive,
     catchUpActive,
+    inboxActive = false,
     place,
     toolPage,
     channelId,
+    supportThreadId,
     onUnreadChatsChange,
     onArchive,
     onArchiveWorkspace,
@@ -1397,15 +1400,16 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     />
   );
 
-  // The new layout gives this column one place at a time. Sessions (and
-  // Support, which has no list of its own yet) lists your sessions and nothing
-  // else; a place with pages lists those, and Activity adds the teammates and
-  // automation runs that used to trail your sessions.
+  // The new layout gives this column one place at a time. Sessions lists your
+  // sessions and nothing else; a place with pages lists those, and Channels
+  // and Support list their own conversations (below). Team adds the teammates who used to
+  // trail your sessions, and Library the automation runs.
   const placeGroups = place
-    ? placeNavGroups(place, allTools, navigation, toolPage)
+    ? placeNavGroups(place, allTools, navigation, toolPage, inboxActive)
     : null;
   const listsSessions = !placeGroups;
-  const listsOthers = !place || place === "activity";
+  const listsTeam = !place || place === "team";
+  const listsAutomations = !place || place === "library";
 
   const workspaceMenuWorkspace = workspaceMenu
     ? workspaces.find((workspace) => workspace.id === workspaceMenu.id)
@@ -1425,6 +1429,19 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
         density={density}
         activeId={channelId}
         onOpen={(id) => navigation.openChannels(id)}
+      />
+    );
+
+  // Support lists the Plain queue instead of your sessions, the ticket you
+  // pick opening on the Support page beside it.
+  if (place === "support" && !isPhone)
+    return (
+      <SupportQueueList
+        variant="sidebar"
+        density={density}
+        threadId={supportThreadId ?? null}
+        sessions={sessions}
+        onSelectThread={(id) => navigation.openPlain(id)}
       />
     );
 
@@ -1814,12 +1831,12 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
           </div>
 
           {/* ── Automations (one collapsible band, one group per automation) ── */}
-          {listsOthers && (
+          {listsAutomations && (
             <AutomationsBand
               groups={groups}
               automationOverview={automationOverview}
               open={automationsOpen}
-              hasPeople={activePersonGroups.length > 0}
+              hasPeople={listsTeam && activePersonGroups.length > 0}
               isGroupOpen={isOpen}
               onToggleBand={() => toggleBand("automations")}
               onToggleGroup={toggleGroup}
@@ -1832,8 +1849,13 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
           )}
 
           {/* ── Team: independently collapsible active teammates ── */}
-          {listsOthers && (
+          {listsTeam && (
             <PeopleBand
+              // In the Team place the place names them; the band says when.
+              title={place === "team" ? "Working now" : "Team"}
+              emptyHint={
+                place === "team" ? "Nobody is working right now" : undefined
+              }
               groups={activePersonGroups}
               open={peopleOpen}
               isGroupOpen={isOpen}

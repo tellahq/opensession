@@ -2,8 +2,8 @@
  * Todos — the Desk's per-user todo list. AI-native: any interactive session
  * carries the opensession-todos in-process MCP server (todos-tools.ts), so
  * "put X on my list" works from every conversation and each item remembers
- * which session added it. The Desk overlay (DeskOverlay.tsx) is the human
- * management surface; routes/todos.ts is the HTTP surface.
+ * which session added it. routes/todos.ts is the HTTP surface; the native
+ * app's Desk is the human management surface.
  *
  * Storage: one JSON file at ~/.opensession-todos/todos.json (atomic writes —
  * items are mutable state, unlike the append-only papercuts log). Mutations

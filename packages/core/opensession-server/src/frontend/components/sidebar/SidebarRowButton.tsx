@@ -9,6 +9,9 @@ import {
 import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
 
+/** `className` is only for what a popup trigger hands the row it renders
+ *  (Menu.Trigger's `focus-ring`): it lands beside the row's look, never in
+ *  place of it. */
 type RowProps = Omit<React.ComponentProps<typeof ListRow>, "variant">;
 
 /**
@@ -19,21 +22,29 @@ type RowProps = Omit<React.ComponentProps<typeof ListRow>, "variant">;
  */
 export function SidebarRowButton({
   row,
+  className,
   ...props
-}: Omit<RowProps, "className"> & { row: SidebarRowOptions }) {
-  return <ListRow variant="bare" className={sidebarRow(row)} {...props} />;
+}: RowProps & { row: SidebarRowOptions }) {
+  return (
+    <ListRow
+      variant="bare"
+      {...props}
+      className={cn(sidebarRow(row), className)}
+    />
+  );
 }
 
 /** A group heading that folds its group (a repo band, a lane, a feed). */
 export function SidebarHeaderButton({
   header,
+  className,
   ...props
-}: Omit<RowProps, "className"> & { header: SidebarHeaderOptions }) {
+}: RowProps & { header: SidebarHeaderOptions }) {
   return (
     <ListRow
       variant="bare"
-      className={cn("group", sidebarHeader(header))}
       {...props}
+      className={cn("group", sidebarHeader(header), className)}
     />
   );
 }
@@ -42,9 +53,14 @@ export function SidebarHeaderButton({
  *  picked by `active` alone. */
 export function SidebarToolRow({
   active = false,
+  className,
   ...props
-}: Omit<RowProps, "className"> & { active?: boolean }) {
+}: RowProps & { active?: boolean }) {
   return (
-    <ListRow variant="bare" className={sidebarToolRow(active)} {...props} />
+    <ListRow
+      variant="bare"
+      {...props}
+      className={cn(sidebarToolRow(active), className)}
+    />
   );
 }

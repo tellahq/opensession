@@ -346,16 +346,19 @@ export function FeedRow({
  *  rest while a filter is set. */
 function BandFilterAction({
   active,
+  className,
   ...props
-}: Omit<React.ComponentProps<"span">, "className" | "role"> & {
+}: Omit<React.ComponentProps<"span">, "role"> & {
   active: boolean;
 }) {
   return (
     <span
       role="button"
       tabIndex={0}
-      className={sidebarBandAction(active)}
       {...props}
+      // `className` is what Menu.Trigger hands in (its `focus-ring`): kept
+      // beside the action's look rather than replacing it.
+      className={cn(sidebarBandAction(active), className)}
     />
   );
 }

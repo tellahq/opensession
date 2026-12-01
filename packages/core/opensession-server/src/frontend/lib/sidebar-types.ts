@@ -74,6 +74,8 @@ export interface Props {
   archivedActive: boolean;
   /** True while the catch-up deck is open — highlights its entry. */
   catchUpActive: boolean;
+  /** True while the Notifications page is open: Activity marks its row. */
+  inboxActive?: boolean;
   /** The new layout's place, which decides what this column lists. Absent in
    *  the default layout, where it lists everything. */
   place?: Place;
@@ -82,6 +84,9 @@ export interface Props {
   toolPage?: ToolSectionKey;
   /** The Slack conversation open in the Channels place. */
   channelId?: string;
+  /** The Plain ticket open on the Support page, which the Support place's
+   *  sidebar marks. */
+  supportThreadId?: string;
   /** Report unread destinations, including collapsed groups and sibling tabs. */
   onUnreadChatsChange?: (chats: UnreadChat[]) => void;
   /**
@@ -120,7 +125,9 @@ export interface Props {
 }
 
 export interface SidebarHandle {
-  archiveSelected: () => void;
+  /** Archive this session and open what follows it in the sidebar. False when
+   *  the sidebar does not list it, so the caller archives it another way. */
+  archiveSession: (id: string) => boolean;
 }
 
 export interface PersonalBandPinnedEntry {

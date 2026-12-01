@@ -120,12 +120,15 @@ enum AccentTheme: String, CaseIterable, Identifiable, Sendable {
     /// replaces, so your turns are easy to spot in a long chat. Opaque, so the
     /// body text keeps its contrast. 12% into white in light; 22% into the
     /// dark bubble grey, because a thinner wash disappears on a dark page.
+    /// Honey is about as light as the page, so 12% of it leaves the bubble
+    /// almost invisible: in light it washes 20% of a deeper gold instead.
     /// Same mix as the web's --bubble-user.
     var userBubble: Color {
-        Color(platformColor: AccentTheme.dynamic(
-            light: AccentTheme.platformColor(
-                AccentTheme.blend(fills.light, toward: 0xFF_FF_FF, by: 0.88)
-            ),
+        let light = self == .lime
+            ? AccentTheme.blend(0xF0_B4_00, toward: 0xFF_FF_FF, by: 0.80)
+            : AccentTheme.blend(fills.light, toward: 0xFF_FF_FF, by: 0.88)
+        return Color(platformColor: AccentTheme.dynamic(
+            light: AccentTheme.platformColor(light),
             dark: AccentTheme.platformColor(
                 AccentTheme.blend(fills.dark, toward: 0x31_31_31, by: 0.78)
             )

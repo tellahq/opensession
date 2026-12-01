@@ -66,18 +66,28 @@ const DIVIDER =
 
 /**
  * The inner corners of the two pages, at the top and bottom of the gap: the
- * same 10px round as the workspace's own corners, painted the way it paints
- * its top ones (WORKSPACE_SHELL): chrome outside the arc, the hairline on it.
- * Each layer is a 10px square just outside the gap. The right page's top-left
- * one is `--split-tl` square, 0 while its first tab is the open one, so that
- * tab's side carries straight down into the page's edge.
+ * workspace's own corner (`--pane-r`, WORKSPACE_SHELL), painted the way it
+ * paints its top ones. Each corner is a square that size just outside the
+ * gap, showing only what the rounding takes away (`--pane-corner-*`):
+ * `::after` paints that in the chrome, and `::before` under it the same shape
+ * 1px smaller and further in, in the outline's colour, which leaves the
+ * outline along the curve. The straight lines either side are the page's
+ * own (DIVIDER's hairlines, the workspace outline). The right page's
+ * top-left square is `--split-tl`, 0 while its first tab is the open one,
+ * so that tab's side carries straight down into the page's edge.
  */
 const DIVIDER_CORNERS =
-  "pointer-events-none absolute -inset-x-2.5 hidden h-2.5 new-layout:block";
+  "pointer-events-none absolute -inset-x-(--pane-r) hidden h-(--pane-r) new-layout:block [--pane-r-in:calc(var(--pane-r)-1px)] " +
+  "before:absolute before:inset-0 before:bg-[var(--tab-edge)] before:content-[''] " +
+  "after:absolute after:inset-0 after:bg-[var(--sidebar-bg)] after:content-['']";
 const DIVIDER_CORNERS_TOP =
-  "top-0 [background:radial-gradient(circle_at_0_100%,transparent_8.75px,var(--tab-edge)_9.25px,var(--tab-edge)_9.75px,var(--sidebar-bg)_10.25px)_left_top/10px_10px_no-repeat,radial-gradient(circle_at_100%_100%,transparent_8.75px,var(--tab-edge)_9.25px,var(--tab-edge)_9.75px,var(--sidebar-bg)_10.25px)_right_top/var(--split-tl,10px)_var(--split-tl,10px)_no-repeat]";
+  "top-0 [--split-tl-in:max(0px,var(--split-tl)-1px)] " +
+  "before:[mask:var(--pane-corner-tr)_left_0_top_1px/var(--pane-r-in)_var(--pane-r-in)_no-repeat,var(--pane-corner-tl)_right_0_top_1px/var(--split-tl-in)_var(--split-tl-in)_no-repeat] " +
+  "after:[mask:var(--pane-corner-tr)_left_top/var(--pane-r)_var(--pane-r)_no-repeat,var(--pane-corner-tl)_right_top/var(--split-tl)_var(--split-tl)_no-repeat]";
 const DIVIDER_CORNERS_BOTTOM =
-  "bottom-0 [background:radial-gradient(circle_at_0_0,transparent_8.75px,var(--tab-edge)_9.25px,var(--tab-edge)_9.75px,var(--sidebar-bg)_10.25px)_left_bottom/10px_10px_no-repeat,radial-gradient(circle_at_100%_0,transparent_8.75px,var(--tab-edge)_9.25px,var(--tab-edge)_9.75px,var(--sidebar-bg)_10.25px)_right_bottom/10px_10px_no-repeat]";
+  "bottom-0 " +
+  "before:[mask:var(--pane-corner-br)_left_0_bottom_1px/var(--pane-r-in)_var(--pane-r-in)_no-repeat,var(--pane-corner-bl)_right_0_bottom_1px/var(--pane-r-in)_var(--pane-r-in)_no-repeat] " +
+  "after:[mask:var(--pane-corner-br)_left_bottom/var(--pane-r)_var(--pane-r)_no-repeat,var(--pane-corner-bl)_right_bottom/var(--pane-r)_var(--pane-r)_no-repeat]";
 
 interface Props {
   /** Which column holds the focused tab — it owns the shared header chrome. */
@@ -198,7 +208,7 @@ export function SessionSplit({
     <div
       ref={rootRef}
       // The new layout's gap reaches 1px up onto the window row's bottom line.
-      className="grid min-h-0 min-w-0 flex-1 overflow-hidden new-layout:overflow-visible new-layout:[--split-gap:6px]"
+      className="grid min-h-0 min-w-0 flex-1 overflow-hidden new-layout:overflow-visible new-layout:[--split-gap:4px]"
       style={{
         gridTemplateColumns: zoomedSide ? "minmax(0, 1fr)" : SPLIT_COLUMNS,
       }}

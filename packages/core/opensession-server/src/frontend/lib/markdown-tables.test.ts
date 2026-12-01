@@ -24,6 +24,28 @@ describe("classifyColumnValues", () => {
     ).toBe("number");
   });
 
+  test("keeps a column with a sentence among the numbers as text", () => {
+    expect(
+      classifyColumnValues([
+        { text: "175 requests from 30 clips", isSingleCode: false },
+        { text: "0", isSingleCode: false },
+        { text: "380", isSingleCode: false },
+        { text: "45", isSingleCode: false },
+        { text: "0", isSingleCode: false },
+      ]),
+    ).toBe("text");
+
+    expect(
+      classifyColumnValues([
+        { text: "12 (est.)", isSingleCode: false },
+        { text: "40", isSingleCode: false },
+        { text: "380", isSingleCode: false },
+        { text: "45", isSingleCode: false },
+        { text: "7", isSingleCode: false },
+      ]),
+    ).toBe("number");
+  });
+
   test("detects code/identifier columns and keeps prose columns as text", () => {
     expect(
       classifyColumnValues([

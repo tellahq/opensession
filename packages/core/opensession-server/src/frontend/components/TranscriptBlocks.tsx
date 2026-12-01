@@ -59,7 +59,7 @@ import {
   ShippedChangeComposer,
   type ShippedChangeComposerProps,
 } from "./ShippedChangeComposer";
-import { SessionContextSlot } from "./SessionContextSlot";
+import { HistoryLoadingSlot } from "./HistoryLoadingSlot";
 import {
   transcriptRangesContainPayload,
   visibleTranscriptHydrationDemand,
@@ -810,12 +810,7 @@ export const TranscriptBlocks = function TranscriptBlocks(props: Props) {
   };
   return (
     <>
-      {props.sessionId && (
-        <SessionContextSlot
-          sessionId={props.sessionId}
-          historyLoading={props.historyLoading}
-        />
-      )}
+      <HistoryLoadingSlot historyLoading={props.historyLoading} />
       {props.transcriptIndex ? (
         <IndexedTranscriptBlocks {...renderedProps} />
       ) : (

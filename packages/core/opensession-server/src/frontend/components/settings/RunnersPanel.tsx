@@ -29,12 +29,7 @@ import {
   SettingsHeader,
   SettingsPanel,
 } from "../../ui/settings";
-import {
-  markTileClass,
-  markTileGradient,
-  markTileInk,
-  markTileShadow,
-} from "../../lib/mark-tile";
+import { GlyphTile } from "../GlyphTile";
 import { IconServer } from "../icons";
 import { clockOptions } from "../../lib/time";
 
@@ -204,7 +199,6 @@ export function RunnersPanel() {
     <SettingsPanel>
       <SettingsHeader
         title="Runners"
-        description="Trusted computers for work that needs their hardware."
         actions={
           <Button size="sm" onClick={() => setConnectChoice("choices")}>
             Add Runner
@@ -382,21 +376,7 @@ type RunnerChange = (
 ) => Promise<boolean>;
 
 function RunnerIcon() {
-  const size = 40;
-  return (
-    <span
-      className={markTileClass(size)}
-      style={{
-        width: size,
-        height: size,
-        backgroundImage: markTileGradient("indigo"),
-        color: "#fff",
-        boxShadow: markTileShadow(markTileInk("indigo")),
-      }}
-    >
-      <IconServer size={22} />
-    </span>
-  );
+  return <GlyphTile tone="indigo" size={40} glyph={<IconServer />} />;
 }
 
 function RunnerRow({

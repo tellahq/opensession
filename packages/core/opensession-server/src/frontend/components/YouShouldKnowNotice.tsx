@@ -104,6 +104,8 @@ export function YouShouldKnowNotice({
     return (
       <div className={msgSystemRow} data-eid={entry.id}>
         <Button
+          // ui-audit-keep: the folded notice is a one-line system row
+          // (tick, line, status), matching the transcript's system lines.
           size="sm"
           variant="quiet"
           className="w-full max-w-card justify-start self-start"

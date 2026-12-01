@@ -14,6 +14,7 @@ import { githubConfiguredCredential } from "../../server/github-app";
 import { mkdir, unlink } from "fs/promises";
 import { timingSafeEqual } from "crypto";
 import type { AgentModule } from "../types";
+import { announceChannelActivity } from "./channels-live";
 import { fetchWithTimeout } from "../../server/shared/fetch-with-timeout";
 import { verifySlackSignature } from "../../server/shared/signature";
 import {
@@ -155,6 +156,8 @@ function homeSlackTeamId(payload: any): string | null {
 export async function dispatchSlackEvent(payload: any): Promise<void> {
   if (payload.type !== "event_callback") return;
   const event = payload.event;
+  // Open Channels pages refresh the conversation now, whoever wrote in it.
+  announceChannelActivity(event);
 
   if (event.type === "link_shared") {
     console.log(

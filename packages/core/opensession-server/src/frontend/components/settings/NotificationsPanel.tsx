@@ -114,7 +114,7 @@ const ALERT_ROWS: {
     group: "huddles",
     title: "Huddle invites",
   },
-  { group: "reminders", title: "Reminders", desc: "From Desk tasks." },
+  { group: "reminders", title: "Reminders", desc: "From your tasks." },
 ];
 
 export function NotificationsPanel() {
@@ -130,10 +130,7 @@ export function NotificationsPanel() {
 
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Notifications"
-        description="When and how you hear about your sessions."
-      />
+      <SettingsHeader title="Notifications" />
 
       <SettingsGroupLabel>This device</SettingsGroupLabel>
       <SettingCard>

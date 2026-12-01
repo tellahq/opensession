@@ -79,7 +79,8 @@ type Variant =
   | "danger"
   | "warning"
   | "danger-strong"
-  | "success-strong";
+  | "success-strong"
+  | "merged-strong";
 type Size = "inline" | "xs" | "sm" | "md" | "lg" | "xl" | "fab";
 
 /** `color-mix` ink at a fixed strength over whatever surface is behind it. */
@@ -96,6 +97,11 @@ const styles = stylex.create({
     justifyContent: "center",
     borderStyle: "solid",
     borderWidth: 1,
+    // A gloss starts at the border edge, not inside it. From the padding
+    // edge it tiles into the transparent 1px border, so the gradient's dark
+    // foot painted a seam along the top and its lit head one along the
+    // bottom of every filled plate.
+    backgroundOrigin: "border-box",
     whiteSpace: "nowrap",
     userSelect: "none",
     // Inert on a <button>, load-bearing under `render`: an <a> underlines
@@ -107,10 +113,11 @@ const styles = stylex.create({
     // friends read their weight from this, and before the port Button's
     // `font-medium` set it. Delete with the last Tailwind caller.
     "--tw-font-weight": weight.medium,
+    // The scale, last, moves on the press curve; the colours on the ease.
     transitionProperty: "color, background-color, border-color, filter, scale",
-    transitionTimingFunction: motion.ease,
-    transitionDuration: motion.micro,
-    scale: { default: null, ":active": motion.pressScale },
+    transitionTimingFunction: `${motion.ease}, ${motion.ease}, ${motion.ease}, ${motion.ease}, ${material.pressEase}`,
+    transitionDuration: `${motion.micro}, ${motion.micro}, ${motion.micro}, ${motion.micro}, ${material.pressDuration}`,
+    scale: { default: null, ":active": material.pressScale },
     // One keyboard focus treatment for every variant, with the forced-colors
     // fallback, instead of each engine's default outline.
     outline: { default: null, ":focus-visible": focus.ring },
@@ -318,7 +325,8 @@ const styles = stylex.create({
   //   behind it and a ghost would vanish into it.
   // - the tones: `danger`, `success` and `warning` are tinted plates that
   //   propose; `danger-strong` and `success-strong` are solid ones that
-  //   commit.
+  //   commit, and `merged-strong` is the solid purple of a merged pull
+  //   request, for the one action its band offers (Archive).
   //
   // Hover rules sit behind `(hover: hover)` so a tap on a phone does not
   // leave a stuck wash. The lit state, the hover wash held on, is shared by
@@ -330,7 +338,7 @@ const styles = stylex.create({
   // Paper in light, graphite in dark: the hairline and the cast shadow are
   // what say "raised", so the fill does not have to.
   default: {
-    backgroundColor: color.button,
+    backgroundColor: material.controlFill,
     borderColor: {
       default: material.controlEdge,
       ":hover": { default: null, [media.hover]: material.controlEdgeHover },
@@ -339,7 +347,13 @@ const styles = stylex.create({
       default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
     },
-    backgroundImage: material.controlGloss,
+    backgroundImage: {
+      default: material.controlGloss,
+      ":hover": {
+        default: null,
+        [media.hover]: `${material.controlHover}, ${material.controlGloss}`,
+      },
+    },
     boxShadow: material.controlShadow,
   },
   // Solid ink, for the one dominant action on a surface. The label is
@@ -503,6 +517,17 @@ const styles = stylex.create({
       ":hover": { default: null, [media.hover]: "brightness(110%)" },
     },
   },
+  mergedStrong: {
+    backgroundColor: color.purple,
+    borderColor: color.transparent,
+    color: color.onScrim,
+    backgroundImage: material.plateGloss,
+    boxShadow: `${material.plateRim}, ${shadow.xs}`,
+    filter: {
+      default: null,
+      ":hover": { default: null, [media.hover]: "brightness(110%)" },
+    },
+  },
 
   // ── Inner parts ──
   glyph: { display: "inline-flex", flexShrink: 0, alignItems: "center" },
@@ -565,6 +590,7 @@ const variantStyle = {
   warning: styles.warning,
   "danger-strong": styles.dangerStrong,
   "success-strong": styles.successStrong,
+  "merged-strong": styles.mergedStrong,
 } as const;
 
 // The caret keys off the label, not the 20px icon step: an iconic-pro glyph
@@ -578,6 +604,7 @@ const dimsOnTone = new Set<Variant>([
   "warning",
   "danger-strong",
   "success-strong",
+  "merged-strong",
 ]);
 
 /**

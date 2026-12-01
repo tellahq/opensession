@@ -13,6 +13,11 @@ import {
   type WsTimePref,
 } from "../../lib/workspace-time";
 import { useIsPhone } from "../../hooks/useIsPhone";
+import {
+  getNextChatButtonPref,
+  onNextChatButtonChanged,
+  setNextChatButtonPref,
+} from "../../lib/next-chat-pref";
 import { Menu } from "../../ui/menu";
 import { SETTING_GLYPH } from "../../ui/setting-row-styles";
 import {
@@ -137,6 +142,11 @@ export function FilterPopover({
   );
   const [wsTime, setWsTime] = useState<WsTimePref>(getWsTimePref);
   useEffect(() => onWsTimeChanged(() => setWsTime(getWsTimePref())), []);
+  const [nextChat, setNextChat] = useState(getNextChatButtonPref);
+  useEffect(
+    () => onNextChatButtonChanged(() => setNextChat(getNextChatButtonPref())),
+    [],
+  );
 
   if (!anchor) return null;
 
@@ -344,6 +354,15 @@ export function FilterPopover({
               options={LAST_USED_TIME_OPTIONS}
               onSelect={setWsTimePref}
             />
+            {/* The Next button above the composer walks this list's
+                unread rows, so whether it shows is answered here. */}
+            <Menu.CheckboxItem
+              checked={nextChat}
+              onCheckedChange={setNextChatButtonPref}
+            >
+              <Menu.Label>Show Next button</Menu.Label>
+              <SwitchIndicator on={nextChat} />
+            </Menu.CheckboxItem>
           </Menu.Popup>
         </Menu.Root>
         {/* Bringing a project in is the one action here rather than a view
@@ -395,10 +414,19 @@ export function FilterPopover({
 const REPO_CHIP_BODY =
   "inline-flex min-w-0 items-center gap-1.5 rounded-full px-0.5 py-0.5 text-label leading-title hover:bg-hover data-[popup-open]:bg-hover";
 
-function RepoChipButton(
-  props: Omit<React.ComponentProps<typeof ListRow>, "variant" | "className">,
-) {
-  return <ListRow variant="bare" className={REPO_CHIP_BODY} {...props} />;
+function RepoChipButton({
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof ListRow>, "variant">) {
+  // `className` is what Menu.Trigger hands in (its `focus-ring`): kept
+  // beside the chip's look rather than replacing it.
+  return (
+    <ListRow
+      variant="bare"
+      {...props}
+      className={cn(REPO_CHIP_BODY, className)}
+    />
+  );
 }
 
 // The removable "active repo filter" chip. Rendered in three variants:

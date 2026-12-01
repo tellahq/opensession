@@ -1447,6 +1447,7 @@ export function ReasoningStep({
           <IconChevronRight
             size={20}
             className={cn(
+              // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
               "absolute block text-dim opacity-0 transition-[opacity,transform] duration-micro group-hover:opacity-100",
               open && "rotate-90",
             )}

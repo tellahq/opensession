@@ -319,12 +319,18 @@ export function AppSidebar({
           // the session's top bar.
           headerActionsEl={mobileDetail ? null : headerActionsEl}
           catchUpActive={route.view === "catchup"}
+          inboxActive={route.view === "inbox"}
           onUnreadChatsChange={setUnreadChats}
           archivedActive={route.view === "archived"}
           place={newLayout ? places.current : undefined}
           toolPage={isToolView(route.view) ? route.view : undefined}
           channelId={
             route.view === "channels" ? (route.page ?? route.id) : undefined
+          }
+          supportThreadId={
+            route.view === "plain" || route.view === "support"
+              ? route.threadId
+              : undefined
           }
           onArchive={archiveSessionFromSidebar}
           onArchiveWorkspace={archiveWorkspaceFromSidebar}

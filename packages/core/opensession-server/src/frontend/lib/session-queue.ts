@@ -36,7 +36,6 @@ interface SessionQueueInput {
   outboxItems: PromptOutboxItem[];
   landedOutboxIds: ReadonlySet<string>;
   entries: TranscriptEntry[];
-  settingUpWorkspace: boolean;
   now: number;
 }
 
@@ -62,7 +61,6 @@ export function deriveSessionQueue({
   outboxItems,
   landedOutboxIds,
   entries,
-  settingUpWorkspace,
   now,
 }: SessionQueueInput) {
   const failedOutboxIds = new Set(
@@ -101,17 +99,15 @@ export function deriveSessionQueue({
       !fallbackReconciliation.landed.has(item.id) &&
       !fallbackReconciliation.expired.has(item.id),
   );
-  const pendingQueue = [
-    ...visiblePending.filter(
-      (item) => item.busyMode === "queue" || settingUpWorkspace,
-    ),
-    ...(settingUpWorkspace ? fallbackPending : []),
-  ];
+  // A new session's opening message is a transcript bubble from the first
+  // frame, even while its workspace is still being prepared: setup is
+  // background work, not something the conversation waits on visibly.
+  const pendingQueue = visiblePending.filter(
+    (item) => item.busyMode === "queue",
+  );
   const pendingBubbles = [
-    ...visiblePending.filter(
-      (item) => item.busyMode !== "queue" && !settingUpWorkspace,
-    ),
-    ...(settingUpWorkspace ? [] : fallbackPending),
+    ...visiblePending.filter((item) => item.busyMode !== "queue"),
+    ...fallbackPending,
   ];
   const optimisticTranscriptEntries = pendingBubbles.length
     ? pendingBubbles.map<OptimisticTranscriptEntry>((item) => {
@@ -159,24 +155,22 @@ export function deriveSessionQueue({
     shownQueued.length + pendingQueue.length + durableOutbox.length;
   const queuedMessageCount =
     summary.messages + pendingQueue.length + durableOutbox.length;
-  const queueTitle = settingUpWorkspace
-    ? `Setting up workspace · ${queueCount} queued`
-    : [
-        queuedMessageCount
-          ? `${queuedMessageCount} ${queuedMessageCount === 1 ? "message" : "messages"} queued`
-          : null,
-        summary.reviews
-          ? `${summary.reviews} PR ${summary.reviews === 1 ? "review" : "reviews"} waiting`
-          : null,
-        summary.workerReports
-          ? `${summary.workerReports} worker ${summary.workerReports === 1 ? "report" : "reports"} waiting`
-          : null,
-        summary.sessionMessages
-          ? `${summary.sessionMessages} session ${summary.sessionMessages === 1 ? "message" : "messages"} waiting`
-          : null,
-      ]
-        .filter(Boolean)
-        .join(" · ");
+  const queueTitle = [
+    queuedMessageCount
+      ? `${queuedMessageCount} ${queuedMessageCount === 1 ? "message" : "messages"} queued`
+      : null,
+    summary.reviews
+      ? `${summary.reviews} PR ${summary.reviews === 1 ? "review" : "reviews"} waiting`
+      : null,
+    summary.workerReports
+      ? `${summary.workerReports} worker ${summary.workerReports === 1 ? "report" : "reports"} waiting`
+      : null,
+    summary.sessionMessages
+      ? `${summary.sessionMessages} session ${summary.sessionMessages === 1 ? "message" : "messages"} waiting`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return {
     pendingQueue,

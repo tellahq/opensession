@@ -425,6 +425,14 @@ export class AppRouteController {
       return;
     }
     const depth = entryDepth(this.browser);
+    // A conversation or page in Channels sits one level under the Channels
+    // list on a phone, as in Slack: Back steps out to it, not to the root.
+    if (this.route.view === "channels" && (this.route.id || this.route.page)) {
+      const list = () => this.navigate({ view: "channels" }, { replace: true });
+      if (depth !== null && depth > 0) this.popOr(1, list);
+      else list();
+      return;
+    }
     if (depth !== null && depth > 0) {
       this.popOr(depth, () =>
         this.navigate({ view: "prs" }, { replace: true }),

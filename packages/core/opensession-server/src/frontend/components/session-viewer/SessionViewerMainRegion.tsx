@@ -45,7 +45,6 @@ import { PrPanel } from "../PrPanel";
 import { QuoteSelection } from "../QuoteSelection";
 import { StickyActivePrompt } from "../StickyActivePrompt";
 import {
-  WorkspaceSetup,
   ConversationLoading,
   BusyInline,
   TranscriptSyncing,
@@ -76,7 +75,6 @@ import { TypingIndicator } from "../TypingIndicator";
 import { Composer } from "../Composer";
 import { SchedulePromptButton } from "../SchedulePrompt";
 import { BrandMark } from "../BrandMark";
-import { UsageMeter } from "../UsageMeter";
 import { cn } from "../../ui/cn";
 import { BrowserLoading } from "../BrowserPane";
 
@@ -973,14 +971,14 @@ export function SessionViewerMainRegion({
                 onClick={handleMessagesClick}
                 onContextMenu={linkMenu.onContextMenu}
               >
-                {/* The outgoing setup/loading canvas owns min-h-full. Waiting for its
+                {/* The outgoing loading canvas owns min-h-full. Waiting for its
 							    short fade before mounting transcript rows prevents both surfaces
 							    occupying the phone scroller for one frame and pushing a just-sent
-							    message from the composer edge to the top. */}
+							    message from the composer edge to the top. A new session's
+							    workspace setup has no canvas of its own: the opening message
+							    is already the first bubble and the busy row sits under it. */}
                 <AnimatePresence initial={false} mode="wait">
-                  {settingUpWorkspace ? (
-                    <WorkspaceSetup key="workspace-setup" />
-                  ) : loading ? (
+                  {loading ? (
                     <ConversationLoading key="conversation-loading" />
                   ) : entries.length === 0 &&
                     !hasLiveConversation &&
@@ -1096,7 +1094,7 @@ export function SessionViewerMainRegion({
                 )}
 
                 <AnimatePresence initial={false}>
-                  {isBusy && !settingUpWorkspace && (
+                  {isBusy && (
                     <BusyInline
                       key="busy"
                       since={busySince}
@@ -1396,19 +1394,17 @@ export function SessionViewerMainRegion({
                       quote,
                       placeholder: safety
                         ? "Paused for safety"
-                        : settingUpWorkspace
-                          ? "Queue while workspace sets up…"
-                          : !connected
-                            ? "Send when reconnected…"
-                            : forkFrom
-                              ? "New direction…"
-                              : promoting
-                                ? "Setting up code workspace…"
-                                : isBusy
-                                  ? "Queue for when it finishes…"
-                                  : isAsk
-                                    ? `Ask ${AGENT_NAME}, read-only…`
-                                    : `Ask ${AGENT_NAME}…`,
+                        : !connected
+                          ? "Send when reconnected…"
+                          : forkFrom
+                            ? "New direction…"
+                            : promoting
+                              ? "Setting up code workspace…"
+                              : isBusy
+                                ? "Queue for when it finishes…"
+                                : isAsk
+                                  ? `Ask ${AGENT_NAME}, read-only…`
+                                  : `Ask ${AGENT_NAME}…`,
                       // Same conditions as the chips: it answers a finished
                       // turn, and an ask card or a fork is a different reply.
                       // Tab takes it, or a double tap on phones.

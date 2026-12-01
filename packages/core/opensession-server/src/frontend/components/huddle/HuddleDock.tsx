@@ -156,7 +156,6 @@ function Dock() {
         {/* The green headphones and the name are one link, pulled back by
             the Button's icon lead so the disc sits on the card's edge. */}
         <Button
-          size="sm"
           variant="ghost"
           title="Go to the huddle's conversation"
           className="-ml-2 min-w-0"
@@ -173,7 +172,6 @@ function Dock() {
           <span className="truncate font-semibold text-fg">{call.label}</span>
         </Button>
         <Button
-          size="sm"
           variant="ghost"
           className="ml-auto"
           aria-label={collapsed ? "Expand huddle" : "Collapse huddle"}

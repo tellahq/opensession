@@ -230,6 +230,7 @@ export function OrganizationProfileSection({
         ) : (
           initials
         )}
+        {/* ui-audit-keep: the upload hint over an avatar that is itself the button. */}
         <span className="pointer-events-none absolute inset-0 grid place-items-center rounded-[inherit] bg-black/50 text-white opacity-0 transition-opacity duration-micro group-hover/upload:opacity-100 group-focus-visible/upload:opacity-100">
           <IconArrowUpToLine size={20} />
         </span>
@@ -412,11 +413,7 @@ function SignInSection() {
 export function GeneralPanel() {
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="General"
-        description="Your organization's name, icon and sign-in."
-        className="phone:hidden"
-      />
+      <SettingsHeader title="General" className="phone:hidden" />
       <OrganizationProfileSection />
       <SignInSection />
       <SettingsGroupLabel>Repositories</SettingsGroupLabel>

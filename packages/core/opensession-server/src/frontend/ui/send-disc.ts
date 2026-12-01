@@ -29,11 +29,11 @@ export const sendDisc = stylex.create({
     lineHeight: leading.none,
     cursor: { default: null, ":disabled": "default" },
     opacity: { default: null, ":disabled": opacity.disabled },
-    scale: { default: null, ":enabled:active": motion.pressScale },
+    scale: { default: null, ":enabled:active": material.pressScale },
     backgroundImage: material.discGloss,
     transitionProperty: "background-color, border-color, color, filter, scale",
-    transitionDuration: motion.micro,
-    transitionTimingFunction: motion.ease,
+    transitionDuration: `${motion.micro}, ${motion.micro}, ${motion.micro}, ${motion.micro}, ${material.pressDuration}`,
+    transitionTimingFunction: `${motion.ease}, ${motion.ease}, ${motion.ease}, ${motion.ease}, ${material.pressEase}`,
   },
   /** Send, queue and steer share one accent plate; the glyph says which. */
   send: {

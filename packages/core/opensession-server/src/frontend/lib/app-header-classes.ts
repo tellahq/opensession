@@ -28,13 +28,6 @@ import { cn } from "../ui/cn";
  *   session header into the bar through `[.app-header-actions_&]` when
  *   SessionViewer portals it in here.
  *
- * `header-sessionbar` is kept on the markup too, but only as prose insurance:
- * nothing selects it any more (the `flex-shrink` fixes it used to carry are
- * folded into `ui/status.tsx`'s PulseDot, and its `.repo-tile` rule matched
- * nothing once the tile moved to the pill's leading slot). It can go with the
- * two stale comments that still name it, in `ui/status.tsx` and
- * `components/RepoTile.tsx`.
- *
  * Everything below is `phone:`-scoped wherever the rule it replaces lived in
  * the `max-width: 720px` block, even on elements that only ever render inside
  * this bar. The bar is `hidden`, not unmounted, on desktop — its subtree still
@@ -98,7 +91,11 @@ const APP_HEADER_OVERLAY =
   // translucent against. Full strength survives only across the status-bar
   // strip, where the clock has to stay legible; from there down the blur is
   // what does the work, which is how an iOS scroll edge behaves.
-  "phone:before:[background:linear-gradient(to_bottom,var(--bg)_0%,color-mix(in_srgb,var(--bg)_55%,transparent)_52%,color-mix(in_srgb,var(--bg)_18%,transparent)_78%,transparent_100%)] " +
+  //
+  // The fade is the colour of the page it floats over (`--scroll-edge`), not
+  // always `--bg`: the home list is the sidebar grey, and a white fade over it
+  // read as a lighter band behind the bar.
+  "phone:before:[background:linear-gradient(to_bottom,var(--scroll-edge,var(--bg))_0%,color-mix(in_srgb,var(--scroll-edge,var(--bg))_55%,transparent)_52%,color-mix(in_srgb,var(--scroll-edge,var(--bg))_18%,transparent)_78%,transparent_100%)] " +
   "phone:before:backdrop-blur-[20px] phone:before:backdrop-saturate-[1.4] " +
   "phone:before:[-webkit-mask-image:linear-gradient(to_bottom,#000_0%,#000_62%,transparent_100%)] " +
   "phone:before:[mask-image:linear-gradient(to_bottom,#000_0%,#000_62%,transparent_100%)]";
@@ -129,6 +126,8 @@ export function appHeader({
   return cn(
     sx(h.bar, !floating && h.inFlow, detail && h.detail),
     floating && APP_HEADER_OVERLAY,
+    // The root page is the sidebar list, so its scroll edge is sidebar grey.
+    floating && !detail && "phone:[--scroll-edge:var(--sidebar-bg)]",
   );
 }
 
@@ -179,8 +178,9 @@ export const MOBILE_BACK = cn(
 export const APP_LOGO_STATUS = sx(h.logoStatus);
 
 /**
- * The title pill on a pushed page: the repo tile leads, then the name over a
- * model · cost subtitle, in a capsule that matches the Back bubble beside it.
+ * The title pill on a pushed page: the repo tile leads, then the name, in a
+ * capsule that matches the Back bubble beside it. Model and usage stay with
+ * the composer.
  *
  * This replaces two rules — a centred, absolutely-positioned `.app-header-title`
  * and the `.app-header-detail` override that turned it into this pill. The
@@ -251,14 +251,13 @@ export function headerTitlePill({
  */
 export const HEADER_TITLE_REPO = sx(h.titleRepo);
 
-/** Name over metadata, stacked to the right of the repo tile. */
+/** The name column, to the right of the repo tile. */
 export const HEADER_TITLE_COL = sx(h.titleColumn);
 
 /**
- * The name's row. The leading is pinned rather than left at `normal` (~1.21):
- * the name and the metadata line below it are a stacked pair, so the space
- * between them should be the 1px column gap plus a known half-leading, not
- * whatever the font's default line box happens to be.
+ * The name's row, ending in the running dot. The leading is pinned rather than
+ * left at `normal` (~1.21) so the pill's height is known, not whatever the
+ * font's default line box happens to be.
  */
 export const HEADER_TITLE_ROW = sx(h.titleRow);
 
@@ -266,34 +265,10 @@ export const HEADER_TITLE_ROW = sx(h.titleRow);
 export const HEADER_TITLE_TEXT = sx(h.titleText);
 
 /**
- * The metadata line's slot under the name — filled by SessionViewer's portal.
- * A touch lighter than the name so the subtitle recedes (Slack-header). Pointer
- * events are re-enabled here because the bar turns them off wholesale.
+ * The running dot's slot at the end of the title row, filled by
+ * SessionViewer's portal. Collapses while empty so it adds no gap.
  */
-export const HEADER_TITLE_MODEL = sx(h.titleModel);
-
-/**
- * The session bar: the line under the title that just *shows* repo · model ·
- * cost. Tapping it (or the name above) opens the settings menu where those are
- * changed. `min-h-4` holds the line at full height whether or not the cost
- * meter has landed yet, so the pill doesn't grow a few px on the first turn.
- *
- * `header-sessionbar` leads the string as a bare hook — see the module note.
- */
-export const HEADER_SESSIONBAR = cn("header-sessionbar", sx(h.sessionbar));
-
-/**
- * The middot between repo · model · cost. Bigger than the text around it, but
- * its line box is capped at the metadata line's own height: at 20px/1 the dot
- * was the tallest thing on the line and set the row height by itself, opening
- * a gap under the title that nothing visible filled.
- */
-/* The 16px is glyph geometry, not a step of the scale: it sizes the middle dot
-   between two runs of metadata so the dot lands optically centred against
-   11px text. See the scale note in styles/tailwind.css. */
-export const HEADER_SESSIONBAR_SEP = sx(h.sessionbarSep);
-
-export const HEADER_SESSIONBAR_MODEL = sx(h.sessionbarModel);
+export const HEADER_TITLE_STATUS = sx(h.titleStatus);
 
 /**
  * The trailing slot. On the root page it carries Search and the portaled

@@ -273,6 +273,9 @@
 	   corner reads as a square box. It sits below the composer's 28px, which
 	   stays the roundest thing on a session page. */
   --radius-popup: calc(16px * var(--rf));
+  /* A row inside a popup: the popup's corner less its 6px padding, the
+	   StyleX `radius.popupRow` the menus' rows take. */
+  --radius-popup-row: calc(10px * var(--rf));
 
   /* base.css sets html { font-size: 14px }, which silently shrinks every
 	   rem-based utility to 87.5% of its px design value (p-3 → 10.5px). Anchor
@@ -316,12 +319,13 @@
   /* The composer's own corner, and a sheet's (the new-session card). */
   --radius-composer: var(--composer-radius);
   --radius-sheet: calc(var(--sheet-radius, 34px) * var(--rf));
-  /* The new layout's tab and pane corners: round, unscaled px, because they
-	   meet hand-drawn curves of the same radius (the pane's joint with the
-	   sidebar is a 10px radial gradient). Each call site sets
-	   `[corner-shape:round]` beside them. */
-  --radius-tab: 8px;
-  --radius-pane: 10px;
+  /* The new layout's tab corner, shared by its top corners and the curved
+	   feet where it meets the panel (lib/session-tab-classes.ts): continuous
+	   like the panel's own corners, and the size of the strip's end room. */
+  --radius-tab: calc(16px * var(--rf));
+  /* The workspace panel's corner, the window's less the gap to it (--pane-r,
+	   base-theme.css): continuous like every other `rounded-*`. */
+  --radius-pane: var(--pane-r);
   /* Named shadows beside the smooth-shadow elevation tiers. A halo is a
 	   status dot's or a focused field's soft 3px ring in its tone; a glow
 	   lights a dot that needs a person. The rest name a surface's own edge,
@@ -332,6 +336,11 @@
   --shadow-halo-accent-inset: inset 0 0 0 3px var(--accent-soft);
   --shadow-glow-blue: 0 0 6px var(--blue);
   --shadow-avatar: var(--avatar-edge);
+  /* A drawn avatar's glass rim: a lit top edge over a faint all-round
+     edge, which the tile's own colours carry in either theme. */
+  --shadow-avatar-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12);
   --shadow-composer: var(--composer-shadow);
   --shadow-header-control: var(--mobile-header-control-shadow);
   /* Marks laid on a picture (the lightbox's annotation pins, the crop
@@ -415,6 +424,7 @@
   --text-dialog-title: var(--type-dialog-title);
   --text-section-title: var(--type-section-title);
   --text-page-title: var(--type-page-title);
+  --text-page-display: var(--type-page-display);
   /* Not a step: iOS Safari zooms the page in when a focused input is under
 	   16px, so every text input a phone can reach has to be at least this. It
 	   is a size the platform picks, so it is spelled once here rather than as
@@ -527,10 +537,6 @@
   /* Text under a 20px avatar's name line: the avatar and its 8px gap
 	   (`pl-avatar-indent`), as a comment's body sits under its author. */
   --spacing-avatar-indent: 28px;
-  /* Room a bottom bar leaves at its right end for the floating Desk button
-	   (44px, 18px in from the corner; lib/desk-fab-position.ts), plus air.
-	   `pr-desk-fab`. */
-  --spacing-desk-fab: 80px;
   /* Where a channel message's text starts: the row's 20px inset, the 36px
 	   avatar column and the 8px gap after it (ChannelMessageRow). Something
 	   set under a message's text, like a thread's "Show more replies", lines
