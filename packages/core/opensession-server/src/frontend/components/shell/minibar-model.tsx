@@ -10,7 +10,6 @@ import {
   IconDatabase,
   IconFile,
   IconHash,
-  IconInbox,
   IconIssue,
   IconLifebuoy,
   IconListCircles,
@@ -59,13 +58,6 @@ export const MINIBAR_ITEMS: readonly MinibarItem[] = [
     icon: <IconPeople size={24} />,
     place: "team",
     open: (navigation) => navigation.openFeed(),
-  },
-  {
-    id: "activity",
-    label: "Activity",
-    icon: <IconInbox size={24} />,
-    place: "activity",
-    open: (navigation) => navigation.openInbox(),
   },
   {
     id: "support",

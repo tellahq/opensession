@@ -30,7 +30,7 @@ describe("PopupArmingRegion", () => {
       </TooltipProvider>,
     );
     expect(html).toBe(
-      '<div class="row"><button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Add reaction" class="focus-ring size-7">+</button></div>',
+      '<div class="row"><button type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Add reaction" class="focus-styles__focusStyles.ring size-7">+</button></div>',
     );
   });
 
