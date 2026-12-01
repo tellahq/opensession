@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import type { Place } from "../../lib/new-layout-place";
 import {
@@ -8,10 +9,49 @@ import {
 } from "../../lib/sidebar-classes";
 import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
+import { color, media, sidebarScale, space } from "../../ui/tokens.stylex";
 import {
   SidebarToolRowBody,
   sidebarToolRowClass,
 } from "../sidebar/SidebarToolsNav";
+
+const styles = stylex.create({
+  nav: {
+    display: "block",
+    maxWidth: "100%",
+    minWidth: 0,
+    flex: "none",
+    paddingBottom: space.s6,
+  },
+  title: {
+    display: "flex",
+    height: sidebarScale.bandSlotVar,
+    alignItems: "center",
+    paddingInline: space.s16,
+  },
+  group: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s2,
+    paddingInline: sidebarScale.navXVar,
+  },
+  groupAfter: { marginTop: space.s12 },
+  // The row brings its own hover layer, which composites over the selected
+  // fill; ListRow's would replace it. `:enabled:hover` outranks ListRow's
+  // own wash.
+  rowActive: {
+    backgroundColor: {
+      default: null,
+      ":enabled:hover": { default: null, [media.hover]: color.selected },
+    },
+  },
+  rowIdle: {
+    backgroundColor: {
+      default: null,
+      ":enabled:hover": { default: null, [media.hover]: color.transparent },
+    },
+  },
+});
 
 export interface PlaceNavItem {
   id: string;
@@ -49,7 +89,7 @@ export function PlaceNav({
       aria-label={PLACE_TITLES[place]}
       data-density={density}
       className={cn(
-        "block max-w-full min-w-0 flex-none pb-1.5",
+        stylex.props(styles.nav).className,
         SIDEBAR_PLACE_DENSITY_VARS,
         SIDEBAR_NAV_X,
       )}
@@ -58,7 +98,7 @@ export function PlaceNav({
         className={cn(
           SIDEBAR_PLACE_TITLE,
           SIDEBAR_PLACE_TITLE_GAP,
-          "flex h-[var(--sidebar-band-slot)] items-center px-4",
+          stylex.props(styles.title).className,
         )}
       >
         {PLACE_TITLES[place]}
@@ -68,19 +108,15 @@ export function PlaceNav({
         .map((group, index) => (
           <div
             key={group[0]!.id}
-            className={cn(
-              "flex flex-col gap-0.5 px-[var(--sidebar-nav-x)]",
-              index > 0 && "mt-3",
-            )}
+            {...stylex.props(styles.group, index > 0 && styles.groupAfter)}
           >
             {group.map((item) => (
               <ListRow
                 key={item.id}
                 className={cn(
                   sidebarToolRowClass(item.active),
-                  // The row brings its own hover layer, which composites over
-                  // the selected fill; ListRow's would replace it.
-                  item.active ? "hover:bg-selected" : "hover:bg-transparent",
+                  stylex.props(item.active ? styles.rowActive : styles.rowIdle)
+                    .className,
                 )}
                 aria-current={item.active ? "page" : undefined}
                 onClick={() => item.onClick()}

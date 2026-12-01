@@ -2057,8 +2057,11 @@ export async function handleSlackChannelRoutes(
   if (req.method === "GET") {
     // Newest page by default; `before=<ts>` pages older (exclusive), the
     // same shape the transcript's Load-history uses. `thread_ts=<ts>`
-    // returns that thread's replies instead (parent excluded).
+    // returns that thread's replies instead (parent excluded, unless
+    // `parent=1` asks for it: a session's Slack tab has no channel page to
+    // take it from).
     const threadTs = url.searchParams.get("thread_ts") || undefined;
+    const withParent = url.searchParams.get("parent") === "1";
     const before = url.searchParams.get("before") || undefined;
     const limit = Math.min(
       Math.max(parseInt(url.searchParams.get("limit") || "40", 10) || 40, 1),
@@ -2079,7 +2082,7 @@ export async function handleSlackChannelRoutes(
         },
         grantToken,
       );
-      if (threadTs && Array.isArray(data?.messages))
+      if (threadTs && !withParent && Array.isArray(data?.messages))
         data.messages = data.messages.filter((m: any) => m.ts !== threadTs);
       if (!data?.ok)
         return Response.json(
@@ -2672,6 +2675,24 @@ async function demoChannelMessages(
   const history = demoHistory(channelId);
   if (req.method === "GET") {
     const threadTs = url.searchParams.get("thread_ts");
+    if (threadTs && url.searchParams.get("parent") === "1") {
+      // A thread the demo history does not hold (the demo Slack session's)
+      // gets a stand-in first message, as its replies do below.
+      const parent = history.find((m) => m.ts === threadTs) ?? {
+        ts: threadTs,
+        text: "Found one thing: the second step of onboarding skips the avatar upload on Safari.",
+        userName: "Grace Hopper",
+        userId: "UDEMOGRACE",
+        isBot: false,
+        replyCount: 3,
+        reactions: [],
+      };
+      return Response.json({
+        messages: [parent],
+        hasMore: false,
+        asUser: true,
+      });
+    }
     if (threadTs) {
       const replies = demoHistories.get(`${channelId}:${threadTs}`) ?? [
         {
