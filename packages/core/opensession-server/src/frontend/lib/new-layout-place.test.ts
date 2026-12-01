@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   conversationExists,
+  knownPlaceOverride,
   workspaceReopens,
   placeOfRoute,
   placeOverride,
@@ -8,15 +9,19 @@ import {
 
 test("a route that names its place ignores where you were", () => {
   expect(placeOfRoute({ view: "feed" }, "sessions")).toBe("team");
-  expect(placeOfRoute({ view: "inbox" }, "team")).toBe("activity");
-  expect(placeOfRoute({ view: "prs" }, "activity")).toBe("library");
+  expect(placeOfRoute({ view: "prs" }, "team")).toBe("library");
   expect(placeOfRoute({ view: "plain" }, "library")).toBe("support");
-  expect(placeOfRoute({ view: "archived" }, "activity")).toBe("sessions");
+  expect(placeOfRoute({ view: "archived" }, "team")).toBe("sessions");
 });
 
-test("a session stays in Team or Activity and otherwise belongs to Sessions", () => {
+test("Notifications, Tasks and Catch up show beside your sessions", () => {
+  expect(placeOfRoute({ view: "inbox" }, "team")).toBe("sessions");
+  expect(placeOfRoute({ view: "tasks" }, "library")).toBe("sessions");
+  expect(placeOfRoute({ view: "catchup" }, "sessions")).toBe("sessions");
+});
+
+test("a session stays in Team and otherwise belongs to Sessions", () => {
   const session = { view: "session", id: "s1" } as const;
-  expect(placeOfRoute(session, "activity")).toBe("activity");
   expect(placeOfRoute(session, "team")).toBe("team");
   expect(placeOfRoute(session, "sessions")).toBe("sessions");
   expect(placeOfRoute(session, "library")).toBe("sessions");
@@ -28,12 +33,14 @@ describe("placeOverride", () => {
     expect(placeOverride({ view: "session", id: "a" }, "sessions")).toBe(
       undefined,
     );
-    expect(placeOverride({ view: "session", id: "a" }, "activity")).toBe(
-      "activity",
-    );
     expect(placeOverride({ view: "session", id: "a" }, "team")).toBe("team");
     expect(placeOverride({ view: "issues" }, "library")).toBe(undefined);
     expect(placeOverride({ view: "issues" }, "sessions")).toBe("sessions");
+  });
+
+  test("a stored place this build does not know is dropped", () => {
+    expect(knownPlaceOverride("team")).toBe("team");
+    expect(knownPlaceOverride("activity")).toBe(undefined);
   });
 });
 
