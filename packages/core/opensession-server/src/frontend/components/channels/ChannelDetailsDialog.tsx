@@ -8,7 +8,22 @@ import {
   type Conversation,
 } from "../../lib/api/slack-channels";
 import { errorMessage } from "../../lib/error-message";
+import * as stylex from "@stylexjs/stylex";
 import { Button } from "../../ui/button";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  corner,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
+import {
+  CHANNEL_DIALOG_MODAL,
+  CHANNEL_DIALOG_SHEET,
+} from "../../lib/channel-dialog";
 import { Input, Textarea } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { ResponsiveDialog } from "../../ui/sheet";
@@ -91,12 +106,12 @@ export function ChannelDetailsDialog({
       onClose={onClose}
       phone={phone}
       label={`${name} details`}
-      modalClassName="flex w-120 max-w-full flex-col gap-4 p-5"
-      sheetClassName="flex flex-col gap-4 px-5 pb-5"
+      modalClassName={CHANNEL_DIALOG_MODAL}
+      sheetClassName={CHANNEL_DIALOG_SHEET}
     >
-      <div className="flex items-center gap-2">
+      <div {...stylex.props(styles.head)}>
         <ConversationGlyph conversation={conversation} size={22} />
-        <h2 className="m-0 min-w-0 flex-1 truncate text-dialog-title font-bold text-fg">
+        <h2 {...stylex.props(styles.title)}>
           {conversation.name}
         </h2>
         <Button
@@ -127,11 +142,11 @@ export function ChannelDetailsDialog({
           {error}
         </InlineAlert>
       ) : !details ? (
-        <LoadingState className="py-10" />
+        <LoadingState />
       ) : tab === "members" ? (
         <MemberList details={details} />
       ) : (
-        <div className="flex flex-col gap-2">
+        <div {...stylex.props(styles.about)}>
           <TextBlock
             label="Topic"
             empty="Add a topic"
@@ -147,7 +162,7 @@ export function ChannelDetailsDialog({
             onSave={(value) => save("purpose", value)}
           />
           {details.created !== undefined && (
-            <p className="m-0 px-4 pt-1 text-meta text-faint">
+            <p {...stylex.props(styles.created)}>
               Created{" "}
               {new Date(details.created * 1000).toLocaleDateString([], {
                 month: "long",
@@ -187,10 +202,10 @@ function TextBlock({
   return (
     <section
       aria-label={label}
-      className="flex flex-col gap-1 rounded-xl bg-panel px-4 py-3"
+      {...stylex.props(styles.block)}
     >
-      <div className="flex items-center gap-2">
-        <h3 className="m-0 flex-1 text-label font-semibold text-fg">{label}</h3>
+      <div {...stylex.props(styles.head)}>
+        <h3 {...stylex.props(styles.blockLabel)}>{label}</h3>
         {canEdit && draft === null && (
           <Button size="sm" variant="ghost" onClick={() => setDraft(value)}>
             Edit
@@ -221,7 +236,7 @@ function TextBlock({
               }
             }}
           />
-          <div className="flex justify-end gap-2 pt-1">
+          <div {...stylex.props(styles.editActions)}>
             <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
               Cancel
             </Button>
@@ -236,11 +251,11 @@ function TextBlock({
           </div>
         </>
       ) : value ? (
-        <p className="m-0 text-body break-words whitespace-pre-wrap text-fg">
+        <p {...stylex.props(styles.value)}>
           {value}
         </p>
       ) : (
-        <p className="m-0 text-body text-faint">
+        <p {...stylex.props(styles.value, styles.valueEmpty)}>
           {canEdit ? empty : "None yet"}
         </p>
       )}
@@ -252,7 +267,7 @@ function MemberList({ details }: { details: ChannelDetails }) {
   const [filter, setFilter] = useState("");
   const shown = filterMembers(details.members, filter);
   return (
-    <div className="flex min-h-0 flex-col gap-2">
+    <div {...stylex.props(styles.members)}>
       <Input
         type="search"
         aria-label="Find members"
@@ -260,34 +275,35 @@ function MemberList({ details }: { details: ChannelDetails }) {
         value={filter}
         onChange={(event) => setFilter(event.target.value)}
       />
-      <div className="-mx-2 flex max-h-90 flex-col overflow-y-auto">
+      <div {...stylex.props(styles.memberList)}>
         {shown.map((member) => (
           <PersonPopover
             key={member.id}
             userId={member.id}
             name={member.name}
             avatarUrl={member.image}
-            trigger={<ListRow className="items-center" />}
+            trigger={<ListRow align="center" />}
           >
             <UserAvatar
               name={member.name}
               image={member.image}
               size={32}
-              className="shrink-0 rounded-md"
+              className={classString(styles.shrink0)}
+              style={{ borderRadius: radius.md }}
             />
-            <span className="min-w-0 truncate text-body text-fg">
+            <span {...stylex.props(styles.memberName)}>
               {member.name}
             </span>
           </PersonPopover>
         ))}
         {!shown.length && (
-          <p className="m-0 px-2 py-4 text-body text-faint">
+          <p {...stylex.props(styles.noMatch)}>
             No one by that name
           </p>
         )}
       </div>
       {details.truncated && (
-        <p className="m-0 text-meta text-faint">
+        <p {...stylex.props(styles.truncated)}>
           Showing the first {details.members.length}. Open in Slack for the
           rest.
         </p>
@@ -295,3 +311,93 @@ function MemberList({ details }: { details: ChannelDetails }) {
     </div>
   );
 }
+
+const styles = stylex.create({
+  head: { display: "flex", alignItems: "center", gap: space.s8 },
+  title: {
+    margin: 0,
+    minWidth: 0,
+    flex: "1 1 0%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.dialogTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  about: { display: "flex", flexDirection: "column", gap: space.s8 },
+  created: {
+    margin: 0,
+    paddingInline: space.s16,
+    paddingTop: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  block: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s4,
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    paddingInline: space.s16,
+    paddingBlock: space.s12,
+  },
+  blockLabel: {
+    margin: 0,
+    flex: "1 1 0%",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  editActions: {
+    display: "flex",
+    justifyContent: "flex-end",
+    gap: space.s8,
+    paddingTop: space.s4,
+  },
+  value: {
+    margin: 0,
+    fontSize: text.body,
+    overflowWrap: "break-word",
+    whiteSpace: "pre-wrap",
+    color: color.fg,
+  },
+  valueEmpty: { color: color.faint },
+  members: {
+    display: "flex",
+    minHeight: 0,
+    flexDirection: "column",
+    gap: space.s8,
+  },
+  memberList: {
+    marginInline: `calc(-1 * ${space.s8})`,
+    display: "flex",
+    maxHeight: channelScale.dialogListMaxHeight,
+    flexDirection: "column",
+    overflowY: "auto",
+  },
+  shrink0: { flexShrink: 0 },
+  memberName: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.body,
+    color: color.fg,
+  },
+  noMatch: {
+    margin: 0,
+    paddingInline: space.s8,
+    paddingBlock: space.s16,
+    fontSize: text.body,
+    color: color.faint,
+  },
+  truncated: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});

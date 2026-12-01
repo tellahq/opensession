@@ -1,6 +1,21 @@
+import * as stylex from "@stylexjs/stylex";
 import { useState, type ReactElement } from "react";
 import { EMOJI, type EmojiEntry } from "../../lib/emoji";
 import { Input } from "../../ui/input";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
 import { ListRow } from "../../ui/list-row";
 import { Popover } from "../../ui/popover";
 import { Tooltip } from "../../ui/tooltip";
@@ -53,7 +68,7 @@ export function EmojiPicker({
       <Popover.Popup
         side={side}
         align={align}
-        className="flex w-81 max-w-[calc(100vw-16px)] flex-col gap-2 p-2"
+        className={classString(styles.popup)}
         aria-label="Emoji"
         initialFocus
       >
@@ -70,13 +85,14 @@ export function EmojiPicker({
             }
           }}
         />
-        <div className="grid max-h-62 grid-cols-8 gap-0.5 overflow-y-auto">
+        <div {...stylex.props(styles.grid)}>
           {shown.map((entry) => (
             <ListRow
               key={entry.name}
               title={`:${entry.name}:`}
               aria-label={`:${entry.name}:`}
-              className="size-9 min-h-0 items-center justify-center p-0 text-dialog-title"
+              variant="bare"
+              className={classString(styles.cell, focusStyles.ringInset)}
               onClick={() => {
                 onPick(entry);
                 setOpen(false);
@@ -86,7 +102,7 @@ export function EmojiPicker({
             </ListRow>
           ))}
           {!shown.length && (
-            <p className="col-span-8 py-6 text-center text-meta text-faint">
+            <p {...stylex.props(styles.none)}>
               No emoji match
             </p>
           )}
@@ -95,3 +111,50 @@ export function EmojiPicker({
     </Popover.Root>
   );
 }
+
+const styles = stylex.create({
+  popup: {
+    display: "flex",
+    width: channelScale.emojiPopupWidth,
+    maxWidth: channelScale.emojiPopupMax,
+    flexDirection: "column",
+    gap: space.s8,
+    padding: space.s8,
+  },
+  grid: {
+    display: "grid",
+    maxHeight: channelScale.emojiGridMaxHeight,
+    gridTemplateColumns: "repeat(8, minmax(0, 1fr))",
+    gap: space.s2,
+    overflowY: "auto",
+  },
+  /** One emoji: a square of the list row's wash, at a glyph's size. */
+  cell: {
+    display: "flex",
+    width: controlHeight.lg,
+    height: controlHeight.lg,
+    minWidth: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    padding: 0,
+    fontSize: text.dialogTitle,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  none: {
+    gridColumn: "span 8 / span 8",
+    paddingBlock: space.s24,
+    textAlign: "center",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});

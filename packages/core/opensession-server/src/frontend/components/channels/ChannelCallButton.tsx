@@ -1,3 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
+import { channelScale } from "../../lib/channels.stylex";
+import { classString } from "../../ui/sx";
 import { joinHuddle, leaveHuddle, useHuddles } from "../../lib/huddle";
 import { Button } from "../../ui/button";
 import { Tooltip } from "../../ui/tooltip";
@@ -44,9 +47,14 @@ export function ChannelCallButton({
           onClick={() => void joinHuddle({ roomId, label })}
         >
           Join call
-          <span className="flex -space-x-1" aria-hidden>
+          <span {...stylex.props(styles.faces)} aria-hidden>
             {people.slice(0, 3).map((p) => (
-              <UserAvatar key={p.peerId} name={p.user} size={16} />
+              <UserAvatar
+                key={p.peerId}
+                name={p.user}
+                size={16}
+                className={classString(styles.face)}
+              />
             ))}
           </span>
         </Button>
@@ -64,3 +72,9 @@ export function ChannelCallButton({
     </Tooltip>
   );
 }
+
+const styles = stylex.create({
+  /** Who is in the call, a few faces overlapping. */
+  faces: { display: "flex" },
+  face: { marginRight: { default: channelScale.faceOverlap, ":last-child": 0 } },
+});

@@ -31,7 +31,24 @@ import {
   useSlackConversations,
 } from "../../lib/slack-conversations";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  layer,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
 import { useConfirm } from "../../ui/confirm";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { toast } from "../../ui/toast";
@@ -193,7 +210,7 @@ function MessageList({
   return (
     <div
       ref={scrollRef}
-      className="min-h-0 flex-1 overflow-y-auto"
+      {...stylex.props(styles.scroll)}
       onScroll={(event) => {
         const el = event.currentTarget;
         stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -201,10 +218,10 @@ function MessageList({
     >
       <div
         ref={contentRef}
-        className="flex min-h-full flex-col justify-end pt-4 pb-2"
+        {...stylex.props(styles.messages)}
       >
         {state.hasMore && onOpenThread && (
-          <div className="mb-2 flex justify-center">
+          <div {...stylex.props(styles.loadMore)}>
             <Button
               size="sm"
               variant="ghost"
@@ -217,17 +234,17 @@ function MessageList({
         )}
         {intro}
         {state.loading && !state.messages.length ? (
-          <LoadingState className="py-10" />
+          <LoadingState />
         ) : state.error && !state.messages.length ? (
           <InlineAlert
             appearance="plain"
             onRetry={state.reload}
-            className="mx-3 my-6"
+            className={classString(styles.listAlert)}
           >
             {state.error}
           </InlineAlert>
         ) : !state.messages.length && !intro ? (
-          <EmptyState className="py-10" title="No messages yet" />
+          <EmptyState title="No messages yet" />
         ) : (
           items.map((item) =>
             item.kind === "new" ? (
@@ -237,18 +254,18 @@ function MessageList({
                 data-new-line
                 role="separator"
                 aria-label="New messages"
-                className="my-1 flex scroll-mt-4 items-center gap-2 pr-5"
+                {...stylex.props(styles.newLine)}
               >
-                <span className="h-px flex-1 bg-red" />
-                <span className="text-meta font-semibold text-red">New</span>
+                <span {...stylex.props(styles.newRule)} />
+                <span {...stylex.props(styles.newWord)}>New</span>
               </div>
             ) : item.kind === "day" ? (
               // Slack's day divider: a rule across, the day in a pill on it.
               <div
                 key={item.key}
-                className="relative my-3 flex justify-center before:absolute before:inset-x-0 before:top-1/2 before:h-px before:bg-divider"
+                {...stylex.props(styles.day)}
               >
-                <span className="relative rounded-full border border-line bg-surface px-3.5 py-0.5 text-meta font-semibold text-fg">
+                <span {...stylex.props(styles.dayPill)}>
                   {item.label}
                 </span>
               </div>
@@ -341,23 +358,21 @@ function ThreadPanel({
   return (
     <aside
       aria-label="Thread"
-      className={cn(
-        "flex min-h-0 flex-col",
-        phone
-          ? "absolute inset-0 z-float bg-surface"
-          : "w-[min(420px,42%)] shrink-0 border-l border-divider",
+      {...stylex.props(
+        styles.thread,
+        phone ? styles.threadPhone : styles.threadDesktop,
       )}
     >
       <FileDropZone
         label="Upload to this thread"
         disabled={!replies.asUser}
         onFiles={(files) => composer.current?.addFiles(files)}
-        className="flex min-h-0 flex-1 flex-col"
+        className={classString(styles.fill)}
       >
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5">
-          <div className="min-w-0 flex-1">
-            <span className="text-item-title font-bold text-fg">Thread</span>
-            <span className="ml-2 truncate text-meta text-faint">
+        <header {...stylex.props(styles.header)}>
+          <div {...stylex.props(styles.threadTitle)}>
+            <span {...stylex.props(styles.threadWord)}>Thread</span>
+            <span {...stylex.props(styles.threadChannel)}>
               {channelLabel}
             </span>
           </div>
@@ -379,7 +394,7 @@ function ThreadPanel({
           conversationId={channelId}
           intro={
             parent && (
-              <div className="mb-1">
+              <div {...stylex.props(styles.parent)}>
                 <ChannelMessageRow
                   channelId={channelId}
                   message={parent}
@@ -393,7 +408,7 @@ function ThreadPanel({
                 {/* Slack's "15 replies" rule between the message and its
                   thread. */}
                 {!!parent.replyCount && (
-                  <div className="flex items-center gap-3 px-5 pt-3 pb-1 text-meta text-dim after:h-px after:flex-1 after:bg-divider">
+                  <div {...stylex.props(styles.repliesRule)}>
                     {parent.replyCount}{" "}
                     {parent.replyCount === 1 ? "reply" : "replies"}
                   </div>
@@ -402,7 +417,7 @@ function ThreadPanel({
             )
           }
         />
-        <div className="shrink-0 px-5 pt-1 pb-[max(16px,env(safe-area-inset-bottom))] phone:px-3">
+        <div {...stylex.props(styles.composer)}>
           <ChannelComposer
             key={thread}
             draftOf={{ channelId, thread }}
@@ -488,7 +503,7 @@ export function ChannelsPage({
     return (
       <EmptyState
         placement="page"
-        className="mx-auto"
+        className={classString(styles.centered)}
         icon={<IconHash size={22} />}
         title="Connect Slack"
         action={
@@ -517,7 +532,7 @@ export function ChannelsPage({
   if (!route.id) {
     if (phone)
       return (
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-[var(--header-h,0px)] pb-6">
+        <div {...stylex.props(styles.phoneList)}>
           <ConversationList
             conversations={payload?.conversations ?? []}
             loading={!payload && !error}
@@ -529,11 +544,11 @@ export function ChannelsPage({
         </div>
       );
     return error ? (
-      <InlineAlert appearance="plain" className="m-auto">
+      <InlineAlert appearance="plain" className={classString(styles.mAuto)}>
         {error}
       </InlineAlert>
     ) : (
-      <LoadingState className="m-auto" />
+      <LoadingState className={classString(styles.mAuto)} />
     );
   }
 
@@ -636,49 +651,59 @@ function ConversationView({
     );
 
   return (
-    <div className="relative flex min-h-0 flex-1">
+    <div {...stylex.props(styles.page)}>
       <FileDropZone
         label={label ? `Upload to ${label}` : "Upload"}
         disabled={!main.asUser}
         onFiles={(files) => composer.current?.addFiles(files)}
-        className="flex min-w-0 flex-1 flex-col"
+        className={classString(styles.main)}
       >
         <section
           aria-label={label || "Channel"}
-          className="flex min-h-0 min-w-0 flex-1 flex-col"
+          {...stylex.props(styles.section)}
         >
-          <header className="flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5">
+          <header {...stylex.props(styles.header)}>
             {isChannel && head ? (
               // Slack opens a channel's details from its name.
               <ListRow
                 onClick={() => setDetailsTab("about")}
                 aria-label={`${label} details`}
-                className="-ml-1.5 w-auto shrink items-center gap-2 rounded-lg px-1.5 py-1"
+                variant="bare"
+                className={classString(
+                  styles.headerRow,
+                  styles.nameRow,
+                  focusStyles.ringInset,
+                )}
               >
                 <ConversationGlyph conversation={head} size={22} />
-                <h1 className="m-0 min-w-0 truncate text-dialog-title font-bold text-fg">
+                <h1 {...stylex.props(styles.title)}>
                   {head.name}
                 </h1>
               </ListRow>
             ) : (
               <>
                 {head && <ConversationGlyph conversation={head} size={22} />}
-                <h1 className="min-w-0 truncate text-dialog-title font-bold text-fg">
+                <h1 {...stylex.props(styles.title)}>
                   {head?.name ?? ""}
                 </h1>
               </>
             )}
             {info?.topic && (
-              <span className="ml-3 min-w-0 flex-1 truncate text-body text-dim phone:hidden">
+              <span {...stylex.props(styles.topic)}>
                 {info.topic}
               </span>
             )}
-            <div className="ml-auto flex shrink-0 items-center gap-1">
+            <div {...stylex.props(styles.tools)}>
               {info?.memberCount !== undefined &&
                 (info.kind === "channel" || info.kind === "private") && (
                   <ListRow
                     onClick={() => setDetailsTab("members")}
-                    className="w-auto items-center gap-1 rounded-lg px-1.5 py-1 text-body text-dim tabular-nums hover:text-fg"
+                    variant="bare"
+                    className={classString(
+                      styles.headerRow,
+                      styles.membersRow,
+                      focusStyles.ringInset,
+                    )}
                     aria-label={`${info.memberCount} ${info.memberCount === 1 ? "member" : "members"}`}
                   >
                     <IconPeople size={20} />
@@ -719,15 +744,15 @@ function ConversationView({
             openThread={thread}
             onOpenThread={(ts) => openThread(ts)}
           />
-          <div className="shrink-0 px-5 pt-1 pb-[max(16px,env(safe-area-inset-bottom))] phone:px-3">
+          <div {...stylex.props(styles.composer)}>
             {isChannel && info?.isMember === false ? (
               // Slack's preview of a channel you are not in: read it, then join.
-              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-panel px-4 py-3">
-                <div className="flex min-w-0 flex-1 basis-60 flex-col">
-                  <span className="truncate text-item-title font-semibold text-fg">
+              <div {...stylex.props(styles.join)}>
+                <div {...stylex.props(styles.joinText)}>
+                  <span {...stylex.props(styles.joinTitle)}>
                     You're not in {label}
                   </span>
-                  <span className="text-meta text-dim">
+                  <span {...stylex.props(styles.joinBody)}>
                     Join to post, react and get its messages in your sidebar.
                   </span>
                 </div>
@@ -789,3 +814,255 @@ function ConversationView({
     </div>
   );
 }
+
+const styles = stylex.create({
+  scroll: { minHeight: 0, flex: "1 1 0%", overflowY: "auto" },
+  /** Short conversations sit at the bottom, by the composer, as in Slack. */
+  messages: {
+    display: "flex",
+    minHeight: "100%",
+    flexDirection: "column",
+    justifyContent: "flex-end",
+    paddingTop: space.s16,
+    paddingBottom: space.s8,
+  },
+  loadMore: {
+    marginBottom: space.s8,
+    display: "flex",
+    justifyContent: "center",
+  },
+  listAlert: { marginInline: space.s12, marginBlock: space.s24 },
+  /** Slack's "New" line: a red rule with the word at its end. */
+  newLine: {
+    marginBlock: space.s4,
+    display: "flex",
+    scrollMarginTop: space.s16,
+    alignItems: "center",
+    gap: space.s8,
+    paddingRight: space.s20,
+  },
+  newRule: { height: stroke.hairline, flex: "1 1 0%", backgroundColor: color.red },
+  newWord: { fontSize: text.meta, fontWeight: weight.strong, color: color.red },
+  /** Slack's day divider: a rule across, the day in a pill on it. */
+  day: {
+    position: "relative",
+    marginBlock: space.s12,
+    display: "flex",
+    justifyContent: "center",
+    "::before": {
+      content: '""',
+      position: "absolute",
+      insetInline: 0,
+      top: "50%",
+      height: stroke.hairline,
+      backgroundColor: color.divider,
+    },
+  },
+  dayPill: {
+    position: "relative",
+    borderRadius: radius.pill,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: color.line,
+    backgroundColor: color.page,
+    paddingInline: space.s14,
+    paddingBlock: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  thread: { display: "flex", minHeight: 0, flexDirection: "column" },
+  /** A phone's thread covers the conversation. */
+  threadPhone: {
+    position: "absolute",
+    inset: 0,
+    zIndex: layer.float,
+    backgroundColor: color.page,
+  },
+  threadDesktop: {
+    width: channelScale.threadWidth,
+    flexShrink: 0,
+    borderLeftWidth: stroke.hairline,
+    borderLeftStyle: "solid",
+    borderLeftColor: color.divider,
+  },
+  fill: {
+    display: "flex",
+    minHeight: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+  },
+  header: {
+    display: "flex",
+    height: space.s48,
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.dividerSoft,
+    paddingInline: space.s20,
+  },
+  threadTitle: { minWidth: 0, flex: "1 1 0%" },
+  threadWord: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  threadChannel: {
+    marginLeft: space.s8,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  parent: { marginBottom: space.s4 },
+  /** Slack's "15 replies" rule between a message and its thread. */
+  repliesRule: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s12,
+    paddingInline: space.s20,
+    paddingTop: space.s12,
+    paddingBottom: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+    "::after": {
+      content: '""',
+      height: stroke.hairline,
+      flex: "1 1 0%",
+      backgroundColor: color.divider,
+    },
+  },
+  composer: {
+    flexShrink: 0,
+    paddingInline: { default: space.s20, [media.phone]: space.s12 },
+    paddingTop: space.s4,
+    paddingBottom: geometry.pagePadBottom,
+  },
+  centered: { marginInline: "auto" },
+  phoneList: {
+    minHeight: 0,
+    flex: "1 1 0%",
+    overflowY: "auto",
+    paddingInline: space.s8,
+    paddingTop: channelScale.belowHeader,
+    paddingBottom: space.s24,
+  },
+  mAuto: { margin: "auto" },
+  page: {
+    position: "relative",
+    display: "flex",
+    minHeight: 0,
+    flex: "1 1 0%",
+  },
+  main: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+  },
+  section: {
+    display: "flex",
+    minHeight: 0,
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+  },
+  /** A pressable part of the header (the name, the member count): a list
+   *  row's wash, hugging its content. */
+  headerRow: {
+    display: "flex",
+    width: "auto",
+    minWidth: 0,
+    alignItems: "center",
+    textAlign: "left",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s6,
+    paddingBlock: space.s4,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  nameRow: {
+    marginLeft: `calc(-1 * ${space.s6})`,
+    flexShrink: 1,
+    gap: space.s8,
+  },
+  membersRow: {
+    gap: space.s4,
+    fontSize: text.body,
+    fontVariantNumeric: "tabular-nums",
+    color: {
+      default: color.dim,
+      ":hover": { default: color.dim, [media.hover]: color.fg },
+    },
+  },
+  title: {
+    margin: 0,
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.dialogTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  topic: {
+    marginLeft: space.s12,
+    minWidth: 0,
+    flex: "1 1 0%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.body,
+    color: color.dim,
+    display: { default: null, [media.phone]: "none" },
+  },
+  tools: {
+    marginLeft: "auto",
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+  /** Slack's preview of a channel you are not in: read it, then join. */
+  join: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s12,
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    paddingInline: space.s16,
+    paddingBlock: space.s12,
+  },
+  joinText: {
+    display: "flex",
+    minWidth: 0,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: channelScale.joinTextBasis,
+    flexDirection: "column",
+  },
+  joinTitle: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  joinBody: { fontSize: text.meta, fontWeight: weight.regular, color: color.dim },
+});

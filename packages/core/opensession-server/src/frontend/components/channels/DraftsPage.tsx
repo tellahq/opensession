@@ -18,7 +18,21 @@ import {
   useSlackConversations,
 } from "../../lib/slack-conversations";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { channelPage } from "../../lib/channel-page";
+import { channelScale } from "../../lib/channels.stylex";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+} from "../../ui/tokens.stylex";
 import { ListRow } from "../../ui/list-row";
 import { PageLayout } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
@@ -56,37 +70,41 @@ function MessageListRow({
   trailing?: ReactNode;
 }) {
   return (
-    <li className="relative">
+    <li {...stylex.props(styles.item)}>
       <ListRow
         onClick={onOpen}
-        className={cn(
-          "-mx-3 w-[calc(100%+24px)] items-start gap-3 rounded-lg px-3 py-2.5 hover:bg-hover",
+        variant="bare"
+        className={classString(
+          styles.row,
           // The action stays beside the time, never waiting for a hover.
-          trailing && "pr-12",
+          trailing != null && styles.rowWithAction,
+          focusStyles.ringInset,
         )}
       >
-        <span className="pt-px">
+        <span {...stylex.props(styles.glyph)}>
           <ConversationGlyph conversation={conversation} size={22} />
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="flex min-w-0 items-baseline gap-2">
-            <span className="truncate text-item-title font-semibold text-fg">
+        <span {...stylex.props(styles.body)}>
+          <span {...stylex.props(styles.line)}>
+            <span {...stylex.props(channelPage.groupTitle)}>
               {label}
             </span>
             {inThread && (
-              <span className="shrink-0 text-meta text-faint">In a thread</span>
+              <span {...stylex.props(channelPage.groupMeta, styles.shrink0)}>
+                In a thread
+              </span>
             )}
-            <span className="ml-auto shrink-0 text-meta text-faint tabular-nums">
+            <span {...stylex.props(channelPage.groupMeta, styles.shrink0, styles.when)}>
               {when}
             </span>
           </span>
-          <span className="line-clamp-2 min-w-0 text-dim [&_*]:text-dim">
-            <SlackText text={text} />
+          <span {...stylex.props(styles.excerpt)}>
+            <SlackText text={text} xstyle={styles.excerptText} muted />
           </span>
         </span>
       </ListRow>
       {trailing && (
-        <span className="absolute top-1/2 -right-3 -translate-y-1/2">
+        <span {...stylex.props(styles.action)}>
           {trailing}
         </span>
       )}
@@ -187,7 +205,7 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
     >
       {tab === "drafts" ? (
         drafts.length ? (
-          <ul className="m-0 flex list-none flex-col p-0 pb-10">
+          <ul {...stylex.props(styles.list)}>
             {drafts.map((draft) => {
               const { label, conversation } = conversationLabel(
                 conversations,
@@ -230,13 +248,13 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
         )
       ) : tab === "scheduled" ? (
         scheduled === null && !scheduledError ? (
-          <LoadingState className="py-12" />
+          <LoadingState style={{ paddingBlock: space.s48 }} />
         ) : scheduledError ? (
           <InlineAlert appearance="plain" onRetry={() => void loadScheduled()}>
             {scheduledError}
           </InlineAlert>
         ) : scheduled?.length ? (
-          <ul className="m-0 flex list-none flex-col p-0 pb-10">
+          <ul {...stylex.props(styles.list)}>
             {scheduled.map((message) => {
               const { label, conversation } = conversationLabel(
                 conversations,
@@ -282,7 +300,7 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
           {error}
         </InlineAlert>
       ) : sent?.length ? (
-        <ul className="m-0 flex list-none flex-col p-0 pb-10">
+        <ul {...stylex.props(styles.list)}>
           {sent.map((message) => {
             const { label, conversation } = conversationLabel(
               conversations,
@@ -314,3 +332,71 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
     </PageLayout>
   );
 }
+
+const styles = stylex.create({
+  list: {
+    margin: 0,
+    display: "flex",
+    listStyle: "none",
+    flexDirection: "column",
+    padding: 0,
+    paddingBottom: space.s40,
+  },
+  item: { position: "relative" },
+  row: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "flex-start",
+    gap: space.s12,
+    textAlign: "left",
+    marginInline: `calc(-1 * ${space.s12})`,
+    width: channelScale.draftRowWidth,
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  rowWithAction: { paddingRight: channelScale.draftActionRoom },
+  /** The glyph drops a hair to sit on the title's line. */
+  glyph: { paddingTop: stroke.hairline },
+  body: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  line: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s8,
+  },
+  shrink0: { flexShrink: 0 },
+  when: { marginLeft: "auto", fontVariantNumeric: "tabular-nums" },
+  excerpt: {
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+    minWidth: 0,
+    color: color.dim,
+  },
+  excerptText: { color: color.dim },
+  /** The row's action, beside the time on the row's far edge. */
+  action: {
+    position: "absolute",
+    top: "50%",
+    right: `calc(-1 * ${space.s12})`,
+    translate: "0 -50%",
+  },
+});

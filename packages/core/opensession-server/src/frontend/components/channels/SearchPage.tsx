@@ -1,3 +1,9 @@
+import * as stylex from "@stylexjs/stylex";
+import { channelPage } from "../../lib/channel-page";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
+import { color, space, text, weight } from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
 import { useEffect, useState } from "react";
 import type { Route } from "../../lib/app-route";
 import {
@@ -91,7 +97,7 @@ export function SearchPage({
   const filters = (
     <form
       role="search"
-      className="flex w-full flex-wrap items-center gap-2.5"
+      {...stylex.props(styles.filters)}
       onSubmit={(event) => {
         event.preventDefault();
         const next = draft.trim();
@@ -116,7 +122,7 @@ export function SearchPage({
           event.preventDefault();
           event.currentTarget.form?.requestSubmit();
         }}
-        className="min-w-0 flex-1 basis-60"
+        className={classString(styles.query)}
       />
       <Segmented
         label="Sort"
@@ -139,7 +145,7 @@ export function SearchPage({
           work too, like in:#design or from:@name.
         </EmptyState>
       ) : loading && !results.length ? (
-        <LoadingState className="py-12" />
+        <LoadingState style={{ paddingBlock: space.s48 }} />
       ) : error && !results.length ? (
         <InlineAlert
           appearance="plain"
@@ -152,8 +158,8 @@ export function SearchPage({
           Try other words, or fewer of them.
         </EmptyState>
       ) : (
-        <div className="flex flex-col gap-6 pb-10">
-          <p className="m-0 text-meta text-dim tabular-nums">
+        <div {...stylex.props(channelPage.groups)}>
+          <p {...stylex.props(styles.count)}>
             {last && last.total > results.length
               ? `${results.length} of ${last.total} messages`
               : `${results.length} ${results.length === 1 ? "message" : "messages"}`}
@@ -169,25 +175,31 @@ export function SearchPage({
               <section
                 key={group.channelId}
                 aria-label={label}
-                className="flex flex-col gap-2"
+                {...stylex.props(channelPage.group)}
               >
                 <ListRow
                   onClick={() =>
                     navigate({ view: "channels", id: group.channelId })
                   }
-                  className="w-auto items-center gap-2 self-start px-1.5 py-1 text-item-title font-semibold text-fg"
+                  variant="bare"
+                  className={classString(
+                    channelPage.groupHead,
+ channelPage.hug,
+                    styles.headTitle,
+                    focusStyles.ringInset,
+                  )}
                 >
                   <ConversationGlyph conversation={conversation} size={20} />
-                  <span className="truncate">{label}</span>
+                  <span {...stylex.props(channelPage.truncate)}>{label}</span>
                 </ListRow>
-                <div className="flex flex-col rounded-xl bg-panel p-1">
+                <div {...stylex.props(channelPage.card)}>
                   {group.results.map((result) => (
                     <ChannelMessageRow
                       key={result.message.ts}
                       channelId={result.channelId}
                       message={result.message}
                       head
-                      className="rounded-lg"
+                      className={classString(channelPage.cardRow)}
                       inThread={!!result.threadTs}
                       onJump={() => open(result)}
                     />
@@ -206,3 +218,22 @@ export function SearchPage({
     </PageLayout>
   );
 }
+
+const styles = stylex.create({
+  filters: {
+    display: "flex",
+    width: "100%",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s10,
+  },
+  query: { minWidth: 0, flexGrow: 1, flexShrink: 1, flexBasis: channelScale.queryBasis },
+  count: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.dim,
+  },
+  headTitle: { fontSize: text.itemTitle, fontWeight: weight.strong, color: color.fg },
+});

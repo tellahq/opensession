@@ -1,3 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import { geometry, space } from "../ui/tokens.stylex";
 import { AGENT_NAME } from "../lib/brand";
 import React, { useEffect, useRef, useState } from "react";
 import type { WSClientMessage, WSServerMessage } from "../lib/types";
@@ -155,10 +158,10 @@ export function SupportPreview({
   }
 
   return (
-    <div className="flex flex-col h-full min-h-0">
+    <div {...stylex.props(styles.page)}>
       <ConversationPane threadId={threadId} onOpenSession={onOpenSession} />
 
-      <div className="w-full max-w-page-narrow mx-auto px-5 pb-5 shrink-0">
+      <div {...stylex.props(styles.composer)}>
         <Composer
           value={prompt}
           onChange={setPrompt}
@@ -182,7 +185,7 @@ export function SupportPreview({
         {startError && (
           <InlineAlert
             appearance="plain"
-            className="mt-2 px-4"
+            className={classString(styles.alert)}
             onRetry={() => handleStart(prompt, lastStartOpts.current)}
             onDismiss={() => setStartError(null)}
           >
@@ -193,3 +196,21 @@ export function SupportPreview({
     </div>
   );
 }
+
+const styles = stylex.create({
+  page: {
+    display: "flex",
+    flexDirection: "column",
+    height: "100%",
+    minHeight: 0,
+  },
+  composer: {
+    width: "100%",
+    maxWidth: geometry.pageNarrow,
+    marginInline: "auto",
+    paddingInline: space.s20,
+    paddingBottom: space.s20,
+    flexShrink: 0,
+  },
+  alert: { marginTop: space.s8, paddingInline: space.s16 },
+});

@@ -12,7 +12,21 @@ import type { SlackMentionUser } from "../../shared/slack-mentions";
 import { caretPoint } from "../lib/caret-coords";
 import { PHONE_QUERY } from "../lib/breakpoints";
 import { mentionContextAt } from "../lib/mention-trigger";
+import * as stylex from "@stylexjs/stylex";
 import { cn } from "../ui/cn";
+import { classString } from "../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  leading,
+  media,
+  radius,
+  shadow,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { FLOATING_OVERLAY_LAYER } from "../ui/popup-classes";
 import { UserAvatar } from "./UserAvatar";
 
@@ -188,7 +202,7 @@ export function useSlackMentions({
       ? createPortal(
           <div
             className={cn(
-              "fixed overflow-y-auto rounded-xl bg-popup-glass [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--popup-ring)] p-1 smooth-shadow-ring-md",
+              classString(styles.popup),
               FLOATING_OVERLAY_LAYER,
             )}
             id={popupId}
@@ -202,9 +216,9 @@ export function useSlackMentions({
                 role="option"
                 id={`${popupId}-option-${i}`}
                 aria-selected={i === activeIdx}
-                className={cn(
-                  "flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-control px-2.5 py-2 text-label leading-tight whitespace-nowrap phone:min-h-11",
-                  i === activeIdx && "bg-pressed",
+                {...stylex.props(
+                  styles.option,
+                  i === activeIdx && styles.optionActive,
                 )}
                 onMouseDown={(event) => {
                   event.preventDefault();
@@ -213,11 +227,11 @@ export function useSlackMentions({
                 onMouseEnter={() => setActiveIdx(i)}
               >
                 <UserAvatar name={user.name} image={user.image} size={20} />
-                <span className="shrink-0 font-medium text-fg">
+                <span {...stylex.props(styles.name)}>
                   {user.name}
                 </span>
                 {user.realName && (
-                  <span className="overflow-hidden text-ellipsis text-meta text-faint">
+                  <span {...stylex.props(styles.realName)}>
                     {user.realName}
                   </span>
                 )}
@@ -254,3 +268,42 @@ export function useSlackMentions({
     close: () => setTrigger(null),
   };
 }
+
+const styles = stylex.create({
+  /** The people picker: the menus' glass and ring, at the caret. */
+  popup: {
+    position: "fixed",
+    overflowY: "auto",
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popupGlass,
+    backdropFilter: "var(--popup-blur)",
+    "--smooth-ring-color": color.popupRing,
+    padding: space.s4,
+    boxShadow: shadow.ringMd,
+  },
+  option: {
+    display: "flex",
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s10,
+    overflow: "hidden",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s10,
+    paddingBlock: space.s8,
+    fontSize: text.label,
+    lineHeight: leading.tight,
+    whiteSpace: "nowrap",
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+  },
+  optionActive: { backgroundColor: color.pressed },
+  name: { flexShrink: 0, fontWeight: weight.medium, color: color.fg },
+  realName: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});

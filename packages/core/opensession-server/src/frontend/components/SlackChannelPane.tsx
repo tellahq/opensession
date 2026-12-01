@@ -1,6 +1,22 @@
 import { BASE_PATH } from "../lib/base";
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { Button } from "../ui/button";
+import { focusStyles } from "../ui/focus-styles";
+import { classString, sx } from "../ui/sx";
+import {
+  color,
+  corner,
+  geometry,
+  leading,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { channelScale } from "../lib/channels.stylex";
 import { ListRow } from "../ui/list-row";
 import { ReactionChip } from "../ui/reaction-chip";
 import { postMessage } from "../lib/api/slack-channels";
@@ -32,7 +48,7 @@ interface ChannelMessage {
 function ReactionPills({ reactions }: { reactions?: MessageReaction[] }) {
   if (!reactions?.length) return null;
   return (
-    <div className="mt-1 flex flex-wrap gap-1">
+    <div {...stylex.props(styles.reactions)}>
       {reactions.map((r) => (
         // Read-only here: the same chip the channel view lets you toggle.
         <ReactionChip
@@ -43,7 +59,7 @@ function ReactionPills({ reactions }: { reactions?: MessageReaction[] }) {
           count={r.count}
           glyph={
             r.url ? (
-              <img src={r.url} alt="" className="size-4" />
+              <img src={r.url} alt="" {...stylex.props(styles.reactionGlyph)} />
             ) : (
               r.emoji || `:${r.name}:`
             )
@@ -104,30 +120,31 @@ function MessageRow({
   };
 
   return (
-    <div className={`mb-3 flex gap-2.5 ${depth ? "mt-2 mb-0" : ""}`}>
+    <div {...stylex.props(styles.message, depth > 0 && styles.reply)}>
       {m.avatarUrl ? (
         <img
           src={m.avatarUrl}
           alt=""
-          className="mt-0.5 h-7 w-7 flex-shrink-0 rounded-md"
+          {...stylex.props(styles.avatar)}
         />
       ) : (
-        <span className="mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-active text-xs font-semibold text-dim">
+        <span {...stylex.props(styles.avatar, styles.initial)}>
           {m.userName.charAt(0).toUpperCase()}
         </span>
       )}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-2">
-          <span className="select-text text-item-title font-semibold text-fg">
+      <div {...stylex.props(styles.main)}>
+        <div {...stylex.props(styles.head)}>
+          <span {...stylex.props(styles.name)}>
             {m.userName}
           </span>
-          <span className="text-meta text-faint">{timeOf(m.ts)}</span>
+          <span {...stylex.props(styles.time)}>{timeOf(m.ts)}</span>
         </div>
         <MessageText text={m.text} />
         <ReactionPills reactions={m.reactions} />
         {depth === 0 && (m.replyCount || 0) > 0 && (
           <ListRow
-            className="mt-1 min-h-0 w-auto p-0 text-meta font-medium text-link hover:bg-transparent hover:underline"
+            variant="bare"
+            className={classString(styles.repliesLink, focusStyles.ringInset)}
             onClick={toggleThread}
           >
             {expanded
@@ -136,9 +153,9 @@ function MessageRow({
           </ListRow>
         )}
         {expanded && (
-          <div className="mt-1 border-l-2 border-line pl-3">
+          <div {...stylex.props(styles.thread)}>
             {loadingReplies ? (
-              <div className="py-1 text-xs text-faint">Loading thread…</div>
+              <div {...stylex.props(styles.threadLoading)}>Loading thread…</div>
             ) : (
               (replies || []).map((r) => (
                 <MessageRow key={r.ts} m={r} channelId={channelId} depth={1} />
@@ -282,30 +299,30 @@ export function SlackChannelPane({
   }
 
   return (
-    <div className={`flex h-full min-h-0 flex-col ${className || ""}`}>
+    <div {...sx(styles.pane, className)}>
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto"
+        {...stylex.props(styles.scroll)}
         onScroll={(e) => {
           const el = e.currentTarget;
           stickBottomRef.current =
             el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
       >
-        <div className="mx-auto w-full max-w-page-narrow px-5 py-4">
+        <div {...stylex.props(styles.column)}>
           {hasMore && (
-            <div className="mb-3 flex justify-center">
+            <div {...stylex.props(styles.loadMore)}>
               <Button size="sm" onClick={loadOlder} disabled={loadingOlder}>
                 {loadingOlder ? "Loading…" : "Load earlier messages"}
               </Button>
             </div>
           )}
           {loading ? (
-            <div className="py-8 text-center text-sm text-faint">
+            <div {...stylex.props(styles.empty)}>
               Loading channel…
             </div>
           ) : messages.length === 0 ? (
-            <div className="py-8 text-center text-sm text-faint">
+            <div {...stylex.props(styles.empty)}>
               No recent messages.
             </div>
           ) : (
@@ -318,12 +335,12 @@ export function SlackChannelPane({
       {error && (
         <InlineAlert
           appearance="plain"
-          className="mx-auto w-full max-w-page-narrow px-5 py-2"
+          className={classString(styles.alert)}
         >
           {error}
         </InlineAlert>
       )}
-      <div className="mx-auto w-full max-w-[calc(var(--session-col)+40px)] shrink-0 px-5 pt-1 pb-4">
+      <div {...stylex.props(styles.composer)}>
         <ChannelComposer
           placeholder="Message the channel as yourself"
           disabled={!asUser}
@@ -334,3 +351,119 @@ export function SlackChannelPane({
     </div>
   );
 }
+
+const styles = stylex.create({
+  reactions: {
+    marginTop: space.s4,
+    display: "flex",
+    flexWrap: "wrap",
+    gap: space.s4,
+  },
+  reactionGlyph: { width: space.s16, height: space.s16 },
+  message: {
+    marginBottom: space.s12,
+    display: "flex",
+    gap: space.s10,
+  },
+  reply: { marginTop: space.s8, marginBottom: 0 },
+  avatar: {
+    marginTop: space.s2,
+    width: channelScale.paneAvatar,
+    height: channelScale.paneAvatar,
+    flexShrink: 0,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+  },
+  initial: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: color.active,
+    fontSize: text.label,
+    lineHeight: leading.small,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  main: { minWidth: 0, flex: "1 1 0%" },
+  head: { display: "flex", alignItems: "baseline", gap: space.s8 },
+  name: {
+    userSelect: "text",
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  time: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
+  /** "3 replies": a link-weight line, not a row. */
+  repliesLink: {
+    marginTop: space.s4,
+    display: "flex",
+    alignItems: "flex-start",
+    gap: space.s10,
+    textAlign: "left",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    padding: 0,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.link,
+    textDecoration: {
+      default: null,
+      ":hover": { default: null, [media.hover]: "underline" },
+    },
+  },
+  thread: {
+    marginTop: space.s4,
+    borderLeftWidth: stroke.double,
+    borderLeftStyle: "solid",
+    borderLeftColor: color.line,
+    paddingLeft: space.s12,
+  },
+  threadLoading: {
+    paddingBlock: space.s4,
+    fontSize: text.label,
+    lineHeight: leading.small,
+    color: color.faint,
+  },
+  pane: {
+    display: "flex",
+    height: "100%",
+    minHeight: 0,
+    flexDirection: "column",
+  },
+  scroll: { minHeight: 0, flex: "1 1 0%", overflowY: "auto" },
+  column: {
+    marginInline: "auto",
+    width: "100%",
+    maxWidth: geometry.pageNarrow,
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+  },
+  loadMore: {
+    marginBottom: space.s12,
+    display: "flex",
+    justifyContent: "center",
+  },
+  empty: {
+    paddingBlock: space.s32,
+    textAlign: "center",
+    fontSize: text.label,
+    lineHeight: leading.label,
+    color: color.faint,
+  },
+  alert: {
+    marginInline: "auto",
+    width: "100%",
+    maxWidth: geometry.pageNarrow,
+    paddingInline: space.s20,
+    paddingBlock: space.s8,
+  },
+  composer: {
+    marginInline: "auto",
+    width: "100%",
+    maxWidth: geometry.sessionColumnPadded,
+    flexShrink: 0,
+    paddingInline: space.s20,
+    paddingTop: space.s4,
+    paddingBottom: space.s16,
+  },
+});

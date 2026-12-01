@@ -8,7 +8,28 @@ import {
   richStyleClass,
 } from "../../lib/slack-richtext-view";
 import { Button } from "../../ui/button";
+import * as stylex from "@stylexjs/stylex";
+import type { StyleXStyles } from "@stylexjs/stylex";
 import { cn } from "../../ui/cn";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  corner,
+  font,
+  leading,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import {
+  channelScale,
+  codeBlockMarker,
+  slackMutedMarker,
+} from "../../lib/channels.stylex";
 import { ListRow } from "../../ui/list-row";
 import { toast } from "../../ui/toast";
 import { Tooltip } from "../../ui/tooltip";
@@ -26,7 +47,7 @@ function Inline({ node }: { node: SlackInline }): ReactNode {
       return node.text;
     case "bold":
       return (
-        <strong className="font-bold">
+        <strong {...stylex.props(styles.bold)}>
           <Inlines nodes={node.children} />
         </strong>
       );
@@ -44,7 +65,7 @@ function Inline({ node }: { node: SlackInline }): ReactNode {
       );
     case "code":
       return (
-        <code className="rounded-sm bg-hover px-1 py-px font-mono text-[0.88em] text-red">
+        <code {...stylex.props(styles.code)}>
           {node.text}
         </code>
       );
@@ -55,12 +76,12 @@ function Inline({ node }: { node: SlackInline }): ReactNode {
           src={node.url}
           alt={node.name}
           title={node.name}
-          className="inline-block size-4.5 align-text-bottom"
+          {...stylex.props(styles.emoji)}
         />
       );
     case "tag":
       return (
-        <span className="rounded-sm bg-accent-soft px-1 font-medium text-accent-ink">
+        <span {...stylex.props(styles.tag)}>
           {node.label}
         </span>
       );
@@ -70,7 +91,7 @@ function Inline({ node }: { node: SlackInline }): ReactNode {
           href={node.href}
           target="_blank"
           rel="noreferrer"
-          className="text-link no-underline hover:underline"
+          {...stylex.props(styles.link)}
         >
           {node.label}
         </a>
@@ -85,25 +106,24 @@ function Inlines({ nodes }: { nodes: SlackInline[] }) {
 function Block({ block }: { block: SlackBlock }) {
   if (block.type === "code")
     return (
-      <pre className="my-1 overflow-x-auto rounded-md border border-line bg-hover px-3 py-2 font-mono text-label leading-relaxed whitespace-pre">
+      <pre {...stylex.props(styles.pre, styles.preBlock)}>
         {block.text}
       </pre>
     );
   if (block.type === "quote")
     return (
-      <blockquote className="my-0.5 border-l-4 border-line-strong pl-3 text-dim">
+      <blockquote {...stylex.props(styles.quote, styles.quoteDim)}>
         <Inlines nodes={block.inlines} />
       </blockquote>
     );
   return (
-    <p className="m-0">
+    <p {...stylex.props(styles.paragraph)}>
       <Inlines nodes={block.inlines} />
     </p>
   );
 }
 
 const COPY_GLYPH = <IconCopy size={20} />;
-const TAG_CLASS = "rounded-sm bg-accent-soft px-1 font-medium text-accent-ink";
 
 function RichRun({ node }: { node: RichInline }): ReactNode {
   const navigation = useNavigation();
@@ -121,7 +141,7 @@ function RichRun({ node }: { node: RichInline }): ReactNode {
           target="_blank"
           rel="noreferrer"
           className={cn(
-            "text-link no-underline hover:underline",
+            classString(styles.link),
             richStyleClass(node.style),
           )}
         >
@@ -135,9 +155,11 @@ function RichRun({ node }: { node: RichInline }): ReactNode {
           name={node.name}
           trigger={
             <ListRow
-              className={cn(
-                TAG_CLASS,
-                "inline min-h-0 w-auto p-0 px-1 align-baseline [font:inherit] font-medium hover:bg-accent-soft hover:underline",
+              variant="bare"
+              className={classString(
+                styles.tag,
+                styles.tagButton,
+                focusStyles.ringInset,
               )}
             />
           }
@@ -149,18 +171,21 @@ function RichRun({ node }: { node: RichInline }): ReactNode {
       return (
         <ListRow
           onClick={() => navigation.openChannels(node.id)}
-          className={cn(
-            TAG_CLASS,
-            "inline min-h-0 w-auto p-0 px-1 align-baseline [font:inherit] font-medium hover:underline",
+          variant="bare"
+          className={classString(
+            styles.tag,
+            styles.tagButton,
+            styles.channelTag,
+            focusStyles.ringInset,
           )}
         >
           #{node.name}
         </ListRow>
       );
     case "broadcast":
-      return <span className={TAG_CLASS}>@{node.range}</span>;
+      return <span {...stylex.props(styles.tag)}>@{node.range}</span>;
     case "usergroup":
-      return <span className={TAG_CLASS}>{node.name}</span>;
+      return <span {...stylex.props(styles.tag)}>{node.name}</span>;
     case "emoji":
       return node.char ? (
         <span title={`:${node.name}:`}>{node.char}</span>
@@ -169,7 +194,7 @@ function RichRun({ node }: { node: RichInline }): ReactNode {
           src={node.url}
           alt={`:${node.name}:`}
           title={`:${node.name}:`}
-          className="inline-block size-4.5 align-text-bottom"
+          {...stylex.props(styles.emoji)}
         />
       );
     case "date":
@@ -190,13 +215,13 @@ function RichRuns({ nodes }: { nodes: RichInline[] }) {
 
 function CodeBlock({ text }: { text: string }) {
   return (
-    <div className="group/code relative my-1">
-      <pre className="m-0 overflow-x-auto rounded-md border border-line bg-hover px-3 py-2 font-mono text-label leading-relaxed whitespace-pre">
+    <div {...stylex.props(styles.codeBlock, codeBlockMarker)}>
+      <pre {...stylex.props(styles.pre)}>
         {text}
       </pre>
       {/* ui-audit-keep: Slack reveals a code block's copy on hover; touch
           screens always show it. */}
-      <div className="absolute top-1 right-1 opacity-0 group-hover/code:opacity-100 group-focus-within/code:opacity-100 [@media(hover:none)]:opacity-100">
+      <div {...stylex.props(styles.copy)}>
         <Tooltip label="Copy code">
           <Button
             variant="ghost"
@@ -215,13 +240,13 @@ function RichBlockView({ block }: { block: RichTextBlock }) {
   switch (block.type) {
     case "section":
       return (
-        <p className="m-0">
+        <p {...stylex.props(styles.paragraph)}>
           <RichRuns nodes={block.inlines} />
         </p>
       );
     case "quote":
       return (
-        <blockquote className="mx-0 my-0.5 border-l-4 border-line-strong pl-3">
+        <blockquote {...stylex.props(styles.quote)}>
           <RichRuns nodes={block.inlines} />
         </blockquote>
       );
@@ -229,7 +254,7 @@ function RichBlockView({ block }: { block: RichTextBlock }) {
       return <CodeBlock text={block.text} />;
     case "list": {
       const items = block.items.map((item, index) => (
-        <li key={index} className="pl-1">
+        <li key={index} {...stylex.props(styles.item)}>
           <RichRuns nodes={item} />
         </li>
       ));
@@ -238,11 +263,15 @@ function RichBlockView({ block }: { block: RichTextBlock }) {
         marginLeft: `${block.indent * 1.5}rem`,
       };
       return block.style === "ordered" ? (
-        <ol className="my-0 pl-6" start={block.offset + 1} style={style}>
+        <ol
+          {...stylex.props(styles.list)}
+          start={block.offset + 1}
+          style={style}
+        >
           {items}
         </ol>
       ) : (
-        <ul className="my-0 pl-6" style={style}>
+        <ul {...stylex.props(styles.list)} style={style}>
           {items}
         </ul>
       );
@@ -258,21 +287,19 @@ function RichBlockView({ block }: { block: RichTextBlock }) {
 export function SlackText({
   text,
   rich,
-  className,
+  xstyle,
+  muted = false,
 }: {
   text: string;
   /** The message's own rich text: drawn in place of `text` when present. */
   rich?: readonly RichTextBlock[];
   /** Type size and ink, for text smaller than a message's. */
-  className?: string;
+  xstyle?: StyleXStyles;
+  /** A quoted excerpt: links, tags and code all take the dim ink. */
+  muted?: boolean;
 }) {
   return (
-    <div
-      className={cn(
-        "select-text whitespace-pre-wrap break-words text-body leading-body text-fg",
-        className,
-      )}
-    >
+    <div {...stylex.props(styles.text, xstyle, muted && slackMutedMarker)}>
       {rich?.length
         ? rich.map((block, index) => (
             <RichBlockView key={index} block={block} />
@@ -283,3 +310,115 @@ export function SlackText({
     </div>
   );
 }
+
+const styles = stylex.create({
+  text: {
+    userSelect: "text",
+    whiteSpace: "pre-wrap",
+    overflowWrap: "break-word",
+    fontSize: text.body,
+    lineHeight: leading.body,
+    color: color.fg,
+  },
+  bold: { fontWeight: weight.bold },
+  /** Inline code: Slack's red monospace on a soft well. */
+  code: {
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.hover,
+    paddingInline: space.s4,
+    paddingBlock: stroke.hairline,
+    fontFamily: font.mono,
+    fontSize: channelScale.inlineCode,
+    color: { default: color.red, [stylex.when.ancestor(":is(*)", slackMutedMarker)]: color.dim },
+  },
+  /** A custom emoji, riding inline with the text. */
+  emoji: {
+    display: "inline-block",
+    width: channelScale.inlineEmoji,
+    height: channelScale.inlineEmoji,
+    verticalAlign: channelScale.inlineEmojiAlign,
+  },
+  tag: {
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.accentSoft,
+    paddingInline: space.s4,
+    fontWeight: weight.medium,
+    color: { default: color.accentInk, [stylex.when.ancestor(":is(*)", slackMutedMarker)]: color.dim },
+  },
+  /** A tag you can press (a person, a channel): still a run of the text. */
+  tagButton: {
+    display: "inline",
+    width: "auto",
+    paddingBlock: 0,
+    verticalAlign: "baseline",
+    font: "inherit",
+    fontWeight: weight.medium,
+    textAlign: "left",
+    textDecoration: {
+      default: null,
+      ":hover": { default: null, [media.hover]: "underline" },
+    },
+  },
+  /** A channel tag takes the list row's wash under the pointer. */
+  channelTag: {
+    backgroundColor: {
+      default: color.accentSoft,
+      ":hover": { default: color.accentSoft, [media.hover]: color.hover },
+    },
+  },
+  link: {
+    color: { default: color.link, [stylex.when.ancestor(":is(*)", slackMutedMarker)]: color.dim },
+    textDecoration: {
+      default: "none",
+      ":hover": { default: "none", [media.hover]: "underline" },
+    },
+  },
+  pre: {
+    margin: 0,
+    overflowX: "auto",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: color.line,
+    backgroundColor: color.hover,
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+    fontFamily: font.mono,
+    fontSize: text.label,
+    lineHeight: leading.relaxed,
+    whiteSpace: "pre",
+  },
+  preBlock: { marginBlock: space.s4 },
+  quote: {
+    marginInline: 0,
+    marginBlock: space.s2,
+    borderLeftWidth: stroke.bar,
+    borderLeftStyle: "solid",
+    borderLeftColor: color.lineStrong,
+    paddingLeft: space.s12,
+  },
+  quoteDim: { color: color.dim },
+  paragraph: { margin: 0 },
+  codeBlock: { position: "relative", marginBlock: space.s4 },
+  /** Slack reveals a code block's copy on hover; touch screens always show
+   *  it. */
+  copy: {
+    position: "absolute",
+    top: space.s4,
+    right: space.s4,
+    opacity: {
+      default: 0,
+      [media.touch]: 1,
+      [stylex.when.ancestor(":focus-within", codeBlockMarker)]: 1,
+      [stylex.when.ancestor(":hover", codeBlockMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
+    },
+  },
+  item: { paddingLeft: space.s4 },
+  list: { marginBlock: 0, paddingLeft: space.s24 },
+});

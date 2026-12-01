@@ -1,5 +1,16 @@
+import * as stylex from "@stylexjs/stylex";
 import { useState, type ReactNode } from "react";
-import { cn } from "../../ui/cn";
+import { sx } from "../../ui/sx";
+import {
+  color,
+  corner,
+  radius,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../../ui/tokens.stylex";
 import { IconPaperclip } from "../icons";
 
 function hasFiles(event: React.DragEvent): boolean {
@@ -27,7 +38,7 @@ export function FileDropZone({
   const [over, setOver] = useState(false);
   return (
     <div
-      className={cn("relative", className)}
+      {...sx(styles.zone, className)}
       onDragOver={(event) => {
         if (disabled || !hasFiles(event)) return;
         event.preventDefault();
@@ -50,12 +61,38 @@ export function FileDropZone({
       {over && (
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-2 z-9 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-accent bg-surface/90 text-dialog-title font-semibold text-fg"
+          {...stylex.props(styles.sheet)}
         >
-          <IconPaperclip size={28} className="text-accent" />
+          <IconPaperclip size={28} {...stylex.props(styles.glyph)} />
           {label}
         </div>
       )}
     </div>
   );
 }
+
+const styles = stylex.create({
+  zone: { position: "relative" },
+  /** Over everything in the conversation while files are dragged in. */
+  sheet: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: space.s8,
+    zIndex: 9,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s8,
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: stroke.double,
+    borderStyle: "dashed",
+    borderColor: color.accent,
+    backgroundColor: tint.page90,
+    fontSize: text.dialogTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  glyph: { color: color.accent },
+});

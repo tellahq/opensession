@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { CountBadge } from "../../ui/badge";
 import { type CSSProperties, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -21,7 +22,20 @@ import { usePeople } from "../../lib/people";
 import { useWorkspaceRecord } from "../../lib/workspace-records";
 import type { WSClientMessage, WSServerMessage } from "../../lib/types";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  corner,
+  layer,
+  motion,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { huddleScale } from "../../lib/channels.stylex";
 import { Menu } from "../../ui/menu";
 import { toast } from "../../ui/toast";
 import { Tooltip } from "../../ui/tooltip";
@@ -142,26 +156,26 @@ function Dock() {
     <section
       aria-label="Huddle"
       style={dockStyle}
-      className={cn(
-        "fixed z-dock flex flex-col gap-2 rounded-xl border border-divider bg-raised p-2.5 smooth-shadow-md",
+      {...stylex.props(
+        styles.dock,
         phone
-          ? "inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))]"
-          : cn(
-              "right-[var(--dock-right)] bottom-[var(--dock-bottom)]",
-              watching && !collapsed ? "w-105" : "w-80",
-            ),
+          ? styles.dockPhone
+          : [
+              styles.dockDesktop,
+              watching && !collapsed ? styles.dockWide : styles.dockNarrow,
+            ],
       )}
     >
-      <div className="flex items-center gap-2">
+      <div {...stylex.props(styles.head)}>
         {/* The green headphones and the name are one link, pulled back by
             the Button's icon lead so the disc sits on the card's edge. */}
         <Button
           variant="ghost"
           title="Go to the huddle's conversation"
-          className="-ml-2 min-w-0"
+          xstyle={styles.headLink}
           iconTone="full"
           icon={
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-green-soft text-green">
+            <span {...stylex.props(styles.headDisc)}>
               <IconHeadphones size={20} />
             </span>
           }
@@ -169,17 +183,20 @@ function Dock() {
             if (call.sessionId) navigation.openSession(call.sessionId);
           }}
         >
-          <span className="truncate font-semibold text-fg">{call.label}</span>
+          <span {...stylex.props(styles.headLabel)}>{call.label}</span>
         </Button>
         <Button
           variant="ghost"
-          className="ml-auto"
+          xstyle={styles.end}
           aria-label={collapsed ? "Expand huddle" : "Collapse huddle"}
           aria-expanded={!collapsed}
           icon={
             <IconChevronRight
               size={20}
-              className={cn("transition-transform", !collapsed && "rotate-90")}
+              className={classString(
+                styles.chevron,
+                !collapsed && styles.chevronOpen,
+              )}
             />
           }
           onClick={() => setCollapsed(!collapsed)}
@@ -189,31 +206,31 @@ function Dock() {
       {!collapsed && (
         <>
           <div
-            className="flex flex-wrap gap-2 px-0.5"
+            {...stylex.props(styles.members)}
             aria-label="In the huddle"
           >
             {members.map((m) => (
               <span
                 key={m.peerId}
-                className="flex items-center gap-1.5 text-meta text-dim"
+                {...stylex.props(styles.member)}
                 title={m.muted ? `${m.user} (muted)` : m.user}
               >
                 <span
-                  className={cn(
+                  {...stylex.props(
                     // The ring follows the avatar's own squircle, not a
                     // circle drawn around a square.
-                    "flex rounded-avatar ring-2 ring-transparent ring-offset-1 ring-offset-raised transition-shadow",
-                    speaking.has(m.peerId) && "ring-green",
+                    styles.ring,
+                    speaking.has(m.peerId) && styles.ringSpeaking,
                   )}
                 >
                   <UserAvatar name={m.user} size={24} />
                 </span>
-                <span className="max-w-24 truncate">{m.user}</span>
-                {m.muted && <IconMicOff size={20} className="text-faint" />}
+                <span {...stylex.props(styles.memberName)}>{m.user}</span>
+                {m.muted && <IconMicOff size={20} className={classString(styles.faint)} />}
                 {m.sharing && (
                   <IconScreenShare
                     size={20}
-                    className="text-accent"
+                    className={classString(styles.accent)}
                     aria-label="Sharing their screen"
                   />
                 )}
@@ -221,14 +238,14 @@ function Dock() {
             ))}
           </div>
           {call.status === "connecting" ? (
-            <p className="m-0 px-0.5 text-meta text-faint">Connecting…</p>
+            <p {...stylex.props(styles.note)}>Connecting…</p>
           ) : alone ? (
-            <p className="m-0 px-0.5 text-meta text-faint">
+            <p {...stylex.props(styles.note)}>
               Nobody else is here yet. Invite someone to talk.
             </p>
           ) : null}
           {room?.notes && (
-            <p className="m-0 px-0.5 text-meta text-dim">
+            <p {...stylex.props(styles.note, styles.noteDim)}>
               Notes are on. Everyone's microphone and the chat are transcribed,
               and a summary is posted when the huddle ends.
             </p>
@@ -242,7 +259,7 @@ function Dock() {
         </>
       )}
 
-      <div className="flex items-center gap-1">
+      <div {...stylex.props(styles.controls)}>
         <Tooltip label={call.muted ? "Unmute" : "Mute"}>
           <Button
             size="sm"
@@ -269,7 +286,7 @@ function Dock() {
           </Tooltip>
         )}
         <Tooltip label={call.chatOpen ? "Hide chat" : "Chat"}>
-          <span className="relative inline-flex">
+          <span {...stylex.props(styles.badgeHost)}>
             <Button
               size="sm"
               variant={call.chatOpen ? "success" : "soft"}
@@ -305,7 +322,7 @@ function Dock() {
           </Tooltip>
           <Menu.Popup side="top" align="start">
             {invitable.length === 0 ? (
-              <div className="px-2.5 py-1.5 text-meta text-faint">
+              <div {...stylex.props(styles.menuNote)}>
                 Everyone is already here.
               </div>
             ) : (
@@ -318,7 +335,7 @@ function Dock() {
                   }}
                 >
                   <UserAvatar name={name} size={22} />
-                  <span className="min-w-0 flex-1 truncate">{name}</span>
+                  <span {...stylex.props(styles.menuName)}>{name}</span>
                 </Menu.Item>
               ))
             )}
@@ -341,7 +358,7 @@ function Dock() {
             Notes
           </Button>
         </Tooltip>
-        <span className="flex-1" />
+        <span {...stylex.props(styles.spacer)} />
         <Button size="sm" variant="danger-strong" onClick={leaveHuddle}>
           Leave
         </Button>
@@ -349,3 +366,117 @@ function Dock() {
     </section>
   );
 }
+
+const styles = stylex.create({
+  dock: {
+    position: "fixed",
+    zIndex: layer.dock,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: color.divider,
+    backgroundColor: color.raised,
+    padding: space.s10,
+    boxShadow: shadow.md,
+  },
+  /** A phone's dock spans the screen above the tab bar. */
+  dockPhone: {
+    insetInline: space.s12,
+    bottom: huddleScale.dockBottomPhone,
+  },
+  /** A desktop's dock rests where it was dragged (useDockPlacement). */
+  dockDesktop: {
+    right: huddleScale.dockRight,
+    bottom: huddleScale.dockBottom,
+  },
+  dockNarrow: { width: huddleScale.dockWidth },
+  dockWide: { width: huddleScale.dockWidthWatching },
+  head: { display: "flex", alignItems: "center", gap: space.s8 },
+  headLink: { marginInlineStart: `calc(-1 * ${space.s8})`, minWidth: 0 },
+  headDisc: {
+    display: "flex",
+    width: space.s24,
+    height: space.s24,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: color.greenSoft,
+    color: color.green,
+  },
+  headLabel: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  end: { marginInlineStart: "auto" },
+  chevron: {
+    transitionProperty: "transform, translate, scale, rotate",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  chevronOpen: { rotate: "90deg" },
+  members: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: space.s8,
+    paddingInline: space.s2,
+  },
+  member: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  ring: {
+    display: "flex",
+    borderRadius: huddleScale.avatarRadius,
+    ["cornerShape"]: corner.squircle,
+    boxShadow: huddleScale.ringQuiet,
+    transitionProperty: "box-shadow",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  ringSpeaking: { boxShadow: huddleScale.ringSpeaking },
+  memberName: {
+    maxWidth: huddleScale.memberNameMax,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  faint: { color: color.faint },
+  accent: { color: color.accent },
+  note: {
+    margin: 0,
+    paddingInline: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  noteDim: { color: color.dim },
+  controls: { display: "flex", alignItems: "center", gap: space.s4 },
+  badgeHost: { position: "relative", display: "inline-flex" },
+  menuNote: {
+    paddingInline: space.s10,
+    paddingBlock: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  menuName: {
+    minWidth: 0,
+    flex: "1 1 0%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  spacer: { flex: "1 1 0%" },
+});

@@ -21,7 +21,20 @@ import {
   useSlackConversations,
 } from "../../lib/slack-conversations";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { channelPage } from "../../lib/channel-page";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+} from "../../ui/tokens.stylex";
 import { ListRow } from "../../ui/list-row";
 import { PageLayout } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
@@ -177,7 +190,7 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
       }
     >
       {!payload && !error ? (
-        <LoadingState className="py-12" />
+        <LoadingState style={{ paddingBlock: space.s48 }} />
       ) : error && !payload ? (
         <InlineAlert appearance="plain">{error}</InlineAlert>
       ) : !shown.length ? (
@@ -185,7 +198,7 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
           New messages in your channels and direct messages show here.
         </EmptyState>
       ) : (
-        <div ref={listRef} className="flex flex-col gap-6 pb-10">
+        <div ref={listRef} {...stylex.props(channelPage.groups)}>
           {shown.map((conversation) => {
             const { label } = conversationLabel(
               payload?.conversations,
@@ -203,27 +216,29 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
                 data-unread={conversation.id}
                 aria-label={`Unread in ${label}`}
                 aria-current={isCurrent ? "true" : undefined}
-                className="flex flex-col gap-2"
+                {...stylex.props(channelPage.group)}
               >
-                <div className="flex items-center gap-2">
+                <div {...stylex.props(styles.headRow)}>
                   <ListRow
                     onClick={() => open(conversation.id)}
-                    className={cn(
-                      "w-auto min-w-0 items-center gap-2 px-1.5 py-1",
-                      isCurrent && "bg-selected",
+                    variant="bare"
+                    className={classString(
+                      channelPage.groupHead,
+                      isCurrent && channelPage.groupHeadCurrent,
+                      focusStyles.ringInset,
                     )}
                   >
                     <ConversationGlyph conversation={conversation} size={20} />
-                    <span className="truncate text-item-title font-semibold text-fg">
+                    <span {...stylex.props(channelPage.groupTitle)}>
                       {label}
                     </span>
                     {!!count && (
-                      <span className="shrink-0 text-meta text-faint">
+                      <span {...stylex.props(channelPage.groupMeta, styles.shrink0)}>
                         {count} new
                       </span>
                     )}
                   </ListRow>
-                  <span className="flex-1" />
+                  <span {...stylex.props(styles.spacer)} />
                   <Button
                     variant="ghost"
                     size="sm"
@@ -232,11 +247,11 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
                     Mark as read
                   </Button>
                 </div>
-                <div className="flex flex-col rounded-xl bg-panel p-1">
+                <div {...stylex.props(channelPage.card)}>
                   {!slice ? (
-                    <LoadingState className="py-6" />
+                    <LoadingState style={{ paddingBlock: space.s24 }} />
                   ) : "error" in slice ? (
-                    <InlineAlert appearance="plain" className="p-3">
+                    <InlineAlert appearance="plain" style={{ padding: space.s12 }}>
                       {slice.error}
                     </InlineAlert>
                   ) : (
@@ -244,7 +259,8 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
                       {slice.more > 0 && (
                         <ListRow
                           onClick={() => open(conversation.id)}
-                          className="rounded-lg px-4 py-2 text-label text-link hover:bg-hover"
+                          variant="bare"
+                          className={classString(styles.earlier, focusStyles.ringInset)}
                         >
                           {slice.more} earlier new{" "}
                           {slice.more === 1 ? "message" : "messages"}
@@ -260,7 +276,7 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
                             slice.messages[index - 1]!.userName !==
                               message.userName
                           }
-                          className="rounded-lg"
+                          className={classString(channelPage.cardRow)}
                           onJump={() => open(conversation.id, message.ts)}
                         />
                       ))}
@@ -275,3 +291,32 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
     </PageLayout>
   );
 }
+
+const styles = stylex.create({
+  headRow: { display: "flex", alignItems: "center", gap: space.s8 },
+  shrink0: { flexShrink: 0 },
+  spacer: { flex: "1 1 0%" },
+  /** The messages before the ones shown: opens the conversation at them. */
+  earlier: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "flex-start",
+    textAlign: "left",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s16,
+    paddingBlock: space.s8,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    fontSize: text.label,
+    color: color.link,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+});

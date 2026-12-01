@@ -1,7 +1,10 @@
 import type React from "react";
 import { useRef } from "react";
 import { usePlainDirectory } from "../hooks/usePlainDirectory";
+import * as stylex from "@stylexjs/stylex";
 import { plainStatusIcon, plainStatusInk } from "../lib/plain-status";
+import { plainScale } from "../lib/channels.stylex";
+import { classString } from "../ui/sx";
 import {
   SNOOZE_OPTIONS,
   priorityLabel,
@@ -155,7 +158,7 @@ function TicketMenuBody({
           <IconPerson size={20} className={MENU_ICON} />
           <MenuLabel>Assign</MenuLabel>
           {thread.assignee && (
-            <ContextMenu.Shortcut className="max-w-30 truncate">
+            <ContextMenu.Shortcut className={SHORTCUT_VALUE}>
               {thread.assignee.name}
             </ContextMenu.Shortcut>
           )}
@@ -185,7 +188,7 @@ function TicketMenuBody({
           <IconTag size={20} className={MENU_ICON} />
           <MenuLabel>Labels</MenuLabel>
           {labels.length > 0 && (
-            <ContextMenu.Shortcut className="max-w-30 truncate">
+            <ContextMenu.Shortcut className={SHORTCUT_VALUE}>
               {labels.length > 1
                 ? `${labels[0].name} +${labels.length - 1}`
                 : labels[0].name}
@@ -193,7 +196,7 @@ function TicketMenuBody({
           )}
           {SUB_ARROW}
         </ContextMenu.SubmenuTrigger>
-        <Menu.Popup className="max-h-[min(420px,70vh)]">
+        <Menu.Popup className={classString(styles.labelPopup)}>
           <PlainLabelItems
             labels={labels}
             labelTypes={labelTypes}
@@ -230,3 +233,16 @@ function TicketMenuBody({
     </>
   );
 }
+
+const styles = stylex.create({
+  labelPopup: { maxHeight: plainScale.labelSubmenuMaxHeight },
+  /** A submenu's current value at the row's end, cut short. */
+  shortcutValue: {
+    maxWidth: plainScale.shortcutValue,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+});
+
+const SHORTCUT_VALUE = classString(styles.shortcutValue);

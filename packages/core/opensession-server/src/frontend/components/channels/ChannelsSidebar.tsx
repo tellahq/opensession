@@ -1,3 +1,11 @@
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  sidebarScale,
+  space,
+  text,
+} from "../../ui/tokens.stylex";
 import {
   SIDEBAR_DENSITY_VARS,
   SIDEBAR_NAV_X,
@@ -27,7 +35,7 @@ export function ChannelsSidebar({
       aria-label="Channels"
       data-density={density}
       className={cn(
-        "flex min-h-0 w-full flex-1 flex-col",
+        classString(styles.nav),
         SIDEBAR_DENSITY_VARS,
         SIDEBAR_NAV_X,
       )}
@@ -35,14 +43,14 @@ export function ChannelsSidebar({
       <div
         className={cn(
           SIDEBAR_PLACE_TITLE,
-          "flex h-[var(--sidebar-band-slot)] shrink-0 items-center px-4",
+          classString(styles.title),
         )}
       >
         Channels
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-[var(--sidebar-nav-x)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div {...stylex.props(styles.scroll)}>
         {payload && !payload.connected ? (
-          <p className="px-[calc(var(--sidebar-icon-left)-var(--sidebar-nav-x))] pt-2 text-body text-dim">
+          <p {...stylex.props(styles.connect)}>
             Connect your Slack account to see your channels here.
           </p>
         ) : (
@@ -58,3 +66,35 @@ export function ChannelsSidebar({
     </nav>
   );
 }
+
+const styles = stylex.create({
+  nav: {
+    display: "flex",
+    minHeight: 0,
+    width: "100%",
+    flex: "1 1 0%",
+    flexDirection: "column",
+  },
+  title: {
+    display: "flex",
+    height: sidebarScale.bandSlotVar,
+    flexShrink: 0,
+    alignItems: "center",
+    paddingInline: space.s16,
+  },
+  scroll: {
+    minHeight: 0,
+    flex: "1 1 0%",
+    overflowY: "auto",
+    paddingInline: sidebarScale.navXVar,
+    scrollbarWidth: "none",
+    "::-webkit-scrollbar": { display: "none" },
+  },
+  /** On the rail, like the rows below would be. */
+  connect: {
+    paddingInline: sidebarScale.railPadVar,
+    paddingTop: space.s8,
+    fontSize: text.body,
+    color: color.dim,
+  },
+});

@@ -1,3 +1,5 @@
+import * as stylex from "@stylexjs/stylex";
+import { space } from "../ui/tokens.stylex";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { REPORTS_COLUMN } from "../lib/reports-classes";
@@ -61,7 +63,7 @@ export function SupportInbox({
   const showTicket = !isPhone || !!threadId;
 
   return (
-    <div className="flex min-h-0 flex-1">
+    <div {...stylex.props(styles.page)}>
       {showList && (
         <aside className={COLUMN}>
           <SupportQueueList
@@ -74,7 +76,7 @@ export function SupportInbox({
       )}
 
       {showTicket && (
-        <section className="flex min-w-0 flex-1 flex-col">
+        <section {...stylex.props(styles.ticket)}>
           {/* An open ticket brings its own bar, with its subject and
               customer in it. This is the one for when nothing is open, and
               for phones, where the app's floating back control sits here
@@ -95,7 +97,7 @@ export function SupportInbox({
               onTicketChanged={() => void reloadSupportQueue()}
             />
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-8 pb-8">
+            <div {...stylex.props(styles.empty)}>
               <EmptyState
                 placement="page"
                 icon={<IconMail size={22} />}
@@ -111,3 +113,23 @@ export function SupportInbox({
     </div>
   );
 }
+
+const styles = stylex.create({
+  page: { display: "flex", minHeight: 0, flex: "1 1 0%" },
+  ticket: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+  },
+  empty: {
+    display: "flex",
+    minHeight: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+    alignItems: "center",
+    overflowY: "auto",
+    paddingInline: space.s32,
+    paddingBottom: space.s32,
+  },
+});

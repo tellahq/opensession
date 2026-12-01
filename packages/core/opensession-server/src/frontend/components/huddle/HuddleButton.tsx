@@ -1,3 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
+import { channelScale } from "../../lib/channels.stylex";
+import { classString } from "../../ui/sx";
 import { joinHuddle, leaveHuddle, useHuddles } from "../../lib/huddle";
 import { Button } from "../../ui/button";
 import { Tooltip } from "../../ui/tooltip";
@@ -65,9 +68,14 @@ export function HuddleButton({
           onClick={() => void joinHuddle(target)}
         >
           {!compact && "Join huddle"}
-          <span className="flex -space-x-1" aria-hidden="true">
+          <span {...stylex.props(styles.faces)} aria-hidden="true">
             {people.slice(0, 3).map((p) => (
-              <UserAvatar key={p.peerId} name={p.user} size={16} />
+              <UserAvatar
+                key={p.peerId}
+                name={p.user}
+                size={16}
+                className={classString(styles.face)}
+              />
             ))}
           </span>
         </Button>
@@ -80,9 +88,16 @@ export function HuddleButton({
         variant="ghost"
         aria-label="Start huddle"
         icon={<IconHeadphones size={20} />}
-        className="flex-none"
+        xstyle={styles.noFlex}
         onClick={() => void joinHuddle(target)}
       />
     </Tooltip>
   );
 }
+
+const styles = stylex.create({
+  /** Who is in the call, a few faces overlapping. */
+  faces: { display: "flex" },
+  face: { marginRight: { default: channelScale.faceOverlap, ":last-child": 0 } },
+  noFlex: { flex: "none" },
+});
