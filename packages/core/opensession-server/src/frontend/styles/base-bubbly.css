@@ -129,13 +129,39 @@
   --bubble-3: #c8008a;
 }
 
+/* Something new: a glossy red badge riding the rim, ringed in the chrome's
+   colour so it stands clear of the bubble. Outside the dimming and the
+   grey of the places you are not in, so it stays at full strength. */
+.bubble-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  z-index: 3;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      70% 50% at 50% 22%,
+      rgb(255 255 255 / 0.75),
+      rgb(255 255 255 / 0) 100%
+    ),
+    radial-gradient(
+      100% 100% at 50% 30%,
+      color-mix(in srgb, var(--red) 80%, white),
+      var(--red) 60%,
+      color-mix(in srgb, var(--red) 80%, black)
+    );
+  box-shadow:
+    0 0 0 2px var(--sidebar-bg),
+    0 1px 2px 2px rgb(0 0 0 / 0.12);
+}
+
 /* A little give under the pointer. */
-button:hover > * > .bubble-glyph,
-button:hover > .bubble-glyph {
+button:hover .bubble-glyph {
   scale: 1.08;
 }
-button:active > * > .bubble-glyph,
-button:active > .bubble-glyph {
+button:active .bubble-glyph {
   scale: 0.94;
 }
 

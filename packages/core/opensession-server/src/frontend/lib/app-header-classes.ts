@@ -91,7 +91,11 @@ const APP_HEADER_OVERLAY =
   // translucent against. Full strength survives only across the status-bar
   // strip, where the clock has to stay legible; from there down the blur is
   // what does the work, which is how an iOS scroll edge behaves.
-  "phone:before:[background:linear-gradient(to_bottom,var(--bg)_0%,color-mix(in_srgb,var(--bg)_55%,transparent)_52%,color-mix(in_srgb,var(--bg)_18%,transparent)_78%,transparent_100%)] " +
+  //
+  // The fade is the colour of the page it floats over (`--scroll-edge`), not
+  // always `--bg`: the home list is the sidebar grey, and a white fade over it
+  // read as a lighter band behind the bar.
+  "phone:before:[background:linear-gradient(to_bottom,var(--scroll-edge,var(--bg))_0%,color-mix(in_srgb,var(--scroll-edge,var(--bg))_55%,transparent)_52%,color-mix(in_srgb,var(--scroll-edge,var(--bg))_18%,transparent)_78%,transparent_100%)] " +
   "phone:before:backdrop-blur-[20px] phone:before:backdrop-saturate-[1.4] " +
   "phone:before:[-webkit-mask-image:linear-gradient(to_bottom,#000_0%,#000_62%,transparent_100%)] " +
   "phone:before:[mask-image:linear-gradient(to_bottom,#000_0%,#000_62%,transparent_100%)]";
@@ -122,6 +126,8 @@ export function appHeader({
   return cn(
     sx(h.bar, !floating && h.inFlow, detail && h.detail),
     floating && APP_HEADER_OVERLAY,
+    // The root page is the sidebar list, so its scroll edge is sidebar grey.
+    floating && !detail && "phone:[--scroll-edge:var(--sidebar-bg)]",
   );
 }
 
