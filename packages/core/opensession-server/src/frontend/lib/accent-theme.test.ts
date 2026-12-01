@@ -120,7 +120,11 @@ describe("accent theme", () => {
     const panel = await Bun.file(
       new URL("../components/settings/AppearancePanel.tsx", import.meta.url),
     ).text();
-    expect(panel).toContain("flex w-fit max-w-full flex-wrap gap-y-1");
+    // The group hugs its swatches and wraps rather than stretching them.
+    expect(panel).toContain('aria-label="Accent colour"');
+    expect(panel).toMatch(
+      /accentGroup: \{[^}]*width: "fit-content",[^}]*flexWrap: "wrap",/,
+    );
     expect(panel).toContain("<Tooltip label={option.label}>");
     expect(panel).not.toContain("title={option.label}");
   });
