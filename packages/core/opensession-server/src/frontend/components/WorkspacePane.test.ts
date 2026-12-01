@@ -302,9 +302,11 @@ test("Review loading and errors stay centered beside the summary", () => {
   expect(prPanelSource).toContain(
     "<LoadingState className={`${reviewStateClass} -translate-y-5`}>",
   );
-  expect(prPanelSource).toContain('title="Couldn’t load pull request"');
-  expect(prPanelSource).toContain(
-    'className={reviewStateClass}\n          role="alert"',
+  expect(prPanelSource).toContain(': "Couldn’t load pull request"');
+  // A rate limit reads as a wait (status), any other failure as an alert;
+  // both centre on the same canvas as the loading state.
+  expect(prPanelSource).toMatch(
+    /className=\{reviewStateClass\}\n(?:\s*\/\/.*\n)*\s*role=\{loadRateLimited \? "status" : "alert"\}/,
   );
 });
 
