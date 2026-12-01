@@ -9,6 +9,8 @@ import {
 import { newestTs } from "../lib/channel-activity-model";
 import { useHiddenChannels } from "../lib/channel-sections";
 import { showAlert } from "../lib/notify";
+import { useChannelMutes } from "../lib/channel-mute";
+import { lightsUp, mentionsCount, muteOf } from "../lib/channel-mute-model";
 import { useSlackConversations } from "../lib/slack-conversations";
 import { useChannelActivity } from "./useChannelActivity";
 
@@ -27,6 +29,7 @@ export function useChannelNotifications(
 ): void {
   const { payload } = useSlackConversations();
   const hidden = useHiddenChannels();
+  const mutes = useChannelMutes();
   const connected = !!payload?.connected;
   const { items } = useChannelActivity(connected);
   const previous = useRef<readonly Conversation[] | null>(null);
@@ -49,7 +52,11 @@ export function useChannelNotifications(
   // Only a new answer from Slack is news; who is hidden and what is on
   // screen are read at that moment.
   const onConversations = useEffectEvent((next: readonly Conversation[]) => {
-    announce(directMessageAlerts(previous.current, next, hidden, activeId));
+    announce(
+      directMessageAlerts(previous.current, next, hidden, activeId).filter(
+        (alert) => lightsUp(muteOf(mutes, alert.channelId)),
+      ),
+    );
     previous.current = next;
   });
   const conversations = payload?.conversations;
@@ -61,7 +68,9 @@ export function useChannelNotifications(
   const onMentions = useEffectEvent((next: readonly SearchResult[]) => {
     announce(
       mentionAlerts(next, announced.current, hidden).filter(
-        (alert) => alert.channelId !== activeId || alert.thread,
+        (alert) =>
+          (alert.channelId !== activeId || alert.thread) &&
+          mentionsCount(muteOf(mutes, alert.channelId)),
       ),
     );
     announced.current = newestTs(next) ?? announced.current ?? "0";

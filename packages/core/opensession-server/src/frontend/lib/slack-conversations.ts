@@ -2,6 +2,7 @@
 // and the minibar's unread dot. One poll for the whole app while anything
 // reads it, faster while the Channels place is on screen.
 
+import { lightsUp, muteOf, type MuteLevel } from "./channel-mute-model";
 import { useEffect, useSyncExternalStore } from "react";
 import { isChannelsPage, type Route } from "./app-route";
 import { staysHidden } from "./channel-section-model";
@@ -156,8 +157,12 @@ export function markConversationUnread(id: string): void {
 export function hasUnreadConversation(
   conversations: readonly Conversation[] | undefined,
   hidden: ReadonlySet<string>,
+  mutes: ReadonlyMap<string, MuteLevel> = new Map(),
 ): boolean {
-  return !!conversations?.some((c) => c.unread && !staysHidden(c, hidden));
+  // A conversation set to mentions only or muted does not light the dot.
+  return !!conversations?.some(
+    (c) => c.unread && !staysHidden(c, hidden) && lightsUp(muteOf(mutes, c.id)),
+  );
 }
 
 export function rememberChannel(id: string): void {

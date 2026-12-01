@@ -77,6 +77,7 @@ import { FileDropZone } from "./FileDropZone";
 import { MeetingList, MeetingNotePanel } from "./MeetingsTab";
 import { ForwardDialog } from "./ForwardDialog";
 import { ImageViewer } from "./ImageViewer";
+import { MuteButton } from "./MuteMenu";
 import { YouMenu } from "./YouMenu";
 import { UnreadsPage } from "./UnreadsPage";
 import { ThreadsPage } from "./ThreadsPage";
@@ -1034,6 +1035,7 @@ function ConversationView({
                   />
                 </Tooltip>
               )}
+              {label && <MuteButton id={channelId} />}
               {label && (
                 <ChannelCallButton channelId={channelId} label={label} />
               )}
