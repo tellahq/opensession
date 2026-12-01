@@ -647,6 +647,8 @@ const styles = stylex.create({
     color: color.dim,
   },
   linkRow: {
+    // The <button>'s own line, which Settings retunes to body leading.
+    lineHeight: leading.normal,
     display: "flex",
     width: "100%",
     alignItems: "center",

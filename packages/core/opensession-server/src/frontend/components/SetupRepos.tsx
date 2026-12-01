@@ -265,7 +265,7 @@ function RepositoryRow({
       <ListRow
         variant="bare"
         onClick={onOpen}
-        {...stylex.props(styles.openRow, focusStyles.ringInset)}
+        xstyle={[styles.openRow, focusStyles.ringInset]}
       >
         <RepoTile name={repo.id} size={28} />
         <span {...stylex.props(styles.openRowTitle)} title={repo.path}>
@@ -1473,6 +1473,8 @@ const styles = stylex.create({
   alertClose: { marginTop: space.s6 },
   /** A repo row that opens its page: ListRow's row, edge to edge. */
   openRow: {
+    // The button's own line, which Settings retunes.
+    lineHeight: leading.normal,
     display: "flex",
     width: "100%",
     minWidth: 0,
@@ -1495,8 +1497,6 @@ const styles = stylex.create({
     transitionTimingFunction: motion.ease,
   },
   openRowTitle: {
-    // The button's own line, which Settings retunes.
-    lineHeight: leading.normal,
     minWidth: 0,
     flex: 1,
     overflow: "hidden",

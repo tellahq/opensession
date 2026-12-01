@@ -222,12 +222,12 @@ export function OrganizationProfileSection({
         aria-label={
           showIcon ? "Change organization icon" : "Upload organization icon"
         }
-        {...stylex.props(
+        xstyle={[
           focusStyles.ring,
           uploadMarker,
           styles.iconButton,
           onboarding ? styles.iconButtonLarge : styles.iconButtonSize,
-        )}
+        ]}
         style={
           showIcon
             ? undefined
