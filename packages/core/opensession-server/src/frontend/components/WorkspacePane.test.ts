@@ -302,9 +302,10 @@ test("Review loading and errors stay centered beside the summary", () => {
   expect(prPanelSource).toContain(
     "<LoadingState className={`${reviewStateClass} -translate-y-5`}>",
   );
-  expect(prPanelSource).toContain('title="Couldn’t load pull request"');
+  expect(prPanelSource).toContain(': "Couldn’t load pull request"');
+  expect(prPanelSource).toContain("className={reviewStateClass}");
   expect(prPanelSource).toContain(
-    'className={reviewStateClass}\n          role="alert"',
+    'role={loadRateLimited ? "status" : "alert"}',
   );
 });
 
