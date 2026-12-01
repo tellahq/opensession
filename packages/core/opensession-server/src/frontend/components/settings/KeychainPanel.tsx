@@ -114,13 +114,7 @@ export function KeychainPanel() {
     </Menu.Root>
   );
 
-  const header = (
-    <SettingsHeader
-      title="Keychain"
-      description="Sessions use these with your approval and never see the secret."
-      actions={addMenu}
-    />
-  );
+  const header = <SettingsHeader title="Keychain" actions={addMenu} />;
 
   if (!data)
     return (

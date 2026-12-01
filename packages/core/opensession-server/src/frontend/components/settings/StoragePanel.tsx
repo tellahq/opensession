@@ -190,10 +190,7 @@ export function StoragePanel() {
 
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Storage"
-        description="Where session assets are kept."
-      />
+      <SettingsHeader title="Storage" />
       {error && (
         <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
       )}

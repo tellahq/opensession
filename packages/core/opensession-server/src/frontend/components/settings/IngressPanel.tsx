@@ -817,12 +817,7 @@ export function IngressPanel({
 
   return (
     <SettingsPanel className={onboarding ? "mx-auto max-w-280" : "relative"}>
-      {!onboarding && !embedded && (
-        <SettingsHeader
-          title="Domains"
-          description="Your team's address, and the public callback webhooks use."
-        />
-      )}
+      {!onboarding && !embedded && <SettingsHeader title="Domains" />}
 
       {error && !surface && (
         <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>

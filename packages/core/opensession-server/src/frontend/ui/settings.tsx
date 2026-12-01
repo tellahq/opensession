@@ -57,6 +57,8 @@ export function SettingsHeader({
   actions?: React.ReactNode;
 }) {
   const inSheet = React.useContext(SettingsInSheet);
+  // In the sheet a header with only its title would be an empty gap.
+  if (inSheet && !description && !actions) return null;
   return (
     <header {...props} {...sx(styles.header, className, style)}>
       <div {...stylex.props(styles.shrinkable)}>
@@ -529,7 +531,8 @@ const styles = stylex.create({
   // above the next label is what separates the groups.
   groupLabel: {
     marginBottom: space.s8,
-    marginTop: geometry.settingsGroupGap,
+    // First on the page only in the phone sheet, which drops the header.
+    marginTop: { default: geometry.settingsGroupGap, ":first-child": 0 },
     display: "flex",
     minHeight: space.s24,
     flexWrap: "wrap",
