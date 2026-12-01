@@ -327,6 +327,11 @@ export function AppSidebar({
           channelId={
             route.view === "channels" ? (route.page ?? route.id) : undefined
           }
+          supportThreadId={
+            route.view === "plain" || route.view === "support"
+              ? route.threadId
+              : undefined
+          }
           onArchive={archiveSessionFromSidebar}
           onArchiveWorkspace={archiveWorkspaceFromSidebar}
           onRename={async (s, title) => {

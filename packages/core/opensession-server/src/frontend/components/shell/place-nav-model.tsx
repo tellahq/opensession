@@ -39,7 +39,7 @@ const PLACE_PAGES: Partial<Record<Place, Entry[][]>> = {
 };
 
 /** The rows a place lists above its own content, or null for a place that
- *  lists none (Sessions and Support keep the session list). */
+ *  lists none (Sessions, Channels and Support list their own content). */
 export function placeNavGroups(
   place: Place,
   tools: SidebarToolsNavItem[],

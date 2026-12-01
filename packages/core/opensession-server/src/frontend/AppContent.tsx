@@ -1209,7 +1209,8 @@ export function AppContent({
     openTasks: () => navigate({ view: "tasks" }),
     openAutomation: (name) => navigate({ view: "automations", id: name }),
     openPrItem: openPrWorkspace,
-    openPlain: () => navigate({ view: "plain" }),
+    openPlain: (threadId) =>
+      navigate(threadId ? { view: "plain", threadId } : { view: "plain" }),
     openSupportTinder: () => navigate({ view: "supporttinder" }),
     openReports: (target) => navigate({ view: "reports", ...target }),
     openDatabases: (databaseId) =>
