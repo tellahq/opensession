@@ -1,3 +1,21 @@
+import * as stylex from "@stylexjs/stylex";
+import { focusStyles } from "../ui/focus-styles";
+import { classString } from "../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { listScale, reportsRowMarker } from "./pages.stylex";
+
 /**
  * The Reports page's list column: the automations down the left, and the
  * header band that column shares with the report beside it.
@@ -18,130 +36,212 @@
  * AutomationReportRow) sit on the same left edge and light up the same way.
  * Only the two-line box is local, because a sidebar row is one line.
  *
- * Everything is written as complete literals, and nothing here re-states a
- * property another string in the same `className` already sets. Two utilities
- * for one property are settled by Tailwind's output order rather than by the
- * order they are written, so the time badge below spells its own box instead
- * of appending an override to the sidebar row time (sidebarRowTime).
+ * Each part is one StyleX style; an element wears all of its styles in one
+ * `stylex.props` call, so two that set a property are settled by argument
+ * order. The time badge spells its own box rather than overriding the
+ * sidebar row time (sidebarRowTime).
  */
 
 /**
- * The column. Paper, like the pane it sits in, separated by the chrome seam
- * token. Not `border-line`, which it had: that is the token for the edge of a
- * control, and it is part of why the column read as a form field.
- *
- * Phones render this same element as the whole page (the report is a separate
- * pushed page there), so both widths are variants rather than a branch in the
- * component.
+ * A row's look as a `ListRow` draws it (its corner, hover wash, selected fill
+ * and motion, a 44px target on a phone), for rows that pass `variant="bare"`
+ * because they set their own box. Restated rather than layered on ListRow's
+ * own class: two StyleX strings on one element are settled by stylesheet
+ * order, which nobody chose.
  */
-export const REPORTS_COLUMN =
-  "flex min-h-0 flex-col " +
-  "phone:w-full phone:flex-1 " +
-  "desktop:w-75 desktop:shrink-0 desktop:border-r desktop:border-divider";
+export const pageRowStyles = stylex.create({
+  look: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "flex-start",
+    gap: space.s10,
+    textAlign: "left",
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+      ":is([aria-current])": color.selected,
+    },
+    color: { default: null, ":is([aria-current])": color.fg },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  center: { alignItems: "center" },
+  /** ListRow's `plain` corner and padding. */
+  plain: {
+    borderRadius: radius.md,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+  },
+});
 
-/**
- * The column's heading, at both widths: a title bar, not a label over a list.
- * It names the page, which nothing else does on this route (App.tsx leaves the
- * top bar empty here), and its right side is a slot for what acts on the whole
- * list.
- *
- * It sits ABOVE the scroller rather than inside it, so it is fixed by
- * construction and the rows disappear under it as they travel. That is the
- * whole reason it is a sibling. Inside the list it could only be as wide as
- * the list's content box, which left the rows showing past both of its ends
- * and read as a label that had been left behind rather than as a bar.
- *
- * `--desktop-header-h` is the app's own bar height, the one DETAIL_TOPBAR_TITLE
- * takes, and the chat header, and the sidebar's brand row. Taking it lines this
- * bar up with them across the top of the window and gives the title its air
- * from a number the app already agrees on rather than from a guess. Desktop
- * keeps its pane divider. On a phone this is the full page surface, so a rule
- * underneath it only cuts the page into two grey bands.
- */
-export const REPORTS_COLUMN_HEADER =
-  // `wco-chrome`: a row across the top of a pane is where the desktop shell
-  // expects to drag the window from, and base.css hangs that off this one name.
-  "wco-chrome flex h-[var(--desktop-header-h)] shrink-0 items-center gap-2 " +
-  "bg-surface px-4 desktop:border-b desktop:border-divider";
+/** The row look plus the inset focus ring, ready to spread before a row's
+ *  own box. */
+export const PAGE_ROW = [pageRowStyles.look, focusStyles.ringInset] as const;
 
-/**
- * What the column can say about itself, on the heading's right. `text-meta` is
- * the step the scale reserves for a count, and `tabular-nums` keeps it from
- * shifting width as reports land.
- */
-export const REPORTS_COLUMN_COUNT =
-  "ml-auto shrink-0 text-meta font-medium tabular-nums text-faint";
+export const reportsStyles = stylex.create({
+  /**
+   * The column. Paper, like the pane it sits in, separated by the chrome
+   * seam token. Not `border-line`, which it had: that is the token for the
+   * edge of a control, and it is part of why the column read as a form field.
+   *
+   * Phones render this same element as the whole page (the report is a
+   * separate pushed page there), so both widths are conditions rather than a
+   * branch in the component.
+   */
+  column: {
+    display: "flex",
+    minHeight: 0,
+    flexDirection: "column",
+    width: {
+      default: null,
+      [media.phone]: "100%",
+      [media.desktop]: listScale.column,
+    },
+    flex: { default: null, [media.phone]: 1 },
+    flexShrink: { default: null, [media.desktop]: 0 },
+    borderRightStyle: { default: null, [media.desktop]: "solid" },
+    borderRightWidth: { default: null, [media.desktop]: stroke.hairline },
+    borderColor: { default: null, [media.desktop]: color.divider },
+  },
+  /**
+   * The column's heading, at both widths: a title bar, not a label over a
+   * list. It names the page, which nothing else does on this route, and its
+   * right side is a slot for what acts on the whole list.
+   *
+   * It sits ABOVE the scroller rather than inside it, so it is fixed by
+   * construction and the rows disappear under it as they travel.
+   *
+   * `--desktop-header-h` is the app's own bar height, the one the chat
+   * header and the sidebar's brand row take, so this bar lines up with them
+   * across the top of the window. Desktop keeps its pane divider. On a phone
+   * this is the full page surface, so a rule underneath it only cuts the
+   * page into two grey bands.
+   */
+  columnHeader: {
+    display: "flex",
+    height: geometry.desktopHeaderHeight,
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    backgroundColor: color.page,
+    paddingInline: space.s16,
+    borderBottomStyle: { default: null, [media.desktop]: "solid" },
+    borderBottomWidth: { default: null, [media.desktop]: stroke.hairline },
+    borderColor: { default: null, [media.desktop]: color.divider },
+  },
+  /**
+   * What the column can say about itself, on the heading's right. `meta` is
+   * the step the scale reserves for a count, and tabular digits keep it from
+   * shifting width as reports land.
+   */
+  columnCount: {
+    marginLeft: "auto",
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  /**
+   * The heading itself, set the way the app sets every other title in a bar.
+   * The rows under it step up to 16px on a phone, so the phone takes the
+   * section step: a title cannot be the smallest thing in its own column.
+   */
+  columnTitle: {
+    margin: 0,
+    fontSize: { default: text.itemTitle, [media.phone]: text.sectionTitle },
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  /**
+   * The scrolling list, outdented past the column's gutter so a row's pill
+   * overflows the content edge; it is what lands the row content on the
+   * app's 16px rail (6px of outdent plus the row's own 10px).
+   *
+   * Its scrollbar is hidden for the reason the sidebar and the settings nav
+   * hide theirs: a track down the middle of the window cuts the list off
+   * from the report it indexes.
+   */
+  list: {
+    minHeight: 0,
+    flex: 1,
+    overflowY: "auto",
+    paddingInline: space.s6,
+    paddingTop: space.s12,
+    paddingBottom: space.s12,
+    scrollbarWidth: "none",
+    "::-webkit-scrollbar": { display: "none" },
+  },
+  /**
+   * A row: an automation, with the headline of its latest report under it.
+   * Two lines, paced for reading rather than for fitting. The name and the
+   * headline step up under the pointer and on the open row (`data-active`),
+   * through `reportsRowMarker`.
+   */
+  row: {
+    marginTop: space.s6,
+    paddingTop: space.s14,
+    paddingBottom: space.s14,
+    paddingRight: space.s12,
+    paddingLeft: space.s10,
+    borderRadius: radius.md,
+  },
+  /** The name and the time share the row's first line. */
+  rowHead: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s8,
+  },
+  rowName: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: {
+      default: color.dim,
+      [stylex.when.ancestor(":hover", reportsRowMarker)]: color.fg,
+      [stylex.when.ancestor(":is([data-active])", reportsRowMarker)]: color.fg,
+    },
+  },
+  /**
+   * The latest report's title, faint under a dim name so the row reads its
+   * name first. Both step up one when the row is the open one.
+   */
+  rowLatest: {
+    marginTop: space.s4,
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    color: {
+      default: color.faint,
+      [stylex.when.ancestor(":is([data-active])", reportsRowMarker)]: color.dim,
+    },
+  },
+  /**
+   * When it landed. The sidebar row time's box without the gutter it
+   * reserves for the sidebar's pin/archive cluster.
+   */
+  rowTime: {
+    flexShrink: 0,
+    textAlign: "right",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+});
 
-/**
- * The heading itself, set the way the app sets every other title in a bar:
- * `text-item-title` semibold, which is what DETAIL_TOPBAR_TITLE gives a page
- * and what the header name (ui/header-title) gives the chat beside it. It was the 22px page-title
- * step, the right name for what this is and the wrong size for where it sits.
- * A whole workspace is named at 14px in the bar above a chat, so a 300px
- * column announcing itself half again as large read as a poster.
- *
- * Not one value at both widths, though it was for an hour: the rows under it
- * step up to 16px on a phone, so a heading held at 14 came out SMALLER than
- * every row it titles. Whatever the desktop argument, a title cannot be the
- * smallest thing in its own column. The phone takes the section step, which
- * clears its rows and stops short of the 22px this used to be. No tracking
- * override either. The scale sets it, and a third heading style is what this
- * was trying to stop being.
- */
-export const REPORTS_COLUMN_TITLE =
-  "m-0 text-item-title font-semibold text-fg phone:text-section-title";
-
-/**
- * The scrolling list, outdented past the column's gutter so a row's pill
- * overflows the content edge, Conductor-style. SETTINGS_NAV_LIST and
- * SIDEBAR_LIST make the same move, and it is what lands the row content on the
- * app's 16px rail (6px of outdent plus the row's own 10px).
- *
- * Its scrollbar is hidden for the reason the app's sidebar and the settings
- * nav hide theirs: a track down the middle of the window cuts the list off
- * from the report it indexes. Overlay scrollbars make this invisible on a Mac
- * either way; it is the classic-scrollbar platforms this is for.
- *
- * The top padding is the gap under the title bar above it, which is a
- * sibling rather than the first thing in here: the rows have to be able to
- * travel past the top of this box and out of sight under that bar.
- */
-export const REPORTS_LIST =
-  "min-h-0 flex-1 overflow-y-auto px-1.5 pt-3 pb-3 " +
-  "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
-
-/**
- * A row: an automation, with the headline of its latest report under it.
- * The row is a `ListRow` (its corner, hover wash, focus ring, phone height,
- * and `aria-current` for the open one); this is only its placement.
- *
- * Two lines, so it sets its own vertical padding, and a good deal more of it
- * than a sidebar row does. This column is an index of twenty automations that
- * you read once and then leave, not a rail of fifty sessions you live in, so
- * it is paced for reading rather than for fitting. `group` lets the name and
- * the headline step up under the pointer and on the open row
- * (`data-active`).
- */
-export const REPORTS_ROW = "group mt-1.5 py-3.5 pr-3 pl-2.5";
-
-/** The name and the time share the row's first line. */
-export const REPORTS_ROW_HEAD = "flex min-w-0 items-baseline gap-2";
-
-export const REPORTS_ROW_NAME =
-  "min-w-0 flex-1 truncate text-item-title font-medium text-dim " +
-  "group-hover:text-fg group-data-active:text-fg";
-
-/**
- * The latest report's title, faint under a dim name so the row reads its name
- * first. Both step up one when the row is the open one.
- */
-export const REPORTS_ROW_LATEST =
-  "mt-1 block truncate text-label text-faint " + "group-data-active:text-dim";
-
-/**
- * When it landed. The sidebar row time's box without the gutter it
- * reserves for the sidebar's pin/archive cluster: these rows have no hover
- * actions, so the digits sit on the row's own right padding.
- */
-export const REPORTS_ROW_TIME =
-  "shrink-0 text-right text-meta tabular-nums text-faint";
+/** The list column as one class string, for the Support inbox, which takes
+ *  the same column. */
+export const REPORTS_COLUMN = classString(reportsStyles.column);

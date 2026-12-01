@@ -1,3 +1,18 @@
+import * as stylex from "@stylexjs/stylex";
+import { sx } from "../ui/sx";
+import {
+  color,
+  geometry,
+  layer,
+  leading,
+  media,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { catchUpScale } from "../lib/pages.stylex";
+import { PAGE_ROW } from "../lib/reports-classes";
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import type {
@@ -253,7 +268,7 @@ export function CatchUpDeck({
   return (
     // `isolate` scopes the z-indexes the two bars use to hold the card stack
     // under them, so they cannot climb over the app's own chrome.
-    <div className="isolate flex min-h-0 flex-1 flex-col items-center bg-surface">
+    <div {...stylex.props(styles.catchUpDeckStack)}>
       {/* Header: back + "N Left" counter + new-workspace (Slack-style). This is
 			    the deck's only top bar — the app's mobile back bar is suppressed for
 			    the catch-up view — so it carries the safe-area top inset itself.
@@ -267,21 +282,22 @@ export function CatchUpDeck({
 			    a desktop-width card), and the up-fling of Keep unread crosses the
 			    whole row. Cards pass UNDER the bar instead of over it, so the
 			    counter stays readable through every swipe. */}
-      <PhoneTopBar className="relative z-sticky w-full bg-surface px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))] phone:h-auto">
-        <PhoneTopBarAction
-          className="hidden phone:inline-flex"
-          onClick={onExit}
-          title="Back"
-          aria-label="Back"
-          icon={<IconChevronLeft size={24} />}
-        />
-        <PhoneTopBarTitle className="absolute left-1/2 -translate-x-1/2 text-sm font-semibold">
+      <PhoneTopBar xstyle={styles.bar}>
+        <span {...stylex.props(styles.phoneOnly)}>
+          <PhoneTopBarAction
+            onClick={onExit}
+            title="Back"
+            aria-label="Back"
+            icon={<IconChevronLeft size={24} />}
+          />
+        </span>
+        <PhoneTopBarTitle xstyle={styles.barTitle}>
           {done ? "All caught up" : `${remaining} Left`}
         </PhoneTopBarTitle>
-        {/* ml-auto, not just justify-between: with Back hidden this is the
-				    row's only in-flow child on desktop. */}
+        {/* Pushed right, not just justify-between: with Back hidden this is
+				    the row's only in-flow child on desktop. */}
         <PhoneTopBarAction
-          className="ml-auto"
+          xstyle={styles.pushRight}
           onClick={onNewWorkspace}
           title="New workspace"
           aria-label="New workspace"
@@ -290,7 +306,7 @@ export function CatchUpDeck({
       </PhoneTopBar>
 
       {!done && (modelLoadError || accountLoadError) && (
-        <div className="flex w-full max-w-page flex-col gap-2 px-4">
+        <div {...stylex.props(styles.catchUpDeckStack2)}>
           {modelLoadError && (
             <InlineAlert onDismiss={() => setModelLoadError(null)}>
               {modelLoadError}
@@ -307,15 +323,17 @@ export function CatchUpDeck({
       {done ? (
         <CaughtUp total={total} onExit={onExit} />
       ) : (
-        <div className="relative flex w-full max-w-page flex-1 items-center justify-center px-4 pb-4">
+        <div {...stylex.props(styles.catchUpDeckRow)}>
           {/* Peek of the next card behind the top one, for depth. */}
-          {next && <DeckPeek className="inset-x-4 top-1 bottom-5" />}
+          {next && (
+            <DeckPeek className={stylex.props(styles.cardBox).className} />
+          )}
           <AnimatePresence initial={false} custom={dir}>
             {/* Exit flings left for archive, right for read, up for skip;
 						    the card is already absolutely positioned, so no popOnExit. */}
             <SwipeCard
               key={card.key}
-              className="absolute inset-x-4 top-1 bottom-5"
+              className={stylex.props(styles.cardBox, styles.cardAbs).className}
               custom={dir}
               exitFor={(a) =>
                 a === "archive"
@@ -352,10 +370,10 @@ export function CatchUpDeck({
 			    the card stack for the same reason the header is: a tilted card
 			    reaches past its own box at both ends. */}
       {!done && (
-        <div className="relative z-sticky flex w-full max-w-page shrink-0 items-stretch gap-2.5 bg-surface px-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+        <div {...stylex.props(styles.actionBar)}>
           <Button
             size="xl"
-            className="flex-1"
+            xstyle={styles.grow}
             onClick={() => act("keep")}
             title="Keep unread (↑)"
           >
@@ -364,10 +382,6 @@ export function CatchUpDeck({
           <Button
             variant="danger"
             size="xl"
-            // ui-audit-keep: the soft fill is always on here rather than
-            // only on hover: a standing choice in a triage deck, not a
-            // warning you hover into.
-            className="bg-red-soft"
             onClick={() => act("archive")}
             title="Archive (←)"
             aria-label="Archive"
@@ -380,7 +394,7 @@ export function CatchUpDeck({
 						   than proposes, because it's the deck's dominant action. */
             variant="success-strong"
             size="xl"
-            className="flex-1"
+            xstyle={styles.grow}
             onClick={() => act("read")}
             title="Mark as read (→)"
           >
@@ -510,23 +524,19 @@ function CardBody({
   return (
     <>
       <ListRow
-        className="shrink-0 flex-col gap-0.5 rounded-none border-b border-line px-5 py-3.5"
+        variant="bare"
+        className={stylex.props(PAGE_ROW, styles.cardHead).className}
         onClick={onOpen}
         title="Open the full session"
       >
-        <span className="line-clamp-1 text-item-title font-semibold text-fg">
-          {card.name}
-        </span>
-        <span className="text-xs text-faint">{meta}</span>
+        <span {...stylex.props(styles.cardBodyTitle)}>{card.name}</span>
+        <span {...stylex.props(styles.cardBodyMuted)}>{meta}</span>
       </ListRow>
 
       {/* touch-pan-y so vertical gestures scroll the transcript but horizontal
 			    ones bubble up to the card's drag handler (otherwise the scroll
 			    container eats the swipe on touch devices). */}
-      <div
-        ref={setScrollEl}
-        className="catchup-scroll min-h-0 flex-1 touch-pan-y overflow-y-auto px-4 py-3"
-      >
+      <div ref={setScrollEl} {...sx(styles.cardBodyBox, "catchup-scroll")}>
         {/* One wrapper so the bottom-pin has a single box to measure: a
 				    ResizeObserver on the scroll container itself never sees its
 				    content grow. */}
@@ -538,7 +548,7 @@ function CardBody({
           ) : entries === null ? (
             <TranscriptSkeleton />
           ) : entries.length === 0 ? (
-            <div className="text-sm text-faint">No messages yet.</div>
+            <div {...stylex.props(styles.cardBodyMuted2)}>No messages yet.</div>
           ) : (
             <TranscriptBlocks
               entries={entries}
@@ -557,7 +567,7 @@ function CardBody({
       {/* Stop pointerdown from reaching the card's drag handler so typing,
           the menus and text selection never start a swipe. */}
       <div
-        className="shrink-0 border-t border-line p-2.5"
+        {...stylex.props(styles.cardBodyBox2)}
         onPointerDownCapture={(e) => e.stopPropagation()}
       >
         <SessionReplyComposer
@@ -586,27 +596,184 @@ function CatchupWorking({ target }: { target: UnifiedSession }) {
     return () => clearInterval(id);
   }, []);
   return (
-    <div className="mt-2 flex items-center gap-2 px-1 text-xs text-faint">
+    <div {...stylex.props(styles.catchupWorkingRow)}>
       <PulseDot />
       <span>Working</span>
-      <span className="tabular-nums">{elapsedSince(since, now)}</span>
+      <span {...stylex.props(styles.catchupWorkingText)}>
+        {elapsedSince(since, now)}
+      </span>
     </div>
   );
 }
 
 function CaughtUp({ total, onExit }: { total: number; onExit: () => void }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-      <div className="text-4xl">✨</div>
-      <div className="text-item-title font-semibold text-fg">All caught up</div>
-      <div className="max-w-xs text-sm text-dim">
+    <div {...stylex.props(styles.caughtUpStack)}>
+      <div {...stylex.props(styles.caughtUpBox)}>✨</div>
+      <div {...stylex.props(styles.caughtUpTitle)}>All caught up</div>
+      <div {...stylex.props(styles.caughtUpMuted)}>
         {total > 0
           ? `You went through ${total} workspace${total === 1 ? "" : "s"}.`
           : "Nothing unread right now."}
       </div>
-      <Button size="lg" className="mt-2" onClick={onExit}>
+      <Button size="lg" xstyle={styles.doneAction} onClick={onExit}>
         Done
       </Button>
     </div>
   );
 }
+
+const styles = stylex.create({
+  bar: {
+    position: "relative",
+    zIndex: layer.sticky,
+    width: "100%",
+    backgroundColor: color.page,
+    paddingInline: space.s16,
+    paddingTop: catchUpScale.barTop,
+    paddingBottom: space.s12,
+    height: { default: null, [media.phone]: "auto" },
+  },
+  barTitle: {
+    position: "absolute",
+    left: "50%",
+    translate: "-50% 0",
+    fontSize: text.label,
+    lineHeight: leading.label,
+    fontWeight: weight.strong,
+  },
+  phoneOnly: { display: { default: "none", [media.phone]: "contents" } },
+  pushRight: { marginInlineStart: "auto" },
+  cardBox: {
+    insetInline: space.s16,
+    top: space.s4,
+    bottom: space.s20,
+  },
+  cardAbs: { position: "absolute" },
+  actionBar: {
+    position: "relative",
+    zIndex: layer.sticky,
+    display: "flex",
+    width: "100%",
+    maxWidth: geometry.pageDefault,
+    flexShrink: 0,
+    alignItems: "stretch",
+    gap: space.s10,
+    backgroundColor: color.page,
+    paddingInline: space.s16,
+    paddingBottom: geometry.pagePadBottom,
+  },
+  grow: { flex: 1 },
+  // ListRow's row look on the card's own square, ruled header.
+  cardHead: {
+    flexShrink: 0,
+    flexDirection: "column",
+    gap: space.s2,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingInline: space.s20,
+    paddingBlock: space.s14,
+  },
+  doneAction: { marginTop: space.s8 },
+  catchUpDeckStack: {
+    isolation: "isolate",
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    alignItems: "center",
+    backgroundColor: color.page,
+  },
+  catchUpDeckStack2: {
+    display: "flex",
+    width: "100%",
+    maxWidth: geometry.pageDefault,
+    flexDirection: "column",
+    gap: space.s8,
+    paddingInline: space.s16,
+  },
+  catchUpDeckRow: {
+    position: "relative",
+    display: "flex",
+    width: "100%",
+    maxWidth: geometry.pageDefault,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingInline: space.s16,
+    paddingBottom: space.s16,
+  },
+  cardBodyTitle: {
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 1,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  cardBodyMuted: {
+    fontSize: text.label,
+    lineHeight: leading.small,
+    color: color.faint,
+  },
+  cardBodyBox: {
+    minHeight: 0,
+    flex: 1,
+    touchAction: "pan-y",
+    overflowY: "auto",
+    paddingInline: space.s16,
+    paddingBlock: space.s12,
+  },
+  cardBodyMuted2: {
+    fontSize: text.label,
+    lineHeight: leading.label,
+    color: color.faint,
+  },
+  cardBodyBox2: {
+    flexShrink: 0,
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderColor: color.line,
+    padding: space.s10,
+  },
+  catchupWorkingRow: {
+    marginTop: space.s8,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s4,
+    fontSize: text.label,
+    lineHeight: leading.small,
+    color: color.faint,
+  },
+  catchupWorkingText: {
+    fontVariantNumeric: "tabular-nums",
+  },
+  caughtUpStack: {
+    display: "flex",
+    flex: 1,
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s12,
+    paddingInline: space.s24,
+    textAlign: "center",
+  },
+  caughtUpBox: {
+    fontSize: text.glyphHero,
+    lineHeight: leading.hero,
+  },
+  caughtUpTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  caughtUpMuted: {
+    maxWidth: geometry.measureNarrow,
+    fontSize: text.label,
+    lineHeight: leading.label,
+    color: color.dim,
+  },
+});

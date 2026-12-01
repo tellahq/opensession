@@ -1,3 +1,18 @@
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  geometry,
+  layer,
+  leading,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  tracking,
+  weight,
+} from "../ui/tokens.stylex";
+import { catchUpScale } from "../lib/pages.stylex";
 import React, {
   useEffect,
   useEffectEvent,
@@ -55,11 +70,14 @@ interface Props {
 /** Plain thread priorities, as Plain's own UI names them. Filled, not drawn:
  *  the app's chips are a wash of their own tone (lib/plain-status.ts, the
  *  source chips), so an outlined one here read as a different family. */
-const PRIORITY = new Map([
-  [0, { label: "Urgent", cls: "bg-red-soft text-red" }],
-  [1, { label: "High", cls: "bg-yellow-soft text-yellow" }],
-  [2, { label: "Normal", cls: "bg-active text-dim" }],
-  [3, { label: "Low", cls: "bg-active text-faint" }],
+const PRIORITY = new Map<
+  number,
+  { label: string; tone: "urgent" | "high" | "normal" | "low" }
+>([
+  [0, { label: "Urgent", tone: "urgent" }],
+  [1, { label: "High", tone: "high" }],
+  [2, { label: "Normal", tone: "normal" }],
+  [3, { label: "Low", tone: "low" }],
 ]);
 
 /** The deck's action row keeps a 44px touch target: it is the phone's only
@@ -322,41 +340,42 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
   }, []);
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col items-center bg-surface">
+    <div {...stylex.props(styles.supportTinderStack)}>
       {/* Header: back + "N Left" counter, with the phone-only back chevron. */}
-      <div className="relative flex w-full items-center justify-between px-4 py-3">
-        <Button
-          variant="ghost"
-          size="md"
-          className="hidden phone:inline-flex"
-          onClick={onExit}
-          title="Back (Esc)"
-          aria-label="Back"
-          icon={
-            <svg width="20" height="20" viewBox="0 0 16 16" fill="none">
-              <path
-                d="M10 3.5 5.5 8l4.5 4.5"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          }
-        />
-        <div className="absolute left-1/2 -translate-x-1/2 text-sm font-semibold text-fg">
+      <div {...stylex.props(styles.supportTinderRow)}>
+        <span {...stylex.props(styles.phoneOnly)}>
+          <Button
+            variant="ghost"
+            size="md"
+            onClick={onExit}
+            title="Back (Esc)"
+            aria-label="Back"
+            icon={
+              <svg width="20" height="20" viewBox="0 0 16 16" fill="none">
+                <path
+                  d="M10 3.5 5.5 8l4.5 4.5"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            }
+          />
+        </span>
+        <div {...stylex.props(styles.supportTinderBox)}>
           {deck === null
             ? "Support Tinder"
             : done
               ? "Queue clear"
               : `${cards.length - index} Left`}
         </div>
-        {/* ml-auto: with the chevron hidden this is the row's only in-flow
+        {/* Pushed right: with the chevron hidden this is the row's only in-flow
 				    child, and justify-between alone would pack it against the left. */}
         <Button
           variant="ghost"
           size="md"
-          className="ml-auto"
+          xstyle={styles.pushRight}
           onClick={undoLast}
           disabled={historyLen === 0 || busy}
           title="Undo last action (z)"
@@ -376,12 +395,12 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
       </div>
 
       {error ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
+        <div {...stylex.props(styles.supportTinderStack2)}>
           <InlineAlert appearance="plain">Couldn't load the queue</InlineAlert>
-          <div className="max-w-sm text-sm text-dim">{error}</div>
+          <div {...stylex.props(styles.supportTinderMuted)}>{error}</div>
         </div>
       ) : deck === null ? (
-        <div className="flex flex-1 items-center justify-center text-sm text-faint">
+        <div {...stylex.props(styles.supportTinderRow2)}>
           Dealing support tickets…
         </div>
       ) : done ? (
@@ -399,13 +418,12 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
         /* The deck area scrolls like a normal page: the card is auto-height
 				   (the full conversation, no inner scroll pane) and long threads
 				   just flow past the fold. */
-        <div
-          ref={deckScrollRef}
-          className="min-h-0 w-full flex-1 overflow-y-auto px-4 pb-4"
-        >
-          <div className="relative mx-auto w-full max-w-160">
+        <div ref={deckScrollRef} {...stylex.props(styles.supportTinderBox2)}>
+          <div {...stylex.props(styles.deck)}>
             {/* Peek of the next card behind the top one, for depth. */}
-            {next && <DeckPeek className="inset-x-0 -bottom-1.5 top-3" />}
+            {next && (
+              <DeckPeek className={stylex.props(styles.peek).className} />
+            )}
             <AnimatePresence initial={false} custom={dir}>
               <TicketCard
                 key={card!.id}
@@ -422,7 +440,7 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
 
       {/* Action bar (works without gestures). */}
       {deck !== null && !done && !error && (
-        <div className="flex w-full max-w-160 items-stretch gap-2.5 px-4 pb-[max(16px,env(safe-area-inset-bottom))]">
+        <div {...stylex.props(styles.actionBar)}>
           <Button
             variant="danger"
             size="xl"
@@ -434,7 +452,7 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
           </Button>
           <Button
             size="xl"
-            className="flex-1"
+            xstyle={styles.grow}
             onClick={markDone}
             disabled={busy}
             title="Mark this thread Done (d). Undo available."
@@ -443,7 +461,7 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
           </Button>
           <Button
             size="xl"
-            className="flex-1"
+            xstyle={styles.grow}
             onClick={openSession}
             disabled={opening}
             title="Open the ticket's opensession session, starting triage if none exists (e)"
@@ -452,7 +470,7 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
           </Button>
           <Button
             size="xl"
-            className="flex-1"
+            xstyle={styles.grow}
             onClick={() =>
               card && window.open(plainThreadUrl(card.id), "_blank", "noopener")
             }
@@ -463,7 +481,7 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
           <Button
             variant="success-strong"
             size="xl"
-            className="flex-1"
+            xstyle={styles.grow}
             onClick={skip}
             title="Skip, leaving the ticket as-is (→ or k)"
           >
@@ -495,7 +513,7 @@ function TicketCard({
     // Exit flings left for spam/done (dealt with and gone), right for skip;
     // the card lives in normal flow, hence popOnExit.
     <SwipeCard
-      className="relative z-sticky w-full"
+      className={stylex.props(styles.card).className}
       custom={custom}
       exitFor={(a) => (a === "spam" || a === "done" ? "left" : "right")}
       exitDistance={640}
@@ -506,47 +524,49 @@ function TicketCard({
       onSwipeRight={onSkip}
     >
       {/* Card head: customer, ages, priority, title. */}
-      <div className="shrink-0 border-b border-divider px-5 py-3.5">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-faint">
-          <span className="font-semibold text-dim">
+      <div {...stylex.props(styles.ticketCardBox)}>
+        <div {...stylex.props(styles.ticketCardRow)}>
+          <span {...stylex.props(styles.ticketCardMuted)}>
             {thread.customer.name ||
               thread.customer.email ||
               "Unknown customer"}
           </span>
           {thread.customer.name && thread.customer.email && (
-            <span className="truncate">{thread.customer.email}</span>
+            <span {...stylex.props(styles.ticketCardText)}>
+              {thread.customer.email}
+            </span>
           )}
           {thread.createdAt && (
             <>
               <span>·</span>
-              <span className={ageTone(thread.createdAt, 1, 4)}>
+              <span
+                {...stylex.props(ageStyles[ageTone(thread.createdAt, 1, 4)])}
+              >
                 {ageLabel(thread.createdAt)} old
               </span>
             </>
           )}
           {prio && (
-            <span
-              className={`shrink-0 rounded-full px-2 py-0.5 text-meta font-bold tracking-tight ${prio.cls}`}
-            >
+            <span {...stylex.props(styles.priority, priorityStyles[prio.tone])}>
               {prio.label}
             </span>
           )}
         </div>
-        <div className="mt-1 text-item-title font-semibold leading-snug text-fg">
+        <div {...stylex.props(styles.ticketCardTitle)}>
           {thread.title || "(no subject)"}
         </div>
       </div>
 
       {/* Full-height conversation: every message renders, no inner scroll —
 			    overflow flows into the deck's normal page scroll. */}
-      <div className="flex flex-col gap-3 px-5 py-4">
+      <div {...stylex.props(styles.ticketCardStack)}>
         {timeline === undefined ? (
           thread.previewText ? (
-            <div className="text-label leading-relaxed text-dim">
+            <div {...stylex.props(styles.ticketCardMuted2)}>
               {thread.previewText}
             </div>
           ) : (
-            <div className="text-sm italic text-faint">
+            <div {...stylex.props(styles.ticketCardMuted3)}>
               Loading conversation…
             </div>
           )
@@ -555,7 +575,7 @@ function TicketCard({
             Couldn't load the conversation. Open it in Plain.
           </InlineAlert>
         ) : timeline.entries.length === 0 ? (
-          <div className="text-sm italic text-faint">
+          <div {...stylex.props(styles.ticketCardMuted3)}>
             No messages in this thread yet.
           </div>
         ) : (
@@ -565,3 +585,160 @@ function TicketCard({
     </SwipeCard>
   );
 }
+
+const ageStyles = stylex.create({
+  faint: { color: color.faint },
+  green: { color: color.green },
+  yellow: { color: color.yellow },
+  red: { color: color.red },
+});
+
+const priorityStyles = stylex.create({
+  urgent: { backgroundColor: color.redSoft, color: color.red },
+  high: { backgroundColor: color.yellowSoft, color: color.yellow },
+  normal: { backgroundColor: color.active, color: color.dim },
+  low: { backgroundColor: color.active, color: color.faint },
+});
+
+const styles = stylex.create({
+  phoneOnly: { display: { default: "none", [media.phone]: "contents" } },
+  pushRight: { marginInlineStart: "auto" },
+  deck: {
+    position: "relative",
+    marginInline: "auto",
+    width: "100%",
+    maxWidth: catchUpScale.deckColumn,
+  },
+  peek: { insetInline: 0, bottom: `-${space.s6}`, top: space.s12 },
+  actionBar: {
+    display: "flex",
+    width: "100%",
+    maxWidth: catchUpScale.deckColumn,
+    alignItems: "stretch",
+    gap: space.s10,
+    paddingInline: space.s16,
+    paddingBottom: geometry.pagePadBottom,
+  },
+  grow: { flex: 1 },
+  card: { position: "relative", zIndex: layer.sticky, width: "100%" },
+  priority: {
+    flexShrink: 0,
+    borderRadius: radius.pill,
+    paddingInline: space.s8,
+    paddingBlock: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.bold,
+    letterSpacing: tracking.tight,
+  },
+  supportTinderStack: {
+    position: "relative",
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    alignItems: "center",
+    backgroundColor: color.page,
+  },
+  supportTinderRow: {
+    position: "relative",
+    display: "flex",
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingInline: space.s16,
+    paddingBlock: space.s12,
+  },
+  supportTinderBox: {
+    position: "absolute",
+    left: "50%",
+    translate: "calc(50% * -1) 0",
+    fontSize: text.label,
+    lineHeight: leading.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  supportTinderStack2: {
+    display: "flex",
+    flex: 1,
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s8,
+    paddingInline: space.s24,
+    textAlign: "center",
+  },
+  supportTinderMuted: {
+    maxWidth: geometry.dialogSm,
+    fontSize: text.label,
+    lineHeight: leading.label,
+    color: color.dim,
+  },
+  supportTinderRow2: {
+    display: "flex",
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: text.label,
+    lineHeight: leading.label,
+    color: color.faint,
+  },
+  supportTinderBox2: {
+    minHeight: 0,
+    width: "100%",
+    flex: 1,
+    overflowY: "auto",
+    paddingInline: space.s16,
+    paddingBottom: space.s16,
+  },
+  ticketCardBox: {
+    flexShrink: 0,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.divider,
+    paddingInline: space.s20,
+    paddingBlock: space.s14,
+  },
+  ticketCardRow: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.label,
+    lineHeight: leading.small,
+    color: color.faint,
+  },
+  ticketCardMuted: {
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  ticketCardText: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  ticketCardTitle: {
+    marginTop: space.s4,
+    fontSize: text.itemTitle,
+    lineHeight: leading.snug,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  ticketCardStack: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s12,
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+  },
+  ticketCardMuted2: {
+    fontSize: text.label,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  ticketCardMuted3: {
+    fontSize: text.label,
+    lineHeight: leading.label,
+    color: color.faint,
+    fontStyle: "italic",
+  },
+});

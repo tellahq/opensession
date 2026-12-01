@@ -1,3 +1,13 @@
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  geometry,
+  leading,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import React, {
   useEffect,
   useEffectEvent,
@@ -27,17 +37,11 @@ import { reportUrgencyLabel, reportUrgencyTone } from "../lib/report-urgency";
 import { shortTime, clockOptions } from "../lib/time";
 import { errorMessage } from "../lib/error-message";
 import {
-  REPORTS_COLUMN,
-  REPORTS_COLUMN_COUNT,
-  REPORTS_COLUMN_HEADER,
-  REPORTS_COLUMN_TITLE,
-  REPORTS_LIST,
-  REPORTS_ROW,
-  REPORTS_ROW_HEAD,
-  REPORTS_ROW_LATEST,
-  REPORTS_ROW_NAME,
-  REPORTS_ROW_TIME,
+  PAGE_ROW,
+  pageRowStyles,
+  reportsStyles as rs,
 } from "../lib/reports-classes";
+import { reportsRowMarker, reportsScale } from "../lib/pages.stylex";
 
 interface Props {
   selectedAutomationId?: string;
@@ -167,7 +171,7 @@ export function Reports({
 
   if (groups === null)
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center">
+      <div {...stylex.props(styles.reportsRow)}>
         <LoadingState>Loading reports…</LoadingState>
       </div>
     );
@@ -176,11 +180,16 @@ export function Reports({
   // named in the same place with or without reports.
   if (!groups.length)
     return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <TopBar as="header" className={REPORTS_COLUMN_HEADER}>
-          <h1 className={REPORTS_COLUMN_TITLE}>Reports</h1>
+      <div {...stylex.props(styles.reportsStack)}>
+        <TopBar
+          as="header"
+          xstyle={rs.columnHeader}
+          // base.css hangs the desktop shell's drag region off this name.
+          className="wco-chrome"
+        >
+          <h1 {...stylex.props(rs.columnTitle)}>Reports</h1>
         </TopBar>
-        <div className="flex min-h-0 flex-1 flex-col items-center px-8 pb-8">
+        <div {...stylex.props(styles.reportsStack2)}>
           <EmptyState
             placement="page"
             icon={<IconFile size={22} />}
@@ -190,7 +199,9 @@ export function Reports({
             and the full history in one place.
           </EmptyState>
           {error && (
-            <InlineAlert className="mt-2 max-w-105">{error}</InlineAlert>
+            <InlineAlert className={stylex.props(styles.emptyAlert).className}>
+              {error}
+            </InlineAlert>
           )}
         </div>
       </div>
@@ -202,29 +213,42 @@ export function Reports({
   const showDetail = !isPhone || !!selectedAutomationId;
 
   return (
-    <div className="flex min-h-0 flex-1">
+    <div {...stylex.props(styles.reportsRow2)}>
       {showList && (
-        <aside className={REPORTS_COLUMN}>
+        <aside {...stylex.props(rs.column)}>
           {/* The bar sits above the scroller, not in it, so it holds its
 					    place edge to edge while the rows travel out of sight
 					    beneath it. */}
-          <TopBar as="header" className={REPORTS_COLUMN_HEADER}>
-            <h1 className={REPORTS_COLUMN_TITLE}>Reports</h1>
+          <TopBar
+            as="header"
+            xstyle={rs.columnHeader}
+            // base.css hangs the desktop shell's drag region off this name.
+            className="wco-chrome"
+          >
+            <h1 {...stylex.props(rs.columnTitle)}>Reports</h1>
             {/* The right of the bar is the column's action slot. Today it
 						    holds the one thing the column can say about itself: how
 						    many automations are reporting. A control that acts on the
 						    whole list belongs beside it. */}
             <TopBarActions>
-              <span className={REPORTS_COLUMN_COUNT}>{groups.length}</span>
+              <span {...stylex.props(rs.columnCount)}>{groups.length}</span>
             </TopBarActions>
           </TopBar>
-          <div className={REPORTS_LIST}>
+          <div {...stylex.props(rs.list)}>
             {groups.map((group) => {
               const urgency = reportUrgencyLabel(group.latest.urgency);
               return (
                 <ListRow
                   key={group.automationId}
-                  className={REPORTS_ROW}
+                  variant="bare"
+                  className={
+                    stylex.props(
+                      PAGE_ROW,
+                      pageRowStyles.plain,
+                      rs.row,
+                      reportsRowMarker,
+                    ).className
+                  }
                   data-active={
                     (!isPhone && selectedAutomationId === group.automationId) ||
                     undefined
@@ -238,18 +262,22 @@ export function Reports({
                   <span className={SIDEBAR_RAIL}>
                     <Dot tone={reportUrgencyTone(group.latest.urgency)} />
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className={REPORTS_ROW_HEAD}>
-                      <span className={REPORTS_ROW_NAME}>
+                  <span {...stylex.props(styles.reportsText)}>
+                    <span {...stylex.props(rs.rowHead)}>
+                      <span {...stylex.props(rs.rowName)}>
                         {group.automationName}
                       </span>
                       {/* The dot is the only urgency signal on the row, and a
 											    colour is nothing to a screen reader. Named here
 											    rather than in the rail so the row reads "Cassandra,
 											    low urgency" instead of leading with it. */}
-                      {urgency && <span className="sr-only">{urgency}</span>}
+                      {urgency && (
+                        <span {...stylex.props(styles.reportsText2)}>
+                          {urgency}
+                        </span>
+                      )}
                       <span
-                        className={REPORTS_ROW_TIME}
+                        {...stylex.props(rs.rowTime)}
                         title={new Date(
                           group.latest.createdAt,
                         ).toLocaleString()}
@@ -257,14 +285,14 @@ export function Reports({
                         {shortTime(group.latest.createdAt)}
                       </span>
                     </span>
-                    <span className={REPORTS_ROW_LATEST}>
+                    <span {...stylex.props(rs.rowLatest)}>
                       {group.latest.title}
                     </span>
                   </span>
                   {isPhone && (
                     <IconChevronRight
                       size={20}
-                      className="mt-0.5 shrink-0 text-faint"
+                      className={stylex.props(styles.chevron).className}
                     />
                   )}
                 </ListRow>
@@ -275,12 +303,12 @@ export function Reports({
       )}
 
       {showDetail && (
-        <section className="flex min-w-0 flex-1 flex-col bg-bg">
+        <section {...stylex.props(styles.reportsStack3)}>
           {isPhone ? (
-            <TopBar as="header" className="block shrink-0 px-3 pb-3 pt-2">
+            <TopBar as="header" xstyle={styles.phoneBar}>
               <Button
                 variant="ghost"
-                className="-ml-1"
+                xstyle={styles.back}
                 icon={<IconChevronLeft size={20} />}
                 onClick={onBack}
               >
@@ -291,13 +319,13 @@ export function Reports({
                   {/* Same argument as the desktop header below: the name,
 									    and nothing the row in the list or the picker under
 									    it already says. */}
-                  <h2 className="m-0 mt-1 px-1 text-item-title font-medium leading-snug text-dim">
+                  <h2 {...stylex.props(styles.reportsHeading)}>
                     {selected.title}
                   </h2>
-                  <div className="mt-2.5 flex items-center gap-2 px-1">
+                  <div {...stylex.props(styles.reportsRow3)}>
                     <OptionSelect
                       label="Report history"
-                      className="min-w-0 flex-1"
+                      className={stylex.props(styles.historyPhone).className}
                       value={selected.id}
                       options={historyOptions}
                       onChange={(id) => onSelect(selected.automationId, id)}
@@ -306,7 +334,7 @@ export function Reports({
                       <Button
                         size="md"
                         variant="primary"
-                        className="shrink-0"
+                        xstyle={styles.noShrink}
                         onClick={() => setFanOutId(selected.id)}
                       >
                         Fix each
@@ -315,7 +343,7 @@ export function Reports({
                     {selected.sessionId && (
                       <Button
                         size="md"
-                        className="shrink-0"
+                        xstyle={styles.noShrink}
                         onClick={() => onOpenSession(selected.sessionId!)}
                       >
                         Open run
@@ -323,7 +351,7 @@ export function Reports({
                     )}
                     <Button
                       size="md"
-                      className="shrink-0"
+                      xstyle={styles.noShrink}
                       icon={
                         <CopyCheck
                           copied={copied}
@@ -342,7 +370,8 @@ export function Reports({
             selected && (
               <TopBar
                 as="header"
-                className="wco-chrome h-[var(--desktop-header-h)] shrink-0 gap-4 border-b border-divider px-5"
+                xstyle={styles.detailBar}
+                className="wco-chrome"
               >
                 {/* The name, and nothing else. Quiet on purpose: the report
 								    below opens with these same words as its own first
@@ -362,18 +391,20 @@ export function Reports({
 								    column's header takes and the chat header beside it, so
 								    the two seams meet across the window instead of stepping
 								    down by the height of a line this no longer draws. */}
-                <h2 className="m-0 min-w-0 flex-1 truncate text-item-title font-medium text-dim">
+                <h2 {...stylex.props(styles.reportsHeading2)}>
                   {selected.title}
                 </h2>
                 {/* The report's own proposal, so it sits with the actions
 								    rather than inside the document: a report is read in a
 								    sandboxed frame that cannot start anything itself. */}
-                <TopBarActions className="gap-4">
+                <TopBarActions
+                  className={stylex.props(styles.actions).className}
+                >
                   {!!selected.tasks?.length && (
                     <Button
                       size="md"
                       variant="primary"
-                      className="shrink-0"
+                      xstyle={styles.noShrink}
                       onClick={() => setFanOutId(selected.id)}
                     >
                       Fix each
@@ -386,7 +417,7 @@ export function Reports({
 								    square. One size for the row, from the scale. */}
                   <Button
                     size="md"
-                    className="shrink-0"
+                    xstyle={styles.noShrink}
                     icon={
                       <CopyCheck
                         copied={copied}
@@ -401,7 +432,7 @@ export function Reports({
                   {selected.sessionId && (
                     <Button
                       size="md"
-                      className="shrink-0"
+                      xstyle={styles.noShrink}
                       onClick={() => onOpenSession(selected.sessionId!)}
                     >
                       Open run
@@ -409,7 +440,7 @@ export function Reports({
                   )}
                   <OptionSelect
                     label="Report history"
-                    className="max-w-48 shrink-0"
+                    className={stylex.props(styles.historyDesktop).className}
                     value={selected.id}
                     options={historyOptions}
                     onChange={(id) => onSelect(selected.automationId, id)}
@@ -438,3 +469,105 @@ export function Reports({
     </div>
   );
 }
+
+const styles = stylex.create({
+  emptyAlert: { marginTop: space.s8, maxWidth: reportsScale.alertMax },
+  chevron: { marginTop: space.s2, flexShrink: 0, color: color.faint },
+  phoneBar: {
+    display: "block",
+    flexShrink: 0,
+    paddingInline: space.s12,
+    paddingTop: space.s8,
+    paddingBottom: space.s12,
+  },
+  back: { marginInlineStart: `-${space.s4}` },
+  historyPhone: { minWidth: 0, flex: 1 },
+  historyDesktop: { maxWidth: reportsScale.historyMax, flexShrink: 0 },
+  detailBar: {
+    height: geometry.desktopHeaderHeight,
+    flexShrink: 0,
+    gap: space.s16,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.divider,
+    paddingInline: space.s20,
+  },
+  actions: { gap: space.s16 },
+  noShrink: { flexShrink: 0 },
+  reportsRow: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  reportsStack: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+  reportsStack2: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    alignItems: "center",
+    paddingInline: space.s32,
+    paddingBottom: space.s32,
+  },
+  reportsRow2: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+  },
+  reportsText: {
+    minWidth: 0,
+    flex: 1,
+  },
+  reportsText2: {
+    position: "absolute",
+    width: geometry.hairline,
+    height: geometry.hairline,
+    padding: 0,
+    margin: `-${geometry.hairline}`,
+    overflow: "hidden",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
+    borderWidth: 0,
+  },
+  reportsStack3: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+    backgroundColor: color.page,
+  },
+  reportsHeading: {
+    margin: 0,
+    marginTop: space.s4,
+    paddingInline: space.s4,
+    fontSize: text.itemTitle,
+    lineHeight: leading.snug,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  reportsRow3: {
+    marginTop: space.s10,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s4,
+  },
+  reportsHeading2: {
+    margin: 0,
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+});
