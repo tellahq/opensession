@@ -98,12 +98,20 @@ export function IconArrowUpToLine(p: IconProps) {
   );
 }
 
-export function IconArrowDown(p: IconProps) {
+/** `arrowDrop` makes the arrow drop out of the icon's box and land again
+ *  while the button holding it is hovered (base-global.css,
+ *  `data-arrow-drop`); the svg's own box clips it. */
+export function IconArrowDown({
+  arrowDrop = false,
+  ...p
+}: IconProps & { arrowDrop?: boolean }) {
   return (
-    <Svg {...p}>
-      {ARROW_DOWN_PATHS.map((d) => (
-        <path key={d} {...stroke} d={d} />
-      ))}
+    <Svg {...p} overflow="hidden">
+      <g data-arrow-drop={arrowDrop ? "" : undefined}>
+        {ARROW_DOWN_PATHS.map((d) => (
+          <path key={d} {...stroke} d={d} />
+        ))}
+      </g>
     </Svg>
   );
 }
@@ -126,33 +134,6 @@ export function IconArrowDownShort(p: IconProps) {
     <Svg {...p}>
       <path {...stroke} d="M18 12L12 18L6 12" />
       <path {...stroke} d="M12 6v11" />
-    </Svg>
-  );
-}
-
-/** An arrow down in a ring: an update to take, where IconArrowDown is a
- *  direction and IconDownload is a file. `arrowDrop` makes the arrow alone
- *  drop out of the ring and land again inside it while the button holding
- *  it is hovered (base-global.css, `data-arrow-drop`); the ring clips it. */
-export function IconArrowDownCircle({
-  arrowDrop = false,
-  ...p
-}: IconProps & { arrowDrop?: boolean }) {
-  const clipId = React.useId();
-  return (
-    <Svg {...p}>
-      <defs>
-        <clipPath id={clipId}>
-          <circle cx="12" cy="12" r="6.5" />
-        </clipPath>
-      </defs>
-      <circle {...stroke} cx="12" cy="12" r="7.25" />
-      <g clipPath={`url(#${clipId})`}>
-        <g data-arrow-drop={arrowDrop ? "" : undefined}>
-          <path {...stroke} d="M9 12.75L12 15.75L15 12.75" />
-          <path {...stroke} d="M12 8.25v7" />
-        </g>
-      </g>
     </Svg>
   );
 }

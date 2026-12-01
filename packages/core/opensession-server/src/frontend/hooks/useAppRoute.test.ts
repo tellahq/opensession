@@ -1326,6 +1326,64 @@ describe("places", () => {
     });
   });
 
+  test("Sessions opens a session from Support on a fresh load", () => {
+    const fake = fakeBrowser({ path: "/plain/T-1", state: { d: 0 } });
+    const controller = new AppRouteController(fake.browser);
+    expect(controller.place).toBe("support");
+
+    controller.openSessions(
+      () => true,
+      () => ({ view: "session", id: "recent" }),
+    );
+    expect(controller.getCurrentRoute()).toEqual({
+      view: "session",
+      id: "recent",
+    });
+    expect(controller.place).toBe("sessions");
+  });
+
+  test("Sessions opens a session instead of one that is gone", async () => {
+    const fake = fakeBrowser({ path: "/session/mine", state: { d: 0 } });
+    const controller = new AppRouteController(fake.browser);
+    const fallback = () => ({ view: "session", id: "recent" }) as const;
+    controller.navigate({ view: "support", threadId: "T-1" });
+
+    controller.openSessions(() => false, fallback);
+    expect(controller.getCurrentRoute()).toEqual({
+      view: "session",
+      id: "recent",
+    });
+
+    // Gone by the server's answer: the same, once it is known.
+    controller.navigate({ view: "plain", threadId: "T-2" });
+    controller.openSessions(() => Promise.resolve(false), fallback);
+    expect(controller.getCurrentRoute()).toEqual({
+      view: "plain",
+      threadId: "T-2",
+    });
+    await Promise.resolve();
+    expect(controller.getCurrentRoute()).toEqual({
+      view: "session",
+      id: "recent",
+    });
+  });
+
+  test("Sessions on a conversation keeps it rather than the fallback", () => {
+    const fake = fakeBrowser({ path: "/feed", state: { d: 0 } });
+    const controller = new AppRouteController(fake.browser);
+    controller.navigate({ view: "session", id: "theirs" });
+
+    controller.openSessions(
+      () => true,
+      () => ({ view: "session", id: "recent" }),
+    );
+    expect(controller.getCurrentRoute()).toEqual({
+      view: "session",
+      id: "theirs",
+    });
+    expect(controller.place).toBe("sessions");
+  });
+
   test("Sessions shows the list on a fresh load with no conversation to return to", () => {
     const fake = fakeBrowser({ path: "/issues", state: { d: 0 } });
     const controller = new AppRouteController(fake.browser);

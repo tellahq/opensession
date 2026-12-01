@@ -5,6 +5,7 @@ import {
   workspaceReopens,
   placeOfRoute,
   placeOverride,
+  sessionToOpen,
 } from "./new-layout-place";
 
 test("a route that names its place ignores where you were", () => {
@@ -129,5 +130,39 @@ describe("conversationExists", () => {
       });
     await expect(exists({ view: "workspace", id: "ws-x" })).rejects.toThrow();
     await expect(exists({ view: "session", id: "s-x" })).rejects.toThrow();
+  });
+});
+
+describe("sessionToOpen", () => {
+  const at = (id: string, lastActivity: string, extra = {}) => ({
+    id,
+    lastActivity,
+    ...extra,
+  });
+
+  test("the most recent session you opened that is still live", () => {
+    const sessions = [
+      at("a", "2026-01-03"),
+      at("b", "2026-01-01", { archived: true }),
+      at("c", "2026-01-02"),
+    ];
+    expect(sessionToOpen(sessions, ["gone", "b", "c", "a"])).toEqual({
+      view: "session",
+      id: "c",
+    });
+  });
+
+  test("else the most recently active top-level session", () => {
+    const sessions = [
+      at("old", "2026-01-01"),
+      at("worker", "2026-01-05", { parentSessionId: "old" }),
+      at("new", "2026-01-04"),
+      at("shelved", "2026-01-06", { archived: true }),
+    ];
+    expect(sessionToOpen(sessions, [])).toEqual({ view: "session", id: "new" });
+  });
+
+  test("nothing on an empty list", () => {
+    expect(sessionToOpen([], ["a"])).toBeNull();
   });
 });
