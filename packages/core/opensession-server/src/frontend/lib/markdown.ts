@@ -1621,7 +1621,7 @@ md.use({
         ? sanitizeHtmlFragment(raw)
         : attr(raw);
     },
-    // A GitHub callout renders as a titled block in its kind's colour
+    // A GitHub callout renders as a soft card led by its kind's glyph tile
     // (styles/blocks/callout.css); every other blockquote falls through to
     // marked's own renderer, untouched.
     table(token: Tokens.Table) {
@@ -1649,9 +1649,11 @@ md.use({
       const { kind, body } = callout;
       return (
         `<div class="md-callout md-callout-${kind}">` +
-        `<div class="md-callout-title">${calloutIconMarkup(kind, 16)}${CALLOUT_TITLES[kind]}</div>` +
+        `<span class="md-callout-icon">${calloutIconMarkup(kind, 16)}</span>` +
+        `<div class="md-callout-body">` +
+        `<div class="md-callout-title">${CALLOUT_TITLES[kind]}</div>` +
         this.parser.parse(body) +
-        `</div>\n`
+        `</div></div>\n`
       );
     },
     link(token: Tokens.Link) {
