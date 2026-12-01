@@ -24,6 +24,18 @@ import {
 } from "../../lib/api";
 import { RepoTile } from "../RepoTile";
 import { Radio, RadioGroup } from "../../ui/radio";
+import * as stylex from "@stylexjs/stylex";
+import { sx } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  geometry,
+  media,
+  motion,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 
 export function SharedCheckoutSetting() {
   const [settings, setSettings] = useState<WorktreeSettings | null>(null);
@@ -46,12 +58,12 @@ export function SharedCheckoutSetting() {
 
   if (!settings) {
     return error ? (
-      <InlineAlert className="mt-settings-group">{error}</InlineAlert>
+      <InlineAlert {...stylex.props(styles.notice)}>{error}</InlineAlert>
     ) : (
       <SettingCardSkeleton
         rows={1}
         label="Loading worktree settings"
-        className="mt-settings-group"
+        {...stylex.props(styles.notice)}
       />
     );
   }
@@ -94,26 +106,25 @@ export function SharedCheckoutSetting() {
             if (mode !== "shared" && mode !== "worktree") return;
             void setMode(mode);
           }}
-          className="[&>*+*]:relative [&>*+*]:before:pointer-events-none [&>*+*]:before:absolute [&>*+*]:before:inset-x-5 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-line [&>*+*]:before:content-['']"
         >
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 px-5 py-4 transition-[background-color] hover:bg-hover">
-            <Radio value="shared" className="mt-0.5" />
-            <span className="min-w-0">
-              <span className="block text-item-title font-medium text-fg">
+          <label {...stylex.props(styles.choice)}>
+            <Radio value="shared" {...stylex.props(styles.radio)} />
+            <span {...stylex.props(styles.choiceText)}>
+              <span {...sx(styles.choiceTitle, "settings-title")}>
                 Local checkout
               </span>
-              <span className="mt-1 block text-supporting text-dim">
+              <span {...stylex.props(styles.choiceDescription)}>
                 Sessions share one checkout and edit it directly.
               </span>
             </span>
           </label>
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 px-5 py-4 transition-[background-color] hover:bg-hover">
-            <Radio value="worktree" className="mt-0.5" />
-            <span className="min-w-0">
-              <span className="block text-item-title font-medium text-fg">
+          <label {...stylex.props(styles.choice, styles.choiceAfterFirst)}>
+            <Radio value="worktree" {...stylex.props(styles.radio)} />
+            <span {...stylex.props(styles.choiceText)}>
+              <span {...sx(styles.choiceTitle, "settings-title")}>
                 Separate pull request branch
               </span>
-              <span className="mt-1 block text-supporting text-dim">
+              <span {...stylex.props(styles.choiceDescription)}>
                 Each session gets its own worktree and branch.
               </span>
             </span>
@@ -214,7 +225,7 @@ export function ReposPanel({
             <SettingCardSkeleton
               rows={3}
               icon={28}
-              className="mt-settings-group"
+              {...stylex.props(styles.notice)}
             />
           </>
         )
@@ -231,3 +242,64 @@ export function ReposPanel({
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  notice: {
+    marginTop: geometry.settingsGroupGap,
+  },
+  // The rule between the two choices, inset to the text like a list's.
+  choiceAfterFirst: {
+    position: "relative",
+    "::before": {
+      content: "''",
+      pointerEvents: "none",
+      position: "absolute",
+      left: space.s20,
+      right: space.s20,
+      top: 0,
+      height: geometry.hairline,
+      backgroundColor: color.line,
+    },
+  },
+  choice: {
+    display: "flex",
+    minHeight: controlHeight.touch,
+    cursor: "pointer",
+    alignItems: "flex-start",
+    gap: space.s12,
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+    transitionProperty: "background-color",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    backgroundColor: {
+      default: null,
+      ":hover": {
+        default: null,
+        [media.hover]: color.hover,
+      },
+    },
+  },
+  radio: {
+    marginTop: space.s2,
+  },
+  choiceText: {
+    minWidth: 0,
+  },
+  choiceTitle: {
+    display: "block",
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  choiceDescription: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginTop: space.s4,
+    display: "block",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+});

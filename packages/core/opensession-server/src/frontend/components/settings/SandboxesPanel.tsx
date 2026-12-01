@@ -22,7 +22,6 @@ import {
 import { fetchRunners, type RunnerInfo } from "../../lib/api/runners";
 import { errorMessage } from "../../lib/error-message";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 import { Field, Input, Select } from "../../ui/input";
 import { Modal } from "../../ui/modal";
 import {
@@ -41,6 +40,21 @@ import { IconX } from "../icons";
 import { WorkspaceSandboxDefaults } from "./SandboxDefaults";
 import { SandboxProviderLogo } from "./SandboxProviderLogo";
 import { SandboxSleepSettings } from "./SandboxSleepSettings";
+import * as stylex from "@stylexjs/stylex";
+import { sx } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
 const PROVIDERS: Array<{
   id: SandboxConnectionInfo["provider"];
@@ -111,9 +125,9 @@ function MacHostsEditor({
   const update = (index: number, patch: Partial<MacHostRow>) =>
     onChange(hosts.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   return (
-    <div className="grid gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-supporting font-medium text-fg">Mac hosts</span>
+    <div {...stylex.props(styles.hosts)}>
+      <div {...stylex.props(styles.hostsHead)}>
+        <span {...stylex.props(styles.hostsTitle)}>Mac hosts</span>
         <Button
           size="sm"
           variant="ghost"
@@ -126,17 +140,14 @@ function MacHostsEditor({
         </Button>
       </div>
       {!runners?.length && (
-        <p className="m-0 text-supporting text-dim">
+        <p {...stylex.props(styles.copy)}>
           {runners === null
             ? "Loading Runners…"
             : "No macOS Runner is paired yet. Pair a Mac under Settings > Runners first."}
         </p>
       )}
       {hosts.map((row, index) => (
-        <div
-          key={index}
-          className="grid grid-cols-[minmax(0,1fr)_5.5rem_auto] items-center gap-2"
-        >
+        <div key={index} {...stylex.props(styles.host)}>
           <Select
             aria-label="Mac host"
             value={row.runner}
@@ -176,7 +187,7 @@ function MacHostsEditor({
           />
         </div>
       ))}
-      <p className="m-0 text-meta text-faint">
+      <p {...stylex.props(styles.note)}>
         Max VMs is per Mac; Apple allows two macOS guests on one host. New
         sessions go to the Mac with the most free slots.
       </p>
@@ -525,8 +536,8 @@ function ConnectDialog({
               onChange={setHosts}
               runners={macRunners}
             />
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Image" className="sm:col-span-2">
+            <div {...stylex.props(styles.fieldGrid)}>
+              <Field label="Image" {...stylex.props(styles.fieldWide)}>
                 <Input
                   ref={firstFieldRef}
                   value={image}
@@ -555,7 +566,7 @@ function ConnectDialog({
             </div>
           </>
         ) : isModal ? (
-          <div className="grid gap-3">
+          <div {...stylex.props(styles.fields)}>
             <Field label="Token id">
               <Input
                 ref={firstFieldRef}
@@ -605,16 +616,16 @@ function ConnectDialog({
         )}
 
         <>
-          <p className="m-0 text-supporting text-dim">
+          <p {...stylex.props(styles.copy)}>
             Sandboxes reach this server through Public callback under Domains
             for run streaming and workload identity.
           </p>
           {isUseComputer && (
-            <details className="rounded-lg bg-surface p-3 text-supporting text-dim">
-              <summary className="cursor-pointer font-medium text-fg">
+            <details {...stylex.props(styles.details)}>
+              <summary {...stylex.props(styles.summary)}>
                 Provider settings
               </summary>
-              <div className="mt-3 grid gap-3">
+              <div {...stylex.props(styles.detailsBody)}>
                 <Field label="Reservation id">
                   <Input
                     value={reservation}
@@ -622,7 +633,7 @@ function ConnectDialog({
                     placeholder="The account's active reservation"
                   />
                 </Field>
-                <p className="m-0 text-meta text-faint">
+                <p {...stylex.props(styles.note)}>
                   Needed only when the account holds more than one active Mac
                   reservation. Reserve Macs at use.computer; each runs two VMs.
                 </p>
@@ -630,11 +641,11 @@ function ConnectDialog({
             </details>
           )}
           {connection.provider === "daytona" && (
-            <details className="rounded-lg bg-surface p-3 text-supporting text-dim">
-              <summary className="cursor-pointer font-medium text-fg">
+            <details {...stylex.props(styles.details)}>
+              <summary {...stylex.props(styles.summary)}>
                 Provider settings
               </summary>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div {...stylex.props(styles.detailsGrid)}>
                 <Field label="Region">
                   <Input
                     value={region}
@@ -674,7 +685,7 @@ function ConnectDialog({
           )}
         </>
 
-        <Modal.Footer className="mt-1">
+        <Modal.Footer {...stylex.props(styles.footer)}>
           {exists &&
             (confirmingDisconnect ? (
               <>
@@ -702,7 +713,7 @@ function ConnectDialog({
                 Disconnect
               </Button>
             ))}
-          <span className="flex-1" />
+          <span {...stylex.props(styles.spacer)} />
           <Modal.Close
             render={
               <Button variant="ghost" disabled={saving}>
@@ -782,12 +793,12 @@ function ConnectionCard({
   return (
     <>
       <div>
-        <div className="grid grid-cols-[minmax(0,1fr)_5.75rem] gap-x-4 gap-y-3 px-5 py-4 desktop:grid-cols-[minmax(0,1fr)_13rem]">
-          <div className="col-start-1 row-start-1 flex min-w-0 items-start gap-3">
+        <div {...stylex.props(styles.provider)}>
+          <div {...stylex.props(styles.providerLead)}>
             <SandboxProviderLogo provider={connection.provider} />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="text-item-title font-semibold text-fg">
+            <div {...stylex.props(styles.grow)}>
+              <div {...stylex.props(styles.providerTitleRow)}>
+                <div {...sx(styles.providerName, "settings-title")}>
                   {provider.label}
                 </div>
                 {(checking || connection.state !== "not_configured") && (
@@ -798,11 +809,11 @@ function ConnectionCard({
                   </Badge>
                 )}
               </div>
-              <p className="m-0 mt-1 text-supporting leading-relaxed text-dim">
+              <p {...stylex.props(styles.providerCopy)}>
                 {provider.description}
               </p>
               {macHosts.length > 0 && (
-                <p className="m-0 mt-1 text-meta text-faint">
+                <p {...stylex.props(styles.providerMeta)}>
                   {macHosts.length === 1 ? "Host" : "Hosts"}:{" "}
                   {macHosts
                     .map(
@@ -814,11 +825,11 @@ function ConnectionCard({
               )}
               {summary && (
                 <p
-                  className={cn(
-                    "m-0 mt-2 text-supporting",
+                  {...stylex.props(
+                    styles.providerState,
                     connection.state === "needs_attention"
-                      ? "text-red"
-                      : "text-dim",
+                      ? styles.toneRed
+                      : styles.toneDim,
                   )}
                 >
                   {summary}
@@ -826,7 +837,7 @@ function ConnectionCard({
               )}
             </div>
           </div>
-          <div className="col-start-2 row-start-1 flex justify-end self-start">
+          <div {...stylex.props(styles.providerActions)}>
             {connection.state === "not_configured" ? (
               <Button
                 size="sm"
@@ -846,13 +857,13 @@ function ConnectionCard({
           </div>
           {(connection.qualification ||
             connection.state !== "not_configured") && (
-            <div className="col-span-2 row-start-2 flex items-baseline justify-between gap-4">
+            <div {...stylex.props(styles.providerFoot)}>
               {connection.qualification && (
-                <details className="ml-10 min-w-0 text-meta text-faint">
-                  <summary className="h-6.5 w-fit cursor-pointer select-none leading-6.5 hover:text-fg">
+                <details {...stylex.props(styles.log)}>
+                  <summary {...stylex.props(styles.logSummary)}>
                     Diagnostics
                   </summary>
-                  <div className="mt-1 grid gap-0.5 pl-3">
+                  <div {...stylex.props(styles.logLines)}>
                     <span>Connection {connection.id}</span>
                     <span>
                       Adapter {connection.qualification.adapterSignature}
@@ -872,7 +883,7 @@ function ConnectionCard({
                 </details>
               )}
               {connection.state !== "not_configured" && (
-                <div className="ml-auto flex shrink-0 items-center gap-2">
+                <div {...stylex.props(styles.footActions)}>
                   {connection.state === "ready" && !checking && (
                     <Button
                       size="sm"
@@ -1008,7 +1019,7 @@ function ProjectEnvironmentDialog({
           description="A credential-free snapshot, so new sandboxes start faster."
         />
         {!target ? (
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div {...stylex.props(styles.fieldGrid)}>
             <Field label="Provider">
               <Select
                 value={provider}
@@ -1040,13 +1051,13 @@ function ProjectEnvironmentDialog({
             </Field>
           </div>
         ) : (
-          <div className="flex items-center gap-3 rounded-lg bg-surface p-3">
+          <div {...stylex.props(styles.connect)}>
             <SandboxProviderLogo provider={target.provider} />
             <div>
-              <div className="text-item-title font-medium text-fg">
+              <div {...sx(styles.itemTitle, "settings-title")}>
                 {target.repo}
               </div>
-              <div className="text-supporting text-dim">
+              <div {...stylex.props(styles.itemCopy)}>
                 {providerLabel(target.provider)}
               </div>
             </div>
@@ -1065,7 +1076,7 @@ function ProjectEnvironmentDialog({
             ))}
           </Select>
         </Field>
-        <div className="rounded-lg bg-surface p-3 text-supporting leading-relaxed text-dim">
+        <div {...stylex.props(styles.wellCopy)}>
           {provider === "daytona" &&
             "Only documented sizes, to avoid invalid setups."}
           {provider === "box" &&
@@ -1265,14 +1276,14 @@ export function SandboxesPanel() {
           >
             Project snapshots
           </SettingsGroupLabel>
-          <div className="grid gap-3">
+          <div {...stylex.props(styles.fields)}>
             {configuredEnvironments.length === 0 && (
               <SettingCard>
-                <div className="px-5 py-5 text-center">
-                  <div className="text-item-title font-medium text-fg">
+                <div {...stylex.props(styles.empty)}>
+                  <div {...sx(styles.itemTitle, "settings-title")}>
                     No project snapshots
                   </div>
-                  <p className="mx-auto mb-0 mt-1 max-w-120 text-supporting leading-relaxed text-dim">
+                  <p {...stylex.props(styles.emptyCopy)}>
                     Choose only the projects that should get a reusable sandbox
                     snapshot. Nothing is built automatically.
                   </p>
@@ -1301,28 +1312,28 @@ export function SandboxesPanel() {
                 <SettingCard
                   key={`${environment.repo}:${environment.provider}`}
                 >
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 px-5 py-3.5">
-                    <div className="col-span-2 row-start-1 flex min-w-0 items-start gap-3">
+                  <div {...stylex.props(styles.environment)}>
+                    <div {...stylex.props(styles.environmentLead)}>
                       <SandboxProviderLogo provider={environment.provider} />
-                      <div className="min-w-0 flex-1">
-                        <div className="text-item-title font-medium text-fg">
+                      <div {...stylex.props(styles.grow)}>
+                        <div {...sx(styles.itemTitle, "settings-title")}>
                           {environment.repo}
                         </div>
                         <div
-                          className={cn(
-                            "mt-0.5 text-supporting",
+                          {...stylex.props(
+                            styles.environmentState,
                             environment.state === "failed" && !running
-                              ? "text-red"
-                              : "text-dim",
+                              ? styles.toneRed
+                              : styles.toneDim,
                           )}
                         >
                           {provider.label} · {status}
                         </div>
-                        <div className="mt-1 text-meta text-faint">
+                        <div {...stylex.props(styles.meta)}>
                           {machineSummary(environment)}
                         </div>
                         {environment.state === "ready" && !running && (
-                          <label className="mt-2 flex w-fit cursor-pointer items-center gap-2 text-meta text-dim">
+                          <label {...stylex.props(styles.toggle)}>
                             <Switch
                               size="sm"
                               checked={Boolean(environment.keepReady)}
@@ -1339,7 +1350,7 @@ export function SandboxesPanel() {
                               Keep one ready
                               {environment.keepReady &&
                                 environment.readyState && (
-                                  <span className="text-faint">
+                                  <span {...stylex.props(styles.faint)}>
                                     {" · "}
                                     {environment.readyState === "ready"
                                       ? "waiting"
@@ -1352,15 +1363,15 @@ export function SandboxesPanel() {
                           </label>
                         )}
                         {running && (
-                          <div className="mt-2 max-w-sm">
-                            <div className="h-1 overflow-hidden rounded-full bg-hover">
+                          <div {...stylex.props(styles.progress)}>
+                            <div {...stylex.props(styles.progressTrack)}>
                               <div
-                                className="h-full rounded-full bg-accent transition-[width] duration-standard"
+                                {...stylex.props(styles.progressFill)}
                                 style={{ width: `${operation.progress || 2}%` }}
                               />
                             </div>
                             {operation.detail && (
-                              <div className="mt-1 text-meta text-faint">
+                              <div {...stylex.props(styles.meta)}>
                                 {operation.detail}
                               </div>
                             )}
@@ -1368,13 +1379,13 @@ export function SandboxesPanel() {
                         )}
                       </div>
                     </div>
-                    <div className="col-span-2 row-start-2 flex items-baseline justify-between gap-4">
+                    <div {...stylex.props(styles.providerFoot)}>
                       {(operation || environment.failureCode) && (
-                        <details className="ml-10 min-w-0 text-meta text-faint">
-                          <summary className="h-6.5 w-fit cursor-pointer select-none leading-6.5 hover:text-fg">
+                        <details {...stylex.props(styles.log)}>
+                          <summary {...stylex.props(styles.logSummary)}>
                             Details
                           </summary>
-                          <div className="mt-1 grid gap-0.5 pl-3">
+                          <div {...stylex.props(styles.logLines)}>
                             {operation && (
                               <span>
                                 {operation.stage} · updated{" "}
@@ -1393,7 +1404,7 @@ export function SandboxesPanel() {
                         </details>
                       )}
                       <Button
-                        className="ml-auto shrink-0"
+                        xstyle={styles.pushRight}
                         size="sm"
                         disabled={running}
                         onClick={() => {
@@ -1432,3 +1443,336 @@ export function SandboxesPanel() {
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  hosts: {
+    display: "grid",
+    gap: space.s8,
+  },
+  hostsHead: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s12,
+  },
+  hostsTitle: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  copy: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  host: {
+    display: "grid",
+    gridTemplateColumns: `minmax(0, 1fr) ${settingsSize.hostVms} auto`,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  note: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  fieldGrid: {
+    display: "grid",
+    gap: space.s12,
+    gridTemplateColumns: {
+      default: "repeat(2, minmax(0, 1fr))",
+      [media.small]: "none",
+    },
+  },
+  fieldWide: {
+    gridColumn: {
+      default: "span 2 / span 2",
+      [media.small]: "auto",
+    },
+  },
+  fields: {
+    display: "grid",
+    gap: space.s12,
+  },
+  details: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    borderRadius: radius.lg,
+    backgroundColor: color.page,
+    padding: space.s12,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+    ["cornerShape"]: corner.squircle,
+  },
+  summary: {
+    cursor: "pointer",
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  detailsBody: {
+    marginTop: space.s12,
+    display: "grid",
+    gap: space.s12,
+  },
+  detailsGrid: {
+    marginTop: space.s12,
+    display: "grid",
+    gap: space.s12,
+    gridTemplateColumns: {
+      default: "repeat(2, minmax(0, 1fr))",
+      [media.small]: "none",
+    },
+  },
+  footer: {
+    // Over Modal.Footer's own value (settingsMedia.over).
+    marginTop: { default: null, [settingsMedia.over]: space.s4 },
+  },
+  spacer: {
+    flex: 1,
+  },
+  provider: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: `minmax(0, 1fr) ${settingsSize.hostAction}`,
+      [media.desktop]: `minmax(0, 1fr) ${settingsSize.hostActionDesktop}`,
+    },
+    columnGap: space.s16,
+    rowGap: space.s12,
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+  },
+  providerLead: {
+    gridColumnStart: 1,
+    gridRowStart: 1,
+    display: "flex",
+    minWidth: 0,
+    alignItems: "flex-start",
+    gap: space.s12,
+  },
+  grow: {
+    minWidth: 0,
+    flex: 1,
+  },
+  providerTitleRow: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  providerName: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  providerCopy: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    margin: 0,
+    marginTop: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  providerMeta: {
+    margin: 0,
+    marginTop: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  providerState: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    margin: 0,
+    marginTop: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+  },
+  toneRed: {
+    color: color.red,
+  },
+  toneDim: {
+    color: color.dim,
+  },
+  providerActions: {
+    gridColumnStart: 2,
+    gridRowStart: 1,
+    display: "flex",
+    justifyContent: "flex-end",
+    alignSelf: "flex-start",
+  },
+  providerFoot: {
+    gridColumn: "span 2 / span 2",
+    gridRowStart: 2,
+    display: "flex",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: space.s16,
+  },
+  log: {
+    marginLeft: space.s40,
+    minWidth: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  logSummary: {
+    height: controlHeight.sm,
+    width: "fit-content",
+    cursor: "pointer",
+    lineHeight: leading.box26,
+    WebkitUserSelect: "none",
+    userSelect: "none",
+    color: {
+      default: null,
+      ":hover": {
+        default: null,
+        [media.hover]: color.fg,
+      },
+    },
+  },
+  logLines: {
+    marginTop: space.s4,
+    display: "grid",
+    gap: space.s2,
+    paddingLeft: space.s12,
+  },
+  footActions: {
+    marginLeft: "auto",
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  connect: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s12,
+    borderRadius: radius.lg,
+    backgroundColor: color.page,
+    padding: space.s12,
+    ["cornerShape"]: corner.squircle,
+  },
+  itemTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  itemCopy: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  wellCopy: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    borderRadius: radius.lg,
+    backgroundColor: color.page,
+    padding: space.s12,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+    ["cornerShape"]: corner.squircle,
+  },
+  empty: {
+    paddingInline: space.s20,
+    paddingBlock: space.s20,
+    textAlign: "center",
+  },
+  emptyCopy: {
+    marginInline: "auto",
+    marginTop: space.s4,
+    marginBottom: 0,
+    maxWidth: settingsSize.emptyCopyWide,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  environment: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0,1fr) auto",
+    columnGap: space.s16,
+    rowGap: space.s12,
+    paddingInline: space.s20,
+    paddingBlock: space.s14,
+  },
+  environmentLead: {
+    gridColumn: "span 2 / span 2",
+    gridRowStart: 1,
+    display: "flex",
+    minWidth: 0,
+    alignItems: "flex-start",
+    gap: space.s12,
+  },
+  environmentState: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginTop: space.s2,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+  },
+  meta: {
+    marginTop: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  toggle: {
+    marginTop: space.s8,
+    display: "flex",
+    width: "fit-content",
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  faint: {
+    color: color.faint,
+  },
+  progress: {
+    marginTop: space.s8,
+    maxWidth: settingsSize.progressMax,
+  },
+  progressTrack: {
+    height: space.s4,
+    overflow: "hidden",
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    backgroundColor: color.hover,
+  },
+  progressFill: {
+    height: "100%",
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    backgroundColor: color.accent,
+    transitionProperty: "width",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.standard,
+  },
+  pushRight: {
+    marginInlineStart: "auto",
+    flexShrink: 0,
+  },
+});

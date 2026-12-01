@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { relativeTime } from "../../lib/api";
 import { BASE_PATH } from "../../lib/base";
 import { errorMessage } from "../../lib/error-message";
-import { cn } from "../../ui/cn";
 import {
   diffLineTone,
   fetchMemoryCommit,
@@ -39,6 +38,22 @@ import {
 import { EmptyState, InlineAlert } from "../../ui/state";
 import { toast } from "../../ui/toast";
 import { IconChevronLeft, IconChevronRight } from "../icons";
+import * as stylex from "@stylexjs/stylex";
+import { sx } from "../../ui/sx";
+import {
+  color,
+  corner,
+  font,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
 // Memory repositories (git, Agent Memory Repo format) in Settings: the list on
 // the Memories page, and one page per repository with its remote, recent
@@ -68,7 +83,7 @@ export function MemoryReposCard({
     return <SettingCardSkeleton rows={2} label="Loading memory repositories" />;
   if (!repos.length) return null;
   return (
-    <div className="mb-3">
+    <div {...stylex.props(styles.spaced)}>
       <SettingsGroupLabel>Git repositories</SettingsGroupLabel>
       <SettingCard>
         {repos.map((repo) => (
@@ -79,8 +94,10 @@ export function MemoryReposCard({
             }
             onClick={() => onOpen(repo.name)}
           >
-            <SettingRowTitle className="truncate">{repo.label}</SettingRowTitle>
-            <SettingRowDescription className="truncate">
+            <SettingRowTitle {...stylex.props(styles.truncate)}>
+              {repo.label}
+            </SettingRowTitle>
+            <SettingRowDescription {...stylex.props(styles.truncate)}>
               {repo.name}
               {repo.remote.url ? ` · ${repo.remote.url}` : " · local only"}
             </SettingRowDescription>
@@ -101,17 +118,17 @@ function RemoteChip({ status }: { status: MemoryRemoteStatus }) {
 
 function DiffView({ diff }: { diff: string }) {
   return (
-    <pre className="m-0 max-h-96 overflow-auto rounded-xl bg-code-well p-3 font-mono text-meta leading-relaxed text-code-well-ink">
+    <pre {...stylex.props(styles.diff)}>
       {diff.split("\n").map((line, index) => {
         const tone = diffLineTone(line);
         return (
           <div
             key={index}
-            className={cn(
-              "whitespace-pre-wrap break-words",
-              tone === "add" && "text-green",
-              tone === "remove" && "text-red",
-              tone === "meta" && "text-dim",
+            {...stylex.props(
+              styles.diffLine,
+              tone === "add" && styles.diffAdd,
+              tone === "remove" && styles.diffRemove,
+              tone === "meta" && styles.diffMeta,
             )}
           >
             {line || " "}
@@ -165,33 +182,32 @@ function CommitRow({
 
   const files = commit.files.length;
   return (
-    <div className="border-b border-line px-5 py-3 last:border-b-0">
-      <div className="flex items-start gap-3 phone:flex-col phone:items-stretch">
+    <div {...stylex.props(styles.commit)}>
+      <div {...stylex.props(styles.commitRow)}>
         <ListRow
           aria-expanded={open}
-          className="-mx-2 flex-1 gap-2 px-2 py-1"
+          {...stylex.props(styles.commitToggle)}
           onClick={toggle}
         >
           <IconChevronRight
             size={20}
-            className={cn(
-              "mt-1 shrink-0 text-faint transition-transform",
-              open && "rotate-90",
-            )}
+            {...stylex.props(styles.chevron, open && styles.chevronOpen)}
           />
-          <span className="min-w-0 flex-1">
-            <span className="block break-words text-item-title leading-snug text-fg">
+          <span {...stylex.props(styles.grow)}>
+            <span {...sx(styles.commitTitle, "settings-title")}>
               {commit.subject}
             </span>
-            <span className="mt-0.5 block text-meta text-dim">
+            <span {...stylex.props(styles.commitMeta)}>
               {commit.author} · {relativeTime(commit.date)} · {files}{" "}
               {files === 1 ? "file" : "files"}
               {" · "}
-              <span className="font-mono">{commit.sha.slice(0, 8)}</span>
+              <span {...stylex.props(styles.mono)}>
+                {commit.sha.slice(0, 8)}
+              </span>
             </span>
           </span>
         </ListRow>
-        <div className="flex shrink-0 items-center gap-2">
+        <div {...stylex.props(styles.commitActions)}>
           {commit.sessionId && (
             <Button
               size="sm"
@@ -207,9 +223,9 @@ function CommitRow({
         </div>
       </div>
       {open && (
-        <div className="mt-3">
+        <div {...stylex.props(styles.change)}>
           {diff === null ? (
-            <div className="text-meta text-dim">Loading the change…</div>
+            <div {...stylex.props(styles.loading)}>Loading the change…</div>
           ) : (
             <DiffView diff={diff} />
           )}
@@ -251,13 +267,13 @@ function RemoteSection({
   }
 
   return (
-    <SettingsSection className="mb-3">
-      <div className="text-item-title font-semibold text-fg">Remote</div>
-      <p className="m-0 mt-1 text-supporting text-dim">
+    <SettingsSection {...stylex.props(styles.spaced)}>
+      <div {...sx(styles.cardTitle, "settings-title")}>Remote</div>
+      <p {...stylex.props(styles.cardCopy)}>
         Optional. Syncs with a private git remote.
       </p>
       <form
-        className="mt-3 flex items-end gap-2 phone:flex-col phone:items-stretch"
+        {...stylex.props(styles.remoteForm)}
         onSubmit={(event) => {
           event.preventDefault();
           void run(
@@ -266,7 +282,7 @@ function RemoteSection({
           );
         }}
       >
-        <Field label="Remote URL" className="min-w-0 flex-1">
+        <Field label="Remote URL" {...stylex.props(styles.grow)}>
           <Input
             value={url}
             placeholder="git@github.com:acme/memory-team.git"
@@ -291,7 +307,7 @@ function RemoteSection({
         )}
       </form>
       {status.url && (
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-meta text-dim">
+        <div {...stylex.props(styles.remoteMeta)}>
           <RemoteChip status={status} />
           {status.lastSyncAt && (
             <span>Last sync {relativeTime(status.lastSyncAt)}</span>
@@ -299,10 +315,12 @@ function RemoteSection({
         </div>
       )}
       {status.error && (
-        <InlineAlert className="mt-3">{status.error}</InlineAlert>
+        <InlineAlert {...stylex.props(styles.change)}>
+          {status.error}
+        </InlineAlert>
       )}
       {status.conflict && (
-        <div className="mt-2 text-meta text-dim">
+        <div {...stylex.props(styles.remoteNote)}>
           Conflicting files: {status.conflict.files.join(", ") || "unknown"}
         </div>
       )}
@@ -335,9 +353,9 @@ function FilesSection({ repo }: { repo: string }) {
     label: file,
   }));
   return (
-    <SettingsSection className="mb-3">
-      <div className="flex items-center justify-between gap-3 phone:flex-col phone:items-stretch">
-        <div className="text-item-title font-semibold text-fg">Files</div>
+    <SettingsSection {...stylex.props(styles.spaced)}>
+      <div {...stylex.props(styles.filesHead)}>
+        <div {...sx(styles.cardTitle, "settings-title")}>Files</div>
         <OptionSelect
           label="File"
           value={path}
@@ -345,9 +363,7 @@ function FilesSection({ repo }: { repo: string }) {
           onChange={setPath}
         />
       </div>
-      <pre className="m-0 mt-3 max-h-112 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-code-well p-3 font-mono text-meta leading-relaxed text-code-well-ink">
-        {content ?? "Loading…"}
-      </pre>
+      <pre {...stylex.props(styles.file)}>{content ?? "Loading…"}</pre>
     </SettingsSection>
   );
 }
@@ -389,7 +405,7 @@ export function MemoryRepoPage({
         title={info?.label ? `${info.label} memory` : "Memory repository"}
         description={`Git repository ${repo}. Sessions clone it, edit it and push; every change below can be reverted.`}
       />
-      <div className="mb-3 px-5">
+      <div {...stylex.props(styles.intro)}>
         <Button
           variant="ghost"
           icon={<IconChevronLeft size={20} />}
@@ -403,7 +419,7 @@ export function MemoryRepoPage({
       )}
       {info && <RemoteSection key={repo} repo={repo} initial={info.remote} />}
       <SettingsGroupLabel>Recent changes</SettingsGroupLabel>
-      <SettingCard className="mb-3">
+      <SettingCard {...stylex.props(styles.spaced)}>
         {commits === null ? (
           <SettingRow>
             <SettingRowText>
@@ -433,3 +449,197 @@ export function MemoryRepoPage({
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  spaced: {
+    marginBottom: space.s12,
+  },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  diff: {
+    margin: 0,
+    maxHeight: settingsSize.diffWell,
+    overflow: "auto",
+    borderRadius: radius.xl,
+    backgroundColor: "var(--code-well)",
+    padding: space.s12,
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: "var(--code-well-ink)",
+    ["cornerShape"]: corner.squircle,
+  },
+  diffLine: {
+    overflowWrap: "break-word",
+    whiteSpace: "pre-wrap",
+  },
+  diffAdd: {
+    color: color.green,
+  },
+  diffRemove: {
+    color: color.red,
+  },
+  diffMeta: {
+    color: color.dim,
+  },
+  commit: {
+    borderBottomStyle: {
+      default: "solid",
+      ":last-child": "solid",
+    },
+    borderBottomWidth: {
+      default: stroke.hairline,
+      ":last-child": 0,
+    },
+    borderColor: color.line,
+    paddingInline: space.s20,
+    paddingBlock: space.s12,
+  },
+  commitRow: {
+    display: "flex",
+    alignItems: {
+      default: "flex-start",
+      [media.phone]: "stretch",
+    },
+    gap: space.s12,
+    flexDirection: {
+      default: null,
+      [media.phone]: "column",
+    },
+  },
+  commitToggle: {
+    marginInline: `-${space.s8}`,
+    flex: 1,
+    // Over ListRow's own gap and padding (settingsMedia.over).
+    gap: { default: null, [settingsMedia.over]: space.s8 },
+    paddingBlock: { default: null, [settingsMedia.over]: space.s4 },
+  },
+  chevron: {
+    marginTop: space.s4,
+    flexShrink: 0,
+    color: color.faint,
+    transitionProperty: "transform, translate, scale, rotate",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  chevronOpen: {
+    rotate: "90deg",
+  },
+  grow: {
+    minWidth: 0,
+    flex: 1,
+  },
+  commitTitle: {
+    display: "block",
+    fontSize: text.itemTitle,
+    lineHeight: leading.snug,
+    overflowWrap: "break-word",
+    color: color.fg,
+  },
+  commitMeta: {
+    marginTop: space.s2,
+    display: "block",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  mono: {
+    fontFamily: font.mono,
+  },
+  commitActions: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  change: {
+    marginTop: space.s12,
+  },
+  loading: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  cardTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  cardCopy: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    margin: 0,
+    marginTop: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  remoteForm: {
+    marginTop: space.s12,
+    display: "flex",
+    alignItems: {
+      default: "flex-end",
+      [media.phone]: "stretch",
+    },
+    gap: space.s8,
+    flexDirection: {
+      default: null,
+      [media.phone]: "column",
+    },
+  },
+  remoteMeta: {
+    marginTop: space.s12,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s12,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  remoteNote: {
+    marginTop: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  filesHead: {
+    display: "flex",
+    alignItems: {
+      default: "center",
+      [media.phone]: "stretch",
+    },
+    justifyContent: "space-between",
+    gap: space.s12,
+    flexDirection: {
+      default: null,
+      [media.phone]: "column",
+    },
+  },
+  file: {
+    margin: 0,
+    marginTop: space.s12,
+    maxHeight: settingsSize.fileWell,
+    overflow: "auto",
+    borderRadius: radius.xl,
+    backgroundColor: "var(--code-well)",
+    padding: space.s12,
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    overflowWrap: "break-word",
+    whiteSpace: "pre-wrap",
+    color: "var(--code-well-ink)",
+    ["cornerShape"]: corner.squircle,
+  },
+  intro: {
+    marginBottom: space.s12,
+    paddingInline: space.s20,
+  },
+});

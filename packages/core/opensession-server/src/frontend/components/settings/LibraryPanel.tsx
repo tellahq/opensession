@@ -33,6 +33,20 @@ import { SettingsHeader, SettingsHint, SettingsPanel } from "../../ui/settings";
 import { Input } from "../../ui/input";
 import { Badge } from "../../ui/badge";
 import { EmptyState, InlineAlert, Skeleton, SkeletonBar } from "../../ui/state";
+import * as stylex from "@stylexjs/stylex";
+import { sx } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  radius,
+  space,
+  stroke,
+  text,
+  tracking,
+  weight,
+} from "../../ui/tokens.stylex";
+import { settingsMedia } from "../../lib/settings.stylex";
 
 // ── The library: one browsable catalog over the things this instance can be
 // extended with. The server derives it (src/server/library.ts) from the
@@ -204,7 +218,7 @@ function EntryControl({ entry }: { entry: LibraryEntry }) {
     // Setup), drawn as the default sm Button.
     <Button
       size="sm"
-      className="shrink-0"
+      xstyle={styles.addButton}
       render={<a href={entryHref(entry)} />}
     >
       {entry.install === "guided"
@@ -228,16 +242,16 @@ function EntryControl({ entry }: { entry: LibraryEntry }) {
  */
 function CatalogSkeleton() {
   return (
-    <Skeleton label="Loading the library" className="mt-10 px-5">
-      <SkeletonBar className="mb-4 h-4 w-[22%] border-b border-divider pb-3" />
-      <div className="@container">
-        <div className="grid grid-cols-1 gap-x-12 @[560px]:grid-cols-2">
+    <Skeleton label="Loading the library" {...stylex.props(styles.ghost)}>
+      <SkeletonBar width="22%" {...stylex.props(styles.ghostHeading)} />
+      <div {...stylex.props(styles.catalog)}>
+        <div {...stylex.props(styles.catalogGrid)}>
           {CATALOG_GHOST_ROWS.map((row) => (
-            <div key={row.name} className="flex items-center gap-3.5 py-3.5">
-              <SkeletonBar className="size-9 shrink-0 rounded-control" />
-              <div className="min-w-0 flex-1">
-                <SkeletonBar className={row.name} />
-                <SkeletonBar className={`mt-2 h-2.5 ${row.description}`} />
+            <div key={row.name} {...stylex.props(styles.entry)}>
+              <SkeletonBar {...stylex.props(styles.ghostTile)} />
+              <div {...stylex.props(styles.entryText)}>
+                <SkeletonBar width={row.name} />
+                <SkeletonBar line="supporting" width={row.description} />
               </div>
             </div>
           ))}
@@ -249,12 +263,12 @@ function CatalogSkeleton() {
 
 /** Ragged, and a name always shorter than the line under it — see ui/state. */
 const CATALOG_GHOST_ROWS = [
-  { name: "w-[38%]", description: "w-[76%]" },
-  { name: "w-[26%]", description: "w-[58%]" },
-  { name: "w-[44%]", description: "w-[69%]" },
-  { name: "w-[31%]", description: "w-[83%]" },
-  { name: "w-[35%]", description: "w-[62%]" },
-  { name: "w-[23%]", description: "w-[74%]" },
+  { name: "38%", description: "76%" },
+  { name: "26%", description: "58%" },
+  { name: "44%", description: "69%" },
+  { name: "31%", description: "83%" },
+  { name: "35%", description: "62%" },
+  { name: "23%", description: "74%" },
 ];
 
 /**
@@ -274,12 +288,10 @@ function SectionHeading({
   count?: number;
 }) {
   return (
-    <div className="mb-1 flex items-baseline justify-between gap-3 border-b border-divider pb-3">
-      <h2 className="m-0 text-section-title font-title tracking-tight text-fg">
-        {children}
-      </h2>
+    <div {...stylex.props(styles.groupHead)}>
+      <h2 {...stylex.props(styles.groupTitle)}>{children}</h2>
       {count != null && (
-        <span className="text-supporting tabular-nums text-faint">{count}</span>
+        <span {...stylex.props(styles.groupCount)}>{count}</span>
       )}
     </div>
   );
@@ -291,16 +303,14 @@ function EntryCard({ entry }: { entry: LibraryEntry }) {
     // two dozen entries the page reads as boxes rather than as things you can
     // add. The mark carries the row, and the gutter between the columns is
     // what separates one from the next.
-    <div className="flex items-center gap-3.5 py-3.5">
+    <div {...stylex.props(styles.entry)}>
       <EntryIcon entry={entry} size={36} />
-      <div className="min-w-0 flex-1">
+      <div {...stylex.props(styles.entryText)}>
         {/* No "Template" chip: a template's "Use" button already says it
             opens a form to edit rather than installing, and on a phone the
             chip cut the name to a few words. */}
-        <div className="truncate text-item-title font-medium text-fg">
-          {entry.name}
-        </div>
-        <div className="truncate text-supporting text-dim">
+        <div {...sx(styles.entryName, "settings-title")}>{entry.name}</div>
+        <div {...stylex.props(styles.entryDescription)}>
           {entry.description}
           {entry.requires?.length
             ? ` Needs ${entry.requires.map(displayName).join(" and ")}.`
@@ -346,7 +356,7 @@ export function LibraryPanel() {
 
   if (error)
     return (
-      <SettingsPanel className="max-w-none">
+      <SettingsPanel {...stylex.props(styles.widePanel)}>
         {header}
         <InlineAlert>{error}</InlineAlert>
       </SettingsPanel>
@@ -354,16 +364,16 @@ export function LibraryPanel() {
 
   if (!entries)
     return (
-      <SettingsPanel className="max-w-none">
+      <SettingsPanel {...stylex.props(styles.widePanel)}>
         {header}
         <CatalogSkeleton />
       </SettingsPanel>
     );
 
   return (
-    <SettingsPanel className="max-w-none">
+    <SettingsPanel {...stylex.props(styles.widePanel)}>
       {header}
-      <div className="px-5">
+      <div {...stylex.props(styles.search)}>
         <Input
           placeholder="Search the library"
           aria-label="Search the library"
@@ -383,7 +393,7 @@ export function LibraryPanel() {
       )}
 
       {groups.map((group) => (
-        <section key={group.type} className="mt-10 px-5">
+        <section key={group.type} {...stylex.props(styles.group)}>
           <SectionHeading count={group.entries.length}>
             {TYPE_LABELS[group.type]}
           </SectionHeading>
@@ -391,14 +401,14 @@ export function LibraryPanel() {
 					    readable description, one up otherwise. The measure is the
 					    CONTAINER's, not the window's: this panel sits beside the
 					    settings nav. */}
-          <div className="@container">
-            <div className="grid grid-cols-1 gap-x-12 @[560px]:grid-cols-2">
+          <div {...stylex.props(styles.catalog)}>
+            <div {...stylex.props(styles.catalogGrid)}>
               {group.entries.map((entry) => (
                 <EntryCard key={entry.id} entry={entry} />
               ))}
             </div>
           </div>
-          <SettingsHint className="mt-4 px-0">
+          <SettingsHint {...stylex.props(styles.hint)}>
             {TYPE_BLURB[group.type]}
           </SettingsHint>
         </section>
@@ -406,3 +416,110 @@ export function LibraryPanel() {
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  group: { marginTop: space.s40, paddingInline: space.s20 },
+  addButton: {
+    flexShrink: 0,
+  },
+  ghost: {
+    marginTop: space.s40,
+    paddingInline: space.s20,
+  },
+  ghostHeading: {
+    marginBottom: space.s16,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.divider,
+    paddingBottom: space.s12,
+    // Over SkeletonBar's own value (settingsMedia.over).
+    height: { default: null, [settingsMedia.over]: space.s16 },
+  },
+  catalog: {
+    containerType: "inline-size",
+  },
+  catalogGrid: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(1, minmax(0, 1fr))",
+      [settingsMedia.libraryWide]: "repeat(2, minmax(0, 1fr))",
+    },
+    columnGap: space.s48,
+  },
+  entry: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s14,
+    paddingBlock: space.s14,
+  },
+  ghostTile: {
+    width: controlHeight.lg,
+    flexShrink: 0,
+    ["cornerShape"]: corner.squircle,
+    // Over SkeletonBar's own value (settingsMedia.over).
+    height: { default: null, [settingsMedia.over]: controlHeight.lg },
+    borderRadius: { default: null, [settingsMedia.over]: radius.control },
+  },
+  entryText: {
+    minWidth: 0,
+    flex: 1,
+  },
+  groupHead: {
+    marginBottom: space.s4,
+    display: "flex",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: space.s12,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.divider,
+    paddingBottom: space.s12,
+  },
+  groupTitle: {
+    margin: 0,
+    fontSize: text.sectionTitle,
+    fontWeight: weight.title,
+    letterSpacing: tracking.tight,
+    color: color.fg,
+  },
+  groupCount: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  entryName: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  entryDescription: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  widePanel: {
+    // Over SettingsPanel's own value (settingsMedia.over).
+    maxWidth: { default: null, [settingsMedia.over]: "none" },
+  },
+  search: {
+    paddingInline: space.s20,
+  },
+  hint: {
+    // Over SettingsHint's own values (settingsMedia.over).
+    marginTop: { default: null, [settingsMedia.over]: space.s16 },
+    paddingInline: { default: null, [settingsMedia.over]: 0 },
+  },
+});

@@ -10,6 +10,9 @@ import {
   SettingsHint,
 } from "../../ui/settings";
 import { SettingRow } from "./shared";
+import * as stylex from "@stylexjs/stylex";
+import { controlHeight, media, space } from "../../ui/tokens.stylex";
+import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
 interface VoiceKeyStatus {
   configured: boolean;
@@ -102,12 +105,12 @@ export function OpenAIKeySection() {
           <SettingRow
             title="OpenAI key"
             control={
-              <div className="flex items-center gap-2">
+              <div {...stylex.props(styles.keyControl)}>
                 <Input
                   type="password"
                   autoComplete="off"
                   aria-label="OpenAI API key"
-                  className="w-55 max-w-full"
+                  {...stylex.props(styles.keyInput)}
                   value={apiKey}
                   onChange={(e) => setApiKey(e.target.value)}
                   placeholder="sk-…"
@@ -138,7 +141,7 @@ export function OpenAIKeySection() {
                   key={value}
                   value={value}
                   disabled={!status || busy}
-                  className="phone:min-h-11"
+                  {...stylex.props(styles.sourceOption)}
                 >
                   {label}
                 </SegmentedOption>
@@ -151,3 +154,26 @@ export function OpenAIKeySection() {
     </>
   );
 }
+
+const styles = stylex.create({
+  keyControl: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  keyInput: {
+    maxWidth: "100%",
+    // Over Input's own value (settingsMedia.over).
+    width: { default: null, [settingsMedia.over]: settingsSize.input },
+  },
+  sourceOption: {
+    // Over SegmentedOption's own value (settingsMedia.over).
+    minHeight: {
+      default: null,
+      [settingsMedia.over]: {
+        default: null,
+        [media.phone]: controlHeight.touch,
+      },
+    },
+  },
+});

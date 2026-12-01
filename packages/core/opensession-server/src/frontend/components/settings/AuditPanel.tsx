@@ -10,6 +10,17 @@ import { SettingCard, SettingsHeader, SettingsPanel } from "../../ui/settings";
 import { EmptyState } from "../../ui/state";
 import { Switch } from "../../ui/switch";
 import { Select } from "./shared";
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  leading,
+  media,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
 const auditEventSchema = z.looseObject({
   tool_name: z.json().optional(),
@@ -99,16 +110,16 @@ export function AuditPanel() {
     <SettingsPanel>
       <SettingsHeader title="Audit log" />
 
-      <div className="mb-3 flex flex-wrap items-center gap-2 px-5">
+      <div {...stylex.props(styles.filters)}>
         <Select
-          className="w-auto"
+          {...stylex.props(styles.filter)}
           label="Date"
           value={date}
           options={dates.map((d) => ({ value: d, label: d }))}
           onChange={setDate}
         />
         <Select
-          className="w-auto"
+          {...stylex.props(styles.filter)}
           label="Event type"
           value={type}
           options={[
@@ -117,12 +128,12 @@ export function AuditPanel() {
           ]}
           onChange={setType}
         />
-        <label className="flex cursor-pointer items-center gap-2 text-label text-dim">
+        <label {...stylex.props(styles.toggle)}>
           <Switch checked={all} onCheckedChange={setAll} />
           Include tool firehose
         </label>
         <Input
-          className="min-w-36 flex-1"
+          {...stylex.props(styles.search)}
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search (session id, tool, text…)"
@@ -130,7 +141,7 @@ export function AuditPanel() {
         />
       </div>
 
-      <div className="mb-2 px-5 text-meta text-faint">
+      <div {...stylex.props(styles.count)}>
         {loading
           ? "Loading…"
           : `${events.length} of ${total} events (newest first)`}
@@ -142,22 +153,25 @@ export function AuditPanel() {
           const t = String(e.kind || e.msg || "event");
           const sid = e.bks_session_id ?? "";
           return (
-            <div key={i} className={expanded === i ? "bg-pressed" : ""}>
+            <div
+              key={i}
+              {...stylex.props(expanded === i ? styles.expanded : null)}
+            >
               <ListRow
-                className="items-baseline gap-2 rounded-none px-5 py-1.5 text-label"
+                {...stylex.props(styles.row)}
                 onClick={() => setExpanded(expanded === i ? null : i)}
               >
-                <span className="text-faint shrink-0">{time}</span>
-                <span className="text-fg font-medium shrink-0">{t}</span>
+                <span {...stylex.props(styles.time)}>{time}</span>
+                <span {...stylex.props(styles.type)}>{t}</span>
                 {e.run_kind ? (
-                  <span className="text-faint shrink-0">
+                  <span {...stylex.props(styles.time)}>
                     {String(e.run_kind)}
                   </span>
                 ) : null}
-                <span className="text-dim truncate">{auditSummary(e)}</span>
+                <span {...stylex.props(styles.summary)}>{auditSummary(e)}</span>
                 {sid && (
                   <a
-                    className="ml-auto min-w-0 max-w-48 shrink truncate text-meta text-faint underline phone:max-w-32"
+                    {...stylex.props(styles.link)}
                     href={`${BASE_PATH}/session/${sid}`}
                     onClick={(ev) => ev.stopPropagation()}
                   >
@@ -166,7 +180,7 @@ export function AuditPanel() {
                 )}
               </ListRow>
               {expanded === i && (
-                <pre className="m-0 overflow-x-auto border-t border-line px-5 py-2.5 text-meta leading-relaxed text-dim">
+                <pre {...stylex.props(styles.detail)}>
                   {JSON.stringify(e, null, 2)}
                 </pre>
               )}
@@ -179,7 +193,7 @@ export function AuditPanel() {
       </SettingCard>
 
       {events.length < total && (
-        <div className="mt-2">
+        <div {...stylex.props(styles.more)}>
           <Button size="sm" onClick={loadMore}>
             Load more ({total - events.length} left)
           </Button>
@@ -188,3 +202,96 @@ export function AuditPanel() {
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  filters: {
+    marginBottom: space.s12,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s20,
+  },
+  filter: {
+    // Over Select's own value (settingsMedia.over).
+    width: { default: null, [settingsMedia.over]: "auto" },
+  },
+  toggle: {
+    display: "flex",
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  search: {
+    minWidth: settingsSize.auditSearchMin,
+    flex: 1,
+  },
+  count: {
+    marginBottom: space.s8,
+    paddingInline: space.s20,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  expanded: {
+    backgroundColor: color.pressed,
+  },
+  row: {
+    // Over ListRow's own alignment, gap, corner and padding (settingsMedia.over).
+    alignItems: { default: null, [settingsMedia.over]: "baseline" },
+    gap: { default: null, [settingsMedia.over]: space.s8 },
+    borderRadius: { default: null, [settingsMedia.over]: 0 },
+    paddingInline: { default: null, [settingsMedia.over]: space.s20 },
+    paddingBlock: { default: null, [settingsMedia.over]: space.s6 },
+    fontSize: text.label,
+  },
+  time: {
+    flexShrink: 0,
+    color: color.faint,
+  },
+  type: {
+    flexShrink: 0,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  summary: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.dim,
+  },
+  link: {
+    marginLeft: "auto",
+    maxWidth: {
+      default: settingsSize.auditLink,
+      [media.phone]: settingsSize.auditLinkPhone,
+    },
+    minWidth: 0,
+    flexShrink: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    textDecorationLine: "underline",
+  },
+  detail: {
+    margin: 0,
+    overflowX: "auto",
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingInline: space.s20,
+    paddingBlock: space.s10,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  more: {
+    marginTop: space.s8,
+  },
+});

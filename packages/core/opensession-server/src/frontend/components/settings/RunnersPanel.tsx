@@ -16,7 +16,6 @@ import {
   type RunnerInfo,
 } from "../../lib/api/runners";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 import { Field, Input } from "../../ui/input";
 import { Modal } from "../../ui/modal";
 import { OptionSelect } from "../../ui/select";
@@ -32,13 +31,28 @@ import {
 import { GlyphTile } from "../GlyphTile";
 import { IconServer } from "../icons";
 import { clockOptions } from "../../lib/time";
+import * as stylex from "@stylexjs/stylex";
+import { sx } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  font,
+  leading,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
-const stateStyle: Record<RunnerInfo["state"], string> = {
-  online: "bg-green-soft text-green",
-  busy: "bg-yellow-soft text-yellow",
-  offline: "bg-hover text-dim",
-  maintenance: "bg-hover text-dim",
-};
+const stateStyle = stylex.create({
+  online: { backgroundColor: color.greenSoft, color: color.green },
+  busy: { backgroundColor: color.yellowSoft, color: color.yellow },
+  offline: { backgroundColor: color.hover, color: color.dim },
+  maintenance: { backgroundColor: color.hover, color: color.dim },
+});
 
 function resourceSummary(runner: RunnerInfo): string {
   const values = [
@@ -206,15 +220,15 @@ export function RunnersPanel() {
         }
       />
       {connectChoice === "choices" && (
-        <div className="mx-4 mb-4 rounded-lg bg-raised p-4">
-          <div className="text-item-title font-semibold text-fg">
+        <div {...stylex.props(styles.setupCard)}>
+          <div {...sx(styles.setupTitle, "settings-title")}>
             Connect a Runner
           </div>
-          <p className="mb-3 mt-1 text-supporting leading-relaxed text-dim">
+          <p {...stylex.props(styles.setupCopy)}>
             Choose the machine path first. Runners are trusted computers, not
             isolated Sandboxes.
           </p>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div {...stylex.props(styles.setupOptions)}>
             <Button size="sm" onClick={() => void pair()}>
               Connect on this machine
             </Button>
@@ -234,7 +248,7 @@ export function RunnersPanel() {
             </Button>
           </div>
           <Button
-            className="mt-3"
+            xstyle={styles.setupButton}
             size="sm"
             variant="ghost"
             onClick={() => setConnectChoice(null)}
@@ -244,13 +258,13 @@ export function RunnersPanel() {
         </div>
       )}
       {(connectChoice === "ssh" || connectChoice === "kubernetes") && (
-        <div className="mx-4 mb-4 rounded-lg bg-raised p-4">
-          <div className="text-item-title font-semibold text-fg">
+        <div {...stylex.props(styles.setupCard)}>
+          <div {...sx(styles.setupTitle, "settings-title")}>
             {connectChoice === "ssh"
               ? "Migrate an SSH machine"
               : "Connect a Kubernetes GPU Runner"}
           </div>
-          <p className="mb-3 mt-1 text-supporting leading-relaxed text-dim">
+          <p {...stylex.props(styles.setupCopy)}>
             Select a preconfigured operator target. The migration installs and
             starts only the Runner service, then the machine connects outbound.
           </p>
@@ -265,7 +279,7 @@ export function RunnersPanel() {
                 }))}
                 onChange={setBootstrapTargetId}
               />
-              <div className="mt-3 flex gap-2">
+              <div {...stylex.props(styles.setupActions)}>
                 <Button size="sm" onClick={() => void startBootstrap()}>
                   Connect
                 </Button>
@@ -280,12 +294,12 @@ export function RunnersPanel() {
             </>
           ) : (
             <>
-              <p className="mb-0 text-supporting text-dim">
+              <p {...stylex.props(styles.setupNote)}>
                 No configured {connectChoice === "ssh" ? "SSH" : "Kubernetes"}{" "}
                 targets are available.
               </p>
               <Button
-                className="mt-3"
+                xstyle={styles.setupButton}
                 size="sm"
                 variant="ghost"
                 onClick={() => setConnectChoice("choices")}
@@ -298,32 +312,32 @@ export function RunnersPanel() {
       )}
 
       {pairing && (
-        <div className="mx-4 mb-4 rounded-lg bg-raised p-4">
-          <div className="text-item-title font-semibold text-fg">
+        <div {...stylex.props(styles.setupCard)}>
+          <div {...sx(styles.setupTitle, "settings-title")}>
             Connect on this machine
           </div>
-          <p className="mb-3 mt-1 text-supporting leading-relaxed text-dim">
+          <p {...stylex.props(styles.setupCopy)}>
             Run this once on the computer. It detects capabilities and opens a
             reconnecting Runner channel.
           </p>
-          <div className="flex flex-wrap items-center gap-2">
+          <div {...stylex.props(styles.row)}>
             <Input
               readOnly
               aria-label="Pairing command"
               value={pairingCommand(pairing.code)}
-              className="min-w-0 flex-1 font-mono text-xs"
+              {...stylex.props(styles.pairingCommand)}
             />
             <Button onClick={() => void copy()}>Copy</Button>
             <Button variant="ghost" onClick={() => setPairing(null)}>
               Done
             </Button>
           </div>
-          <p className="mb-0 mt-2 text-supporting text-faint">
+          <p {...stylex.props(styles.pairingHint)}>
             This one-time code expires at{" "}
             {new Date(pairing.expiresAt).toLocaleTimeString([], clockOptions())}
             .
           </p>
-          <p className="mb-0 mt-1 text-supporting text-faint">
+          <p {...stylex.props(styles.pairingExpiry)}>
             New machine? Install the command first: install.sh on macOS and
             Linux, install.ps1 on Windows.
           </p>
@@ -343,18 +357,18 @@ export function RunnersPanel() {
         <SettingCardSkeleton rows={3} icon={40} label="Loading Runners" />
       ) : !runners.length ? (
         <SettingCard>
-          <div className="px-5 py-5">
-            <div className="text-item-title font-medium text-fg">
+          <div {...stylex.props(styles.intro)}>
+            <div {...sx(styles.introTitle, "settings-title")}>
               No Runners connected
             </div>
-            <p className="mb-0 mt-1 text-supporting leading-relaxed text-dim">
+            <p {...stylex.props(styles.introCopy)}>
               Choose a computer, connect it with a pairing command, then choose
               its permissions.
             </p>
           </div>
         </SettingCard>
       ) : (
-        <div className="grid gap-3">
+        <div {...stylex.props(styles.runners)}>
           {runners.map((runner) => (
             <RunnerRow
               key={runner.id}
@@ -397,35 +411,30 @@ function RunnerRow({
   return (
     <>
       <SettingCard>
-        <div className="grid grid-cols-[minmax(0,1fr)_5.75rem] gap-x-4 px-5 py-4 desktop:grid-cols-[minmax(0,1fr)_13rem]">
-          <div className="col-start-1 row-start-1 flex min-w-0 items-start gap-3">
+        <div {...stylex.props(styles.runner)}>
+          <div {...stylex.props(styles.runnerLead)}>
             <RunnerIcon />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-item-title font-semibold text-fg">
+            <div {...stylex.props(styles.runnerText)}>
+              <div {...stylex.props(styles.row)}>
+                <span {...sx(styles.setupTitle, "settings-title")}>
                   {runner.label || runner.name}
                 </span>
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-meta font-medium capitalize",
-                    stateStyle[runner.state],
-                  )}
-                >
+                <span {...stylex.props(styles.state, stateStyle[runner.state])}>
                   {runner.state}
                 </span>
               </div>
-              <div className="mt-1 text-supporting leading-relaxed text-dim">
+              <div {...stylex.props(styles.runnerDescription)}>
                 {runner.platform} · {runner.arch} · {resourceSummary(runner)}
               </div>
               {runner.workload && (
-                <div className="mt-2 text-supporting text-dim">
+                <div {...stylex.props(styles.runnerResources)}>
                   Working:{" "}
                   {runner.workload.operation ||
                     runner.workload.sessionId ||
                     "session work"}
                 </div>
               )}
-              <div className="mt-2 grid gap-0.5 text-meta text-faint">
+              <div {...stylex.props(styles.runnerFacts)}>
                 {runner.capabilities.toolchains.length > 0 && (
                   <div>{runner.capabilities.toolchains.join(" · ")}</div>
                 )}
@@ -447,14 +456,17 @@ function RunnerRow({
                   </div>
                 )}
                 {runner.aws && (
-                  <div className="truncate" title={runner.aws.roleArn}>
+                  <div
+                    {...stylex.props(styles.truncate)}
+                    title={runner.aws.roleArn}
+                  >
                     AWS role · {runner.aws.roleArn}
                   </div>
                 )}
               </div>
             </div>
           </div>
-          <div className="col-start-2 row-start-1 flex justify-end self-start">
+          <div {...stylex.props(styles.runnerActions)}>
             <Button size="sm" onClick={() => setEditing(true)}>
               Configure
             </Button>
@@ -547,7 +559,9 @@ function RunnerDetails({
         title={runner.label || runner.name}
         description={
           <>
-            <span className={`capitalize ${stateStyle[runner.state]}`}>
+            <span
+              {...stylex.props(styles.capitalize, stateStyle[runner.state])}
+            >
               {runner.state}
             </span>{" "}
             · {runner.platform} · {runner.arch} · {resourceSummary(runner)}
@@ -563,10 +577,10 @@ function RunnerDetails({
 		    actually are: what the Runner is called, who may use it, and what
 		    it is doing. 20px between them against 12px inside. */}
       <form
-        className="flex flex-col gap-5"
+        {...stylex.props(styles.form)}
         onSubmit={(event) => void save(event)}
       >
-        <div className="flex flex-col gap-3">
+        <div {...stylex.props(styles.fields)}>
           <Field label="Label">
             <Input
               ref={labelRef}
@@ -586,7 +600,7 @@ function RunnerDetails({
             />
           </Field>
         </div>
-        <div className="flex flex-col gap-3">
+        <div {...stylex.props(styles.fields)}>
           <Field
             label="Allowed people"
             title="Comma-separated. Blank means every workspace member."
@@ -626,7 +640,7 @@ function RunnerDetails({
         {/* What runs on the Runner may reach in AWS. The host assumes this
 		    role and hands the Runner the role session only, so blank means
 		    no AWS credentials from Open Session at all. */}
-        <div className="flex flex-col gap-3">
+        <div {...stylex.props(styles.fields)}>
           <Field
             label="AWS role ARN"
             title="Runs on this Runner get a session for this IAM role, assumed by the Open Session host. Blank means no AWS credentials."
@@ -637,7 +651,7 @@ function RunnerDetails({
               placeholder="arn:aws:iam::123456789012:role/name"
               autoCapitalize="none"
               spellCheck={false}
-              className="font-mono text-xs"
+              {...stylex.props(styles.monoInput)}
             />
           </Field>
           <Field
@@ -657,7 +671,7 @@ function RunnerDetails({
         {/* Label left, control right: the shape every toggle in settings
 			    already has, so two of them read as a list rather than as pairs
 			    floating in a row. */}
-        <div className="flex flex-col">
+        <div {...stylex.props(styles.column)}>
           <SwitchRow
             label="Maintenance"
             checked={maintenance}
@@ -687,7 +701,7 @@ function RunnerDetails({
           >
             Revoke
           </Button>
-          <span className="flex-1" />
+          <span {...stylex.props(styles.spacer)} />
           <Modal.Close
             render={
               <Button variant="ghost" disabled={busy}>
@@ -719,7 +733,7 @@ function SwitchRow({
   // chrome. Two label colours at one size in one dialog reads as arbitrary,
   // and it is the values (the typed text, the lit switch) that should carry.
   return (
-    <label className="flex min-h-9 items-center justify-between gap-4 text-label font-medium text-dim">
+    <label {...stylex.props(styles.field)}>
       {label}
       <Switch
         checked={checked}
@@ -736,3 +750,223 @@ function list(value: string): string[] {
     .map((item) => item.trim())
     .filter(Boolean);
 }
+
+const styles = stylex.create({
+  capitalize: { textTransform: "capitalize" },
+  setupCard: {
+    marginInline: space.s16,
+    marginBottom: space.s16,
+    borderRadius: radius.lg,
+    backgroundColor: color.raised,
+    padding: space.s16,
+    ["cornerShape"]: corner.squircle,
+  },
+  setupTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  setupCopy: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginTop: space.s4,
+    marginBottom: space.s12,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  setupOptions: {
+    display: "grid",
+    gap: space.s8,
+    gridTemplateColumns: {
+      default: "repeat(3, minmax(0, 1fr))",
+      [media.small]: "none",
+    },
+  },
+  setupButton: {
+    marginTop: space.s12,
+  },
+  setupActions: {
+    marginTop: space.s12,
+    display: "flex",
+    gap: space.s8,
+  },
+  setupNote: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginBottom: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  row: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  pairingCommand: {
+    minWidth: 0,
+    flex: 1,
+    fontFamily: font.mono,
+    // Over Input's own type, at both widths (settingsMedia.over).
+    fontSize: {
+      default: null,
+      [settingsMedia.over]: { default: text.label, [media.phone]: text.label },
+    },
+    lineHeight: { default: null, [settingsMedia.over]: leading.small },
+  },
+  pairingHint: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginTop: space.s8,
+    marginBottom: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  pairingExpiry: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginTop: space.s4,
+    marginBottom: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  intro: {
+    paddingInline: space.s20,
+    paddingBlock: space.s20,
+  },
+  introTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  introCopy: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginTop: space.s4,
+    marginBottom: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  runners: {
+    display: "grid",
+    gap: space.s12,
+  },
+  runner: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: `minmax(0, 1fr) ${settingsSize.hostAction}`,
+      [media.desktop]: `minmax(0, 1fr) ${settingsSize.hostActionDesktop}`,
+    },
+    columnGap: space.s16,
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+  },
+  runnerLead: {
+    gridColumnStart: 1,
+    gridRowStart: 1,
+    display: "flex",
+    minWidth: 0,
+    alignItems: "flex-start",
+    gap: space.s12,
+  },
+  runnerText: {
+    minWidth: 0,
+    flex: 1,
+  },
+  state: {
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    paddingInline: space.s8,
+    paddingBlock: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    textTransform: "capitalize",
+  },
+  runnerDescription: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginTop: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  runnerResources: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginTop: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  runnerFacts: {
+    marginTop: space.s8,
+    display: "grid",
+    gap: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  runnerActions: {
+    gridColumnStart: 2,
+    gridRowStart: 1,
+    display: "flex",
+    justifyContent: "flex-end",
+    alignSelf: "flex-start",
+  },
+  form: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s20,
+  },
+  fields: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s12,
+  },
+  monoInput: {
+    fontFamily: font.mono,
+    // Over Input's own type, at both widths (settingsMedia.over).
+    fontSize: {
+      default: null,
+      [settingsMedia.over]: { default: text.label, [media.phone]: text.label },
+    },
+    lineHeight: { default: null, [settingsMedia.over]: leading.small },
+  },
+  column: {
+    display: "flex",
+    flexDirection: "column",
+  },
+  spacer: {
+    flex: 1,
+  },
+  field: {
+    display: "flex",
+    minHeight: controlHeight.lg,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s16,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+});

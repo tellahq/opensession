@@ -37,6 +37,18 @@ import { IconKey, IconPeople, IconPlus, IconTrash, IconUser } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 import { InlineAlert } from "../../ui/state";
 import { SettingRow } from "./shared";
+import * as stylex from "@stylexjs/stylex";
+import { sx } from "../../ui/sx";
+import {
+  color,
+  corner,
+  leading,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
 // ── Keychain: per-person credentials sessions can BORROW with your approval
 // (src/server/keychain.ts). Registration lives here rather than in a tool
@@ -95,19 +107,21 @@ export function KeychainPanel() {
       >
         Add
       </Menu.Trigger>
-      <Menu.Popup align="end" sideOffset={4} className="min-w-56">
+      <Menu.Popup align="end" sideOffset={4} {...stylex.props(styles.addMenu)}>
         <Menu.Item onClick={() => setAdding("login")}>
-          <IconUser size={20} className="text-dim" />
-          <span className="flex min-w-0 flex-1 flex-col">
+          <IconUser size={20} {...stylex.props(styles.menuGlyph)} />
+          <span {...stylex.props(styles.menuText)}>
             <span>Login</span>
-            <span className="text-meta text-faint">Username and password</span>
+            <span {...stylex.props(styles.menuHint)}>
+              Username and password
+            </span>
           </span>
         </Menu.Item>
         <Menu.Item onClick={() => setAdding("api")}>
-          <IconKey size={20} className="text-dim" />
-          <span className="flex min-w-0 flex-1 flex-col">
+          <IconKey size={20} {...stylex.props(styles.menuGlyph)} />
+          <span {...stylex.props(styles.menuText)}>
             <span>API key</span>
-            <span className="text-meta text-faint">Sent with each call</span>
+            <span {...stylex.props(styles.menuHint)}>Sent with each call</span>
           </span>
         </Menu.Item>
       </Menu.Popup>
@@ -184,14 +198,14 @@ export function KeychainPanel() {
     <SettingRow
       key={c.id}
       title={
-        <span className="flex min-w-0 items-center gap-3">
+        <span {...stylex.props(styles.credentialLead)}>
           <IconTile name={c.service} size={32} />
-          <span className="min-w-0">
-            <span className="flex items-center gap-2">
-              <span className="truncate">{c.service}</span>
+          <span {...stylex.props(styles.credentialText)}>
+            <span {...stylex.props(styles.credentialName)}>
+              <span {...stylex.props(styles.truncate)}>{c.service}</span>
               {c.scope === "workspace" && <Badge>Shared</Badge>}
             </span>
-            <span className="mt-0.5 block truncate text-supporting font-normal text-dim">
+            <span {...stylex.props(styles.credentialMeta)}>
               {c.mine ? credentialReach(c) : `From ${c.owner}`}
             </span>
           </span>
@@ -206,7 +220,7 @@ export function KeychainPanel() {
             />
             <Menu.Popup align="end" sideOffset={4}>
               <Menu.Item onClick={() => setScope(c)}>
-                <IconPeople size={20} className="text-dim" />
+                <IconPeople size={20} {...stylex.props(styles.menuGlyph)} />
                 {c.scope === "workspace"
                   ? "Make personal"
                   : "Share with everyone"}
@@ -273,10 +287,10 @@ export function KeychainPanel() {
               <SettingRow
                 key={a.id}
                 title={
-                  <span className="flex min-w-0 items-start gap-3">
+                  <span {...stylex.props(styles.consentLead)}>
                     <UserAvatar name={a.requestedBy} size={32} />
-                    <span className="min-w-0">
-                      <span className="block">
+                    <span {...stylex.props(styles.credentialText)}>
+                      <span {...stylex.props(styles.consentName)}>
                         {a.requestedBy} wants{" "}
                         {a.run?.group
                           ? sameRun(a)
@@ -284,7 +298,7 @@ export function KeychainPanel() {
                               .join(" and ")
                           : serviceOf(a.credentialId)}
                       </span>
-                      <span className="mt-0.5 block text-supporting font-normal text-dim">
+                      <span {...stylex.props(styles.consentMeta)}>
                         {a.requestedMode === "release"
                           ? "The password, which the agent will see"
                           : a.run
@@ -296,14 +310,14 @@ export function KeychainPanel() {
                         {a.purpose}
                       </span>
                       {a.run && (
-                        <code className="mt-1.5 block truncate text-meta text-faint">
+                        <code {...stylex.props(styles.consentScope)}>
                           {a.run.command}
                         </code>
                       )}
                     </span>
                   </span>
                 }
-                controlClassName="flex flex-wrap justify-end gap-1"
+                controlStyle={styles.consentActions}
                 control={
                   <>
                     <Button
@@ -355,17 +369,17 @@ export function KeychainPanel() {
       )}
 
       {data.credentials.length === 0 ? (
-        <div className="mt-8 flex flex-col items-center gap-3 rounded-2xl px-6 py-12 text-center">
-          <span className="flex size-12 items-center justify-center rounded-xl bg-raised text-dim">
+        <div {...stylex.props(styles.empty)}>
+          <span {...stylex.props(styles.emptyGlyph)}>
             <IconKey size={24} />
           </span>
-          <div className="text-item-title font-semibold text-fg">
+          <div {...sx(styles.emptyTitle, "settings-title")}>
             No credentials yet
           </div>
-          <p className="m-0 max-w-sm text-supporting text-dim">
+          <p {...stylex.props(styles.emptyCopy)}>
             Add a test login or an API key that sessions can borrow.
           </p>
-          <div className="mt-2 flex gap-2">
+          <div {...stylex.props(styles.emptyActions)}>
             <Button size="sm" onClick={() => setAdding("login")}>
               Add login
             </Button>
@@ -399,13 +413,13 @@ export function KeychainPanel() {
               <SettingRow
                 key={g.id}
                 title={
-                  <span className="flex min-w-0 items-center gap-3">
+                  <span {...stylex.props(styles.credentialLead)}>
                     <UserAvatar name={g.requestedBy} size={32} />
-                    <span className="min-w-0">
-                      <span className="block truncate">
+                    <span {...stylex.props(styles.credentialText)}>
+                      <span {...stylex.props(styles.truncateBlock)}>
                         {g.requestedBy} · {serviceOf(g.credentialId)}
                       </span>
-                      <span className="mt-0.5 block truncate text-supporting font-normal text-dim">
+                      <span {...stylex.props(styles.credentialMeta)}>
                         {expiresIn(g.expiresAt)} · {g.purpose}
                       </span>
                     </span>
@@ -513,8 +527,8 @@ function AddCredentialForm({
         title="Add API key"
         description="Sent with each call a session makes. The agent never sees it."
       />
-      <form className="flex flex-col gap-5" onSubmit={submit}>
-        <div className="flex flex-col gap-3">
+      <form {...stylex.props(styles.form)} onSubmit={submit}>
+        <div {...stylex.props(styles.fields)}>
           <Field label="Service">
             <Input
               ref={serviceRef}
@@ -551,7 +565,7 @@ function AddCredentialForm({
             />
           </Field>
         </div>
-        <div className="flex flex-col gap-3">
+        <div {...stylex.props(styles.fields)}>
           <Field label="Injection header">
             <Input
               value={header}
@@ -579,14 +593,14 @@ function AddCredentialForm({
               spellCheck={false}
             />
           </Field>
-          <label className="flex cursor-pointer items-center gap-2 text-label">
+          <label {...stylex.props(styles.choice)}>
             <Checkbox
               checked={statusOnly}
               onCheckedChange={(v) => setStatusOnly(v === true)}
             />
             Return only the status code, never the response
           </label>
-          <label className="flex cursor-pointer items-center gap-2 text-label">
+          <label {...stylex.props(styles.choice)}>
             <Checkbox
               checked={workspace}
               onCheckedChange={(v) => setWorkspace(v === true)}
@@ -595,7 +609,7 @@ function AddCredentialForm({
           </label>
           {/* The hint belongs to this zone, so it sits inside it rather
 					    than floating between the fields and the actions. */}
-          <p className="m-0 text-supporting leading-relaxed text-faint">
+          <p {...stylex.props(styles.formHint)}>
             Limits here cap anything you approve later.
           </p>
         </div>
@@ -667,8 +681,8 @@ function AddLoginForm({
         title="Add login"
         description="A test account sessions can sign in with. You approve each use."
       />
-      <form className="flex flex-col gap-5" onSubmit={submit}>
-        <div className="flex flex-col gap-3">
+      <form {...stylex.props(styles.form)} onSubmit={submit}>
+        <div {...stylex.props(styles.fields)}>
           <Field label="Service">
             <Input
               ref={serviceRef}
@@ -738,3 +752,170 @@ function list(value: string): string[] {
     .map((item) => item.trim())
     .filter(Boolean);
 }
+
+const styles = stylex.create({
+  consentActions: {
+    display: "flex",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    gap: space.s4,
+  },
+  addMenu: {
+    // Over Menu.Popup's own value (settingsMedia.over).
+    minWidth: {
+      default: null,
+      [settingsMedia.over]: settingsSize.keychainMenu,
+    },
+  },
+  menuGlyph: {
+    color: color.dim,
+  },
+  menuText: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+  menuHint: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  credentialLead: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s12,
+  },
+  credentialText: {
+    minWidth: 0,
+  },
+  credentialName: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  credentialMeta: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginTop: space.s2,
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  consentLead: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "flex-start",
+    gap: space.s12,
+  },
+  consentName: {
+    display: "block",
+  },
+  consentMeta: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginTop: space.s2,
+    display: "block",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  consentScope: {
+    marginTop: space.s6,
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  empty: {
+    marginTop: space.s32,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: space.s12,
+    borderRadius: radius.xxl,
+    paddingInline: space.s24,
+    paddingBlock: space.s48,
+    textAlign: "center",
+    ["cornerShape"]: corner.squircle,
+  },
+  emptyGlyph: {
+    display: "flex",
+    width: space.s48,
+    height: space.s48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.xl,
+    backgroundColor: color.raised,
+    color: color.dim,
+    ["cornerShape"]: corner.squircle,
+  },
+  emptyTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  emptyCopy: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    margin: 0,
+    maxWidth: settingsSize.emptyMeasure,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  emptyActions: {
+    marginTop: space.s8,
+    display: "flex",
+    gap: space.s8,
+  },
+  truncateBlock: {
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  form: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s20,
+  },
+  fields: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s12,
+  },
+  choice: {
+    display: "flex",
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.label,
+  },
+  formHint: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.faint,
+  },
+});

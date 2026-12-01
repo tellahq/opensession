@@ -16,6 +16,8 @@ import {
 import { toast } from "../../ui/toast";
 import { SandboxScriptDialog } from "./SandboxScriptDialog";
 import { Select, SettingRow } from "./shared";
+import * as stylex from "@stylexjs/stylex";
+import { color, opacity, text, weight } from "../../ui/tokens.stylex";
 
 const AGENT_IDLE_PRESETS = [2, 5, 10, 15, 30, 60];
 const HUMAN_IDLE_PRESETS = [5, 10, 20, 30, 60, 120];
@@ -70,11 +72,7 @@ export function SandboxSleepSettings() {
           title="Agent idle sleep"
           desc="After the agent finishes."
           control={
-            <div
-              className={
-                savingIdle ? "pointer-events-none opacity-60" : undefined
-              }
-            >
+            <div {...stylex.props(savingIdle ? styles.saving : null)}>
               <Select
                 label="Agent idle timeout"
                 value={String(agentMinutes)}
@@ -93,11 +91,7 @@ export function SandboxSleepSettings() {
           title="Human idle sleep"
           desc="After your last prompt, Portal, Terminal or Desktop use."
           control={
-            <div
-              className={
-                savingIdle ? "pointer-events-none opacity-60" : undefined
-              }
-            >
+            <div {...stylex.props(savingIdle ? styles.saving : null)}>
               <Select
                 label="Human idle timeout"
                 value={String(humanMinutes)}
@@ -129,7 +123,7 @@ export function SandboxSleepSettings() {
           title="Sandbox agent"
           desc="Runs commands without the provider's API."
           control={
-            <span className="text-supporting text-faint">
+            <span {...stylex.props(styles.hint)}>
               {agentProviders.length ? agentProviders.join(", ") : "Off"}
             </span>
           }
@@ -152,3 +146,18 @@ export function SandboxSleepSettings() {
     </>
   );
 }
+
+const styles = stylex.create({
+  saving: {
+    pointerEvents: "none",
+    opacity: opacity.glyphMuted,
+  },
+  hint: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});

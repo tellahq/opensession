@@ -32,6 +32,18 @@ import {
 import { toast } from "../../ui/toast";
 import { getCurrentUser } from "../UserPicker";
 import { Select, SettingRow } from "./shared";
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  corner,
+  opacity,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { settingsMedia } from "../../lib/settings.stylex";
 
 type Scope = "workspace" | "personal";
 
@@ -74,7 +86,7 @@ function SandboxDefaultRow({ scope }: { scope: Scope }) {
         title={scope === "personal" ? "Runs in" : "Default sandbox"}
         desc={loadError}
         control={
-          <span className="text-supporting text-faint">
+          <span {...stylex.props(styles.hint)}>
             {loadError ? "Unavailable" : "Loading…"}
           </span>
         }
@@ -153,10 +165,10 @@ function SandboxDefaultRow({ scope }: { scope: Scope }) {
       title={scope === "personal" ? "Runs in" : "New sessions run in"}
       desc={
         scope === "personal" ? undefined : (
-          <span className="flex flex-col gap-1.5">
+          <span {...stylex.props(styles.repoText)}>
             <span>For everyone in the organization.</span>
             {overrides.length > 0 && (
-              <span className="flex flex-col gap-1">
+              <span {...stylex.props(styles.repoTitle)}>
                 <span>
                   <Button
                     size="sm"
@@ -168,15 +180,14 @@ function SandboxDefaultRow({ scope }: { scope: Scope }) {
                   </Button>
                 </span>
                 {showOverrides && (
-                  <span className="flex flex-wrap gap-1.5 pt-0.5">
+                  <span {...stylex.props(styles.chips)}>
                     {overrides.map((item) => (
-                      <span
-                        key={item.repoId}
-                        className="inline-flex items-center gap-1 rounded-md border border-divider-soft bg-panel-surface px-2 py-0.5 text-meta text-fg"
-                      >
-                        <span className="font-medium">{item.label}</span>
-                        <span className="text-faint">·</span>
-                        <span className="text-dim">
+                      <span key={item.repoId} {...stylex.props(styles.chip)}>
+                        <span {...stylex.props(styles.chipLabel)}>
+                          {item.label}
+                        </span>
+                        <span {...stylex.props(styles.chipDot)}>·</span>
+                        <span {...stylex.props(styles.chipValue)}>
                           {providerLabel(item.provider)}
                         </span>
                       </span>
@@ -189,7 +200,7 @@ function SandboxDefaultRow({ scope }: { scope: Scope }) {
         )
       }
       control={
-        <div className={saving ? "pointer-events-none opacity-60" : undefined}>
+        <div {...stylex.props(saving ? styles.saving : null)}>
           <Select
             label={`${scope === "personal" ? "Personal" : "Workspace"} default environment`}
             value={value}
@@ -324,11 +335,9 @@ export function ProjectSandboxDefaults({ repoId }: { repoId?: string } = {}) {
                   }
                   control={
                     <div
-                      className={
-                        saving === `${repo.id}:repo`
-                          ? "pointer-events-none opacity-60"
-                          : undefined
-                      }
+                      {...stylex.props(
+                        saving === `${repo.id}:repo` ? styles.saving : null,
+                      )}
                     >
                       <Select
                         label={`${label} default environment`}
@@ -364,11 +373,11 @@ export function ProjectSandboxDefaults({ repoId }: { repoId?: string } = {}) {
                   }
                   control={
                     <div
-                      className={
+                      {...stylex.props(
                         saving === `${repo.id}:repo-portals`
-                          ? "pointer-events-none opacity-60"
-                          : undefined
-                      }
+                          ? styles.saving
+                          : null,
+                      )}
                     >
                       <Select
                         label={`${label} Portal environment`}
@@ -405,7 +414,7 @@ export function ProjectSandboxDefaults({ repoId }: { repoId?: string } = {}) {
                         : "Optional. Set up Sandboxes for this project without committing anything."
                     }
                     control={
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div {...stylex.props(styles.actions)}>
                         <Button
                           size="sm"
                           variant="ghost"
@@ -455,7 +464,7 @@ export function ProjectSandboxDefaults({ repoId }: { repoId?: string } = {}) {
 export function WorkspaceSandboxDefaults() {
   return (
     <>
-      <SettingsGroupLabel className="mt-0">
+      <SettingsGroupLabel {...stylex.props(styles.firstLabel)}>
         Session environment
       </SettingsGroupLabel>
       <SettingCard>
@@ -465,3 +474,69 @@ export function WorkspaceSandboxDefaults() {
     </>
   );
 }
+
+const styles = stylex.create({
+  hint: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  repoText: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s6,
+  },
+  repoTitle: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s4,
+  },
+  chips: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: space.s6,
+    paddingTop: space.s2,
+  },
+  chip: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s4,
+    borderRadius: radius.md,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.dividerSoft,
+    backgroundColor: color.panelSurface,
+    paddingInline: space.s8,
+    paddingBlock: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.fg,
+    ["cornerShape"]: corner.squircle,
+  },
+  chipLabel: {
+    fontWeight: weight.medium,
+  },
+  chipDot: {
+    color: color.faint,
+  },
+  chipValue: {
+    color: color.dim,
+  },
+  saving: {
+    pointerEvents: "none",
+    opacity: opacity.glyphMuted,
+  },
+  actions: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  firstLabel: {
+    // Over SettingsGroupLabel's own top margin (settingsMedia.over).
+    marginTop: { default: null, [settingsMedia.over]: 0 },
+  },
+});

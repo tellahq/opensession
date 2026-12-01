@@ -32,6 +32,14 @@ import {
   setServerHealthMonitorPref,
 } from "../../lib/server-health-pref";
 import { SettingRow } from "./shared";
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  controlHeight,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 
 /** The server's own CPU, memory and disk, shown in the sidebar. A per-device
  *  readout for whoever looks after the server, so it lives with the Server
@@ -317,7 +325,7 @@ export function StoragePanel() {
                         }
                       />
                     </SettingsField>
-                    <label className="mb-3 flex min-h-10 items-center justify-between gap-4 text-label font-medium text-dim">
+                    <label {...stylex.props(styles.field)}>
                       Path-style URLs
                       <Switch
                         aria-label="Path-style URLs"
@@ -358,3 +366,17 @@ export function StoragePanel() {
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  field: {
+    marginBottom: space.s12,
+    display: "flex",
+    minHeight: controlHeight.xl,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s16,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+});
