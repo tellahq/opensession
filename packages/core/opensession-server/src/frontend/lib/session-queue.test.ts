@@ -15,7 +15,6 @@ function derive(
     outboxItems: PromptOutboxItem[];
     landedOutboxIds: Set<string>;
     entries: TranscriptEntry[];
-    settingUpWorkspace: boolean;
   }> = {},
 ) {
   return deriveSessionQueue({
@@ -26,7 +25,6 @@ function derive(
     outboxItems: [],
     landedOutboxIds: new Set(),
     entries: [],
-    settingUpWorkspace: false,
     now: NOW,
     ...overrides,
   });

@@ -3,7 +3,7 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { motion } from "motion/react";
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "./sx";
+import { sx, type LayoutStyles } from "./sx";
 import {
   color,
   controlHeight,
@@ -136,12 +136,23 @@ const styles = stylex.create({
     backgroundImage: material.controlGloss,
     boxShadow: material.knobShadow,
   },
+  /** `fill`: the group takes its row and the options share it evenly. */
+  trackFill: { display: "flex", width: "100%" },
+  optionFill: { flex: 1 },
+  /** `bare`: the options only, for a group set inside a well that already
+   *  draws the track (the date picker's popup). */
+  trackBare: {
+    borderRadius: 0,
+    backgroundColor: color.transparent,
+    padding: 0,
+  },
 });
 
 const SegmentedContext = React.createContext<{
   knobId: string;
   value: string | null;
   size: Size;
+  fill?: boolean;
 }>({
   knobId: "",
   value: null,
@@ -154,6 +165,9 @@ export function Segmented({
   onValueChange,
   size = "md",
   knobId: knobIdProp,
+  fill = false,
+  bare = false,
+  xstyle,
   className,
   children,
   ...props
@@ -172,11 +186,16 @@ export function Segmented({
    *  value, so it travels between the two instead of blinking across. Pass
    *  the same id to `SegmentedKnob` over there. */
   knobId?: string;
+  /** Take the whole row, the options sharing it evenly. */
+  fill?: boolean;
+  /** No track of its own: the options sit straight on their host. */
+  bare?: boolean;
+  xstyle?: LayoutStyles;
 }) {
   const ownId = React.useId();
   const knobId = knobIdProp ?? ownId;
   return (
-    <SegmentedContext.Provider value={{ knobId, value, size }}>
+    <SegmentedContext.Provider value={{ knobId, value, size, fill }}>
       <ToggleGroup
         aria-label={label}
         value={value === null ? [] : [value]}
@@ -184,7 +203,15 @@ export function Segmented({
           const picked = next[0];
           if (picked !== undefined && picked !== value) onValueChange(picked);
         }}
-        {...sx(styles.track, className)}
+        {...sx(
+          [
+            styles.track,
+            fill && styles.trackFill,
+            bare && styles.trackBare,
+            xstyle,
+          ],
+          className,
+        )}
         {...props}
       >
         {children}
@@ -201,7 +228,12 @@ export function SegmentedOption({
 }: Omit<React.ComponentPropsWithoutRef<"button">, "value"> & {
   value: string;
 }) {
-  const { knobId, value: current, size } = React.useContext(SegmentedContext);
+  const {
+    knobId,
+    value: current,
+    size,
+    fill,
+  } = React.useContext(SegmentedContext);
   const selected = current === value;
   return (
     <Toggle
@@ -214,6 +246,7 @@ export function SegmentedOption({
           styles.option,
           size === "sm" ? styles.sm : styles.md,
           selected ? styles.selected : styles.idle,
+          fill && styles.optionFill,
         ],
         className,
       )}
