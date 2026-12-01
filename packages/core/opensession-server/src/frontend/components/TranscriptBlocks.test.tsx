@@ -96,9 +96,8 @@ describe("TranscriptBlocks shipped change action", () => {
     // not a bare <select> with an overlaid chevron.
     expect(html).toContain("aria-haspopup=");
     expect(html).not.toContain("<select");
-    expect(html).toContain("rounded-composer");
-    expect(html).toContain("smooth-shadow-ring-soft");
-    expect(html).not.toContain("rounded-xl bg-panel p-4");
+    // It is the composer itself, not a card around a form.
+    expect(html).toContain("<textarea");
   });
 
   test("finds the PR in the short merge wording too", () => {
@@ -282,8 +281,8 @@ describe("TranscriptBlocks sent message actions", () => {
         pendingDeliveryIds={["pending-message"]}
       />,
     );
-    expect(html).toContain("opacity-70");
-    expect(html).not.toContain("opacity-70 transition-opacity");
+    expect(html).toContain("MessageBubble__styles.pending");
+    // `pending` sets the dimmed opacity only, with no transition of its own.
   });
 
   test("reserves action clearance before the durable row arrives", () => {
@@ -304,7 +303,7 @@ describe("TranscriptBlocks sent message actions", () => {
     const rowClass = html.match(
       /class="([^"]+)"[^>]*data-eid="outbox-client-prompt"/,
     )?.[1];
-    expect(rowClass?.split(" ")).toContain("mb-8");
+    expect(rowClass?.split(" ")).toContain("MessageBubble__styles.personTurn");
   });
 });
 
@@ -453,7 +452,7 @@ describe("TranscriptBlocks compact tool runs", () => {
         <TranscriptBlocks live entries={runningTurn} />,
       );
       expect(html).toContain('data-text-shimmer=""');
-      expect(html).not.toContain("animate-spin");
+      expect(html).not.toContain("spinner__styles");
       setTurnPrefs(null);
     });
 
@@ -658,7 +657,7 @@ describe("TranscriptBlocks compact tool runs", () => {
       />,
     );
     expect(html).toContain(
-      '>PR #5682 now has merge conflicts with its base branch</span><span class="flex-none">· 11m</span>',
+      '>PR #5682 now has merge conflicts with its base branch</span><span class="ReviewLoopBlock__styles.meta">· 11m</span>',
     );
     // Neither the event's centered notice nor a second "Worked" row.
     expect(html).not.toContain("Add a toggle");
@@ -738,7 +737,9 @@ describe("TranscriptBlocks compact tool runs", () => {
     const html = renderToStaticMarkup(<TranscriptBlocks entries={entries} />);
     expect(html.match(/data-progress-topic=/g)).toHaveLength(1);
     expect(html).toContain("Merge conflicts: Resolved");
-    expect(html).toContain('<span class="flex-none">· 11m</span>');
+    expect(html).toContain(
+      '<span class="ProgressStatusRow__styles.fixed">· 11m</span>',
+    );
     // A quiet gray line: no glyph or bold topic.
     expect(html).not.toContain("font-medium text-fg");
     // No event row, Worked row or answer footer beside it.
@@ -819,7 +820,7 @@ describe("TranscriptBlocks compact tool runs", () => {
     setTurnPrefs(null);
     // The duration leads the row, right before the copy button.
     const footerDuration =
-      /text-faint"[^>]*>3s<\/span><div[^>]*><button[^>]*aria-label="Copy message"/;
+      /TurnFooter__styles.duration"[^>]*>3s<\/span><div[^>]*><button[^>]*aria-label="Copy message"/;
     const answer: TranscriptEntry = {
       id: "answer",
       type: "assistant",
@@ -2348,13 +2349,12 @@ describe("TranscriptBlocks review loops", () => {
     expect(html).toContain('aria-label="Review passed"');
     expect(html).toContain("M4.75 12C4.75 7.99594");
     expect(html).toContain("M9.75 12.75L10.1837 13.6744");
-    expect(html).toContain("text-faint");
+    expect(html).toContain("ReviewLoopBlock__styles.resultPassed");
     expect(html).toContain("1 round · 5/5 · 8 checks passed");
-    expect(html).toContain('class="mt-0.5 [&amp;&gt;*:last-child]:mb-0"');
-    expect(html).toContain(
-      "flex size-5.5 flex-none self-center items-center justify-center",
-    );
-    expect(html).toContain("rotate-90");
+    expect(html).toContain("ReviewLoopBlock__styles.work");
+    expect(html).toContain('data-progress-work=""');
+    expect(html).toContain("ReviewLoopBlock__styles.resultGlyph");
+    expect(html).toContain("ReviewLoopBlock__styles.chevronOpen");
     expect(html).not.toMatch(WORKED_TITLE);
   });
 
@@ -2583,9 +2583,9 @@ describe("TranscriptBlocks review loops", () => {
       html.match(new RegExp(`<div class="([^"]*)" data-eid="${id}"`))?.[1];
     // Tool rows sit flush, so the message carries the gap on both sides
     // rather than a turn's 16px below and nothing above.
-    expect(row("mid")).toContain("my-2");
-    expect(row("mid")).not.toContain("mb-4");
-    expect(row("wrap")).toContain("mb-4");
+    expect(row("mid")).toContain("msg-classes__msgStyles.rowStep");
+    expect(row("mid")).not.toContain("msg-classes__msgStyles.rowTurn");
+    expect(row("wrap")).toContain("msg-classes__msgStyles.rowTurn");
   });
 });
 
@@ -2823,7 +2823,7 @@ describe("TranscriptBlocks progress rows", () => {
       // One row for the whole task, named by the event and timed from it,
       // not a "Worked for 5s" row for the wake turn alone.
       expect(html).toContain(
-        '>PR #7 now has merge conflicts with its base branch</span><span class="flex-none">· 1m</span>',
+        '>PR #7 now has merge conflicts with its base branch</span><span class="ReviewLoopBlock__styles.meta">· 1m</span>',
       );
       expect(html).not.toMatch(/>Worked for/);
       expect(html).not.toContain("Merged main in");
@@ -2868,7 +2868,7 @@ describe("TranscriptBlocks progress rows", () => {
     for (const html of [loaded, indexed]) {
       // The settle notice names the work it started, like any GitHub event.
       expect(html).toContain(
-        '>PR #7 review passed</span><span class="flex-none">· 27s</span>',
+        '>PR #7 review passed</span><span class="ReviewLoopBlock__styles.meta">· 27s</span>',
       );
       expect(html).toContain("Still to do");
       // The wake did no work, so its answer just follows.
