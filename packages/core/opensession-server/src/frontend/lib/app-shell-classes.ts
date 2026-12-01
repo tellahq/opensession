@@ -150,6 +150,18 @@ export const NEW_LAYOUT_SIDEBAR_REOPEN =
 export const PANE_TOP_ROW_TABS =
   "flex min-w-0 flex-1 items-stretch pl-(--tabs-inset) [--tabs-inset:0px] [.app-body.sidebar-collapsed_&]:[--tabs-inset:40px]";
 
+/**
+ * The window row's own stretch while the sidebar is closed and nothing else
+ * fills the row: no tabs, and a page that brings its own header (a channel,
+ * Notifications, Reports). The traffic lights, the sidebar toggle and back
+ * and forward float in this row, as they do beside a session's tabs, and the
+ * panel starts under it instead of running up beneath them. Hidden beside
+ * tabs or a header, where those already hold the row. PaneTopRow renders it.
+ */
+export const PANE_TOP_ROW_FILL =
+  "wco-chrome h-[var(--desktop-header-h)] min-w-0 flex-1 " +
+  "[[data-pane-top-row-tabs]~&]:hidden [:not(:empty)+&]:hidden";
+
 export const WORKSPACE_SHELL =
   // Above the sidebar's pinned labels (z 20), so their scroll-under washes
   // cannot cut the shadow. The resize grabber stays above both at z 30.
@@ -325,7 +337,7 @@ export const DETAIL_TOPBAR =
   "[.detail-pane:has(.session-tabs)_&]:after:content-none " +
   // In the new layout's window row the hairline is the row's own, and this
   // bar takes what the tab strip beside it leaves, or all of it when alone.
-  "new-layout:after:hidden new-layout:only:flex-1";
+  "new-layout:after:hidden new-layout:flex-1 new-layout:[[data-pane-top-row-tabs]~&]:flex-initial";
 
 /**
  * The plain title. Matches `.viewer-header` and the sidebar brand row's height
