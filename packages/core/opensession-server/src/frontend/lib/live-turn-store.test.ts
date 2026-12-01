@@ -20,10 +20,10 @@ describe("LiveTurnStore", () => {
     const store = new LiveTurnStore();
     store.start(undefined, "run-progress");
     expect(store.getSnapshot().hasPaintedText).toBe(false);
-    store.append("first block");
+    store.append("first chunk");
     await Bun.sleep(25);
     expect(store.getSnapshot().hasPaintedText).toBe(true);
-    store.land([{ content: "first block" }]);
+    store.land([{ content: "first chunk" }]);
     expect(store.getSnapshot().text).toBe("");
     expect(store.getSnapshot().hasPaintedText).toBe(true);
     store.start(undefined, "run-next");
@@ -88,13 +88,13 @@ describe("LiveTurnStore", () => {
   test("keeps streaming text that follows a landed block", async () => {
     const store = new LiveTurnStore();
     store.start(undefined, "run-4");
-    store.append("first block");
+    store.append("first chunk");
     await Bun.sleep(25);
-    store.land([{ content: "first block" }]);
-    store.append("second block");
+    store.land([{ content: "first chunk" }]);
+    store.append("second chunk");
     // The reveal types the text out over a few frames rather than one.
     await Bun.sleep(150);
-    expect(store.getSnapshot().text).toBe("second block");
+    expect(store.getSnapshot().text).toBe("second chunk");
     store.clear();
   });
 
