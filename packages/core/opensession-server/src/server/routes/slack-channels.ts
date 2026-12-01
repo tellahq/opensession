@@ -396,6 +396,25 @@ async function demoOpen(users: string[]): Promise<string> {
 /** Demo topics and descriptions changed since the demo started. */
 const demoText = new Map<string, string>();
 
+/** A demo channel's bookmarks and pins: #design has both. */
+function demoPins(channelId: string) {
+  if (channelId !== "CDEMO0001")
+    return { bookmarks: [], pins: [], reconnect: false };
+  const history = demoHistory(channelId);
+  return {
+    bookmarks: [
+      {
+        id: "BkDEMO1",
+        title: "Design system",
+        link: "https://example.test/design-system",
+      },
+      { id: "BkDEMO2", title: "Crit notes", link: "https://example.test/crit" },
+    ],
+    pins: [history[0], history[4]].filter(Boolean),
+    reconnect: false,
+  };
+}
+
 /** A demo channel's details panel. */
 function demoDetails(channelId: string): ChannelDetails | undefined {
   const channel = demoBrowse().find((c) => c.id === channelId);
@@ -1130,6 +1149,34 @@ export async function handleSlackChannelRoutes(
         { status: e?.message === "channel_not_found" ? 404 : 502 },
       );
     }
+  }
+
+  // A channel's bookmarks and pinned messages.
+  const pinsMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/pins$/);
+  if (pinsMatch && req.method === "GET") {
+    const channelId = decodeURIComponent(pinsMatch[1]!);
+    if (process.env.OPENSESSION_DEMO === "1")
+      return Response.json(demoPins(channelId));
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackChannelPins } =
+      await import("../../agents/slack/channel-pins");
+    return Response.json(
+      await slackChannelPins(caller, grantToken, channelId).catch(() => ({
+        bookmarks: [],
+        pins: [],
+        reconnect: false,
+        error: "Couldn't load pins",
+      })),
+    );
   }
 
   // Set a channel's topic or description as the person.
