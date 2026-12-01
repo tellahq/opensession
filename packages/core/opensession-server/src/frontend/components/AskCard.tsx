@@ -5,11 +5,29 @@ import { renderMarkdown } from "../lib/markdown";
 import type { AskQuestion } from "../lib/types";
 import { Button } from "../ui/button";
 import { Tooltip } from "../ui/tooltip";
-import { cn } from "../ui/cn";
 import { Dot } from "../ui/status";
 import { IconCheck, IconReturn, IconX } from "./icons";
 import { useMarkdownRepo } from "./MarkdownBody";
-import { ASK_CARD_SHELL, ASK_CHOICE_ROW } from "../lib/ask-card-classes";
+import * as stylex from "@stylexjs/stylex";
+import { askCardStyles } from "../lib/ask-card-classes";
+import { askCardScale } from "../lib/transcript.stylex";
+import { SELECTABLE } from "../ui/dialog-styles";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  leading,
+  media,
+  motion,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
 import {
   askLetterFromKey,
   askOptionForLetter,
@@ -293,11 +311,16 @@ export function AskCard({
       onItemChange={setActiveName}
       onKeyDownCapture={handleKeyDownCapture}
       onSubmit={handleSubmit}
-      className={ASK_CARD_SHELL}
+      className={stylex.props(askCardStyles.shell).className}
     >
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <Dot tone="green" size="sm" className="shadow-halo-green" />
-        <span className="text-label font-semibold text-dim">
+      <div {...stylex.props(styles.status)}>
+        {/* Dot sets no shadow, so the halo class collides with nothing. */}
+        <Dot
+          tone="green"
+          size="sm"
+          className={stylex.props(styles.halo).className}
+        />
+        <span {...stylex.props(styles.statusLabel)}>
           {AGENT_NAME} needs input
         </span>
         {/* One question's header rides this row instead of claiming a line of
@@ -308,12 +331,10 @@ export function AskCard({
 				    says which of them you are looking at. */}
         {lone?.header && (
           <>
-            <span aria-hidden="true" className="text-label text-faint">
+            <span aria-hidden="true" {...stylex.props(styles.separator)}>
               ·
             </span>
-            <span className="text-label font-semibold text-faint">
-              {lone.header}
-            </span>
+            <span {...stylex.props(styles.header)}>{lone.header}</span>
           </>
         )}
         {/* Negative margins keep the 28px target from growing the status
@@ -331,7 +352,7 @@ export function AskCard({
                 setSubmitted(true);
                 onDismiss();
               }}
-              className="-my-1.5 -mr-1.5 ml-auto"
+              xstyle={styles.dismiss}
             />
           </Tooltip>
         )}
@@ -349,18 +370,16 @@ export function AskCard({
           aria-labelledby={titleId(i)}
           // Zero the UA fieldset (no Preflight), and win back `hidden`
           // against the `flex` on the same element.
-          className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0 [&[hidden]]:hidden"
+          className={stylex.props(styles.item).className}
         >
           {((q.header && !lone) || q.multiSelect) && (
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <div {...stylex.props(styles.itemHead)}>
               {q.header && !lone && (
-                <span className="text-label font-semibold text-faint">
-                  {q.header}
-                </span>
+                <span {...stylex.props(styles.header)}>{q.header}</span>
               )}
               {q.multiSelect && (
                 <Questionnaire.Description
-                  className="text-meta text-faint"
+                  className={stylex.props(styles.hint).className}
                   render={<span />}
                 >
                   Select all that apply
@@ -378,14 +397,18 @@ export function AskCard({
             id={titleId(i)}
             render={
               <div
-                className="markdown text-body leading-6 text-fg [overflow-wrap:anywhere]"
+                // `markdown` is the hook base-markdown.css styles the
+                // rendered question through.
+                className={`markdown ${stylex.props(styles.question).className}`}
                 dangerouslySetInnerHTML={{
                   __html: renderMarkdown(q.question, { repo }),
                 }}
               />
             }
           />
-          <Questionnaire.Choices className="flex flex-col gap-1.5">
+          <Questionnaire.Choices
+            className={stylex.props(styles.choices).className}
+          >
             {q.options?.map((opt) => {
               const active = (picks[itemName(i)] ?? []).includes(opt.label);
               return (
@@ -402,9 +425,16 @@ export function AskCard({
                   // indicator says it. Washing the row grey made the chosen
                   // option look dimmed, not chosen, and collided with the
                   // hover wash on its neighbours.
-                  className={ASK_CHOICE_ROW}
+                  className={
+                    stylex.props(
+                      askCardStyles.choiceRow,
+                      askCardStyles.choiceRowLive,
+                    ).className
+                  }
                 >
-                  <Questionnaire.ChoiceInput className="sr-only" />
+                  <Questionnaire.ChoiceInput
+                    className={stylex.props(styles.srOnly).className}
+                  />
                   {/* The letter leads the row, the way a lettered list does. It is
 									    how the options are named (in the transcript above, in Slack,
 									    and out loud), so it belongs where a marker goes rather than
@@ -418,27 +448,31 @@ export function AskCard({
 									    letters share an edge with each other and with the text in
 									    the free-text row below. Pulling only its trailing margin
 									    keeps the answer close without tightening the indicator. */}
-                  <Questionnaire.ChoiceShortcut className="-mr-2 w-3.5 shrink-0 text-label leading-5 text-faint" />
-                  <Questionnaire.ChoiceLabel className="min-w-0 flex-1">
-                    <span className="block text-control-label font-semibold leading-5 text-fg">
+                  <Questionnaire.ChoiceShortcut
+                    className={stylex.props(styles.letter).className}
+                  />
+                  <Questionnaire.ChoiceLabel
+                    className={stylex.props(styles.choiceText).className}
+                  >
+                    <span {...stylex.props(styles.choiceLabel)}>
                       {opt.label}
                     </span>
                     {opt.description && (
-                      <span className="mt-0.5 block text-supporting leading-body text-dim">
+                      <span
+                        // `text-supporting` copy stayed selectable through
+                        // base.css; this hook keeps it so.
+                        className={`${SELECTABLE} ${stylex.props(styles.choiceDescription).className}`}
+                      >
                         {opt.description}
                       </span>
                     )}
                   </Questionnaire.ChoiceLabel>
                   <span
                     aria-hidden="true"
-                    className={cn(
-                      "mt-px flex h-5 w-5 shrink-0 items-center justify-center border transition-[background-color,border-color,color]",
-                      q.multiSelect
-                        ? "rounded-md [corner-shape:var(--cs)]"
-                        : "rounded-full",
-                      active
-                        ? "border-transparent bg-fg text-bg"
-                        : "border-line-strong text-transparent",
+                    {...stylex.props(
+                      styles.mark,
+                      q.multiSelect ? styles.markMulti : styles.markSingle,
+                      active ? styles.markOn : styles.markOff,
                     )}
                   >
                     <IconCheck size={20} />
@@ -457,10 +491,12 @@ export function AskCard({
 							   No ring on focus either — same call the composer makes: it read
 							   as an error state on a field you're simply typing in, and the
 							   caret is affordance enough. */
-              className={cn(
-                "h-11 w-full rounded-control border-0 bg-control px-3 text-base text-fg outline-none placeholder:text-faint disabled:opacity-60 sm:text-control-label [corner-shape:var(--cs)]",
-                q.options?.length && "mt-1.5",
-              )}
+              className={
+                stylex.props(
+                  styles.input,
+                  Boolean(q.options?.length) && styles.inputAfterChoices,
+                ).className
+              }
               placeholder={
                 q.options?.length
                   ? "Or type your own answer…"
@@ -470,7 +506,9 @@ export function AskCard({
               onChange={(e) => write(i, q, e.target.value)}
             />
           </Questionnaire.Choices>
-          <Questionnaire.Error className="text-meta text-red" />
+          <Questionnaire.Error
+            className={stylex.props(styles.error).className}
+          />
         </Questionnaire.Item>
       ))}
 
@@ -479,7 +517,7 @@ export function AskCard({
 			    `[hidden]` rule — so each one has to win it back the same way the
 			    item does. Without this, every single-question ask (almost all of
 			    them) wears a dead Previous and Next. */}
-      <div className="flex items-center justify-end gap-2">
+      <div {...stylex.props(styles.actions)}>
         {/* Where you are in a stepped ask, as page dots on the action bar:
 				    beside the button you press to move, rather than up on the status
 				    row where it read as one more label in the header. `mr-auto` parks
@@ -495,28 +533,31 @@ export function AskCard({
         {questions.length > 1 && (
           <Questionnaire.Progress
             render={(props, state) => (
-              <div
-                {...props}
-                className="mr-auto flex items-center gap-1.5 pl-1"
-              >
+              <div {...props} {...stylex.props(styles.progress)}>
                 {Array.from({ length: state.total }, (_, i) => (
                   <Dot
                     key={i}
                     tone="current"
                     size="sm"
-                    className={cn(
-                      "transition-[color]",
-                      // Two states, the way page dots work: here, and not
-                      // here. Marking answered ones a third way would put
-                      // three greys in a 6px dot, which nobody can read.
-                      //
-                      // 30% rather than the 20% a resting dot would take:
-                      // the dots exist to say HOW MANY questions there are,
-                      // so an unreachable inactive dot leaves you looking at
-                      // one dot and none the wiser. Measured on the card's
-                      // own surface, 20% resolved to #c9c9c9 on #f6f6f6.
-                      i + 1 === state.current ? "text-fg" : "text-fg/30",
-                    )}
+                    // Dot sets no colour or transition, so this class
+                    // collides with nothing.
+                    className={
+                      stylex.props(
+                        styles.progressDot,
+                        // Two states, the way page dots work: here, and not
+                        // here. Marking answered ones a third way would put
+                        // three greys in a 6px dot, which nobody can read.
+                        //
+                        // 30% rather than the 20% a resting dot would take:
+                        // the dots exist to say HOW MANY questions there are,
+                        // so an unreachable inactive dot leaves you looking at
+                        // one dot and none the wiser. Measured on the card's
+                        // own surface, 20% resolved to #c9c9c9 on #f6f6f6.
+                        i + 1 === state.current
+                          ? styles.progressDotCurrent
+                          : styles.progressDotOther,
+                      ).className
+                    }
                   />
                 ))}
               </div>
@@ -561,3 +602,163 @@ export function AskCard({
     </Questionnaire.Root>
   );
 }
+
+const styles = stylex.create({
+  status: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s8,
+    rowGap: space.s2,
+  },
+  halo: { boxShadow: shadow.haloGreen },
+  statusLabel: {
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  separator: { fontSize: text.label, color: color.faint },
+  header: {
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  /** Negative margins keep the 28px target from growing the status row. */
+  dismiss: {
+    marginBlock: `-${space.s6}`,
+    marginInlineEnd: `-${space.s6}`,
+    marginInlineStart: "auto",
+  },
+  /** Zero the UA fieldset (no Preflight), and win back `hidden` against the
+   *  `flex` on the same element. */
+  item: {
+    margin: 0,
+    display: { default: "flex", ":is([hidden])": "none" },
+    minWidth: 0,
+    flexDirection: "column",
+    gap: space.s12,
+    borderStyle: "solid",
+    borderWidth: 0,
+    padding: 0,
+  },
+  itemHead: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    columnGap: space.s8,
+    rowGap: space.s2,
+  },
+  hint: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  question: {
+    fontSize: text.body,
+    lineHeight: leading.box24,
+    overflowWrap: "anywhere",
+    color: color.fg,
+  },
+  choices: { display: "flex", flexDirection: "column", gap: space.s6 },
+  srOnly: {
+    position: "absolute",
+    width: geometry.hairline,
+    height: geometry.hairline,
+    padding: 0,
+    margin: `-${geometry.hairline}`,
+    overflow: "hidden",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
+    borderWidth: 0,
+  },
+  letter: {
+    marginRight: `-${space.s8}`,
+    width: space.s14,
+    flexShrink: 0,
+    fontSize: text.label,
+    lineHeight: leading.box20,
+    color: color.faint,
+  },
+  choiceText: { minWidth: 0, flex: 1 },
+  choiceLabel: {
+    display: "block",
+    fontSize: text.label,
+    lineHeight: leading.box20,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  choiceDescription: {
+    marginTop: space.s2,
+    display: "block",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.body,
+    color: color.dim,
+  },
+  mark: {
+    marginTop: geometry.hairline,
+    display: "flex",
+    height: controlHeight.xs,
+    width: controlHeight.xs,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    transitionProperty: "background-color, border-color, color",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  /** Multi-select: a rounded square. */
+  markMulti: { borderRadius: radius.md, ["cornerShape"]: corner.squircle },
+  /** Single-select: a true circle. */
+  markSingle: { borderRadius: radius.pill },
+  markOn: {
+    borderColor: color.transparent,
+    backgroundColor: color.fg,
+    color: color.page,
+  },
+  markOff: { borderColor: color.lineStrong, color: color.transparent },
+  input: {
+    height: controlHeight.touch,
+    width: "100%",
+    borderRadius: radius.control,
+    borderStyle: "solid",
+    borderWidth: 0,
+    backgroundColor: color.control,
+    paddingInline: space.s12,
+    fontSize: { default: text.label, [media.small]: text.body },
+    lineHeight: leading.body,
+    color: color.fg,
+    outlineStyle: "none",
+    opacity: { default: null, ":disabled": askCardScale.inputDisabled },
+    ["cornerShape"]: corner.squircle,
+    "::placeholder": { color: color.faint },
+  },
+  inputAfterChoices: { marginTop: space.s6 },
+  error: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.red,
+  },
+  actions: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: space.s8,
+  },
+  progress: {
+    marginRight: "auto",
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    paddingLeft: space.s4,
+  },
+  progressDot: {
+    transitionProperty: "color",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  progressDotCurrent: { color: color.fg },
+  progressDotOther: { color: tint.fg30 },
+});

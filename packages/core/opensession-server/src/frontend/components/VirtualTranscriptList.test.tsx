@@ -19,7 +19,7 @@ import {
 
 function item(index: number): VirtualTranscriptItem {
   return {
-    key: `block-${index}`,
+    key: `item-${index}`,
     anchorId: `entry-${index}`,
     entryIds: [`entry-${index}`],
     estimateSize: 80,
@@ -307,13 +307,13 @@ describe("VirtualTranscriptList", () => {
     const added = item(2);
     expect([
       ...committedTranscriptMeasureKeys(before, [item(0), extended, added]),
-    ]).toEqual(["block-1", "block-2"]);
+    ]).toEqual(["item-1", "item-2"]);
     expect([
       ...committedTranscriptMeasureKeys(
         [{ ...item(0), measureVersion: ["entry-0:10"] }],
         [{ ...item(0), measureVersion: ["entry-0:20"] }],
       ),
-    ]).toEqual(["block-0"]);
+    ]).toEqual(["item-0"]);
     expect(
       committedTranscriptMeasureKeys(before, [item(0), item(1)]).size,
     ).toBe(0);
@@ -343,7 +343,7 @@ describe("VirtualTranscriptList", () => {
         extended,
         item(4),
       ]),
-    ]).toEqual(["block-0", "block-1", "block-3", "block-4"]);
+    ]).toEqual(["item-0", "item-1", "item-3", "item-4"]);
     // Rows that only changed position are still matched by key.
     expect(
       committedTranscriptMeasureKeys(before, [item(3), item(2)]).size,

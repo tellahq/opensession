@@ -1,8 +1,20 @@
 import type { AnsweredAskData } from "@tellahq/opensession-protocol/notices";
 import { ANSWER_OPTION_LETTERS, answeredAskState } from "../lib/answered-ask";
 import { renderMarkdown } from "../lib/markdown";
-import { msgRow } from "../lib/msg-classes";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { msgStyles } from "../lib/msg-classes";
+import { msgScale } from "../lib/transcript.stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  leading,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { IconCheck } from "./icons";
 import { useMarkdownRepo } from "./MarkdownBody";
 
@@ -22,28 +34,26 @@ function ChoiceRow({
       role="listitem"
       aria-label={`${label}${selected ? ", selected" : ""}`}
       data-selected={selected ? "" : undefined}
-      className={cn(
-        "flex min-h-9 items-start gap-2.5 rounded-md px-2.5 py-2 [corner-shape:var(--cs)]",
-        selected ? "bg-control" : "text-dim",
+      {...stylex.props(
+        styles.choice,
+        selected ? styles.choiceSelected : styles.choiceOther,
       )}
     >
-      <span className="w-3.5 shrink-0 pt-px text-meta leading-5 text-faint">
-        {letter}
-      </span>
-      <span className="min-w-0 flex-1">
+      <span {...stylex.props(styles.letter)}>{letter}</span>
+      <span {...stylex.props(styles.choiceText)}>
         <span
-          className={cn(
-            "block text-control-label leading-5 [overflow-wrap:anywhere]",
-            selected ? "font-semibold text-fg" : "font-medium",
+          {...stylex.props(
+            styles.choiceLabel,
+            selected ? styles.choiceLabelSelected : styles.choiceLabelOther,
           )}
         >
           {label}
         </span>
         {description && (
           <span
-            className={cn(
-              "mt-0.5 block text-supporting leading-body [overflow-wrap:anywhere]",
-              selected ? "text-dim" : "text-faint",
+            {...stylex.props(
+              styles.choiceDescription,
+              selected ? styles.dim : styles.faint,
             )}
           >
             {description}
@@ -52,9 +62,9 @@ function ChoiceRow({
       </span>
       <span
         aria-hidden="true"
-        className={cn(
-          "flex h-5 w-5 shrink-0 items-center justify-center rounded-full",
-          selected ? "bg-green-soft text-green" : "text-transparent",
+        {...stylex.props(
+          styles.mark,
+          selected ? styles.markOn : styles.markOff,
         )}
       >
         <IconCheck size={20} />
@@ -79,47 +89,48 @@ export function AnsweredAskCard({
   const lone = count === 1 ? record.questions[0] : undefined;
 
   return (
-    <div className={msgRow} data-eid={entryId} data-answered-ask="">
-      <div className="max-w-[min(600px,90%)] self-end rounded-2xl bg-panel p-4 [corner-shape:var(--cs)]">
-        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-label font-semibold">
-          <span
-            aria-hidden="true"
-            className="flex h-4 w-4 items-center justify-center rounded-full bg-green-soft text-green"
-          >
+    <div
+      // `msg` is the transcript row hook base.css selects and lays out by.
+      className={`msg ${stylex.props(msgStyles.row, msgStyles.rowTurn).className}`}
+      data-eid={entryId}
+      data-answered-ask=""
+    >
+      <div {...stylex.props(styles.receipt)}>
+        <div {...stylex.props(styles.status)}>
+          <span aria-hidden="true" {...stylex.props(styles.statusMark)}>
             <IconCheck size={20} />
           </span>
-          <span className="text-dim">
+          <span {...stylex.props(styles.dim)}>
             {count === 1 ? "Answer sent" : `${count} answers sent`}
           </span>
           {lone?.header && (
             <>
-              <span aria-hidden="true" className="text-faint">
+              <span aria-hidden="true" {...stylex.props(styles.faint)}>
                 ·
               </span>
-              <span className="text-faint">{lone.header}</span>
+              <span {...stylex.props(styles.faint)}>{lone.header}</span>
             </>
           )}
         </div>
 
-        <div className="mt-3 flex flex-col gap-4">
+        <div {...stylex.props(styles.questions)}>
           {record.questions.map((question, index) => {
             const { selected, typed } = answeredAskState(question);
             const options = question.options ?? [];
             return (
               <section key={`${question.question}:${index}`}>
                 {question.header && !lone && (
-                  <div className="mb-1 text-meta font-semibold text-faint">
-                    {question.header}
-                  </div>
+                  <div {...stylex.props(styles.header)}>{question.header}</div>
                 )}
                 <div
-                  className="markdown text-control-label leading-5 text-dim [overflow-wrap:anywhere] [text-wrap:pretty]"
+                  // `markdown` is the hook base-markdown.css styles it by.
+                  className={`markdown ${stylex.props(styles.question).className}`}
                   dangerouslySetInnerHTML={{
                     __html: renderMarkdown(question.question, { repo }),
                   }}
                 />
                 <div
-                  className="mt-2 flex flex-col gap-0.5"
+                  {...stylex.props(styles.choices)}
                   role="list"
                   aria-label="Answer choices"
                 >
@@ -153,3 +164,109 @@ export function AnsweredAskCard({
     </div>
   );
 }
+
+const styles = stylex.create({
+  receipt: {
+    maxWidth: msgScale.bubbleMax,
+    alignSelf: "flex-end",
+    borderRadius: radius.xxl,
+    backgroundColor: color.panel,
+    padding: space.s16,
+    ["cornerShape"]: corner.squircle,
+  },
+  status: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s6,
+    rowGap: space.s2,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+  },
+  statusMark: {
+    display: "flex",
+    height: space.s16,
+    width: space.s16,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: color.greenSoft,
+    color: color.green,
+  },
+  dim: { color: color.dim },
+  faint: { color: color.faint },
+  questions: {
+    marginTop: space.s12,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s16,
+  },
+  header: {
+    marginBottom: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  question: {
+    fontSize: text.label,
+    lineHeight: leading.box20,
+    textWrap: "pretty",
+    overflowWrap: "anywhere",
+    color: color.dim,
+  },
+  choices: {
+    marginTop: space.s8,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  choice: {
+    display: "flex",
+    minHeight: controlHeight.lg,
+    alignItems: "flex-start",
+    gap: space.s10,
+    borderRadius: radius.md,
+    paddingInline: space.s10,
+    paddingBlock: space.s8,
+    ["cornerShape"]: corner.squircle,
+  },
+  choiceSelected: { backgroundColor: color.control },
+  choiceOther: { color: color.dim },
+  letter: {
+    width: space.s14,
+    flexShrink: 0,
+    paddingTop: geometry.hairline,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.box20,
+    color: color.faint,
+  },
+  choiceText: { minWidth: 0, flex: 1 },
+  choiceLabel: {
+    display: "block",
+    fontSize: text.label,
+    lineHeight: leading.box20,
+    overflowWrap: "anywhere",
+  },
+  choiceLabelSelected: { fontWeight: weight.strong, color: color.fg },
+  choiceLabelOther: { fontWeight: weight.medium },
+  choiceDescription: {
+    marginTop: space.s2,
+    display: "block",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.body,
+    overflowWrap: "anywhere",
+  },
+  mark: {
+    display: "flex",
+    height: controlHeight.xs,
+    width: controlHeight.xs,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+  },
+  markOn: { backgroundColor: color.greenSoft, color: color.green },
+  markOff: { color: color.transparent },
+});
