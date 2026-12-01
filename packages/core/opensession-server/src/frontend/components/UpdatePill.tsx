@@ -304,10 +304,7 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
             // An arrow in a ring, the mark of an update rather than a
             // direction. The arrow drops out of the ring and lands again
             // each time the pointer enters; the ring clips it.
-            <IconArrowDownCircle
-              size={22}
-              arrowClassName="motion-safe:[button:hover:not(:disabled)_&]:animate-arrow-drop"
-            />
+            <IconArrowDownCircle size={22} arrowDrop />
           }
           onClick={refresh}
           disabled={refreshing}

@@ -131,13 +131,13 @@ export function IconArrowDownShort(p: IconProps) {
 }
 
 /** An arrow down in a ring: an update to take, where IconArrowDown is a
- *  direction and IconDownload is a file. `arrowClassName` moves the arrow
- *  alone, and the ring clips it, so it can drop out of the ring and land
- *  again inside it. */
+ *  direction and IconDownload is a file. `arrowDrop` makes the arrow alone
+ *  drop out of the ring and land again inside it while the button holding
+ *  it is hovered (base-global.css, `data-arrow-drop`); the ring clips it. */
 export function IconArrowDownCircle({
-  arrowClassName,
+  arrowDrop = false,
   ...p
-}: IconProps & { arrowClassName?: string }) {
+}: IconProps & { arrowDrop?: boolean }) {
   const clipId = React.useId();
   return (
     <Svg {...p}>
@@ -148,7 +148,7 @@ export function IconArrowDownCircle({
       </defs>
       <circle {...stroke} cx="12" cy="12" r="7.25" />
       <g clipPath={`url(#${clipId})`}>
-        <g className={arrowClassName}>
+        <g data-arrow-drop={arrowDrop ? "" : undefined}>
           <path {...stroke} d="M9 12.75L12 15.75L15 12.75" />
           <path {...stroke} d="M12 8.25v7" />
         </g>
