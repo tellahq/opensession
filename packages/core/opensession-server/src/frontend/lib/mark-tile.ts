@@ -18,11 +18,12 @@
  * themes, with white ink on every one.
  */
 
-/** Sizes are px, and the boundaries are where a step stops being a corner and
- *  starts being a circle. Proportions land at ~25% / ~31% / ~45% of the box. */
+/** Sizes are px. The steps land near 43% of the box, which a squircle draws
+ *  as an app icon's corner: the soft, continuous rounding of a macOS or iOS
+ *  settings tile. A plain round corner falls back to about the same shape. */
 export function markTileClass(size: number): string {
   const radius =
-    size <= 24 ? "rounded-sm" : size <= 32 ? "rounded-md" : "rounded-control";
+    size <= 24 ? "rounded-md" : size <= 32 ? "rounded-control" : "rounded-lg";
   return `flex shrink-0 items-center justify-center overflow-hidden font-semibold ${radius}`;
 }
 
@@ -46,15 +47,15 @@ export function markTileShadow(color: string): string {
  * sits. oklch.test.ts holds both.
  */
 const MARK_RAMPS = {
-  sky: ["#4fd1ff", "#1e8bff"],
-  indigo: ["#8f9bff", "#5a5cf0"],
-  violet: ["#d08cff", "#9b4df2"],
-  pink: ["#ff7ad9", "#ec3fa6"],
-  coral: ["#ff8a80", "#f0444f"],
-  orange: ["#ffc24d", "#ff8a1f"],
-  green: ["#6be38a", "#25b856"],
-  teal: ["#5ee3d3", "#12afc0"],
-  gray: ["#b9bcc6", "#7d818d"],
+  sky: ["#38bdf8", "#1a7cf0"],
+  indigo: ["#7f86ff", "#4f4ee6"],
+  violet: ["#b66dfa", "#8a3fe8"],
+  pink: ["#f45bd4", "#d02db4"],
+  coral: ["#ff6b62", "#e8343f"],
+  orange: ["#ffa53a", "#f5731c"],
+  green: ["#4cd668", "#22b04a"],
+  teal: ["#3fd0d0", "#0fa3b8"],
+  gray: ["#a3a6ae", "#73767e"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type MarkTone = keyof typeof MARK_RAMPS;

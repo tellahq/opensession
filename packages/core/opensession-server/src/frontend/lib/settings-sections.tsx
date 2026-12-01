@@ -107,7 +107,7 @@ export const SECTIONS: SettingsSection[] = [
     label: "Keychain",
     scope: "personal",
     icon: <IconKey />,
-    tone: "gray",
+    tone: "orange",
   },
   {
     key: "preferences",
