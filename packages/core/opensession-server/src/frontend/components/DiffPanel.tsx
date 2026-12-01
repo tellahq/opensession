@@ -1,5 +1,6 @@
 import { repoLabel } from "../lib/repo-label";
 import React, { useEffect, useEffectEvent, useState, useRef } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { createPortal } from "react-dom";
 import type {
   CodeFlowResult,
@@ -48,6 +49,17 @@ import {
 } from "../hooks/useCodeDisplaySettings";
 import { errorMessage } from "../lib/error-message";
 import { useLatestDirectShip } from "./ShipActions";
+import { diffPanelOffset, reviewSize } from "../lib/review.stylex";
+import {
+  color,
+  controlHeight,
+  font,
+  layer,
+  media,
+  space,
+  stroke,
+  text,
+} from "../ui/tokens.stylex";
 
 interface Props {
   sessionId: string;
@@ -402,12 +414,12 @@ export function DiffPanel({
         side="bottom"
         align="end"
         initialFocus
-        className="flex w-85 max-w-[calc(100vw-24px)] flex-col gap-0.5 p-3"
+        className={stylex.props(styles.settings).className}
       >
         {source && onSourceChange && (
           <>
             <DiffSourceSetting value={source} onValueChange={onSourceChange} />
-            <div aria-hidden className="mx-2 my-1.5 h-px bg-line" />
+            <div aria-hidden {...stylex.props(styles.rule)} />
           </>
         )}
         <SettingRow label="Code view">
@@ -437,7 +449,7 @@ export function DiffPanel({
           </Segmented>
         </SettingRow>
 
-        <div aria-hidden className="mx-2 my-1.5 h-px bg-line" />
+        <div aria-hidden {...stylex.props(styles.rule)} />
 
         <CodeOrganizationSettings
           settings={organizationSettings}
@@ -446,7 +458,7 @@ export function DiffPanel({
           showFileListSetting={showFileList}
         />
 
-        <div aria-hidden className="mx-2 my-1.5 h-px bg-line" />
+        <div aria-hidden {...stylex.props(styles.rule)} />
 
         <CodeDisplaySettings {...codeDisplaySettings} />
       </Popover.Popup>
@@ -465,7 +477,7 @@ export function DiffPanel({
   );
 
   if (loading) return <LoadingState>Loading diff…</LoadingState>;
-  if (error) return <InlineAlert className="m-4">{error}</InlineAlert>;
+  if (error) return <InlineAlert xstyle={styles.alert}>{error}</InlineAlert>;
   if (!repos || !repos.length) return emptyState;
 
   // Repos that actually have changes; if none, show the empty state.
@@ -515,7 +527,7 @@ export function DiffPanel({
 
   const toolbarContents = (
     <>
-      <span className="text-dim">
+      <span {...stylex.props(styles.dim)}>
         {d.files.length} file{d.files.length === 1 ? "" : "s"}
         {groupsLoading && (
           <span role="status" aria-label="Organizing files">
@@ -528,15 +540,15 @@ export function DiffPanel({
         files={d.files}
         additions={d.totalAdditions}
         deletions={d.totalDeletions}
-        className="gap-2.5"
-        countClassName="font-semibold"
+        xstyle={styles.stat}
+        strong
       />
       {d.truncated && <Badge tone="warning">Truncated</Badge>}
       {handEdited.length > 0 && canSend && (
         <Button
           variant="default"
           size="sm"
-          className="ml-2"
+          xstyle={styles.tell}
           onClick={tellAgentAboutEdits}
           title="Sends a note listing your hand-edits so they get reviewed and committed"
         >
@@ -544,11 +556,8 @@ export function DiffPanel({
           {handEdited.length === 1 ? "" : "s"}
         </Button>
       )}
-      <div className="ml-auto flex shrink-0 items-center gap-2">
-        <div
-          ref={setDiffControlsTarget}
-          className="flex shrink-0 items-center gap-2"
-        />
+      <div {...stylex.props(styles.controls, styles.end)}>
+        <div ref={setDiffControlsTarget} {...stylex.props(styles.controls)} />
         {codeSettings}
         <Tooltip label="Refresh diff">
           <Button
@@ -573,11 +582,12 @@ export function DiffPanel({
       // Paint through the section's 10px top gutter. The gutter still belongs
       // to the diff below, but code cannot scroll through its empty space.
       <div
-        className={`sticky ${multi ? "top-[calc(var(--diff-panel-top,0px)+37px)] phone:top-[calc(var(--diff-panel-top,0px)+47px)]" : "top-[var(--diff-panel-top,0px)]"} z-1 bg-panel-surface after:absolute after:inset-x-0 after:top-full after:h-2.5 after:bg-panel-surface after:content-['']`}
+        {...stylex.props(
+          styles.toolbarBand,
+          multi && styles.toolbarBandUnderTabs,
+        )}
       >
-        <div className="flex h-10 items-center gap-2.5 overflow-x-auto border-b border-divider px-3.5 text-label whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {toolbarContents}
-        </div>
+        <div {...stylex.props(styles.toolbar)}>{toolbarContents}</div>
       </div>
     ) : toolbarTarget ? (
       createPortal(toolbarContents, toolbarTarget)
@@ -585,19 +595,19 @@ export function DiffPanel({
 
   return (
     <div
-      className={`@container flex min-h-0 flex-col ${multi ? "[--review-file-header-top:calc(var(--diff-panel-top,0px)+87px)] phone:[--review-file-header-top:calc(var(--diff-panel-top,0px)+95px)]" : "[--review-file-header-top:calc(var(--diff-panel-top,0px)+50px)]"}`}
+      {...stylex.props(styles.panel, multi && styles.panelUnderTabs)}
       ref={panelRef}
     >
       {multi && (
         // One repo per page, on the bar's divider: 36px plus the hairline
         // (44px on a phone), which the file headers' sticky offset above
         // counts on.
-        <div className="sticky top-[var(--diff-panel-top,0px)] z-2 overflow-x-auto border-b border-divider bg-panel-surface px-2.5">
+        <div {...stylex.props(styles.repoTabs)}>
           <UnderlineTabs.Root
             label="Repository"
             value={String(active)}
             onValueChange={(value) => setActive(Number(value))}
-            className="min-h-9 phone:min-h-11"
+            className={stylex.props(styles.repoTabsRoot).className}
           >
             {changed.map((r, i) => (
               <UnderlineTabs.Tab
@@ -614,7 +624,7 @@ export function DiffPanel({
 
       {toolbar}
 
-      <div className="flex min-h-0 min-w-0 flex-1">
+      <div {...stylex.props(styles.body)}>
         {showFileList &&
           fileListMode !== "hidden" &&
           orderedFiles.length > 0 && (
@@ -629,7 +639,7 @@ export function DiffPanel({
               onOpenFile={openFlowLocation}
             />
           )}
-        <div className="min-w-0 flex-1">
+        <div {...stylex.props(styles.main)}>
           {view === "flow" ? (
             <CodeFlow
               data={flow?.key === flowKey ? flow.data : null}
@@ -644,7 +654,10 @@ export function DiffPanel({
          supplies the review canvas's shared 8px inset; standalone Changes
          runs its files edge to edge under its own toolbar. */
             <div
-              className={`${toolbarTarget === undefined ? "pt-2.5" : "pt-0"} min-w-0 max-w-full overflow-clip pb-6 [&_[class*=pierre]]:max-w-full`}
+              {...stylex.props(
+                styles.diff,
+                toolbarTarget === undefined && styles.diffUnderToolbar,
+              )}
             >
               <CommentableDiff
                 key={cur.repo}
@@ -748,7 +761,7 @@ function DiffEmptyState({
   onShare?: () => void;
 }) {
   const pulling = isRunning && (
-    <span className="mt-2 flex items-center justify-center gap-2">
+    <span {...stylex.props(styles.pulling)}>
       <Spinner />
       Pulling latest…
     </span>
@@ -756,7 +769,7 @@ function DiffEmptyState({
   if (!ship)
     return (
       <EmptyState
-        className="h-full min-h-70 px-4"
+        xstyle={styles.empty}
         icon={<IconBranches size={22} />}
         title="No file changes yet"
       >
@@ -768,7 +781,7 @@ function DiffEmptyState({
   const count = ship.commits.length;
   return (
     <EmptyState
-      className="h-full min-h-70 px-4"
+      xstyle={styles.empty}
       icon={<IconRocket size={22} />}
       title={shipped ? `Shipped to ${ship.target}` : `Pushed to ${ship.target}`}
       action={
@@ -780,10 +793,132 @@ function DiffEmptyState({
         )
       }
     >
-      <span className="font-mono">{ship.sha.slice(0, 7)}</span> · {count} commit
+      <span {...stylex.props(styles.mono)}>{ship.sha.slice(0, 7)}</span> ·{" "}
+      {count} commit
       {count === 1 ? "" : "s"} ·{" "}
       {shipped ? fullTime(ship.shippedAt!) : "confirming on the remote"}
       {pulling}
     </EmptyState>
   );
 }
+
+const styles = stylex.create({
+  settings: {
+    display: "flex",
+    width: reviewSize.codeSettingsWidth,
+    maxWidth: reviewSize.codeSettingsMax,
+    flexDirection: "column",
+    gap: space.s2,
+    padding: space.s12,
+  },
+  rule: {
+    marginInline: space.s8,
+    marginBlock: space.s6,
+    height: stroke.hairline,
+    backgroundColor: color.line,
+  },
+  alert: { margin: space.s16 },
+  dim: { color: color.dim },
+  stat: { gap: space.s10 },
+  tell: { marginInlineStart: space.s8 },
+  controls: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  end: { marginLeft: "auto" },
+  // The toolbar paints through the section's 10px top gutter (its ::after).
+  toolbarBand: {
+    position: "sticky",
+    top: diffPanelOffset.top,
+    zIndex: 1,
+    backgroundColor: color.panelSurface,
+    "::after": {
+      content: "''",
+      position: "absolute",
+      insetInline: 0,
+      top: "100%",
+      height: space.s10,
+      backgroundColor: color.panelSurface,
+    },
+  },
+  toolbarBandUnderTabs: {
+    top: {
+      default: diffPanelOffset.toolbarUnderTabs,
+      [media.phone]: diffPanelOffset.toolbarUnderTabsPhone,
+    },
+  },
+  toolbar: {
+    display: "flex",
+    height: controlHeight.xl,
+    alignItems: "center",
+    gap: space.s10,
+    overflowX: "auto",
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.divider,
+    paddingInline: space.s14,
+    fontSize: text.label,
+    whiteSpace: "nowrap",
+    scrollbarWidth: "none",
+    "::-webkit-scrollbar": { display: "none" },
+  },
+  // A container, so the diff's toolbar can drop its note when narrow; and
+  // where each file's sticky header pins, under the toolbar.
+  panel: {
+    containerType: "inline-size",
+    display: "flex",
+    minHeight: 0,
+    flexDirection: "column",
+    "--review-file-header-top": diffPanelOffset.fileHeader,
+  },
+  panelUnderTabs: {
+    "--review-file-header-top": {
+      default: diffPanelOffset.fileHeaderUnderTabs,
+      [media.phone]: diffPanelOffset.fileHeaderUnderTabsPhone,
+    },
+  },
+  repoTabs: {
+    position: "sticky",
+    top: diffPanelOffset.top,
+    zIndex: 2,
+    overflowX: "auto",
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.divider,
+    backgroundColor: color.panelSurface,
+    paddingInline: space.s10,
+  },
+  repoTabsRoot: {
+    minHeight: {
+      default: controlHeight.lg,
+      [media.phone]: controlHeight.touch,
+    },
+  },
+  body: { display: "flex", minHeight: 0, minWidth: 0, flex: 1 },
+  main: { minWidth: 0, flex: 1 },
+  // @pierre/diffs sizes its own markup; the panel holds it from here.
+  diff: {
+    paddingTop: 0,
+    minWidth: 0,
+    maxWidth: "100%",
+    overflow: "clip",
+    paddingBottom: space.s24,
+  },
+  diffUnderToolbar: { paddingTop: space.s10 },
+  pulling: {
+    marginTop: space.s8,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s8,
+  },
+  mono: { fontFamily: font.mono },
+  /** The Changes tab's empty state fills the pane. */
+  empty: {
+    height: "100%",
+    minHeight: reviewSize.changesEmptyMin,
+    paddingInline: space.s16,
+  },
+});

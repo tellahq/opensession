@@ -3,6 +3,9 @@ import { expect, test } from "bun:test";
 const composer = await Bun.file(
   new URL("./PhoneDiffCommentComposer.tsx", import.meta.url),
 ).text();
+const reviewTokens = await Bun.file(
+  new URL("../lib/review.stylex.ts", import.meta.url),
+).text();
 const diff = await Bun.file(
   new URL("./CommentableDiff.tsx", import.meta.url),
 ).text();
@@ -26,7 +29,7 @@ test("phone dismissal guards unsaved text and in-flight submission", () => {
 
 test("phone editor uses keyboard inset, accessible close, preview and caller submission", () => {
   expect(composer).toContain("trackKeyboardInset()");
-  expect(composer).toContain("pb-[var(--kb-inset,0px)]");
+  expect(reviewTokens).toContain("--kb-inset");
   expect(composer).toContain('aria-label="Close comment"');
   expect(composer).toContain('value="preview"');
   expect(composer).toContain("renderPrCommentMarkdown(text, { repo })");
