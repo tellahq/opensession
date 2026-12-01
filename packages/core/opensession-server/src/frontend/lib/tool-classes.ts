@@ -55,8 +55,8 @@ export const TOOL_RESULT_MEDIA = "mt-1.5 flex flex-wrap gap-2";
 /**
  * The tool row's trailing drill-in chip — "Open ↗" on a file the call wrote,
  * "Watch ↗" on a sub-agent still running.
- * It matches the chip tier in `SessionRelations`: a compact pill with a
- * translucent plate instead of a hairline box that reads like an input.
+ * A compact pill with a translucent plate instead of a hairline box that
+ * reads like an input.
  */
 export const TOOL_ROW_CHIP =
   "inline-flex flex-shrink-0 self-center items-center gap-0.5 rounded-control " +
