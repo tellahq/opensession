@@ -1,5 +1,7 @@
 import React from "react";
 import {
+  MARK_TILE_GLOSS,
+  MARK_TILE_RIM,
   markTileClass,
   markTileGradient,
   markTileInk,
@@ -22,21 +24,28 @@ export function GlyphTile({
 }: {
   tone: MarkTone;
   size: number;
-  glyph: React.ReactElement<{ size?: number }>;
+  glyph: React.ReactElement<{ size?: number; style?: React.CSSProperties }>;
 }) {
   return (
     <span
       aria-hidden
-      className={markTileClass(size)}
+      // The 2px stroke is a weight up from the app's 1.5: a white line on a
+      // bright plate reads thinner than the same line on paper.
+      className={`${markTileClass(size)} [&_svg_*]:[stroke-width:2]`}
       style={{
         width: size,
         height: size,
-        backgroundImage: markTileGradient(tone),
+        backgroundImage: `${MARK_TILE_GLOSS}, ${markTileGradient(tone)}`,
         color: "#fff",
-        boxShadow: markTileShadow(markTileInk(tone)),
+        boxShadow: `${MARK_TILE_RIM}, ${markTileShadow(markTileInk(tone))}`,
       }}
     >
-      {React.cloneElement(glyph, { size: glyphSize(size) })}
+      {/* A hairline of shade under the glyph keeps it crisp on the light
+          end of the ramp. */}
+      {React.cloneElement(glyph, {
+        size: glyphSize(size),
+        style: { filter: "drop-shadow(0 0.5px 0.5px rgb(0 0 0 / 0.22))" },
+      })}
     </span>
   );
 }
