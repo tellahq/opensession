@@ -20,12 +20,19 @@ import { os1Shell } from "../../lib/os1-shell";
  *
  * What lays itself out around the strip reads where it is from the
  * `tabStripVisible` prop the pane hands down (TabStripPlacement).
+ *
+ * `pageRow` says the bar is a page's own title and controls (Pull requests,
+ * Issues, Tasks), not a session's header. With no strip beside it, that row
+ * is the top of the panel rather than chrome above it, so the panel starts
+ * at the window's top the way Analytics, Reports and Automations do.
  */
 export function PaneTopRow({
   strip,
+  pageRow = false,
   children,
 }: {
   strip: ReactNode;
+  pageRow?: boolean;
   children: ReactNode;
 }) {
   const isPhone = useIsPhone();
@@ -45,7 +52,11 @@ export function PaneTopRow({
     );
   }
   return (
-    <div className={PANE_TOP_ROW} data-pane-top-row>
+    <div
+      className={PANE_TOP_ROW}
+      data-pane-top-row
+      data-in-panel={(pageRow && !strip) || undefined}
+    >
       {strip && (
         <div className={PANE_TOP_ROW_TABS} data-pane-top-row-tabs>
           {strip}

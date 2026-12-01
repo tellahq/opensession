@@ -27,6 +27,19 @@ const styles = stylex.create({
       [media.phone]: space.s48,
     },
   },
+  // Under a top bar that names the page, the list pages' air (Pull
+  // requests, Issues: PR_PAGE_PADDING), not the settings page's.
+  underBar: { paddingTop: space.s32 },
 });
 
 export const LIBRARY_PAGE = classString(styles.page);
+
+/** The same page in the new layout's Library, where the top bar at the top
+ *  of the panel holds the page's name and its button (SettingsHeader
+ *  `barEl`), the way it does on Pull requests, Issues and Analytics. */
+export const LIBRARY_PAGE_UNDER_BAR = classString(styles.page, styles.underBar);
+
+/** That bar's title and button, over the page's reading column, the title
+ *  on the same left edge as the header's sentence below it. */
+export const LIBRARY_BAR_COLUMN =
+  "mx-auto w-full max-w-[calc(var(--container-settings)+4rem)] px-12";
