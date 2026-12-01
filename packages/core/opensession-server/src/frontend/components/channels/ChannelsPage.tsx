@@ -62,6 +62,7 @@ import { DraftsPage } from "./DraftsPage";
 import { SearchPage } from "./SearchPage";
 import { FileDropZone } from "./FileDropZone";
 import { ForwardDialog } from "./ForwardDialog";
+import { YouMenu } from "./YouMenu";
 import { UnreadsPage } from "./UnreadsPage";
 import { ThreadsPage } from "./ThreadsPage";
 
@@ -595,6 +596,7 @@ export function ChannelsPage({
     if (phone)
       return (
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-[var(--header-h,0px)] pb-6">
+          <YouMenu row />
           <ConversationList
             conversations={payload?.conversations ?? []}
             loading={!payload && !error}

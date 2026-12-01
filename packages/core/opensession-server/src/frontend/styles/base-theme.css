@@ -531,21 +531,21 @@
 	   `@supports` flip below stays the only place either one moves. */
   --rp: calc(var(--rf) / 1.35);
   /* The workspace panel's corner in the new layout (WORKSPACE_SHELL,
-	   lib/app-shell-classes): all four of its corners, a split's inner ones
-	   and the Glass look's. It sits inside the macOS window's corner
-	   (measured on macOS 26 as a ~30px squircle, the scale's 2xl step) with a
-	   4-6px gap, so it takes that corner less the gap, the xl step: the two
-	   curves run parallel instead of the inner one bulging toward the outer.
-	   Scaled by --rf like every other radius, so it is continuous (a
-	   squircle) wherever the browser can draw one, as the window's is, and
-	   it stays above the tab's own corner (--radius-tab).
+	   lib/app-shell-classes): all four of its corners, the inner ones at a
+	   split's or the side panel's gap, and the Glass look's. It is the open
+	   tab's corner: with the first tab open, the panel's top-left corner IS
+	   that tab's, so any other radius would give the panel two different
+	   corners down its left edge. It sits inside the macOS window's corner
+	   (a ~30px squircle on macOS 26) with a 4px gap. Scaled by --rf like
+	   every other radius, so it is continuous (a squircle) wherever the
+	   browser can draw one, as the window's is.
 
    The corners a box cannot round for itself (the panel's top ones sit
 	   under the window row, inside its box) are cut or painted with these
 	   quarter shapes, each the part of its corner square that the rounding
 	   takes away: a circle here, the squircle base-global.css swaps in
 	   where corner-shape is supported. */
-  --pane-r: calc(18px * var(--rf));
+  --pane-r: calc(14px * var(--rf));
   --pane-corner-tl: radial-gradient(
     circle farthest-side at 100% 100%,
     transparent calc(100% - 0.5px),
