@@ -1,14 +1,24 @@
 import React, { useEffect, useRef, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import type { FileMention } from "../../lib/api";
 import { AGENT_NAME } from "../../lib/brand";
 import { noAutofill } from "../../lib/composer-autofill";
 import { isTouchPrimary } from "../../lib/platform";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 import { Textarea } from "../../ui/input";
 import { SendButton } from "../../ui/send-button";
 import { Tooltip } from "../../ui/tooltip";
 import { useFileMentions } from "../useFileMentions";
+import { reviewSize } from "../../lib/review.stylex";
+import {
+  color,
+  corner,
+  motion,
+  radius,
+  shadow,
+  space,
+  stroke,
+} from "../../ui/tokens.stylex";
 
 /** The agent as an "@" row: tagging it asks for an answer in the thread. */
 const agentRow: FileMention = {
@@ -40,7 +50,6 @@ export function CommentComposer({
   onSubmit,
   onCancel,
   compact,
-  className,
 }: {
   placeholder: string;
   submitLabel: string;
@@ -50,7 +59,6 @@ export function CommentComposer({
   onCancel?: () => void;
   /** Collapsed to one line until focused or filled (the reply box). */
   compact?: boolean;
-  className?: string;
 }) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
@@ -101,11 +109,7 @@ export function CommentComposer({
     // hairline rather than ringing it in the accent.
     <div
       ref={setInputWrap}
-      className={cn(
-        "relative flex flex-col rounded-xl border border-line bg-surface smooth-shadow-xs transition-[border-color] focus-within:border-line-strong",
-        expanded ? "px-3 pt-2.5 pb-2" : "px-3 py-1.5",
-        className,
-      )}
+      {...stylex.props(styles.card, expanded ? styles.open : styles.closed)}
     >
       <Textarea
         appearance="bare"
@@ -143,11 +147,11 @@ export function CommentComposer({
             void submit();
           }
         }}
-        className="max-h-48 min-h-6 overflow-hidden"
+        xstyle={styles.draft}
       />
       {mentionPopup}
       {expanded && (
-        <div className="mt-2 flex items-center justify-end gap-1.5">
+        <div {...stylex.props(styles.actions)}>
           {onCancel && (
             <Button
               size="sm"
@@ -175,3 +179,36 @@ export function CommentComposer({
     </div>
   );
 }
+
+const styles = stylex.create({
+  card: {
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: { default: color.line, ":focus-within": color.lineStrong },
+    backgroundColor: color.page,
+    boxShadow: shadow.xs,
+    transitionProperty: "border-color",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    paddingInline: space.s12,
+  },
+  open: { paddingTop: space.s10, paddingBottom: space.s8 },
+  closed: { paddingBlock: space.s6 },
+  draft: {
+    maxHeight: reviewSize.commentDraftMax,
+    minHeight: space.s24,
+    overflow: "hidden",
+  },
+  actions: {
+    marginTop: space.s8,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: space.s6,
+  },
+});

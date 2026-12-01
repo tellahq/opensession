@@ -1,3 +1,7 @@
+import * as stylex from "@stylexjs/stylex";
+import { channelState } from "../../lib/channel-page";
+import { classString } from "../../ui/sx";
+import { sidebarScale, space } from "../../ui/tokens.stylex";
 import {
   SIDEBAR_NAV_X,
   SIDEBAR_PLACE_DENSITY_VARS,
@@ -30,7 +34,7 @@ export function ChannelsSidebar({
       aria-label="Channels"
       data-density={density}
       className={cn(
-        "flex min-h-0 w-full flex-1 flex-col",
+        classString(styles.nav),
         SIDEBAR_PLACE_DENSITY_VARS,
         SIDEBAR_NAV_X,
       )}
@@ -39,16 +43,16 @@ export function ChannelsSidebar({
         className={cn(
           SIDEBAR_PLACE_TITLE,
           SIDEBAR_PLACE_TITLE_GAP,
-          "flex h-[var(--sidebar-band-slot)] shrink-0 items-center gap-2 pr-2 pl-4",
+          classString(styles.title),
         )}
       >
-        <span className="flex-1">Channels</span>
+        <span {...stylex.props(styles.grow)}>Channels</span>
         {payload?.connected && <YouMenu />}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-[var(--sidebar-nav-x)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div {...stylex.props(styles.scroll)}>
         {payload && !payload.connected ? (
           // The same empty state Sessions shows with nothing to list.
-          <EmptyState className="mx-4 my-8 py-0">
+          <EmptyState xstyle={channelState.sidebarEmpty}>
             Connect your Slack account to see your channels here.
           </EmptyState>
         ) : (
@@ -64,3 +68,31 @@ export function ChannelsSidebar({
     </nav>
   );
 }
+
+const styles = stylex.create({
+  nav: {
+    display: "flex",
+    minHeight: 0,
+    width: "100%",
+    flex: "1 1 0%",
+    flexDirection: "column",
+  },
+  title: {
+    display: "flex",
+    height: sidebarScale.bandSlotVar,
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    paddingRight: space.s8,
+    paddingLeft: space.s16,
+  },
+  grow: { flex: "1 1 0%" },
+  scroll: {
+    minHeight: 0,
+    flex: "1 1 0%",
+    overflowY: "auto",
+    paddingInline: sidebarScale.navXVar,
+    scrollbarWidth: "none",
+    "::-webkit-scrollbar": { display: "none" },
+  },
+});

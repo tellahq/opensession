@@ -132,7 +132,7 @@ const styles = stylex.create({
     height: controlHeight.xl,
     flexShrink: 0,
     placeItems: "center",
-    color: color.accent,
+    color: color.accentInk,
     animationName: {
       default: "update-toast-in",
       [media.reducedMotion]: "none",

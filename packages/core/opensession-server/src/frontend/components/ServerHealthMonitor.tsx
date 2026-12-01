@@ -262,7 +262,7 @@ const styles = stylex.create({
     width: "100%",
   },
   graphHigh: { color: color.yellow },
-  graphRest: { color: color.accent },
+  graphRest: { color: color.accentInk },
   popup: {
     maxHeight: "var(--available-height)",
     width: healthScale.popupWidth,
