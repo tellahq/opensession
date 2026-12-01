@@ -334,7 +334,7 @@ function MemberList({ details }: { details: ChannelDetails }) {
               name={member.name}
               image={member.image}
               size={32}
-              className={classString(styles.shrink0)}
+              xstyle={styles.shrink0}
               style={{ borderRadius: radius.md }}
             />
             <span {...stylex.props(styles.memberName)}>{member.name}</span>

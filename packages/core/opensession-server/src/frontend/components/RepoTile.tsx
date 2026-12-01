@@ -48,11 +48,8 @@ const ICON_VERSION = 6;
 // Geometry a caller wants scaled (radius and letter together) belongs in
 // `size`, which lands as inline style.
 //
-// `repo-tile` itself is now a bare hook, not styling: one ancestor still reaches
-// the tile through it — the phone workspace page's hero
-// (SessionViewerChrome, `[&_.repo-tile]:smooth-shadow-ring-sm`). The phone header used to be a second, but its tile moved
-// out of the metadata line and into the title pill's own leading slot, and the
-// rule that held it there had been matching nothing since.
+// `repo-tile` itself is a bare hook, not styling, kept so tests and
+// devtools can find the tile.
 const styles = stylex.create({
   tile: {
     display: "inline-flex",
@@ -78,7 +75,7 @@ const styles = stylex.create({
   },
 });
 
-/** `repo-tile` is a hook for an ancestor's reach (see above). */
+/** `repo-tile` is a bare hook (see above). */
 const TILE_HOOK = "repo-tile";
 
 export function RepoTile({

@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 import { channelScale } from "../../lib/channels.stylex";
-import { classString } from "../../ui/sx";
 import { joinHuddle, leaveHuddle, useHuddles } from "../../lib/huddle";
 import { Button } from "../../ui/button";
 import { Tooltip } from "../../ui/tooltip";
@@ -53,7 +52,7 @@ export function ChannelCallButton({
                 key={p.peerId}
                 name={p.user}
                 size={16}
-                className={classString(styles.face)}
+                xstyle={styles.face}
               />
             ))}
           </span>

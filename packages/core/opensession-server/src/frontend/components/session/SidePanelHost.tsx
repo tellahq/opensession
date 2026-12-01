@@ -331,7 +331,6 @@ export function SidePanelHost({
                   <span
                     {...stylex.props(
                       styles.close,
-                      // ui-audit-keep: a tab's close button shows on hover, as browser tabs do; the active tab always shows it.
                       !active && styles.closeHidden,
                     )}
                   >
@@ -592,6 +591,7 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
   },
   closeHidden: {
+    // ui-audit-keep: a tab's close button shows on hover, as browser tabs do; the active tab always shows it.
     opacity: {
       default: 0,
       [stylex.when.ancestor(":hover", sidePanelTabMarker)]: {

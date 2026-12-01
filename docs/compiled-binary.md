@@ -68,9 +68,8 @@ JS/CSS/wasm, PNG app assets, sign-in WebP/MP4 media, splash images,
 the server serves these assets and skips the in-process frontend build and file
 watcher.
 
-**Embedded simulator Portal viewer.** The viewer bundle (`main.js`, `main.css`)
-and its Tailwind utilities sheet are built from
-`src/frontend/simulator` at release time and embedded through
+**Embedded simulator Portal viewer.** The viewer bundle (`main.js`, and
+`main.css` with its StyleX rules) is built from `src/frontend/simulator` at release time and embedded through
 `src/simulator-portal/embedded-viewer.ts`. `opensession simulator-portal`
 serves them directly; a source install bundles the same viewer when the Portal
 starts (see [simulator Portals](simulator-portals.md)).
@@ -136,8 +135,7 @@ Other native addons in the dependency tree (`@libsql/*`, `@cbor-extract/*`,
 `@anthropic-ai/claude-agent-sdk` audio-capture, `@mariozechner/clipboard`,
 `@earendil-works/pi-tui`) are not on the server boot/serve path, so the binary
 boots and serves without them; features that reach one only need it when that
-feature runs. The build-only natives (`@tailwindcss/oxide`, `lightningcss`,
-`@parcel/watcher`) are never used in prebuilt-frontend mode.
+feature runs.
 
 ## What doesn't work in this mode
 

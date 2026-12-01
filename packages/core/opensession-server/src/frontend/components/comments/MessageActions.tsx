@@ -212,9 +212,7 @@ export function MessageThreadSummary({
                 key={name}
                 name={name}
                 size={16}
-                className={
-                  i > 0 ? stylex.props(styles.overlap).className : undefined
-                }
+                xstyle={i > 0 && styles.overlap}
               />
             ))}
           </span>

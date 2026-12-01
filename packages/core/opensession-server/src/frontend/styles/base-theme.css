@@ -428,7 +428,7 @@
   --mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
   /* Stacking layers, bottom to top. The one place an app-level z-index is
-	   written: Tailwind reads them as `z-<name>` and StyleX as `layer.<name>`.
+	   written: StyleX reads them as `layer.<name>`.
 	   Inside a component's own stacking context, order siblings with small
 	   integers (`-z-1` to `z-9`) instead. */
   --layer-sticky: 10;
@@ -461,14 +461,14 @@
   --layer-lightbox-composer: 11001;
   --layer-drop-target: 12000;
   /* frame-hole (2147483646) and floating (2147483647) sit at the top of the
-	   32-bit range, so they are written as numbers in tailwind.css and
-	   tokens.stylex.ts rather than read from here: through var(), Chrome
+	   32-bit range, so they are written as numbers in tokens.stylex.ts
+	   rather than read from here: through var(), Chrome
 	   rounds both to 2147480000, which ties them. */
 
   /* The web keeps desktop's compact metrics, while a phone promotes every role
-	   one rung. These are real custom properties, rather than values written
-	   directly into Tailwind's @theme block, so the same utility can follow the
-	   viewport without a `phone:` override at every call site. Raw markdown and
+	   one rung. These are real custom properties, rather than constants, so the
+	   same `text.*` token can follow the viewport without a phone override at
+	   every call site. Raw markdown and
 	   inherited UI text read these too, which keeps the whole scale together. */
   --type-root: 14px;
   --type-meta: 11px;
@@ -523,10 +523,8 @@
 	   shell and the controls inside it move together whatever it is set to. */
   --rf: 0.771;
   --cs: round;
-  /* Lengths and faces other code reads by name. They used to come from
-	   Tailwind's @theme (as --font-*, --radius-*, --spacing-*, --container-*),
-	   which goes away with Tailwind; the names stay so their readers don't
-	   change. */
+  /* Lengths and faces other code reads by name (--font-*, --radius-*,
+	   --spacing-*, --container-*). */
   --font-sans: var(--sans);
   --font-mono: var(--mono);
   --radius-tab: calc(14px * var(--rf));
@@ -724,7 +722,7 @@ html[data-theme="light"] {
     0 2px 6px rgba(0, 0, 0, 0.04), 0 14px 36px rgba(0, 0, 0, 0.08);
   /* See :root. The light artwork has enough value range for a quiet cast to
 	   lift the glass card from it. This is the scale's `lg` step
-	   (smooth-shadow.css), written out because only one theme takes it. */
+	   (shadow.lg in ui/tokens.stylex.ts), written out because only one theme takes it. */
   --auth-card-edge:
     0 4px 12px -4px color-mix(in srgb, black 5%, transparent),
     0 18px 48px -14px color-mix(in srgb, black 11%, transparent);
@@ -1056,8 +1054,8 @@ html[data-accent="green"] {
 
 /* Reduced motion. One blanket rule rather than a guard per animation, so the
    default is fail-safe: anything added later is covered without anyone having
-   to remember. It also reaches the Tailwind `transition-*` utilities in the
-   components, which no per-animation guard ever could.
+   to remember. It also reaches every StyleX transition in the components,
+   which no per-animation guard ever could.
 
    The exceptions below are the motion that IS the information. A spinner or a
    pulsing status dot is the only thing on screen saying "this is happening
@@ -1068,33 +1066,27 @@ html[data-accent="green"] {
    preference removes is things flying, sliding, popping and washing about,
    which is exactly what the blanket above takes out.
 
-   Deliberately NOT excepted, though they loop. Named by what the markup
-   actually spells today — most of these are now Tailwind arbitrary
-   animations, and an entry that names a class nobody emits any more is a
-   decision nobody can find:
-     animate-[staging-shimmer_…]  (StagingLink) the skeleton block already
-                        says "loading"; the travelling highlight on top of it
-                        is decoration, and it is the one looping thing here
-                        that actually translates.
-     animate-[composer-agents-pulse_…]  (ComposerAgents) keeping the existing
-                        explicit choice to stop it.
+   Deliberately NOT excepted, though they loop. Named by component, with the
+   keyframes each one runs:
+     StagingLink's shimmer  the skeleton block already says "loading"; the
+                        travelling highlight on top of it is decoration.
+     composer-agents-pulse  (ComposerAgents) keeping the existing explicit
+                        choice to stop it.
      text-shimmer-window / text-shimmer-copy  (TextShimmer) the crest that
                         crosses queue and reasoning activity labels. The words
                         themselves say what is happening, so a still label
                         loses nothing.
-     [animation-name:pixel-snake-trail]  (PixelSpinner) the decorative pixel
+     pixel-snake-trail  (PixelSpinner) the decorative pixel
                         loader — a wave that travels across the block. However
                         fun, it is the single most motion-heavy thing in the
                         app and the clearest thing this preference is asking
                         us to drop; the grid still reads as a graphic at rest.
 
-   PREFER PUTTING A NEW EXCEPTION ON THE ELEMENT, not in this list:
-   `motion-reduce:[animation-duration:1s]! motion-reduce:[animation-iteration-count:infinite]!`
-   wins here (equal specificity, and the utility sheet is linked last) and
-   travels with the component. Five indicators silently froze during the
-   Tailwind migration because their class name was removed from the markup
-   while its exception stayed behind here — invisible on screen, since the
-   freeze only happens under the preference. It IS checkable, though: grep
+   PREFER KEYING A NEW EXCEPTION ON AN ATTRIBUTE THE ELEMENT CARRIES ITSELF
+   (`data-progress`, `data-pulse`), not on a class name. Five indicators
+   silently froze during an earlier migration because their class name was
+   removed from the markup while its exception stayed behind here —
+   invisible on screen, since the freeze only happens under the preference. It IS checkable, though: grep
    each name below against the shipped bundle (every .js file of the current
    build, not just the entry — the build code-splits), and a name with no hit
    is an indicator that no longer turns. All eleven were live on 2026-08-08.
@@ -1129,23 +1121,16 @@ html[data-accent="green"] {
   }
 
   /* Progress spinners — constant rotation, the sole "working" signal, so
-	   they keep turning. Matched on the animation utility itself rather than
-	   on a hook class per spinner: the old name list silently stopped
-	   matching whenever a migration renamed an element, and a frozen spinner
-	   next to live output reads as a hung app. Anything spelt `animate-spin`
-	   or `animate-[spin_…]` is a progress indicator by construction, and so is
-	   the StyleX Spinner, which carries `data-progress` instead of a class. */
-  [class*="animate-spin"],
-  [class*="animate-[spin"],
+	   they keep turning. A frozen spinner next to live output reads as a hung
+	   app. The StyleX Spinner carries `data-progress` itself, so no rename can
+	   orphan it. */
   [data-progress] {
     animation-duration: 1s !important;
     animation-iteration-count: infinite !important;
   }
 
   /* A spinner that turns at a rate other than the 1s above keeps its own
-	   exception, placed after that rule so its duration wins the tie. The
-	   1s spinners need no entry at all — the rule above already names them
-	   by their animation utility. */
+	   exception, placed after that rule so its duration wins the tie. */
 
   /* The shared Spinner (ui/spinner.tsx) runs two clocks, the turn and its
 	   arc growing and shrinking. Both keep going, at half speed: gentler, but
@@ -1270,4 +1255,13 @@ html[data-theme="light"][data-diff-palette="colorblind"] {
   --diff-del-soft: rgba(234, 88, 12, 0.12);
   --diffs-addition-color-override: #2563eb;
   --diffs-deletion-color-override: #ea580c;
+}
+
+/* The Bubbly minibar's quiet bubbles (components/shell/BubbleGlyph.tsx): grey
+   glass until the tile is open or hovered, darker in dark, lighter in light. */
+:root {
+  --bubble-off: 0.62;
+}
+html[data-theme="light"] {
+  --bubble-off: 1.08;
 }

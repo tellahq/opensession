@@ -125,18 +125,17 @@ export async function transformStylex(
 /**
  * Turn every collected rule into one stylesheet.
  *
- * While Tailwind and StyleX coexist, this sheet is linked AFTER base.css and
- * BEFORE the Tailwind utilities, all unlayered, so the cascade is the one the
- * app already has: a primitive's StyleX class (0,1,0) beats base.css's element
- * resets, and a caller's Tailwind class of equal specificity wins on source
- * order, the way tailwind-merge let a caller's `className` win before.
+ * The sheet ends the global stylesheet, after base.css, and is unlayered, so
+ * a component's StyleX class (0,1,0) beats base.css's element resets, and a
+ * rule base.css keys on a data attribute or hook class settles against it by
+ * specificity and order as it always has.
  *
  * `legacyDisableLayers` drops StyleX's `:not(#\#)` specificity ladder for plain
  * source order (rules are emitted sorted by priority). StyleX still doubles
- * the class inside an at-rule (`.x.x:hover`) so a media value beats a pseudo
- * one; that would also beat a caller's `hover:` utility, so the doubling is
- * undone here. Once Tailwind is gone, switch to `useLayers: true` and delete
- * both workarounds.
+ * the class inside an at-rule (`.x.x:hover`); that is undone here so every
+ * StyleX rule stays at one class of specificity against base.css. Do not
+ * switch to `useLayers: true`: layered StyleX would lose to every unlayered
+ * base.css rule.
  */
 export async function stylexCss(rules: Iterable<StylexRule>): Promise<string> {
   const { stylex } = await load();

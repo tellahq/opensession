@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readBaseCss } from "../styles/base-css-test-support";
 import { PHONE_QUERY } from "./breakpoints";
 
-const TAILWIND = new URL("../styles/tailwind.css", import.meta.url);
+const TOKENS = new URL("../ui/tokens.stylex.ts", import.meta.url);
 
 /** The number inside `(max-width: 720px)`, whatever it has been moved to. */
 const boundary = Number(PHONE_QUERY.match(/(\d+)px/)?.[1]);
@@ -13,17 +13,17 @@ describe("the phone breakpoint is one boundary", () => {
     expect(boundary).toBeGreaterThan(0);
   });
 
-  test("`phone:` markup flips where matchMedia does", async () => {
-    const css = await Bun.file(TAILWIND).text();
+  test("StyleX `media.phone` flips where matchMedia does", async () => {
+    const tokens = await Bun.file(TOKENS).text();
 
-    expect(css).toContain(`@custom-variant phone (@media ${PHONE_QUERY});`);
+    expect(tokens).toContain(`phone: "@media ${PHONE_QUERY}"`);
   });
 
-  test("`desktop:` is the exact complement, so no width wears neither value", async () => {
-    const css = await Bun.file(TAILWIND).text();
+  test("`media.desktop` is the exact complement, so no width wears neither value", async () => {
+    const tokens = await Bun.file(TOKENS).text();
 
-    expect(css).toContain(
-      `@custom-variant desktop (@media (min-width: ${boundary + 1}px));`,
+    expect(tokens).toContain(
+      `desktop: "@media (min-width: ${boundary + 1}px)"`,
     );
   });
 

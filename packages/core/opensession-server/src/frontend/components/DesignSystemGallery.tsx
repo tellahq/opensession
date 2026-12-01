@@ -441,7 +441,7 @@ export function DesignSystemGallery() {
                   Floating surface
                 </div>
                 <p {...stylex.props(styles.popoverBody)}>
-                  Popovers use popup glass and smooth-shadow-ring-md with no
+                  Popovers use popup glass and the shadow.ringMd edge with no
                   extra border.
                 </p>
               </Popover.Popup>
@@ -493,10 +493,10 @@ export function DesignSystemGallery() {
           </div>
           <div {...stylex.props(styles.stack)}>
             <InlineAlert variant="info" title="Info">
-              New semantic tokens live in styles/tailwind.css.
+              New semantic tokens live in ui/tokens.stylex.ts.
             </InlineAlert>
             <InlineAlert variant="warn" title="Warning">
-              Never pair smooth-shadow-ring-* with an extra border utility.
+              Never pair a shadow ring with an extra border.
             </InlineAlert>
             <InlineAlert variant="error" title="Error">
               Unknown color tokens fail bun scripts/ui-audit.ts.

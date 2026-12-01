@@ -1033,11 +1033,7 @@ function CategoryPage({
                   <span {...stylex.props(styles.clearCount)}>
                     {selectedIds.size} selected
                   </span>
-                  <IconX
-                    size={20}
-                    // ui-audit-keep: the chip's glyph swaps for an X; the chip itself is the control.
-                    {...stylex.props(styles.clearGlyph)}
-                  />
+                  <IconX size={20} {...stylex.props(styles.clearGlyph)} />
                 </span>
                 <span {...stylex.props(styles.clearPhone)}>
                   {selectedIds.size} selected
@@ -1809,6 +1805,7 @@ const styles = stylex.create({
   clearGlyph: {
     gridColumnStart: 1,
     gridRowStart: 1,
+    // ui-audit-keep: the chip's glyph swaps for an X; the chip itself is the control.
     opacity: {
       default: 0,
       [stylex.when.ancestor(":hover", clearSelectionMarker)]: {

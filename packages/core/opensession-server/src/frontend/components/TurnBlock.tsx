@@ -640,7 +640,6 @@ function ToolRunBlock({
             size={20}
             className={
               stylex.props(
-                // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
                 styles.runChevron,
                 expanded ? styles.shown : styles.runChevronShut,
               ).className
@@ -1236,6 +1235,7 @@ const styles = stylex.create({
   runChevron: {
     position: "absolute",
     display: "block",
+    // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
     opacity: {
       default: 0,
       [stylex.when.ancestor(":hover", toolRunMarker)]: {

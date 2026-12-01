@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 import { channelState } from "../../lib/channel-page";
-import { classString } from "../../ui/sx";
 import {
   color,
   controlHeight,
@@ -179,7 +178,7 @@ export function NewMessageDialog({
                 name={person.realName || person.name}
                 image={person.image}
                 size={32}
-                className={classString(styles.shrink0)}
+                xstyle={styles.shrink0}
                 style={{ borderRadius: radius.md }}
               />
               <span {...stylex.props(styles.truncate, styles.name)}>

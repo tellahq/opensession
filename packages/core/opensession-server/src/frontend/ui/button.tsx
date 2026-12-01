@@ -109,10 +109,6 @@ const styles = stylex.create({
     // like body copy.
     textDecoration: "none",
     fontWeight: weight.medium,
-    // Tailwind interop while callers still pass utilities: `text-meta` and
-    // friends read their weight from this, and before the port Button's
-    // `font-medium` set it. Delete with the last Tailwind caller.
-    "--tw-font-weight": weight.medium,
     // The scale, last, moves on the press curve; the colours on the ease.
     transitionProperty: "color, background-color, border-color, filter, scale",
     transitionTimingFunction: `${motion.ease}, ${motion.ease}, ${motion.ease}, ${motion.ease}, ${material.pressEase}`,
@@ -863,10 +859,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       skin,
       xstyle,
     );
-    // A caller's Tailwind `className` still lands last and wins ties, as it
-    // did through tailwind-merge: the StyleX sheet is linked ahead of the
-    // utilities (see stylexCss in src/server/stylex-transform.ts). New code
-    // passes `xstyle` instead, which can only move the button, not restyle it.
+    // A caller's `className` (a hook name) lands last. Styling goes through
+    // `xstyle`, which can only move the button, not restyle it.
     const merged = (own?: string) => cn(optics.className, className, own);
     const style =
       optics.style || rest.style

@@ -15,12 +15,7 @@ const styles = stylex.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: avatarFace.radius,
-    // A caller's `rounded-full` (still a Tailwind class) opts out, as
-    // base.css's squircle rule lets it.
-    ["cornerShape"]: {
-      default: corner.squircle,
-      ":is([class*='rounded-full'])": avatarFace.round,
-    },
+    ["cornerShape"]: corner.squircle,
     fontWeight: weight.bold,
     boxShadow: avatarFace.edge,
     userSelect: "none",
@@ -31,8 +26,8 @@ const styles = stylex.create({
   // box-shadow (TeamPresence's pile ring).
   edge: { "--avatar-edge": avatarFace.photoEdge },
   noEdge: { "--avatar-edge": avatarFace.noEdge },
-  // `corner-shape` is not inherited, so the picture restates it: a frame a
-  // caller made round draws a round picture, always.
+  // `corner-shape` is not inherited, so the picture restates it and always
+  // takes the frame's shape.
   fill: {
     position: "absolute",
     inset: space.s0,
@@ -128,7 +123,7 @@ export function UserAvatar({
   edge?: boolean;
   /** Add the lifted glow used by prominent setup tiles. */
   glow?: boolean;
-  /** A Tailwind caller's classes. They outrank the frame's own styles. */
+  /** A caller's classes, after the frame's own. Placement only. */
   className?: string;
   /** StyleX merged after the frame's own styles. */
   xstyle?: Styles;
@@ -171,12 +166,9 @@ export function UserAvatar({
         <img
           src={src}
           alt={name}
-          // `corner-shape` is not inherited, and base.css squircles
-          // anything carrying a `rounded-*` class — so a photo inside a
-          // frame a caller made round (`rounded-full`, which opts out)
-          // took the radius but kept the squircle, and only the frame's
-          // clip hid it. Inheriting the shape as well as the radius is
-          // what makes the picture the frame's shape, always.
+          // `corner-shape` is not inherited, so the photo inherits the
+          // shape as well as the radius: the picture is the frame's
+          // shape, always.
           {...stylex.props(styles.fill, styles.photo)}
           loading="lazy"
           draggable={false}
@@ -185,8 +177,7 @@ export function UserAvatar({
       ) : (
         <>
           {/* Same frame-following as the photo: the squares take the
-              frame's radius and corner shape, so a caller's round frame
-              draws a round picture. */}
+              frame's radius and corner shape. */}
           <span
             aria-hidden
             {...stylex.props(styles.fill, styles.drawn)}

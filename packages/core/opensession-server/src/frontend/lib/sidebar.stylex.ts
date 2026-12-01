@@ -28,8 +28,6 @@ export const avatarFace = stylex.defineConsts({
   rim: "inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.12)",
   /** The initial on the drawn squares: white in both themes. */
   initialInk: "#fff",
-  /** A caller's round frame (`rounded-full`) opts out of the squircle. */
-  round: "round",
   inherit: "inherit",
 });
 

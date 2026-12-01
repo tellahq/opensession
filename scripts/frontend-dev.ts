@@ -176,45 +176,16 @@ const proxied = [
   "/splash/*",
 ];
 
-// Tailwind isn't bundleable by Bun (see frontend-build.ts) — prod compiles it
-// with the real CLI and injects a <link>. Mirror that here: compile on demand
-// (~50-100ms, fine per reload since utilities depend on class usage across all
-// source files) and inject the link by rewriting the shell HTML on the way out.
-async function tailwindCss(): Promise<Response> {
-  const out = "/tmp/os1-frontend-dev-tailwind.css";
-  const proc = Bun.spawn(
-    [
-      "node_modules/.bin/tailwindcss",
-      "-i",
-      "packages/core/opensession-server/src/frontend/styles/tailwind.css",
-      "-o",
-      out,
-    ],
-    { stdout: "pipe", stderr: "pipe" },
-  );
-  if ((await proc.exited) !== 0) {
-    console.error("[tailwind]", await new Response(proc.stderr).text());
-    return new Response("/* tailwind compile failed */", {
-      headers: { "content-type": "text/css" },
-    });
-  }
-  return new Response(Bun.file(out), {
-    headers: { "content-type": "text/css", "cache-control": "no-store" },
-  });
-}
-
 // Serve the SPA shell through a rewriter: fetch Bun's HTML-import output from
-// the internal /__shell route and add the Tailwind link (after the bundled
-// base.css + legacy.css so utilities keep winning source-order ties, as in
-// prod), plus a
-// watcher that hot-swaps that link when the compiled output changes — Bun's
-// HMR covers the bundle (App.tsx, the stylesheets) but knows nothing about our
-// injected stylesheet.
-const TW_REFRESH = `<script>
+// the internal /__shell route and add the StyleX link (after the bundled
+// base.css, as in prod), plus a watcher that hot-swaps that link when the
+// sheet changes — Bun's HMR covers the bundle (App.tsx, the stylesheets) but
+// knows nothing about our injected stylesheet.
+const SX_REFRESH = `<script>
 (() => {
 	const last = {};
 	setInterval(async () => {
-		for (const href of ["/stylex-dev.css", "/tailwind-dev.css"]) {
+		for (const href of ["/stylex-dev.css"]) {
 			try {
 				const css = await (await fetch(href, { cache: "no-store" })).text();
 				if (last[href] !== undefined && css !== last[href]) {
@@ -229,8 +200,8 @@ const TW_REFRESH = `<script>
 </script>`;
 
 // StyleX primitives: bunfig.toml's [serve.static] plugin compiles them in
-// Bun's HTML-import pipeline and writes the sheet; serve it ahead of Tailwind,
-// the order prod uses (see stylexCss in src/server/stylex-transform.ts).
+// Bun's HTML-import pipeline and writes the sheet; served after base.css, the
+// order prod uses (see stylexCss in src/server/stylex-transform.ts).
 async function stylexCss(): Promise<Response> {
   const file = Bun.file(DEV_STYLEX_CSS);
   return new Response((await file.exists()) ? file : "", {
@@ -242,7 +213,7 @@ async function shell(req: Request): Promise<Response> {
   const res = await fetch(new URL("/__shell", req.url));
   const html = (await res.text()).replace(
     "</head>",
-    `  <link rel="stylesheet" href="/stylex-dev.css">\n  <link rel="stylesheet" href="/tailwind-dev.css">\n${TW_REFRESH}\n</head>`,
+    `  <link rel="stylesheet" href="/stylex-dev.css">\n${SX_REFRESH}\n</head>`,
   );
   return new Response(html, {
     status: res.status,
@@ -259,7 +230,6 @@ const server = Bun.serve<Bridge>({
   routes: {
     "/__shell": spaEntry,
     "/stylex-dev.css": stylexCss,
-    "/tailwind-dev.css": tailwindCss,
     ...Object.fromEntries(spaRoutes.map((p) => [p, shell])),
     ...Object.fromEntries(proxied.map((p) => [p, proxy])),
   },

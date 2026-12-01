@@ -98,7 +98,7 @@ import {
 import { DeferredPopupTrigger } from "./popup-arming-region";
 
 /**
- * Popover on Base UI parts, styled with Tailwind tokens. Composable shape —
+ * Popover on Base UI parts, styled with StyleX tokens. Composable shape —
  * consumers assemble Root/Trigger/Popup. Pass `openOnHover` on the Trigger for
  * hover-card behavior; the trigger stays a real button, so touch devices open
  * it with a tap (hover-only affordances are unreachable on iOS).

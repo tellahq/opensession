@@ -545,6 +545,7 @@ const styles = stylex.create({
     opacity: 1,
   },
   overlayOnHover: {
+    // ui-audit-keep: the upload hint over a picture that is itself the button.
     opacity: {
       default: 0,
       [stylex.when.ancestor(":hover", pictureMarker)]: {

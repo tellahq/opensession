@@ -210,10 +210,9 @@ web UI. Use `.agents/skills/verify-opensession/SKILL.md` (`visual-check`) to
 inspect desktop and phone in both dark and light themes on an isolated dev/demo
 instance — never assume uncommitted worktree edits appear on port `3850`.
 
-Use Base UI primitives from `frontend/ui/`, Tailwind utilities, and existing
-semantic color tokens from `styles/tailwind.css` (`bun scripts/ui-audit.ts`
-guards against raw controls, stock palette colors, stock shadows, and undefined
-tokens). Keep `styles/legacy.css` empty. Check `/design-system` on a dev/demo
+Use Base UI primitives from `frontend/ui/`, StyleX (`stylex.create`), and the
+tokens in `ui/tokens.stylex.ts` (`bun scripts/ui-audit.ts` guards against raw
+controls, raw values in StyleX, restyled primitives, and utility classes). Keep `styles/legacy.css` empty. Check `/design-system` on a dev/demo
 instance for a live reference of primitives and surfaces. Use Motion presets
 from `ui/motion.ts`, preserve reduced-motion behavior, and publish visual
 proof for user-visible changes.

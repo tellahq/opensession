@@ -198,8 +198,6 @@ function CodeBlock({ text }: { text: string }) {
   return (
     <div {...stylex.props(styles.codeBlock, codeBlockMarker)}>
       <pre {...stylex.props(styles.pre)}>{text}</pre>
-      {/* ui-audit-keep: Slack reveals a code block's copy on hover; touch
-          screens always show it. */}
       <div {...stylex.props(styles.copy)}>
         <Tooltip label="Copy code">
           <Button
@@ -401,6 +399,7 @@ const styles = stylex.create({
     position: "absolute",
     top: space.s4,
     right: space.s4,
+    // ui-audit-keep: Slack reveals a code block's copy on hover; touch always shows it.
     opacity: {
       default: 0,
       [media.touch]: 1,

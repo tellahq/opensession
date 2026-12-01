@@ -122,7 +122,6 @@ function Reactions({
             <ListRow
               aria-label="Add reaction"
               variant="bare"
-              // ui-audit-keep: Slack's add-reaction pill; always shown on touch.
               xstyle={[styles.addReaction, focusStyles.ringInset]}
             >
               <IconReactionAdd size={20} />
@@ -499,15 +498,12 @@ export function ChannelMessageRow({
               name={message.userName}
               image={message.avatarUrl}
               size={36}
-              className={classString(styles.avatar)}
+              xstyle={styles.avatar}
               style={{ borderRadius: radius.md }}
             />
           ) : (
             <Tooltip label={fullDate(message.ts)}>
-              <span
-                // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
-                {...stylex.props(styles.gutterTime)}
-              >
+              <span {...stylex.props(styles.gutterTime)}>
                 {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
               </span>
             </Tooltip>
@@ -641,7 +637,6 @@ export function ChannelMessageRow({
             // The floating popup's paper and ring, so a tinted theme tints it
             // the way it tints menus. Hidden bars take no taps, or they would
             // cover the text above.
-            // ui-audit-keep: Slack's message hover bar; touch opens the same actions with a long press.
             {...stylex.props(styles.actionBar)}
           >
             {onJump && (
@@ -786,6 +781,7 @@ const styles = stylex.create({
       "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
+    // ui-audit-keep: Slack's add-reaction pill waits for the message hover; touch always shows it.
     opacity: {
       default: 0,
       [media.touch]: 1,
@@ -887,6 +883,7 @@ const styles = stylex.create({
   avatar: { marginTop: space.s2 },
   /** Slack's gutter time, beside the hovered follow-up message. */
   gutterTime: {
+    // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
     visibility: {
       default: "hidden",
       [stylex.when.ancestor(":hover", channelMessageMarker)]: {
@@ -1039,6 +1036,7 @@ const styles = stylex.create({
         [media.hover]: "auto",
       },
     },
+    // ui-audit-keep: Slack's message action bar floats over the row on hover or focus.
     opacity: {
       default: 0,
       ":has([data-popup-open])": 1,

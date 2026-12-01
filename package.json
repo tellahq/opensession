@@ -75,7 +75,6 @@
     "sharp": "0.35.4",
     "shiki": "3.23.0",
     "swr": "^2.3.6",
-    "tailwind-merge": "^3.6.0",
     "typescript": "^5.7.0",
     "web-push": "^3.6.7",
     "zod": "^4.3.6"
@@ -85,7 +84,6 @@
     "@babel/plugin-syntax-typescript": "^7.27.0",
     "@oxlint/plugins": "1.80.0",
     "@stylexjs/babel-plugin": "0.19.2",
-    "@tailwindcss/cli": "^4.3.2",
     "@types/bun": "latest",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
@@ -93,8 +91,7 @@
     "agentation": "^3.0.2",
     "oxc-transform-react": "^0.147.0",
     "oxfmt": "^0.65.0",
-    "oxlint": "^1.80.0",
-    "tailwindcss": "^4.3.2"
+    "oxlint": "^1.80.0"
   },
   "packageManager": "bun@1.4.3",
   "patchedDependencies": {

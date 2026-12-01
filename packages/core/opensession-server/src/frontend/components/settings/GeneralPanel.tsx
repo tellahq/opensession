@@ -252,7 +252,6 @@ export function OrganizationProfileSection({
         ) : (
           initials
         )}
-        {/* ui-audit-keep: the upload hint over an avatar that is itself the button. */}
         <span {...stylex.props(styles.uploadHint)}>
           <IconArrowUpToLine size={20} />
         </span>
@@ -505,6 +504,7 @@ const styles = stylex.create({
     borderRadius: "inherit",
     backgroundColor: tint.black50,
     color: color.onScrim,
+    // ui-audit-keep: the upload hint over an avatar that is itself the button.
     opacity: {
       default: 0,
       [stylex.when.ancestor(":hover", uploadMarker)]: {

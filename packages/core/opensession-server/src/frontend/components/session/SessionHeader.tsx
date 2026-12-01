@@ -17,7 +17,7 @@ import {
 } from "../../lib/session-viewer-classes";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
-import { HEADER_RENAME, headerTitle } from "../../ui/header-title";
+import { headerTitle } from "../../ui/header-title";
 import { Input } from "../../ui/input";
 import { Tooltip } from "../../ui/tooltip";
 import { color, space, text } from "../../ui/tokens.stylex";
@@ -183,7 +183,7 @@ export function SessionHeader({
             {!parentSession && repoGlyph}
             <Input
               size="inline"
-              className={HEADER_RENAME}
+              xstyle={headerTitle.rename}
               value={renameDraft}
               autoFocus
               onChange={(event) => onRenameDraftChange(event.target.value)}
