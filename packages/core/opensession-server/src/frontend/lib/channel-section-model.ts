@@ -182,3 +182,39 @@ export function foldedRows(
 export function isFolded(key: string, flipped: ReadonlySet<string>): boolean {
   return (key === "hidden") !== flipped.has(key);
 }
+
+export type SidebarSort = "default" | "alpha" | "recent";
+
+/** A group's rows in the order picked: as listed, by name, or the most
+ *  recent message first. */
+export function sortedRows(
+  rows: readonly Conversation[],
+  sort: SidebarSort,
+): Conversation[] {
+  if (sort === "alpha")
+    return [...rows].sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+    );
+  if (sort === "recent")
+    return [...rows].sort(
+      (a, b) => Number(b.latestTs ?? 0) - Number(a.latestTs ?? 0),
+    );
+  return [...rows];
+}
+
+/** Slack's "Jump to" filter: conversations whose name holds every word,
+ *  those starting with the query first. Empty for an empty query. */
+export function jumpMatches(
+  all: readonly Conversation[],
+  query: string,
+): Conversation[] {
+  const q = query.trim().toLowerCase().replace(/^[#@]/, "");
+  if (!q) return [];
+  const words = q.split(/\s+/);
+  const hits = all.filter((c) => {
+    const name = c.name.toLowerCase();
+    return words.every((w) => name.includes(w));
+  });
+  const starts = (c: Conversation) => c.name.toLowerCase().startsWith(q);
+  return hits.sort((a, b) => Number(starts(b)) - Number(starts(a)));
+}

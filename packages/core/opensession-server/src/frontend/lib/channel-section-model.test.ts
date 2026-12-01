@@ -98,3 +98,17 @@ test("a folded group keeps its unread rows and the open one", async () => {
   expect(isFolded("hidden", new Set(["hidden"]))).toBe(false);
   expect(isFolded("channels", new Set(["channels"]))).toBe(true);
 });
+
+test("rows sort by name or recency, and Jump to filters by name", async () => {
+  const { jumpMatches, sortedRows } = await import("./channel-section-model");
+  const list: Conversation[] = [
+    { id: "1", name: "random", kind: "channel", latestTs: "5.0" },
+    { id: "2", name: "Design", kind: "channel", latestTs: "9.0" },
+    { id: "3", name: "proj-design", kind: "channel" },
+  ];
+  expect(sortedRows(list, "alpha").map((c) => c.id)).toEqual(["2", "3", "1"]);
+  expect(sortedRows(list, "recent").map((c) => c.id)).toEqual(["2", "1", "3"]);
+  expect(sortedRows(list, "default").map((c) => c.id)).toEqual(["1", "2", "3"]);
+  expect(jumpMatches(list, "#des").map((c) => c.id)).toEqual(["2", "3"]);
+  expect(jumpMatches(list, " ")).toEqual([]);
+});

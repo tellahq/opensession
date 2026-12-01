@@ -10,6 +10,7 @@ import {
   decodeSections,
   isFolded,
   movedChannel,
+  type SidebarSort,
   withoutChannel,
   type ChannelSection,
 } from "./channel-section-model";
@@ -18,6 +19,9 @@ import * as userPref from "./user-pref";
 export {
   foldedRows,
   isFolded,
+  jumpMatches,
+  sortedRows,
+  type SidebarSort,
   sidebarGroups,
   staysHidden,
   type ChannelSection,
@@ -176,4 +180,24 @@ export function setGroupFolded(key: string, folded: boolean): void {
   if (isFolded(key, new Set()) === folded) next.delete(key);
   else next.add(key);
   foldPref.set(JSON.stringify([...next]));
+}
+
+// How each sidebar group orders its rows, per person.
+const sortPref = userPref.makeUserPref<SidebarSort>({
+  localKey: "opensession-channel-sort",
+  prefKey: "channel-sort",
+  changeEvent: "opensession-channel-sort-changed",
+  defaultValue: "default",
+  perUser: true,
+  decode: (raw) =>
+    raw === "alpha" || raw === "recent" || raw === "default" ? raw : null,
+  encode: (value) => value,
+});
+
+export function useSidebarSort(): SidebarSort {
+  return useSyncExternalStore(sortPref.onChanged, sortPref.get, sortPref.get);
+}
+
+export function setSidebarSort(sort: SidebarSort): void {
+  sortPref.set(sort);
 }
