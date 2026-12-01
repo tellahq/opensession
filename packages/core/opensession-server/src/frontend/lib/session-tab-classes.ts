@@ -168,7 +168,11 @@ export const TAB_GROUP_ATTACHED =
  * the wedge outside it with the tab's fill (`--tab-fill`); `clip-path:
  * inset(0)` keeps the shadow inside the box. The box overlaps the tab's own
  * border by that border's one pixel and sits above it, so the straight edge
- * turns into the curve without a step. All the strokes use the row's opaque
+ * turns into the curve without a step. The clip also drops the box's outer
+ * pixel column: a tab whose label is not a whole number of pixels wide puts
+ * the next tab's flares on a fractional x, and the antialiased edge of the
+ * shadow there showed as a pale vertical hairline. That column only holds the
+ * end of the bottom stroke, which the outline under it repeats. All the strokes use the row's opaque
  * `--tab-edge` (PANE_TOP_ROW), since they overlap at both ends.
  *
  * One outline, one curve: the flare's corner and the tab's top corners are
@@ -188,14 +192,14 @@ export const TAB_GROUP_ATTACHED =
  * strip (`data-trailing-strip`) does the same on the divider, the right
  * page's left edge, with the sidebar collapsed or not.
  */
-const TAB_ITEM_ATTACHED_FLARES =
+export const TAB_ITEM_ATTACHED_FLARES =
   "[--tab-fill:var(--bg)] data-[colored]:[--tab-fill:color-mix(in_srgb,var(--tab-color)_14%,var(--bg))] " +
   "before:pointer-events-none before:absolute before:bottom-0 before:right-full before:translate-x-px before:z-1 before:hidden before:size-[round(up,var(--radius-tab),1px)] before:content-[''] " +
   "before:rounded-br-tab before:[corner-shape:var(--cs)] before:border-r before:border-b before:border-[color:var(--tab-edge,var(--divider))] " +
-  "before:[box-shadow:0_0_0_var(--radius-tab)_var(--tab-fill)] before:[clip-path:inset(0)] " +
+  "before:[box-shadow:0_0_0_var(--radius-tab)_var(--tab-fill)] before:[clip-path:inset(0_0_0_1px)] " +
   "after:pointer-events-none after:absolute after:bottom-0 after:left-full after:-translate-x-px after:z-1 after:hidden after:size-[round(up,var(--radius-tab),1px)] after:content-[''] " +
   "after:rounded-bl-tab after:[corner-shape:var(--cs)] after:border-l after:border-b after:border-[color:var(--tab-edge,var(--divider))] " +
-  "after:[box-shadow:0_0_0_var(--radius-tab)_var(--tab-fill)] after:[clip-path:inset(0)] " +
+  "after:[box-shadow:0_0_0_var(--radius-tab)_var(--tab-fill)] after:[clip-path:inset(0_1px_0_0)] " +
   "[&:has(>[aria-selected=true])]:before:block [&:has(>[aria-selected=true])]:after:block " +
   "[.app-body:not(.sidebar-collapsed)_&]:first:before:hidden! [[data-trailing-strip]_&]:first:before:hidden!";
 

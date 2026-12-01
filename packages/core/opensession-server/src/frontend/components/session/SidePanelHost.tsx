@@ -24,9 +24,16 @@ import {
   PANEL_SHELL,
   PANEL_TAB,
   PANEL_TAB_ACTIVE,
+  PANEL_TAB_ATTACHED_SHRINK,
+  PANEL_TAB_ITEM_ATTACHED,
+  PANEL_TAB_SCROLL,
+  PANEL_TAB_SCROLL_ATTACHED,
   PANEL_TAB_SELECT,
   PANEL_TABS,
+  PANEL_TABS_ATTACHED,
 } from "../../lib/session-panel-classes";
+import { TAB_CONTROL_ATTACHED, tabClass } from "../../lib/session-tab-classes";
+import { usePanelIsColumn } from "../../hooks/usePanelIsColumn";
 import { cn } from "../../ui/cn";
 import { ContextMenu, MENU_ICON, MenuLabel } from "../../ui/menu";
 import { ListRow } from "../../ui/list-row";
@@ -134,25 +141,52 @@ const TAB_LABELS: Record<SidePanelTab, string> = {
 /**
  * One tab's plate in the strip: its select button and its close ride on it.
  * The tab's context menu renders its trigger as this. `group/ptab` reveals
- * the close on hover.
+ * the close on hover. `attached`: the main strip's tab (the panel is a
+ * column of the window), the open one a piece of the page under it.
  */
 const PanelTab = forwardRef<
   HTMLDivElement,
-  ComponentPropsWithoutRef<"div"> & { active: boolean }
->(function PanelTab({ active, className, ...props }, ref) {
+  ComponentPropsWithoutRef<"div"> & { active: boolean; attached?: boolean }
+>(function PanelTab({ active, attached = false, className, ...props }, ref) {
   return (
     <div
       ref={ref}
       {...props}
       className={cn(
-        PANEL_TAB,
+        attached
+          ? cn(
+              tabClass({ attached, active, waiting: false, colored: false }),
+              PANEL_TAB_ATTACHED_SHRINK,
+            )
+          : cn(PANEL_TAB, active && PANEL_TAB_ACTIVE),
         "group/ptab",
-        active && PANEL_TAB_ACTIVE,
         className,
       )}
     />
   );
 });
+
+/** The flares at an attached tab's foot ride on a wrapper the tab cannot
+ *  clip (PANEL_TAB_ITEM_ATTACHED); a pill tab has none. */
+function TabItem({
+  attached,
+  active,
+  children,
+}: {
+  attached: boolean;
+  active: boolean;
+  children: ReactNode;
+}) {
+  if (!attached) return children;
+  return (
+    <div
+      className={PANEL_TAB_ITEM_ATTACHED}
+      data-active={active ? "" : undefined}
+    >
+      {children}
+    </div>
+  );
+}
 
 function isDockable(tab: SidePanelTab): tab is SidePanelDockable {
   return tab === "review" || tab === "browser";
@@ -201,6 +235,9 @@ export function SidePanelHost({
     () => getSidePanelState().dropHover,
     () => false,
   );
+  // Only a column of the window has a row to attach to; from 920px down the
+  // panel floats over the conversation and keeps its pill tabs.
+  const attached = usePanelIsColumn() && !isPhone;
   if (hidden) return null;
 
   const shown = tabs.filter((tab) => availableTabs.includes(tab));
@@ -227,12 +264,14 @@ export function SidePanelHost({
 
   const strip = (
     <div
-      className={PANEL_TABS}
+      className={cn(PANEL_TABS, attached && PANEL_TABS_ATTACHED)}
       role="tablist"
       aria-label="Side panel"
       data-panel-tabs
     >
-      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
+      <div
+        className={cn(PANEL_TAB_SCROLL, attached && PANEL_TAB_SCROLL_ATTACHED)}
+      >
         {shown.map((tab) => {
           const active = current === tab;
           const name = label(tab);
@@ -242,65 +281,92 @@ export function SidePanelHost({
             tab !== "changes" && !(tab === "threads" && pinnedThreads);
           const movable = !!onMoveToMain && isDockable(tab);
           return (
-            <ContextMenu.Root key={tab} disabled={!closable && !movable}>
-              <ContextMenu.Trigger render={<PanelTab active={active} />}>
-                <TabSelect
-                  selected={active}
-                  className={PANEL_TAB_SELECT}
-                  onClick={() => select(tab)}
-                  title={name}
+            <TabItem key={tab} attached={attached} active={active}>
+              <ContextMenu.Root disabled={!closable && !movable}>
+                <ContextMenu.Trigger
+                  render={<PanelTab active={active} attached={attached} />}
                 >
-                  {tabIcon(tab)}
-                  <span className="truncate @max-[380px]:hidden">{name}</span>
-                  {count(tab)}
-                </TabSelect>
-                {closable && (
-                  // Shown on hover, like the main strip's close, and keeping
-                  // its slot otherwise so tabs do not shift under the
-                  // pointer. Always shown on the open tab and on touch.
-                  <span
-                    className={cn(
-                      "-mr-1 inline-flex shrink-0 transition-opacity",
-                      active
-                        ? "opacity-100"
-                        : // ui-audit-keep: a tab's close button shows on hover, as browser tabs do; the active tab always shows it.
-                          "opacity-0 group-hover/ptab:opacity-100 has-[:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100",
-                    )}
+                  <TabSelect
+                    selected={active}
+                    className={PANEL_TAB_SELECT}
+                    onClick={() => select(tab)}
+                    title={name}
                   >
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      icon={<IconX size={14} dense aria-hidden="true" />}
-                      aria-label={`Close ${name}`}
-                      onClick={() => onCloseTab(tab)}
-                    />
-                  </span>
-                )}
-              </ContextMenu.Trigger>
-              <ContextMenu.Popup finalFocus={false}>
-                {onMoveToMain && isDockable(tab) && (
-                  <ContextMenu.Item onClick={() => onMoveToMain(tab)}>
-                    <IconExpand size={20} className={MENU_ICON} />
-                    <MenuLabel>Move to main tabs</MenuLabel>
-                  </ContextMenu.Item>
-                )}
-                {closable && (
-                  <ContextMenu.Item onClick={() => onCloseTab(tab)}>
-                    <IconX size={20} className={MENU_ICON} />
-                    <MenuLabel>Close tab</MenuLabel>
-                  </ContextMenu.Item>
-                )}
-              </ContextMenu.Popup>
-            </ContextMenu.Root>
+                    {tabIcon(tab)}
+                    <span
+                      className={cn(
+                        "truncate",
+                        // A pill tab drops its word in a narrow panel; an
+                        // attached tab keeps it, as the main strip's do.
+                        !attached && "@max-[380px]:hidden",
+                      )}
+                    >
+                      {name}
+                    </span>
+                    {count(tab)}
+                  </TabSelect>
+                  {closable && (
+                    // Shown on hover, like the main strip's close, and keeping
+                    // its slot otherwise so tabs do not shift under the
+                    // pointer. Always shown on the open tab and on touch.
+                    <span
+                      className={cn(
+                        "-mr-1 inline-flex shrink-0 transition-opacity",
+                        active
+                          ? "opacity-100"
+                          : // ui-audit-keep: a tab's close button shows on hover, as browser tabs do; the active tab always shows it.
+                            "opacity-0 group-hover/ptab:opacity-100 has-[:focus-visible]:opacity-100 [@media(hover:none)]:opacity-100",
+                      )}
+                    >
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        icon={<IconX size={14} dense aria-hidden="true" />}
+                        aria-label={`Close ${name}`}
+                        onClick={() => onCloseTab(tab)}
+                      />
+                    </span>
+                  )}
+                </ContextMenu.Trigger>
+                <ContextMenu.Popup finalFocus={false}>
+                  {onMoveToMain && isDockable(tab) && (
+                    <ContextMenu.Item onClick={() => onMoveToMain(tab)}>
+                      <IconExpand size={20} className={MENU_ICON} />
+                      <MenuLabel>Move to main tabs</MenuLabel>
+                    </ContextMenu.Item>
+                  )}
+                  {closable && (
+                    <ContextMenu.Item onClick={() => onCloseTab(tab)}>
+                      <IconX size={20} className={MENU_ICON} />
+                      <MenuLabel>Close tab</MenuLabel>
+                    </ContextMenu.Item>
+                  )}
+                </ContextMenu.Popup>
+              </ContextMenu.Root>
+            </TabItem>
           );
         })}
         {current === "new" && (
-          <PanelTab active>
-            <span role="tab" aria-selected className={PANEL_TAB_SELECT}>
-              <IconPlus size={ICON} className="shrink-0" />
-              <span className="truncate @max-[380px]:hidden">New tab</span>
-            </span>
-          </PanelTab>
+          <TabItem attached={attached} active>
+            <PanelTab active attached={attached}>
+              <span
+                role="tab"
+                aria-selected
+                // Laid out like TabSelect: the + beside the word, centred.
+                className={cn(
+                  "flex min-w-0 items-center gap-1.5",
+                  PANEL_TAB_SELECT,
+                )}
+              >
+                <IconPlus size={ICON} className="shrink-0" />
+                <span
+                  className={cn("truncate", !attached && "@max-[380px]:hidden")}
+                >
+                  New tab
+                </span>
+              </span>
+            </PanelTab>
+          </TabItem>
         )}
         {current !== "new" && (
           <Tooltip label="New tab">
@@ -309,6 +375,12 @@ export function SidePanelHost({
               size="sm"
               icon={<IconPlus size={ICON} />}
               aria-label="New tab"
+              // Centred on the row's line with the tab labels, as the main
+              // strip's + is.
+              className={cn(
+                attached && "self-center",
+                attached && TAB_CONTROL_ATTACHED,
+              )}
               onClick={() => select("new")}
             />
           </Tooltip>
@@ -370,7 +442,7 @@ export function SidePanelHost({
       {!isPhone && available && open && (
         <>
           <div className={PANEL_OVERLAY} onClick={() => onOpenChange(false)} />
-          <PanelGap />
+          <PanelGap squareTopLeft={attached && current === shown[0]} />
         </>
       )}
       {!isPhone && available && open ? (
