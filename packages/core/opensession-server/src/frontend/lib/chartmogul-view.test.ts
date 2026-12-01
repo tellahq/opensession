@@ -14,6 +14,7 @@ import {
   RANGE_PRESETS,
   RANGE_SHORTCUTS,
   resolveView,
+  zoomRange,
   chartmogulSnapshot,
   completePoints,
   moneyFormat,
@@ -222,6 +223,27 @@ describe("ranges", () => {
     expect(periodLabel("2026-09-30", "quarter", today)).toBe("Q3");
     expect(periodLabel("2025-09-30", "quarter", today)).toBe("Q3 2025");
     expect(periodLabel("2026-11-30", "day", today)).toBe("Nov 30");
+  });
+
+  test("a dragged stretch zooms to the days its buckets cover", () => {
+    const summary = {
+      from: "2026-01-01",
+      points: ["2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30"].map(
+        (date) => point(date, 1),
+      ),
+    };
+    expect(zoomRange("2026-02-28", "2026-03-31", summary, today)).toEqual([
+      "2026-02-01",
+      "2026-03-31",
+    ]);
+    expect(zoomRange("2026-01-31", "2026-02-28", summary, today)).toEqual([
+      "2026-01-01",
+      "2026-02-28",
+    ]);
+    expect(zoomRange("2026-03-31", "2027-01-31", summary, today)).toEqual([
+      "2026-03-01",
+      today,
+    ]);
   });
 
   test("quarters read as quarters", () => {

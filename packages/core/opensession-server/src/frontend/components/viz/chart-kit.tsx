@@ -5,19 +5,33 @@
  * new dashboard is composition, not a fresh chart style.
  */
 
-import React, { useId, useState } from "react";
-import { useElementWidth as useWidth } from "../../hooks/useElementWidth";
+import React, { useId } from "react";
 import {
+  Bar,
+  BarChart as BarChartFrame,
+  CartesianGrid,
+  ReferenceLine,
+  Tooltip,
+  XAxis,
+  YAxis,
+  type TooltipContentProps,
+} from "recharts";
+import {
+  AXIS_TICK,
+  CHART_MARGIN,
   fmt,
   niceTicks,
-  roundedBar,
+  drawnWith,
+  planStack,
   shortDate,
+  TOOLTIP_MOTION,
   VIZ_STYLE,
 } from "../../lib/viz";
 import { Button } from "../../ui/button";
 import { Card } from "../../ui/card";
 import { cn } from "../../ui/cn";
 import { Dot } from "../../ui/status";
+import { BarSegment, HoverBand, Readout } from "./chart-parts";
 
 /** A dashboard's card: the raised plate, and under Glass the composer's
  *  material (a translucent paper with a sheen and a lit rim, see
@@ -35,10 +49,6 @@ export function VizCard({
     />
   );
 }
-
-/** A point's ring: the card's own fill, so a dot on its line still reads
- *  as a point. Glass names the fill it paints (`--viz-card-fill`). */
-export const POINT_RING = "var(--viz-card-fill, var(--bg-raised))";
 
 /** Each series' bar fill: its colour lit at the top and thinning a little
  *  toward the foot, the way a glass plate catches light. One gradient per
@@ -71,6 +81,11 @@ export interface Series {
   /** Identity behind the label, for a legend that also filters the chart.
    *  Defaults to the label. */
   value?: string;
+}
+
+interface BarRow {
+  key: string;
+  values: number[];
 }
 
 export interface BarChartProps {
@@ -117,7 +132,7 @@ export function ChartTooltip({
 }
 
 /** Stacked/grouped bar chart: hairline gridlines, clean ticks, 2px surface
- *  gaps between stacked segments, rounded caps, and a per-day hover tooltip. */
+ *  gaps between stacked segments, rounded ends, and a per-day readout. */
 export function BarChart({
   labels,
   series,
@@ -128,222 +143,118 @@ export function BarChart({
   formatTick,
 }: BarChartProps) {
   const tickLabel = formatTick ?? formatValue;
-  const [ref, width] = useWidth<HTMLDivElement>();
-  const [hover, setHover] = useState<number | null>(null);
   const gloss = useId();
-
-  const gutter = 34;
-  const bottom = 18;
-  const plotH = height - bottom - 6;
-  const plotW = Math.max(0, width - gutter - 4);
-  const n = labels.length;
-  const band = n > 0 ? plotW / n : 0;
+  const stacked = mode === "stacked";
 
   const max = Math.max(
     1,
     ...values.map((day) =>
-      mode === "stacked" ? day.reduce((a, b) => a + b, 0) : Math.max(0, ...day),
+      stacked ? day.reduce((a, b) => a + b, 0) : Math.max(0, ...day),
     ),
   );
   const ticks = niceTicks(max);
-  const scaleMax = ticks.length ? Math.max(max, ticks[ticks.length - 1]) : max;
-  const yOf = (v: number) => 6 + plotH - (v / scaleMax) * plotH;
-  const hOf = (v: number) => (v / scaleMax) * plotH;
-
-  const labelEvery = Math.max(
-    1,
-    Math.ceil(n / Math.max(2, Math.floor(plotW / 56))),
-  );
-
-  if (width === 0) return <div ref={ref} style={{ height }} />;
-
-  const tooltipRows =
-    hover === null
-      ? []
-      : series
-          .map((s, j) => ({ ...s, value: values[hover][j] }))
-          .filter((r) => r.value > 0);
-  // Clamp the tooltip inside the container; flip to the left half past midway.
-  const tooltipLeft =
-    hover === null
-      ? 0
-      : Math.min(Math.max(gutter + hover * band + band / 2, 70), width - 90);
+  const scaleMax = ticks.length ? Math.max(max, ticks[ticks.length - 1]!) : max;
+  const rows: BarRow[] = labels.map((key, i) => ({
+    key,
+    values: values[i] ?? [],
+  }));
+  const index = series.map((_, j) => j);
+  // A stack is round at both ends however many colours it is made of; a
+  // grouped bar is never wider than 10px, so it goes fully capsuled.
+  const plans = stacked
+    ? planStack(values, index, 1, true)
+    : new Map(
+        index.map((j) => [
+          j,
+          {
+            capTop: values.map(() => true),
+            capBottom: values.map(() => true),
+            seam: values.map(() => 0),
+          },
+        ]),
+      );
 
   return (
-    <div
-      ref={ref}
-      className="relative"
-      style={{ height }}
-      onMouseLeave={() => setHover(null)}
+    <BarChartFrame
+      responsive
+      style={{ width: "100%", height }}
+      data={rows}
+      margin={CHART_MARGIN}
+      barCategoryGap={stacked ? "28%" : "18%"}
+      barGap={2}
     >
-      <svg width={width} height={height} role="img">
-        <BarGloss id={gloss} colors={series.map((s) => s.color)} />
-        {ticks.map((t) => (
-          <g key={t}>
-            {/* Dashed gridlines, solid baseline: the value lines are a
-						    reading aid and stay out of the way, the zero line is the
-						    floor the bars actually stand on. */}
-            <line
-              x1={gutter}
-              x2={width}
-              y1={yOf(t)}
-              y2={yOf(t)}
-              stroke="var(--border)"
-              strokeWidth={1}
-              strokeDasharray="2 4"
-            />
-            <text
-              x={gutter - 8}
-              y={yOf(t) + 3}
-              textAnchor="end"
-              fontSize={10}
-              fill="var(--text-faint)"
-            >
-              {tickLabel(t)}
-            </text>
-          </g>
-        ))}
-        <line
-          x1={gutter}
-          x2={width}
-          y1={yOf(0)}
-          y2={yOf(0)}
-          stroke="var(--border)"
-          strokeWidth={1}
-        />
-        {hover !== null && band > 0 && (
-          <rect
-            x={gutter + hover * band}
-            y={6}
-            width={band}
-            height={plotH}
-            rx={6}
-            fill="var(--hover)"
-          />
-        )}
-        {labels.map((label, i) => {
-          const x0 = gutter + i * band;
-          const marks: React.ReactNode[] = [];
-          if (mode === "stacked") {
-            const barW = Math.max(2, Math.min(24, band * 0.72));
-            const x = x0 + (band - barW) / 2;
-            // Round both ends of the stack, not just its cap: a bar standing
-            // on square feet reads as a rectangle whatever its top does.
-            const r = Math.min(barW / 2, 8);
-            let yCursor = yOf(0);
-            let topIdx = -1;
-            let botIdx = -1;
-            for (let j = values[i].length - 1; j >= 0; j--)
-              if (values[i][j] > 0) {
-                topIdx = j;
-                break;
-              }
-            for (let j = 0; j < values[i].length; j++)
-              if (values[i][j] > 0) {
-                botIdx = j;
-                break;
-              }
-            values[i].forEach((v, j) => {
-              if (v <= 0) return;
-              const h = hOf(v);
-              const y = yCursor - h;
-              // 2px surface gap between touching segments (shaved off
-              // every segment that has another stacked above it).
-              const gap = j === topIdx ? 0 : Math.min(2, h);
-              marks.push(
-                <path
-                  key={j}
-                  d={roundedBar(
-                    x,
-                    y + gap,
-                    barW,
-                    Math.max(0, h - gap),
-                    j === topIdx ? r : 0,
-                    j === botIdx ? r : 0,
-                  )}
-                  fill={`url(#${gloss}-${j})`}
-                />,
-              );
-              yCursor = y;
-            });
-          } else {
-            const cluster = series.length;
-            const barW = Math.max(2, Math.min(10, (band - 4) / cluster));
-            const x = x0 + (band - barW * cluster - 2 * (cluster - 1)) / 2;
-            values[i].forEach((v, j) => {
-              if (v <= 0) return;
-              const h = hOf(v);
-              // These are never wider than 10px, so both ends go fully
-              // capsuled: at this width anything less reads as a rectangle.
-              marks.push(
-                <path
-                  key={j}
-                  d={roundedBar(
-                    x + j * (barW + 2),
-                    yOf(0) - h,
-                    barW,
-                    h,
-                    barW / 2,
-                    barW / 2,
-                  )}
-                  fill={`url(#${gloss}-${j})`}
-                />,
-              );
-            });
-          }
+      <BarGloss id={gloss} colors={series.map((s) => s.color)} />
+      {/* Dashed gridlines, solid baseline: the value lines are a reading
+			    aid and stay out of the way, the zero line is the floor the bars
+			    actually stand on. */}
+      <CartesianGrid
+        vertical={false}
+        stroke="var(--border)"
+        strokeDasharray="2 4"
+      />
+      <XAxis
+        dataKey="key"
+        tickFormatter={shortDate}
+        tick={AXIS_TICK}
+        axisLine={false}
+        tickLine={false}
+        tickMargin={8}
+        interval="preserveStartEnd"
+        minTickGap={16}
+      />
+      <YAxis
+        domain={[0, scaleMax]}
+        ticks={[0, ...ticks]}
+        tickFormatter={(n: number) => (n === 0 ? "" : tickLabel(n))}
+        tick={AXIS_TICK}
+        axisLine={false}
+        tickLine={false}
+        width={34}
+      />
+      <ReferenceLine y={0} stroke="var(--border)" />
+      <Tooltip
+        cursor={<HoverBand />}
+        position={{ y: 0 }}
+        {...TOOLTIP_MOTION}
+        content={(props: TooltipContentProps) => {
+          const row = rows[Number(props.activeIndex)];
+          if (!props.active || !row) return null;
+          const shown = series
+            .map((s, j) => ({ s, value: row.values[j] ?? 0 }))
+            .filter(({ value }) => value > 0);
+          if (!shown.length) return null;
           return (
-            <g key={label}>
-              {/* Hovering a day pushes every other day back instead of just
-							    marking the one. The read is "this day against the month",
-							    and dimming carries that better than a highlight does. */}
-              <g opacity={hover === null || hover === i ? 1 : 0.28}>{marks}</g>
-              {i % labelEvery === 0 && (
-                <text
-                  x={x0 + band / 2}
-                  y={height - 4}
-                  textAnchor="middle"
-                  fontSize={10}
-                  fill="var(--text-faint)"
-                >
-                  {shortDate(label)}
-                </text>
-              )}
-              <rect
-                x={x0}
-                y={0}
-                width={band}
-                height={height}
-                fill="transparent"
-                onMouseEnter={() => setHover(i)}
-                onClick={() => setHover(i)}
-              />
-            </g>
+            <Readout
+              title={shortDate(row.key)}
+              rows={shown.map(({ s, value }) => ({
+                label: s.label,
+                color: s.color,
+                value: formatValue(value),
+              }))}
+            />
           );
-        })}
-      </svg>
-      {hover !== null && tooltipRows.length > 0 && (
-        <ChartTooltip
-          className="top-1 -translate-x-1/2"
-          style={{ left: tooltipLeft }}
-        >
-          <div className="mb-1 text-meta font-semibold text-fg">
-            {shortDate(labels[hover])}
-          </div>
-          {tooltipRows.map((r) => (
-            <div
-              key={r.label}
-              className="flex items-center gap-1.5 whitespace-nowrap text-meta leading-4.5"
-            >
-              <Dot tone="current" style={{ color: r.color }} />
-              <span className="text-dim">{r.label}</span>
-              <span className="ml-auto pl-3 font-medium tabular-nums text-fg">
-                {formatValue(r.value)}
-              </span>
-            </div>
-          ))}
-        </ChartTooltip>
-      )}
-    </div>
+        }}
+      />
+      {series.map((s, j) => {
+        const plan = plans.get(j);
+        const segment = plan ? (
+          <BarSegment plan={plan} radius={stacked ? 8 : 5} />
+        ) : undefined;
+        return (
+          <Bar
+            key={s.value ?? s.label}
+            dataKey={(row: BarRow) => row.values[j] ?? 0}
+            name={s.label}
+            stackId={stacked ? "stack" : undefined}
+            maxBarSize={stacked ? 24 : 10}
+            fill={`url(#${gloss}-${j})`}
+            {...drawnWith(segment)}
+            isAnimationActive="auto"
+            animationDuration={600}
+          />
+        );
+      })}
+    </BarChartFrame>
   );
 }
 

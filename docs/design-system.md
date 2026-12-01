@@ -349,6 +349,23 @@ and keep the newest wording when a later ruling replaces an older one.
   subject, actions in the header.
 - A dialog's close is the round grey glass bubble.
 
+### Charts
+
+- Owner: `components/viz/` (`LineChart`, `MovementChart`, `BarChart`,
+  `ChartCard`, `StatTile`), drawn on Recharts, with the palette, axes and
+  bar helpers in `lib/viz.ts`.
+- Every chart in the app comes from the kit, so a line on one dashboard
+  and a bar on another hover, read and animate the same way. A new kind of
+  chart is a new component in the kit, on Recharts, not hand-drawn SVG in a
+  page. (2026-12-01)
+- Charts on one page that share a time axis raise the same reading
+  together (`sync`). A period still running is marked as such: a dashed
+  tail on a line, a faded bar, "so far" in the readout.
+- A chart that charts time zooms by dragging across it when the page
+  owns a date range (`onZoom`).
+- Guard: `chart-outside-kit` counts a Recharts import or the kit's scale
+  and bar helpers outside `components/viz/` and `lib/viz.ts`.
+
 ### Fitting in
 
 "Doesn't fit the rest" is a pattern question. Before restyling a surface:

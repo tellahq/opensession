@@ -6,6 +6,7 @@ import {
   countHoverReveals,
   countStateRestyles,
   countContentLoadingMarks,
+  countChartsOutsideKit,
   stringConstants,
   countStylexRawValues,
   findUnknownThemeTokens,
@@ -200,4 +201,15 @@ test("content-loading-mark counts a mark where a skeleton would say what is comi
     <LoadingState>{\`Opening #\${n}…\`}</LoadingState>
   `;
   expect(countContentLoadingMarks(src)).toBe(3);
+});
+
+test("chart-outside-kit counts charts drawn outside components/viz", () => {
+  const src = `
+    import { LineChart } from "./viz/trend-charts";
+    import { AreaChart, Area } from "recharts";
+    const path = roundedBar(0, 0, 4, 10, 2, 2);
+    const { ticks } = niceRange(0, 10);
+    // niceTicks(10) in a comment does not count
+  `;
+  expect(countChartsOutsideKit(src)).toBe(3);
 });
