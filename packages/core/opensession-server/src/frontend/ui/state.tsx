@@ -84,6 +84,11 @@ const fanFront = stylex.keyframes({
   from: { opacity: 0, transform: `translateY(${space.s4}) rotate(0deg)` },
 });
 
+// A conversation's bubbles rise into place, the reply a beat behind.
+const rise = stylex.keyframes({
+  from: { opacity: 0, transform: `translateY(${space.s8}) rotate(0deg)` },
+});
+
 const styles = stylex.create({
   // Stands in for a whole region: the `.loading`/`.empty` look (40px of air,
   // centred) so it reads as "this area is empty", not "this row is".
@@ -184,6 +189,66 @@ const styles = stylex.create({
     },
     animationName: { default: fanFront, [media.reducedMotion]: "none" },
   },
+  // The conversation picture: a message, and a reply landing on it.
+  artChat: { width: geometry.emptyChatArtWidth },
+  chatBubble: {
+    position: "absolute",
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    width: geometry.emptyBubbleWidth,
+    paddingBlock: space.s10,
+    paddingInline: space.s12,
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    boxShadow: shadow.ringSm,
+    animationName: { default: rise, [media.reducedMotion]: "none" },
+    animationDuration: motion.long,
+    animationTimingFunction: motion.toastEase,
+    animationFillMode: "backwards",
+    transitionProperty: { default: "transform", [media.reducedMotion]: "none" },
+    transitionDuration: motion.long,
+    transitionTimingFunction: motion.toastEase,
+  },
+  bubbleLines: {
+    display: "flex",
+    flexDirection: "column",
+    flexGrow: 1,
+    gap: geometry.emptySheetBarGap,
+  },
+  // Theirs: on the left, its tail corner at the bottom left.
+  bubbleIn: {
+    left: 0,
+    top: space.s4,
+    backgroundColor: color.popup,
+    borderBottomLeftRadius: radius.xs,
+    transformOrigin: "0% 100%",
+    transform: {
+      default: "rotate(-4deg)",
+      [stylex.when.ancestor(":hover", emptyArtMarker)]: {
+        default: null,
+        [media.hover]: `translate(calc(-1 * ${space.s4}), calc(-1 * ${space.s2})) rotate(-6deg)`,
+      },
+    },
+  },
+  // Yours: on the right, in the accent's soft wash, arriving a beat later.
+  bubbleOut: {
+    right: 0,
+    bottom: space.s4,
+    backgroundColor: color.accentSoft,
+    color: color.accentInk,
+    borderBottomRightRadius: radius.xs,
+    transformOrigin: "100% 100%",
+    animationDelay: motion.micro,
+    transform: {
+      default: "rotate(3deg)",
+      [stylex.when.ancestor(":hover", emptyArtMarker)]: {
+        default: null,
+        [media.hover]: `translate(${space.s4}, ${space.s2}) rotate(5deg)`,
+      },
+    },
+  },
+  bubbleOutBar: { backgroundColor: color.accentSoft },
   sheetBar: {
     flexShrink: 0,
     height: geometry.emptySheetBar,
@@ -446,8 +511,47 @@ function EmptyArt({ icon }: { icon?: React.ReactNode }) {
   );
 }
 
+const IN_BARS = ["82%", "56%", "70%"];
+const OUT_BARS = ["100%", "62%"];
+
+/** Two message bubbles, theirs and a reply landing on it, with the feature's
+ *  glyph at the end of the reply: a picture of a conversation, for pages a
+ *  conversation fills (Support). Decorative, so hidden from readers. */
+function ChatArt({ icon }: { icon?: React.ReactNode }) {
+  return (
+    <div aria-hidden {...stylex.props(styles.art, styles.artChat)}>
+      <div {...stylex.props(styles.chatBubble, styles.bubbleIn)}>
+        <div {...stylex.props(styles.bubbleLines)}>
+          {IN_BARS.map((w) => (
+            <div
+              key={w}
+              {...stylex.props(styles.sheetBar, styles.barWidth(w))}
+            />
+          ))}
+        </div>
+      </div>
+      <div {...stylex.props(styles.chatBubble, styles.bubbleOut)}>
+        <div {...stylex.props(styles.bubbleLines)}>
+          {OUT_BARS.map((w) => (
+            <div
+              key={w}
+              {...stylex.props(
+                styles.sheetBar,
+                styles.bubbleOutBar,
+                styles.barWidth(w),
+              )}
+            />
+          ))}
+        </div>
+        {icon}
+      </div>
+    </div>
+  );
+}
+
 export function EmptyState({
   icon,
+  art = "sheets",
   title,
   action,
   placement = "block",
@@ -462,6 +566,9 @@ export function EmptyState({
   title?: React.ReactNode;
   /** Usually a <Button size="sm">: the one thing that fills the emptiness. */
   action?: React.ReactNode;
+  /** The page picture: sheets of paper by default, or a conversation for a
+   *  page a conversation fills. Page and popup placement only. */
+  art?: "sheets" | "conversation";
   /** `page` is for a state that IS the page (no reports, no databases): it
    *  sits higher and leads with a picture. Its parent should not centre it
    *  vertically, or the picture lands in the middle after all. `popup` is
@@ -474,7 +581,11 @@ export function EmptyState({
         {...props}
         {...sx([placements[placement], emptyArtMarker], className, style)}
       >
-        <EmptyArt icon={icon} />
+        {art === "conversation" ? (
+          <ChatArt icon={icon} />
+        ) : (
+          <EmptyArt icon={icon} />
+        )}
         {title && <div {...stylex.props(styles.pageTitle)}>{title}</div>}
         {children && <div {...sx(styles.pageBody, SELECTABLE)}>{children}</div>}
         {action && <div {...stylex.props(styles.actionPage)}>{action}</div>}
