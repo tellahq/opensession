@@ -7,8 +7,9 @@ const light: DiagramTokens = {
   node: "#ffffff",
   fg: "#1a1a1a",
   dim: "#646464",
-  faint: "#848484",
-  line: "#dcdcde",
+  edge: "#737379",
+  line: "#c4c4c9",
+  group: "#f1f1f3",
   font: "Inter, sans-serif",
   palette: ["#0074ca", "#cc6600"],
 };
@@ -21,8 +22,8 @@ describe("mermaidThemeConfig", () => {
     expect(vars.darkMode).toBe(false);
     expect(vars.fontFamily).toBe("Inter, sans-serif");
     expect(vars.primaryColor).toBe("#ffffff");
-    expect(vars.nodeBorder).toBe("#dcdcde");
-    expect(vars.lineColor).toBe("#848484");
+    expect(vars.nodeBorder).toBe("#c4c4c9");
+    expect(vars.lineColor).toBe("#737379");
     expect(vars.primaryTextColor).toBe("#1a1a1a");
     expect(vars.background).toBe("#fbfbfc");
     expect(vars.pie1).toBe("#0074ca");

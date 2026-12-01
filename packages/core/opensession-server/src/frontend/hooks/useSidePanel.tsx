@@ -9,7 +9,6 @@ import type { PanelBrowserTarget } from "../lib/portal-pin";
 import { PANEL_RESIZE } from "../lib/session-panel-classes";
 import {
   isWideSidePanelPage,
-  type SidePanelDock,
   type SidePanelPage,
   type SidePanelTab,
 } from "../lib/side-panel-open";
@@ -69,7 +68,6 @@ export interface SidePanel {
   /** The page this session's Browser tab shows, if one is attached. */
   browser: PanelBrowserTarget | null;
   setBrowser: (target: PanelBrowserTarget | null) => void;
-  dock: SidePanelDock;
   /** An action just opened the panel: slide it in (see PANEL_ENTER). */
   entering: boolean;
   /** `--panel-w` for PANEL_SHELL; undefined while no width is stored. */
@@ -94,7 +92,7 @@ const RESIZE_MS = 280;
 export function useSidePanel(key: string): SidePanel {
   const current = useSyncExternalStore(subscribeSidePanel, getSidePanelState);
   const { open, page } = sidePanelViewOf(current, key);
-  const { tabs, dock } = current;
+  const { tabs } = current;
   const entering = sidePanelOpening(current, key);
   useEffect(() => {
     if (!entering) return;
@@ -168,7 +166,6 @@ export function useSidePanel(key: string): SidePanel {
     closeTab: (tab) => closeSidePanelTab(key, tab),
     browser: sidePanelBrowserOf(current, key),
     setBrowser: (target) => setSidePanelBrowser(key, target),
-    dock,
     entering,
     style,
     resizeHandle: (
