@@ -240,7 +240,11 @@ export function Goals({
           {loading ? (
             <LoadingState>Loading…</LoadingState>
           ) : goals.length === 0 && !showForm ? (
-            <EmptyState icon={<IconTarget size={22} />} title="No goals yet">
+            <EmptyState
+              placement="page"
+              icon={<IconTarget size={22} />}
+              title="No goals yet"
+            >
               A goal pursues one mission over days or weeks. It wakes itself,
               reads its ledger, ships work via PRs, measures, and iterates until
               the objective is met.

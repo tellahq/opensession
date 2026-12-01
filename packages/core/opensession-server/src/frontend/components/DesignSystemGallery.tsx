@@ -547,6 +547,13 @@ export function DesignSystemGallery() {
             >
               A block stands in for a whole region.
             </EmptyState>
+            <EmptyState
+              placement="page"
+              icon={<IconChecklist size={22} />}
+              title="No reports yet"
+            >
+              A page stands in for the whole page: higher, with a picture.
+            </EmptyState>
             <div className="flex flex-col gap-4">
               <ListSkeleton rows={2} />
               <ListSkeleton variant="bare" rows={2} />
