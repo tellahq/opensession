@@ -30,9 +30,9 @@ test("Electron titlebar drag regions do not depend on WCO visibility", async () 
   expect(css).toMatch(
     /html:is\(\.wco, \.desktop-shell\)\s+\.app-body\.sidebar-collapsed\s+\.detail-pane\s+\.wco-nav-pane/,
   );
-  expect(userPicker).toContain(
-    "[html.desktop-shell_&]:[-webkit-app-region:drag]",
-  );
+  // The sign-in scene is the window's handle; the card opts back out.
+  expect(userPicker).toContain('WebkitAppRegion: "drag"');
+  expect(userPicker).toContain('WebkitAppRegion: "no-drag"');
   // The header stays draggable with the sidebar collapsed; the floating
   // controls carve themselves out by following it in document order.
   expect(css).not.toMatch(/\.sidebar-collapsed\s+\.wco-chrome\s*\{/);

@@ -1,7 +1,14 @@
 // Number formats shared by the usage readouts: the model menu's usage
 // details, the header meter and the composer's usage bar.
 
+import * as stylex from "@stylexjs/stylex";
 import type { SessionUsage } from "./types";
+import { color } from "../ui/tokens.stylex";
+
+const tones = stylex.create({
+  red: { color: color.red },
+  yellow: { color: color.yellow },
+});
 
 export function fmtUsd(n: number): string {
   if (n <= 0) return "$0.00";
@@ -31,7 +38,8 @@ export function totalTokens(usage: SessionUsage): number {
 }
 
 /** Text tone for a limit's percent used, on the accounts page's thresholds:
- *  yellow from 70% used, red from 90%. Empty below that. */
-export function limitTone(used: number): string {
-  return used >= 90 ? "text-red" : used >= 70 ? "text-yellow" : "";
+ *  yellow from 70% used, red from 90%. Nothing below that: the element keeps
+ *  its own ink. Pass it last in the element's `stylex.props` call. */
+export function limitTone(used: number) {
+  return used >= 90 ? tones.red : used >= 70 ? tones.yellow : null;
 }

@@ -96,8 +96,8 @@ describe("TranscriptBlocks shipped change action", () => {
     // not a bare <select> with an overlaid chevron.
     expect(html).toContain("aria-haspopup=");
     expect(html).not.toContain("<select");
-    expect(html).toContain("rounded-composer");
-    expect(html).toContain("smooth-shadow-ring-soft");
+    // The composer's own box: its well, ring and corner (lib/composer-classes).
+    expect(html).toContain("composer-classes__composerBoxStyles.box");
     expect(html).not.toContain("rounded-xl bg-panel p-4");
   });
 

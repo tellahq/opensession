@@ -2,9 +2,9 @@ import type { SessionSpeed } from "@tellahq/opensession-protocol/session";
 import { AnimatePresence, motion } from "motion/react";
 import type { ModelOption, ProviderAccountOption } from "../../lib/api";
 import * as stylex from "@stylexjs/stylex";
-import { palettePill } from "../../lib/palette-classes";
+import { paletteStyles } from "../../lib/palette-classes";
 import type { SessionUsage } from "../../lib/types";
-import { cn } from "../../ui/cn";
+import { media, space } from "../../ui/tokens.stylex";
 import { composerChipMotion } from "../../ui/motion";
 import { ModelEffortSelect } from "../ModelEffortSelect";
 
@@ -18,15 +18,19 @@ const styles = stylex.create({
    *  composer and pushed the send button off its right edge on phones. It
    *  follows the "+" in source order, on every width. */
   select: { display: "inline-flex", minWidth: 0, flexShrink: 1 },
+  /** The pill's toolbar-only metrics: it may shrink to a 32px stub here (the
+   *  new-session footer lets it go to 0 instead), and phones tighten its
+   *  padding. No width cap: the toolbar pins every other child at
+   *  flex-shrink 0, so the pill already gives way exactly when the row would
+   *  otherwise clip the send. A fixed cap on top of that truncated the model
+   *  name while the row still had room to spare. */
+  toolbarPill: {
+    flexShrink: 1,
+    minWidth: space.s32,
+    maxWidth: "none",
+    paddingInline: { default: space.s12, [media.phone]: space.s8 },
+  },
 });
-
-/** The pill's toolbar-only metrics: it may shrink to a 32px stub here (the
- *  new-session footer lets it go to 0 instead), and phones tighten its
- *  padding. No width cap: the toolbar pins every other child at
- *  flex-shrink 0, so the pill already gives way exactly when the row would
- *  otherwise clip the send. A fixed cap on top of that truncated the model
- *  name while the row still had room to spare. */
-const toolbarPill = "shrink min-w-8 max-w-none phone:px-2";
 
 interface ModelRowProps {
   minimized: boolean;
@@ -111,7 +115,7 @@ export function ModelRow({
               usage,
             }}
             appearance={{
-              className: cn(palettePill, toolbarPill),
+              xstyle: [paletteStyles.pill, styles.toolbarPill],
               // The pill is where the effort chords are worth naming: they
               // step what it displays. Appended to the native title the
               // trigger already carries, so a reader who hovers the thing

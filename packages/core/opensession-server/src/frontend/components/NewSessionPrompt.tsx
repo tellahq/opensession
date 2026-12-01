@@ -46,7 +46,9 @@ import type { ImageRegionAnnotation } from "../lib/media-lightbox";
 import { FileChips } from "./FileChips";
 import { PastedTextContext } from "./PastedTextContext";
 import { AnimatePresence } from "motion/react";
-import { cn } from "../ui/cn";
+import { composerSx } from "../lib/composer-styles";
+import { newSession, prompt as promptGeometry } from "../lib/composer.stylex";
+import { color, leading, media, space, text } from "../ui/tokens.stylex";
 import { Textarea } from "../ui/input";
 import { getCurrentUser } from "./UserPicker";
 import type {
@@ -64,10 +66,76 @@ import { promptScrollEdges } from "../lib/prompt-scroll";
  *  while the prompt sat flush against the footer. Now that the hairline only
  *  appears once the prompt scrolls, the header and the prompt read as one
  *  block, and that gap read as a hole in it. */
-const BODY =
-  "relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
-const TEXTAREA =
-  "block min-h-33 w-full resize-none overflow-hidden border-none bg-transparent font-sans text-body leading-body text-fg outline-none placeholder:text-faint disabled:opacity-60";
+const styles = stylex.create({
+  /** The scroller the prompt and its attachments share. */
+  body: {
+    position: "relative",
+    minHeight: 0,
+    flex: "1 1 0%",
+    overflowX: "hidden",
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    paddingInline: space.s16,
+    paddingTop: space.s4,
+    scrollbarWidth: "none",
+    "::-webkit-scrollbar": { display: "none" },
+  },
+  field: { position: "relative" },
+  /** The field and its mirror share these metrics glyph for glyph. */
+  text: {
+    display: "block",
+    minHeight: promptGeometry.minHeight,
+    width: "100%",
+    resize: "none",
+    overflow: "hidden",
+    borderStyle: "none",
+    backgroundColor: color.transparent,
+    fontFamily: promptGeometry.fontSans,
+    fontSize: text.body,
+    lineHeight: leading.body,
+    color: color.fg,
+    outlineStyle: "none",
+    "::placeholder": { color: color.faint },
+    opacity: { default: null, ":disabled": promptGeometry.disabled },
+  },
+  /** The phone sheet: a taller start, and the 16px type iOS needs to leave
+   *  the page unzoomed on focus. */
+  textSheet: {
+    minHeight: {
+      default: promptGeometry.minHeight,
+      [media.phone]: newSession.promptMinPhone,
+    },
+    fontSize: { default: text.body, [media.phone]: text.inputPhone },
+  },
+  /** The mirror under the field. The padding is clearance: a pill's wash
+   *  reaches past its own box (base.css), so one at either end of a line
+   *  would be clipped by this box, and the negative margin plus the width
+   *  give that room back outside the content. The field itself has no
+   *  padding (a bare Textarea, like the session composer), so the glyphs land
+   *  on the field's own. */
+  mirror: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    zIndex: 0,
+    height: "100%",
+    userSelect: "none",
+    overflow: "hidden",
+    overflowWrap: "break-word",
+    whiteSpace: "pre-wrap",
+    marginInline: `calc(-1 * ${space.s4})`,
+    width: `calc(100% + ${space.s8})`,
+    paddingInline: space.s4,
+  },
+  /** With the mirror painting the draft, the field keeps only its caret. */
+  mirrored: {
+    position: "relative",
+    zIndex: 1,
+    overflowWrap: "break-word",
+    color: color.transparent,
+    caretColor: color.fg,
+  },
+});
 
 /** How long the draft has to hold still before the palette is handed it. This
  *  is the branch-name suggestion's debounce, moved down here: the palette is
@@ -114,6 +182,7 @@ export function NewSessionPrompt({
     staging,
     sendKey,
     canCreate,
+    sheet = false,
   } = config;
   const { textarea: textareaRef, value: valueRef, handle } = refs;
   const {
@@ -377,7 +446,7 @@ export function NewSessionPrompt({
 
   return (
     <div
-      className={BODY}
+      {...stylex.props(styles.body)}
       onDrop={(e) => {
         if (e.dataTransfer?.files?.length) {
           e.preventDefault();
@@ -389,7 +458,7 @@ export function NewSessionPrompt({
       ref={attachPromptBody}
     >
       {mentions.popup}
-      <div className="relative">
+      <div {...stylex.props(styles.field)}>
         {promptHighlight && (
           // `composer-hl` stays as a hook: the pill spans inside this
           // mirror are written as innerHTML by lib/composer-highlight.ts,
@@ -399,18 +468,13 @@ export function NewSessionPrompt({
           // caret, selection and undo.
           <div
             ref={hlRef}
-            className={cn(
-              "composer-hl",
-              TEXTAREA,
-              "pointer-events-none absolute inset-0 z-0 h-full select-none overflow-hidden break-words whitespace-pre-wrap",
-              // The padding is clearance: a pill's wash reaches past its own
-              // box (base.css), so one at either end of a line would be
-              // clipped by this box, and the negative margin plus the width
-              // give that room back outside the content. The field itself
-              // has no padding (a bare Textarea, like the session composer),
-              // so the glyphs land on the field's own.
-              "-mx-1 w-[calc(100%+8px)] px-1",
-            )}
+            className={`composer-hl ${
+              stylex.props(
+                styles.text,
+                sheet && styles.textSheet,
+                styles.mirror,
+              ).className ?? ""
+            }`}
             aria-hidden="true"
             dangerouslySetInnerHTML={{ __html: promptHighlightHtml }}
           />
@@ -419,11 +483,11 @@ export function NewSessionPrompt({
           appearance="bare"
           ref={textareaRef}
           {...mentions.inputProps}
-          className={cn(
-            TEXTAREA,
-            promptHighlight &&
-              "relative z-1 break-words text-transparent caret-fg",
-          )}
+          xstyle={[
+            styles.text,
+            sheet && styles.textSheet,
+            promptHighlight && styles.mirrored,
+          ]}
           value={sessionNames.displayText}
           onBeforeInput={sessionNames.handleBeforeInput}
           onChange={(e) => {
@@ -547,7 +611,7 @@ export function NewSessionPrompt({
 			    nothing out loud. This is the same news for a reader who cannot
 			    see them. */}
       {attachingLabel(staging) && (
-        <span className="sr-only" role="status">
+        <span {...stylex.props(composerSx.srOnly)} role="status">
           {attachingLabel(staging)}
         </span>
       )}
