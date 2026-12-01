@@ -450,11 +450,17 @@ export const material = stylex.defineConsts({
   plateRim: "var(--glass-plate-rim, 0 0 #0000)",
   /** The coloured light a filled plate casts on what is under it. */
   accentGlow:
-    "0 4px 14px -4px color-mix(in srgb, var(--accent) var(--glass-glow, 0%), transparent)",
+    "0 6px 18px -6px color-mix(in srgb, var(--accent) var(--glass-glow, 0%), transparent)",
   redGlow:
-    "0 4px 14px -4px color-mix(in srgb, var(--red) var(--glass-glow, 0%), transparent)",
+    "0 6px 18px -6px color-mix(in srgb, var(--red) var(--glass-glow, 0%), transparent)",
   /** A raised neutral control (Button `default`, the segmented knob). */
   controlGloss: "var(--glass-control-gloss, none)",
+  /** A neutral button's fill: paper when flat; under Glass a soft tone of
+   *  the surface it sits on, which separates it by colour instead of by an
+   *  edge, and the wash it takes under the pointer, which the flat look
+   *  shows with a firmer edge instead. */
+  controlFill: "var(--glass-control-fill, var(--button-surface))",
+  controlHover: "var(--glass-control-hover, none)",
   /** A raised control's hairline, and the firmer one under the pointer.
    *  Glass draws the edge in its shadow stack instead. */
   controlEdge: "var(--glass-control-edge, var(--border))",

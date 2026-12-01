@@ -333,7 +333,7 @@ const styles = stylex.create({
   // Paper in light, graphite in dark: the hairline and the cast shadow are
   // what say "raised", so the fill does not have to.
   default: {
-    backgroundColor: color.button,
+    backgroundColor: material.controlFill,
     borderColor: {
       default: material.controlEdge,
       ":hover": { default: null, [media.hover]: material.controlEdgeHover },
@@ -342,7 +342,13 @@ const styles = stylex.create({
       default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
     },
-    backgroundImage: material.controlGloss,
+    backgroundImage: {
+      default: material.controlGloss,
+      ":hover": {
+        default: null,
+        [media.hover]: `${material.controlHover}, ${material.controlGloss}`,
+      },
+    },
     boxShadow: material.controlShadow,
   },
   // Solid ink, for the one dominant action on a surface. The label is

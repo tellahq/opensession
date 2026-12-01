@@ -67,24 +67,30 @@ html[data-material="glass"] {
     1
   );
   --glass-press-duration: 480ms;
+  /* A filled plate is candy: lit well down from the top, a bright rim on
+     its upper edge and its own colour glowing under it. */
   --glass-plate-gloss: linear-gradient(
     to bottom,
-    rgb(255 255 255 / 0.3),
-    rgb(255 255 255 / 0.06) 50%,
-    rgb(0 0 0 / 0.06)
+    rgb(255 255 255 / 0.36),
+    rgb(255 255 255 / 0.08) 55%,
+    rgb(0 0 0 / 0.05)
   );
   --glass-plate-rim:
-    inset 0 1px 0.5px rgb(255 255 255 / 0.45),
-    inset 0 -1px 2px rgb(0 0 0 / 0.14);
-  /* Dark first: the light block below re-points each of these. */
-  --glass-control-gloss: linear-gradient(
-    to bottom,
-    rgb(255 255 255 / 0.07),
-    rgb(255 255 255 / 0) 60%
+    inset 0 1px 0.5px rgb(255 255 255 / 0.55),
+    inset 0 -1px 2px rgb(0 0 0 / 0.12);
+  /* A neutral control is told apart by colour, not by an edge or a cast
+     shadow: a soft tone of whatever it sits on, which a little more of
+     marks the pointer. Dark first: the light block below re-points each. */
+  --glass-control-fill: rgb(255 255 255 / 0.08);
+  --glass-control-hover: linear-gradient(
+    rgb(255 255 255 / 0.06),
+    rgb(255 255 255 / 0.06)
   );
-  --glass-control-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.09), 0 0 0 0.5px rgb(255 255 255 / 0.08),
-    0 1px 2px rgb(0 0 0 / 0.3), 0 3px 8px -3px rgb(0 0 0 / 0.35);
+  --glass-control-gloss: none;
+  --glass-control-shadow: none;
+  /* A block in the conversation (a file tree, a folded detail) is a tone of
+     the panel rather than a box drawn around it. */
+  --glass-block: rgb(255 255 255 / 0.045);
   --glass-control-edge: transparent;
   --glass-knob-plate-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.35),
@@ -138,14 +144,9 @@ html[data-material="glass"] {
 
 html[data-material="glass"][data-theme="light"] {
   --glass-glow: 40%;
-  --glass-control-gloss: linear-gradient(
-    to bottom,
-    rgb(255 255 255 / 0),
-    rgb(0 0 0 / 0.03)
-  );
-  --glass-control-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.95), 0 0 0 0.5px rgb(0 0 0 / 0.07),
-    0 1px 2px rgb(0 0 0 / 0.07), 0 4px 10px -4px rgb(0 0 0 / 0.13);
+  --glass-control-fill: color-mix(in srgb, var(--text) 6%, transparent);
+  --glass-control-hover: linear-gradient(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.04));
+  --glass-block: color-mix(in srgb, var(--text) 4%, transparent);
   --glass-knob-plate-shadow:
     inset 0 1px 0 rgb(255 255 255 / 1), 0 1px 2px rgb(0 0 0 / 0.08),
     0 4px 10px -4px rgb(0 0 0 / 0.14);
@@ -417,6 +418,7 @@ html[data-material="glass"] [data-minibar] [aria-current="page"] {
 /* Quick replies (`.md-choice`, styles/blocks/choices.css): little raised
    bubbles rather than outlined pills. */
 html[data-material="glass"] .md-choice {
+  background-color: var(--glass-control-fill);
   background-image: var(--glass-control-gloss);
   box-shadow: var(--glass-control-shadow);
   transition:
@@ -426,6 +428,19 @@ html[data-material="glass"] .md-choice {
 
 html[data-material="glass"] .md-choice:active {
   scale: var(--glass-press-scale);
+}
+
+/* Blocks in the conversation: a file tree (`.md-tree`, blocks/tree.css) and
+   a folded detail (`.md-details`, base-markdown.css) sit on a tone of the
+   panel instead of inside a hairline. The code well keeps its dark fill,
+   which already sets it apart, and drops its edge. */
+html[data-material="glass"] :is(.md-tree, .markdown .md-details) {
+  border-color: transparent;
+  background: var(--glass-block);
+}
+
+html[data-material="glass"] .markdown .md-code-well {
+  border-color: transparent;
 }
 
 /* Still for anyone who asked for less motion: the flat press, no spring. */
