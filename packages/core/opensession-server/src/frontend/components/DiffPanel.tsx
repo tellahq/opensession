@@ -746,7 +746,7 @@ function DiffEmptyState({
 }) {
   return (
     <EmptyState
-      className="h-full min-h-70 px-4"
+      placement="page"
       icon={<IconBranches size={22} />}
       title="No file changes yet"
       action={children}
