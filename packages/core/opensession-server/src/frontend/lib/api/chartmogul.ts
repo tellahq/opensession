@@ -2,8 +2,14 @@
 
 import { request } from "./request";
 
-export type ChartMogulRange = "30d" | "90d" | "12m" | "24m";
-export type ChartMogulInterval = "day" | "week" | "month";
+export type ChartMogulInterval = "day" | "week" | "month" | "quarter";
+
+/** What the page asks for: two UTC days, both included, and the bucket. */
+export interface ChartMogulView {
+  from: string;
+  to: string;
+  interval: ChartMogulInterval;
+}
 export type ChartMogulActivityType =
   | "new_biz"
   | "expansion"
@@ -50,7 +56,6 @@ export interface ChartMogulActivity {
 
 export interface ChartMogulSummary {
   account: ChartMogulAccount;
-  range: ChartMogulRange;
   interval: ChartMogulInterval;
   from: string;
   to: string;
@@ -84,13 +89,18 @@ export async function fetchChartMogulStatus(): Promise<ChartMogulStatus> {
 }
 
 export async function fetchChartMogulSummary(
-  range: ChartMogulRange,
+  view: ChartMogulView,
   options: { refresh?: boolean } = {},
 ): Promise<ChartMogulSummary> {
-  return request<ChartMogulSummary>(
-    `/chartmogul/summary?range=${range}${options.refresh ? "&refresh=1" : ""}`,
-    { label: "Failed to load ChartMogul" },
-  );
+  const params = new URLSearchParams({
+    from: view.from,
+    to: view.to,
+    interval: view.interval,
+  });
+  if (options.refresh) params.set("refresh", "1");
+  return request<ChartMogulSummary>(`/chartmogul/summary?${params}`, {
+    label: "Failed to load ChartMogul",
+  });
 }
 
 export async function connectChartMogul(

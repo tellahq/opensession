@@ -11,11 +11,11 @@ import { refreshPeople } from "../../lib/people";
 import { isTouchPrimary } from "../../lib/platform";
 import { errorMessage } from "../../lib/error-message";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 import { Field, FieldGrid, Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { pickFiles } from "../../lib/file-picker";
-import { OVERLAY_ACTION_HOST, OverlayAction } from "../../ui/overlay-action";
+import { OverlayAction } from "../../ui/overlay-action";
+import { overlayActionMarker } from "../../ui/markers.stylex";
 import { SettingsForm, SettingsGroupLabel } from "../../ui/settings";
 import { ResponsiveDialog } from "../../ui/sheet";
 import { Spinner } from "../../ui/spinner";
@@ -24,6 +24,29 @@ import { toast } from "../../ui/toast";
 import { IconImage, IconPencil, IconTrash } from "../icons";
 import { useCurrentUser } from "../UserPicker";
 import { UserAvatar } from "../UserAvatar";
+import * as stylex from "@stylexjs/stylex";
+import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
+import {
+  color,
+  controlHeight,
+  corner,
+  leading,
+  media,
+  motion,
+  radius,
+  shadow,
+  space,
+  text,
+  tint,
+  weight,
+} from "../../ui/tokens.stylex";
+import {
+  pictureMarker,
+  settingsMedia,
+  settingsSize,
+} from "../../lib/settings.stylex";
+import { focusStyles } from "../../ui/focus-styles";
 
 /**
  * Settings > Personal > Account, first block: who you are on this instance.
@@ -62,7 +85,9 @@ export function ProfileSection() {
 
   return (
     <>
-      <SettingsGroupLabel className="mt-0">Profile</SettingsGroupLabel>
+      <SettingsGroupLabel xstyle={styles.firstLabel}>
+        Profile
+      </SettingsGroupLabel>
       {loadError ? (
         <InlineAlert>{loadError}</InlineAlert>
       ) : !profile ? (
@@ -91,9 +116,9 @@ export function ProfileSection() {
 function ProfileSkeleton() {
   return (
     <Skeleton label="Loading your profile">
-      <SettingsForm className="items-center gap-0 py-8">
-        <SkeletonBar className="size-20 rounded-avatar" />
-        <SkeletonBar className="mt-4 h-3 w-40" />
+      <SettingsForm xstyle={styles.profileCard}>
+        <SkeletonBar {...stylex.props(styles.ghostPicture)} />
+        <SkeletonBar {...stylex.props(styles.ghostName)} />
       </SettingsForm>
     </Skeleton>
   );
@@ -216,7 +241,7 @@ function ProfileCard({
 
   return (
     <>
-      <SettingsForm className="items-center gap-0 py-8">
+      <SettingsForm xstyle={styles.profileCard}>
         {/* The whole portrait opens the editor, with the badge as the mark
 				    that says so. A badge that is the only target makes a 28px hit
 				    area out of a 80px one, and the picture is what the eye goes to
@@ -225,7 +250,7 @@ function ProfileCard({
           variant="bare"
           onClick={() => setEditing(true)}
           aria-label="Edit profile"
-          className="focus-ring relative flex rounded-avatar"
+          xstyle={[focusStyles.ring, styles.picture]}
         >
           <UserAvatar
             name={profile.name}
@@ -238,10 +263,7 @@ function ProfileCard({
 					    themed surface: it sits on whatever photo a person uploaded,
 					    so it has to hold its own contrast in both themes instead of
 					    following the page. Same reason its ink is hard black. */}
-          <span
-            className="absolute -bottom-0.5 -right-0.5 grid size-8 place-items-center rounded-full bg-white text-black smooth-shadow-sm"
-            aria-hidden
-          >
+          <span {...stylex.props(styles.editBadge)} aria-hidden>
             {busy === "picture" ? (
               <Spinner size="sm" />
             ) : (
@@ -252,9 +274,7 @@ function ProfileCard({
         {/* Your name and nothing under it. The GitHub login is already on
 				    the account row below, and a timezone is a setting rather than
 				    something you recognize yourself by. */}
-        <div className="mt-3.5 text-item-title font-semibold text-fg">
-          {profile.name}
-        </div>
+        <div {...sx(styles.name, SETTINGS_TITLE)}>{profile.name}</div>
       </SettingsForm>
       {/* An error from the picture has to be visible when the dialog is shut,
 			    since removing can be triggered from inside it and then reported
@@ -267,13 +287,11 @@ function ProfileCard({
         onClose={() => setEditing(false)}
         phone={isPhone}
         label="Edit profile"
-        modalClassName="w-[min(420px,calc(100vw-32px))]"
+        modalXstyle={styles.dialog}
       >
         {(dismiss) => (
-          <form className="flex flex-col gap-3.5 p-5" onSubmit={submit}>
-            <div className="text-item-title font-semibold text-fg">
-              Edit profile
-            </div>
+          <form {...stylex.props(styles.form)} onSubmit={submit}>
+            <div {...sx(styles.formTitle, SETTINGS_TITLE)}>Edit profile</div>
             {/* The picture is the control: the whole square picks a file,
 						    and the glyph arrives over the middle of it on hover rather
 						    than riding a corner all the time. A picture glyph rather
@@ -292,9 +310,7 @@ function ProfileCard({
 
 						    A touch client has no hover, so there the overlay stays
 						    on. */}
-            <div
-              className={cn(OVERLAY_ACTION_HOST, "relative mb-1 mt-1 w-max")}
-            >
+            <div {...stylex.props(overlayActionMarker, styles.pictureHost)}>
               <ListRow
                 variant="bare"
                 disabled={busy !== null}
@@ -306,7 +322,7 @@ function ProfileCard({
                 }
                 aria-label={pictureAction}
                 title={pictureAction}
-                className="focus-ring group relative flex rounded-avatar disabled:pointer-events-none"
+                xstyle={[focusStyles.ring, pictureMarker, styles.pictureButton]}
               >
                 <UserAvatar
                   name={name || profile.name}
@@ -319,12 +335,11 @@ function ProfileCard({
 								    to hold its own contrast instead of following the
 								    page. */}
                 <span
-                  className={cn(
-                    "absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-avatar bg-black/45 text-white transition-opacity",
+                  {...stylex.props(
+                    styles.pictureOverlay,
                     busy === "picture" || isTouchPrimary
-                      ? "opacity-100"
-                      : // ui-audit-keep: the upload hint over an avatar that is itself the button.
-                        "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+                      ? styles.overlayShown
+                      : styles.overlayOnHover,
                   )}
                   aria-hidden
                 >
@@ -336,7 +351,7 @@ function ProfileCard({
                       {/* One word: the button already carries the whole
 											    sentence as its accessible name, and 72px of
 											    picture cannot hold two. */}
-                      <span className="text-meta font-medium leading-none">
+                      <span {...stylex.props(styles.overlayLabel)}>
                         {profile.image ? "Change" : "Upload"}
                       </span>
                     </>
@@ -349,7 +364,12 @@ function ProfileCard({
                   onClick={() => void removePicture()}
                   aria-label="Remove picture"
                   title="Remove picture"
-                  icon={<IconTrash className="text-red" size={20} />}
+                  icon={
+                    <IconTrash
+                      {...stylex.props(styles.removeGlyph)}
+                      size={20}
+                    />
+                  }
                 />
               )}
             </div>
@@ -357,7 +377,7 @@ function ProfileCard({
 						    the `<label>`, so text inside it joins the input's accessible
 						    name. The wrapper gives it the gap the label already has
 						    above the input, rather than the form's row gap. */}
-            <div className="flex min-w-0 flex-col gap-1.5">
+            <div {...stylex.props(styles.fields)}>
               <Field label="Name">
                 <Input
                   value={name}
@@ -372,7 +392,7 @@ function ProfileCard({
 							    All they need is which name their teammates will see, and
 							    that the old one still finds them. */}
               {shortNameChanging && (
-                <p className="m-0 text-supporting text-dim">
+                <p {...stylex.props(styles.hint)}>
                   {profile.shortName} becomes {nextShort} in mentions and
                   attribution. {profile.shortName} keeps working.
                 </p>
@@ -403,7 +423,7 @@ function ProfileCard({
                 {error}
               </InlineAlert>
             )}
-            <div className="mt-1 flex justify-end gap-2">
+            <div {...stylex.props(styles.actions)}>
               <Button variant="ghost" onClick={dismiss}>
                 Cancel
               </Button>
@@ -421,3 +441,146 @@ function ProfileCard({
     </>
   );
 }
+
+const styles = stylex.create({
+  // Over the dialog's own width (settingsMedia.over).
+  dialog: {
+    width: settingsSize.profileDialog,
+  },
+  pictureHost: {
+    position: "relative",
+    marginBottom: space.s4,
+    marginTop: space.s4,
+    width: "max-content",
+  },
+  firstLabel: {
+    marginTop: 0,
+  },
+  profileCard: {
+    alignItems: "center",
+    paddingBlock: space.s32,
+    gap: 0,
+  },
+  ghostPicture: {
+    width: settingsSize.profilePicture,
+    ["cornerShape"]: corner.squircle,
+    // Over SkeletonBar's own value (settingsMedia.over).
+    height: {
+      default: null,
+      [settingsMedia.over]: settingsSize.profilePicture,
+    },
+    borderRadius: {
+      default: null,
+      [settingsMedia.over]: "calc(32% * var(--rp))",
+    },
+  },
+  ghostName: {
+    marginTop: space.s16,
+    width: settingsSize.profileNameGhost,
+  },
+  picture: {
+    position: "relative",
+    display: "flex",
+    borderRadius: "calc(32% * var(--rp))",
+    ["cornerShape"]: corner.squircle,
+  },
+  editBadge: {
+    position: "absolute",
+    right: settingsSize.editBadgeOffset,
+    bottom: settingsSize.editBadgeOffset,
+    display: "grid",
+    width: controlHeight.md,
+    height: controlHeight.md,
+    placeItems: "center",
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    backgroundColor: color.onScrim,
+    color: color.mask,
+    boxShadow: shadow.sm,
+  },
+  name: {
+    marginTop: space.s14,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  form: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s14,
+    padding: space.s20,
+  },
+  formTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  pictureButton: {
+    position: "relative",
+    display: "flex",
+    borderRadius: "calc(32% * var(--rp))",
+    pointerEvents: {
+      default: null,
+      ":disabled": "none",
+    },
+    ["cornerShape"]: corner.squircle,
+  },
+  pictureOverlay: {
+    position: "absolute",
+    inset: 0,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s4,
+    borderRadius: "calc(32% * var(--rp))",
+    backgroundColor: tint.black45,
+    color: color.onScrim,
+    transitionProperty: "opacity",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    ["cornerShape"]: corner.squircle,
+  },
+  overlayShown: {
+    opacity: 1,
+  },
+  overlayOnHover: {
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(":hover", pictureMarker)]: {
+        default: null,
+        [media.hover]: 1,
+      },
+      [stylex.when.ancestor(":focus-visible", pictureMarker)]: 1,
+    },
+  },
+  overlayLabel: {
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    lineHeight: leading.none,
+  },
+  removeGlyph: {
+    color: color.red,
+  },
+  fields: {
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+    gap: space.s6,
+  },
+  hint: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  actions: {
+    marginTop: space.s4,
+    display: "flex",
+    justifyContent: "flex-end",
+    gap: space.s8,
+  },
+});

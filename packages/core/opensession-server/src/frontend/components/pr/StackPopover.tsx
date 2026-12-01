@@ -1,11 +1,22 @@
 import { useState } from "react";
-import { PR_STATE_TEXT } from "../../lib/pr-tone-classes";
+import * as stylex from "@stylexjs/stylex";
+import { PR_STATE_INK } from "../../lib/pr-tone-classes";
+import { prScale } from "../../lib/prs.stylex";
+import {
+  color,
+  font,
+  leading,
+  media,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import type { PrTone } from "../../lib/pr-refs";
 import { stackLayersTopFirst } from "../../lib/pr-stack";
 import { prPath } from "../../lib/share-link";
 import type { PrDetails, PrStackLayer } from "../../lib/types";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 import { Popover } from "../../ui/popover";
 import { IconArrowUpRight, IconStack } from "../icons";
 import { StackNode, StackRail } from "./StackRail";
@@ -23,8 +34,6 @@ import { StackNode, StackRail } from "./StackRail";
 
 /* The rail and its nodes live in ./StackRail so this component stays focused
    on the popup and its navigation rows. */
-
-const ROW = "flex items-stretch gap-2.5 pr-1.5 pl-3";
 
 function StackRow({
   layer,
@@ -48,12 +57,14 @@ function StackRow({
   // "You are here" is painted as a wash, not a surface: bg-surface is an
   // absolute colour and lands *lighter* than the popup's panel in light mode.
   return (
-    <li className={cn(ROW, current ? "bg-hover" : "hover:bg-hover")}>
+    <li
+      {...stylex.props(styles.row, current ? styles.current : styles.hoverable)}
+    >
       <StackRail first={first}>
         <StackNode state={layer.state} isDraft={layer.isDraft} />
       </StackRail>
       <a
-        className="min-w-0 flex-1 py-2 no-underline"
+        {...stylex.props(styles.link)}
         href={inApp || layer.url}
         {...(inApp ? {} : { target: "_blank", rel: "noopener" })}
         aria-current={current ? "true" : undefined}
@@ -67,14 +78,15 @@ function StackRow({
         }}
       >
         <span
-          className={cn(
-            "block truncate text-label leading-snug",
-            current ? "font-semibold text-fg" : "font-medium text-fg",
+          {...stylex.props(
+            styles.line,
+            styles.title,
+            current && styles.titleCurrent,
           )}
         >
           {layer.title}
         </span>
-        <span className="block truncate text-meta leading-snug text-faint">
+        <span {...stylex.props(styles.line, styles.meta)}>
           #{layer.number} · {layer.headRefName}
         </span>
       </a>
@@ -82,7 +94,7 @@ function StackRow({
         variant="quiet"
         size="sm"
         icon={<IconArrowUpRight size={20} />}
-        className="self-center"
+        xstyle={styles.center}
         render={<a href={layer.url} target="_blank" rel="noopener" />}
         aria-label={`Open #${layer.number} on GitHub`}
       />
@@ -130,19 +142,14 @@ export function PrStackChip({
         side="bottom"
         align="start"
         sideOffset={6}
-        className="flex max-h-[min(560px,70vh,var(--available-height))] w-[min(460px,calc(100vw-24px))] flex-col overflow-hidden p-0"
+        xstyle={styles.popup}
       >
         {/* The strip's headline, in the strip's tone: the popup opens under a
 				    green chip and has to keep saying what the green means. */}
-        <div
-          className={cn(
-            "shrink-0 border-b border-divider px-3 py-2.5 text-item-title font-semibold",
-            PR_STATE_TEXT[tone],
-          )}
-        >
+        <div {...stylex.props(styles.headline, PR_STATE_INK[tone])}>
           {headline}
         </div>
-        <ul className="m-0 flex list-none flex-col overflow-y-auto p-0">
+        <ul {...stylex.props(styles.list)}>
           {layers.map((layer, i) => (
             <StackRow
               key={layer.number}
@@ -155,16 +162,85 @@ export function PrStackChip({
             />
           ))}
           {/* The trunk: not a layer, just where the bottom one lands. */}
-          <li className={cn(ROW, "py-2")}>
+          <li {...stylex.props(styles.row, styles.trunk)}>
             <StackRail last>
               <StackNode />
             </StackRail>
-            <span className="min-w-0 flex-1 truncate font-mono text-label text-faint">
-              {stack.baseRefName}
-            </span>
+            <span {...stylex.props(styles.trunkName)}>{stack.baseRefName}</span>
           </li>
         </ul>
       </Popover.Popup>
     </Popover.Root>
   );
 }
+
+const truncate = {
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const;
+
+const styles = stylex.create({
+  row: {
+    display: "flex",
+    alignItems: "stretch",
+    gap: space.s10,
+    paddingRight: space.s6,
+    paddingLeft: space.s12,
+  },
+  // "You are here" is a wash, not a surface: an absolute colour lands
+  // lighter than the popup's panel in light mode.
+  current: { backgroundColor: color.hover },
+  hoverable: {
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+  },
+  trunk: { paddingBlock: space.s8 },
+  link: {
+    minWidth: 0,
+    flex: 1,
+    paddingBlock: space.s8,
+    textDecorationLine: "none",
+  },
+  line: { display: "block", ...truncate, lineHeight: leading.snug },
+  title: { fontSize: text.label, fontWeight: weight.medium, color: color.fg },
+  titleCurrent: { fontWeight: weight.strong },
+  meta: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
+  center: { alignSelf: "center" },
+  popup: {
+    display: "flex",
+    maxHeight: prScale.stackPopupHeight,
+    width: prScale.stackPopupWidth,
+    flexDirection: "column",
+    overflow: "hidden",
+    padding: 0,
+  },
+  headline: {
+    flexShrink: 0,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.divider,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+  },
+  list: {
+    margin: 0,
+    display: "flex",
+    listStyle: "none",
+    flexDirection: "column",
+    overflowY: "auto",
+    padding: 0,
+  },
+  trunkName: {
+    minWidth: 0,
+    flex: 1,
+    ...truncate,
+    fontFamily: font.mono,
+    fontSize: text.label,
+    color: color.faint,
+  },
+});

@@ -481,8 +481,12 @@ export function StatTile({
   unit,
   sub,
   delta,
+  period,
 }: {
   label: string;
+  /** The period the figure is read from, when it is not the one the other
+   *  tiles end on ("Nov" for a rate that skips a month still running). */
+  period?: string;
   value: string;
   /** Rendered a step down from the figure, so "1.3K" reads and "h" annotates. */
   unit?: string;
@@ -494,7 +498,7 @@ export function StatTile({
 }) {
   return (
     <VizCard className="px-5 py-4">
-      <div className="text-label font-medium text-dim">{label}</div>
+      <div className="truncate text-label font-medium text-dim">{label}</div>
       <div className="mt-1 text-stat font-semibold text-fg">
         {value}
         {unit && (
@@ -503,6 +507,10 @@ export function StatTile({
           </span>
         )}
       </div>
+      {/* A line of its own, so tiles of every width read the same. */}
+      {period && (
+        <div className="truncate text-meta font-medium text-dim">{period}</div>
+      )}
       {(sub || delta) && (
         <div className="mt-1 line-clamp-2 text-meta text-faint">
           {delta && (

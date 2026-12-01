@@ -75,3 +75,26 @@ test("reads a stored hidden list", () => {
   expect(decodeHidden("{}")).toBe(null);
   expect(decodeHidden(null)).toBe(null);
 });
+
+test("a folded group keeps its unread rows and the open one", async () => {
+  const { foldedRows, isFolded } = await import("./channel-section-model");
+  const row = (
+    id: string,
+    extra: Partial<Conversation> = {},
+  ): Conversation => ({
+    id,
+    name: id,
+    kind: "channel",
+    ...extra,
+  });
+  const rows = [
+    row("a"),
+    row("b", { unread: true }),
+    row("c", { unreadCount: 2 }),
+    row("d"),
+  ];
+  expect(foldedRows(rows, "d").map((r) => r.id)).toEqual(["b", "c", "d"]);
+  expect(isFolded("hidden", new Set())).toBe(true);
+  expect(isFolded("hidden", new Set(["hidden"]))).toBe(false);
+  expect(isFolded("channels", new Set(["channels"]))).toBe(true);
+});

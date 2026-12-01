@@ -264,6 +264,7 @@ export function Issues({ sessions, onOpenSession }: Props) {
                       );
                       return (
                         <ListRow
+                          variant="bare"
                           key={`${issue.repo}#${issue.number}`}
                           className={PR_ROW}
                           onClick={() => setPreview(issue)}

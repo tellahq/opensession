@@ -1,3 +1,5 @@
+import * as stylex from "@stylexjs/stylex";
+import { color, text } from "../ui/tokens.stylex";
 import { useEffect } from "react";
 import type { PreviewPortalRecipe, PreviewStatus } from "../lib/api";
 import { portalTargetFor, type PortalTarget } from "../lib/portals";
@@ -98,7 +100,7 @@ export function PortalLaunchButton({
   const icon = busy ? (
     <Spinner size="md" />
   ) : (
-    <IconPlayOutline size={20} className={running ? "text-green" : undefined} />
+    <IconPlayOutline size={20} {...stylex.props(running && styles.running)} />
   );
   const label = busy
     ? `Starting ${pending?.recipe.name ?? "Portal"}`
@@ -131,19 +133,15 @@ export function PortalLaunchButton({
           aria-busy={busy || undefined}
         />
       </Tooltip>
-      <Menu.Popup
-        align="end"
-        sideOffset={6}
-        className="max-w-[min(300px,calc(100vw-24px))]"
-      >
+      <Menu.Popup align="end" sideOffset={6}>
         {portals.map((portal) => (
           <Menu.Item
             key={portal.recipe.id}
             disabled={!portal.target && busy}
             onClick={() => launch(portal)}
           >
-            <span className="min-w-0 grow truncate">{portal.recipe.name}</span>
-            <span className="shrink-0 text-label text-faint">
+            <span {...stylex.props(styles.name)}>{portal.recipe.name}</span>
+            <span {...stylex.props(styles.action)}>
               {portal.target
                 ? "Open"
                 : launching === portal.recipe.id
@@ -162,3 +160,19 @@ function showError(cause: unknown) {
     variant: "error",
   });
 }
+
+const styles = stylex.create({
+  running: { color: color.green },
+  name: {
+    minWidth: 0,
+    flexGrow: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  action: {
+    flexShrink: 0,
+    fontSize: text.label,
+    color: color.faint,
+  },
+});

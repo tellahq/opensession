@@ -1,7 +1,24 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { prScale } from "../../lib/prs.stylex";
+import { appBodyMarker } from "../../ui/markers.stylex";
+import { sx } from "../../ui/sx";
+import {
+  color,
+  corner,
+  geometry,
+  leading,
+  media,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../../ui/tokens.stylex";
 import { relativeTime } from "../../lib/api/request";
 import { renderPrCommentMarkdown } from "../../lib/markdown";
 import { formatPrCommentPrompt, stripHtmlComments } from "../../lib/pr-prompts";
@@ -13,13 +30,10 @@ function PrAvatar({ login, provider }: { login: string; provider: Provider }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   return (
-    <span
-      className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-active text-meta font-semibold text-fg"
-      aria-hidden
-    >
+    <span {...stylex.props(styles.avatar)} aria-hidden>
       {src && failedSrc !== src ? (
         <img
-          className="size-full rounded-full object-cover outline outline-1 -outline-offset-1 outline-divider"
+          {...stylex.props(styles.avatarImg)}
           src={src}
           alt=""
           loading="lazy"
@@ -60,33 +74,32 @@ function PrDescriptionCard({ descriptionHtml }: { descriptionHtml: string }) {
 
   if (!descriptionHtml)
     return (
-      <div className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-xs text-faint">
+      <div {...stylex.props(styles.emptyCard)}>
         This pull request has no description.
       </div>
     );
   return (
-    <article className="min-w-0 rounded-xl border border-line/60 bg-surface smooth-shadow-sm phone:rounded-none phone:border-0 phone:bg-transparent phone:shadow-none new-layout:rounded-none new-layout:border-0 new-layout:bg-transparent new-layout:shadow-none">
+    <article {...stylex.props(styles.card, styles.descriptionCard)}>
       {/* The identity block above already names the author at both widths,
           so the description carries no byline of its own. On a phone it reads
           as a section of the page rather than a card. */}
-      <h2 className="m-0 hidden px-1 text-body font-semibold text-fg phone:block">
-        Description
-      </h2>
+      <h2 {...stylex.props(styles.phoneHeading)}>Description</h2>
       <div
         id={bodyId}
         ref={previewRef}
-        className={cn(!expanded && "phone:max-h-80 phone:overflow-hidden")}
+        {...stylex.props(!expanded && styles.preview)}
         // A keyboard user reaching a link below the preview must see it.
         onFocusCapture={() => setExpanded(true)}
       >
         <div
           ref={bodyRef}
-          className="markdown px-4 py-4 text-body leading-relaxed text-dim phone:px-1 phone:pb-2 phone:pt-2 phone:text-fg new-layout:px-0 new-layout:pt-0 new-layout:text-fg"
+          // `markdown` is base-markdown.css's hook for the prose inside.
+          {...sx([styles.prose, styles.descriptionProse], "markdown")}
           dangerouslySetInnerHTML={{ __html: descriptionHtml }}
         />
       </div>
       {isPhone && overflows && (
-        <div className="px-4 pb-3 phone:px-0">
+        <div {...stylex.props(styles.more)}>
           <Button
             variant="ghost"
             aria-controls={bodyId}
@@ -131,22 +144,20 @@ export function ConversationView({
        and `mx-auto` (an auto cross-axis margin) opts it out of stretching, so
        without it the box sizes to its content and `max-w` becomes a fixed 760px
        that a phone can't fit. */
-    <div className="mx-auto flex w-full min-w-0 max-w-page-narrow flex-col gap-4 new-layout:mx-0 new-layout:max-w-none">
+    <div {...stylex.props(styles.column)}>
       <PrDescriptionCard key={pr?.url} descriptionHtml={descriptionHtml} />
 
       {comments.length > 0 && (
         <h2
           id={PR_COMMENTS_HEADING_ID}
-          className="m-0 scroll-mt-4 px-1 pt-2 text-body font-semibold text-fg"
+          {...stylex.props(styles.commentsHeading)}
         >
           Comments{" "}
-          <span className="font-normal text-faint tabular-nums">
-            {comments.length}
-          </span>
+          <span {...stylex.props(styles.count)}>{comments.length}</span>
         </h2>
       )}
       {comments.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-line px-4 py-10 text-center text-xs text-faint new-layout:rounded-none new-layout:border-0 new-layout:border-t new-layout:border-solid new-layout:border-divider new-layout:px-0 new-layout:py-6 new-layout:text-left">
+        <div {...stylex.props(styles.emptyCard, styles.emptyComments)}>
           No comments yet.
         </div>
       ) : (
@@ -163,21 +174,21 @@ export function ConversationView({
               /* A grid item's automatic minimum size is its min-content
                  width, so a wide comment (a deploy table, a long path) would
                  otherwise stretch the track past the viewport. */
-              className="min-w-0 rounded-xl border border-line/60 bg-surface smooth-shadow-sm new-layout:rounded-none new-layout:border-0 new-layout:border-t new-layout:border-divider new-layout:bg-transparent new-layout:shadow-none"
+              {...stylex.props(styles.card, styles.commentCard)}
               key={`${comment.url || comment.createdAt || index}`}
             >
-              <div className="flex items-center gap-2 border-b border-divider px-4 py-3 new-layout:gap-3 new-layout:border-0 new-layout:px-0 new-layout:pb-0 new-layout:pt-4">
+              <div {...stylex.props(styles.commentHead)}>
                 <PrAvatar
                   login={comment.author || "Unknown"}
                   provider={provider}
                 />
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-semibold text-fg">
+                <div {...stylex.props(styles.grow)}>
+                  <div {...stylex.props(styles.author)}>
                     {comment.author || "Unknown"}
                   </div>
                   {age && (
                     <time
-                      className="block text-meta text-faint"
+                      {...stylex.props(styles.age)}
                       dateTime={comment.createdAt}
                       title={timestamp ?? undefined}
                     >
@@ -198,7 +209,7 @@ export function ConversationView({
                 )}
                 {comment.url && (
                   <a
-                    className="text-meta text-faint no-underline hover:text-fg"
+                    {...stylex.props(styles.out)}
                     href={comment.url}
                     target="_blank"
                     rel="noopener"
@@ -208,7 +219,7 @@ export function ConversationView({
                 )}
               </div>
               <div
-                className="markdown px-4 py-4 text-body leading-relaxed text-dim new-layout:pl-10 new-layout:pr-0 new-layout:pt-2 new-layout:text-fg"
+                {...sx([styles.prose, styles.commentProse], "markdown")}
                 dangerouslySetInnerHTML={{
                   __html: renderPrCommentMarkdown(body, { repo }),
                 }}
@@ -234,3 +245,289 @@ export function CommitIcon() {
     </svg>
   );
 }
+
+/** The new layout's Review is a tab of the workspace: the description and
+ *  comments run as sections of the page between rules, not as cards. */
+// (StyleX compiles `stylex.when.ancestor` only inline, so each key below
+// spells out the new-layout condition.)
+
+const styles = stylex.create({
+  avatar: {
+    display: "flex",
+    width: prScale.reviewerFace,
+    height: prScale.reviewerFace,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: radius.pill,
+    backgroundColor: color.active,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  avatarImg: {
+    width: "100%",
+    height: "100%",
+    borderRadius: radius.pill,
+    objectFit: "cover",
+    outlineStyle: "solid",
+    outlineWidth: stroke.hairline,
+    outlineOffset: prScale.insetHairline,
+    outlineColor: color.divider,
+  },
+  emptyCard: {
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "dashed",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingInline: space.s16,
+    paddingBlock: space.s40,
+    textAlign: "center",
+    fontSize: text.label,
+    lineHeight: leading.small,
+    color: color.faint,
+  },
+  emptyComments: {
+    borderRadius: {
+      default: radius.xl,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    borderStyle: {
+      default: "dashed",
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: "solid",
+    },
+    borderWidth: {
+      default: stroke.hairline,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    borderTopWidth: {
+      default: stroke.hairline,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        stroke.hairline,
+    },
+    borderColor: {
+      default: color.line,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        color.divider,
+    },
+    paddingInline: {
+      default: space.s16,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    paddingBlock: {
+      default: space.s40,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        space.s24,
+    },
+    textAlign: {
+      default: "center",
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: "left",
+    },
+  },
+  card: {
+    minWidth: 0,
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: tint.line60,
+    backgroundColor: color.page,
+    boxShadow: shadow.sm,
+  },
+  /** On a phone the description reads as a section of the page. */
+  descriptionCard: {
+    borderRadius: {
+      default: radius.xl,
+      [media.phone]: 0,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    borderWidth: {
+      default: stroke.hairline,
+      [media.phone]: 0,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    backgroundColor: {
+      default: color.page,
+      [media.phone]: color.transparent,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        color.transparent,
+    },
+    boxShadow: {
+      default: shadow.sm,
+      [media.phone]: "none",
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: "none",
+    },
+  },
+  commentCard: {
+    borderRadius: {
+      default: radius.xl,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    borderWidth: {
+      default: stroke.hairline,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    borderTopWidth: {
+      default: stroke.hairline,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        stroke.hairline,
+    },
+    borderColor: {
+      default: tint.line60,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        color.divider,
+    },
+    backgroundColor: {
+      default: color.page,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        color.transparent,
+    },
+    boxShadow: {
+      default: shadow.sm,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: "none",
+    },
+  },
+  phoneHeading: {
+    margin: 0,
+    display: { default: "none", [media.phone]: "block" },
+    paddingInline: space.s4,
+    fontSize: text.body,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  preview: {
+    maxHeight: { default: null, [media.phone]: prScale.descriptionPreview },
+    overflow: { default: null, [media.phone]: "hidden" },
+  },
+  prose: {
+    paddingInline: space.s16,
+    paddingBlock: space.s16,
+    fontSize: text.body,
+    lineHeight: leading.relaxed,
+    color: {
+      default: color.dim,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: color.fg,
+    },
+  },
+  descriptionProse: {
+    paddingInline: {
+      default: space.s16,
+      [media.phone]: space.s4,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    paddingTop: {
+      default: space.s16,
+      [media.phone]: space.s8,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    paddingBottom: { default: space.s16, [media.phone]: space.s8 },
+    color: {
+      default: color.dim,
+      [media.phone]: color.fg,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: color.fg,
+    },
+  },
+  commentProse: {
+    paddingLeft: {
+      default: space.s16,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        space.s40,
+    },
+    paddingRight: {
+      default: space.s16,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    paddingTop: {
+      default: space.s16,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: space.s8,
+    },
+  },
+  more: {
+    paddingInline: { default: space.s16, [media.phone]: 0 },
+    paddingBottom: space.s12,
+  },
+  /** `width: 100%` is load-bearing: this column is a flex item and its auto
+   *  margins opt it out of stretching, so without it the box sizes to its
+   *  content and the max width becomes a fixed 760px a phone can't fit. */
+  column: {
+    marginInline: {
+      default: "auto",
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    maxWidth: {
+      default: geometry.pageNarrow,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: "none",
+    },
+    flexDirection: "column",
+    gap: space.s16,
+  },
+  commentsHeading: {
+    margin: 0,
+    scrollMarginTop: space.s16,
+    paddingInline: space.s4,
+    paddingTop: space.s8,
+    fontSize: text.body,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  count: {
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  commentHead: {
+    display: "flex",
+    alignItems: "center",
+    gap: {
+      default: space.s8,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        space.s12,
+    },
+    borderBottomStyle: "solid",
+    borderBottomWidth: {
+      default: stroke.hairline,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    borderBottomColor: color.divider,
+    paddingInline: {
+      default: space.s16,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+    paddingTop: {
+      default: space.s12,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        space.s16,
+    },
+    paddingBottom: {
+      default: space.s12,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: 0,
+    },
+  },
+  grow: { minWidth: 0, flex: 1 },
+  author: {
+    fontSize: text.label,
+    lineHeight: leading.small,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  age: {
+    display: "block",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  out: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    textDecorationLine: "none",
+    color: {
+      default: color.faint,
+      ":hover": { default: color.faint, [media.hover]: color.fg },
+    },
+  },
+});

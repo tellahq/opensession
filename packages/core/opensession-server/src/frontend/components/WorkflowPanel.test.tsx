@@ -24,7 +24,7 @@ test("workflow session rows keep link styling and in-app navigation", () => {
   const rowSource = panelSource.slice(rowStart, rowEnd);
 
   expect(rowSource).toContain("href={session.url}");
-  expect(rowSource).toContain("no-underline");
+  expect(rowSource).toContain("styles.noUnderline");
   expect(rowSource).toContain("event.preventDefault();");
   expect(rowSource).toContain("onOpen(session.id);");
   expect(rowSource).toContain("event.metaKey");

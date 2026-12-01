@@ -106,8 +106,8 @@ test("each row is toned by its own state, not the series'", () => {
   expect(html).toContain('data-tone="green"');
   expect(html).toContain('data-tone="red"');
   // …and the tone is on the row's own parts, not just the wrapper.
-  expect(html).toContain("text-green");
-  expect(html).toContain("text-red");
+  expect(html).toContain("pr-tone-classes__stateInk.green");
+  expect(html).toContain("pr-tone-classes__stateInk.red");
 });
 
 test("rows carry their state wash across the full surface", () => {
@@ -115,9 +115,10 @@ test("rows carry their state wash across the full surface", () => {
     <PrSeriesRows refs={[ref({ title: "Fix the uploader" })]} />,
   );
 
-  expect(html).toContain("bg-green-soft");
-  // The compact number chip remains one weight down from the primary row.
-  expect(html).toContain("bg-control");
+  expect(html).toContain("pr-tone-classes__band.green");
+  // The compact number chip remains one weight down from the primary row:
+  // a control plate in the row's ink.
+  expect(html).toContain("pr-tone-classes__chip.green");
   // A PR with no URL still gets its row, minus the outbound link.
   const noUrl = renderToStaticMarkup(
     <PrSeriesRows refs={[ref({ url: undefined })]} />,

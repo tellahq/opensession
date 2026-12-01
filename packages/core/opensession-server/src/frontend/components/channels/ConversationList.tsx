@@ -6,6 +6,8 @@ import { mentionCounts } from "../../lib/channel-notify-model";
 import { unreadConversations } from "../../lib/channel-unreads-model";
 import { useReadMarks } from "../../lib/channel-read-marks";
 import { useState } from "react";
+import { markConversationsRead } from "../../lib/channel-mark-read";
+import { toast } from "../../ui/toast";
 import { usePeopleStatus } from "../../hooks/usePeopleStatus";
 import type {
   Conversation,
@@ -18,8 +20,12 @@ import {
   moveChannelToSection,
   moveSection,
   renameSection,
+  foldedRows,
+  isFolded,
   setChannelsHidden,
+  setGroupFolded,
   sidebarGroups,
+  useFlippedGroups,
   useHiddenChannels,
   useChannelSections,
   type ChannelSection,
@@ -36,6 +42,7 @@ import { InlineAlert, ListSkeleton } from "../../ui/state";
 import {
   IconArrowDown,
   IconArrowUp,
+  IconCheck,
   IconChevronDown,
   IconEye,
   IconEyeOff,
@@ -364,6 +371,20 @@ function ConversationRow({
             <MenuLabel>Remove from section</MenuLabel>
           </ContextMenu.Item>
         )}
+        {unread && (
+          <ContextMenu.Item
+            onClick={() =>
+              void markConversationsRead([conversation]).then(
+                (count) =>
+                  !count &&
+                  toast("Couldn't mark it read", { variant: "error" }),
+              )
+            }
+          >
+            <IconCheck size={20} className={MENU_ICON} />
+            <MenuLabel>Mark as read</MenuLabel>
+          </ContextMenu.Item>
+        )}
         <ContextMenu.Separator />
         <ContextMenu.Item
           onClick={() => setChannelsHidden([conversation.id], !hidden)}
@@ -411,10 +432,25 @@ function Group({
   onRename: (section: ChannelSection) => void;
   onDelete: (section: ChannelSection) => void;
 }) {
-  // Hidden starts folded: it is there to find things, not to read.
-  const [open, setOpen] = useState(group.key !== "hidden");
+  // Hidden starts folded: it is there to find things, not to read. A
+  // folded group still shows its unread rows and the open one, as Slack's.
+  const open = !isFolded(group.key, useFlippedGroups());
+  const setOpen = (next: boolean) => setGroupFolded(group.key, !next);
   const section = group.section;
   const ids = group.rows.map((row) => row.id);
+  const unreadRows = group.rows.filter((row) => row.unread || row.unreadCount);
+  const shown = open
+    ? group.rows
+    : group.key === "hidden"
+      ? []
+      : foldedRows(group.rows, activeId);
+  const markAllRead = async () => {
+    const count = await markConversationsRead(unreadRows);
+    if (count < unreadRows.length)
+      toast("Some conversations couldn't be marked read", {
+        variant: "error",
+      });
+  };
   // A built-in group with nothing left in it has nothing to say; an empty
   // section of your own stays, so you can see where to move things.
   // Channels and Direct messages stay for their "Add" rows.
@@ -477,6 +513,12 @@ function Group({
               )}
             </>
           )}
+          {unreadRows.length > 0 && (
+            <ContextMenu.Item onClick={() => void markAllRead()}>
+              <IconCheck size={20} className={MENU_ICON} />
+              <MenuLabel>Mark all as read</MenuLabel>
+            </ContextMenu.Item>
+          )}
           <ContextMenu.Item onClick={() => onNewSection()}>
             <IconFolderPlus size={20} className={MENU_ICON} />
             <MenuLabel>New section…</MenuLabel>
@@ -504,9 +546,9 @@ function Group({
           )}
         </ContextMenu.Popup>
       </ContextMenu.Root>
-      {open && (
+      {shown.length > 0 || open ? (
         <div className="flex flex-col gap-0.5">
-          {group.rows.map((conversation) => (
+          {shown.map((conversation) => (
             <ConversationRow
               key={conversation.id}
               conversation={conversation}
@@ -524,49 +566,51 @@ function Group({
               onNewSection={onNewSection}
             />
           ))}
-          {group.key === "channels" && (
-            // Slack's "Add channels" under its channels: browse and join.
-            <ListRow
-              onClick={() => onOpen("browse")}
-              aria-current={activeId === "browse" ? "page" : undefined}
-              className={cn(
-                sidebarToolRowClass(activeId === "browse"),
-                "text-dim hover:text-fg",
-                activeId === "browse"
-                  ? "hover:bg-selected"
-                  : "hover:bg-transparent",
-              )}
-            >
-              <SidebarToolRowBody
-                icon={PLUS_GLYPH}
-                label="Add channels"
-                active={activeId === "browse"}
-              />
-            </ListRow>
-          )}
-          {group.key === "direct" && (
-            // Slack's "New message": a direct or group message with anyone.
-            <ListRow
-              onClick={onNewMessage}
-              className={cn(
-                sidebarToolRowClass(false),
-                "text-dim hover:bg-transparent hover:text-fg",
-              )}
-            >
-              <SidebarToolRowBody
-                icon={PLUS_GLYPH}
-                label="New message"
-                active={false}
-              />
-            </ListRow>
-          )}
-          {section && !group.rows.length && (
+          {open &&
+            group.key === "channels" && (
+              // Slack's "Add channels" under its channels: browse and join.
+              <ListRow
+                onClick={() => onOpen("browse")}
+                aria-current={activeId === "browse" ? "page" : undefined}
+                className={cn(
+                  sidebarToolRowClass(activeId === "browse"),
+                  "text-dim hover:text-fg",
+                  activeId === "browse"
+                    ? "hover:bg-selected"
+                    : "hover:bg-transparent",
+                )}
+              >
+                <SidebarToolRowBody
+                  icon={PLUS_GLYPH}
+                  label="Add channels"
+                  active={activeId === "browse"}
+                />
+              </ListRow>
+            )}
+          {open &&
+            group.key === "direct" && (
+              // Slack's "New message": a direct or group message with anyone.
+              <ListRow
+                onClick={onNewMessage}
+                className={cn(
+                  sidebarToolRowClass(false),
+                  "text-dim hover:bg-transparent hover:text-fg",
+                )}
+              >
+                <SidebarToolRowBody
+                  icon={PLUS_GLYPH}
+                  label="New message"
+                  active={false}
+                />
+              </ListRow>
+            )}
+          {open && section && !group.rows.length && (
             <p className="px-[calc(var(--sidebar-icon-left,16px)-var(--sidebar-nav-x,10px))] py-1 text-meta text-faint">
               Right-click a channel to move it here
             </p>
           )}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
