@@ -820,7 +820,20 @@ html[data-theme="light"][data-accent] {
   );
   --on-accent: var(--on-accent-light, #ffffff);
   --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
-  --bubble-user: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+
+/* Declared again on the workspace panel, because a custom property resolves
+   var() where it is declared: Glass gives the panel its own tinted --bg, and
+   a wash mixed into the white page on <html> came out lighter than the page
+   it sits on. A light accent (Honey, Lime) has no depth to separate it from
+   a light page, so it washes a deeper form of its hue in more strongly. */
+html[data-theme="light"][data-accent],
+html[data-theme="light"][data-accent] [data-workspace-shell] {
+  --bubble-user: color-mix(
+    in srgb,
+    var(--bubble-tint-light, var(--accent)) var(--bubble-mix-light, 12%),
+    var(--bg)
+  );
 }
 
 html[data-accent="sky"] {
@@ -871,6 +884,10 @@ html[data-accent="lime"] {
   --accent-ink-dark: #eec75c;
   --accent-control: #2495d6;
   --on-accent-control: #ffffff;
+  /* The surface gold (--yellow-tint): 12% of the honey itself is about as
+	   light as the page and leaves your bubble almost invisible. */
+  --bubble-tint-light: #f0b400;
+  --bubble-mix-light: 20%;
 }
 
 /* Black is the accent with no hue: it inverts with the page, so its fill is
@@ -906,6 +923,9 @@ html[data-accent="chartreuse"] {
   --accent-ink-dark: #a8e02e;
   --accent-control: #4a8506;
   --on-accent-control: #ffffff;
+  /* Honey's case for your bubble: a deeper lime, washed in more strongly. */
+  --bubble-tint-light: #7cc400;
+  --bubble-mix-light: 20%;
 }
 
 html[data-accent="green"] {
