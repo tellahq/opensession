@@ -664,8 +664,12 @@ function ConversationView({
       { replace: !!thread && !!ts },
     );
 
+  // In dark mode macOS thickens light-on-dark text, and a column of messages
+  // reads bold even at regular weight. Slack draws it antialiased (thinner
+  // stems); the conversation does the same. Light mode keeps the app's
+  // default rendering. No effect off macOS.
   return (
-    <div className="relative flex min-h-0 flex-1">
+    <div className="relative flex min-h-0 flex-1 [html:not([data-theme=light])_&]:antialiased">
       <FileDropZone
         label={label ? `Upload to ${label}` : "Upload"}
         disabled={!main.asUser}
