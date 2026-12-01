@@ -1189,6 +1189,27 @@ export async function handleSlackChannelRoutes(
     }
   }
 
+  // The workspace's own emoji, for the picker. Read with your grant
+  // (emoji:read), else the workspace app's token; none on failure.
+  if (path === "/api/slack/emoji" && req.method === "GET") {
+    if (process.env.OPENSESSION_DEMO === "1")
+      return Response.json({ emoji: DEMO_CUSTOM_EMOJI });
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    const { customEmojiMap } = await import("../../agents/slack/emoji");
+    const map = await customEmojiMap(grantToken ?? undefined).catch(
+      () => new Map<string, string>(),
+    );
+    return Response.json({
+      emoji: [...map]
+        .map(([name, url]) => ({ name, url }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    });
+  }
+
   // You: your card, status and whether you set yourself away.
   if (path === "/api/slack/me" && req.method === "GET") {
     if (process.env.OPENSESSION_DEMO === "1") {
@@ -3036,3 +3057,14 @@ function demoSent() {
     ],
   };
 }
+
+/** Demo workspace emoji: plain drawn badges, so nothing is fetched. */
+const demoBadge = (fill: string, label: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${fill}"/><text x="16" y="21" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">${label}</text></svg>`,
+  )}`;
+const DEMO_CUSTOM_EMOJI = [
+  { name: "lgtm", url: demoBadge("#2f9e5b", "OK") },
+  { name: "ship-it", url: demoBadge("#3b6fd8", "GO") },
+  { name: "this-is-fine", url: demoBadge("#d9822b", "!") },
+];

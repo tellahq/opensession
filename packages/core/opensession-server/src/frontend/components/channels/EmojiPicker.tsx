@@ -35,7 +35,9 @@ import {
   IconLeaf,
   IconLightbulb,
   IconSmile,
+  IconSparkle,
 } from "../icons";
+import { useCustomEmoji } from "../../lib/custom-emoji";
 
 const CATEGORY_ICON = {
   frequent: <IconClock size={20} />,
@@ -43,7 +45,8 @@ const CATEGORY_ICON = {
   nature: <IconLeaf size={20} />,
   objects: <IconLightbulb size={20} />,
   symbols: <IconHeart size={20} />,
-} satisfies Record<"frequent" | EmojiCategory["id"], ReactNode>;
+  custom: <IconSparkle size={20} />,
+} satisfies Record<"frequent" | "custom" | EmojiCategory["id"], ReactNode>;
 
 function EmojiGrid({
   entries,
@@ -65,7 +68,16 @@ function EmojiGrid({
           xstyle={[styles.cell, focusStyles.ringInset]}
           onClick={() => onPick(entry)}
         >
-          {entry.char}
+          {entry.url ? (
+            <img
+              src={entry.url}
+              alt=""
+              loading="lazy"
+              {...stylex.props(styles.custom)}
+            />
+          ) : (
+            entry.char
+          )}
         </ListRow>
       ))}
     </div>
@@ -101,12 +113,17 @@ export function EmojiPicker({
   const history = useEmojiHistory();
   // Two full rows.
   const frequent = frequentEmoji(parseHistory(history), phone ? 16 : 18);
+  // The workspace's own emoji, last, as in Slack.
+  const custom = useCustomEmoji();
   const sections = [
     { id: "frequent" as const, label: "Frequently used", entries: frequent },
     ...EMOJI_CATEGORIES,
+    ...(custom.length
+      ? [{ id: "custom" as const, label: "Custom", entries: [...custom] }]
+      : []),
   ];
   const searching = !!query.trim();
-  const shown = searching ? emojiSearch(query) : frequent;
+  const shown = searching ? emojiSearch(query, custom) : frequent;
 
   function close() {
     setOpen(false);
@@ -235,6 +252,12 @@ export function EmojiPicker({
 }
 
 const styles = stylex.create({
+  /** A workspace emoji's image, the size of the glyphs beside it. */
+  custom: {
+    width: channelScale.emojiPickerImage,
+    height: channelScale.emojiPickerImage,
+    objectFit: "contain",
+  },
   /** Nine ~36px cells and their gaps, inside the window. */
   popup: {
     display: "flex",

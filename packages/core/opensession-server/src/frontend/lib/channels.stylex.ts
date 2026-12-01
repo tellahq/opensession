@@ -92,6 +92,8 @@ export const channelScale = stylex.defineConsts({
   emojiPopupWidth: "356px",
   emojiPopupMax: "calc(100vw - 16px)",
   emojiGridMaxHeight: "320px",
+  /** A workspace emoji's image in the picker: a standard glyph's size. */
+  emojiPickerImage: "1em",
   /** A person's presence dot hangs 2px off their photo's corner, cut out
    *  of the sidebar by a 2px ring. */
   presenceBleed: "-2px",
