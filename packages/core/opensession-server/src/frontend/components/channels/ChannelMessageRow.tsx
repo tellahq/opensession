@@ -519,7 +519,9 @@ export function ChannelMessageRow({
         {!editing && !message.pending && (
           <div
             className={cn(
-              "absolute -top-5 right-5 z-sticky flex items-center gap-0.5 rounded-lg border border-line bg-panel p-1 shadow-ring-sm",
+              // The floating popup's paper and ring, so a tinted theme tints
+              // it the way it tints menus.
+              "absolute -top-5 right-5 z-sticky flex items-center gap-0.5 rounded-lg bg-popup-glass p-1 [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-sm",
               // Hidden bars take no taps, or they would cover the text above.
               // ui-audit-keep: Slack's message hover bar; touch opens the same actions with a long press.
               "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 has-[[data-popup-open]]:pointer-events-auto has-[[data-popup-open]]:opacity-100",
