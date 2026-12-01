@@ -128,9 +128,12 @@ export const PANE_TOP_ROW =
  * left in the row (NEW_LAYOUT_SIDEBAR_REOPEN). A 30px box with 22px glyphs,
  * a step up from the pane's own 28px controls: these are the window's
  * navigation, not one session's actions.
+ * A `[data-own-size]` slot in the row (the server health readout) keeps its
+ * own sizes: squared to 22px, its sparklines read as stray dashes.
  */
 export const NEW_LAYOUT_CHROME_CONTROLS =
-  "[&_:is(button,a)]:size-7.5 [&_:is(button,a)]:min-h-7.5 [&_:is(button,a)]:p-0 [&_svg]:size-5.5";
+  "[&_:is(button,a):not([data-own-size]_*)]:size-7.5 [&_:is(button,a):not([data-own-size]_*)]:min-h-7.5 " +
+  "[&_:is(button,a):not([data-own-size]_*)]:p-0 [&_svg:not([data-own-size]_*)]:size-5.5";
 
 /** The sidebar toggle while the sidebar is closed, at the size and the spot
  *  it has in the open sidebar's row (NEW_LAYOUT_CHROME_CONTROLS). Set on the
@@ -192,7 +195,11 @@ export const WORKSPACE_SHELL =
   // gradient, which no flat paint matches either, so it masks them too.
   "[html.material-backdrop_&]:new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:[background:linear-gradient(transparent_calc(var(--desktop-header-h)-1px),var(--bg)_0)] " +
   "[html:is(.material-backdrop,[data-material=glass])_&]:new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:after:hidden " +
-  "[html:is(.material-backdrop,[data-material=glass])_&]:new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:[mask:linear-gradient(#000_0_0)_subtract,var(--pane-corner-tl)_left_0_top_calc(var(--desktop-header-h)-1px)/var(--panel-tl)_var(--panel-tl)_no-repeat,var(--pane-corner-tr)_right_0_top_calc(var(--desktop-header-h)-1px)/var(--pane-r)_var(--pane-r)_no-repeat] " +
+  "[html:is(.material-backdrop,[data-material=glass])_&]:new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:[mask:linear-gradient(#000_0_0)_subtract,var(--pane-corner-tl)_left_0_top_calc(var(--desktop-header-h)-1px)/var(--panel-tl)_var(--panel-tl)_no-repeat,var(--pane-corner-tr)_right_0_top_calc(var(--desktop-header-h)-1px)/var(--pane-r)_var(--pane-r)_no-repeat,var(--split-hole,none)] " +
+  // A split's gap is chrome too (SessionSplit), so it is cut out the same
+  // way: the gap itself, and the two pages' inner corners at either end of
+  // it. SessionSplit measures the gap into --split-hole-x/y/w/h.
+  "new-layout:[&:has([data-tab-split])]:[--split-hole:linear-gradient(#000_0_0)_left_var(--split-hole-x)_top_var(--split-hole-y)/var(--split-hole-w)_var(--split-hole-h)_no-repeat,var(--pane-corner-tr)_left_calc(var(--split-hole-x)_-_var(--pane-r))_top_var(--split-hole-y)/var(--pane-r)_var(--pane-r)_no-repeat,var(--pane-corner-tl)_left_calc(var(--split-hole-x)_+_var(--split-hole-w))_top_var(--split-hole-y)/var(--split-tl)_var(--split-tl)_no-repeat,var(--pane-corner-br)_left_calc(var(--split-hole-x)_-_var(--pane-r))_top_calc(var(--split-hole-y)_+_var(--split-hole-h)_-_var(--pane-r))/var(--pane-r)_var(--pane-r)_no-repeat,var(--pane-corner-bl)_left_calc(var(--split-hole-x)_+_var(--split-hole-w))_top_calc(var(--split-hole-y)_+_var(--split-hole-h)_-_var(--pane-r))/var(--pane-r)_var(--pane-r)_no-repeat] " +
   // The first tab stands on the panel's left edge. While it is the open
   // one its side is that edge carried straight up, so the panel has no corner
   // of its own there. Not with the sidebar collapsed, where the strip starts

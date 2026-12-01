@@ -330,3 +330,23 @@ select {
 a {
   color: var(--link);
 }
+
+/* ── Primitives that style their caller's children ───────────────────────
+   StyleX styles only the elements a component renders. These primitives
+   lay a rule over children the caller passes in, so the rule is keyed on a
+   data attribute the primitive sets, and lives here. */
+
+/* `CardList` (ui/card.tsx): a hairline between rows. */
+[data-card-list] > * + * {
+  border-top: 1px solid var(--border);
+}
+
+/* `SheetItem` (ui/sheet.tsx): the row's glyph stays its size, a step behind
+   the label, red on a destructive row. */
+[data-sheet-item] svg {
+  flex-shrink: 0;
+  color: var(--text-faint);
+}
+[data-sheet-item="danger"] svg {
+  color: var(--red);
+}
