@@ -13,6 +13,8 @@ import {
   niceTicks,
   roundedBar,
   shortDate,
+  capsuleRadius,
+  STACK_GAP,
   VIZ_STYLE,
 } from "../../lib/viz";
 import { Button } from "../../ui/button";
@@ -198,9 +200,9 @@ export function VizCard({
  *  as a point. Glass names the fill it paints (`--viz-card-fill`). */
 export const POINT_RING = "var(--viz-card-fill, var(--bg-raised))";
 
-/** Each series' bar fill: its colour lit at the top and thinning a little
- *  toward the foot, the way a glass plate catches light. One gradient per
- *  series, sized to each bar it fills. */
+/** Each series' bar fill: its colour lit at the top, full through the
+ *  middle and settling a touch deeper at the foot, the way a glossy bead
+ *  catches light. One gradient per series, sized to each bar it fills. */
 export function BarGloss({ id, colors }: { id: string; colors: string[] }) {
   return (
     <defs>
@@ -208,13 +210,45 @@ export function BarGloss({ id, colors }: { id: string; colors: string[] }) {
         <linearGradient key={j} id={`${id}-${j}`} x1="0" x2="0" y1="0" y2="1">
           <stop
             offset="0%"
-            stopColor={`color-mix(in srgb, ${color} 78%, white)`}
+            stopColor={`color-mix(in srgb, ${color} 72%, white)`}
           />
-          <stop offset="40%" stopColor={color} />
-          <stop offset="100%" stopColor={color} stopOpacity={0.8} />
+          <stop offset="45%" stopColor={color} />
+          <stop
+            offset="100%"
+            stopColor={`color-mix(in srgb, ${color} 88%, black)`}
+          />
         </linearGradient>
       ))}
     </defs>
+  );
+}
+
+/** The groove a day's bar stands in: a faint capsule the full height of
+ *  the plot, so a short day still reads as a column, and the one under the
+ *  pointer lifts a step. */
+export function BarTrack({
+  x,
+  y,
+  width,
+  height,
+  hot,
+}: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  hot: boolean;
+}) {
+  return (
+    <rect
+      x={x}
+      y={y}
+      width={width}
+      height={height}
+      rx={width / 2}
+      fill={hot ? "var(--hover-strong)" : "var(--hover)"}
+      opacity={hot ? 1 : 0.4}
+    />
   );
 }
 
@@ -364,56 +398,56 @@ export function BarChart({
           stroke="var(--border)"
           strokeWidth={1}
         />
-        {hover !== null && band > 0 && (
-          <rect
-            x={gutter + hover * band}
-            y={6}
-            width={band}
-            height={plotH}
-            rx={6}
-            fill="var(--hover)"
-          />
-        )}
         {labels.map((label, i) => {
           const x0 = gutter + i * band;
           const marks: React.ReactNode[] = [];
+          // Stacked days are one capsule; a grouped day is a cluster, and
+          // its groove spans the cluster.
+          const barW =
+            mode === "stacked"
+              ? Math.max(3, Math.min(28, band * 0.8))
+              : Math.max(3, Math.min(12, (band - 4) / series.length));
+          const trackW =
+            mode === "stacked"
+              ? barW
+              : Math.min(
+                  band - 2,
+                  barW * series.length + 2 * (series.length - 1),
+                );
+          marks.push(
+            <BarTrack
+              key="track"
+              x={x0 + (band - trackW) / 2}
+              y={6}
+              width={trackW}
+              height={plotH}
+              hot={hover === i}
+            />,
+          );
           if (mode === "stacked") {
-            const barW = Math.max(2, Math.min(24, band * 0.72));
             const x = x0 + (band - barW) / 2;
-            // Round both ends of the stack, not just its cap: a bar standing
-            // on square feet reads as a rectangle whatever its top does.
-            const r = Math.min(barW / 2, 8);
+            // Every segment is a capsule: a bar standing on square feet, or
+            // cut into square slices, reads as a rectangle whatever its top
+            // does.
+            const r = capsuleRadius(barW);
             let yCursor = yOf(0);
             let topIdx = -1;
-            let botIdx = -1;
             for (let j = values[i].length - 1; j >= 0; j--)
               if (values[i][j] > 0) {
                 topIdx = j;
-                break;
-              }
-            for (let j = 0; j < values[i].length; j++)
-              if (values[i][j] > 0) {
-                botIdx = j;
                 break;
               }
             values[i].forEach((v, j) => {
               if (v <= 0) return;
               const h = hOf(v);
               const y = yCursor - h;
-              // 2px surface gap between touching segments (shaved off
+              // A surface gap between touching segments (shaved off
               // every segment that has another stacked above it).
-              const gap = j === topIdx ? 0 : Math.min(2, h);
+              const gap = j === topIdx ? 0 : Math.min(STACK_GAP, h);
               marks.push(
                 <path
                   key={j}
-                  d={roundedBar(
-                    x,
-                    y + gap,
-                    barW,
-                    Math.max(0, h - gap),
-                    j === topIdx ? r : 0,
-                    j === botIdx ? r : 0,
-                  )}
+                  d={roundedBar(x, y + gap, barW, Math.max(0, h - gap), r, r)}
                   fill={`url(#${gloss}-${j})`}
                 />,
               );
@@ -421,12 +455,11 @@ export function BarChart({
             });
           } else {
             const cluster = series.length;
-            const barW = Math.max(2, Math.min(10, (band - 4) / cluster));
             const x = x0 + (band - barW * cluster - 2 * (cluster - 1)) / 2;
             values[i].forEach((v, j) => {
               if (v <= 0) return;
               const h = hOf(v);
-              // These are never wider than 10px, so both ends go fully
+              // These are never wider than 12px, so both ends go fully
               // capsuled: at this width anything less reads as a rectangle.
               marks.push(
                 <path
@@ -449,7 +482,7 @@ export function BarChart({
               {/* Hovering a day pushes every other day back instead of just
 							    marking the one. The read is "this day against the month",
 							    and dimming carries that better than a highlight does. */}
-              <g opacity={hover === null || hover === i ? 1 : 0.28}>{marks}</g>
+              <g opacity={hover === null || hover === i ? 1 : 0.35}>{marks}</g>
               {i % labelEvery === 0 && (
                 <text
                   x={x0 + band / 2}
