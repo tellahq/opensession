@@ -226,15 +226,10 @@ const styles = stylex.create({
     // Room for the scrollbar on both sides, so the centered column stays put
     // when moving between a short panel and one that scrolls.
     scrollbarGutter: "stable both-edges",
-    // Inset from the window's edge, so the scrollbar runs clear of its round
-    // corners rather than into them.
-    marginBlock: space.s8,
-    marginRight: space.s8,
     paddingInline: space.s32,
     paddingTop: geometry.settingsContentTop,
   },
   contentTool: {
-    margin: space.s0,
     backgroundColor: color.page,
     minHeight: 0,
     paddingInline: space.s0,

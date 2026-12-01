@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useEffect, useEffectEvent, useRef } from "react";
 import type { CommentThread, TranscriptEntry } from "../lib/types";
 import type { TranscriptIndexEntry } from "@tellahq/opensession-protocol/session";
@@ -12,6 +13,15 @@ import {
   turnScrollAnchor,
 } from "../lib/transcript-block-identity";
 import { MessageBubble } from "./MessageBubble";
+import {
+  color,
+  geometry,
+  leading,
+  media,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { formatDuration, workSpan } from "../lib/time";
 import { ProgressStatusLine, ProgressStatusRow } from "./ProgressStatusRow";
 import {
@@ -374,18 +384,49 @@ function groupCheckBacks(
   return grouped;
 }
 
+const styles = stylex.create({
+  triggerDetail: {
+    marginInline: "auto",
+    marginBottom: space.s8,
+    display: "flex",
+    width: "100%",
+    maxWidth: geometry.sessionColumn,
+    flexDirection: "column",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.box20,
+    color: color.dim,
+  },
+  triggerLink: {
+    width: "fit-content",
+    maxWidth: "100%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: {
+      default: color.dim,
+      ":hover": { default: color.dim, [media.hover]: color.fg },
+    },
+    textDecorationLine: {
+      default: "none",
+      ":hover": { default: "none", [media.hover]: "underline" },
+    },
+  },
+  triggerText: { whiteSpace: "pre-wrap", overflowWrap: "break-word" },
+});
+
 /** What an automated event said beyond the title its folded row shows:
  *  a failed check as a short link to its run, a report as its text. */
 function TriggerDetail({ entry }: { entry: TranscriptEntry }) {
   const lines = automatedTriggerDetail(entry);
   if (lines.length === 0) return null;
   return (
-    <div className="mx-auto mb-2 flex w-full max-w-[var(--session-col)] flex-col text-meta leading-5 text-dim">
+    <div {...stylex.props(styles.triggerDetail)}>
       {lines.map((line, i) =>
         line.url ? (
           <a
             key={i}
-            className="w-fit max-w-full truncate text-dim no-underline hover:text-fg hover:underline"
+            {...stylex.props(styles.triggerLink)}
             href={line.url}
             target="_blank"
             rel="noopener"
@@ -393,7 +434,7 @@ function TriggerDetail({ entry }: { entry: TranscriptEntry }) {
             {line.text}
           </a>
         ) : (
-          <p key={i} className="whitespace-pre-wrap break-words">
+          <p key={i} {...stylex.props(styles.triggerText)}>
             {line.text}
           </p>
         ),

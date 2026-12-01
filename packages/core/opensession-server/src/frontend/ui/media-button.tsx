@@ -1,7 +1,7 @@
 import type * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import { focusStyles } from "./focus-styles";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 import { color, corner, radius, space } from "./tokens.stylex";
 
 const styles = stylex.create({
@@ -27,13 +27,18 @@ const styles = stylex.create({
  */
 export function MediaButton({
   className,
+  xstyle,
   type = "button",
   ...props
-}: React.ComponentProps<"button">) {
+}: React.ComponentProps<"button"> & {
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
+}) {
   return (
     <button
       type={type}
-      {...sx([styles.button, focusStyles.ring], className)}
+      {...sx([styles.button, focusStyles.ring, xstyle], className)}
       {...props}
     />
   );

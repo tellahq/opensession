@@ -1,5 +1,15 @@
 import { useState } from "react";
-import { ASK_CARD_SHELL } from "../lib/ask-card-classes";
+import * as stylex from "@stylexjs/stylex";
+import { askCardStyles } from "../lib/ask-card-classes";
+import { SELECTABLE } from "../ui/dialog-styles";
+import {
+  color,
+  leading,
+  shadow,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { BASE_PATH } from "../lib/base";
 import { AGENT_NAME } from "../lib/brand";
 import type { CredentialRequest } from "../lib/credential-registration-store";
@@ -196,7 +206,7 @@ function RequestCard({
 
   return (
     <section
-      className={ASK_CARD_SHELL}
+      {...stylex.props(askCardStyles.shell)}
       aria-label={
         deleting
           ? "Credential deletion"
@@ -205,19 +215,20 @@ function RequestCard({
             : "Credential request"
       }
     >
-      <div className="flex items-center gap-2">
+      <div {...stylex.props(styles.status)}>
+        {/* Dot sets no shadow, so the halo class collides with nothing. */}
         <Dot
           tone={deleting ? "red" : "green"}
           size="sm"
-          className={deleting ? "shadow-halo-red" : "shadow-halo-green"}
+          className={
+            stylex.props(deleting ? styles.haloRed : styles.haloGreen).className
+          }
         />
-        <span className="text-label font-semibold text-dim">
-          {headline(request)}
-        </span>
+        <span {...stylex.props(styles.statusLabel)}>{headline(request)}</span>
       </div>
-      <div className="flex flex-col gap-1">
-        <p className="m-0 text-body leading-6 text-fg [overflow-wrap:anywhere]">
-          <span className="font-semibold">{request.service}</span>
+      <div {...stylex.props(styles.copy)}>
+        <p {...stylex.props(styles.lead)}>
+          <span {...stylex.props(styles.strong)}>{request.service}</span>
           {login ? (
             <>
               : {request.username} on {request.loginUrl}
@@ -227,31 +238,31 @@ function RequestCard({
           )}
         </p>
         {request.description && (
-          <p className="m-0 text-supporting text-dim [overflow-wrap:anywhere]">
+          // `selectable`: supporting copy stays selectable (base.css).
+          <p
+            className={`${SELECTABLE} ${stylex.props(styles.description).className}`}
+          >
             {request.description}
           </p>
         )}
         {changes.length > 0 ? (
-          <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+          <ul {...stylex.props(styles.changes)}>
             {changes.map((change) => (
-              <li
-                key={change.field}
-                className="text-meta text-dim [overflow-wrap:anywhere]"
-              >
+              <li key={change.field} {...stylex.props(styles.detail)}>
                 {FIELD_LABELS[change.field]}:{" "}
-                <span className="text-faint line-through">{change.from}</span> →{" "}
-                <span className="text-fg">{change.to}</span>
+                <span {...stylex.props(styles.from)}>{change.from}</span> →{" "}
+                <span {...stylex.props(styles.to)}>{change.to}</span>
               </li>
             ))}
           </ul>
         ) : (
           limits.length > 0 && (
-            <p className="m-0 text-meta text-dim [overflow-wrap:anywhere]">
+            <p {...stylex.props(styles.detail)}>
               Limited to {limits.join(" · ")}
             </p>
           )
         )}
-        <p className="m-0 text-meta text-faint">
+        <p {...stylex.props(styles.note)}>
           {!canAnswer
             ? deleting
               ? `Waiting for ${request.owner} to confirm.`
@@ -274,7 +285,7 @@ function RequestCard({
 
       {canAnswer && (
         <form
-          className="flex flex-col gap-3"
+          {...stylex.props(styles.form)}
           onSubmit={(event) => {
             event.preventDefault();
             void submit(false);
@@ -300,11 +311,11 @@ function RequestCard({
             />
           )}
           {error && (
-            <p className="m-0 text-meta text-red" role="alert">
+            <p {...stylex.props(styles.error)} role="alert">
               {error}
             </p>
           )}
-          <div className="flex items-center justify-end gap-2">
+          <div {...stylex.props(styles.actions)}>
             <Button
               type="button"
               variant="soft"
@@ -330,3 +341,66 @@ function RequestCard({
     </section>
   );
 }
+
+const styles = stylex.create({
+  status: { display: "flex", alignItems: "center", gap: space.s8 },
+  haloGreen: { boxShadow: shadow.haloGreen },
+  haloRed: { boxShadow: shadow.haloRed },
+  statusLabel: {
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  copy: { display: "flex", flexDirection: "column", gap: space.s4 },
+  lead: {
+    margin: 0,
+    fontSize: text.body,
+    lineHeight: leading.box24,
+    overflowWrap: "anywhere",
+    color: color.fg,
+  },
+  strong: { fontWeight: weight.strong },
+  description: {
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    overflowWrap: "anywhere",
+    color: color.dim,
+  },
+  changes: {
+    margin: 0,
+    display: "flex",
+    listStyleType: "none",
+    flexDirection: "column",
+    gap: space.s2,
+    padding: 0,
+  },
+  detail: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    overflowWrap: "anywhere",
+    color: color.dim,
+  },
+  from: { color: color.faint, textDecorationLine: "line-through" },
+  to: { color: color.fg },
+  note: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  form: { display: "flex", flexDirection: "column", gap: space.s12 },
+  error: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.red,
+  },
+  actions: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: space.s8,
+  },
+});

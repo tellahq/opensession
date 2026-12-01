@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { BASE_PATH } from "../lib/base";
 import type { TranscriptEntry } from "../lib/types";
 import type { WorkflowAgentSnapshot } from "../../server/workflow-types";
@@ -8,6 +9,15 @@ import { InlineAlert } from "../ui/state";
 import { PulseDot } from "../ui/status";
 import { IconChevronLeft } from "./icons";
 import { TranscriptBlocks } from "./TranscriptBlocks";
+import {
+  color,
+  layer,
+  leading,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 
 /**
  * The workflow-agent drill-in: one workflow agent's FULL conversation — every
@@ -90,31 +100,28 @@ export function WorkflowAgentTranscript({ runId, agent, onBack }: Props) {
   const entries = load.kind === "ready" ? load.entries : [];
 
   return (
-    <div className="flex min-h-0 flex-col">
-      <div className="sticky top-0 z-sticky border-b border-divider bg-panel px-2 py-1.5">
+    <div {...stylex.props(styles.pane)}>
+      <div {...stylex.props(styles.header)}>
         {/* The same back row a thread opens with (ThreadPanelView). */}
-        <div className="flex items-center gap-1">
+        <div {...stylex.props(styles.backRow)}>
           <Tooltip label="Back to agents">
             <Button
               size="sm"
               variant="ghost"
               aria-label="Back to agents"
               icon={<IconChevronLeft size={20} />}
-              className="shrink-0"
+              xstyle={styles.back}
               onClick={onBack}
             />
           </Tooltip>
-          <span className="flex min-w-0 flex-1 items-center gap-2 px-1">
+          <span {...stylex.props(styles.titleRow)}>
             {agent.status === "running" && <PulseDot />}
-            <span
-              className="truncate text-label font-semibold text-fg"
-              title={agent.label}
-            >
+            <span {...stylex.props(styles.title)} title={agent.label}>
               {agent.label}
             </span>
           </span>
         </div>
-        <div className="mt-0.5 px-2 text-meta text-faint tabular-nums">
+        <div {...stylex.props(styles.meta)}>
           {[
             `agent ${agent.seq}`,
             agent.status,
@@ -125,11 +132,15 @@ export function WorkflowAgentTranscript({ runId, agent, onBack }: Props) {
             .join(" · ")}
         </div>
       </div>
-      <div className="min-w-0 px-2 py-2">
+      <div {...stylex.props(styles.body)}>
         {load.kind === "loading" ? (
           <Placeholder>Loading the agent&rsquo;s conversation…</Placeholder>
         ) : load.kind === "error" ? (
-          <InlineAlert appearance="plain" className="px-1 py-3">
+          <InlineAlert
+            appearance="plain"
+            // The plain alert sets no padding of its own.
+            className={stylex.props(styles.placeholder).className}
+          >
             {load.message}
           </InlineAlert>
         ) : load.kind === "none" ? (
@@ -161,8 +172,56 @@ export function WorkflowAgentTranscript({ runId, agent, onBack }: Props) {
 
 function Placeholder({ children }: { children: React.ReactNode }) {
   return (
-    <div className="px-1 py-3 text-xs leading-relaxed text-faint">
+    <div {...stylex.props(styles.placeholder, styles.placeholderText)}>
       {children}
     </div>
   );
 }
+
+const styles = stylex.create({
+  pane: { display: "flex", minHeight: 0, flexDirection: "column" },
+  header: {
+    position: "sticky",
+    top: 0,
+    zIndex: layer.sticky,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.divider,
+    backgroundColor: color.panel,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+  },
+  backRow: { display: "flex", alignItems: "center", gap: space.s4 },
+  back: { flexShrink: 0 },
+  titleRow: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s4,
+  },
+  title: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  meta: {
+    marginTop: space.s2,
+    paddingInline: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
+  body: { minWidth: 0, padding: space.s8 },
+  placeholder: { paddingInline: space.s4, paddingBlock: space.s12 },
+  placeholderText: {
+    fontSize: text.label,
+    lineHeight: leading.relaxed,
+    color: color.faint,
+  },
+});
