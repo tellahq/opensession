@@ -857,6 +857,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         styles.iconOnlyCorner,
       size === "fab" && styles.fabLift,
       !press && styles.noPress,
+      // SAFETY: `collapses` is only true when `size in collapsePad`.
       collapses && collapsePad[size as keyof typeof collapsePad],
       busy && styles.busy,
       skin,
