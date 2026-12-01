@@ -609,7 +609,7 @@ function MemberDialog({
             </Field>
             <Field label="Slack member id">
               <Input
-                className={stylex.props(styles.mono).className}
+                xstyle={styles.mono}
                 value={slackId}
                 onChange={(e) => setSlackId(e.target.value)}
                 placeholder="U01ABCDEF"

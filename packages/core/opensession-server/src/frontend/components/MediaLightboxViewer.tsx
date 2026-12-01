@@ -196,11 +196,7 @@ export function MediaLightboxViewer({
                     aria-label={`Show annotation: ${annotation.text}`}
                     aria-expanded={open}
                   >
-                    <Dot
-                      tone="accent"
-                      size="badge"
-                      className={stylex.props(styles.pinDot).className}
-                    />
+                    <Dot tone="accent" size="badge" xstyle={styles.pinDot} />
                   </ListRow>
                   <div
                     {...stylex.props(

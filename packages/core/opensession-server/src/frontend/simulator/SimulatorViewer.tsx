@@ -356,7 +356,7 @@ export function SimulatorViewer() {
         }}
       >
         <Input
-          className={stylex.props(styles.field).className}
+          xstyle={styles.field}
           aria-label="Text to type in the simulator"
           placeholder="Type in simulator"
           disabled={!ready}

@@ -155,7 +155,7 @@ export function NewRepoForm({
       )}
       {location === OTHER_GITHUB_OWNER && (
         <Input
-          className={stylex.props(styles.ownerInput).className}
+          xstyle={styles.ownerInput}
           value={customOwner}
           onChange={(event) => setCustomOwner(event.target.value)}
           placeholder="GitHub username or organization"
@@ -169,7 +169,7 @@ export function NewRepoForm({
       <div {...stylex.props(styles.row)}>
         <Input
           ref={inputRef}
-          className={stylex.props(styles.nameInput).className}
+          xstyle={styles.nameInput}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="my-project"

@@ -521,10 +521,7 @@ export function DesignSystemGallery() {
                 <Spinner size="sm" />
                 <Spinner size="md" />
                 <Spinner size="lg" />
-                <Spinner
-                  size="lg"
-                  className={stylex.props(styles.accent).className}
-                />
+                <Spinner size="lg" xstyle={styles.accent} />
               </div>
               <div {...stylex.props(styles.lined)}>
                 <ListSkeleton variant="rows" rows={2} />

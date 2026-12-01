@@ -525,7 +525,7 @@ function RepoActionsMenu({
             <Field label="Branch">
               <Input
                 ref={branchInputRef}
-                className={stylex.props(styles.mono).className}
+                xstyle={styles.mono}
                 value={branch}
                 onChange={(event) => {
                   setBranch(event.target.value);
@@ -1078,7 +1078,7 @@ function AddRepoPicker({
             <div {...stylex.props(styles.entry, styles.stackOnPhone)}>
               <Input
                 ref={inputRef}
-                className={stylex.props(styles.entryField).className}
+                xstyle={styles.entryField}
                 value={localPath}
                 onChange={(e) => setLocalPath(e.target.value)}
                 placeholder="/srv/repos/repository"
@@ -1376,7 +1376,7 @@ function RemoteRepoPicker({
           <div {...stylex.props(styles.entry)}>
             <Input
               ref={inputRef}
-              className={stylex.props(styles.manualField).className}
+              xstyle={styles.manualField}
               value={manual}
               onChange={(e) => setManual(e.target.value)}
               placeholder="owner/name or GitHub URL"
