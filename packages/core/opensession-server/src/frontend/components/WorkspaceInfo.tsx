@@ -1,4 +1,21 @@
 import * as stylex from "@stylexjs/stylex";
+import {
+  blur,
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
+import { workspaceInfo, wsFrameMarker } from "../lib/workspace.stylex";
 import { section } from "../ui/section";
 import { sx } from "../ui/sx";
 import { AGENT_NAME, GITHUB_BOT_NAME } from "../lib/brand";
@@ -38,7 +55,6 @@ import { Button } from "../ui/button";
 import { ListRow, listRowClass } from "../ui/list-row";
 import { MediaButton } from "../ui/media-button";
 import { Dot } from "../ui/status";
-import { space } from "../ui/tokens.stylex";
 import { Menu } from "../ui/menu";
 import { Popover } from "../ui/popover";
 import { cn } from "../ui/cn";
@@ -60,12 +76,8 @@ import {
 import { personKey, reviewRequestTargetsPerson } from "../lib/review-queue";
 import { MarkdownBody, useMarkdownRepo } from "./MarkdownBody";
 import type { OverviewSessionRef } from "../lib/workspace-overview";
-import {
-  GIT_DOT_TONE,
-  GIT_LABEL,
-  GIT_NOTE,
-  GIT_ROW,
-} from "../lib/pr-tone-classes";
+import { GIT_DOT_TONE } from "../lib/pr-tone-classes";
+import { toneText } from "../lib/workspace-summary-classes";
 
 import { openLightbox } from "../lib/media-lightbox";
 import { SandboxBadge } from "./SandboxBadge";
@@ -175,17 +187,658 @@ interface Props {
     settled state carries its colour on the words and the row's own action
     instead, which is where a row is read anyway. */
 type ReviewTone = "green" | "yellow" | "red" | "blue" | "muted";
-const reviewBand = (tone: ReviewTone): string =>
-  tone === "red" ? "bg-red-soft" : "";
+const reviewBand = (tone: ReviewTone) => tone === "red" && styles.redBand;
 
-/** The leading visual on a Review row: the box a `UserAvatar size={20}` fills,
-    so a glyph and a face line up down the section. */
-const REVIEW_FACE =
-  "inline-flex size-5 shrink-0 items-center justify-center [&_svg]:block";
-/** "View all" at the foot of a plate: a ListRow in the faint ink. */
-const INFO_MORE_ROW = "text-label font-medium text-faint hover:text-fg";
+const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
 
 const styles = stylex.create({
+  /** The reviewer picker's tick, in a quiet ink rather than the accent. */
+  dimCheck: { color: color.dim },
+  /** A git status row in a panel plate (the PR tab's row grammar). */
+  gitRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s8,
+    paddingBlock: space.s8,
+    fontSize: text.label,
+    color: color.fg,
+  },
+  /** The Review rows' rounder plate, for the band. */
+  reviewRow: { borderRadius: radius.md },
+  redBand: { backgroundColor: color.redSoft },
+  gitLabel: { flex: "1", overflow: "hidden", textOverflow: "ellipsis" },
+  /** Follow-up line under the rows. */
+  gitNote: {
+    paddingTop: space.s2,
+    paddingBottom: space.s6,
+    paddingLeft: space.s20,
+    fontSize: text.meta,
+    color: color.faint,
+  },
+  /** The leading visual on a Review row: the box a `UserAvatar size={20}`
+   *  fills, so a glyph and a face line up down the section. */
+  reviewFace: {
+    display: "inline-flex",
+    width: space.s20,
+    height: space.s20,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.dim,
+  },
+  reviewFaceGlyph: { display: "block" },
+  busy: {
+    animationName: pulse,
+    animationDuration: workspaceInfo.pulseDuration,
+    animationTimingFunction: "cubic-bezier(0.4, 0, 0.6, 1)",
+    animationIterationCount: "infinite",
+  },
+  score: { fontWeight: weight.strong, fontVariantNumeric: "tabular-nums" },
+  scoreBadge: {
+    flexShrink: 0,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+  },
+  stateStrong: { fontWeight: weight.strong },
+  /** "View all" at the foot of a plate: a ListRow in the faint ink. */
+  moreRow: {
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: {
+      default: color.faint,
+      ":hover": { default: null, [media.hover]: color.fg },
+    },
+  },
+  assetRow: { fontSize: text.label, color: color.fg },
+  reading: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  readingHelp: { cursor: "help" },
+  grow: { flex: "1" },
+  noShrink: { flexShrink: 0 },
+  noUnderline: { textDecorationLine: "none" },
+  /** A status mark's tile: an even box around an even dot. */
+  markTile: {
+    display: "inline-flex",
+    width: space.s16,
+    height: space.s16,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    fontSize: text.meta,
+    fontWeight: weight.bold,
+    lineHeight: leading.none,
+  },
+  markAdded: { backgroundColor: color.greenSoft, color: color.green },
+  markModified: { color: color.faint },
+  markDeleted: { backgroundColor: color.redSoft, color: color.red },
+  markRenamed: { backgroundColor: color.accentSoft, color: color.accentInk },
+  /** The hover cards' frame; their fill and padding sit on the box inside,
+   *  since the popup's own surface is glass. */
+  commentPopup: {
+    display: "flex",
+    maxHeight: workspaceInfo.commentPopupMaxHeight,
+    width: workspaceInfo.commentPopupWidth,
+  },
+  commentPopupBody: {
+    display: "flex",
+    flex: "1",
+    minHeight: 0,
+    cursor: "pointer",
+    gap: space.s10,
+    backgroundColor: color.panel,
+    padding: space.s12,
+  },
+  filePopup: {
+    display: "flex",
+    flexDirection: "column",
+    maxHeight: workspaceInfo.filePopupMaxHeight,
+    width: workspaceInfo.filePopupWidth,
+  },
+  filePopupBody: {
+    display: "flex",
+    flex: "1",
+    minHeight: 0,
+    flexDirection: "column",
+    cursor: "pointer",
+    backgroundColor: color.panel,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+  },
+  reviewPopup: {
+    display: "flex",
+    minHeight: 0,
+    maxHeight: workspaceInfo.reviewPopupMaxHeight,
+    width: workspaceInfo.reviewPopupWidth,
+  },
+  menuWide: { minWidth: workspaceInfo.menuWideMinWidth },
+  actionItem: { alignItems: "flex-start", paddingBlock: space.s8 },
+  dimItem: { color: color.dim },
+  alertPad: { paddingInline: space.s12 },
+  alertPadTight: { paddingInline: space.s8, paddingBottom: space.s4 },
+  dotInset: { marginInline: space.s2 },
+  /** One frame in a media strip. */
+  stripFrame: { scrollSnapAlign: "start" },
+  stripFrameOne: { width: "100%" },
+  stripFrameTwo: { width: workspaceInfo.stripHalf },
+  /** Two full frames + the 8px gap + a 22px sliver of the third, filling the
+   *  card exactly, so the sliver sits inside the card's own padding. */
+  stripFrameMany: { width: workspaceInfo.stripHalfWithSliver },
+  stripFrameBody: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s4,
+    lineHeight: leading.body,
+  },
+  k279: {
+    width: space.s4,
+    height: space.s4,
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    backgroundColor: color.current,
+  },
+  k351: {
+    width: space.s24,
+    height: space.s24,
+    flexShrink: 0,
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    backgroundColor: color.active,
+    objectFit: "cover",
+  },
+  k362: {
+    display: "grid",
+    width: space.s24,
+    height: space.s24,
+    flexShrink: 0,
+    placeItems: "center",
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    backgroundColor: color.active,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.onScrim,
+  },
+  k409: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s2,
+  },
+  k419: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    lineHeight: leading.snug,
+    color: color.fg,
+  },
+  k422: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  k435: {
+    display: "contents",
+  },
+  k437: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+  k438: {
+    marginBottom: space.s6,
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: space.s8,
+  },
+  k439: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  k443: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  k448: {
+    marginBottom: space.s4,
+    minHeight: 0,
+    flex: 1,
+    overflowY: "auto",
+  },
+  k477: {
+    display: "grid",
+    width: space.s16,
+    height: space.s16,
+    flexShrink: 0,
+    placeItems: "center",
+    color: color.faint,
+  },
+  k480: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    color: color.fg,
+  },
+  k483: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.dim,
+    fontVariantNumeric: "tabular-nums",
+  },
+  k501: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s10,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+  },
+  k537: {
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    fontVariantNumeric: "tabular-nums",
+  },
+  k539: {
+    color: color.green,
+  },
+  k542: {
+    color: color.red,
+  },
+  k549: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    alignItems: "baseline",
+    textAlign: "left",
+    fontSize: text.label,
+  },
+  k550: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.dim,
+  },
+  k551: {
+    maxWidth: "100%",
+    flexShrink: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.fg,
+  },
+  k591: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    overflow: "hidden",
+  },
+  k594: {
+    marginBottom: space.s8,
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: space.s8,
+  },
+  k598: {
+    minHeight: 0,
+    flex: 1,
+    overflow: "auto",
+    fontSize: text.label,
+  },
+  k798: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  k830: {
+    minWidth: 0,
+  },
+  k831: {
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  k834: {
+    marginTop: space.s2,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.faint,
+  },
+  k878: {
+    color: color.faint,
+  },
+  k888: {
+    color: color.faint,
+  },
+  k894: {
+    color: color.faint,
+  },
+  k897: {
+    color: color.dim,
+  },
+  k907: {
+    display: "flex",
+    minHeight: 0,
+    width: "100%",
+    flexDirection: "column",
+  },
+  k908: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s10,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.divider,
+    paddingInline: space.s16,
+    paddingBlock: space.s12,
+  },
+  k914: {
+    minWidth: 0,
+    flex: 1,
+  },
+  k915: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  k918: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  k932: {
+    minHeight: 0,
+    overflow: "auto",
+    paddingInline: space.s16,
+    paddingBlock: space.s12,
+  },
+  k964: {
+    paddingInline: space.s12,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  k971: {
+    color: color.fg,
+    textDecorationLine: "underline",
+    textDecorationColor: color.lineStrong,
+    textUnderlineOffset: geometry.underlineOffset,
+  },
+  k991: {
+    color: color.fg,
+    textDecorationLine: "underline",
+    textDecorationColor: color.lineStrong,
+    textUnderlineOffset: geometry.underlineOffset,
+  },
+  k1227: {
+    color: color.faint,
+  },
+  k1275: {
+    color: color.dim,
+  },
+  k1276: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  k1280: {
+    color: color.dim,
+  },
+  k1281: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  k1290: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  k1304: {
+    display: "grid",
+    width: geometry.pageHeaderGap,
+    height: geometry.pageHeaderGap,
+    placeItems: "center",
+    color: color.dim,
+  },
+  k1307: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  k1441: {
+    display: "flex",
+    scrollSnapType: "x mandatory",
+    scrollPaddingLeft: space.s12,
+    scrollbarWidth: "none",
+    gap: space.s8,
+    overflowX: "auto",
+    overflowY: "hidden",
+    borderRadius: radius.lg,
+    backgroundColor: color.panel,
+    padding: space.s12,
+    ["cornerShape"]: corner.squircle,
+    "::-webkit-scrollbar": {
+      display: "none",
+    },
+  },
+  k1473: {
+    position: "relative",
+    display: "block",
+    aspectRatio: "16 / 9",
+    width: "100%",
+    overflow: "hidden",
+    borderRadius: workspaceInfo.stripFrameRadius,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.lineStrong,
+    backgroundColor: {
+      default: color.page,
+      [stylex.when.ancestor(":hover", wsFrameMarker)]: {
+        default: null,
+        [media.hover]: color.hover,
+      },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    ["cornerShape"]: corner.squircle,
+  },
+  k1476: {
+    display: "grid",
+    height: "100%",
+    width: "100%",
+    placeItems: "center",
+    color: color.faint,
+  },
+  k1486: {
+    height: "100%",
+    width: "100%",
+    objectFit: "contain",
+  },
+  k1498: {
+    height: "100%",
+    width: "100%",
+    objectFit: "contain",
+  },
+  k1502: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    display: "grid",
+    placeItems: "center",
+  },
+  k1503: {
+    display: "grid",
+    width: controlHeight.md,
+    height: controlHeight.md,
+    placeItems: "center",
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    backgroundColor: tint.black45,
+    color: color.onScrim,
+    WebkitBackdropFilter: blur.dropWash,
+    backdropFilter: blur.dropWash,
+  },
+  k1511: {
+    display: "block",
+    width: "100%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  k1678: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s16,
+    paddingInline: space.s8,
+    paddingTop: space.s12,
+    paddingBottom: space.s24,
+  },
+  k1705: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s6,
+    paddingInline: space.s12,
+  },
+  k1711: {
+    display: "grid",
+    gap: space.s16,
+  },
+  k1787: {
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    fontVariantNumeric: "tabular-nums",
+  },
+  k1789: {
+    color: color.green,
+  },
+  k1792: {
+    color: color.red,
+  },
+  k1832: {
+    fontVariantNumeric: "tabular-nums",
+  },
+  k1857: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+  },
+  k1859: {
+    fontVariantNumeric: "tabular-nums",
+  },
+  k1903: {
+    width: space.s14,
+    height: space.s14,
+    flexShrink: 0,
+    borderRadius: radius.xs,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.lineStrong,
+    objectFit: "cover",
+    ["cornerShape"]: corner.squircle,
+  },
+  k1913: {
+    flexShrink: 0,
+    color: color.faint,
+  },
+  k1921: {
+    flexShrink: 0,
+    color: color.faint,
+  },
+  k1927: {
+    minWidth: 0,
+    flex: 1,
+  },
+  k1928: {
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  k1930: {
+    marginTop: space.s2,
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.dim,
+  },
+  k1935: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  k1903_1: {
+    marginTop: space.s2,
+  },
+  k1913_1: {
+    marginTop: space.s2,
+  },
+  k1921_1: {
+    marginTop: space.s2,
+  },
   // A quiet menu Button parked at its row's right end, its glyph on the
   // rows' right edge.
   trailingMenu: {
@@ -209,11 +862,7 @@ function ReviewReading({
   return (
     <div
       {...props}
-      className={cn(
-        "flex min-w-0 flex-1 items-center gap-2",
-        help && "cursor-help",
-        className,
-      )}
+      {...sx([styles.reading, help && styles.readingHelp], className)}
     />
   );
 }
@@ -275,9 +924,7 @@ function fmtBytes(n: number): string {
 
 /** A dot: the mark for a file that already existed and was edited. Sized to
 		read as punctuation next to the ± counts rather than as a second glyph. */
-const STATUS_DOT = (
-  <span className="size-1 rounded-full bg-current" aria-hidden />
-);
+const STATUS_DOT = <span {...stylex.props(styles.k279)} aria-hidden />;
 /**
  * What the run did to the file, as a mark rather than a letter. A list of
  * changes is nearly always all modifications, and a column of `M`s spends the
@@ -288,13 +935,17 @@ const STATUS_DOT = (
  */
 const STATUS_MARK: Record<
   DiffFile["status"],
-  { label: string; glyph: ReactNode; className: string }
+  {
+    label: string;
+    glyph: ReactNode;
+    tone: "markAdded" | "markModified" | "markDeleted" | "markRenamed";
+  }
 > = {
-  added: { label: "Added", glyph: "+", className: "bg-green-soft text-green" },
+  added: { label: "Added", glyph: "+", tone: "markAdded" },
   untracked: {
     label: "Added",
     glyph: "+",
-    className: "bg-green-soft text-green",
+    tone: "markAdded",
   },
   // No tile and no hue: a list of changes is nearly always all
   // modifications, so a tinted square on every row paints a column of colour
@@ -304,17 +955,17 @@ const STATUS_MARK: Record<
   modified: {
     label: "Modified",
     glyph: STATUS_DOT,
-    className: "text-faint",
+    tone: "markModified",
   },
   deleted: {
     label: "Deleted",
     glyph: "−",
-    className: "bg-red-soft text-red",
+    tone: "markDeleted",
   },
   renamed: {
     label: "Renamed",
     glyph: "→",
-    className: "bg-accent-soft text-accent-ink",
+    tone: "markRenamed",
   },
 };
 
@@ -348,7 +999,7 @@ function CommentAvatar({ author }: { author: string }) {
   if (canAvatar && !failed) {
     return (
       <img
-        className="size-6 shrink-0 rounded-full border border-line object-cover bg-active"
+        {...stylex.props(styles.k351)}
         src={`https://github.com/${login}.png?size=48`}
         alt=""
         aria-hidden
@@ -359,7 +1010,7 @@ function CommentAvatar({ author }: { author: string }) {
   }
   return (
     <span
-      className="grid size-6 shrink-0 place-items-center rounded-full border border-line bg-active text-meta font-semibold text-white"
+      {...stylex.props(styles.k362)}
       style={{ background: `hsl(${hueFor(login || "?")} 52% 42%)` }}
       aria-hidden
     >
@@ -396,7 +1047,7 @@ function CommentCard({
         variant="quiet"
         size="sm"
         icon={<IconQuote size={20} />}
-        className="shrink-0"
+        xstyle={styles.noShrink}
         onClick={() => onAddToInput(formatPrCommentPrompt(comment, pr))}
         aria-label="Add this comment to the session composer"
       />
@@ -406,20 +1057,18 @@ function CommentCard({
 
   return (
     <Popover.Root>
-      <div className="flex min-w-0 items-center gap-0.5">
+      <div {...stylex.props(styles.k409)}>
         <Popover.Trigger
           openOnHover
           delay={200}
           closeDelay={90}
-          render={<ListRow align="center" className="min-w-0 flex-1" />}
+          render={<ListRow align="center" xstyle={[styles.grow]} />}
           onClick={() => onOpenTab?.("pr")}
           aria-label={`Comment by ${comment.author}`}
         >
           {avatar}
-          <span className="min-w-0 flex-1 truncate text-supporting font-medium leading-snug text-fg">
-            {title}
-          </span>
-          <span className="shrink-0 text-meta text-faint">
+          <span {...stylex.props(styles.k419)}>{title}</span>
+          <span {...stylex.props(styles.k422)}>
             {relTime(comment.createdAt)}
           </span>
         </Popover.Trigger>
@@ -430,22 +1079,23 @@ function CommentCard({
         align="start"
         sideOffset={10}
         elevation="lg"
-        className="flex max-h-[min(560px,70vh,var(--available-height))] w-[min(440px,calc(100vw-24px))] cursor-pointer gap-2.5 overflow-hidden bg-panel px-3 py-3"
+        xstyle={[styles.commentPopup]}
       >
-        <div className="contents" onClick={() => onOpenTab?.("pr")}>
+        <div
+          {...stylex.props(styles.commentPopupBody)}
+          onClick={() => onOpenTab?.("pr")}
+        >
           {avatar}
-          <div className="flex min-h-0 flex-1 flex-col">
-            <div className="mb-1.5 flex min-w-0 items-baseline justify-between gap-2">
-              <span className="min-w-0 truncate text-meta font-semibold text-faint">
-                {comment.author}
-              </span>
+          <div {...stylex.props(styles.k437)}>
+            <div {...stylex.props(styles.k438)}>
+              <span {...stylex.props(styles.k439)}>{comment.author}</span>
               {comment.createdAt && (
-                <span className="shrink-0 text-meta text-faint">
+                <span {...stylex.props(styles.k443)}>
                   {relTime(comment.createdAt)}
                 </span>
               )}
             </div>
-            <div className="mb-1 min-h-0 flex-1 overflow-y-auto">
+            <div {...stylex.props(styles.k448)}>
               <MarkdownBody
                 html={html}
                 className="markdown"
@@ -474,13 +1124,11 @@ const PREVIEW_DIFF_OPTIONS = {
 function CommitRow({ commit }: { commit: WorkspaceCommit }) {
   const content = (
     <>
-      <span className="grid size-4 shrink-0 place-items-center text-faint">
+      <span {...stylex.props(styles.k477)}>
         <IconGitCommit size={20} />
       </span>
-      <span className="min-w-0 flex-1 truncate text-label text-fg">
-        {commit.title}
-      </span>
-      <span className="shrink-0 text-meta font-medium text-dim tabular-nums">
+      <span {...stylex.props(styles.k480)}>{commit.title}</span>
+      <span {...stylex.props(styles.k483)}>
         {commit.filesChanged} file{commit.filesChanged === 1 ? "" : "s"}
       </span>
     </>
@@ -488,7 +1136,10 @@ function CommitRow({ commit }: { commit: WorkspaceCommit }) {
   const title = `${commit.title} · ${commit.sha.slice(0, 8)} · ${fullTime(commit.committedAt)}`;
   return commit.url ? (
     <a
-      className={cn(listRowClass("plain", "center"), "no-underline")}
+      className={cn(
+        listRowClass("plain", "center"),
+        stylex.props(styles.noUnderline).className,
+      )}
       href={commit.url}
       target="_blank"
       rel="noopener"
@@ -497,10 +1148,7 @@ function CommitRow({ commit }: { commit: WorkspaceCommit }) {
       {content}
     </a>
   ) : (
-    <div
-      className="flex min-w-0 items-center gap-2.5 px-2 py-1.5"
-      title={title}
-    >
+    <div {...stylex.props(styles.k501)} title={title}>
       {content}
     </div>
   );
@@ -534,21 +1182,21 @@ function FileRow({
     themeType: theme,
   };
   const stats = (
-    <span className="inline-flex shrink-0 items-center gap-1 text-meta font-semibold tabular-nums">
+    <span {...stylex.props(styles.k537)}>
       {file.additions > 0 && (
-        <span className="text-green">+{file.additions}</span>
+        <span {...stylex.props(styles.k539)}>+{file.additions}</span>
       )}
       {file.deletions > 0 && (
-        <span className="text-red">−{file.deletions}</span>
+        <span {...stylex.props(styles.k542)}>−{file.deletions}</span>
       )}
     </span>
   );
   // The directory is what gives, not the filename: a path long enough to cut
   // is cut in the middle, so the name — the part being read — stays whole.
   const path = (
-    <span className="flex min-w-0 flex-1 items-baseline text-left text-label">
-      {dir && <span className="truncate text-dim">{dir}</span>}
-      <span className="max-w-full shrink-0 truncate text-fg">{base}</span>
+    <span {...stylex.props(styles.k549)}>
+      {dir && <span {...stylex.props(styles.k550)}>{dir}</span>}
+      <span {...stylex.props(styles.k551)}>{base}</span>
     </span>
   );
   const mark = STATUS_MARK[file.status];
@@ -564,13 +1212,9 @@ function FileRow({
         aria-label={`${file.path} · ${mark.label.toLowerCase()} · open in Changes`}
       >
         <span
-          className={cn(
-            // An even box around an even dot: 15px left half-pixels on
-            // both axes, which at Retina reads as a dot sitting off
-            // its own tile.
-            "inline-flex size-4 shrink-0 items-center justify-center rounded-md text-meta font-bold leading-none",
-            mark.className,
-          )}
+          // An even box around an even dot: 15px left half-pixels on both
+          // axes, which at Retina reads as a dot sitting off its own tile.
+          {...stylex.props(styles.markTile, styles[mark.tone])}
           title={mark.label}
           aria-hidden
         >
@@ -585,17 +1229,17 @@ function FileRow({
           align="start"
           sideOffset={10}
           elevation="lg"
-          className="flex max-h-[min(720px,82vh,var(--available-height))] w-[min(720px,calc(100vw-24px))] cursor-pointer flex-col overflow-hidden bg-panel px-3 py-2.5"
+          xstyle={[styles.filePopup]}
         >
           <div
-            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+            {...stylex.props(styles.filePopupBody)}
             onClick={() => onOpenTab?.("changes")}
           >
-            <div className="mb-2 flex min-w-0 items-baseline justify-between gap-2">
+            <div {...stylex.props(styles.k594)}>
               {path}
               {stats}
             </div>
-            <div className="min-h-0 flex-1 overflow-auto text-label">
+            <div {...stylex.props(styles.k598)}>
               <FileDiff fileDiff={meta} options={options} disableWorkerPool />
             </div>
           </div>
@@ -668,12 +1312,12 @@ function AgentReviewCard({
   // apart from quality. It only colours its own word, never the row.
   const risk = review?.risk;
   const riskTone = stale
-    ? "text-faint"
+    ? "faint"
     : risk === "high"
-      ? "text-red"
+      ? "red"
       : risk === "medium"
-        ? "text-yellow"
-        : "text-dim";
+        ? "yellow"
+        : "dim";
   const actionable = pr.state === "OPEN";
   const active =
     (!!pr.reviewActive && !reviewCancelRequested) ||
@@ -681,14 +1325,14 @@ function AgentReviewCard({
     !!reviewQueued;
   const canFix = actionable && !!review && !stale && review.findings > 0;
   const scoreTone = stale
-    ? "text-faint"
+    ? "faint"
     : score && score >= 4
-      ? "text-green"
+      ? "green"
       : score === 3
-        ? "text-yellow"
+        ? "yellow"
         : score
-          ? "text-red"
-          : "text-dim";
+          ? "red"
+          : "dim";
   // One tone for the row, answering one question: does this reading want you?
   // A blocking review does. 5/5 with no findings does not, and neither does a
   // run still in flight — and a row with no state to lend keeps the neutral
@@ -795,7 +1439,7 @@ function AgentReviewCard({
 
   return (
     <div data-agent-score {...stylex.props(section.panelStack)}>
-      <div className="flex items-center gap-2">
+      <div {...stylex.props(styles.k798)}>
         {/* One section for both reviewers: the agent's reading and the
 				    teammate's request are the same question, so they share a label
 				    and a plate rather than sitting in two sections that each say
@@ -815,7 +1459,7 @@ function AgentReviewCard({
                 />
               }
             />
-            <Menu.Popup align="end" sideOffset={6} className="min-w-menu-wide">
+            <Menu.Popup align="end" sideOffset={6} xstyle={styles.menuWide}>
               <Menu.Group>
                 <Menu.GroupLabel>{AGENT_NAME} actions</Menu.GroupLabel>
                 {PR_AGENT_ACTIONS.map((action) => (
@@ -825,15 +1469,11 @@ function AgentReviewCard({
                       busy !== null || (action.kind === "review" && active)
                     }
                     onClick={() => run(action)}
-                    className="items-start py-2"
+                    xstyle={styles.actionItem}
                   >
-                    <div className="min-w-0">
-                      <div className="font-semibold text-fg">
-                        {action.label}
-                      </div>
-                      <div className="mt-0.5 text-supporting leading-snug text-faint">
-                        {action.hint}
-                      </div>
+                    <div {...stylex.props(styles.k830)}>
+                      <div {...stylex.props(styles.k831)}>{action.label}</div>
+                      <div {...stylex.props(styles.k834)}>{action.hint}</div>
                     </div>
                   </Menu.Item>
                 ))}
@@ -847,7 +1487,13 @@ function AgentReviewCard({
 			    block; at most one row carries a band now, so the section goes
 			    back to the panel's own list grammar. */}
       <div {...stylex.props(section.panelPlate)}>
-        <div className={cn(GIT_ROW, "rounded-md py-2", reviewBand(rowTone))}>
+        <div
+          {...stylex.props(
+            styles.gitRow,
+            styles.reviewRow,
+            reviewBand(rowTone),
+          )}
+        >
           <Popover.Root>
             <Popover.Trigger
               render={<ReviewReading help={Boolean(reviewMessage)} />}
@@ -861,40 +1507,39 @@ function AgentReviewCard({
 							    row leads with a face rather than the state dot the Git
 							    status rows use: the state's colour is on the words. */}
               <span
-                className={cn(
-                  REVIEW_FACE,
-                  "text-dim",
-                  active && "animate-pulse",
-                )}
+                {...stylex.props(styles.reviewFace, active && styles.busy)}
                 aria-hidden
               >
-                <IconRobot size={20} />
+                <IconRobot
+                  size={20}
+                  {...stylex.props(styles.reviewFaceGlyph)}
+                />
               </span>
-              <span className={GIT_LABEL}>
+              <span {...stylex.props(styles.gitLabel)}>
                 {/* The row names its reviewer now that the section label is
 								    the shared "Review": this line is the agent's, the one
 								    under it is the teammate's. */}
                 {AGENT_NAME}
-                <span className="text-faint"> · </span>
+                <span {...stylex.props(styles.k878)}> · </span>
                 {score ? (
                   <>
                     {/* No live region: the panel repolls, and a `status` role
 									    here would re-announce an unchanged score every time. */}
-                    <span
-                      className={cn("font-semibold tabular-nums", scoreTone)}
-                    >
+                    <span {...stylex.props(styles.score, toneText[scoreTone])}>
                       {score}/5
                     </span>
-                    <span className="text-faint"> · </span>
+                    <span {...stylex.props(styles.k888)}> · </span>
                   </>
                 ) : null}
                 {risk ? (
                   <>
-                    <span className={riskTone}>{risk} risk</span>
-                    <span className="text-faint"> · </span>
+                    <span {...stylex.props(toneText[riskTone])}>
+                      {risk} risk
+                    </span>
+                    <span {...stylex.props(styles.k894)}> · </span>
                   </>
                 ) : null}
-                <span className="text-dim">{state}</span>
+                <span {...stylex.props(styles.k897)}>{state}</span>
               </span>
             </Popover.Trigger>
             {reviewMessage && (
@@ -902,34 +1547,31 @@ function AgentReviewCard({
                 side="left"
                 align="start"
                 sideOffset={12}
-                className="flex max-h-[min(680px,calc(100vh-24px),var(--available-height))] w-[min(680px,calc(100vw-24px),var(--available-width))] min-h-0 overflow-hidden"
+                xstyle={[styles.reviewPopup]}
               >
-                <div className="flex min-h-0 w-full flex-col">
-                  <div className="flex items-center gap-2.5 border-b border-divider px-4 py-3">
+                <div {...stylex.props(styles.k907)}>
+                  <div {...stylex.props(styles.k908)}>
                     <CommentAvatar
                       author={
                         reviewComment?.author || GITHUB_BOT_NAME || AGENT_NAME
                       }
                     />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-label font-semibold text-fg">
+                    <div {...stylex.props(styles.k914)}>
+                      <div {...stylex.props(styles.k915)}>
                         {reviewComment?.author || GITHUB_BOT_NAME || AGENT_NAME}
                       </div>
-                      <div className="text-meta text-faint">
+                      <div {...stylex.props(styles.k918)}>
                         Automated review
                         {reviewedAgo ? ` · reviewed ${reviewedAgo} ago` : ""}
                       </div>
                     </div>
                     <span
-                      className={cn(
-                        "shrink-0 text-label font-semibold",
-                        scoreTone,
-                      )}
+                      {...stylex.props(styles.scoreBadge, toneText[scoreTone])}
                     >
                       {score ?? "–"}/5
                     </span>
                   </div>
-                  <div className="min-h-0 overflow-auto px-4 py-3">
+                  <div {...stylex.props(styles.k932)}>
                     <MarkdownBody
                       html={reviewHtml}
                       markdown={{ repo }}
@@ -961,14 +1603,14 @@ function AgentReviewCard({
         {children}
       </div>
       {done && (
-        <div className="px-3 text-supporting text-dim">
+        <div {...stylex.props(styles.k964)}>
           Started {done.label.toLowerCase()}. {AGENT_NAME} will post results on{" "}
           {pr.url ? (
             <a
               href={pr.url}
               target="_blank"
               rel="noopener"
-              className="text-fg underline decoration-line-strong underline-offset-2"
+              {...stylex.props(styles.k971)}
             >
               the PR
             </a>
@@ -988,7 +1630,7 @@ function AgentReviewCard({
                   e.preventDefault();
                   onOpenSession(done.bksId!, done.session ?? null);
                 }}
-                className="text-fg underline decoration-line-strong underline-offset-2"
+                {...stylex.props(styles.k991)}
               >
                 open run
               </a>
@@ -997,7 +1639,11 @@ function AgentReviewCard({
         </div>
       )}
       {error && (
-        <InlineAlert appearance="plain" className="px-3">
+        <InlineAlert
+          appearance="plain"
+          // A separate class: the plain alert sets no padding.
+          className={stylex.props(styles.alertPad).className}
+        >
           {error}
         </InlineAlert>
       )}
@@ -1183,12 +1829,12 @@ function ReviewerChip({
         ? "requested"
         : "No reviewer";
   const stateTone = needsMyReview
-    ? "font-semibold text-red"
+    ? "red"
     : accepted
-      ? "text-green"
+      ? "green"
       : req || githubTarget
-        ? "text-yellow"
-        : "text-dim";
+        ? "yellow"
+        : "dim";
   const rowTitle = needsMyReview
     ? `Review requested by ${req?.by || "a teammate"}`
     : accepted
@@ -1201,14 +1847,7 @@ function ReviewerChip({
   return (
     <>
       <div
-        className={cn(
-          GIT_ROW,
-          "rounded-md py-2",
-          // Background only: the row's own `text-fg` and a tone utility on
-          // the same element would resolve by Tailwind's output order, so
-          // the ink goes on the spans inside it instead.
-          reviewBand(rowTone),
-        )}
+        {...stylex.props(styles.gitRow, styles.reviewRow, reviewBand(rowTone))}
       >
         {/* The reviewer's own picture, beside the agent's face on the row
 				    above. A team has no one face, and an unasked review has nobody
@@ -1216,18 +1855,29 @@ function ReviewerChip({
         {faceName ? (
           <UserAvatar name={faceName} size={20} edge={false} />
         ) : (
-          <span className={cn(REVIEW_FACE, "text-dim")} aria-hidden>
-            {selectedTeam ? <IconStack size={20} /> : <IconPeople size={20} />}
+          <span {...stylex.props(styles.reviewFace)} aria-hidden>
+            {selectedTeam ? (
+              <IconStack size={20} {...stylex.props(styles.reviewFaceGlyph)} />
+            ) : (
+              <IconPeople size={20} {...stylex.props(styles.reviewFaceGlyph)} />
+            )}
           </span>
         )}
-        <span className={GIT_LABEL} title={rowTitle}>
+        <span {...stylex.props(styles.gitLabel)} title={rowTitle}>
           {rowName && (
             <>
               {rowName}
-              <span className="text-faint"> · </span>
+              <span {...stylex.props(styles.k1227)}> · </span>
             </>
           )}
-          <span className={stateTone}>{rowState}</span>
+          <span
+            {...stylex.props(
+              toneText[stateTone],
+              needsMyReview && styles.stateStrong,
+            )}
+          >
+            {rowState}
+          </span>
         </span>
         {reviewNow && (
           <Button
@@ -1272,26 +1922,24 @@ function ReviewerChip({
                       : accept(false)
                   }
                 >
-                  <IconBell size={20} className="text-dim" />
-                  <span className="min-w-0 flex-1 truncate">Reopen review</span>
+                  <IconBell size={20} {...stylex.props(styles.k1275)} />
+                  <span {...stylex.props(styles.k1276)}>Reopen review</span>
                 </Menu.Item>
               ) : (
                 <Menu.Item onClick={() => accept(true)}>
-                  <IconCheck size={20} className="text-dim" />
-                  <span className="min-w-0 flex-1 truncate">
-                    Mark as reviewed
-                  </span>
+                  <IconCheck size={20} {...stylex.props(styles.k1280)} />
+                  <span {...stylex.props(styles.k1281)}>Mark as reviewed</span>
                 </Menu.Item>
               ))}
             {req && <Menu.Separator />}
             {TEAM.map((name) => (
               <Menu.Item key={name} onClick={() => pick(name)}>
                 <UserAvatar name={name} size={22} />
-                <span className="min-w-0 flex-1 truncate">{name}</span>
+                <span {...stylex.props(styles.k1290)}>{name}</span>
                 <Menu.Check
                   on={req?.to === name}
                   size={20}
-                  className="text-dim"
+                  xstyle={styles.dimCheck}
                 />
               </Menu.Item>
             ))}
@@ -1301,21 +1949,21 @@ function ReviewerChip({
                 key={team.github}
                 onClick={() => pick(team.github, team.members)}
               >
-                <span className="grid size-5.5 place-items-center text-dim">
+                <span {...stylex.props(styles.k1304)}>
                   <IconStack size={20} />
                 </span>
-                <span className="min-w-0 flex-1 truncate">{team.name}</span>
+                <span {...stylex.props(styles.k1307)}>{team.name}</span>
                 <Menu.Check
                   on={req?.to === team.github}
                   size={20}
-                  className="text-dim"
+                  xstyle={styles.dimCheck}
                 />
               </Menu.Item>
             ))}
             {(req || githubRequested.length > 0) && (
               <>
                 <Menu.Separator />
-                <Menu.Item className="text-dim" onClick={() => pick(null)}>
+                <Menu.Item xstyle={styles.dimItem} onClick={() => pick(null)}>
                   Clear review request
                 </Menu.Item>
               </>
@@ -1324,7 +1972,11 @@ function ReviewerChip({
         </Menu.Root>
       </div>
       {error && (
-        <InlineAlert appearance="plain" className="px-2 pb-1">
+        <InlineAlert
+          appearance="plain"
+          // A separate class: the plain alert sets no padding.
+          className={stylex.props(styles.alertPadTight).className}
+        >
           {error}
         </InlineAlert>
       )}
@@ -1376,9 +2028,13 @@ function GitStatusRows({
         Uncommitted
       </div>
       <div {...stylex.props(section.panelPlate)}>
-        <div className={`${GIT_ROW} py-2`}>
-          <Dot tone={GIT_DOT_TONE.yellow} size="sm" className="mx-0.5" />
-          <span className={GIT_LABEL}>
+        <div {...stylex.props(styles.gitRow)}>
+          <Dot
+            tone={GIT_DOT_TONE.yellow}
+            size="sm"
+            xstyle={[styles.dotInset]}
+          />
+          <span {...stylex.props(styles.gitLabel)}>
             {dirty} uncommitted file{dirty === 1 ? "" : "s"}
           </span>
           {send && (
@@ -1394,7 +2050,7 @@ function GitStatusRows({
         </div>
       </div>
       {prompted && (
-        <div className={`${GIT_NOTE} text-faint`}>
+        <div {...stylex.props(styles.gitNote)}>
           Asked {AGENT_NAME} to {prompted} ✓
         </div>
       )}
@@ -1438,80 +2094,80 @@ function MediaStrip({ items }: { items: StripItem[] }) {
       // own `px-2`, which puts row content 12px off the card edge. A frame is
       // its own content, so the card holds all 12 itself and the frames line
       // up with the rows and the label above them.
-      className="flex snap-x snap-mandatory gap-2 overflow-x-auto overflow-y-hidden rounded-lg bg-panel p-3 [scroll-padding-left:12px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      {...stylex.props(styles.k1441)}
     >
       {items.map((item) => (
         <MediaButton
           key={item.key}
           onClick={(event) => item.onOpen(event.currentTarget)}
           title={item.title}
-          className={cn(
-            "group/frame flex shrink-0 snap-start flex-col gap-1 rounded-[calc(14px*var(--rf)-12px)] leading-normal",
+          // Separate classes: the button sets none of these. Its layout
+          // (column, gap, line height) rides the body span inside it.
+          {...stylex.props(
+            styles.stripFrame,
             items.length === 1
-              ? "w-full"
+              ? styles.stripFrameOne
               : items.length === 2
-                ? "w-[calc((100%-8px)/2)]"
-                : // Two full frames + the 8px gap + a 22px sliver of the
-                  // third, filling the card exactly, so the sliver sits
-                  // inside the card's own padding, not against the panel.
-                  "w-[calc((100%-30px)/2)]",
+                ? styles.stripFrameTwo
+                : styles.stripFrameMany,
+            wsFrameMarker,
           )}
         >
-          <span
-            // Concentric with the card: inner = outer − padding, i.e.
-            // rounded-lg (14·rf) minus the card's 12px. No token lands
-            // there (the neighbouring lists' rows get away with
-            // rounded-control because they only sit 4px in), so it's
-            // spelled out, and it follows --rf like every other radius.
-            // border-line-strong, not border-line: a frame's own edge is
-            // whatever the capture happens to end on, so a dark screenshot
-            // on the dark panel has no edge at all and the tile dissolves
-            // into the card behind it. The frame supplies the edge instead,
-            // at the same step every other image in the app is outlined
-            // with (NoteBubble, the Slack composer's thumbnails). Hover is
-            // the fill alone: there is no line above strong to escalate to.
-            className="relative block aspect-video w-full overflow-hidden rounded-[calc(14px*var(--rf)-12px)] border border-line-strong bg-surface transition-colors group-hover/frame:bg-hover"
-          >
-            {item.kind === "file" ? (
-              <span className="grid h-full w-full place-items-center text-faint">
-                <IconFile size={24} />
-              </span>
-            ) : item.kind === "image" ? (
-              <img
-                src={item.src}
-                alt=""
-                loading="lazy"
-                // contain, not cover: a screenshot is only worth showing
-                // if the whole frame is there.
-                className="h-full w-full object-contain"
-              />
-            ) : (
-              <>
-                <video
-                  // #t=0.1 makes the browser seek to the first frame and
-                  // paint it as a poster. Without it preload="metadata"
-                  // leaves the tile blank.
-                  src={`${item.src}#t=0.1`}
-                  muted
-                  playsInline
-                  preload="metadata"
-                  className="h-full w-full object-contain"
-                />
-                {/* Dark translucent disc so the wedge reads on any frame
-								    (a bare white glyph vanishes on light footage). */}
-                <span className="pointer-events-none absolute inset-0 grid place-items-center">
-                  <span className="grid size-8 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm">
-                    <IconPlay size={20} />
-                  </span>
+          <span {...stylex.props(styles.stripFrameBody)}>
+            <span
+              // Concentric with the card: inner = outer − padding, i.e.
+              // rounded-lg (14·rf) minus the card's 12px. No token lands
+              // there (the neighbouring lists' rows get away with
+              // rounded-control because they only sit 4px in), so it's
+              // spelled out, and it follows --rf like every other radius.
+              // border-line-strong, not border-line: a frame's own edge is
+              // whatever the capture happens to end on, so a dark screenshot
+              // on the dark panel has no edge at all and the tile dissolves
+              // into the card behind it. The frame supplies the edge instead,
+              // at the same step every other image in the app is outlined
+              // with (NoteBubble, the Slack composer's thumbnails). Hover is
+              // the fill alone: there is no line above strong to escalate to.
+              {...stylex.props(styles.k1473)}
+            >
+              {item.kind === "file" ? (
+                <span {...stylex.props(styles.k1476)}>
+                  <IconFile size={24} />
                 </span>
-              </>
+              ) : item.kind === "image" ? (
+                <img
+                  src={item.src}
+                  alt=""
+                  loading="lazy"
+                  // contain, not cover: a screenshot is only worth showing
+                  // if the whole frame is there.
+                  {...stylex.props(styles.k1486)}
+                />
+              ) : (
+                <>
+                  <video
+                    // #t=0.1 makes the browser seek to the first frame and
+                    // paint it as a poster. Without it preload="metadata"
+                    // leaves the tile blank.
+                    src={`${item.src}#t=0.1`}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    {...stylex.props(styles.k1498)}
+                  />
+                  {/* Dark translucent disc so the wedge reads on any frame
+								    (a bare white glyph vanishes on light footage). */}
+                  <span {...stylex.props(styles.k1502)}>
+                    <span {...stylex.props(styles.k1503)}>
+                      <IconPlay size={20} />
+                    </span>
+                  </span>
+                </>
+              )}
+            </span>
+            {item.caption && (
+              <span {...stylex.props(styles.k1511)}>{item.caption}</span>
             )}
           </span>
-          {item.caption && (
-            <span className="block w-full truncate text-meta text-dim">
-              {item.caption}
-            </span>
-          )}
         </MediaButton>
       ))}
     </div>
@@ -1675,7 +2331,7 @@ export function WorkspaceInfo({
 
   // `workspace-info-panel` is a bare hook on the panel's root.
   return (
-    <div className="workspace-info-panel flex flex-col gap-4 px-2 pb-6 pt-3">
+    <div {...sx(styles.k1678, "workspace-info-panel")}>
       {/* Both reviewers in one section. With a PR the agent's card owns the
 			    plate and the teammate's row goes in under it; without one there is
 			    no agent reading to show, so the row stands in its own section. */}
@@ -1702,13 +2358,13 @@ export function WorkspaceInfo({
         // `px-3`, the label inset: the badge is a section's worth of content
         // with no plate under it, so it lines up with the labels rather than
         // with the rows inside a plate.
-        <div className="flex flex-wrap items-center gap-1.5 px-3">
+        <div {...stylex.props(styles.k1705)}>
           <SandboxBadge sessionId={sessionId} sandbox={sandbox} />
         </div>
       )}
       {showGit && <GitStatusRows sessionId={sessionId} git={git} send={send} />}
       {hasBody ? (
-        <div className="grid gap-4">
+        <div {...stylex.props(styles.k1711)}>
           {comments.length > 0 && (
             <div {...stylex.props(section.panelStack)}>
               <div
@@ -1749,7 +2405,7 @@ export function WorkspaceInfo({
                 ))}
                 {comments.length > COMMENT_PREVIEW && (
                   <ListRow
-                    className={INFO_MORE_ROW}
+                    xstyle={[styles.moreRow]}
                     onClick={() => setCommentsExpanded((v) => !v)}
                   >
                     {commentsExpanded
@@ -1784,12 +2440,12 @@ export function WorkspaceInfo({
                 <span>
                   {changed.length} file{changed.length === 1 ? "" : "s"} changed
                 </span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-meta font-semibold tabular-nums">
+                <span {...stylex.props(styles.k1787)}>
                   {totalAdd > 0 && (
-                    <span className="text-green">+{totalAdd}</span>
+                    <span {...stylex.props(styles.k1789)}>+{totalAdd}</span>
                   )}
                   {totalDel > 0 && (
-                    <span className="text-red">−{totalDel}</span>
+                    <span {...stylex.props(styles.k1792)}>−{totalDel}</span>
                   )}
                 </span>
               </div>
@@ -1805,7 +2461,7 @@ export function WorkspaceInfo({
                 ))}
                 {changed.length > FILE_PREVIEW && (
                   <ListRow
-                    className={INFO_MORE_ROW}
+                    xstyle={[styles.moreRow]}
                     onClick={() => onOpenTab?.("changes")}
                   >
                     View all {changed.length} files in Changes →
@@ -1829,7 +2485,7 @@ export function WorkspaceInfo({
                 )}
               >
                 <span>Screenshots</span>
-                <span className="tabular-nums">{media.length}</span>
+                <span {...stylex.props(styles.k1832)}>{media.length}</span>
               </div>
               <MediaStrip
                 items={media.map((m, i) => ({
@@ -1854,9 +2510,9 @@ export function WorkspaceInfo({
                 ])}
               >
                 <span>Assets</span>
-                <span className="flex items-center gap-1.5">
+                <span {...stylex.props(styles.k1857)}>
                   <AssetViewToggle mode={assetView} onChange={setAssetView} />
-                  <span className="tabular-nums">{assets.length}</span>
+                  <span {...stylex.props(styles.k1859)}>{assets.length}</span>
                 </span>
               </div>
               {assetView === "preview" ? (
@@ -1890,7 +2546,7 @@ export function WorkspaceInfo({
                       // and size ride the first one; a bare filename is a
                       // single line, so centre everything on it instead.
                       align={a.description ? "start" : "center"}
-                      className="text-label text-fg"
+                      xstyle={styles.assetRow}
                     >
                       {assetPreviewKind(a.path) === "image" ? (
                         <img
@@ -1900,9 +2556,9 @@ export function WorkspaceInfo({
                           // Too small to say what the capture is, which is
                           // what the frames are for. What it does is tell
                           // two rows apart once you already know them.
-                          className={cn(
-                            "size-3.5 shrink-0 rounded-xs border border-line-strong object-cover",
-                            a.description && "mt-0.5",
+                          {...stylex.props(
+                            styles.k1903,
+                            !!a.description && styles.k1903_1,
                           )}
                         />
                       ) : assetPreviewKind(a.path) === "video" ? (
@@ -1910,29 +2566,29 @@ export function WorkspaceInfo({
                         // says what it is instead.
                         <IconPlayRectangle
                           size={20}
-                          className={cn(
-                            "shrink-0 text-faint",
-                            a.description && "mt-0.5",
+                          {...stylex.props(
+                            styles.k1913,
+                            !!a.description && styles.k1913_1,
                           )}
                         />
                       ) : (
                         <IconFile
                           size={20}
-                          className={cn(
-                            "shrink-0 text-faint",
-                            a.description && "mt-0.5",
+                          {...stylex.props(
+                            styles.k1921,
+                            !!a.description && styles.k1921_1,
                           )}
                         />
                       )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate">{a.path}</span>
+                      <span {...stylex.props(styles.k1927)}>
+                        <span {...stylex.props(styles.k1928)}>{a.path}</span>
                         {a.description && (
-                          <span className="mt-0.5 line-clamp-2 text-supporting leading-snug text-dim">
+                          <span {...stylex.props(styles.k1930)}>
                             {a.description}
                           </span>
                         )}
                       </span>
-                      <span className="shrink-0 text-meta text-faint">
+                      <span {...stylex.props(styles.k1935)}>
                         {fmtBytes(a.size)}
                       </span>
                     </ListRow>

@@ -38,7 +38,8 @@ const floatingFeatureSources = await Promise.all(
 );
 
 test("shared floating interactions paint above the workspace summary", () => {
-  expect(summarySource).toContain('positionerClassName="z-frame-hole"');
+  expect(summarySource).toContain("positionerXstyle={styles.positioner}");
+  expect(summarySource).toContain("positioner: { zIndex: layer.frameHole }");
   // One layer token, one step above the summary's frame-hole layer.
   expect(tokensSource).toContain('frameHole: "2147483646"');
   expect(tokensSource).toContain('floating: "2147483647"');

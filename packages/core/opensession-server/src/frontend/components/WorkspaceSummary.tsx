@@ -1,3 +1,28 @@
+import * as stylex from "@stylexjs/stylex";
+import {
+  blur,
+  color,
+  controlHeight,
+  corner,
+  layer,
+  leading,
+  media,
+  motion,
+  opacity,
+  radius,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
+import {
+  summaryCard,
+  workspaceColor,
+  wsCardMarker,
+  wsFrameMarker,
+  wsGroupMarker,
+} from "../lib/workspace.stylex";
 import type { TabStripPlacement } from "../lib/split-tabs";
 import {
   useEffect,
@@ -70,22 +95,11 @@ import type {
   WSClientMessage,
 } from "../lib/types";
 import {
-  WS_SUMMARY_ACTION,
-  WS_SUMMARY_CARD,
-  WS_SUMMARY_COUNT,
-  WS_SUMMARY_ICON,
-  WS_SUMMARY_LABEL,
-  WS_SUMMARY_RAIL,
-  WS_SUMMARY_SPLIT_MAIN,
-  WS_SUMMARY_SPLIT_ROW,
-  WS_SUMMARY_FRAME,
-  WS_SUMMARY_FRAME_CAPTION,
-  WS_SUMMARY_FRAME_MEDIA,
-  WS_SUMMARY_SECTION,
-  WS_SUMMARY_STRIP,
-  WS_SUMMARY_STATE,
-  WS_SUMMARY_THUMB,
+  type TextTone,
+  toneText,
+  wsSummary,
 } from "../lib/workspace-summary-classes";
+import { sx } from "../ui/sx";
 import {
   WS_SUMMARY_OPEN_EVENT,
   WS_SUMMARY_OPEN_KEY,
@@ -281,9 +295,21 @@ type SummaryChangeFile = {
   patch?: string;
 };
 
+const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
+
+/** A review line's tone (`text-green`, from lib/review-lines) as its ink. */
+const isTextTone = (name: string): name is TextTone =>
+  Object.hasOwn(toneText, name);
+
+function reviewTone(line: ReviewLine) {
+  // lib/review-lines still names its tone as a Tailwind ink class.
+  const name = line.tone.replace(/^text-/, "");
+  return isTextTone(name) ? toneText[name] : toneText.dim;
+}
+
 function ReviewerAvatar({ reviewer }: { reviewer: ReviewLine }) {
   if (reviewer.team)
-    return <IconStack size={20} className="shrink-0 text-dim" />;
+    return <IconStack size={20} {...stylex.props(styles.teamGlyph)} />;
   return (
     <UserAvatar
       name={reviewer.name}
@@ -462,7 +488,7 @@ export function WorkspaceSummary({
         positionMethod="absolute"
         // The summary stays above sticky workspace chrome, but reserves the
         // final z-index step for hover previews opened from inside the card.
-        positionerClassName="z-frame-hole"
+        positionerXstyle={styles.positioner}
         // Pull past the header action row's 16px inset to leave a consistent
         // 12px edge gutter. Its quiet shadow does not need more clearance.
         alignOffset={-4}
@@ -484,7 +510,12 @@ export function WorkspaceSummary({
         // text it reads as a box drawn around them rather than the card's own
         // edge. Softened so the corner is what you see.
         ring="soft"
-        className={cn(WS_SUMMARY_CARD, drawsNothing && "invisible")}
+        xstyle={[
+          wsSummary.card,
+          wsSummary.cardGlass,
+          styles.cardCorner,
+          drawsNothing && styles.invisible,
+        ]}
         // Take focus when someone opens the card, so the keyboard reaches its
         // controls. Not when it merely mounts already-open: the card is
         // pinned across sessions, and opening a session would otherwise land
@@ -768,15 +799,15 @@ export function WorkspaceSummaryBody({
     }`;
   else if (osReview) osReviewState = "No findings";
   const osScore = osReview?.confidence;
-  const osScoreTone = osReview?.stale
-    ? "text-faint"
+  const osScoreTone: TextTone = osReview?.stale
+    ? "faint"
     : osScore && osScore >= 4
-      ? "text-green"
+      ? "green"
       : osScore === 3
-        ? "text-yellow"
+        ? "yellow"
         : osScore
-          ? "text-red"
-          : "text-dim";
+          ? "red"
+          : "dim";
   const humanReviewers = reviewers
     .filter((reviewer) => reviewer.human)
     .slice(0, REVIEWERS_SHOWN);
@@ -930,18 +961,20 @@ export function WorkspaceSummaryBody({
     const directory = slash >= 0 ? file.path.slice(0, slash + 1) : "";
     const filename = slash >= 0 ? file.path.slice(slash + 1) : file.path;
     const path = (
-      <span className="flex min-w-0 flex-1 items-baseline text-left text-label">
-        {directory && <span className="truncate text-dim">{directory}</span>}
-        <span className="max-w-full shrink-0 truncate text-fg">{filename}</span>
+      <span {...stylex.props(styles.filePath)}>
+        {directory && (
+          <span {...stylex.props(styles.fileDir)}>{directory}</span>
+        )}
+        <span {...stylex.props(styles.fileName)}>{filename}</span>
       </span>
     );
     const stats = (
-      <span className="inline-flex shrink-0 items-center gap-1 text-meta font-semibold tabular-nums">
+      <span {...stylex.props(styles.fileStats)}>
         {file.additions > 0 && (
-          <span className="text-green">+{file.additions}</span>
+          <span {...stylex.props(styles.added)}>+{file.additions}</span>
         )}
         {file.deletions > 0 && (
-          <span className="text-red">−{file.deletions}</span>
+          <span {...stylex.props(styles.removed)}>−{file.deletions}</span>
         )}
       </span>
     );
@@ -966,7 +999,7 @@ export function WorkspaceSummaryBody({
           // list reads as the Changes row's children.
           render={<WorkspaceSummaryRow kind="file" />}
         >
-          <span className={WS_SUMMARY_RAIL} aria-hidden />
+          <span {...stylex.props(wsSummary.rail)} aria-hidden />
           {path}
           {stats}
         </Popover.Trigger>
@@ -979,19 +1012,23 @@ export function WorkspaceSummaryBody({
             align="start"
             sideOffset={10}
             elevation="lg"
-            className="flex max-h-[min(720px,82vh,var(--available-height))] w-[min(720px,calc(100vw-24px))] flex-col overflow-hidden bg-panel px-3 py-2.5"
+            xstyle={[styles.diffPopup, styles.filePopup]}
           >
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              <div className="mb-2 flex min-w-0 items-baseline justify-between gap-2">
-                {path}
-                {stats}
-              </div>
-              <div className="min-h-0 flex-1 overflow-auto text-label">
-                <PatchFileDiff
-                  patch={file.patch}
-                  path={file.path}
-                  options={options}
-                />
+            {/* The panel fill sits on a box of its own: the popup's surface
+                is glass, and this one reads as a page of code. */}
+            <div {...stylex.props(styles.filePopupBody)}>
+              <div {...stylex.props(styles.fileDiff)}>
+                <div {...stylex.props(styles.fileDiffHead)}>
+                  {path}
+                  {stats}
+                </div>
+                <div {...stylex.props(styles.fileDiffBody)}>
+                  <PatchFileDiff
+                    patch={file.patch}
+                    path={file.path}
+                    options={options}
+                  />
+                </div>
               </div>
             </div>
           </Popover.Popup>
@@ -1072,39 +1109,39 @@ export function WorkspaceSummaryBody({
         side={embedded ? "top" : "left"}
         align="start"
         sideOffset={10}
-        className="flex max-h-[min(720px,82vh,var(--available-height))] w-[min(760px,calc(100vw-24px))] flex-col overflow-hidden p-0"
+        xstyle={[styles.diffPopup, styles.commitPopup]}
       >
-        <div className="flex items-baseline justify-between gap-2.5 border-b border-divider bg-surface px-3 py-2.5">
-          <span className="text-label font-semibold text-fg">Commit</span>
-          <code className="text-meta text-faint">{shortSha}</code>
+        <div {...stylex.props(styles.commitHead)}>
+          <span {...stylex.props(styles.commitKicker)}>Commit</span>
+          <code {...stylex.props(styles.commitSha)}>{shortSha}</code>
         </div>
         {openCommit?.sha === sha && openCommit.status === "loading" ? (
-          <div className="p-3 text-meta text-faint" role="status">
+          <div {...stylex.props(styles.commitLoading)} role="status">
             Loading commit…
           </div>
         ) : (
-          <div className="overflow-y-auto">
-            <div className="p-3 text-meta text-dim">
-              <div className="text-label font-semibold leading-relaxed text-fg">
-                {title}
-              </div>
+          <div {...stylex.props(styles.commitBody)}>
+            <div {...stylex.props(styles.commitText)}>
+              <div {...stylex.props(styles.commitTitle)}>{title}</div>
               {body && (
-                <div className="mt-2 whitespace-pre-wrap leading-relaxed">
-                  {body}
-                </div>
+                <div {...stylex.props(styles.commitMessage)}>{body}</div>
               )}
-              <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <div {...stylex.props(styles.commitMeta)}>
                 {author && <span>{author}</span>}
                 {repo && <span>{repo}</span>}
                 {committedAt && <span>{fullTime(committedAt)}</span>}
                 {details && (
-                  <span className="inline-flex gap-1.5 tabular-nums">
+                  <span {...stylex.props(styles.commitStats)}>
                     <span>
                       {details.filesChanged} file
                       {details.filesChanged === 1 ? "" : "s"}
                     </span>
-                    <span className="text-green">+{details.additions}</span>
-                    <span className="text-red">−{details.deletions}</span>
+                    <span {...stylex.props(styles.added)}>
+                      +{details.additions}
+                    </span>
+                    <span {...stylex.props(styles.removed)}>
+                      −{details.deletions}
+                    </span>
                   </span>
                 )}
               </div>
@@ -1114,16 +1151,14 @@ export function WorkspaceSummaryBody({
                 key={diffTheme}
                 patch={rawPatch}
                 options={commitDiffOptions}
-                className="border-t border-divider bg-code-well text-label"
+                className={stylex.props(styles.commitPatch).className ?? ""}
                 header={
-                  <div className="px-3 py-2 text-meta font-semibold text-dim">
-                    Changes
-                  </div>
+                  <div {...stylex.props(styles.commitPatchHead)}>Changes</div>
                 }
               />
             )}
             {details?.patchTruncated && (
-              <div className="border-t border-divider bg-surface p-3 text-meta text-faint">
+              <div {...stylex.props(styles.commitTruncated)}>
                 Some large changes aren’t shown.
               </div>
             )}
@@ -1150,22 +1185,17 @@ export function WorkspaceSummaryBody({
           render={<WorkspaceSummaryRow />}
           title="Show commit details"
         >
-          <span className={WS_SUMMARY_RAIL}>
-            <IconGitCommit size={20} className={WS_SUMMARY_ICON} />
+          <span {...stylex.props(wsSummary.rail)}>
+            <IconGitCommit size={20} {...stylex.props(wsSummary.icon)} />
           </span>
-          <span className={WS_SUMMARY_LABEL}>{commit.title}</span>
-          <span
-            className={cn(
-              WS_SUMMARY_STATE,
-              "flex items-baseline gap-2 text-dim tabular-nums",
-            )}
-          >
+          <span {...stylex.props(wsSummary.label)}>{commit.title}</span>
+          <span {...stylex.props(wsSummary.state, styles.commitRowStats)}>
             <span>
               {commit.filesChanged} file
               {commit.filesChanged === 1 ? "" : "s"}
             </span>
-            <span className="text-green">+{commit.additions}</span>
-            <span className="text-red">−{commit.deletions}</span>
+            <span {...stylex.props(styles.added)}>+{commit.additions}</span>
+            <span {...stylex.props(styles.removed)}>−{commit.deletions}</span>
           </span>
         </Popover.Trigger>
         {commitDetailsPopup({ kind: "workspace", commit })}
@@ -1190,11 +1220,13 @@ export function WorkspaceSummaryBody({
           render={<WorkspaceSummaryRow />}
           title="Show commit details"
         >
-          <span className={WS_SUMMARY_RAIL}>
-            <IconGitCommit size={20} className={WS_SUMMARY_ICON} />
+          <span {...stylex.props(wsSummary.rail)}>
+            <IconGitCommit size={20} {...stylex.props(wsSummary.icon)} />
           </span>
-          <span className={WS_SUMMARY_LABEL}>{commit.messageHeadline}</span>
-          <code className="shrink-0 text-meta text-faint">
+          <span {...stylex.props(wsSummary.label)}>
+            {commit.messageHeadline}
+          </span>
+          <code {...stylex.props(styles.commitRowSha)}>
             {commit.oid.slice(0, 7)}
           </code>
         </Popover.Trigger>
@@ -1209,16 +1241,16 @@ export function WorkspaceSummaryBody({
   function uncommittedRow() {
     if (dirty <= 0) return null;
     return (
-      <div className={WS_SUMMARY_SPLIT_ROW}>
+      <div {...stylex.props(wsSummary.splitRow)}>
         <WorkspaceSummaryRow
-          className={WS_SUMMARY_SPLIT_MAIN}
+          xstyle={wsSummary.splitMain}
           onClick={openUncommittedChanges}
           title="View uncommitted changes"
         >
-          <span className={WS_SUMMARY_RAIL}>
-            <IconClock size={20} className={WS_SUMMARY_ICON} />
+          <span {...stylex.props(wsSummary.rail)}>
+            <IconClock size={20} {...stylex.props(wsSummary.icon)} />
           </span>
-          <span className={WS_SUMMARY_LABEL}>
+          <span {...stylex.props(wsSummary.label)}>
             {dirty} file{dirty === 1 ? "" : "s"} uncommitted
           </span>
         </WorkspaceSummaryRow>
@@ -1252,33 +1284,32 @@ export function WorkspaceSummaryBody({
     const added = showDiffChanges ? additions : commitStats.additions;
     const removed = showDiffChanges ? deletions : commitStats.deletions;
     return (
-      <div className={groupClass}>
+      <div {...stylex.props(group)}>
         <WorkspaceSummaryRow
           onClick={() => setWorkOpen((open) => !open)}
           aria-expanded={workOpen}
         >
-          <span className={WS_SUMMARY_RAIL}>
-            <IconFile size={20} className={WS_SUMMARY_ICON} />
+          <span {...stylex.props(wsSummary.rail)}>
+            <IconFile size={20} {...stylex.props(wsSummary.icon)} />
           </span>
-          <span className={WS_SUMMARY_LABEL}>Changes</span>
+          <span {...stylex.props(wsSummary.label)}>Changes</span>
           {(added > 0 || removed > 0) && (
-            <span className={WS_SUMMARY_COUNT}>
-              <span className="text-green">+{added}</span>{" "}
-              <span className="text-red">−{removed}</span>
+            <span {...stylex.props(wsSummary.count)}>
+              <span {...stylex.props(styles.added)}>+{added}</span>{" "}
+              <span {...stylex.props(styles.removed)}>−{removed}</span>
             </span>
           )}
           <IconChevronRight
             size={20}
-            className={cn(
-              "shrink-0 text-faint transition-transform motion-reduce:transition-none",
-              workOpen && "rotate-90",
-            )}
+            {...stylex.props(styles.chevron, workOpen && styles.chevronOpen)}
           />
         </WorkspaceSummaryRow>
         {uncommittedRow()}
         {workOpen &&
           (showDiffChanges ? (
-            <div className="pb-1">{changeFiles.map(fileChangeRow)}</div>
+            <div {...stylex.props(styles.fileList)}>
+              {changeFiles.map(fileChangeRow)}
+            </div>
           ) : prCommits.length > 0 ? (
             prCommits.map(prCommittedRow)
           ) : (
@@ -1297,11 +1328,11 @@ export function WorkspaceSummaryBody({
             onClick={() => pickReviewer(person.name)}
           >
             <UserAvatar name={person.name} size={22} />
-            <span className="min-w-0 flex-1 truncate">{person.name}</span>
+            <span {...stylex.props(styles.menuLabel)}>{person.name}</span>
             <Menu.Check
               on={selectedReview?.to === person.name}
               size={20}
-              className="text-dim"
+              xstyle={styles.dimCheck}
             />
           </Menu.Item>
         ))}
@@ -1311,14 +1342,14 @@ export function WorkspaceSummaryBody({
             key={team.github}
             onClick={() => pickReviewer(team.github, team.members)}
           >
-            <span className="grid size-5.5 place-items-center text-dim">
+            <span {...stylex.props(styles.menuTeamGlyph)}>
               <IconStack size={20} />
             </span>
-            <span className="min-w-0 flex-1 truncate">{team.name}</span>
+            <span {...stylex.props(styles.menuLabel)}>{team.name}</span>
             <Menu.Check
               on={selectedReview?.to === team.github}
               size={20}
-              className="text-dim"
+              xstyle={styles.dimCheck}
             />
           </Menu.Item>
         ))}
@@ -1328,39 +1359,37 @@ export function WorkspaceSummaryBody({
 
   // On a phone every group under the PR band shares one card. A card per
   // section stacked grey plates down the page and outweighed their rows.
-  const groupClass = embedded ? "flex flex-col empty:hidden" : "contents";
-  const prGroupClass = embedded
-    ? cn(
-        "flex flex-col overflow-hidden rounded-2xl bg-raised py-0",
-        " [&_.ws-summary-band]:mx-0 [&_.ws-summary-band]:mb-0 [&_.ws-summary-band]:px-2 [&_.ws-summary-band]:py-3 [&_.ws-summary-band]:[border-radius:inherit]",
-      )
+  //
+  // On desktop the groups have no box (`display: contents`): they stay
+  // siblings of the PR band, and carry `wsGroupMarker` so a section right
+  // under the band can keep a section's gap (`styles.addAfterBand`).
+  const group = embedded
+    ? styles.groupEmbedded
+    : [styles.groupContents, wsGroupMarker];
+  const prGroup = embedded
+    ? styles.prGroupEmbedded
     : prGroupRef
-      ? "sticky top-0 z-sticky flex flex-col bg-panel-surface pt-2"
-      : cn(groupClass, "[&>.ws-summary-band:last-child]:mb-0");
+      ? styles.prGroupSticky
+      : [styles.groupContents, wsGroupMarker];
 
   return (
+    // `data-embedded` is what the phone card's rows and PR band read
+    // (`wsCardMarker`): the touch height, and a band that fills the card's
+    // first plate.
     <div
       ref={contentRef}
-      className={
-        embedded
-          ? "flex flex-col gap-2.5 [&_button]:min-h-11 [&_a]:min-h-11"
-          : cn(
-              "contents",
-              // An empty section's add row stands in for its heading, so right
-              // under the PR band it keeps a section's gap. Flush, it read as
-              // part of the PR. Only right under it: after Review's rows it is
-              // one more row of the list, and without a band it is the card's
-              // first row. The phone card already spaces its groups apart.
-              "[&_.ws-summary-pr-group:has(>.ws-summary-band)+div_.ws-summary-add-row]:mt-2",
-              "[&_.ws-summary-pr-group:has(>.ws-summary-band)+.ws-summary-review-off+div_.ws-summary-add-row]:mt-2",
-            )
-      }
+      data-embedded={embedded || undefined}
+      {...stylex.props(
+        embedded ? styles.contentEmbedded : styles.groupContents,
+        wsCardMarker,
+      )}
     >
       {/* These two group names are selector hooks: their DOM boxes disappear via
 			    `display: contents`, but they are the actual siblings around the PR band. */}
       <div
         ref={embedded ? undefined : prGroupRef}
-        className={cn(prGroupClass, "ws-summary-pr-group")}
+        data-flush={(!embedded && !prGroupRef) || undefined}
+        {...sx(prGroup, "ws-summary-pr-group")}
       >
         {/* Which PR, where it stands, and the one thing to do about it. The
 				    strip owns all three; this card only says where they go. */}
@@ -1400,12 +1429,13 @@ export function WorkspaceSummaryBody({
 
       <SummaryRest embedded={embedded}>
         <div
-          className={cn(
-            groupClass,
-            "ws-summary-review-group",
-            !hasConnectedPr && "hidden!",
-            // Selector hook: a hidden Review leaves the next group right under the band.
-            !hasConnectedPr && "ws-summary-review-off",
+          {...sx(
+            [group, !hasConnectedPr && styles.hidden],
+            // Selector hook: a hidden Review leaves the next group right
+            // under the band.
+            hasConnectedPr
+              ? "ws-summary-review-group"
+              : "ws-summary-review-group ws-summary-review-off",
           )}
         >
           {/* One review section for both the automated reading and the people asked
@@ -1421,18 +1451,16 @@ export function WorkspaceSummaryBody({
             </WorkspaceSummaryAddRow>
           )}
           <div
-            className={cn(
-              WS_SUMMARY_SECTION,
-              "ws-summary-review-heading gap-2",
-              reviewEmpty && "hidden",
-              embedded
-                ? "h-11"
-                : cn(
-                    "h-7",
-                    // Match the sibling group wrappers, then reach into Review. Keep a
-                    // small breath after the PR without splitting the two groups apart.
-                    "[.ws-summary-pr-group:has(>.ws-summary-band:last-child)+.ws-summary-review-group_&]:mt-1",
-                  ),
+            {...sx(
+              [
+                wsSummary.section,
+                styles.reviewHeading,
+                embedded
+                  ? styles.reviewHeadingEmbedded
+                  : styles.reviewHeadingCard,
+                reviewEmpty && styles.hidden,
+              ],
+              "ws-summary-review-heading",
             )}
           >
             {reviewMode ? (
@@ -1443,7 +1471,7 @@ export function WorkspaceSummaryBody({
               <Button
                 variant="ghost"
                 size="sm"
-                className="-ml-3"
+                xstyle={styles.reviewLink}
                 trailing={<IconChevronRight size={20} />}
                 onClick={() => go(onOpenPr)}
                 aria-label="Open review"
@@ -1460,27 +1488,32 @@ export function WorkspaceSummaryBody({
           {showOsReview && (
             <>
               {canRerunOsReview && !osReviewActive ? (
-                <div className={WS_SUMMARY_SPLIT_ROW}>
+                <div {...stylex.props(wsSummary.splitRow)}>
                   <WorkspaceSummaryRow
-                    className={WS_SUMMARY_SPLIT_MAIN}
+                    xstyle={wsSummary.splitMain}
                     onClick={() => go(() => onOpenPanelTab("info"))}
                     title={`${AGENT_NAME}${osScore ? ` · ${osScore}/5` : ""} · ${osReviewState}`}
                   >
-                    <span className={WS_SUMMARY_RAIL}>
-                      <IconRobot size={20} className={WS_SUMMARY_ICON} />
+                    <span {...stylex.props(wsSummary.rail)}>
+                      <IconRobot size={20} {...stylex.props(wsSummary.icon)} />
                     </span>
-                    <span className={WS_SUMMARY_LABEL}>
+                    <span {...stylex.props(wsSummary.label)}>
                       {AGENT_NAME}
                       {osScore ? (
                         <>
-                          <span className="text-faint"> · </span>
-                          <span className={cn("tabular-nums", osScoreTone)}>
+                          <span {...stylex.props(styles.separator)}> · </span>
+                          <span
+                            {...stylex.props(
+                              styles.score,
+                              toneText[osScoreTone],
+                            )}
+                          >
                             {osScore}/5
                           </span>
                         </>
                       ) : null}
                     </span>
-                    <span className={cn(WS_SUMMARY_STATE, "text-faint")}>
+                    <span {...stylex.props(wsSummary.state, styles.separator)}>
                       New commits
                     </span>
                   </WorkspaceSummaryRow>
@@ -1495,7 +1528,7 @@ export function WorkspaceSummaryBody({
                 </div>
               ) : (
                 <WorkspaceSummaryRow
-                  className="disabled:cursor-default disabled:opacity-70"
+                  xstyle={styles.osReviewRow}
                   onClick={
                     osReviewActive
                       ? () => void cancelOsReview()
@@ -1515,46 +1548,50 @@ export function WorkspaceSummaryBody({
                     reviewCancelling ? "Cancelling…" : osReviewState
                   }`}
                 >
-                  <span className={WS_SUMMARY_RAIL}>
+                  <span {...stylex.props(wsSummary.rail)}>
                     <IconRobot
                       size={20}
-                      className={cn(
-                        WS_SUMMARY_ICON,
-                        osReviewActive && "animate-pulse",
+                      {...stylex.props(
+                        wsSummary.icon,
+                        osReviewActive && styles.reviewing,
                       )}
                     />
                   </span>
-                  <span className={WS_SUMMARY_LABEL}>
+                  <span {...stylex.props(wsSummary.label)}>
                     {AGENT_NAME}
                     {osReviewActive ? (
                       <>
-                        <span className="text-faint"> · </span>
-                        <span className="text-dim">
+                        <span {...stylex.props(styles.separator)}> · </span>
+                        <span {...stylex.props(styles.reviewingLabel)}>
                           {reviewCancelling ? "Cancelling…" : "Reviewing…"}
                         </span>
                       </>
                     ) : osScore ? (
                       <>
-                        <span className="text-faint"> · </span>
-                        <span className={cn("tabular-nums", osScoreTone)}>
+                        <span {...stylex.props(styles.separator)}> · </span>
+                        <span
+                          {...stylex.props(styles.score, toneText[osScoreTone])}
+                        >
                           {osScore}/5
                         </span>
                       </>
                     ) : null}
                   </span>
                   {osReviewActive ? (
-                    <span className={WS_SUMMARY_ACTION}>
+                    <span {...stylex.props(wsSummary.action)}>
                       {reviewCancelling ? "Stopping" : "Cancel"}
                     </span>
                   ) : canFixOsReview ? (
-                    <span className={cn(WS_SUMMARY_ACTION, "text-red")}>
+                    <span {...stylex.props(wsSummary.action, styles.fixAction)}>
                       {fixBusy ? "Starting…" : "Fix"}
                     </span>
                   ) : (
                     <span
-                      className={cn(
-                        WS_SUMMARY_STATE,
-                        osReview?.blocking ? "text-red" : "text-dim",
+                      {...stylex.props(
+                        wsSummary.state,
+                        osReview?.blocking
+                          ? styles.fixAction
+                          : styles.osStateQuiet,
                       )}
                     >
                       {osReviewState}
@@ -1563,7 +1600,7 @@ export function WorkspaceSummaryBody({
                 </WorkspaceSummaryRow>
               )}
               {fixError && (
-                <InlineAlert appearance="plain" className="px-4 py-1">
+                <InlineAlert appearance="plain" {...stylex.props(styles.alert)}>
                   {fixError}
                 </InlineAlert>
               )}
@@ -1575,11 +1612,11 @@ export function WorkspaceSummaryBody({
               onClick={() => go(onOpenPr)}
               title={`${reviewer.name} · ${reviewer.state}`}
             >
-              <span className={WS_SUMMARY_RAIL}>
+              <span {...stylex.props(wsSummary.rail)}>
                 <ReviewerAvatar reviewer={reviewer} />
               </span>
-              <span className={WS_SUMMARY_LABEL}>{reviewer.name}</span>
-              <span className={cn(WS_SUMMARY_STATE, reviewer.tone)}>
+              <span {...stylex.props(wsSummary.label)}>{reviewer.name}</span>
+              <span {...stylex.props(wsSummary.state, reviewTone(reviewer))}>
                 {reviewer.state}
               </span>
             </WorkspaceSummaryRow>
@@ -1591,23 +1628,29 @@ export function WorkspaceSummaryBody({
                 render={<WorkspaceSummaryRow />}
                 disabled={reviewBusy}
               >
-                <span className={WS_SUMMARY_RAIL}>
+                <span {...stylex.props(wsSummary.rail)}>
                   <ReviewerAvatar reviewer={pickerReviewer} />
                 </span>
-                <span className={WS_SUMMARY_LABEL}>{pickerReviewer.name}</span>
-                <span className={cn(WS_SUMMARY_STATE, pickerReviewer.tone)}>
+                <span {...stylex.props(wsSummary.label)}>
+                  {pickerReviewer.name}
+                </span>
+                <span
+                  {...stylex.props(wsSummary.state, reviewTone(pickerReviewer))}
+                >
                   {pickerReviewer.state}
                 </span>
-                <IconChevronDown size={20} className="shrink-0 text-faint" />
+                <IconChevronDown
+                  size={20}
+                  {...stylex.props(styles.pickerChevron)}
+                />
               </Menu.Trigger>
               <Menu.Popup align="end" sideOffset={6}>
                 {reviewerMenuItems()}
                 <Menu.Separator />
-                <Menu.Item
-                  className="text-dim"
-                  onClick={() => pickReviewer(null)}
-                >
-                  Clear review request
+                <Menu.Item onClick={() => pickReviewer(null)}>
+                  <span {...stylex.props(styles.clearRequest)}>
+                    Clear review request
+                  </span>
                 </Menu.Item>
               </Menu.Popup>
             </Menu.Root>
@@ -1618,17 +1661,17 @@ export function WorkspaceSummaryBody({
               onClick={() => go(() => onOpenPanelTab("info"))}
               title={`${reviewer.name} · ${reviewer.state}`}
             >
-              <span className={WS_SUMMARY_RAIL}>
+              <span {...stylex.props(wsSummary.rail)}>
                 <ReviewerAvatar reviewer={reviewer} />
               </span>
-              <span className={WS_SUMMARY_LABEL}>{reviewer.name}</span>
-              <span className={cn(WS_SUMMARY_STATE, reviewer.tone)}>
+              <span {...stylex.props(wsSummary.label)}>{reviewer.name}</span>
+              <span {...stylex.props(wsSummary.state, reviewTone(reviewer))}>
                 {reviewer.state}
               </span>
             </WorkspaceSummaryRow>
           ))}
           {reviewError && (
-            <InlineAlert appearance="plain" className="px-4 py-1">
+            <InlineAlert appearance="plain" {...stylex.props(styles.alert)}>
               {reviewError}
             </InlineAlert>
           )}
@@ -1637,19 +1680,19 @@ export function WorkspaceSummaryBody({
         {collaboratorState && !hideCollaborators && (
           <WorkspaceSummaryCollaborators
             state={collaboratorState}
-            groupClass={groupClass}
+            group={group}
           />
         )}
 
         {workRow() ??
-          (dirty > 0 && <div className={groupClass}>{uncommittedRow()}</div>)}
+          (dirty > 0 && <div {...stylex.props(group)}>{uncommittedRow()}</div>)}
 
         {/* The live page, right under the work it shows and above the
 				    screenshots and assets: those strips can run to a hundred frames,
 				    and the page last in the card ended up below the fold. Not on a
 				    phone, which has no side panel to keep the page in. */}
         {browser && !embedded && (
-          <div className={groupClass}>
+          <div {...stylex.props(group)}>
             <WorkspaceSummaryBrowser
               frame={browser.frame}
               onOpen={() => go(browser.onOpen)}
@@ -1658,25 +1701,27 @@ export function WorkspaceSummaryBody({
         )}
 
         {media.length > 0 && (
-          <div className={groupClass}>
+          <div {...stylex.props(group)}>
             {/* The strip carries recordings too, but screenshots are what
 					    people call the set, so that is the word to head it with. What
 					    separates this band from the assets under it is still the
 					    source: one is what appeared in the conversation, the other is
 					    what the session wrote. Same word the Workspace panel uses. */}
-            <div className={cn(WS_SUMMARY_SECTION, "gap-1.5")}>
+            <div
+              {...stylex.props(wsSummary.section, styles.screenshotsHeading)}
+            >
               <span>Screenshots</span>
               {/* Every frame is available in the strip. Keep the count beside
 						    the label so the heading reads as one fact rather than two
 						    ends of a row. */}
-              <span className={cn(WS_SUMMARY_COUNT, "text-faint")}>
+              <span {...stylex.props(wsSummary.count, styles.headingCount)}>
                 {media.length}
               </span>
             </div>
             {/* No view toggle on this band, unlike Assets: a picture someone
 					    pasted into the conversation has no filename, so a row of one
 					    would be a timestamp and nothing you could act on. */}
-            <div className={WS_SUMMARY_STRIP}>
+            <div {...stylex.props(wsSummary.strip)}>
               {media.map((item, index) => (
                 <MediaButton
                   key={`${item.sessionId}:${item.at}:${index}`}
@@ -1684,7 +1729,11 @@ export function WorkspaceSummaryBody({
                   // picture taken up to the card's width reads as a hero in a
                   // list of quiet rows, and pushes everything under it a
                   // screenshot's height down for no more information.
-                  className={cn(WS_SUMMARY_FRAME, "w-[calc((100%_-_30px)/2)]")}
+                  {...stylex.props(
+                    wsSummary.frame,
+                    wsSummary.framePair,
+                    wsFrameMarker,
+                  )}
                   // Open the same complete set shown in the strip. The card stays
                   // up behind it while the lightbox pages between frames.
                   onClick={(event) =>
@@ -1694,30 +1743,32 @@ export function WorkspaceSummaryBody({
                     .filter(Boolean)
                     .join(" · ")}
                 >
-                  <span className={WS_SUMMARY_FRAME_MEDIA}>
-                    {item.kind === "video" ? (
-                      <>
-                        <video
-                          src={`${item.src}#t=0.1`}
-                          muted
-                          playsInline
-                          preload="metadata"
-                          className="h-full w-full object-contain"
-                        />
-                        <span className="pointer-events-none absolute inset-0 grid place-items-center">
-                          <span className="grid size-7 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm">
-                            <IconPlay size={20} />
+                  <span {...stylex.props(wsSummary.frameBody)}>
+                    <span {...stylex.props(wsSummary.frameMedia)}>
+                      {item.kind === "video" ? (
+                        <>
+                          <video
+                            src={`${item.src}#t=0.1`}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            {...stylex.props(styles.framePicture)}
+                          />
+                          <span {...stylex.props(styles.playOverlay)}>
+                            <span {...stylex.props(styles.playDisc)}>
+                              <IconPlay size={20} />
+                            </span>
                           </span>
-                        </span>
-                      </>
-                    ) : (
-                      <img
-                        src={item.src}
-                        alt=""
-                        loading="lazy"
-                        className="h-full w-full object-contain"
-                      />
-                    )}
+                        </>
+                      ) : (
+                        <img
+                          src={item.src}
+                          alt=""
+                          loading="lazy"
+                          {...stylex.props(styles.framePicture)}
+                        />
+                      )}
+                    </span>
                   </span>
                 </MediaButton>
               ))}
@@ -1726,23 +1777,18 @@ export function WorkspaceSummaryBody({
         )}
 
         {assets.length > 0 && (
-          <div className={groupClass}>
-            <div
-              className={cn(
-                WS_SUMMARY_SECTION,
-                "justify-between gap-2 phone:h-11",
-              )}
-            >
-              <span className="flex items-center gap-1.5">
+          <div {...stylex.props(group)}>
+            <div {...stylex.props(wsSummary.section, styles.assetsHeading)}>
+              <span {...stylex.props(styles.assetsLabel)}>
                 <span>Assets</span>
-                <span className={cn(WS_SUMMARY_COUNT, "text-faint")}>
+                <span {...stylex.props(wsSummary.count, styles.headingCount)}>
                   {assets.length}
                 </span>
               </span>
               <AssetViewToggle mode={assetView} onChange={setAssetView} />
             </div>
             {assetView === "preview" ? (
-              <div className={WS_SUMMARY_STRIP}>
+              <div {...stylex.props(wsSummary.strip)}>
                 {shown.map((file) => (
                   <MediaButton
                     key={file.path}
@@ -1751,51 +1797,54 @@ export function WorkspaceSummaryBody({
                     // lone picture blown up to the card reads as a hero in a
                     // list of quiet rows. It also keeps the two strips the same
                     // size when a card shows both.
-                    className={cn(
-                      WS_SUMMARY_FRAME,
-                      "w-[calc((100%_-_30px)/2)]",
+                    {...stylex.props(
+                      wsSummary.frame,
+                      wsSummary.framePair,
+                      wsFrameMarker,
                     )}
                     onClick={() => openAsset(file.path)}
                     title={file.path}
                   >
-                    <span className={WS_SUMMARY_FRAME_MEDIA}>
-                      {assetPreviewKind(file.path) === "video" ? (
-                        <>
-                          <video
-                            // #t=0.1 seeks to the first frame and paints it as
-                            // a poster; without it the tile stays blank.
-                            src={`${sessionAssetPreviewUrl(session.id, file)}#t=0.1`}
-                            muted
-                            playsInline
-                            preload="metadata"
-                            className="h-full w-full object-contain"
-                          />
-                          <span className="pointer-events-none absolute inset-0 grid place-items-center">
-                            <span className="grid size-7 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm">
-                              <IconPlay size={20} />
+                    <span {...stylex.props(wsSummary.frameBody)}>
+                      <span {...stylex.props(wsSummary.frameMedia)}>
+                        {assetPreviewKind(file.path) === "video" ? (
+                          <>
+                            <video
+                              // #t=0.1 seeks to the first frame and paints it as
+                              // a poster; without it the tile stays blank.
+                              src={`${sessionAssetPreviewUrl(session.id, file)}#t=0.1`}
+                              muted
+                              playsInline
+                              preload="metadata"
+                              {...stylex.props(styles.framePicture)}
+                            />
+                            <span {...stylex.props(styles.playOverlay)}>
+                              <span {...stylex.props(styles.playDisc)}>
+                                <IconPlay size={20} />
+                              </span>
                             </span>
+                          </>
+                        ) : isVisualAsset(file.path) ? (
+                          <img
+                            src={sessionAssetPreviewUrl(session.id, file)}
+                            alt=""
+                            loading="lazy"
+                            {...stylex.props(styles.framePicture)}
+                          />
+                        ) : (
+                          // A report or a data file has no picture to show, so it
+                          // holds the same tile with a glyph in it rather than
+                          // dropping out of the set and stranding itself below.
+                          <span {...stylex.props(styles.fileTile)}>
+                            <IconFile size={22} />
                           </span>
-                        </>
-                      ) : isVisualAsset(file.path) ? (
-                        <img
-                          src={sessionAssetPreviewUrl(session.id, file)}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-contain"
-                        />
-                      ) : (
-                        // A report or a data file has no picture to show, so it
-                        // holds the same tile with a glyph in it rather than
-                        // dropping out of the set and stranding itself below.
-                        <span className="grid h-full w-full place-items-center text-faint">
-                          <IconFile size={22} />
-                        </span>
-                      )}
-                    </span>
-                    <span className={WS_SUMMARY_FRAME_CAPTION}>
-                      {/* The folder is usually shared across a set of
+                        )}
+                      </span>
+                      <span {...stylex.props(wsSummary.frameCaption)}>
+                        {/* The folder is usually shared across a set of
 										    variants; the filename is what tells them apart. */}
-                      {file.path.split("/").pop() || file.path}
+                        {file.path.split("/").pop() || file.path}
+                      </span>
                     </span>
                   </MediaButton>
                 ))}
@@ -1807,26 +1856,26 @@ export function WorkspaceSummaryBody({
                   onClick={() => openAsset(file.path)}
                   title={file.path}
                 >
-                  <span className={WS_SUMMARY_RAIL}>
+                  <span {...stylex.props(wsSummary.rail)}>
                     {assetPreviewKind(file.path) === "image" ? (
                       <img
                         src={sessionAssetPreviewUrl(session.id, file)}
                         alt=""
                         loading="lazy"
-                        className={WS_SUMMARY_THUMB}
+                        {...stylex.props(wsSummary.thumb)}
                       />
                     ) : assetPreviewKind(file.path) === "video" ? (
                       // A poster frame at 16px is a smudge, so a recording
                       // says what it is instead.
                       <IconPlayRectangle
                         size={20}
-                        className={WS_SUMMARY_ICON}
+                        {...stylex.props(wsSummary.icon)}
                       />
                     ) : (
-                      <IconFile size={20} className={WS_SUMMARY_ICON} />
+                      <IconFile size={20} {...stylex.props(wsSummary.icon)} />
                     )}
                   </span>
-                  <span className={WS_SUMMARY_LABEL}>{file.path}</span>
+                  <span {...stylex.props(wsSummary.label)}>{file.path}</span>
                 </WorkspaceSummaryRow>
               ))
             )}
@@ -1836,8 +1885,8 @@ export function WorkspaceSummaryBody({
 					    it scrolls, and each tile previews its file on top. */}
             {assetView === "list" && assetsHidden > 0 && (
               <WorkspaceSummaryRow onClick={() => go(onOpenAssets)}>
-                <span className={WS_SUMMARY_RAIL} />
-                <span className={cn(WS_SUMMARY_LABEL, "text-dim")}>
+                <span {...stylex.props(wsSummary.rail)} />
+                <span {...stylex.props(wsSummary.label, styles.viewAll)}>
                   View all {assets.length}
                 </span>
               </WorkspaceSummaryRow>
@@ -1859,9 +1908,367 @@ function SummaryRest({
   children: React.ReactNode;
 }) {
   if (!embedded) return <>{children}</>;
-  return (
-    <div className="flex flex-col gap-2 overflow-hidden rounded-2xl bg-raised py-2 empty:hidden">
-      {children}
-    </div>
-  );
+  return <div {...stylex.props(styles.rest)}>{children}</div>;
 }
+
+const styles = stylex.create({
+  /** The reviewer picker's tick, in a quiet ink rather than the accent. */
+  dimCheck: { color: color.dim },
+  // The summary stays above sticky workspace chrome, but reserves the final
+  // z-index step for hover previews opened from inside the card.
+  positioner: { zIndex: layer.frameHole },
+  /** The card's corner, a step rounder than a menu's. */
+  cardCorner: { borderRadius: radius.xl },
+  invisible: { visibility: "hidden" },
+  hidden: { display: "none" },
+  // A file's diff, or a commit's, beside the card.
+  diffPopup: {
+    display: "flex",
+    flexDirection: "column",
+    maxHeight: summaryCard.diffMaxHeight,
+    overflow: "hidden",
+  },
+  filePopup: { width: summaryCard.fileDiffWidth },
+  filePopupBody: {
+    display: "flex",
+    flex: "1",
+    minHeight: 0,
+    flexDirection: "column",
+    backgroundColor: color.panel,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+  },
+  commitPopup: { width: summaryCard.commitDiffWidth, padding: space.s0 },
+  commitPatch: {
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderColor: color.divider,
+    backgroundColor: workspaceColor.codeWell,
+    fontSize: text.label,
+  },
+  clearRequest: { color: color.dim },
+  // On a phone every group under the PR band shares one card.
+  groupEmbedded: {
+    display: { default: "flex", ":empty": "none" },
+    flexDirection: "column",
+  },
+  groupContents: { display: "contents" },
+  prGroupEmbedded: {
+    display: "flex",
+    flexDirection: "column",
+    overflow: "hidden",
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.raised,
+    paddingBlock: space.s0,
+  },
+  prGroupSticky: {
+    position: "sticky",
+    top: space.s0,
+    zIndex: layer.sticky,
+    display: "flex",
+    flexDirection: "column",
+    backgroundColor: color.panelSurface,
+    paddingTop: space.s8,
+  },
+  contentEmbedded: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s10,
+  },
+  reviewHeading: { gap: space.s8 },
+  reviewHeadingEmbedded: { height: controlHeight.touch },
+  // Match the sibling group wrappers, then reach into Review. Keep a small
+  // breath after the PR without splitting the two groups apart.
+  reviewHeadingCard: {
+    height: summaryCard.fileRowHeight,
+    marginTop: {
+      default: space.s12,
+      ":first-child": space.s4,
+      [stylex.when.ancestor(
+        ":is(.ws-summary-pr-group:has(> .ws-summary-band:last-child) + .ws-summary-review-group)",
+        wsGroupMarker,
+      )]: space.s4,
+    },
+  },
+  // The section's name is its link, pulled back by its own padding so the
+  // word stays on the label column.
+  reviewLink: { marginInlineStart: `-${space.s12}` },
+  osReviewRow: {
+    cursor: { default: null, ":disabled": "default" },
+    opacity: { default: null, ":disabled": opacity.quiet },
+  },
+  score: { fontVariantNumeric: "tabular-nums" },
+  alert: { paddingInline: space.s16, paddingBlock: space.s4 },
+  teamGlyph: {
+    flexShrink: 0,
+    color: color.dim,
+  },
+  filePath: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    alignItems: "baseline",
+    textAlign: "left",
+    fontSize: text.label,
+  },
+  fileDir: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.dim,
+  },
+  fileName: {
+    maxWidth: "100%",
+    flexShrink: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.fg,
+  },
+  fileStats: {
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    fontVariantNumeric: "tabular-nums",
+  },
+  added: {
+    color: color.green,
+  },
+  removed: {
+    color: color.red,
+  },
+  fileDiff: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    overflow: "hidden",
+  },
+  fileDiffHead: {
+    marginBottom: space.s8,
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: space.s8,
+  },
+  fileDiffBody: {
+    minHeight: 0,
+    flex: 1,
+    overflow: "auto",
+    fontSize: text.label,
+  },
+  commitHead: {
+    display: "flex",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: space.s10,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.divider,
+    backgroundColor: color.page,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+  },
+  commitKicker: {
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  commitSha: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  commitLoading: {
+    padding: space.s12,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  commitBody: {
+    overflowY: "auto",
+  },
+  commitText: {
+    padding: space.s12,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  commitTitle: {
+    fontSize: text.label,
+    lineHeight: leading.relaxed,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  commitMessage: {
+    marginTop: space.s8,
+    lineHeight: leading.relaxed,
+    whiteSpace: "pre-wrap",
+  },
+  commitMeta: {
+    marginTop: space.s12,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    columnGap: space.s8,
+    rowGap: space.s4,
+  },
+  commitStats: {
+    display: "inline-flex",
+    gap: space.s6,
+    fontVariantNumeric: "tabular-nums",
+  },
+  commitPatchHead: {
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  commitTruncated: {
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderColor: color.divider,
+    backgroundColor: color.page,
+    padding: space.s12,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  commitRowStats: {
+    display: "flex",
+    alignItems: "baseline",
+    gap: space.s8,
+    color: color.dim,
+    fontVariantNumeric: "tabular-nums",
+  },
+  commitRowSha: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  chevron: {
+    flexShrink: 0,
+    color: color.faint,
+    transitionProperty: {
+      default: "transform, translate, scale, rotate",
+      [media.reducedMotion]: "none",
+    },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  fileList: {
+    paddingBottom: space.s4,
+  },
+  menuLabel: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  menuTeamGlyph: {
+    display: "grid",
+    width: summaryCard.teamGlyph,
+    height: summaryCard.teamGlyph,
+    placeItems: "center",
+    color: color.dim,
+  },
+  separator: {
+    color: color.faint,
+  },
+  reviewing: {
+    animationName: pulse,
+    animationDuration: summaryCard.pulseDuration,
+    animationTimingFunction: "cubic-bezier(0.4, 0, 0.6, 1)",
+    animationIterationCount: "infinite",
+  },
+  reviewingLabel: {
+    color: color.dim,
+  },
+  fixAction: {
+    color: color.red,
+  },
+  pickerChevron: {
+    flexShrink: 0,
+    color: color.faint,
+  },
+  screenshotsHeading: {
+    gap: space.s6,
+  },
+  headingCount: {
+    color: color.faint,
+  },
+  framePicture: {
+    height: "100%",
+    width: "100%",
+    objectFit: "contain",
+  },
+  playOverlay: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    display: "grid",
+    placeItems: "center",
+  },
+  playDisc: {
+    display: "grid",
+    width: summaryCard.playDisc,
+    height: summaryCard.playDisc,
+    placeItems: "center",
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    backgroundColor: tint.black45,
+    color: color.onScrim,
+    WebkitBackdropFilter: blur.dropWash,
+    backdropFilter: blur.dropWash,
+  },
+  assetsHeading: {
+    justifyContent: "space-between",
+    gap: space.s8,
+    height: {
+      default: null,
+      [media.phone]: controlHeight.touch,
+    },
+  },
+  assetsLabel: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+  },
+  fileTile: {
+    display: "grid",
+    height: "100%",
+    width: "100%",
+    placeItems: "center",
+    color: color.faint,
+  },
+  viewAll: {
+    color: color.dim,
+  },
+  rest: {
+    display: {
+      default: "flex",
+      ":empty": "none",
+    },
+    flexDirection: "column",
+    gap: space.s8,
+    overflow: "hidden",
+    borderRadius: radius.xxl,
+    backgroundColor: color.raised,
+    paddingBlock: space.s8,
+    ["cornerShape"]: corner.squircle,
+  },
+  osStateQuiet: {
+    color: color.dim,
+  },
+  chevronOpen: {
+    rotate: "90deg",
+  },
+});
