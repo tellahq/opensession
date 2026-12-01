@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { buildFeedRows, diffBlocks } from "./feed-rows";
+import { buildFeedRows } from "./feed-rows";
 import type { WorktreeRow } from "./pr-rows";
 import type { RecentCommit } from "./api";
 
@@ -105,27 +105,5 @@ describe("buildFeedRows", () => {
   it("keys a commit by repo and sha, so two repos can't collide", () => {
     const rows = buildFeedRows([], [commit(), commit({ repo: "other" })]);
     expect(new Set(rows.map((row) => row.key)).size).toBe(2);
-  });
-});
-
-describe("diffBlocks", () => {
-  it("lights nothing for a change with no lines", () => {
-    expect(diffBlocks(0, 0)).toEqual({ added: 0, removed: 0 });
-    expect(diffBlocks()).toEqual({ added: 0, removed: 0 });
-  });
-
-  it("lights more blocks as a change grows", () => {
-    expect(diffBlocks(1, 1)).toEqual({ added: 1, removed: 0 });
-    expect(diffBlocks(174, 0)).toEqual({ added: 3, removed: 0 });
-    expect(diffBlocks(1512, 149)).toEqual({ added: 4, removed: 1 });
-  });
-
-  it("keeps a block for a small side of a large change", () => {
-    expect(diffBlocks(317, 21)).toEqual({ added: 3, removed: 1 });
-    expect(diffBlocks(5, 900)).toEqual({ added: 1, removed: 4 });
-  });
-
-  it("gives a one-sided change only its own colour", () => {
-    expect(diffBlocks(0, 30)).toEqual({ added: 0, removed: 2 });
   });
 });

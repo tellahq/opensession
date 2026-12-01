@@ -149,6 +149,7 @@ import {
   ensureGeneratedTitle,
   getGeneratedTitleAsync,
   refreshGeneratedTitle,
+  settleGeneratedTitle,
 } from "./generated-titles";
 import { nameKnownSessionReferencesForTitle } from "./session-reference-title";
 import {
@@ -3397,6 +3398,8 @@ async function runSessionPromptInner(
   // prompts, renamed sessions and sessions judged in the last 30 minutes).
   // Automation and goal sessions carry deliberate titles; a manual rename
   // wins anyway.
+  // This prompt opened an empty session: its first reply settles the title.
+  let settleTitleFrom: string | null = null;
   if (
     session.source === "opensession" &&
     !isAutomationSession &&
@@ -3414,6 +3417,7 @@ async function runSessionPromptInner(
       const titleSource = await nameKnownSessionReferencesForTitle(
         provisional ? content : session.title,
       );
+      if (provisional) settleTitleFrom = titleSource;
       const firstLine = titleSource.trim().split("\n")[0].slice(0, 80);
       if (provisional && firstLine)
         touchNativeSession(session.id, { title: firstLine });
@@ -4352,6 +4356,14 @@ async function runSessionPromptInner(
     // choice as chips above the composer. Generated only for a watcher who is
     // actually there; anyone arriving later gets them on watch instead
     // (reply-suggestions.ts).
+    if (!endedWithError && settleTitleFrom && finalReply.value.trim())
+      void settleGeneratedTitle(sessionId, settleTitleFrom, finalReply.value, {
+        user: user || session.startedBy || undefined,
+      })
+        .then((t) => {
+          if (t) return publishSessionChange(sessionId);
+        })
+        .catch(() => {});
     if (!endedWithError && assistantText.trim()) {
       maybeSuggestReplies(sessionId, user || session.startedBy || undefined);
       // The predicted next message in the empty composer's placeholder

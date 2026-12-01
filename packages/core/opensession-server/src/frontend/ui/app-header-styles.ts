@@ -268,6 +268,9 @@ export const appHeaderStyles = stylex.create({
   },
   filterSegmentActive: { color: phone(color.fg) },
 
+  // The ring is a gap, not a paint: the border stays transparent and the
+  // mark under it is masked away (logoStatusCutout), so whatever the sidebar
+  // shows there (a flat fill, glass grain, a hover wash) shows through.
   logoStatus: {
     position: "absolute",
     right: geometry.logoStatusOffset,
@@ -277,6 +280,11 @@ export const appHeaderStyles = stylex.create({
     borderRadius: radius.pill,
     borderWidth: geometry.logoStatusRing,
     borderStyle: "solid",
-    borderColor: color.raised,
+    borderColor: color.transparent,
+    backgroundClip: "padding-box",
+  },
+  // The mark's notch for the dot: a circle the dot's full size, centred on it.
+  logoStatusCutout: {
+    maskImage: `radial-gradient(circle at calc(100% - ${geometry.logoStatusDot} / 2 - ${geometry.logoStatusOffset}) calc(100% - ${geometry.logoStatusDot} / 2 - ${geometry.logoStatusOffset}), transparent calc(${geometry.logoStatusDot} / 2), black calc(${geometry.logoStatusDot} / 2 + ${geometry.logoStatusFeather}))`,
   },
 });
