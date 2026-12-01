@@ -2,15 +2,19 @@ import { useRef, useState, type CSSProperties, type TouchEvent } from "react";
 import { relativeTime } from "../../lib/api/request";
 import type { NotificationKind } from "../../lib/api/notifications";
 import {
-  INBOX_KIND_ICON,
+  INBOX_KIND_RING,
   INBOX_ROW,
   INBOX_ROW_ACTIONS,
+  INBOX_ROW_BODY,
   INBOX_ROW_HEAD,
-  INBOX_ROW_META,
   INBOX_ROW_ITEM,
+  INBOX_ROW_LEAD,
   INBOX_ROW_OPEN,
+  INBOX_ROW_REASON,
+  INBOX_ROW_SUBJECT,
+  INBOX_ROW_SUBJECT_GLYPH,
+  INBOX_ROW_SUBJECT_TEXT,
   INBOX_ROW_TIME,
-  INBOX_ROW_TITLE,
   INBOX_SWIPE_DONE,
   INBOX_SWIPE_READ,
   INBOX_SWIPE_ROW,
@@ -28,25 +32,39 @@ import {
   IconCheck,
   IconCheckCircle,
   IconClock,
+  IconFolder,
   IconEye,
   IconMail,
   IconMessage,
   IconHeadphones,
   IconPeople,
+  IconPullRequest,
   IconUndo,
 } from "../icons";
 import { ListRow } from "../../ui/list-row";
 import { Dot } from "../../ui/status";
+import { UserAvatar } from "../UserAvatar";
 
 const KIND_ICON: Record<NotificationKind, React.ReactNode> = {
-  review_requested: <IconEye />,
-  team_review_requested: <IconPeople />,
-  review_done: <IconCheckCircle />,
-  mention: <IconAtSign />,
-  comment: <IconMessage />,
-  collaborator: <IconPeople />,
-  reminder: <IconClock />,
-  huddle: <IconHeadphones />,
+  review_requested: <IconEye dense size={14} />,
+  team_review_requested: <IconPeople dense size={14} />,
+  review_done: <IconCheckCircle dense size={14} />,
+  mention: <IconAtSign dense size={14} />,
+  comment: <IconMessage dense size={14} />,
+  collaborator: <IconPeople dense size={14} />,
+  reminder: <IconClock dense size={14} />,
+  huddle: <IconHeadphones dense size={14} />,
+};
+
+/** The glyph before the subject's name: what kind of thing it is. */
+const SUBJECT_ICON: Record<
+  NotificationThread["subject"]["type"],
+  React.ReactNode
+> = {
+  pr: <IconPullRequest dense size={16} />,
+  session: <IconMessage dense size={16} />,
+  workspace: <IconFolder dense size={16} />,
+  reminder: <IconClock dense size={16} />,
 };
 
 const SWIPE_PX = 88;
@@ -86,9 +104,12 @@ export function NotificationRow({
   const toggleDone = () =>
     markNotifications([thread.id], { done: !thread.done });
   const reason = [thread.reason, thread.body].filter(Boolean).join(": ");
-  const context = thread.subject.context;
-  // One line under the title: where it is, then why and what was said.
-  const meta = [context, reason].filter(Boolean).join(" · ");
+  // A pull request is named by where it lives (repo #number); a session's
+  // repo adds nothing its title does not, so only what was said shows.
+  const body =
+    thread.subject.type === "pr"
+      ? [thread.subject.context, thread.body].filter(Boolean).join(" · ")
+      : thread.body;
 
   // Phone swipe: right reveals read/unread, left reveals done. A full swipe
   // does it; a partial one leaves the action standing, to tap.
@@ -215,8 +236,12 @@ export function NotificationRow({
             settle(0);
           }}
         >
-          <span className={INBOX_KIND_ICON} aria-hidden="true">
-            {icon}
+          <span className={INBOX_ROW_LEAD} aria-hidden="true">
+            {thread.actor ? (
+              <UserAvatar name={thread.actor} size={24} />
+            ) : (
+              <span className={INBOX_KIND_RING}>{icon}</span>
+            )}
           </span>
           <ListRow
             variant="bare"
@@ -233,9 +258,7 @@ export function NotificationRow({
             aria-label={`${thread.unread ? "Unread. " : ""}${thread.subject.title}. ${reason}`}
           >
             <span className={INBOX_ROW_HEAD}>
-              <span className={INBOX_ROW_TITLE}>
-                {thread.subject.title || "Untitled"}
-              </span>
+              <span className={INBOX_ROW_REASON}>{thread.reason}</span>
               <span className={INBOX_ROW_TIME}>
                 {relativeTime(new Date(thread.updatedAt).toISOString())}
                 {/* Beside the time, as GitHub's inbox has it, so the
@@ -243,7 +266,15 @@ export function NotificationRow({
                 {thread.unread && <Dot tone="accent" />}
               </span>
             </span>
-            {meta && <span className={INBOX_ROW_META}>{meta}</span>}
+            <span className={INBOX_ROW_SUBJECT}>
+              <span className={INBOX_ROW_SUBJECT_GLYPH}>
+                {SUBJECT_ICON[thread.subject.type]}
+              </span>
+              <span className={INBOX_ROW_SUBJECT_TEXT}>
+                {thread.subject.title || "Untitled"}
+              </span>
+            </span>
+            {body && <span className={INBOX_ROW_BODY}>{body}</span>}
           </ListRow>
           <div className={INBOX_ROW_ACTIONS}>
             {!dense && (

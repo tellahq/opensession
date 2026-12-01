@@ -22,7 +22,7 @@ export const INBOX_POPUP_TITLE =
  *  rounded wash, and no rules between them (the page list keeps its rules). */
 export const INBOX_POPUP_LIST =
   "min-h-0 flex-1 overflow-y-auto p-1.5 " +
-  "[&_.inbox-row]:rounded-popup-row [&_.inbox-row]:px-2 [&_.inbox-row]:py-2 [&_.inbox-row]:after:hidden";
+  "[&_.inbox-row]:rounded-popup-row [&_.inbox-row]:px-2 [&_.inbox-row]:py-2.5 [&_.inbox-row]:after:hidden";
 
 /** Under a rule inset to the rows' edges, the way a menu separates a group. */
 export const INBOX_POPUP_FOOTER =
@@ -49,11 +49,12 @@ export const INBOX_SWIPE_READ = `${INBOX_SWIPE_ACTION_BASE} left-0 w-[var(--swip
 export const INBOX_SWIPE_DONE = `${INBOX_SWIPE_ACTION_BASE} right-0 w-[var(--swipe-done-w,0px)] bg-green text-on-accent`;
 
 /**
- * A row. Its content edge lines up with the heading above the list; the
- * unread dot rides at the other end, beside the time.
+ * A row, laid out like a mail or Notion inbox: who, on the left; then what
+ * happened, what it happened to, and what was said, one line each. The
+ * unread dot rides at the end of the first line, beside the time.
  */
 export const INBOX_ROW =
-  "group relative flex items-start gap-3 rounded-control py-2.5 pr-3 pl-3 " +
+  "group relative flex items-start gap-3 rounded-control py-3 pr-3 pl-3 " +
   "transition-[color,background-color,transform] duration-micro ease-standard " +
   "hover:bg-hover focus-within:bg-hover " +
   "after:pointer-events-none after:absolute after:right-3 after:bottom-0 after:left-12 " +
@@ -67,33 +68,52 @@ export const INBOX_ROW_ITEM =
   "last:[&_.inbox-row]:after:opacity-0 [&:has(+li:hover)_.inbox-row]:after:opacity-0 " +
   "[&:has(+li:focus-within)_.inbox-row]:after:opacity-0";
 
-/** What kind of news it is, in the dim ink a menu row's glyph takes: the
- *  kind is a label, not a state, so it carries no colour of its own. */
-export const INBOX_KIND_ICON =
-  "flex h-5 w-6 shrink-0 items-center justify-center text-dim [&_svg]:size-5";
+/** Who it came from: their avatar, or, for news no one sent (a reminder, a
+ *  review the bot asked for), the kind's glyph in a ring of the same size. */
+export const INBOX_ROW_LEAD =
+  "flex size-6 shrink-0 items-center justify-center";
+
+export const INBOX_KIND_RING =
+  "flex size-6 items-center justify-center rounded-full border border-line text-dim";
 
 /** Stretched over the row, so a click anywhere opens the notification. */
 export const INBOX_ROW_OPEN =
-  "focus-ring flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 rounded-sm border-none bg-transparent p-0 " +
+  "focus-ring flex min-w-0 flex-1 cursor-pointer flex-col gap-1 rounded-sm border-none bg-transparent p-0 " +
   "text-left after:absolute after:inset-0 after:content-['']";
 
-/** The first line: what it is about, then when. */
-export const INBOX_ROW_HEAD = "flex min-w-0 items-center gap-2";
+/** The first line: what happened, then when. */
+export const INBOX_ROW_HEAD = "flex min-w-0 items-start gap-2";
 
-/** The thing's name. Unread rows set it a weight up, like an unread mail. */
-export const INBOX_ROW_TITLE =
-  "min-w-0 flex-1 truncate text-item-title leading-5 text-fg group-data-[unread]:font-semibold";
+export const INBOX_ROW_REASON =
+  "min-w-0 flex-1 text-item-title leading-5 text-fg";
 
-/** The second line: where (repo, PR), then why and what was said. */
-export const INBOX_ROW_META = "block min-w-0 truncate text-label text-faint";
+/** What it happened to: the thing's glyph and name, up to two lines. */
+export const INBOX_ROW_SUBJECT =
+  "flex min-w-0 items-start gap-1.5 text-item-title leading-5 font-medium text-fg";
 
-/** Desktop actions at the row's end, always shown; a phone swipes instead.
- *  Above the stretched open target so they keep their own clicks. */
+export const INBOX_ROW_SUBJECT_GLYPH = "mt-0.5 flex shrink-0 text-dim";
+
+export const INBOX_ROW_SUBJECT_TEXT = "min-w-0 line-clamp-2";
+
+/** What was said, or where the thing lives. Faint, up to two lines. */
+export const INBOX_ROW_BODY =
+  "line-clamp-2 min-w-0 text-label leading-5 text-faint";
+
+/**
+ * Desktop actions, over the time in the row's top corner while the row is
+ * lit; a phone swipes instead. Above the stretched open target so they keep
+ * their own clicks.
+ */
 export const INBOX_ROW_ACTIONS =
-  "relative z-1 -my-0.5 flex shrink-0 items-center gap-0.5 self-center phone:hidden";
+  "absolute top-2 right-2 z-1 flex items-center gap-0.5 rounded-control bg-hover opacity-0 " +
+  "transition-opacity duration-micro " +
+  // ui-audit-keep: a row of news reads cleaner without buttons at rest, as Mail's and Notion's inboxes do; the row's own click opens it, and the keyboard reaches them through focus-within.
+  "group-hover:opacity-100 group-focus-within:opacity-100 phone:hidden";
 
+/** When, and whether it is unread. Steps aside while the actions are up. */
 export const INBOX_ROW_TIME =
-  "flex shrink-0 items-center gap-1.5 text-meta tabular-nums text-faint";
+  "flex shrink-0 items-center gap-1.5 text-meta leading-5 tabular-nums text-faint " +
+  "desktop:group-hover:invisible desktop:group-focus-within:invisible";
 
 /** Where the bell's CountBadge sits on the phone bar's wider glass segment. */
 export const INBOX_BADGE_PHONE = "phone:top-0.5 phone:right-1.5";
