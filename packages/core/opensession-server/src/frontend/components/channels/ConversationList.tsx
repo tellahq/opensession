@@ -9,6 +9,9 @@ import { useState } from "react";
 import { markConversationsRead } from "../../lib/channel-mark-read";
 import { toast } from "../../ui/toast";
 import { Input } from "../../ui/input";
+import { useChannelMutes } from "../../lib/channel-mute";
+import { lightsUp, muteOf } from "../../lib/channel-mute-model";
+import { MuteSubmenu } from "./MuteMenu";
 
 const SORTS: readonly { id: SidebarSort; label: string }[] = [
   { id: "default", label: "Your order" },
@@ -81,6 +84,7 @@ import {
   IconMessages,
   IconPencil,
   IconBell,
+  IconBellOff,
   IconInbox,
   IconPlus,
   IconSearch,
@@ -316,7 +320,10 @@ function ConversationRow({
   onOpen: (id: string) => void;
   onNewSection: (channelId: string) => void;
 }) {
-  const unread = !!conversation.unread;
+  // Muted or mentions only: Slack draws it faint and keeps it plain.
+  const level = muteOf(useChannelMutes(), conversation.id);
+  const unread = !!conversation.unread && lightsUp(level);
+  const muted = level === "nothing";
   const targets = sections.filter((section) => section.id !== inSection);
   return (
     <ContextMenu.Root>
@@ -333,7 +340,11 @@ function ConversationRow({
             data-channel-unread={(unread && !active) || undefined}
             className={cn(
               sidebarToolRowClass(active),
-              classString(styles.toolRow, styles.conversationRow),
+              classString(
+                styles.toolRow,
+                styles.conversationRow,
+                muted && !active && styles.mutedRow,
+              ),
             )}
           />
         }
@@ -361,12 +372,22 @@ function ConversationRow({
           </span>
         )}
         <span {...stylex.props(styles.spacer)} />
-        {!!(conversation.unreadCount || mentionCount) && (
+        {muted && (
+          <IconBellOff
+            size={20}
+            aria-label="Muted"
+            {...stylex.props(styles.mutedGlyph)}
+          />
+        )}
+        {!!(
+          (unread && conversation.unreadCount) ||
+          (!muted && mentionCount)
+        ) && (
           <CountBadge
             inline
-            count={conversation.unreadCount || mentionCount || 0}
+            count={(unread && conversation.unreadCount) || mentionCount || 0}
             label={
-              conversation.unreadCount
+              unread && conversation.unreadCount
                 ? `${conversation.unreadCount} unread`
                 : `${mentionCount} ${mentionCount === 1 ? "mention" : "mentions"}`
             }
@@ -423,6 +444,7 @@ function ConversationRow({
             <MenuLabel>Mark as read</MenuLabel>
           </ContextMenu.Item>
         )}
+        <MuteSubmenu id={conversation.id} />
         <ContextMenu.Separator />
         <ContextMenu.Item
           onClick={() => setChannelsHidden([conversation.id], !hidden)}
@@ -936,6 +958,9 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
   },
   shrink0: { flexShrink: 0 },
+  // A muted conversation reads one step back, as Slack's.
+  mutedRow: { color: color.faint },
+  mutedGlyph: { flexShrink: 0, color: color.faint },
   statusEmoji: { width: space.s16, height: space.s16 },
   spacer: { flex: "1 1 0%" },
   end: { marginLeft: "auto" },
