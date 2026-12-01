@@ -1,12 +1,35 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, type ReactNode } from "react";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import {
+  appShellStyles,
   NEW_LAYOUT_LIGHTS_ROW_PX,
-  PANE_TOP_ROW,
-  PANE_TOP_ROW_FILL,
-  PANE_TOP_ROW_TABS,
 } from "../../lib/app-shell-classes";
 import { os1Shell } from "../../lib/os1-shell";
+import { cn } from "../../ui/cn";
+import { geometry } from "../../ui/tokens.stylex";
+
+const styles = stylex.create({
+  /**
+   * The window row's own stretch while the sidebar is closed and nothing
+   * else fills the row: no tabs, and a page that brings its own header (a
+   * channel, Notifications, Reports). The traffic lights, the sidebar toggle
+   * and back and forward float in this row, as they do beside a session's
+   * tabs, and the panel starts under it instead of running up beneath them.
+   * Hidden beside tabs or a header, where those already hold the row.
+   * `wco-chrome` keeps it a drag region in the desktop shell.
+   */
+  fill: {
+    height: geometry.desktopHeaderHeight,
+    minWidth: 0,
+    flex: 1,
+    display: {
+      default: null,
+      ":is([data-pane-top-row-tabs] ~ *)": "none",
+      ":is(:not(:empty) + *)": "none",
+    },
+  },
+});
 
 /**
  * The top of the pane: the page's top bar (`children`) and the session tab
@@ -55,18 +78,23 @@ export function PaneTopRow({
     return (
       <>
         {children}
-        {strip && <div className="shrink-0">{strip}</div>}
+        {strip && (
+          <div {...stylex.props(appShellStyles.stripSlot)}>{strip}</div>
+        )}
       </>
     );
   }
   return (
     <div
-      className={PANE_TOP_ROW}
+      {...stylex.props(appShellStyles.paneTopRow)}
       data-pane-top-row
       data-in-panel={(pageRow && !strip && !sidebarCollapsed) || undefined}
     >
       {strip && (
-        <div className={PANE_TOP_ROW_TABS} data-pane-top-row-tabs>
+        <div
+          {...stylex.props(appShellStyles.paneTopRowTabs)}
+          data-pane-top-row-tabs
+        >
           {strip}
         </div>
       )}
@@ -74,7 +102,10 @@ export function PaneTopRow({
       {sidebarCollapsed && (
         // The span keeps the box from reading as `:empty`, which is how the
         // row and the panel under it tell that the row holds something.
-        <div className={PANE_TOP_ROW_FILL} aria-hidden="true">
+        <div
+          className={cn("wco-chrome", stylex.props(styles.fill).className)}
+          aria-hidden="true"
+        >
           <span />
         </div>
       )}
