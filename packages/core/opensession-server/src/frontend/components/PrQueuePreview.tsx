@@ -11,7 +11,7 @@ import type {
 } from "../lib/types";
 import { PrPanel } from "./PrPanel";
 import { PhoneTopBarAction } from "../ui/top-bar";
-import { IconChevronLeft } from "./icons";
+import { IconChevronLeft, IconPullRequest } from "./icons";
 
 interface Props {
   onBack?: () => void;
@@ -92,7 +92,11 @@ export function PrRoutePreview({
   if (route.branch === undefined) {
     // Number-only links wait for the app's workspace resolver before previewing.
     return missing ? (
-      <EmptyState>{`${repoLabel(route.repo)} has no pull request #${route.number}.`}</EmptyState>
+      <EmptyState
+        placement="page"
+        icon={<IconPullRequest size={22} />}
+        title="Pull request not found"
+      >{`${repoLabel(route.repo)} has no pull request #${route.number}.`}</EmptyState>
     ) : (
       <LoadingState>{`Opening #${route.number}…`}</LoadingState>
     );
