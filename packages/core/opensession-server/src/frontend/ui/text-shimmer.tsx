@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 import { space } from "./tokens.stylex";
 
 const BAND =
@@ -20,6 +20,14 @@ const styles = stylex.create({
     willChange: "transform",
   },
   copy: { display: "block", width: "100%", willChange: "transform" },
+  /** One line with an ellipsis; the band's copy of the words truncates too,
+   *  so the sweep never uncovers the glyphs the ellipsis hides. */
+  truncate: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
 });
 
 const sweepAnimation: CSSProperties = {
@@ -46,20 +54,33 @@ const copyAnimation: CSSProperties = {
  */
 export function TextShimmer({
   children,
+  truncate = false,
   className,
+  xstyle,
 }: {
   children: string;
+  /** Hold to one line with an ellipsis, the sweep included. */
+  truncate?: boolean;
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 }) {
   return (
-    <span {...sx(styles.root, className)} data-text-shimmer="">
+    <span
+      {...sx([styles.root, truncate && styles.truncate, xstyle], className)}
+      data-text-shimmer=""
+    >
       <span>{children}</span>
       <span
         aria-hidden="true"
         {...stylex.props(styles.highlight)}
         style={sweepAnimation}
       >
-        <span {...stylex.props(styles.copy)} style={copyAnimation}>
+        <span
+          {...stylex.props(styles.copy, truncate && styles.truncate)}
+          style={copyAnimation}
+        >
           {children}
         </span>
       </span>

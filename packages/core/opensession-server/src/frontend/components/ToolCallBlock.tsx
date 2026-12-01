@@ -603,17 +603,9 @@ export const ToolCallBlock = function ToolCallBlock({
                     {shimmer && !context ? (
                       // The leaf is never part 0 of a scoped Open Session
                       // call (that takes three parts), so it never hides.
-                      // `shimmer-truncate`: base-global.css truncates the
-                      // band's copy of the words too.
                       <TextShimmer
-                        className={cn(
-                          "shimmer-truncate",
-                          stylex.props(
-                            styles.truncate,
-                            styles.mcpLeaf,
-                            msgStyles.activityShimmer,
-                          ).className,
-                        )}
+                        truncate
+                        xstyle={[styles.mcpLeaf, msgStyles.activityShimmer]}
                       >
                         {part}
                       </TextShimmer>
