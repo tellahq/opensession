@@ -193,11 +193,17 @@ export const appShellStyles = stylex.create({
     borderTopRightRadius: { default: null, [NO_ROW]: paneScale.radius },
     ["cornerShape"]: "var(--cs)",
     mask: { default: null, [ROW_SEE_THROUGH]: paneScale.backdropCut },
-    // A split's gap is chrome too (SessionSplit), so it is cut out the same
-    // way: the gap itself, and the two pages' inner corners at either end.
+    // The gaps between pages are chrome too (lib/pane-gap-classes): a
+    // split's (SessionSplit) and the side panel's (PanelGap). Each is cut out
+    // the same way: the gap itself, and the two pages' inner corners at
+    // either end of it, from the box useShellHole measures.
     "--split-hole": {
       default: null,
       ":is([data-new-layout] *):has([data-tab-split])": paneScale.splitHole,
+    },
+    "--panel-hole": {
+      default: null,
+      ":is([data-new-layout] *):has([data-panel-gap])": paneScale.panelHole,
     },
     // The first tab stands on the panel's left edge. While it is the open
     // one its side is that edge carried straight up, so the panel has no
@@ -482,7 +488,11 @@ export const appShellStyles = stylex.create({
     flexShrink: 0,
     flexDirection: "column",
     alignItems: "stretch",
-    flex: { default: null, ":only-child:is([data-new-layout] *)": 1 },
+    flex: {
+      default: null,
+      ":is([data-new-layout] *):not([data-pane-top-row-tabs] ~ *)": 1,
+      ":is([data-new-layout] [data-pane-top-row-tabs] ~ *)": "0 1 auto",
+    },
     "::after": {
       content: {
         default: '""',
@@ -647,6 +657,9 @@ export const NEW_LAYOUT_LIGHTS_ROW_PX = 44;
  */
 export const NEW_LAYOUT_CHROME_CONTROLS = "new-layout-chrome-controls";
 
+/** The app body: its look, behind the `app-body` hook other areas read
+ *  (lib/app-body.ts adds the shell state). */
+export const APP_BODY = `app-body ${sx(s.body)}`;
 export const WORKSPACE_SHELL = sx(s.workspace, s.workspaceRow);
 export const DETAIL_PANE = `detail-pane ${sx(s.pane)}`;
 export const RIGHT_PANEL_SLOT = sx(s.rightPanelSlot);
@@ -664,3 +677,59 @@ export const LIST_COLUMN_VIEWS: ReadonlySet<Route["view"]> = new Set<
 export const TOPBAR_ACTION_VIEWS: ReadonlySet<Route["view"]> = new Set<
   Route["view"]
 >(["prs", "issues", "archived"]);
+
+/** AppContent's own boxes: the boot screen, the session column, the
+ *  inline new-session card and the phone's floating +. */
+export const appContentStyles = stylex.create({
+  /** Before the app has anything to show: a full-height centred message. */
+  boot: {
+    display: "flex",
+    height: geometry.fullHeight,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: color.page,
+  },
+  bootFailed: {
+    flexDirection: "column",
+    gap: space.s16,
+    paddingInline: space.s24,
+    textAlign: "center",
+  },
+  column: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+  fill: { flex: 1 },
+  /** Opening a session: a bare accent arc, a size up from the page's. */
+  sessionLoader: {
+    width: space.s32,
+    height: space.s32,
+    color: color.accent,
+  },
+  fillShrink: { minHeight: 0 },
+  /** With nothing to open, the page IS the new-session card. */
+  inlinePalette: {
+    alignItems: "center",
+    justifyContent: "center",
+    overflowY: "auto",
+    paddingInline: space.s20,
+    paddingBlock: space.s32,
+  },
+  inlinePaletteCard: {
+    display: "flex",
+    width: "100%",
+    maxWidth: paneScale.inlinePaletteWidth,
+    flexDirection: "column",
+  },
+  /** The phone's floating +, in the thumb corner of the root list: above
+   *  the content, below the action sheet and the palettes. Its look is
+   *  Button's `fab` size; this only places it. */
+  fab: {
+    position: { default: null, [media.phone]: "fixed" },
+    right: { default: null, [media.phone]: space.s12 },
+    bottom: { default: null, [media.phone]: paneScale.fabBottom },
+    zIndex: { default: null, [media.phone]: layer.fab },
+  },
+});

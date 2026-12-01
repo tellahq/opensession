@@ -6,6 +6,7 @@ import { color, layer, media, motion, space } from "../ui/tokens.stylex";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { clampSplitRatio } from "../lib/split-tabs";
 import { trackPointerDrag } from "../lib/pointer-drag";
+import { useShellHole } from "../hooks/useShellHole";
 
 type Socket = ReturnType<typeof useWebSocket>;
 export type SplitSide = "left" | "right";
@@ -137,8 +138,9 @@ const styles = stylex.create({
     },
   },
   /**
-   * The inner corners of the two pages, at the top and bottom of the gap:
-   * the workspace's own corner, painted the way it paints its top ones.
+   * The inner corners of the two pages, at the top and bottom of the gap
+   * (as lib/pane-gap-classes' GAP_CORNERS for the side panel's gap): the
+   * workspace's own corner, painted the way it paints its top ones.
    * `::after` paints what the rounding takes away in the chrome, and
    * `::before` under it the same shape 1px smaller and further in, in the
    * outline's colour, which leaves the outline along the curve. The right
@@ -180,13 +182,6 @@ const styles = stylex.create({
     "::after": { mask: splitScale.cornerBottomChrome },
   },
 });
-
-const HOLE_VARS = [
-  "--split-hole-x",
-  "--split-hole-y",
-  "--split-hole-w",
-  "--split-hole-h",
-] as const;
 
 interface Props {
   /** Which column holds the focused tab — it owns the shared header chrome. */
@@ -252,36 +247,7 @@ export function SessionSplit({
       host?.style.removeProperty("--split-ratio");
     };
   }, []);
-  // The gap's box in the workspace panel, for the panel to cut it out of
-  // itself (WORKSPACE_SHELL). The left column resizes whenever the gap
-  // moves (a drag, a window resize), so watching it and the split keeps up.
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    const divider = dividerRef.current;
-    const shell = root?.closest<HTMLElement>("[data-workspace-shell]");
-    if (!root || !divider || !shell || zoomedSide) return;
-    const measure = () => {
-      const outer = shell.getBoundingClientRect();
-      const gap = divider.getBoundingClientRect();
-      const box = [
-        gap.left - outer.left,
-        gap.top - outer.top,
-        gap.width,
-        gap.height,
-      ];
-      HOLE_VARS.forEach((name, i) =>
-        shell.style.setProperty(name, `${box[i]}px`),
-      );
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(root);
-    if (root.firstElementChild) observer.observe(root.firstElementChild);
-    return () => {
-      observer.disconnect();
-      HOLE_VARS.forEach((name) => shell.style.removeProperty(name));
-    };
-  }, [zoomedSide]);
+  useShellHole("--split-hole", dividerRef, !zoomedSide);
 
   function startResize(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;

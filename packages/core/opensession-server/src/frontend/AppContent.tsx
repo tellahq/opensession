@@ -97,6 +97,7 @@ import {
 import { useDeskShowNavigation } from "./hooks/useDeskShowNavigation";
 import { ensureDesk } from "./lib/desk";
 import {
+  appContentStyles as styles,
   appShellStyles as shell,
   LIST_COLUMN_VIEWS,
   TOPBAR_ACTION_VIEWS,
@@ -125,6 +126,7 @@ import {
   onPinsChanged,
   pin,
   receivePins,
+  stalePinKeys,
   unpin,
 } from "./lib/pins";
 import { resyncUserMap, resyncUserMaps } from "./lib/user-map";
@@ -142,65 +144,18 @@ import { getWorkspaceLastSession } from "./lib/workspace-last-session";
 import { sessionlessWorkspacePanes } from "./lib/workspace-pane-tabs";
 import { Button } from "./ui/button";
 import { cn } from "./ui/cn";
-import { appBodyMarker } from "./ui/markers.stylex";
-import { useNewLayoutPref } from "./lib/new-layout-pref";
+import { appBodyProps } from "./lib/app-body";
+import { sidebarStaysOpen } from "./lib/sidebar-stays-open";
 import { EmptyState, LoadingState } from "./ui/state";
+import { PageLoader } from "./ui/page-loader";
 import { ToastHost, toast } from "./ui/toast";
 import { PulseDot } from "./ui/status";
 import { Tooltip } from "./ui/tooltip";
 import { TopBar, TopBarActions, TopBarTitle } from "./ui/top-bar";
 import { ChannelsPage } from "./components/channels/ChannelsPage";
 import { channelsRoute } from "./lib/slack-conversations";
-import { paneScale } from "./lib/shell.stylex";
-import { color, geometry, layer, media, space } from "./ui/tokens.stylex";
 
-const styles = stylex.create({
-  /** Before the app has anything to show: a full-height centred message. */
-  boot: {
-    display: "flex",
-    height: geometry.fullHeight,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: color.page,
-  },
-  bootFailed: {
-    flexDirection: "column",
-    gap: space.s16,
-    paddingInline: space.s24,
-    textAlign: "center",
-  },
-  column: {
-    display: "flex",
-    minHeight: 0,
-    flex: 1,
-    flexDirection: "column",
-  },
-  fill: { flex: 1 },
-  fillShrink: { minHeight: 0 },
-  /** With nothing to open, the page IS the new-session card. */
-  inlinePalette: {
-    alignItems: "center",
-    justifyContent: "center",
-    overflowY: "auto",
-    paddingInline: space.s20,
-    paddingBlock: space.s32,
-  },
-  inlinePaletteCard: {
-    display: "flex",
-    width: "100%",
-    maxWidth: paneScale.inlinePaletteWidth,
-    flexDirection: "column",
-  },
-  /** The phone's floating +, in the thumb corner of the root list: above
-   *  the content, below the action sheet and the palettes. Its look is
-   *  Button's `fab` size; this only places it. */
-  fab: {
-    position: { default: null, [media.phone]: "fixed" },
-    right: { default: null, [media.phone]: space.s12 },
-    bottom: { default: null, [media.phone]: paneScale.fabBottom },
-    zIndex: { default: null, [media.phone]: layer.fab },
-  },
-});
+import { useSupportTicketTitle } from "./lib/support-ticket-title";
 
 interface PendingInitialPrompt {
   content: string;
@@ -240,9 +195,6 @@ export function AppContent({
   const goBack = () =>
     goBackRoute(currentSessionRef.current?.parentSessionId ?? undefined);
   const currentUser = useCurrentUser();
-  // The minibar shows on desktop only; the app body says so for StyleX
-  // (`appBodyMarker`), as `[data-minibar] ~ &` does for Tailwind.
-  const newLayout = useNewLayoutPref();
   const sidebarFilter = useSidebarFilter();
   const listFilter = useListFilter(sidebarFilter, places.current);
   const liveSessionsQueryInput: SidebarSessionsQueryOptions = {
@@ -303,8 +255,8 @@ export function AppContent({
   const {
     pane: { detailPaneRef, detailPaneEl, captureDetailPane },
     sidebar: {
-      sidebarCollapsed,
-      toggleSidebarCollapsed,
+      sidebarCollapsed: storedSidebarCollapsed,
+      toggleSidebarCollapsed: toggleStoredSidebar,
       sidebarWidth,
       sidebarColRef,
       startSidebarResize,
@@ -413,29 +365,10 @@ export function AppContent({
     return unsub;
   }, []);
 
-  // Drop the pins made stale by archiving `justArchived`, mirroring the
-  // server's unpinArchivedSessions: each session's own id + alias ids, plus a
-  // `workspace:<id>` pin once none of that workspace's sessions are live anymore.
-  // The server already does this, but our pin cache is optimistic and never
-  // hears about that write — without this a later savePinsApi re-uploads the
-  // stale list and resurrects the archived pin as an unreachable ghost row.
+  // Drop the pins archiving `justArchived` made stale (see stalePinKeys).
   const dropStalePins = (justArchived: UnifiedSession[]) => {
-    if (!justArchived.length) return;
-    const archivedIds = new Set(justArchived.map((s) => s.id));
-    const all = sessionsRef.current;
-    const keys: string[] = [];
-    const workspaceIds = new Set<string>();
-    for (const s of justArchived) {
-      keys.push(s.id, ...(s.aliasIds || []));
-      if (s.workspaceId) workspaceIds.add(s.workspaceId);
-    }
-    for (const pid of workspaceIds) {
-      const hasLive = all.some(
-        (s) => s.workspaceId === pid && !s.archived && !archivedIds.has(s.id),
-      );
-      if (!hasLive) keys.push(`workspace:${pid}`);
-    }
-    setPins(unpin(keys));
+    if (justArchived.length)
+      setPins(unpin(stalePinKeys(justArchived, sessionsRef.current)));
   };
 
   const documentInteractions = useAppDocumentInteractions({
@@ -458,6 +391,13 @@ export function AppContent({
     setUnreadChats,
     openPrRef,
   } = documentInteractions;
+  // The stored choice, except where the sidebar stays open (Channels on
+  // desktop), which also takes the hide control away.
+  const sidebarLocked = sidebarStaysOpen(route, !isPhone);
+  const sidebarCollapsed = storedSidebarCollapsed && !sidebarLocked;
+  const toggleSidebarCollapsed = () => {
+    if (!sidebarLocked) toggleStoredSidebar();
+  };
 
   // The "new session" ⌘K palette. It's an overlay driven by its own state (not a
   // route), so it can open over any view; the <base>/new route still opens it
@@ -1047,7 +987,16 @@ export function AppContent({
   // (a workspace, or the New session dialog over whatever page was already
   // open) reads true from the start and is labelled as it always was.
   const titleHandedOver = useLargeTitleHandoff(topbarEl, topbarTitle);
-  const phoneTitleHandedOver = useLargeTitleHandoff(appHeaderEl, topbarTitle);
+  // A phone names an open ticket in its bar, where a desktop gives the
+  // ticket a heading of its own (SupportInbox).
+  const supportTicketTitle = useSupportTicketTitle();
+  const phoneTopbarTitle =
+    topbarTitle ||
+    (route.view === "plain" && route.threadId ? supportTicketTitle : "");
+  const phoneTitleHandedOver = useLargeTitleHandoff(
+    appHeaderEl,
+    phoneTopbarTitle,
+  );
 
   // The "toggle left sidebar" panel glyph — a framed rectangle with a divider
   // marking the collapsible left column. Reused by the brand-row collapse button
@@ -1074,6 +1023,7 @@ export function AppContent({
     openNextChat,
     restorableArchived,
     sidebarCollapsed,
+    sidebarLocked,
     navigate,
     openPalette,
     handleNewSession,
@@ -1369,7 +1319,7 @@ export function AppContent({
                 navigate={navigate}
                 goBack={goBack}
                 returnsToSession={returnsToSession}
-                topbarTitle={topbarTitle}
+                topbarTitle={phoneTopbarTitle}
                 phoneTitleHandedOver={phoneTitleHandedOver}
                 commandMenuRef={commandMenuRef}
                 setAppHeaderEl={setAppHeaderEl}
@@ -1398,19 +1348,11 @@ export function AppContent({
             {(!settingsActive || isPhone) && (
               <div
                 inert={settingsModal || undefined}
-                data-new-layout={(newLayout && !isPhone) || undefined}
-                data-sidebar-collapsed={sidebarCollapsed || undefined}
-                data-mobile-detail={mobileDetail || undefined}
-                className={cn(
-                  "app-body",
-                  stylex.props(appBodyMarker, shell.body).className,
-                  /* `mobile-detail` / `mobile-root` and `sidebar-collapsed` stay as
-						   state hooks: the pane, the workspace shell and the session
-						   header all read them from an ancestor, and base.css hides the
-						   WCO nav pane by the same pair. */
-                  mobileDetail ? "mobile-detail" : "mobile-root",
-                  sidebarCollapsed && "sidebar-collapsed",
-                )}
+                {...appBodyProps({
+                  phone: isPhone,
+                  sidebarCollapsed,
+                  mobileDetail,
+                })}
               >
                 <AppSidebar
                   data={{
@@ -1509,6 +1451,7 @@ export function AppContent({
                   <PaneTopRow
                     strip={tabStripShown && renderTabBar(null)}
                     pageRow={plainTitleRow}
+                    sidebarCollapsed={sidebarCollapsed}
                   >
                     <TopBar
                       className="detail-topbar"
@@ -1710,6 +1653,7 @@ export function AppContent({
                     <SupportInbox
                       threadId={route.threadId ?? null}
                       sessions={sessions}
+                      phoneActionsEl={headerActionsEl}
                       onSelectThread={(threadId) =>
                         navigate({ view: "plain", threadId })
                       }
@@ -1838,13 +1782,23 @@ export function AppContent({
                               </EmptyState>
                             );
                           }
+                          // Opening an existing session is the common wait
+                          // and it is short: a bare accent arc says enough.
+                          if (isLoading && route.id !== pendingSessionId) {
+                            return (
+                              <div role="status" aria-label="Loading session">
+                                <PageLoader
+                                  weight={3}
+                                  xstyle={styles.sessionLoader}
+                                />
+                              </div>
+                            );
+                          }
                           const title = !isLoading
                             ? "Session not found"
-                            : route.id === pendingSessionId
-                              ? pendingNewWorkspace
-                                ? "Starting a new workspace…"
-                                : "Starting a new session…"
-                              : "Loading session…";
+                            : pendingNewWorkspace
+                              ? "Starting a new workspace…"
+                              : "Starting a new session…";
                           return isLoading ? (
                             <LoadingState
                               className={stylex.props(styles.fill).className}

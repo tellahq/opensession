@@ -15,7 +15,7 @@ describe("BusyInline", () => {
       />,
     );
     expect(html).toMatch(
-      /<span role="status" aria-live="polite" class="[^"]*"><span class="sr-only">Working<\/span><\/span>/,
+      /<span role="status" aria-live="polite" class="[^"]*"><span class="busy-indicators__styles\.srOnly">Working<\/span><\/span>/,
     );
     expect(html).not.toContain("data-text-shimmer");
     expect(html).toMatch(/>24s<\/span>/);
@@ -34,17 +34,28 @@ describe("BusyInline", () => {
 });
 
 describe("TranscriptSyncing", () => {
-  test("floats a grey busy dot over the bottom edge, announced but not a row", () => {
+  test("floats a grey busy dot over the bottom edge, announced but not a row", async () => {
     const html = renderToStaticMarkup(<TranscriptSyncing />);
 
     // A sibling overlay of the scroller: absolute, spanning the pane, and
     // never a hit target. A transcript row here would read as part of the
     // conversation and move the rows under it.
     expect(html).toContain('role="status"');
-    expect(html).toContain("pointer-events-none absolute inset-x-0");
+    expect(html).toContain("session-viewer-classes__styles.syncSpot");
+    const viewer = await Bun.file(
+      new URL("../../lib/session-viewer-classes.ts", import.meta.url),
+    ).text();
+    const spot = viewer.slice(viewer.indexOf("  syncSpot: {"));
+    expect(spot).toMatch(
+      /^  syncSpot: \{\s*pointerEvents: "none",\s*position: "absolute",\s*insetInline: 0,/,
+    );
     // Clear of the composer's overlap and any action band, not the bare edge.
-    expect(html).toContain(
-      "bottom-[calc(var(--session-under,0px)+var(--suggestions-under,0px)+8px)]",
+    expect(spot).toContain("bottom: transcript.syncSpotBottom");
+    const tokens = await Bun.file(
+      new URL("../../lib/viewer.stylex.ts", import.meta.url),
+    ).text();
+    expect(tokens).toContain(
+      "calc(var(--session-under, 0px) + var(--suggestions-under, 0px) + 8px)",
     );
     // The working dot's shape in grey, not a spinner.
     expect(html).toContain("data-pulse");

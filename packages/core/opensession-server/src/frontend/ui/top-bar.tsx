@@ -91,8 +91,8 @@ function withGlyph(icon: React.ReactNode, glyph: string | undefined) {
  */
 type TopBarProps = React.HTMLAttributes<HTMLElement> & {
   as?: "div" | "header";
-  /** A host's own StyleX for the bar, merged after the bar's in one call so
-   *  it wins every property the two share. */
+  /** StyleX merged after the primitive's own styles in one call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
   xstyle?: Styles;
 };
 
@@ -120,21 +120,23 @@ export const TopBarLeading = React.forwardRef<
   );
 });
 
-export const TopBarTitle = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentPropsWithoutRef<"div"> & {
-    /** A host's own StyleX for the title, merged after the title's. */
-    xstyle?: Styles;
-  }
->(function TopBarTitle({ className, xstyle, ...props }, ref) {
-  return (
-    <div
-      ref={ref}
-      {...props}
-      {...sx([styles.title, xstyle], className, props.style)}
-    />
-  );
-});
+type TitleProps = React.ComponentPropsWithoutRef<"div"> & {
+  /** StyleX merged after the primitive's own styles in one call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
+};
+
+export const TopBarTitle = React.forwardRef<HTMLDivElement, TitleProps>(
+  function TopBarTitle({ className, xstyle, ...props }, ref) {
+    return (
+      <div
+        ref={ref}
+        {...props}
+        {...sx([styles.title, xstyle], className, props.style)}
+      />
+    );
+  },
+);
 
 export const TopBarActions = React.forwardRef<
   HTMLDivElement,
@@ -159,31 +161,32 @@ export const TopBarActions = React.forwardRef<
 export const PhoneTopBar = React.forwardRef<
   HTMLElement,
   Omit<TopBarProps, "as">
->(function PhoneTopBar({ className, ...props }, ref) {
+>(function PhoneTopBar({ className, xstyle, ...props }, ref) {
   return (
     <TopBar
       as="header"
       ref={ref}
-      className={cn(stylex.props(styles.phoneBar).className, className)}
+      className={className}
+      xstyle={[styles.phoneBar, xstyle]}
       {...props}
     />
   );
 });
 
-export const PhoneTopBarTitle = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentPropsWithoutRef<"div">
->(function PhoneTopBarTitle({ className, ...props }, ref) {
-  return (
-    <TopBarTitle
-      ref={ref}
-      // A hook a host's leading rules can name (Settings sets titles to 1.1).
-      data-top-bar-title=""
-      className={cn(stylex.props(styles.phoneTitle).className, className)}
-      {...props}
-    />
-  );
-});
+export const PhoneTopBarTitle = React.forwardRef<HTMLDivElement, TitleProps>(
+  function PhoneTopBarTitle({ className, xstyle, ...props }, ref) {
+    return (
+      <TopBarTitle
+        ref={ref}
+        // A hook a host's leading rules can name (Settings sets titles to 1.1).
+        data-top-bar-title=""
+        className={className}
+        xstyle={[styles.phoneTitle, xstyle]}
+        {...props}
+      />
+    );
+  },
+);
 
 /** The quiet 44px disc used for Back, Close and secondary phone actions. */
 export const PhoneTopBarAction = React.forwardRef<

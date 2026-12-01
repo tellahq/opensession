@@ -158,6 +158,9 @@ export const sidebarStyles = stylex.create({
       },
     },
   },
+  // See SIDEBAR_PLACE_DENSITY_VARS. Replaces density's tool pad outright
+  // (StyleX merges by property), so it holds at both densities.
+  placeRows: { "--sidebar-tool-pad": scale.rowPadVar },
   rail: {
     position: "relative",
     display: "flex",
@@ -869,6 +872,18 @@ export const sidebarStyles = stylex.create({
 export const SIDEBAR_DENSITY_VARS = sx(sidebarStyles.density);
 
 /**
+ * The same scale for a place's own list in the new layout (Library's pages,
+ * Channels' conversations). Those rows wear the tool row's class, but here
+ * they are the place's content rather than a utility strip above it, so they
+ * take the full line the session rows in Sessions do: 36px, 30px compact.
+ * Every place's sidebar then steps down its column at one rhythm.
+ */
+export const SIDEBAR_PLACE_DENSITY_VARS = sx(
+  sidebarStyles.density,
+  sidebarStyles.placeRows,
+);
+
+/**
  * The rail's HORIZONTAL scale, the counterpart to the vertical one above, on
  * the same element.
  *
@@ -1411,7 +1426,12 @@ export function sidebarHeader(options: SidebarHeaderOptions): string {
  * before the ink starts.
  */
 export function sidebarBandHeading(): string {
-  return sx(sidebarStyles.bandHeading, sidebarStyles.stickyBand);
+  // Under a place title a band (Team's Working now, Library's Automations)
+  // is a caption like Sessions' Active, so it takes the same new-layout type.
+  return cn(
+    LANE_NEW_LAYOUT,
+    sx(sidebarStyles.bandHeading, sidebarStyles.stickyBand),
+  );
 }
 
 export interface SidebarWorkspacesBandOptions {
