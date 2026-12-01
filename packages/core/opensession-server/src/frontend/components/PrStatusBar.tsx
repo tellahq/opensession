@@ -1451,16 +1451,15 @@ export function PrStatusBar({
             </a>
           </Tooltip>
         ) : (
-          <Tooltip
-            label={prLoadError || "Open the Review tab"}
-            side="bottom"
-            align="start"
-            multiline={Boolean(prLoadError)}
+          // Without a PR the headline is a plain statement: the action pill
+          // beside it is the thing to press, and a second control here only
+          // showed up as a stray grey plate on hover. A load error has its
+          // own line under the row.
+          <span
+            className={cn(WS_SUMMARY_LABEL, "flex flex-initial items-center")}
           >
-            <Button variant="ghost" size="sm" onClick={() => onOpenPrTab?.()}>
-              {headlineLabel}
-            </Button>
-          </Tooltip>
+            {headlineBody}
+          </span>
         )}
         {/* The number only takes the room left over (a zero basis that
             grows), so on a tight card it gives way before the headline is
