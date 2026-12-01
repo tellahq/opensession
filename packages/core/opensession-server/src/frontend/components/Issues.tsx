@@ -230,7 +230,7 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
           )
         ) : groups.length === 0 ? (
           <EmptyState
-            placement="page"
+            placement={query ? "block" : "page"}
             icon={<IconIssue size={22} />}
             title={query ? "No matching issues" : "No open issues"}
           >

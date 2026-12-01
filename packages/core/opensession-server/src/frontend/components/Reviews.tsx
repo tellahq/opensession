@@ -425,7 +425,7 @@ export function Reviews({
         {filtered.length === 0 ? (
           <div className="flex flex-1 justify-center">
             <EmptyState
-              placement="page"
+              placement={prSessions.length === 0 ? "page" : "block"}
               icon={<IconPullRequest size={22} />}
               title={
                 prSessions.length === 0
