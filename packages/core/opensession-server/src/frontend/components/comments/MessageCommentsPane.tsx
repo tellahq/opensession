@@ -142,7 +142,7 @@ export function MessageCommentsPane({
         onClose={closeMessageComments}
         phone
         label="Comments"
-        sheetClassName="max-h-[88dvh]"
+        sheetXstyle={styles.sheet}
       >
         <div {...stylex.props(styles.sheetHead)}>
           <h2 {...stylex.props(styles.title, styles.sheetTitle)}>Comments</h2>
@@ -299,6 +299,7 @@ function useSessionReactions(sessionId: string) {
 }
 
 const styles = stylex.create({
+  sheet: { maxHeight: reviewSize.commentsSheetMax },
   nav: { display: "flex", alignItems: "center", gap: space.s2 },
   up: { rotate: "180deg" },
   sheetHead: {

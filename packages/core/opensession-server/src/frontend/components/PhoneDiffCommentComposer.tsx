@@ -95,10 +95,8 @@ export function PhoneDiffCommentComposer({
         variant="palette"
         width="full"
         initialFocus={input}
-        // Modal has no full-screen palette: every override below sets a
-        // property the palette's viewport and shell leave alone, or a
-        // longhand StyleX emits after their shorthand, so none of them ties.
-        className={stylex.props(styles.editor).className}
+        viewportXstyle={styles.viewport}
+        xstyle={styles.editor}
       >
         <div {...stylex.props(styles.head)}>
           <Modal.Title className={stylex.props(styles.title).className}>
@@ -189,22 +187,19 @@ export function PhoneDiffCommentComposer({
 }
 
 const styles = stylex.create({
+  // Full screen: the viewport clears the notch and the soft keyboard instead
+  // of padding its popup, and the editor fills it edge to edge.
+  viewport: {
+    alignItems: "stretch",
+    paddingInline: 0,
+    paddingTop: phoneEditor.safeTop,
+    paddingBottom: phoneEditor.keyboard,
+  },
   editor: {
-    // Stretched down the viewport, its margins cancelling the viewport's
-    // padding and clearing the notch and the soft keyboard instead.
-    alignSelf: "stretch",
-    marginTop: {
-      default: phoneEditor.top,
-      [media.narrow]: phoneEditor.topNarrow,
-    },
-    marginBottom: phoneEditor.bottom,
-    marginInline: phoneEditor.side,
+    height: "100%",
     minHeight: 0,
-    borderTopLeftRadius: 0,
-    borderTopRightRadius: 0,
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
-    backgroundImage: phoneEditor.pageFill,
+    borderRadius: 0,
+    backgroundColor: color.page,
     paddingBottom: phoneEditor.safeBottom,
   },
   head: {

@@ -52,6 +52,8 @@ export const reviewSize = stylex.defineConsts({
   commentsPaneWidth: "min(400px, calc(100% - 16px))",
   /** The phone comments sheet's body clears the home indicator. */
   commentsSheetBottom: "calc(1.5rem + env(safe-area-inset-bottom))",
+  /** The phone comments sheet stops short of the full sheet height. */
+  commentsSheetMax: "88dvh",
   /** A comment's header row: the height of its 28px action chips, so a
    *  row without them lines up with one that has them. */
   commentHeadMin: "28px",
@@ -139,18 +141,13 @@ export const diffHeaderMarker = stylex.defineMarker();
 
 /**
  * The phone diff-comment editor fills the screen inside Modal's palette
- * viewport. The viewport pads its popup (16px at the sides and foot, 11vh or
- * 7vh on top); the editor's margins hand that back and keep it clear of the
- * notch and the soft keyboard instead (`--kb-inset`, lib/keyboard-inset.ts).
+ * viewport, clear of the notch and the soft keyboard (`--kb-inset`,
+ * lib/keyboard-inset.ts).
  */
 export const phoneEditor = stylex.defineConsts({
-  top: "calc(env(safe-area-inset-top) - 11vh)",
-  topNarrow: "calc(env(safe-area-inset-top) - 7vh)",
-  bottom: "calc(var(--kb-inset, 0px) - 16px)",
-  side: "-16px",
+  safeTop: "env(safe-area-inset-top)",
+  keyboard: "var(--kb-inset, 0px)",
   safeBottom: "env(safe-area-inset-bottom)",
   /** The selected code, at most a quarter of the editor. */
   contextMax: "25%",
-  /** The page's own fill, laid over the palette's glass. */
-  pageFill: "linear-gradient(var(--bg), var(--bg))",
 });
