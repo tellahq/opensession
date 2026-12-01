@@ -6,17 +6,15 @@ import { PR_WEBHOOK_FALLBACK_POLL_MS } from "../lib/poll";
 import { useLinksInBrowserTab } from "../lib/links-in-browser-tab";
 import { previewOpenable, stagingHref } from "../lib/preview-url";
 import type { PrDetails, SessionPrRef } from "../lib/types";
-import { cn } from "../ui/cn";
+import type { StyleXStyles } from "@stylexjs/stylex";
+import { markStyles } from "../lib/pr-tone-classes";
+import { focusStyles } from "../ui/focus-styles";
+import { sx } from "../ui/sx";
 import { toast } from "../ui/toast";
 import { Tooltip } from "../ui/tooltip";
 import { IconGlobe } from "./icons";
 
 type PrStaging = NonNullable<PrDetails["staging"]>;
-
-/** Pointer and press. The press step also takes a hair of scale, which is what
- *  makes a 28px target feel like it answered. */
-export const SUMMARY_MARK_HOVER =
-  "hover:bg-current/22 " + "active:scale-press active:bg-current/34";
 
 /** The preview deploy of one of a workspace's other PRs, read through the
  *  session's PR API for that PR's branch. Null when it has none. */
@@ -51,10 +49,14 @@ export function PrRefStagingMark({
   staging,
   number,
   className,
+  xstyle,
 }: {
   staging: PrStaging;
   number?: number;
+  /** Placement from a caller still on utilities (layout only). */
   className?: string;
+  /** Placement from a StyleX caller. */
+  xstyle?: StyleXStyles;
 }) {
   // With "Open links in the Browser tab" off, every click is the anchor's own.
   const shell = use(NavigationContext);
@@ -77,10 +79,14 @@ export function PrRefStagingMark({
         rel="noopener"
         aria-label={`Preview environment${subject}`}
         aria-disabled={!openable || undefined}
-        className={cn(
-          "grid size-6.5 place-items-center rounded-md no-underline focus-ring",
-          openable ? "text-green" : "text-yellow",
-          openable ? SUMMARY_MARK_HOVER : "cursor-default",
+        {...sx(
+          [
+            markStyles.mark,
+            focusStyles.ring,
+            openable ? markStyles.green : markStyles.yellow,
+            openable ? markStyles.live : markStyles.inert,
+            xstyle,
+          ],
           className,
         )}
         onClick={(e) => {

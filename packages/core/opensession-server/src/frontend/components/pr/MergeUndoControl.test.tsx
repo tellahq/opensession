@@ -17,5 +17,5 @@ test("shows a bare glyph without a deadline", () => {
     <MergeUndoControl onUndo={() => undefined} />,
   );
   expect(html).toContain('aria-label="Undo merge"');
-  expect(html).not.toContain("tabular-nums");
+  expect(html).not.toContain("MergeUndoControl__styles.slot");
 });

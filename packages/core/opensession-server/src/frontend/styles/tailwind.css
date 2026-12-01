@@ -554,9 +554,6 @@
   /* The stroke of a crop region's handles in the lightbox: the edge bars,
 	   matching the corner marks' 3px borders. */
   --spacing-handle-stroke: 3px;
-  /* A phone sheet's title bar inset: its 44px discs sit concentric with the
-	   sheet's corner (the new-session sheet). */
-  --spacing-sheet-inset: 18px;
   /* Where reply suggestions start: the composer's content inset
 	   (`--composer-inset-left`, 15px, 13px on a phone; lib/composer-classes)
 	   plus the 4px the row keeps for the pills' cast shadow.

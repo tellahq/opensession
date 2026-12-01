@@ -1,18 +1,31 @@
 import type * as React from "react";
 import * as stylex from "@stylexjs/stylex";
+import { color, media, space } from "../ui/tokens.stylex";
+import { wsRowMarker } from "../lib/workspace.stylex";
 import { Button } from "../ui/button";
 import { WorkspaceSummaryRow } from "./WorkspaceSummaryRow";
-import { space } from "../ui/tokens.stylex";
 import { Menu } from "../ui/menu";
 import { Tooltip } from "../ui/tooltip";
-import {
-  WS_SUMMARY_LABEL,
-  WS_SUMMARY_RAIL,
-} from "../lib/workspace-summary-classes";
-import { cn } from "../ui/cn";
+import { wsSummary } from "../lib/workspace-summary-classes";
 import { IconPeople, IconPlus } from "./icons";
 
 const styles = stylex.create({
+  addGlyph: {
+    color: color.faint,
+  },
+  addLabel: {
+    color: color.dim,
+  },
+  addPlus: {
+    flexShrink: 0,
+    color: {
+      default: color.faint,
+      [stylex.when.ancestor(":hover", wsRowMarker)]: {
+        default: null,
+        [media.hover]: color.fg,
+      },
+    },
+  },
   // Parked at the heading's right end, its glyph on the rows' right edge.
   end: {
     marginInlineStart: "auto",
@@ -88,14 +101,11 @@ export function WorkspaceSummaryAddRow({
         disabled={disabled}
         aria-label={action}
       >
-        <span className={WS_SUMMARY_RAIL}>
-          <IconPeople size={20} className="text-faint" />
+        <span {...stylex.props(wsSummary.rail)}>
+          <IconPeople size={20} {...stylex.props(styles.addGlyph)} />
         </span>
-        <span className={cn(WS_SUMMARY_LABEL, "text-dim")}>{label}</span>
-        <IconPlus
-          size={20}
-          className="shrink-0 text-faint group-hover/ws:text-fg"
-        />
+        <span {...stylex.props(wsSummary.label, styles.addLabel)}>{label}</span>
+        <IconPlus size={20} {...stylex.props(styles.addPlus)} />
       </Menu.Trigger>
       <Menu.Popup align="end" sideOffset={6}>
         {children}

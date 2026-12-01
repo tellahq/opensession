@@ -74,15 +74,17 @@ export const msgStyles = stylex.create({
    */
   ownTurn: { paddingTop: space.s4 },
   /**
-   * Speaker label. Right-aligned (row-reverse) so the identity dot lands on
-   * the outer edge, mirroring the assistant side. The ::selection mask is for
-   * WebKit: it paints a highlight over unselectable label text caught inside
-   * a selection range, and a fully transparent background is ignored.
+   * Speaker label over a person's right-aligned bubble: picture, then name,
+   * read left to right like any byline. The time is not here: it sits in the
+   * row under the bubble, where your own messages show theirs. The
+   * ::selection mask is for WebKit: it paints a highlight over unselectable
+   * label text caught inside a selection range, and a fully transparent
+   * background is ignored.
    */
   label: {
     marginBottom: space.s4,
     display: "flex",
-    flexDirection: "row-reverse",
+    justifyContent: "flex-end",
     alignItems: "center",
     gap: space.s6,
     fontSize: text.meta,

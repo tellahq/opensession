@@ -35,6 +35,9 @@ import {
 } from "../../lib/notifications";
 import { getCurrentUser } from "../UserPicker";
 import { Select, SettingRow } from "./shared";
+import * as stylex from "@stylexjs/stylex";
+import { color, space } from "../../ui/tokens.stylex";
+import { settingsMedia } from "../../lib/settings.stylex";
 
 // ── Notifications ──────────────────────────────────────────────────────────
 
@@ -151,7 +154,7 @@ export function NotificationsPanel() {
         <SettingRow
           title="Sound"
           control={
-            <div className="flex items-center gap-2">
+            <div {...stylex.props(styles.soundControl)}>
               <Select
                 label="Sound"
                 value={s.sound}
@@ -168,7 +171,7 @@ export function NotificationsPanel() {
                 disabled={s.sound === "none"}
                 title="Play sound"
                 aria-label={isPhone ? "Play sound" : undefined}
-                className="shrink-0"
+                xstyle={styles.playButton}
               >
                 {isPhone ? undefined : "Test"}
               </Button>
@@ -213,9 +216,23 @@ export function NotificationsPanel() {
           />
         ))}
       </SettingCard>
-      <SettingsHint className={alertError ? "text-red" : undefined}>
+      <SettingsHint xstyle={alertError ? styles.hintError : null}>
         {alertError || "Everything still lands in your inbox."}
       </SettingsHint>
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  soundControl: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  playButton: {
+    flexShrink: 0,
+  },
+  hintError: {
+    color: color.red,
+  },
+});

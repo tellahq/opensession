@@ -1154,8 +1154,6 @@ html[data-accent="green"] {
 	   `data-pulse` is the StyleX PulseDot (ui/status.tsx), which carries the
 	   attribute itself so no rename can orphan it. */
   [data-pulse],
-  .pr-check-mark-pending,
-  .prc-mark-pending,
   .rv-check-dot-pending {
     animation-duration: 1.4s !important;
     animation-iteration-count: infinite !important;
@@ -1166,10 +1164,6 @@ html[data-accent="green"] {
   }
   /* The caret below also has its animation in this file (see "Transcript
 	   liveness" further down), so this duration restates the rule's value. */
-  .pr-bar-checking {
-    animation-duration: 1.6s !important;
-    animation-iteration-count: infinite !important;
-  }
   .msg-streaming .msg-body-assistant::after {
     animation-duration: 1s !important;
     animation-iteration-count: infinite !important;

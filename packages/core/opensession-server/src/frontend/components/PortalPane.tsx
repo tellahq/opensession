@@ -1,3 +1,5 @@
+import * as stylex from "@stylexjs/stylex";
+import { space } from "../ui/tokens.stylex";
 import type { PortalTarget } from "../lib/portals";
 import { Dot } from "../ui/status";
 import { Button } from "../ui/button";
@@ -29,7 +31,7 @@ export function PortalPane({
       keepAliveKey={keepAliveKey}
       commentSessionId={commentSessionId}
       sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads"
-      leading={<Dot tone="green" className="mr-1" />}
+      leading={<Dot tone="green" xstyle={[styles.dot]} />}
       actions={
         <>
           {onExpand ? (
@@ -57,3 +59,7 @@ export function PortalPane({
     />
   );
 }
+
+const styles = stylex.create({
+  dot: { marginRight: space.s4 },
+});

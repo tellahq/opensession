@@ -82,31 +82,29 @@ async function main() {
     );
     expect("the engine is on", setup.engine?.piEnabled === true);
 
-    // The model tools, fetched from their publishers for real: on a Mac this
-    // is also the check that each is still signed by its publisher.
+    // The model tools, fetched from their publishers for real, at the
+    // versions this release runs (src/local-tools-pins.json): the check that
+    // both are still served, and on a Mac that each is signed by its publisher.
     const toolEnv = { HOME: home, PATH: process.env.PATH };
-    if (server.tools.managed.has("claude")) {
-      const version = await output(
-        server.tools.path("claude"),
-        ["--version"],
-        toolEnv,
-      );
-      console.log(`     Claude Code says ${version}`);
+    for (const name of ["claude", "codex"]) {
+      const pinned = server.tools.pinned(name);
+      if (name === "codex")
+        expect(
+          "Codex is not downloaded before it is used",
+          !server.tools.installed("codex"),
+        );
+      // Codex through its stand-in on PATH, which fetches it when first run.
+      const file =
+        name === "codex"
+          ? path.join(server.tools.binDir, "codex")
+          : server.tools.path("claude");
+      const version = await output(file, ["--version"], toolEnv);
+      console.log(`     ${server.tools.label(name)} says ${version}`);
       expect(
-        "Claude Code was downloaded and runs",
-        /^\d+\.\d+\.\d+/.test(version),
+        `${server.tools.label(name)} ${pinned} was downloaded and runs`,
+        version.split(/\s+/).includes(pinned),
       );
-    } else {
-      console.log("     this machine has its own Claude Code; not downloaded");
     }
-    const codex = path.join(server.tools.binDir, "codex");
-    expect(
-      "Codex is not downloaded before it is used",
-      !server.tools.installed("codex"),
-    );
-    const version = await output(codex, ["--version"], toolEnv);
-    console.log(`     Codex says ${version}`);
-    expect("Codex is downloaded when first run", /^codex-cli \d/.test(version));
     const pids = server.readPlan().pids || [];
     await server.stop();
     expect(
