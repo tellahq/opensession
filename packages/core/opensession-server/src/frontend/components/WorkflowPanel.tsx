@@ -1,4 +1,20 @@
 import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  font,
+  geometry,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { workflowPanel } from "../lib/workspace.stylex";
 import { section } from "../ui/section";
 import { useAgentName } from "../hooks/useAgentName";
 import React, { useEffect, useState } from "react";
@@ -99,13 +115,10 @@ const RUN_TONE: Record<
 /** The card's plate and the rows inside it: the Info panel's list grammar
  *  (the panel plate, ui/section), so an agent row lines up with a portal or a changed
  *  file rather than inventing a third row shape. */
-const CARD_CLASS = "overflow-hidden rounded-lg bg-panel p-1";
 /** An agent row: a ListRow holding its label line and, under it, a second
  *  line for what it wrote or what it runs on. */
-const AGENT_ROW = "flex-col items-stretch gap-0.5";
 /** A toggle under the agent rows (tool calls, the result): the same ListRow,
  *  in the quieter ink a reading gets. */
-const FOOTER_ROW = "text-meta font-medium text-dim hover:text-fg";
 
 /** Status mark: glyphs for the terminal states (✓/✕ stay legible at a glance
  *  — a red accent dot and an error dot would read the same), pulsing yellow
@@ -121,12 +134,12 @@ function StatusMark({ status }: { status: WorkflowAgentSnapshot["status"] }) {
       <Glyph
         size={16}
         dense
-        className={cn("shrink-0", ok ? "text-green" : "text-red")}
+        {...stylex.props(styles.noShrink, ok ? styles.okInk : styles.failInk)}
       />
     );
   }
   return (
-    <span className="flex size-4 shrink-0 items-center justify-center">
+    <span {...stylex.props(styles.k129)}>
       {status === "running" ? <PulseDot /> : <Dot tone="line" />}
     </span>
   );
@@ -182,8 +195,10 @@ function Chip({
       tone={
         tone === "green" ? "success" : tone === "red" ? "danger" : "neutral"
       }
-      variant={tone ? "soft" : "outline"}
-      className="max-w-30 truncate"
+      variant={tone ? CHIP_VARIANT.toned : CHIP_VARIANT.plain}
+      xstyle={styles.chipWidth}
+      // A separate class: the badge only sets `nowrap` of the truncation.
+      className={stylex.props(styles.truncate).className}
     >
       {children}
     </Badge>
@@ -197,16 +212,16 @@ function Chip({
 function WriteLine({ a }: { a: WorkflowAgentSnapshot }) {
   const files = a.filesChanged ?? 0;
   return (
-    <div className="flex min-w-0 items-center gap-1.5 pl-5 text-meta text-faint">
+    <div {...stylex.props(styles.k200)}>
       {a.branch && (
-        <span className="min-w-0 truncate" title={a.branch}>
+        <span {...stylex.props(styles.k202)} title={a.branch}>
           ⑂ {a.branch}
         </span>
       )}
       {a.changed ? (
-        <span className="shrink-0 tabular-nums">
-          <span className="text-green">+{a.insertions ?? 0}</span>{" "}
-          <span className="text-red">−{a.deletions ?? 0}</span>
+        <span {...stylex.props(styles.k207)}>
+          <span {...stylex.props(styles.k208)}>+{a.insertions ?? 0}</span>{" "}
+          <span {...stylex.props(styles.k209)}>−{a.deletions ?? 0}</span>
           {files > 0 && (
             <span>
               {" "}
@@ -215,13 +230,15 @@ function WriteLine({ a }: { a: WorkflowAgentSnapshot }) {
           )}
         </span>
       ) : (
-        a.status === "done" && <span className="shrink-0">no changes</span>
+        a.status === "done" && (
+          <span {...stylex.props(styles.k218)}>no changes</span>
+        )
       )}
       {a.merged === "merged" && (
-        <span className="shrink-0 font-medium text-green">merged</span>
+        <span {...stylex.props(styles.k221)}>merged</span>
       )}
       {a.merged === "conflict" && (
-        <span className="shrink-0 font-medium text-red">conflict</span>
+        <span {...stylex.props(styles.k224)}>conflict</span>
       )}
     </div>
   );
@@ -241,17 +258,11 @@ function AgentRail({
 }) {
   return (
     <>
-      {model && (
-        <span className="min-w-0 max-w-21 shrink truncate text-meta text-faint">
-          {shortModel(model)}
-        </span>
-      )}
-      <span className="w-12 shrink-0 whitespace-nowrap text-right text-meta text-faint tabular-nums">
+      {model && <span {...stylex.props(styles.k245)}>{shortModel(model)}</span>}
+      <span {...stylex.props(styles.k249)}>
         {tokens ? `${fmtTokens(tokens)} tok` : ""}
       </span>
-      <span className="w-11 shrink-0 whitespace-nowrap text-right text-meta text-faint tabular-nums">
-        {duration}
-      </span>
+      <span {...stylex.props(styles.k252)}>{duration}</span>
     </>
   );
 }
@@ -292,40 +303,38 @@ function NestedSessionRow({
         event.preventDefault();
         onOpen(session.id);
       }}
-      className={cn(listRowClass(), AGENT_ROW, "no-underline")}
+      className={cn(listRowClass(), stylex.props(styles.noUnderline).className)}
       title={`Open ${agentName}`}
     >
-      <span className="flex min-w-0 items-center gap-2">
-        <StatusMark status={markStatus} />
-        <span className="min-w-0 flex-1 truncate text-label text-fg">
-          {session.label && session.label !== session.id
-            ? session.label
-            : agentName}
+      <span {...stylex.props(styles.agentRowBody)}>
+        <span {...stylex.props(styles.k298)}>
+          <StatusMark status={markStatus} />
+          <span {...stylex.props(styles.k300)}>
+            {session.label && session.label !== session.id
+              ? session.label
+              : agentName}
+          </span>
+          <span {...stylex.props(styles.k305)}>
+            {session.status.replace("_", " ")}
+          </span>
         </span>
-        <span className="shrink-0 text-meta text-faint">
-          {session.status.replace("_", " ")}
+        <span {...stylex.props(styles.k309)}>
+          <span {...stylex.props(styles.k310)} title={details.join(" · ")}>
+            {details.join(" · ")}
+          </span>
+          {session.prUrl && (
+            <Badge tone="success" variant="soft" xstyle={styles.prBadge}>
+              PR
+            </Badge>
+          )}
         </span>
-      </span>
-      <span className="flex min-w-0 items-center gap-1.5 pl-5 text-meta text-faint">
-        <span className="min-w-0 truncate" title={details.join(" · ")}>
-          {details.join(" · ")}
-        </span>
-        {session.prUrl && (
-          <Badge tone="success" variant="soft" className="ml-auto shrink-0">
-            PR
-          </Badge>
-        )}
       </span>
     </a>
   );
 }
 
 function DetailPre({ text }: { text: string }) {
-  return (
-    <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-sm bg-hover p-2 font-mono text-meta leading-relaxed text-dim">
-      {text}
-    </pre>
-  );
+  return <pre {...stylex.props(styles.k325)}>{text}</pre>;
 }
 
 export function WorkflowPanel({
@@ -411,18 +420,24 @@ export function WorkflowPanel({
             onBack={onBack}
             trailing={
               anyRunning && (
-                <Badge tone="warning" dot className="mr-1 animate-pulse">
+                <Badge
+                  tone="warning"
+                  dot
+                  xstyle={styles.runningBadge}
+                  // A separate class: the badge sets no animation.
+                  className={stylex.props(styles.pulse).className}
+                >
                   running
                 </Badge>
               )
             }
           />
         )}
-        <div className="grid gap-4 px-2 pt-1 pb-6">
+        <div {...stylex.props(styles.k421)}>
           {empty ? (
             <WorkflowsEmptyState />
           ) : (
-            <div className="grid gap-3">{cards}</div>
+            <div {...stylex.props(styles.k425)}>{cards}</div>
           )}
         </div>
       </>
@@ -443,7 +458,7 @@ export function WorkflowPanel({
       >
         <span>Agents</span>
         {anyRunning && (
-          <span className="inline-flex shrink-0 items-center gap-1.5 text-yellow">
+          <span {...stylex.props(styles.k446)}>
             <PulseDot size={7} />
             running
           </span>
@@ -478,23 +493,24 @@ function SubagentsCard({
   if (errorN) meta.push(`${errorN} failed`);
   if (tokens) meta.push(`${fmtTokens(tokens)} tok`);
   return (
-    <div className={CARD_CLASS}>
-      <div className="px-2 pb-2.5 pt-1">
-        <div className="flex items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-label font-semibold text-fg">
-            Sub-agents
-          </span>
+    <div {...stylex.props(styles.card)}>
+      <div {...stylex.props(styles.k482)}>
+        <div {...stylex.props(styles.k483)}>
+          <span {...stylex.props(styles.k484)}>Sub-agents</span>
           {runningN > 0 && (
-            <Badge tone="warning" dot className="animate-pulse">
+            <Badge
+              tone="warning"
+              dot
+              // A separate class: the badge sets no animation.
+              className={stylex.props(styles.pulse).className}
+            >
               running
             </Badge>
           )}
         </div>
-        <div className="mt-0.5 truncate text-meta text-faint tabular-nums">
-          {meta.join(" · ")}
-        </div>
+        <div {...stylex.props(styles.k493)}>{meta.join(" · ")}</div>
       </div>
-      <div className="flex flex-col">
+      <div {...stylex.props(styles.k497)}>
         {subagents.map((s, i) => {
           const openable = Boolean(s.id && onOpen);
           const durMs =
@@ -507,10 +523,12 @@ function SubagentsCard({
           return (
             <ListRow
               key={s.id ?? `pending-${i}`}
-              className={cn(
-                AGENT_ROW,
-                !openable && "cursor-default hover:bg-transparent",
-              )}
+              // A row with nowhere to open draws no hover wash: its whole
+              // look is its own (`staticRow`), not the plain row's.
+              variant={openable ? "plain" : "bare"}
+              className={
+                openable ? undefined : stylex.props(styles.staticRow).className
+              }
               onClick={() => {
                 if (s.id && onOpen) onOpen(s.id, s.label);
               }}
@@ -518,26 +536,26 @@ function SubagentsCard({
                 openable ? "Open this sub-agent's conversation" : undefined
               }
             >
-              <span className="flex min-w-0 items-center gap-2">
-                <StatusMark status={s.status} />
-                <span className="min-w-0 flex-1 truncate text-label text-fg">
-                  {s.label}
+              <span {...stylex.props(styles.agentRowBody)}>
+                <span {...stylex.props(styles.k521)}>
+                  <StatusMark status={s.status} />
+                  <span {...stylex.props(styles.k523)}>{s.label}</span>
+                  <AgentRail
+                    tokens={s.tokensOut}
+                    duration={durMs !== undefined ? fmtDuration(durMs) : ""}
+                  />
                 </span>
-                <AgentRail
-                  tokens={s.tokensOut}
-                  duration={durMs !== undefined ? fmtDuration(durMs) : ""}
-                />
-              </span>
-              {/* A sub-agent is asked for in a sentence, so its label wants
+                {/* A sub-agent is asked for in a sentence, so its label wants
 							    the whole line. What kind it is and what it runs on go
 							    under it, the same second line a write agent gets. */}
-              {(s.agentType || s.model) && (
-                <span className="truncate pl-5 text-meta text-faint">
-                  {[s.agentType, s.model && shortModel(s.model)]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              )}
+                {(s.agentType || s.model) && (
+                  <span {...stylex.props(styles.k535)}>
+                    {[s.agentType, s.model && shortModel(s.model)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                )}
+              </span>
             </ListRow>
           );
         })}
@@ -552,33 +570,36 @@ function SubagentsCard({
  *  to read in a panel column. */
 function WorkflowsEmptyState() {
   return (
-    <div className="grid gap-4">
+    <div {...stylex.props(styles.k555)}>
       <EmptyState
         icon={<IconStack size={22} />}
         title="No agents yet"
-        className="px-2 py-6"
+        xstyle={styles.emptyPad}
       >
-        Ask this session to <span className="text-fg">use a workflow</span> and
-        it fans out many small agents at once, then combines what they find.
+        Ask this session to{" "}
+        <span {...stylex.props(styles.k561)}>use a workflow</span> and it fans
+        out many small agents at once, then combines what they find.
       </EmptyState>
-      <div className="grid gap-1.5">
+      <div {...stylex.props(styles.k564)}>
         <div {...stylex.props(section.label, section.panelLabel)}>Try</div>
-        <CardList as="ul" className="rounded-lg">
+        <CardList
+          as="ul"
+          // Corner longhands, which StyleX ranks over the card's own
+          // borderRadius: the list keeps the step under a card's.
+          className={stylex.props(styles.tryCorner).className}
+        >
           {[
             "Use a workflow to audit every route for missing auth checks.",
             "Use a workflow to compare 3 approaches and pick a winner.",
             "Use a workflow with write agents: one per file, then merge.",
           ].map((s) => (
-            <li
-              key={s}
-              className="px-3 py-2.5 text-label leading-snug text-dim"
-            >
+            <li key={s} {...stylex.props(styles.k574)}>
               {s}
             </li>
           ))}
         </CardList>
       </div>
-      <p className="px-2 text-supporting leading-snug text-faint">
+      <p {...stylex.props(styles.k581)}>
         Agents read this worktree. Write agents each get their own branch, and
         merging back is explicit.
       </p>
@@ -738,28 +759,28 @@ function RunCard({
   const tone = RUN_TONE[run.status];
   const stringResult = z.string().safeParse(run.result);
   return (
-    <div className={CARD_CLASS}>
-      <div className="flex items-center justify-between gap-2 px-2 pb-2.5 pt-1">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <span className="truncate text-label font-semibold text-fg">
-              {run.name}
-            </span>
+    <div {...stylex.props(styles.card)}>
+      <div {...stylex.props(styles.k742)}>
+        <div {...stylex.props(styles.k743)}>
+          <div {...stylex.props(styles.k744)}>
+            <span {...stylex.props(styles.k745)}>{run.name}</span>
             {tone && (
               <Badge
                 tone={tone}
                 dot={run.status === "running"}
-                className={cn(run.status === "running" && "animate-pulse")}
+                // A separate class: the badge sets no animation.
+                className={
+                  stylex.props(run.status === "running" && styles.pulse)
+                    .className
+                }
               >
                 {run.status}
               </Badge>
             )}
           </div>
-          <div className="mt-0.5 truncate text-meta text-faint tabular-nums">
-            {meta.join(" · ")}
-          </div>
+          <div {...stylex.props(styles.k758)}>{meta.join(" · ")}</div>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div {...stylex.props(styles.k762)}>
           {run.status === "running" && (
             <Button
               variant="soft"
@@ -790,22 +811,15 @@ function RunCard({
         </div>
       </div>
       {run.warnings?.map((warning) => (
-        <div
-          key={warning.kind}
-          className="px-2 pb-2 text-meta leading-snug text-yellow"
-        >
+        <div key={warning.kind} {...stylex.props(styles.k795)}>
           {warning.message}
         </div>
       ))}
       {!!run.sessions?.length && (
-        <div className="flex flex-col">
-          <div className="flex items-baseline gap-2 px-2 pb-px pt-0.5">
-            <span className="min-w-0 flex-1 truncate text-meta font-medium text-faint">
-              Sessions
-            </span>
-            <span className="shrink-0 text-meta text-faint tabular-nums">
-              {run.sessions.length}
-            </span>
+        <div {...stylex.props(styles.k801)}>
+          <div {...stylex.props(styles.k802)}>
+            <span {...stylex.props(styles.k803)}>Sessions</span>
+            <span {...stylex.props(styles.k806)}>{run.sessions.length}</span>
           </div>
           {run.sessions.map((session) => (
             <NestedSessionRow
@@ -819,7 +833,7 @@ function RunCard({
       {(hasPhaseActivity ||
         ((run.status === "running" || run.status === "paused") &&
           groups.order.length > 0)) && (
-        <div className="flex flex-col">
+        <div {...stylex.props(styles.k822)}>
           {groups.loose.map(agentRow)}
           {groups.order.map((title) => {
             const agents = groups.byPhase.get(title)!;
@@ -848,18 +862,18 @@ function RunCard({
                 {/* The phase label sits quieter than the agent names under
 								    it, and its count holds the rail's right edge, so a
 								    group reads as a heading over rows. */}
-                <div className="flex items-baseline gap-2 px-2 pb-px pt-2 first:pt-0.5 phone:flex-col phone:items-stretch phone:gap-0">
+                <div {...stylex.props(styles.k851)}>
                   <span
-                    className={cn(
-                      "min-w-0 flex-1 truncate text-meta font-medium",
+                    {...stylex.props(
+                      styles.k853,
                       run.status === "running" && title === run.currentPhase
-                        ? "text-dim"
-                        : "text-faint",
+                        ? styles.k853_1
+                        : styles.k853_2,
                     )}
                   >
                     {title}
                   </span>
-                  <span className="shrink-0 text-meta text-faint tabular-nums phone:truncate">
+                  <span {...stylex.props(styles.k862)}>
                     {phaseMeta.join(" · ")}
                   </span>
                 </div>
@@ -877,36 +891,36 @@ function RunCard({
         run.logs.length > 0 ||
         (run.status === "error" && run.error) ||
         (run.status === "done" && run.result !== undefined)) && (
-        <div className="mx-2 mt-1 border-t border-divider" />
+        <div {...stylex.props(styles.k880)} />
       )}
       {!!run.mcpCalls?.length && (
         <div>
           <ListRow
             align="center"
-            className={FOOTER_ROW}
+            xstyle={[styles.footerRow]}
             onClick={() => setShowMcp((v) => !v)}
           >
             {showMcp ? "Hide" : "Show"} tool calls
-            <span className="ml-auto shrink-0 tabular-nums text-faint">
+            <span {...stylex.props(styles.k890)}>
               {run.totals.mcpCalls ?? run.mcpCalls.length}
             </span>
           </ListRow>
           {showMcp && (
-            <div className="flex flex-col gap-0.5 px-2 pb-1.5 pt-0.5">
+            <div {...stylex.props(styles.k895)}>
               {run.mcpCalls.map((c, i) => (
-                <div
-                  key={`${c.seq}-${i}`}
-                  className="flex items-baseline gap-2 text-meta leading-snug"
-                >
+                <div key={`${c.seq}-${i}`} {...stylex.props(styles.k899)}>
                   <span
-                    className={cn("shrink-0", c.ok ? "text-faint" : "text-red")}
+                    {...stylex.props(
+                      styles.k902,
+                      c.ok ? styles.k902_1 : styles.k902_2,
+                    )}
                   >
                     {c.ok ? "·" : "✗"}
                   </span>
-                  <span className="truncate text-dim">
+                  <span {...stylex.props(styles.k906)}>
                     {c.server}.{c.tool}
                   </span>
-                  <span className="ml-auto shrink-0 text-meta text-faint tabular-nums">
+                  <span {...stylex.props(styles.k909)}>
                     {c.cached ? "cached" : `${c.ms}ms`}
                   </span>
                 </div>
@@ -916,13 +930,10 @@ function RunCard({
         </div>
       )}
       {run.logs.length > 0 && (
-        <div className="px-2 py-1.5">
-          <div className="flex flex-col gap-0.5">
+        <div {...stylex.props(styles.k919)}>
+          <div {...stylex.props(styles.k920)}>
             {(allLogs ? run.logs : run.logs.slice(-20)).map((l, i) => (
-              <div
-                key={`${l.ts}-${i}`}
-                className="text-meta leading-snug text-faint"
-              >
+              <div key={`${l.ts}-${i}`} {...stylex.props(styles.k924)}>
                 {l.message}
               </div>
             ))}
@@ -931,7 +942,7 @@ function RunCard({
             <Button
               variant="quiet"
               size="sm"
-              className="mt-1 -ml-3"
+              xstyle={styles.logsToggle}
               onClick={() => setAllLogs((v) => !v)}
             >
               {allLogs ? "Show recent" : `Show all ${run.logs.length}`}
@@ -940,7 +951,7 @@ function RunCard({
         </div>
       )}
       {run.status === "error" && run.error && (
-        <InlineAlert appearance="plain" className="px-2 py-1.5">
+        <InlineAlert appearance="plain" xstyle={styles.errorPad}>
           {run.error}
         </InlineAlert>
       )}
@@ -948,13 +959,13 @@ function RunCard({
         <div>
           <ListRow
             align="center"
-            className={FOOTER_ROW}
+            xstyle={[styles.footerRow]}
             onClick={() => setShowResult((v) => !v)}
           >
             {showResult ? "Hide result" : "Show result"}
           </ListRow>
           {showResult && (
-            <div className="px-2 pb-1.5 pt-0.5">
+            <div {...stylex.props(styles.k957)}>
               <DetailPre
                 text={
                   stringResult.success
@@ -1006,52 +1017,47 @@ const AgentRow = function AgentRow({
     : (a.error ?? a.resultPreview);
   return (
     <>
-      <ListRow
-        className={AGENT_ROW}
-        aria-expanded={open}
-        onClick={() => onToggle(a.seq)}
-      >
-        <span className="flex min-w-0 items-center gap-2">
-          <StatusMark status={a.status} />
-          <span
-            className={cn(
-              "min-w-0 flex-1 truncate text-label",
-              a.status === "cancelled" ? "text-faint line-through" : "text-fg",
+      <ListRow aria-expanded={open} onClick={() => onToggle(a.seq)}>
+        <span {...stylex.props(styles.agentRowBody)}>
+          <span {...stylex.props(styles.k1014)}>
+            <StatusMark status={a.status} />
+            <span
+              {...stylex.props(
+                styles.k1017,
+                a.status === "cancelled" ? styles.k1017_1 : styles.k1017_2,
+              )}
+            >
+              {a.label}
+            </span>
+            {a.cached && <Chip>cached</Chip>}
+            {a.modelSubstitutedFrom && (
+              <Chip title={`Requested ${shortModel(a.modelSubstitutedFrom)}`}>
+                switched
+              </Chip>
             )}
-          >
-            {a.label}
+            <AgentRail
+              model={a.model}
+              tokens={a.tokens?.output}
+              duration={duration}
+            />
           </span>
-          {a.cached && <Chip>cached</Chip>}
-          {a.modelSubstitutedFrom && (
-            <Chip title={`Requested ${shortModel(a.modelSubstitutedFrom)}`}>
-              switched
-            </Chip>
-          )}
-          <AgentRail
-            model={a.model}
-            tokens={a.tokens?.output}
-            duration={duration}
-          />
+          {a.write && <WriteLine a={a} />}
         </span>
-        {a.write && <WriteLine a={a} />}
       </ListRow>
       <div
-        className={cn(
-          "grid transition-[grid-template-rows] duration-standard ease-standard",
-          open ? "[grid-template-rows:1fr]" : "[grid-template-rows:0fr]",
-        )}
+        {...stylex.props(styles.k1039, open ? styles.k1039_1 : styles.k1039_2)}
       >
-        <div className="min-h-0 overflow-hidden">
+        <div {...stylex.props(styles.k1044)}>
           {open && (
-            <div className="mx-1 mb-1.5 mt-0.5 flex flex-col gap-1.5 rounded-md bg-hover p-2">
+            <div {...stylex.props(styles.k1046)}>
               {/* The headline affordance: what the agent actually DID, not
 							    just what it said at the end. Available even while it runs
 							    (the transcript view polls). */}
-              <div className="flex flex-wrap items-center gap-1">
+              <div {...stylex.props(styles.k1050)}>
                 {a.status !== "pending" && (
                   <Button size="sm" onClick={() => onOpenConversation(a.seq)}>
                     View conversation
-                    <span className="text-faint">→</span>
+                    <span {...stylex.props(styles.k1054)}>→</span>
                   </Button>
                 )}
                 {a.status === "running" && (
@@ -1073,16 +1079,16 @@ const AgentRow = function AgentRow({
                   </Button>
                 )}
               </div>
-              <div className="text-meta font-medium text-faint">Prompt</div>
+              <div {...stylex.props(styles.k1076)}>Prompt</div>
               <DetailPre text={promptText} />
               {(resultText || a.status === "error") && (
                 <>
                   <div
-                    className={cn(
-                      "text-meta font-medium",
+                    {...stylex.props(
+                      styles.k1081,
                       a.status === "error" || full?.outcome.error
-                        ? "text-red"
-                        : "text-faint",
+                        ? styles.k1081_1
+                        : styles.k1081_2,
                     )}
                   >
                     {a.status === "error" || full?.outcome.error
@@ -1097,14 +1103,14 @@ const AgentRow = function AgentRow({
                   <Button
                     variant="soft"
                     size="sm"
-                    className="self-start"
+                    xstyle={styles.selfStart}
                     onClick={() => onLoadDetail(a.seq)}
                   >
                     Show full prompt & result
                   </Button>
                 )}
               {detail === "loading" && (
-                <span className="text-meta text-faint">Loading…</span>
+                <span {...stylex.props(styles.k1107)}>Loading…</span>
               )}
               {detail === "missing" && (
                 // Transient failures happen (the snapshot flips done before
@@ -1124,3 +1130,604 @@ const AgentRow = function AgentRow({
     </>
   );
 };
+
+/** An agent chip's Badge variant: soft when it has a tone, outlined when
+ *  it does not. */
+const CHIP_VARIANT = { toned: "soft", plain: "outline" } as const;
+
+const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
+
+const styles = stylex.create({
+  /** A card of agent rows. */
+  card: {
+    overflow: "hidden",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    padding: space.s4,
+  },
+  /** An agent row's contents: its label line and, under it, a second line
+   *  for what it wrote or what it runs on. */
+  agentRowBody: {
+    display: "flex",
+    flex: "1",
+    minWidth: 0,
+    flexDirection: "column",
+    alignItems: "stretch",
+    gap: space.s2,
+  },
+  /** A sub-agent row with nowhere to open: the plain row's box, no wash. */
+  staticRow: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "flex-start",
+    gap: space.s10,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    borderWidth: 0,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.transparent,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+    font: "inherit",
+    color: "inherit",
+    textAlign: "left",
+    cursor: "default",
+  },
+  noUnderline: { textDecorationLine: "none" },
+  noShrink: { flexShrink: 0 },
+  okInk: { color: color.green },
+  failInk: { color: color.red },
+  chipWidth: { maxWidth: workflowPanel.chipMaxWidth },
+  truncate: { overflow: "hidden", textOverflow: "ellipsis" },
+  emptyPad: {
+    paddingInline: space.s8,
+    paddingBlock: space.s24,
+  },
+  tryCorner: {
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
+  },
+  prBadge: { marginInlineStart: "auto", flexShrink: 0 },
+  runningBadge: { marginInlineEnd: space.s4 },
+  pulse: {
+    animationName: pulse,
+    animationDuration: workflowPanel.pulseDuration,
+    animationTimingFunction: "cubic-bezier(0.4, 0, 0.6, 1)",
+    animationIterationCount: "infinite",
+  },
+  /** A toggle under the agent rows (tool calls, the result): the same
+   *  ListRow, in the quieter ink a reading gets. */
+  footerRow: {
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: {
+      default: color.dim,
+      ":hover": { default: null, [media.hover]: color.fg },
+    },
+  },
+  logsToggle: { marginTop: space.s4, marginInlineStart: `-${space.s12}` },
+  errorPad: { paddingInline: space.s8, paddingBlock: space.s6 },
+  selfStart: { alignSelf: "flex-start" },
+  k129: {
+    display: "flex",
+    width: space.s16,
+    height: space.s16,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  k200: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+    paddingLeft: space.s20,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  k202: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  k207: {
+    flexShrink: 0,
+    fontVariantNumeric: "tabular-nums",
+  },
+  k208: {
+    color: color.green,
+  },
+  k209: {
+    color: color.red,
+  },
+  k218: {
+    flexShrink: 0,
+  },
+  k221: {
+    flexShrink: 0,
+    fontWeight: weight.medium,
+    color: color.green,
+  },
+  k224: {
+    flexShrink: 0,
+    fontWeight: weight.medium,
+    color: color.red,
+  },
+  k245: {
+    maxWidth: geometry.emptySheetHeight,
+    minWidth: 0,
+    flexShrink: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  k249: {
+    width: space.s48,
+    flexShrink: 0,
+    textAlign: "right",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    whiteSpace: "nowrap",
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  k252: {
+    width: controlHeight.touch,
+    flexShrink: 0,
+    textAlign: "right",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    whiteSpace: "nowrap",
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  k298: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  k300: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    color: color.fg,
+  },
+  k305: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  k309: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+    paddingLeft: space.s20,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  k310: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  k325: {
+    maxHeight: workflowPanel.detailMaxHeight,
+    overflow: "auto",
+    borderRadius: radius.sm,
+    backgroundColor: color.hover,
+    padding: space.s8,
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    overflowWrap: "break-word",
+    whiteSpace: "pre-wrap",
+    color: color.dim,
+    ["cornerShape"]: corner.squircle,
+  },
+  k421: {
+    display: "grid",
+    gap: space.s16,
+    paddingInline: space.s8,
+    paddingTop: space.s4,
+    paddingBottom: space.s24,
+  },
+  k425: {
+    display: "grid",
+    gap: space.s12,
+  },
+  k446: {
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s6,
+    color: color.yellow,
+  },
+  k482: {
+    paddingInline: space.s8,
+    paddingTop: space.s4,
+    paddingBottom: space.s10,
+  },
+  k483: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  k484: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  k493: {
+    marginTop: space.s2,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  k497: {
+    display: "flex",
+    flexDirection: "column",
+  },
+  k521: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  k523: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    color: color.fg,
+  },
+  k535: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    paddingLeft: space.s20,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  k555: {
+    display: "grid",
+    gap: space.s16,
+  },
+  k561: {
+    color: color.fg,
+  },
+  k564: {
+    display: "grid",
+    gap: space.s6,
+  },
+  k574: {
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+    fontSize: text.label,
+    lineHeight: leading.snug,
+    color: color.dim,
+  },
+  k581: {
+    paddingInline: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.faint,
+  },
+  k742: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s8,
+    paddingInline: space.s8,
+    paddingTop: space.s4,
+    paddingBottom: space.s10,
+  },
+  k743: {
+    minWidth: 0,
+  },
+  k744: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+  },
+  k745: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  k758: {
+    marginTop: space.s2,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  k762: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+  k795: {
+    paddingInline: space.s8,
+    paddingBottom: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.yellow,
+  },
+  k801: {
+    display: "flex",
+    flexDirection: "column",
+  },
+  k802: {
+    display: "flex",
+    alignItems: "baseline",
+    gap: space.s8,
+    paddingInline: space.s8,
+    paddingTop: space.s2,
+    paddingBottom: geometry.hairline,
+  },
+  k803: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
+  k806: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  k822: {
+    display: "flex",
+    flexDirection: "column",
+  },
+  k851: {
+    display: "flex",
+    alignItems: {
+      default: "baseline",
+      [media.phone]: "stretch",
+    },
+    gap: {
+      default: space.s8,
+      [media.phone]: 0,
+    },
+    paddingInline: space.s8,
+    paddingTop: {
+      default: space.s8,
+      ":first-child": space.s2,
+    },
+    paddingBottom: geometry.hairline,
+    flexDirection: {
+      default: null,
+      [media.phone]: "column",
+    },
+  },
+  k853: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+  },
+  k862: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+    overflow: {
+      default: null,
+      [media.phone]: "hidden",
+    },
+    textOverflow: {
+      default: null,
+      [media.phone]: "ellipsis",
+    },
+    whiteSpace: {
+      default: null,
+      [media.phone]: "nowrap",
+    },
+  },
+  k880: {
+    marginInline: space.s8,
+    marginTop: space.s4,
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderColor: color.divider,
+  },
+  k890: {
+    marginLeft: "auto",
+    flexShrink: 0,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  k895: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s2,
+    paddingInline: space.s8,
+    paddingTop: space.s2,
+    paddingBottom: space.s6,
+  },
+  k899: {
+    display: "flex",
+    alignItems: "baseline",
+    gap: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+  },
+  k902: {
+    flexShrink: 0,
+  },
+  k906: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.dim,
+  },
+  k909: {
+    marginLeft: "auto",
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  k919: {
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+  },
+  k920: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  k924: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.faint,
+  },
+  k957: {
+    paddingInline: space.s8,
+    paddingTop: space.s2,
+    paddingBottom: space.s6,
+  },
+  k1014: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  k1017: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+  },
+  k1039: {
+    display: "grid",
+    transitionProperty: "grid-template-rows",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.standard,
+  },
+  k1044: {
+    minHeight: 0,
+    overflow: "hidden",
+  },
+  k1046: {
+    marginInline: space.s4,
+    marginTop: space.s2,
+    marginBottom: space.s6,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s6,
+    borderRadius: radius.md,
+    backgroundColor: color.hover,
+    padding: space.s8,
+    ["cornerShape"]: corner.squircle,
+  },
+  k1050: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s4,
+  },
+  k1054: {
+    color: color.faint,
+  },
+  k1076: {
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
+  k1081: {
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+  },
+  k1107: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  k853_1: {
+    color: color.dim,
+  },
+  k902_1: {
+    color: color.faint,
+  },
+  k1081_1: {
+    color: color.red,
+  },
+  k1017_1: {
+    color: color.faint,
+    textDecorationLine: "line-through",
+  },
+  k1039_1: {
+    gridTemplateRows: "1fr",
+  },
+  k853_2: {
+    color: color.faint,
+  },
+  k902_2: {
+    color: color.red,
+  },
+  k1081_2: {
+    color: color.faint,
+  },
+  k1017_2: {
+    color: color.fg,
+  },
+  k1039_2: {
+    gridTemplateRows: "0fr",
+  },
+});
