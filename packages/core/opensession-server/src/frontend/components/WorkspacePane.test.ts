@@ -318,7 +318,9 @@ test("a lone Review hides the tab strip, closes the toolbar gap, and keeps New t
 });
 
 test("the PR top bar leaves merge to the summary and actions menu", () => {
-  const headerStart = prPanelSource.indexOf('<TopBar as="header"');
+  const headerStart = prPanelSource.indexOf(
+    '<header className="shrink-0 bg-surface px-6 pt-4">',
+  );
   const menuStart = prPanelSource.indexOf(
     "<Menu.Root>",
     prPanelSource.indexOf("const prActions"),
@@ -327,8 +329,7 @@ test("the PR top bar leaves merge to the summary and actions menu", () => {
 
   expect(headerStart).toBeGreaterThan(-1);
   expect(menuStart).toBeGreaterThan(-1);
-  const headerEnd = prPanelSource.indexOf("</TopBar>", headerStart);
-  // Both bars (old and new layout) render the shared trailing controls.
+  const headerEnd = prPanelSource.indexOf("</header>", headerStart);
   expect(prPanelSource.slice(headerStart, headerEnd)).toContain("{barActions}");
   const barActionsStart = prPanelSource.indexOf("const barActions");
   expect(

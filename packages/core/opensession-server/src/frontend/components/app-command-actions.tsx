@@ -46,6 +46,8 @@ interface BuildAppCommandActionsOptions {
   openNextChat: () => void;
   restorableArchived: UnifiedSession[];
   sidebarCollapsed: boolean;
+  /** The sidebar cannot be hidden here (lib/sidebar-stays-open.ts). */
+  sidebarLocked: boolean;
   navigate: ReturnType<typeof useAppRoute>["navigate"];
   openPalette: () => void;
   handleNewSession: ReturnType<
@@ -74,6 +76,7 @@ export function buildAppCommandActions({
   openNextChat,
   restorableArchived,
   sidebarCollapsed,
+  sidebarLocked,
   navigate,
   openPalette,
   handleNewSession,
@@ -249,16 +252,20 @@ export function buildAppCommandActions({
       icon: <IconListCircles size={20} />,
       run: () => navigate({ view: "tasks" }),
     },
-    {
-      id: "toggle-sidebar",
-      label: sidebarCollapsed ? "Show sidebar" : "Hide sidebar",
-      description: "Toggle the workspace sidebar",
-      category: "Actions",
-      keywords: ["toggle", "panel", "navigation"],
-      shortcut: shortcutPrimaryKeys("sidebar-toggle") ?? undefined,
-      icon: <IconSidebarLeft size={20} />,
-      run: toggleSidebarCollapsed,
-    },
+    ...(sidebarLocked
+      ? []
+      : [
+          {
+            id: "toggle-sidebar",
+            label: sidebarCollapsed ? "Show sidebar" : "Hide sidebar",
+            description: "Toggle the workspace sidebar",
+            category: "Actions",
+            keywords: ["toggle", "panel", "navigation"],
+            shortcut: shortcutPrimaryKeys("sidebar-toggle") ?? undefined,
+            icon: <IconSidebarLeft size={20} />,
+            run: toggleSidebarCollapsed,
+          } satisfies CommandPaletteAction,
+        ]),
     {
       id: "toggle-theme",
       label: `Switch to ${currentTheme === "dark" ? "light" : "dark"} mode`,

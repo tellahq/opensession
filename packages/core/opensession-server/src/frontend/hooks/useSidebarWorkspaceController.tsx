@@ -21,7 +21,6 @@ import { sessionHasWorkspace } from "../lib/session-workspace";
 import { absoluteLink, copyToClipboard, sessionPath } from "../lib/share-link";
 import { matchesShortcut } from "../lib/shortcuts";
 import { getLane } from "../lib/lanes";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { isClaimed, ownedBy } from "../lib/sidebar-lanes";
 import { unreadChatsInOrder } from "../lib/unread-chats";
 import { previewSidebarSelection } from "../lib/sidebar-selection";
@@ -228,7 +227,6 @@ export function useSidebarWorkspaceController({
 
   const wsSwipeOffset = useRef(0);
   const rowColors = useRowColors();
-  const newLayout = useNewLayoutPref();
 
   function deleteDraftWsRow(row: WsRow) {
     const ws = row.workspace;
@@ -1034,11 +1032,7 @@ export function useSidebarWorkspaceController({
                   closeWsHover();
                   openSidebarSession(session);
                 }}
-                details={
-                  newLayout ? (
-                    <WsDetails row={wsHover.row} onClose={closeWsHover} />
-                  ) : undefined
-                }
+                details={<WsDetails row={wsHover.row} onClose={closeWsHover} />}
               />
             </div>
           </RowCardPopup>
