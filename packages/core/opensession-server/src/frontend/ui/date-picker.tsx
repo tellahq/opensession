@@ -139,7 +139,7 @@ export function DateRangeField({
             onValueChange={(v) => onRangeChange(...presetRange(Number(v)))}
             // The group contributes its options only; the well around them
             // belongs to the whole control.
-            className="rounded-none bg-transparent p-0"
+            bare
           >
             {presets.map((p) => (
               <SegmentedOption key={p.label} value={String(p.days)}>
@@ -409,16 +409,12 @@ function RangeCalendar({
           value={activePreset === null ? null : String(activePreset)}
           onValueChange={(v) => onPreset(Number(v))}
           // Full width, so the options divide the popup rather than huddling
-          // in one corner of it. A utility, because `[&>*]` reaches the
-          // options, which a style on the group cannot.
-          className="mb-2 flex w-full [&>*]:flex-1"
+          // in one corner of it.
+          fill
+          xstyle={styles.presetRow}
         >
           {presets.map((p) => (
-            <SegmentedOption
-              key={p.label}
-              value={String(p.days)}
-              className="justify-center"
-            >
+            <SegmentedOption key={p.label} value={String(p.days)}>
               <span {...stylex.props(styles.presetLabel)}>{p.label}</span>
             </SegmentedOption>
           ))}
@@ -704,6 +700,7 @@ const styles = stylex.create({
   triggerGlyph: { flexShrink: 0, opacity: opacity.glyphMuted },
   capTrim: { textBox: "trim-both cap alphabetic" },
   calendar: { padding: space.s10 },
+  presetRow: { marginBottom: space.s8 },
   presetLabel: { width: "100%", textAlign: "center" },
   months: { display: "flex", gap: space.s16 },
   month: {

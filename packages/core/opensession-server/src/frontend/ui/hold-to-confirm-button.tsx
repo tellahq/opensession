@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button, type ButtonProps } from "./button";
 import * as stylex from "@stylexjs/stylex";
-import { cn } from "./cn";
 import { color, layer, space } from "./tokens.stylex";
 
 /** `color-mix` ink at a fixed strength over whatever surface is behind it. */
@@ -18,6 +17,14 @@ const styles = stylex.create({
     backgroundColor: ink(color.onScrim, 20),
   },
   label: { position: "relative", zIndex: layer.sticky },
+  // The plate the fill sweeps inside: it clips the fill, and a press-and-hold
+  // must not select text or scroll the page.
+  host: {
+    position: "relative",
+    userSelect: "none",
+    overflow: "hidden",
+    touchAction: "none",
+  },
 });
 
 export interface HoldToConfirmButtonProps extends Omit<
@@ -122,10 +129,8 @@ export function HoldToConfirmButton({
         }
       }}
       onBlur={cancel}
-      className={cn(
-        "relative select-none overflow-hidden touch-none",
-        className,
-      )}
+      skin={styles.host}
+      className={className}
     >
       <span
         aria-hidden="true"
