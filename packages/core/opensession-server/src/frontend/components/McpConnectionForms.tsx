@@ -150,7 +150,7 @@ export function ConnectTokenDialog({
           </div>
           <Input
             type="password"
-            className={stylex.props(styles.mono).className}
+            xstyle={styles.mono}
             value={token}
             onChange={(e) => setToken(e.target.value)}
             placeholder="Paste API token"

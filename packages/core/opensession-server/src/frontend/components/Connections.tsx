@@ -1058,7 +1058,7 @@ function GithubAppWizard({
                 <>
                   <Input
                     type="text"
-                    className={stylex.props(styles.mono).className}
+                    xstyle={styles.mono}
                     value={appOrg}
                     onChange={(e) => setAppOrg(e.target.value)}
                     placeholder="my-org"
@@ -1160,7 +1160,7 @@ function GithubAppWizard({
                 <Input
                   ref={setStepFocus}
                   type="text"
-                  className={stylex.props(styles.mono).className}
+                  xstyle={styles.mono}
                   value={clientId}
                   onChange={(e) => setClientId(e.target.value)}
                   placeholder="Iv23…"
@@ -1179,7 +1179,7 @@ function GithubAppWizard({
                 <label {...sx(styles.label, SELECTABLE)}>App slug</label>
                 <Input
                   type="text"
-                  className={stylex.props(styles.mono).className}
+                  xstyle={styles.mono}
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
                   placeholder={previewSlug}
@@ -1200,7 +1200,7 @@ function GithubAppWizard({
                 <label {...sx(styles.label, SELECTABLE)}>Client secret</label>
                 <Input
                   type="password"
-                  className={stylex.props(styles.mono).className}
+                  xstyle={styles.mono}
                   value={secret}
                   onChange={(e) => setSecret(e.target.value)}
                   placeholder="Client secret"

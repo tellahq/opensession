@@ -93,7 +93,7 @@ export function GithubAppFields({
         <Field label="App slug">
           <Input
             type="text"
-            className={stylex.props(styles.mono).className}
+            xstyle={styles.mono}
             value={appSlug}
             onChange={(event) => onAppSlugChange(event.target.value)}
             placeholder="open-session-example"
@@ -111,7 +111,7 @@ export function GithubAppFields({
           <Field label="Installation owner">
             <Input
               type="text"
-              className={stylex.props(styles.mono).className}
+              xstyle={styles.mono}
               value={installationOwner}
               onChange={(event) =>
                 onInstallationOwnerChange(event.target.value)
