@@ -21,6 +21,8 @@ const COPIED_MS = 1600;
 const NUMERIC_CELL_RE =
   /^[+-]?(?:\$|€|£|¥)?\d{1,3}(?:,\d{3})*(?:\.\d+)?(?:\s*(?:%|ms|s|m|h|d|kb|mb|gb|tb|b|px|x|k|m|b))?$|^[+-]?\d+(?:\.\d+)?(?:\s*(?:%|ms|s|m|h|d|kb|mb|gb|tb|b|px|x))?$|^—$|^–$|^-$|^n\/a$/i;
 
+const MAX_NUMBER_OUTLIER_CHARS = 12;
+
 export type ColumnType = "number" | "code" | "text";
 
 export function classifyColumnValues(
@@ -33,10 +35,18 @@ export function classifyColumnValues(
     (v) => !/^(?:—|–|-|n\/a)$/i.test(v.text.trim()),
   );
   if (meaningful.length > 0) {
-    const numericCount = nonEmpty.filter((v) =>
-      NUMERIC_CELL_RE.test(v.text.trim()),
-    ).length;
-    if (numericCount / nonEmpty.length >= 0.8) return "number";
+    const outliers = nonEmpty.filter(
+      (v) => !NUMERIC_CELL_RE.test(v.text.trim()),
+    );
+    // A number column is right-aligned and never wraps, so one sentence in
+    // it ("175 requests from 30 clips") would hold the whole column at that
+    // sentence's width and crush the others. Tolerate only short outliers.
+    if (
+      outliers.length / nonEmpty.length <= 0.2 &&
+      outliers.every((v) => v.text.trim().length <= MAX_NUMBER_OUTLIER_CHARS)
+    ) {
+      return "number";
+    }
   }
 
   const codeCount = nonEmpty.filter((v) => v.isSingleCode).length;
