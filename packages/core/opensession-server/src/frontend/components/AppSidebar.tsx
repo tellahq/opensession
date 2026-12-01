@@ -303,6 +303,7 @@ export function AppSidebar({
           reportsActive={route.view === "reports"}
           databasesActive={route.view === "databases"}
           analyticsActive={route.view === "analytics"}
+          chartmogulActive={route.view === "chartmogul"}
           showDraftRow={productEmpty && githubConnectionState !== "loading"}
           footerAccessory={
             newLayout ? undefined : (

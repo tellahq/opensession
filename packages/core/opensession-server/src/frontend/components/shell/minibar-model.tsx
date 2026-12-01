@@ -8,6 +8,7 @@ import {
   IconChart,
   IconClock,
   IconDatabase,
+  IconDollarCircle,
   IconFile,
   IconHash,
   IconInbox,
@@ -150,5 +151,12 @@ export const MINIBAR_ITEMS: readonly MinibarItem[] = [
     icon: <IconChart size={24} />,
     open: (navigation) => navigation.openAnalytics(),
     onPage: onView("analytics"),
+  },
+  {
+    id: "chartmogul",
+    label: "ChartMogul",
+    icon: <IconDollarCircle size={24} />,
+    open: (navigation) => navigation.openChartMogul(),
+    onPage: onView("chartmogul"),
   },
 ];

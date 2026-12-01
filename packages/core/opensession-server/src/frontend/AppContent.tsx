@@ -18,6 +18,7 @@ import { DeferredSettings as Settings } from "./components/DeferredSettings";
 import {
   Analytics,
   Archived,
+  ChartMogul,
   CatchUpDeck,
   Databases,
   Feed,
@@ -62,6 +63,7 @@ import { useAppViewState } from "./hooks/useAppViewState";
 import { useGithubConnectionState } from "./hooks/useGithubConnectionState";
 import { useLargeTitleHandoff } from "./hooks/useLargeTitle";
 import { useNewSessionCreateStart } from "./hooks/useNewSessionCreateStart";
+import { pageAskCreate, type PageAskRequest } from "./lib/page-ask";
 import { useNewSessionPalette } from "./hooks/useNewSessionPalette";
 import { useNewTabMorphTimer } from "./hooks/useNewTabMorphTimer";
 import { useOnboarding } from "./hooks/useOnboarding";
@@ -493,6 +495,17 @@ export function AppContent({
     setPendingNewWorkspace,
     setPendingSessionId,
   });
+
+  // A page's Ask bar (ChartMogul): a new scratch session that opens at once,
+  // through the same optimistic path as a create from the palette.
+  const askFromPage = (ask: PageAskRequest) => {
+    const { message, draft } = pageAskCreate({
+      ...ask,
+      user: getCurrentUser(),
+    });
+    send(message);
+    startNewSessionCreate(draft);
+  };
 
   const copyLinkPathRef = useAppGlobalHotkeys({
     commandMenuRef,
@@ -1218,6 +1231,7 @@ export function AppContent({
         databaseId ? { view: "databases", databaseId } : { view: "databases" },
       ),
     openAnalytics: () => navigate({ view: "analytics" }),
+    openChartMogul: () => navigate({ view: "chartmogul" }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
     openChannels: (id, thread) =>
@@ -1569,6 +1583,8 @@ export function AppContent({
                     />
                   ) : route.view === "analytics" ? (
                     <Analytics />
+                  ) : route.view === "chartmogul" ? (
+                    <ChartMogul connected={connected} onAsk={askFromPage} />
                   ) : !settingsActive && isToolView(route.view) ? (
                     // The new layout: these are pages of the app, not Settings.
                     <ToolPage
