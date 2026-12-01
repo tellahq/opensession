@@ -12,6 +12,7 @@ import { renderPrCommentMarkdown } from "../lib/markdown";
 import {
   PR_GROUP_LABEL,
   PR_LIST,
+  LIST_PAGE_SCROLL,
   PR_PAGE_COLUMN,
   PR_PAGE_PADDING,
   PR_ROW,
@@ -202,10 +203,7 @@ export function Issues({ sessions, onOpenSession, topbarActionsEl }: Props) {
   const previewStarting = preview ? started.has(preview.sessionId) : false;
 
   return (
-    <div
-      data-page-scroll
-      className="min-h-0 w-full flex-1 overflow-y-auto bg-surface"
-    >
+    <div data-page-scroll className={LIST_PAGE_SCROLL}>
       {topbarActionsEl && !isPhone
         ? createPortal(actions, topbarActionsEl)
         : null}
