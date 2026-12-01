@@ -8,6 +8,7 @@
  *   bun scripts/tailwind-left.ts --files      # every file with any left
  *   bun scripts/tailwind-left.ts components/sidebar   # one path prefix
  *   bun scripts/tailwind-left.ts --json       # { total, files: { path: n } }
+ *   bun scripts/tailwind-left.ts --lines ui/  # each class string left, by line
  *
  * Literals inside `stylex.create` / `defineConsts` are StyleX values, not
  * class lists, and are skipped. A literal counts only when at least half its
@@ -44,7 +45,62 @@ function stylexRanges(source: string): [number, number][] {
   return ranges;
 }
 
-type Literal = { words: string[]; line: number };
+type Literal = { words: string[]; line: number; classContext: boolean };
+
+/**
+ * Utility names that are also ordinary words in this codebase: event names
+ * (`resize`, `blur`), visibility states (`hidden`, `visible`), CSS keywords
+ * written as inline-style values (`block`, `absolute`), variant names
+ * (`outline`). Alone in a literal they count only where a class list goes.
+ */
+const AMBIGUOUS = new Set([
+  "resize",
+  "blur",
+  "hidden",
+  "visible",
+  "invisible",
+  "block",
+  "inline",
+  "contents",
+  "flex",
+  "grid",
+  "table",
+  "absolute",
+  "relative",
+  "fixed",
+  "static",
+  "sticky",
+  "outline",
+  "underline",
+  "container",
+  "transform",
+  "grow",
+  "shrink",
+  "truncate",
+  "italic",
+  "uppercase",
+  "lowercase",
+  "capitalize",
+  "collapse",
+  "border",
+  "rounded",
+  "shadow",
+  "ring",
+  "filter",
+  "invert",
+  "sepia",
+  "grayscale",
+  "isolate",
+  "visible",
+  "app",
+  "group",
+  "peer",
+  "ordinal",
+  "transition",
+  "ease-out",
+  "ease-in",
+  "ease-linear",
+]);
 
 function literals(source: string): Literal[] {
   const stripped = source.replace(
@@ -60,13 +116,37 @@ function literals(source: string): Literal[] {
       continue;
     const text = m[1] === "`" ? m[2]!.replace(/\$\{[^}]*\}/g, " ") : m[2]!;
     const words = text.split(/\s+/).filter(Boolean);
+    // A CSS value (`transform 140ms ease-out`, `overflow: visible`), not a
+    // class list.
+    if (words.some((w) => /^-?[\d.]+(?:ms|s|px|%|deg)?$|:$|[;()]/.test(w)))
+      continue;
+    const before = stripped.slice(Math.max(0, at - 60), at);
+    const classContext =
+      !/[!=]==?\s*$|\w\??:\s*$/.test(before) &&
+      /(?:className|class)\s*=\s*\{?\s*$|\b(?:cn|clsx|classString|sx)\([^)]*$|\?\s*$|:\s*$|&&\s*$/.test(
+        before,
+      );
     if (words.length)
-      out.push({ words, line: stripped.slice(0, at).split("\n").length });
+      out.push({
+        words,
+        line: stripped.slice(0, at).split("\n").length,
+        classContext,
+      });
   }
   return out;
 }
 
+export type Hit = { line: number; text: string; count: number };
+
 export async function tailwindLeft(): Promise<Map<string, number>> {
+  const hits = await tailwindHits();
+  return new Map(
+    [...hits].map(([p, list]) => [p, list.reduce((s, h) => s + h.count, 0)]),
+  );
+}
+
+/** Every class string left, per file. */
+export async function tailwindHits(): Promise<Map<string, Hit[]>> {
   const files = sourceFiles(FRONTEND).sort();
   const perFile = new Map<string, Literal[]>();
   const all: string[] = [];
@@ -76,20 +156,32 @@ export async function tailwindLeft(): Promise<Map<string, number>> {
     for (const l of lits) all.push(...l.words);
   }
   const valid = await validUtilities(all);
-  const counts = new Map<string, number>();
+  const out = new Map<string, Hit[]>();
   for (const [path, lits] of perFile) {
-    let n = 0;
+    const list: Hit[] = [];
     for (const l of lits) {
-      const hits = l.words.filter((w) => valid.has(w)).length;
-      if (hits && hits * 2 >= l.words.length) n += hits;
+      const count = l.words.filter((w) => valid.has(w)).length;
+      if (l.words.length === 1 && AMBIGUOUS.has(l.words[0]!) && !l.classContext)
+        continue;
+      if (count && count * 2 >= l.words.length)
+        list.push({ line: l.line, text: l.words.join(" "), count });
     }
-    if (n) counts.set(path, n);
+    if (list.length) out.set(path, list);
   }
-  return counts;
+  return out;
 }
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
+  if (args.includes("--lines")) {
+    const prefix = args.find((a) => !a.startsWith("--")) ?? "";
+    for (const [p, list] of await tailwindHits()) {
+      if (!p.startsWith(prefix)) continue;
+      for (const h of list)
+        console.log(`${p}:${h.line}: ${h.text.slice(0, 160)}`);
+    }
+    process.exit(0);
+  }
   const counts = await tailwindLeft();
   const prefix = args.find((a) => !a.startsWith("--"));
   const rows = [...counts].filter(([p]) => !prefix || p.startsWith(prefix));

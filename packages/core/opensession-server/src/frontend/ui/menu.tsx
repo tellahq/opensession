@@ -10,13 +10,23 @@ import * as stylex from "@stylexjs/stylex";
 import { cn } from "./cn";
 import { POPUP_HOOK } from "./popup-classes";
 import { popup } from "./popup-styles";
-import { sx } from "./sx";
+import { classString, sx, type Styles } from "./sx";
+import { focusStyles } from "./focus-styles";
+import { color } from "./tokens.stylex";
 import {
   DeferredPopupRootContext,
   useDeferredPopupRoot,
   useLazyPopupRoot,
 } from "./popup-arming";
 import { DeferredPopupTrigger } from "./popup-arming-region";
+
+const menuStyles = stylex.create({
+  /** A row's leading glyph, one step behind its label (see MENU_ICON). */
+  icon: { color: color.dim },
+});
+
+/** The keyboard ring a trigger wears, whatever it renders. */
+const FOCUS_RING = classString(focusStyles.ring);
 
 /**
  * Menu on Base UI parts, styled with Tailwind tokens. Composable shape —
@@ -78,13 +88,11 @@ function Trigger({
         onOpen={deferred.open}
         render={render}
         state={{ open: false, disabled: Boolean(domProps.disabled) }}
-        props={{ ...domProps, className: cn("focus-ring", className) }}
+        props={{ ...domProps, className: cn(FOCUS_RING, className) }}
       />
     );
   }
-  return (
-    <BaseMenu.Trigger {...props} className={cn("focus-ring", className)} />
-  );
+  return <BaseMenu.Trigger {...props} className={cn(FOCUS_RING, className)} />;
 }
 
 // The popup chrome, the scroller inside it, and the row live in
@@ -103,9 +111,14 @@ function Popup({
   footer,
   aside,
   container,
+  xstyle,
   children,
 }: {
   className?: string;
+  /** StyleX merged after the row's own styles in one call, so it wins by
+   *  argument order. For a caller moving off a Tailwind className; a look
+   *  more than one surface wants belongs in a variant here. */
+  xstyle?: Styles;
   /** Override the portal layer when this menu opens inside a higher popup. */
   positionerClassName?: string;
   /** Mount inside this element instead of the page root: a menu opened from
@@ -172,6 +185,7 @@ function Popup({
               popup.surface,
               aside ? popup.withAside : footer ? popup.withFooter : null,
               !aside && popup.menuMaxWidth,
+              xstyle,
             ],
             cn(POPUP_HOOK, className),
           )}
@@ -241,9 +255,14 @@ function ContextPopup({
 function Item({
   className,
   tone,
+  xstyle,
   ...props
 }: Omit<React.ComponentProps<typeof BaseMenu.Item>, "className"> & {
   className?: string;
+  /** StyleX merged after the row's own styles in one call, so it wins by
+   *  argument order. For a caller moving off a Tailwind className; a look
+   *  more than one surface wants belongs in a variant here. */
+  xstyle?: Styles;
   /** `danger` for a destructive row (Delete, Remove, Archive): red ink and
    *  a red wash when lit. Leave the row's glyph uncoloured so it takes the
    *  red too. */
@@ -252,41 +271,66 @@ function Item({
   return (
     <BaseMenu.Item
       {...props}
-      {...sx([popup.item, tone === "danger" && popup.itemDanger], className)}
+      {...sx(
+        [popup.item, tone === "danger" && popup.itemDanger, xstyle],
+        className,
+      )}
     />
   );
 }
 
 function SubmenuTrigger({
   className,
+  xstyle,
   ...props
 }: Omit<React.ComponentProps<typeof BaseMenu.SubmenuTrigger>, "className"> & {
   className?: string;
+  /** StyleX merged after the row's own styles in one call, so it wins by
+   *  argument order. For a caller moving off a Tailwind className; a look
+   *  more than one surface wants belongs in a variant here. */
+  xstyle?: Styles;
 }) {
   return (
     <BaseMenu.SubmenuTrigger
       {...props}
-      {...sx([popup.item, popup.itemOpen], className)}
+      {...sx([popup.item, popup.itemOpen, xstyle], className)}
     />
   );
 }
 
 function RadioItem({
   className,
+  xstyle,
   ...props
 }: Omit<React.ComponentProps<typeof BaseMenu.RadioItem>, "className"> & {
   className?: string;
+  /** StyleX merged after the row's own styles in one call, so it wins by
+   *  argument order. For a caller moving off a Tailwind className; a look
+   *  more than one surface wants belongs in a variant here. */
+  xstyle?: Styles;
 }) {
-  return <BaseMenu.RadioItem {...props} {...sx(popup.item, className)} />;
+  return (
+    <BaseMenu.RadioItem {...props} {...sx([popup.item, xstyle], className)} />
+  );
 }
 
 function CheckboxItem({
   className,
+  xstyle,
   ...props
 }: Omit<React.ComponentProps<typeof BaseMenu.CheckboxItem>, "className"> & {
   className?: string;
+  /** StyleX merged after the row's own styles in one call, so it wins by
+   *  argument order. For a caller moving off a Tailwind className; a look
+   *  more than one surface wants belongs in a variant here. */
+  xstyle?: Styles;
 }) {
-  return <BaseMenu.CheckboxItem {...props} {...sx(popup.item, className)} />;
+  return (
+    <BaseMenu.CheckboxItem
+      {...props}
+      {...sx([popup.item, xstyle], className)}
+    />
+  );
 }
 
 /**
@@ -296,7 +340,7 @@ function CheckboxItem({
  * for a glyph that carries state in its colour (a running preview's green, a
  * pinned row's yellow).
  */
-export const MENU_ICON = "text-dim";
+export const MENU_ICON = classString(menuStyles.icon);
 
 /** A row's label: grows into the row's free width and truncates. Exported on
  * its own for the hand-rolled rows (the composer's "+" menu) as well. */

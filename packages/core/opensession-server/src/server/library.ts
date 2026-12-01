@@ -166,6 +166,13 @@ const CORE_TOOLS: {
     description: "Sessions, models, and cost for this instance.",
     category: "Insight",
   },
+  {
+    slug: "chartmogul",
+    name: "ChartMogul",
+    description:
+      "MRR, churn and customers from ChartMogul, with answers to any question about them.",
+    category: "Insight",
+  },
 ];
 
 /** Automations already present in the store, by name (what a seed creates). */

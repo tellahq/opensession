@@ -145,7 +145,7 @@ async function searchResultViews(
 ) {
   const { messageConverter } = await import("../../agents/slack/message-view");
   const { resolveSlackUser } = await import("../../agents/slack/slack-api");
-  const { groupMessageName } = await import("../../agents/slack/conversations");
+  const { groupMessageView } = await import("../../agents/slack/conversations");
   const convert = await messageConverter(caller, grantToken);
   const results = [];
   for (const { found: hit, raw } of found.matches) {
@@ -153,7 +153,14 @@ async function searchResultViews(
     if (!message) continue;
     const channel = (raw as { channel?: { is_mpim?: boolean } }).channel;
     const channelName = channel?.is_mpim
-      ? groupMessageName(hit.channelName)
+      ? (
+          await groupMessageView(
+            hit.channelId,
+            hit.channelName,
+            caller,
+            grantToken,
+          )
+        ).name
       : hit.isDirect && /^U[A-Z0-9]+$/.test(hit.channelName)
         ? (await resolveSlackUser(hit.channelName).catch(() => null))?.name ||
           hit.channelName
@@ -389,6 +396,25 @@ async function demoOpen(users: string[]): Promise<string> {
 /** Demo topics and descriptions changed since the demo started. */
 const demoText = new Map<string, string>();
 
+/** A demo channel's bookmarks and pins: #design has both. */
+function demoPins(channelId: string) {
+  if (channelId !== "CDEMO0001")
+    return { bookmarks: [], pins: [], reconnect: false };
+  const history = demoHistory(channelId);
+  return {
+    bookmarks: [
+      {
+        id: "BkDEMO1",
+        title: "Design system",
+        link: "https://example.test/design-system",
+      },
+      { id: "BkDEMO2", title: "Crit notes", link: "https://example.test/crit" },
+    ],
+    pins: [history[0], history[4]].filter(Boolean),
+    reconnect: false,
+  };
+}
+
 /** A demo channel's details panel. */
 function demoDetails(channelId: string): ChannelDetails | undefined {
   const channel = demoBrowse().find((c) => c.id === channelId);
@@ -479,6 +505,13 @@ function demoConversations() {
         unread: true,
         unreadCount: 2,
         latestTs: String(now - 120),
+      },
+      {
+        id: "GDEMO0001",
+        name: "Alan Turing, Grace Hopper",
+        kind: "group" as const,
+        members: [{ name: "Alan Turing" }, { name: "Grace Hopper" }],
+        latestTs: String(now - 900),
       },
       ...demoOpened.map(({ users: _users, ...conversation }) => ({
         ...conversation,
@@ -1118,6 +1151,34 @@ export async function handleSlackChannelRoutes(
     }
   }
 
+  // A channel's bookmarks and pinned messages.
+  const pinsMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/pins$/);
+  if (pinsMatch && req.method === "GET") {
+    const channelId = decodeURIComponent(pinsMatch[1]!);
+    if (process.env.OPENSESSION_DEMO === "1")
+      return Response.json(demoPins(channelId));
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackChannelPins } =
+      await import("../../agents/slack/channel-pins");
+    return Response.json(
+      await slackChannelPins(caller, grantToken, channelId).catch(() => ({
+        bookmarks: [],
+        pins: [],
+        reconnect: false,
+        error: "Couldn't load pins",
+      })),
+    );
+  }
+
   // Set a channel's topic or description as the person.
   const textMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/text$/);
   if (textMatch && req.method === "POST") {
@@ -1498,7 +1559,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = caller ? mcpUserGrantToken("slack", caller) : undefined;
     const { slackApiGet, resolveSlackUser } =
       await import("../../agents/slack/slack-api");
-    const { conversationKind, groupMessageName } =
+    const { conversationKind, groupMessageView } =
       await import("../../agents/slack/conversations");
     const info = await slackApiGet(
       "conversations.info",
@@ -1516,16 +1577,26 @@ export async function handleSlackChannelRoutes(
       kind === "dm" && typeof channel.user === "string"
         ? await resolveSlackUser(channel.user).catch(() => undefined)
         : undefined;
+    const group =
+      kind === "group" && caller && grantToken
+        ? await groupMessageView(
+            channelId,
+            String(channel.name || ""),
+            caller,
+            grantToken,
+          )
+        : undefined;
     return Response.json({
       id: channelId,
       kind,
       name:
         kind === "dm"
           ? user?.name || "Direct message"
-          : kind === "group"
-            ? groupMessageName(String(channel.name || ""))
+          : group
+            ? group.name
             : String(channel.name || channelId),
       ...(user?.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
+      ...(group?.members ? { members: group.members } : {}),
       topic: String(channel.topic?.value || channel.purpose?.value || ""),
       ...(typeof channel.num_members === "number"
         ? { memberCount: channel.num_members }

@@ -11,6 +11,7 @@ import React from "react";
 import { flushSync } from "react-dom";
 import { PHONE_QUERY } from "../lib/breakpoints";
 import { isIOSWebKit } from "../lib/platform";
+import { isShellResizing, subscribeShellResize } from "../lib/shell-resize";
 import {
   loadTranscriptSizes,
   recordTranscriptSizes,
@@ -158,6 +159,7 @@ class TranscriptVirtualizer extends React.Component<
   private renderAfterCommit = false;
   private renderQueued = false;
   private mountCleanup: (() => void) | undefined;
+  private shellResizeCleanup: (() => void) | undefined;
   private navigationCleanup: (() => void) | undefined;
   private navigationContainer: HTMLDivElement | null = null;
   private navigationItems: VirtualTranscriptItem[] | null = null;
@@ -234,6 +236,7 @@ class TranscriptVirtualizer extends React.Component<
     this.mounted = true;
     this.runCommitLifecycle(() => {
       this.mountCleanup = this.virtualizer._didMount();
+      this.shellResizeCleanup = subscribeShellResize(this.onShellResize);
       this.virtualizer._willUpdate();
       this.widenAfterFirstScreen();
       this.settleReaderAnchor();
@@ -294,6 +297,7 @@ class TranscriptVirtualizer extends React.Component<
     this.mounted = false;
     this.widenHandle?.();
     this.mountCleanup?.();
+    this.shellResizeCleanup?.();
     this.navigationCleanup?.();
     this.clearReaderInput();
     this.clearTopApproach();
@@ -410,11 +414,31 @@ class TranscriptVirtualizer extends React.Component<
       );
       return;
     }
+    // While a shell edge is dragged, rows re-wrap on every frame. A render
+    // left for a later task paints each frame with the new heights against
+    // the old transforms and scroll position, and the transcript shakes
+    // until the drop. Commit before this paint instead (see onShellResize).
+    if (isShellResizing()) {
+      flushSync(() =>
+        this.setState(({ revision }) => ({ revision: revision + 1 })),
+      );
+      return;
+    }
     // Scroll-driven range changes also arrive as "sync" notifications. A
     // microtask still lands before paint and coalesces same-turn geometry
     // notifications, so a theme-wide style change costs one render.
     if (sync) this.queueRender();
     else this.setState(({ revision }) => ({ revision: revision + 1 }));
+  };
+
+  /** Rows re-measure in the next animation frame (see the options), which is
+   *  a frame after the browser has drawn them re-wrapped. During a shell edge
+   *  drag the width changes every frame, so that lag is visible the whole
+   *  time: measure in the observer's own delivery instead, before paint, and
+   *  go back to the coalesced frame on the drop. */
+  private onShellResize = () => {
+    this.virtualizer.options.useAnimationFrameWithResizeObserver =
+      !isShellResizing();
   };
 
   private runCommitLifecycle(work: () => void) {
@@ -482,7 +506,8 @@ class TranscriptVirtualizer extends React.Component<
       // geometry changes, so let TanStack coalesce those into the next frame;
       // flushing React from inside observer delivery can resize another row and
       // trigger the browser's undelivered-notifications warning.
-      useAnimationFrameWithResizeObserver: true,
+      // A shell edge drag is the exception (onShellResize).
+      useAnimationFrameWithResizeObserver: !isShellResizing(),
       onChange: this.requestRender,
     };
   }
