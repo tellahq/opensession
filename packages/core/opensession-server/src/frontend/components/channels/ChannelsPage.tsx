@@ -15,7 +15,7 @@ import {
   type Conversation,
   type ConversationInfo,
 } from "../../lib/api/slack-channels";
-import { needsOlder, takeJump } from "../../lib/channel-jump";
+import { needsOlder, onJump, takeJump } from "../../lib/channel-jump";
 import { sidebarGroups } from "../../lib/channel-section-model";
 import {
   useChannelSections,
@@ -42,6 +42,7 @@ import {
   IconDotsVertical,
   IconHash,
   IconLogOut,
+  IconPin,
   IconPeople,
   IconX,
 } from "../icons";
@@ -70,6 +71,7 @@ function displayName(info: { name: string; kind: Conversation["kind"] }) {
 
 const NO_GRANT_HINT = "Connect Slack in Settings, Account to post";
 const MORE_GLYPH = <IconDotsVertical size={22} />;
+const PIN_GLYPH = <IconPin size={22} />;
 
 function MessageList({
   state,
@@ -78,6 +80,7 @@ function MessageList({
   openThread,
   onOpenThread,
   intro,
+  anchor = "bottom",
 }: {
   state: ReturnType<typeof useChannelMessages>;
   /** Keys the scroll position: a channel, or a thread in it. */
@@ -88,9 +91,12 @@ function MessageList({
   onOpenThread?: (ts: string) => void;
   /** Above a thread's replies: its first message. */
   intro?: React.ReactNode;
+  /** A channel opens at its latest message; a thread reads from its first,
+   * with the composer right under the last reply, as in Slack. */
+  anchor?: "top" | "bottom";
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const stick = useRef(true);
+  const stick = useRef(anchor === "bottom");
   const items = layoutMessages(state.messages, undefined, state.unreadFrom);
   const [confirm, confirmDialog] = useConfirm();
   const [forwarding, setForwarding] = useState<ChannelMessage | null>(null);
@@ -122,6 +128,16 @@ function MessageList({
   useEffect(() => {
     stepJump();
   }, [jumpTo, state.messages, state.loading, state.loadingOlder]);
+  // A jump asked for while this list already shows (a pinned message).
+  useEffect(
+    () =>
+      onJump((key) => {
+        if (key !== channelId) return;
+        pagesLeft.current = 10;
+        setJumpTo(takeJump(key));
+      }),
+    [channelId],
+  );
   // Open at the "New" line when there is one, as Slack does, once per visit.
   const openedAtNew = useRef(false);
   const openAtNew = useEffectEvent(() => {
@@ -157,10 +173,15 @@ function MessageList({
   // older ones load above.
   const previousHeight = useRef(0);
   const previousFirst = useRef<string | undefined>(undefined);
+  const previousLast = useRef<string | undefined>(undefined);
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const first = state.messages[0]?.ts;
+    const last = state.messages.at(-1);
+    // Your own send shows, wherever you were reading.
+    if (last?.pending && last.ts !== previousLast.current) stick.current = true;
+    previousLast.current = last?.ts;
     if (
       previousFirst.current &&
       first !== previousFirst.current &&
@@ -172,9 +193,9 @@ function MessageList({
     previousFirst.current = first;
   }, [state.messages]);
   useEffect(() => {
-    stick.current = true;
+    stick.current = anchor === "bottom";
     previousFirst.current = undefined;
-  }, [channelId]);
+  }, [channelId, anchor]);
   // Images and files load after the messages lay out: keep the bottom in
   // view while you are there.
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -193,7 +214,11 @@ function MessageList({
   return (
     <div
       ref={scrollRef}
-      className="min-h-0 flex-1 overflow-y-auto"
+      className={cn(
+        "min-h-0 overflow-y-auto",
+        // Top: only as tall as the thread, so the composer follows it.
+        anchor === "bottom" ? "flex-1" : "flex-initial",
+      )}
       onScroll={(event) => {
         const el = event.currentTarget;
         stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -201,7 +226,10 @@ function MessageList({
     >
       <div
         ref={contentRef}
-        className="flex min-h-full flex-col justify-end pt-4 pb-2"
+        className={cn(
+          "flex min-h-full flex-col pt-4 pb-2",
+          anchor === "bottom" && "justify-end",
+        )}
       >
         {state.hasMore && onOpenThread && (
           <div className="mb-2 flex justify-center">
@@ -377,6 +405,7 @@ function ThreadPanel({
           state={replies}
           channelId={`${channelId}:${thread}`}
           conversationId={channelId}
+          anchor="top"
           intro={
             parent && (
               <div className="mb-1">
@@ -685,6 +714,17 @@ function ConversationView({
                     {info.memberCount}
                   </ListRow>
                 )}
+              {isChannel && info && (
+                <Tooltip label="Pinned and bookmarks">
+                  <Button
+                    variant="ghost"
+                    size="md"
+                    icon={PIN_GLYPH}
+                    aria-label="Pinned and bookmarks"
+                    onClick={() => setDetailsTab("pins")}
+                  />
+                </Tooltip>
+              )}
               {label && (
                 <ChannelCallButton channelId={channelId} label={label} />
               )}
