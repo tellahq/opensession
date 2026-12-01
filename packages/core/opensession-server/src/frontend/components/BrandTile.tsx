@@ -1,6 +1,12 @@
 import React from "react";
 import { BRANDS, brandKey, brandLogo } from "../brand-logos";
 import { markTileClass, markTileShadow } from "../lib/mark-tile";
+import * as stylex from "@stylexjs/stylex";
+import { shadow } from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  sheen: { backgroundImage: shadow.plateSheen },
+});
 
 /** Rounded brand square with the service's real logo (falls back to the first
  * letter on a neutral tile). Shared by the Connections page and the
@@ -18,12 +24,12 @@ export function IconTile({ name, size = 34 }: { name: string; size?: number }) {
   const bg = brand?.bg;
   return (
     <span
-      // `plate-sheen` rather than a gradient of our own: a brand colour is not
+      // The plate sheen rather than a gradient of our own: a brand colour is not
       // ours to shade, so the tile takes the same top-light every other plate
       // in the app carries and nothing more. It paints through
       // `background-image`, so the fill below has to be `backgroundColor`: the
       // `background` shorthand would blank it.
-      className={`${markTileClass(size)} plate-sheen`}
+      className={`${markTileClass(size)} ${stylex.props(styles.sheen).className}`}
       style={{
         width: size,
         height: size,
