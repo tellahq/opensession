@@ -21,13 +21,10 @@ import {
   Archived,
   ChartMogul,
   CatchUpDeck,
-  Databases,
-  Docs,
   Feed,
   FirstMile,
   Issues,
   Prs,
-  Reports,
   Reviews,
   SupportInbox,
   SupportPreview,
@@ -35,6 +32,10 @@ import {
   Tasks,
   WorkspacePane,
 } from "./components/DeferredPanes";
+import {
+  isLibraryRoute,
+  LibraryRoutePage,
+} from "./components/LibraryRoutePage";
 import { SessionVoiceHost } from "./components/SessionVoiceHost";
 import { DesktopLinkToast } from "./components/DesktopLinkToast";
 import { refWebPanel } from "./components/FeedWebPane";
@@ -1607,54 +1608,13 @@ export function AppContent({
                       send={send}
                       addHandler={addHandler}
                     />
-                  ) : route.view === "reports" ? (
-                    <Reports
-                      selectedAutomationId={route.automationId}
-                      selectedReportId={route.reportId}
-                      onSelect={(automationId, reportId) =>
-                        navigate(
-                          { view: "reports", automationId, reportId },
-                          { replace: true },
-                        )
-                      }
-                      onBack={() =>
-                        navigate({ view: "reports" }, { replace: true })
-                      }
-                      onOpenSession={(id) => navigate({ view: "session", id })}
-                      onOpenSupport={(threadId) =>
-                        navigate({ view: "support", threadId })
-                      }
+                  ) : isLibraryRoute(route) ? (
+                    <LibraryRoutePage
+                      route={route}
+                      navigate={navigate}
+                      addHandler={addHandler}
                       onOpenNewSession={openPrefilledSession}
-                      addHandler={addHandler}
-                    />
-                  ) : route.view === "databases" ? (
-                    <Databases
-                      selectedDatabaseId={route.databaseId}
-                      selectedTable={route.table}
-                      onSelect={(databaseId, table) =>
-                        navigate(
-                          { view: "databases", databaseId, table },
-                          { replace: true },
-                        )
-                      }
-                      onBack={() =>
-                        navigate({ view: "databases" }, { replace: true })
-                      }
-                      onOpenSession={(id) => navigate({ view: "session", id })}
-                      addHandler={addHandler}
-                    />
-                  ) : route.view === "docs" ? (
-                    <Docs
-                      space={route.space}
-                      path={route.path}
-                      onOpen={(space, path, options) =>
-                        navigate({ view: "docs", space, path }, options)
-                      }
-                      onOpenHome={() => navigate({ view: "docs" })}
                       phoneActionsEl={headerActionsEl}
-                      onAskAgent={(prompt) =>
-                        openPrefilledSession({ mode: "ask", prompt })
-                      }
                     />
                   ) : route.view === "analytics" ? (
                     <Analytics />

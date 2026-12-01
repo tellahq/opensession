@@ -23,6 +23,7 @@ import {
   checkpointRef,
   checkpointScript,
   restorableCheckpoint,
+  stepTimings,
   withoutSteps,
 } from "./checkpoint";
 import {
@@ -91,6 +92,14 @@ describe("checkpointCapable", () => {
     expect(
       checkpointCapable({ ghRepo: "tellahq/x", host: "codestorage" }),
     ).toBe(false);
+  });
+});
+
+describe("step lines", () => {
+  test("a step timed across a clock step back is still a step line", () => {
+    const stderr = "step fetch 12\nstep finish -166\nreal error\n";
+    expect(withoutSteps(stderr)).toBe("real error\n");
+    expect(stepTimings(stderr)).toBe("fetch 12ms, finish -166ms");
   });
 });
 
