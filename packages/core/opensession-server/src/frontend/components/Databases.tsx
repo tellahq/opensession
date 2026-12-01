@@ -54,6 +54,7 @@ import { ListRow } from "../ui/list-row";
 import { OptionSelect } from "../ui/select";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { TopBar, TopBarActions } from "../ui/top-bar";
+import { Page } from "../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { Input, Textarea } from "../ui/input";
 import { ResponsiveDialog } from "../ui/sheet";
@@ -388,16 +389,8 @@ export function Databases({
   // named in the same place with or without databases.
   if (!databases.length)
     return (
-      <div {...stylex.props(styles.databasesStack2)}>
-        <TopBar
-          as="header"
-          xstyle={rs.columnHeader}
-          // base.css hangs the desktop shell's drag region off this name.
-          className="wco-chrome"
-        >
-          <h1 {...stylex.props(rs.columnTitle)}>Databases</h1>
-        </TopBar>
-        <div {...stylex.props(styles.databasesStack3)}>
+      <Page title="Databases" width="full" scroll={false}>
+        <div {...stylex.props(styles.emptyBody)}>
           <EmptyState
             placement="page"
             icon={<IconDatabase size={22} />}
@@ -418,7 +411,7 @@ export function Databases({
           )}
           {formDialog}
         </div>
-      </div>
+      </Page>
     );
 
   // Phone: the two panes become separate pages, the list at bare
@@ -477,28 +470,33 @@ export function Databases({
     </>
   );
 
-  return (
-    <div {...stylex.props(styles.databasesRow3)}>
+  const panes = (
+    <div {...stylex.props(styles.panes)}>
       {showList && (
         <aside {...stylex.props(rs.column)}>
-          <TopBar
-            as="header"
-            xstyle={rs.columnHeader}
-            // base.css hangs the desktop shell's drag region off this name.
-            className="wco-chrome"
-          >
-            <h1 {...stylex.props(rs.columnTitle)}>Databases</h1>
-            <TopBarActions>
-              <span {...stylex.props(rs.columnCount)}>{databases.length}</span>
-              <Button
-                size="sm"
-                icon={<IconPlus size={20} />}
-                aria-label="New database"
-                title="New database"
-                onClick={openNewForm}
-              />
-            </TopBarActions>
-          </TopBar>
+          {/* On desktop the page's header row names the list (Page). */}
+          {isPhone && (
+            <TopBar
+              as="header"
+              xstyle={rs.columnHeader}
+              // base.css hangs the desktop shell's drag region off this name.
+              className="wco-chrome"
+            >
+              <h1 {...stylex.props(rs.columnTitle)}>Databases</h1>
+              <TopBarActions>
+                <span {...stylex.props(rs.columnCount)}>
+                  {databases.length}
+                </span>
+                <Button
+                  size="sm"
+                  icon={<IconPlus size={20} />}
+                  aria-label="New database"
+                  title="New database"
+                  onClick={openNewForm}
+                />
+              </TopBarActions>
+            </TopBar>
+          )}
           <div {...stylex.props(rs.list)}>
             {databases.map((meta) => (
               <ListRow
@@ -572,24 +570,7 @@ export function Databases({
                 </>
               )}
             </TopBar>
-          ) : (
-            database && (
-              <TopBar
-                as="header"
-                xstyle={styles.detailBar}
-                className="wco-chrome"
-              >
-                <h2 {...stylex.props(styles.databasesHeading3)}>
-                  {database.name}
-                </h2>
-                <TopBarActions
-                  className={stylex.props(styles.actions).className}
-                >
-                  {actions}
-                </TopBarActions>
-              </TopBar>
-            )
-          )}
+          ) : null}
 
           {detailError && (
             <InlineAlert className={stylex.props(styles.alertPane).className}>
@@ -789,9 +770,66 @@ export function Databases({
       {!showDetail && formDialog}
     </div>
   );
+  if (isPhone) return panes;
+  // Desktop: the page's one header row names the page and, once a database
+  // is open, which one and what can be done with it.
+  return (
+    <Page
+      title="Databases"
+      count={databases.length}
+      width="full"
+      scroll={false}
+      controls={
+        database && (
+          <>
+            <h2 {...stylex.props(styles.openTitle)}>{database.name}</h2>
+            <div {...stylex.props(styles.openActions)}>{actions}</div>
+          </>
+        )
+      }
+      action={
+        <Button
+          variant="primary"
+          icon={<IconPlus size={20} />}
+          onClick={openNewForm}
+        >
+          New database
+        </Button>
+      }
+    >
+      {panes}
+    </Page>
+  );
 }
 
 const styles = stylex.create({
+  emptyBody: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    alignItems: "center",
+    paddingInline: space.s32,
+    paddingBottom: space.s32,
+  },
+  panes: { display: "flex", minHeight: 0, flex: 1 },
+  openTitle: {
+    margin: 0,
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  openActions: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
   emptyAlert: { marginTop: space.s8, maxWidth: reportsScale.alertMax },
   faint: { color: color.faint },
   chevron: { marginTop: space.s2, flexShrink: 0, color: color.faint },
@@ -809,16 +847,6 @@ const styles = stylex.create({
     paddingBottom: space.s12,
   },
   back: { marginInlineStart: `-${space.s4}` },
-  detailBar: {
-    height: geometry.desktopHeaderHeight,
-    flexShrink: 0,
-    gap: space.s16,
-    borderBottomStyle: "solid",
-    borderBottomWidth: stroke.hairline,
-    borderColor: color.divider,
-    paddingInline: space.s20,
-  },
-  actions: { gap: space.s8 },
   // On a phone the picker takes its own line rather than truncating the
   // table name beside the download button.
   tablePicker: {

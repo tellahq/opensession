@@ -56,7 +56,13 @@ import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { Dot, type DotTone, WorkingPill } from "../ui/status";
 import { ListRow } from "../ui/list-row";
 import { Badge, type BadgeProps } from "../ui/badge";
-import { LIBRARY_PAGE, LIBRARY_PAGE_UNDER_BAR } from "../lib/library-classes";
+import {
+  LIBRARY_PAGE,
+  LIBRARY_PAGE_PANEL,
+  LIBRARY_PAGE_PANEL_STYLE,
+  LIBRARY_PAGE_SCROLL,
+} from "../lib/library-classes";
+import { Page } from "../ui/page";
 import { errorMessage } from "../lib/error-message";
 
 /* Goals is a tool surface hosted inside Settings, so it reads as one of its
@@ -74,9 +80,9 @@ interface Props {
   selectedId?: string;
   /** Change the selection ("" closes the detail drawer). Routed by App. */
   onSelect: (id: string) => void;
-  /** The top bar's action slot when the page has a bar naming it (the new
-   *  layout's Library). Its header's button moves up there. */
-  topbarActionsEl?: HTMLElement | null;
+  /** Shown as a page of the app (the new layout's Library) rather than a
+   *  section of Settings: a `Page` heads it, with its button there. */
+  asPage?: boolean;
 }
 
 const STATUS_TONE: Record<GoalStatus, DotTone> = {
@@ -96,7 +102,7 @@ export function Goals({
   onOpenSession,
   selectedId,
   onSelect,
-  topbarActionsEl,
+  asPage = false,
 }: Props) {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [defaultModel, setDefaultModel] = useState("");
@@ -186,7 +192,16 @@ export function Goals({
     await act(() => deleteGoalApi(g.id), 100);
   }
 
-  return (
+  const primary = (
+    <Button
+      variant="primary"
+      icon={<IconPlus size={20} />}
+      onClick={() => setShowForm(true)}
+    >
+      New goal
+    </Button>
+  );
+  const body = (
     <div {...stylex.props(styles.goalsRow)}>
       {/* Drawer open: the list compresses to a narrow rail, and on phones it
         steps aside entirely — Back returns to it. */}
@@ -194,40 +209,37 @@ export function Goals({
         className={
           sel
             ? stylex.props(styles.rail).className
-            : topbarActionsEl
-              ? LIBRARY_PAGE_UNDER_BAR
+            : asPage
+              ? LIBRARY_PAGE_SCROLL
               : LIBRARY_PAGE
         }
       >
-        <SettingsPanel className={stylex.props(styles.panel).className}>
-          <SettingsHeader
-            title={
-              sel ? (
-                <span {...stylex.props(styles.railTitle)}>Goals</span>
-              ) : (
-                "Goals"
-              )
-            }
-            barEl={topbarActionsEl}
-            description={
-              sel
-                ? undefined
-                : "Long-running missions that pace themselves, keep a ledger, and stop when done."
-            }
-            // The rail's compact header is keyed on its own attribute, so it
-            // outranks the header's resting values rather than tying them.
-            data-rail={sel ? "" : undefined}
-            className={stylex.props(styles.header).className}
-            actions={
-              <Button
-                variant="primary"
-                icon={<IconPlus size={20} />}
-                onClick={() => setShowForm(true)}
-              >
-                New goal
-              </Button>
-            }
-          />
+        <SettingsPanel
+          xstyle={styles.panel}
+          className={asPage && !sel ? LIBRARY_PAGE_PANEL : undefined}
+          style={asPage && !sel ? LIBRARY_PAGE_PANEL_STYLE : undefined}
+        >
+          {!asPage && (
+            <SettingsHeader
+              title={
+                sel ? (
+                  <span {...stylex.props(styles.railTitle)}>Goals</span>
+                ) : (
+                  "Goals"
+                )
+              }
+              description={
+                sel
+                  ? undefined
+                  : "Long-running missions that pace themselves, keep a ledger, and stop when done."
+              }
+              // The rail's compact header is keyed on its own attribute, so
+              // it outranks the header's resting values rather than tying them.
+              data-rail={sel ? "" : undefined}
+              className={stylex.props(styles.header).className}
+              actions={primary}
+            />
+          )}
 
           {error && (
             <InlineAlert
@@ -575,6 +587,17 @@ export function Goals({
       )}
     </div>
   );
+  if (!asPage) return body;
+  return (
+    <Page
+      title="Goals"
+      width={sel ? "full" : "column"}
+      scroll={false}
+      action={primary}
+    >
+      {body}
+    </Page>
+  );
 }
 
 /** Left column of the drawer's Configuration grid. */
@@ -892,12 +915,8 @@ function GoalForm({
 
   return (
     <SettingsForm>
-      {/* Flush: the form's gap is the space under its title. Keyed on its
-          own attribute so it outranks the title's resting margin. */}
-      <SettingsFormTitle
-        data-flush=""
-        className={stylex.props(styles.formTitle).className}
-      >
+      {/* Flush: the form's gap is the space under its title. */}
+      <SettingsFormTitle xstyle={styles.formTitle}>
         {initial ? `Edit "${initial.name}"` : "New goal"}
       </SettingsFormTitle>
       {fields}
@@ -999,9 +1018,7 @@ const styles = stylex.create({
   // A mission brief keeps paragraph leading.
   brief: { lineHeight: leading.body },
   formInline: { display: "flex", flexDirection: "column", gap: space.s14 },
-  formTitle: {
-    marginBottom: { default: null, ":is([data-flush])": space.s0 },
-  },
+  formTitle: { marginBottom: space.s0 },
   goalsRow: {
     position: "relative",
     display: "flex",

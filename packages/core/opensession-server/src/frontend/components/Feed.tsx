@@ -14,7 +14,6 @@ import {
 import { feedScale } from "../lib/pages.stylex";
 import { focusStyles } from "../ui/focus-styles";
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import type { UnifiedSession } from "../lib/types";
 import {
   fetchRecentCommits,
@@ -38,10 +37,10 @@ import {
   FEED_ROW_LEAD,
   FEED_ROW_META,
   FEED_ROW_TITLE,
-  LIST_PAGE_SCROLL,
   PR_LIST,
 } from "../lib/pr-list-classes";
 import { RepoTile, repoLabel } from "./RepoTile";
+import { Page } from "../ui/page";
 import { useCurrentUser } from "./UserPicker";
 import { usePeople } from "../lib/people";
 import { UserAvatar } from "./UserAvatar";
@@ -75,8 +74,6 @@ interface Props {
   sessions: UnifiedSession[];
   /** Who's viewing what right now (global presence), for the face dots. */
   teamViewing?: Array<{ user: string; sessionId: string }>;
-  /** The app-level title bar's actions slot. */
-  headerActionsEl?: HTMLElement | null;
   /** By id, not by row: most of what the feed can open is archived, and an
    *  archived session is not in `sessions`. */
   onSelect: (sessionId: string) => void;
@@ -160,12 +157,7 @@ function FeedSize({
   );
 }
 
-export function Feed({
-  sessions,
-  teamViewing,
-  headerActionsEl,
-  onSelect,
-}: Props) {
+export function Feed({ sessions, teamViewing, onSelect }: Props) {
   const currentUser = useCurrentUser();
   const team = useTeamPresence({ sessions, teamViewing, currentUser });
   const people = usePeople();
@@ -430,49 +422,64 @@ export function Feed({
     dayGroups.length === 0 && (widening || personPrsLoading);
 
   return (
-    <div {...stylex.props(styles.feedStack)}>
-      {headerActionsEl &&
-        (repoOptions.length > 1 || team.length > 0) &&
-        createPortal(
-          <div {...stylex.props(styles.feedRow4)}>
+    <Page
+      title="Feed"
+      controls={
+        repoOptions.length > 1 || team.length > 0 ? (
+          <div {...stylex.props(styles.controls)}>
             {repoOptions.length > 1 && renderRepoPicker("end")}
             {team.length > 0 && renderMemberPicker()}
-          </div>,
-          headerActionsEl,
-        )}
-      <div data-page-scroll className={LIST_PAGE_SCROLL}>
-        <div {...stylex.props(styles.page)}>
-          {(repoOptions.length > 1 || team.length > 0) && (
-            <div {...stylex.props(styles.feedBox)}>
-              {repoOptions.length > 1 && renderRepoPicker("start")}
-              {team.length > 0 && renderMemberPicker()}
-            </div>
-          )}
-          {recentPrsError && (
-            <InlineAlert
-              className={stylex.props(styles.alert).className}
-              onDismiss={() => setRecentPrsError(null)}
-            >
-              {recentPrsError}
-            </InlineAlert>
-          )}
-          {commitsError && (
-            <InlineAlert
-              className={stylex.props(styles.alert).className}
-              onDismiss={() => setCommitsError(null)}
-            >
-              {commitsError}
-            </InlineAlert>
-          )}
-          {personPrsError && (
-            <InlineAlert
-              className={stylex.props(styles.alert).className}
-              onDismiss={() => setPersonPrsError(null)}
-            >
-              {personPrsError}
-            </InlineAlert>
-          )}
-          {feedLoading ? (
+          </div>
+        ) : undefined
+      }
+    >
+      {recentPrsError && (
+        <InlineAlert
+          className={stylex.props(styles.alert).className}
+          onDismiss={() => setRecentPrsError(null)}
+        >
+          {recentPrsError}
+        </InlineAlert>
+      )}
+      {commitsError && (
+        <InlineAlert
+          className={stylex.props(styles.alert).className}
+          onDismiss={() => setCommitsError(null)}
+        >
+          {commitsError}
+        </InlineAlert>
+      )}
+      {personPrsError && (
+        <InlineAlert
+          className={stylex.props(styles.alert).className}
+          onDismiss={() => setPersonPrsError(null)}
+        >
+          {personPrsError}
+        </InlineAlert>
+      )}
+      {feedLoading ? (
+        <ListSkeleton
+          variant="bare"
+          rows={6}
+          label="Loading feed"
+          className={PR_LIST}
+          rowClassName={stylex.props(styles.skeletonRow).className}
+        />
+      ) : recentPrs.length === 0 && commits.length === 0 ? (
+        <EmptyState
+          placement="page"
+          icon={<IconFeed size={22} />}
+          title="Nothing yet"
+        >
+          Work shows up here as the team ships it.
+        </EmptyState>
+      ) : (
+        <>
+          {/* No "Shipped" heading over the list. The page is already
+						    called Feed and everything on it has shipped, so the day is
+						    the first heading, and a picked teammate is named by their
+						    own chip in the filter row rather than by a title. */}
+          {filteredFeedLoading ? (
             <ListSkeleton
               variant="bare"
               rows={6}
@@ -480,140 +487,112 @@ export function Feed({
               className={PR_LIST}
               rowClassName={stylex.props(styles.skeletonRow).className}
             />
-          ) : recentPrs.length === 0 && commits.length === 0 ? (
+          ) : dayGroups.length === 0 ? (
+            // A picked teammate or repo with nothing shipped is an answer,
+            // so the sentence names the filter that emptied it. Both are
+            // on screen, so a sentence that names neither reads as "there
+            // is nothing", which is the one thing it does not mean.
             <EmptyState
-              placement="page"
+              // Narrowed to a person or repo, nothing shipped is an
+              // answer to the filter rather than an empty page.
+              placement={
+                EMPTY_PLACEMENT[
+                  scopeName || repo !== "all" ? "narrowed" : "all"
+                ]
+              }
               icon={<IconFeed size={22} />}
-              title="Nothing yet"
+              title="Nothing shipped yet"
             >
-              Work shows up here as the team ships it.
+              {scopeName && repo !== "all"
+                ? `${scopeName} hasn't shipped anything in ${repoLabel(repo)} recently.`
+                : scopeName
+                  ? `${scopeName} hasn't shipped anything recently.`
+                  : repo !== "all"
+                    ? `Nothing has shipped in ${repoLabel(repo)} recently.`
+                    : "Merged pull requests and commits show up here."}
             </EmptyState>
-          ) : (
-            <>
-              {/* No "Shipped" heading over the list. The page is already
-						    called Feed and everything on it has shipped, so the day is
-						    the first heading, and a picked teammate is named by their
-						    own chip in the filter row rather than by a title. */}
-              {filteredFeedLoading ? (
-                <ListSkeleton
-                  variant="bare"
-                  rows={6}
-                  label="Loading feed"
-                  className={PR_LIST}
-                  rowClassName={stylex.props(styles.skeletonRow).className}
-                />
-              ) : dayGroups.length === 0 ? (
-                // A picked teammate or repo with nothing shipped is an answer,
-                // so the sentence names the filter that emptied it. Both are
-                // on screen, so a sentence that names neither reads as "there
-                // is nothing", which is the one thing it does not mean.
-                <EmptyState
-                  // Narrowed to a person or repo, nothing shipped is an
-                  // answer to the filter rather than an empty page.
-                  placement={
-                    EMPTY_PLACEMENT[
-                      scopeName || repo !== "all" ? "narrowed" : "all"
-                    ]
-                  }
-                  icon={<IconFeed size={22} />}
-                  title="Nothing shipped yet"
-                >
-                  {scopeName && repo !== "all"
-                    ? `${scopeName} hasn't shipped anything in ${repoLabel(repo)} recently.`
-                    : scopeName
-                      ? `${scopeName} hasn't shipped anything recently.`
-                      : repo !== "all"
-                        ? `Nothing has shipped in ${repoLabel(repo)} recently.`
-                        : "Merged pull requests and commits show up here."}
-                </EmptyState>
-              ) : null}
-              <div className={PR_LIST}>
-                {dayGroups.map(([label, rows]) => (
-                  <section
-                    key={label}
-                    {...stylex.props(styles.feedBox2)}
-                    aria-label={label}
-                  >
-                    <h4 className={FEED_DAY_LABEL}>
-                      {label}
-                      <span {...stylex.props(styles.feedText4)}>
-                        {rows.length}
-                      </span>
-                    </h4>
-                    <div>
-                      {rows.map((row) => (
-                        <ListRow
-                          variant="bare"
-                          key={row.key}
-                          className={FEED_ROW}
-                          onClick={() =>
-                            row.sessionId
-                              ? onSelect(row.sessionId)
-                              : row.url &&
-                                window.open(row.url, "_blank", "noopener")
-                          }
-                        >
-                          <FeedRowLead row={row} />
-                          <span className={FEED_ROW_BODY}>
-                            <span className={FEED_ROW_TITLE}>{row.title}</span>
-                            {/* Where it landed, then who and which change.
+          ) : null}
+          <div className={PR_LIST}>
+            {dayGroups.map(([label, rows]) => (
+              <section
+                key={label}
+                {...stylex.props(styles.feedBox2)}
+                aria-label={label}
+              >
+                <h4 className={FEED_DAY_LABEL}>
+                  {label}
+                  <span {...stylex.props(styles.feedText4)}>{rows.length}</span>
+                </h4>
+                <div>
+                  {rows.map((row) => (
+                    <ListRow
+                      variant="bare"
+                      key={row.key}
+                      className={FEED_ROW}
+                      onClick={() =>
+                        row.sessionId
+                          ? onSelect(row.sessionId)
+                          : row.url &&
+                            window.open(row.url, "_blank", "noopener")
+                      }
+                    >
+                      <FeedRowLead row={row} />
+                      <span className={FEED_ROW_BODY}>
+                        <span className={FEED_ROW_TITLE}>{row.title}</span>
+                        {/* Where it landed, then who and which change.
                                 The repo only while the feed mixes repos: once
                                 one is picked, or only one ships, it would say
                                 on every row what the filter already does. */}
-                            <span className={FEED_ROW_META}>
-                              {showRepoMarks && (
-                                <RepoTile name={row.repo} size={14} />
-                              )}
-                              <span {...stylex.props(styles.feedText5)}>
-                                {[
-                                  showRepoMarks ? repoLabel(row.repo) : "",
-                                  row.owner?.label,
-                                  row.ref,
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </span>
-                            </span>
+                        <span className={FEED_ROW_META}>
+                          {showRepoMarks && (
+                            <RepoTile name={row.repo} size={14} />
+                          )}
+                          <span {...stylex.props(styles.feedText5)}>
+                            {[
+                              showRepoMarks ? repoLabel(row.repo) : "",
+                              row.owner?.label,
+                              row.ref,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </span>
-                          <span className={FEED_ROW_ASIDE}>
-                            <time
-                              dateTime={new Date(row.shippedAt).toISOString()}
-                            >
-                              {compactAge(row.shippedAt)}
-                            </time>
-                            <FeedSize
-                              additions={row.additions}
-                              deletions={row.deletions}
-                            />
-                          </span>
-                        </ListRow>
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-              {/* The end of the window, not the end of the work: the feed
+                        </span>
+                      </span>
+                      <span className={FEED_ROW_ASIDE}>
+                        <time dateTime={new Date(row.shippedAt).toISOString()}>
+                          {compactAge(row.shippedAt)}
+                        </time>
+                        <FeedSize
+                          additions={row.additions}
+                          deletions={row.deletions}
+                        />
+                      </span>
+                    </ListRow>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+          {/* The end of the window, not the end of the work: the feed
 						    reaches back a few days by default so the first page stays
 						    cheap, and this walks it out. It goes when the server says
 						    it holds nothing older, so the last page ends in the list
 						    rather than in a button that would do nothing. */}
-              {canWiden && (
-                <div {...stylex.props(styles.feedRow5)}>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => nextStep && setDays(nextStep)}
-                    disabled={widening}
-                  >
-                    {widening ? "Loading…" : "Show more"}
-                  </Button>
-                </div>
-              )}
-            </>
+          {canWiden && (
+            <div {...stylex.props(styles.feedRow5)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => nextStep && setDays(nextStep)}
+                disabled={widening}
+              >
+                {widening ? "Loading…" : "Show more"}
+              </Button>
+            </div>
           )}
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Page>
   );
 }
 
@@ -686,15 +665,14 @@ const styles = stylex.create({
     },
   },
   noShrink: { flexShrink: 0 },
-  page: {
-    marginInline: "auto",
-    width: "100%",
-    maxWidth: geometry.pageWide,
-    paddingInline: { default: space.s24, [media.phone]: space.s16 },
-    paddingTop: { default: space.s24, [media.phone]: feedScale.phoneTop },
-    paddingBottom: space.s48,
-  },
   alert: { marginBottom: space.s12 },
+  controls: {
+    marginInlineStart: "auto",
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
   feedSizeRow: {
     display: "flex",
     gap: space.s6,
@@ -751,38 +729,6 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-  },
-  feedStack: {
-    display: "flex",
-    minHeight: 0,
-    width: "100%",
-    flex: 1,
-    flexDirection: "column",
-    backgroundColor: color.page,
-  },
-  feedRow4: {
-    display: {
-      default: "flex",
-      [media.phone]: "none",
-    },
-    minWidth: 0,
-    alignItems: "center",
-    gap: space.s4,
-  },
-  feedBox: {
-    marginBottom: space.s20,
-    display: {
-      default: "none",
-      [media.phone]: "flex",
-    },
-    minWidth: 0,
-    scrollbarWidth: "none",
-    alignItems: "center",
-    gap: space.s4,
-    overflowX: "auto",
-    "::-webkit-scrollbar": {
-      display: "none",
-    },
   },
   feedBox2: {
     marginBottom: space.s24,

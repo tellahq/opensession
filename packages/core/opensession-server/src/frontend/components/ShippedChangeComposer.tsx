@@ -13,8 +13,22 @@ import { useSlackMentions } from "./useSlackMentions";
 import { imageFilesFromPaste, uploadFile } from "../lib/images";
 import { noAutofill } from "../lib/composer-autofill";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
-import { composerBox, composerBoxExpanded } from "../lib/composer-classes";
+import * as stylex from "@stylexjs/stylex";
+import { composerBoxStyles } from "../lib/composer-classes";
+import { schedule as fieldGeometry, shipped } from "../lib/composer.stylex";
+import { focusStyles } from "../ui/focus-styles";
+import {
+  color,
+  corner,
+  geometry,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { pickFiles } from "../lib/file-picker";
 import { Textarea } from "../ui/input";
 import { SearchSelect } from "../ui/combobox";
@@ -24,6 +38,77 @@ import { BrandMark } from "./BrandMark";
 import { ImageThumbs } from "./ImageThumbs";
 import { IconPlus, IconUndo, IconX } from "./icons";
 import { Spinner } from "../ui/spinner";
+
+const styles = stylex.create({
+  /** The card sits in the session column, under the change it shares. */
+  column: {
+    marginInline: "auto",
+    marginTop: space.s8,
+    marginBottom: space.s24,
+    width: "100%",
+    maxWidth: geometry.sessionColumn,
+  },
+  /** The line above the card (and the sent receipt): the Slack mark, what
+   *  happens, and its controls on the right. */
+  line: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    paddingInline: space.s4,
+    fontSize: text.label,
+    lineHeight: leading.box20,
+    color: color.dim,
+  },
+  heading: { marginBottom: space.s8 },
+  strong: { fontWeight: weight.strong },
+  channel: { fontWeight: weight.strong, color: color.fg },
+  faint: { color: color.faint },
+  link: {
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    color: {
+      default: color.dim,
+      ":hover": { default: null, [media.hover]: color.fg },
+    },
+    textDecorationLine: "underline",
+    textDecorationColor: {
+      default: color.line,
+      ":hover": { default: null, [media.hover]: color.current },
+    },
+    textUnderlineOffset: geometry.underlineOffset,
+    transitionProperty:
+      "color, background-color, border-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  actions: {
+    marginInlineStart: "auto",
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
+  },
+  pushRight: { marginInlineStart: "auto" },
+  field: {
+    minHeight: shipped.fieldMin,
+    maxHeight: shipped.fieldMax,
+    fieldSizing: "content",
+  },
+  thumbs: { marginTop: space.s8 },
+  toolbar: {
+    marginTop: { default: space.s10, [media.phone]: space.s8 },
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+  },
+  spacer: { flex: "1 1 0%" },
+  channelPicker: {
+    flexShrink: 0,
+    width: {
+      default: fieldGeometry.time,
+      [media.phone]: fieldGeometry.timePhone,
+    },
+  },
+});
 
 const MAX_SLACK_IMAGE_BYTES = 20 * 1024 * 1024;
 
@@ -47,18 +132,18 @@ export function SlackSentNotice({
 }) {
   const [undoing, setUndoing] = useState(false);
   return (
-    <div className="mx-auto mt-2 mb-6 flex w-full max-w-[var(--session-col)] items-center gap-1.5 px-1 text-label leading-5 text-dim">
+    <div {...stylex.props(styles.column, styles.line)}>
       <BrandMark name="slack" size={12} />
       <span>
-        Sent to <span className="font-semibold text-fg">#{channelName}</span>
+        Sent to <span {...stylex.props(styles.channel)}>#{channelName}</span>
       </span>
       {permalink && (
         <>
-          <span aria-hidden className="text-faint">
+          <span aria-hidden {...stylex.props(styles.faint)}>
             ·
           </span>
           <a
-            className="focus-ring rounded-sm text-dim underline decoration-line underline-offset-2 transition-colors hover:text-fg hover:decoration-current"
+            {...stylex.props(styles.link, focusStyles.ring)}
             href={permalink}
             target="_blank"
             rel="noreferrer"
@@ -67,7 +152,7 @@ export function SlackSentNotice({
           </a>
         </>
       )}
-      <div className="ml-auto flex items-center gap-0.5">
+      <div {...stylex.props(styles.actions)}>
         {onUndo && (
           <Tooltip label="Undo" side="bottom">
             <Button
@@ -411,16 +496,16 @@ export function ShippedChangeComposer({
   }
 
   return (
-    <div className="mx-auto mt-2 mb-6 w-full max-w-[var(--session-col)]">
-      <div className="mb-2 flex items-center gap-1.5 px-1 text-label leading-5 text-dim">
+    <div {...stylex.props(styles.column)}>
+      <div {...stylex.props(styles.line, styles.heading)}>
         <BrandMark name="slack" size={12} />
-        <span className="font-semibold">Send to Slack</span>
+        <span {...stylex.props(styles.strong)}>Send to Slack</span>
         {drafting && (
           <>
-            <span aria-hidden className="text-faint">
+            <span aria-hidden {...stylex.props(styles.faint)}>
               ·
             </span>
-            <span className="text-faint" role="status">
+            <span {...stylex.props(styles.faint)} role="status">
               Drafting…
             </span>
           </>
@@ -429,7 +514,7 @@ export function ShippedChangeComposer({
           <Tooltip label="Close" side="bottom">
             <Button
               variant="quiet"
-              className="ml-auto"
+              xstyle={styles.pushRight}
               icon={<IconX size={20} />}
               aria-label="Close"
               disabled={status !== "idle"}
@@ -440,7 +525,10 @@ export function ShippedChangeComposer({
       </div>
       {/* `pwa-composer-edge` keeps this card aligned with the shared composer. */}
       <div
-        className={cn("pwa-composer-edge", composerBox, composerBoxExpanded)}
+        className={`pwa-composer-edge ${
+          stylex.props(composerBoxStyles.box, composerBoxStyles.expanded)
+            .className ?? ""
+        }`}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
@@ -452,7 +540,7 @@ export function ShippedChangeComposer({
           appearance="bare"
           ref={textareaRef}
           {...mentions.inputProps}
-          className="min-h-14 max-h-32 [field-sizing:content]"
+          xstyle={styles.field}
           aria-label="Slack message"
           placeholder="Type @ to mention someone"
           {...noAutofill}
@@ -491,7 +579,7 @@ export function ShippedChangeComposer({
         {screenshots.length > 0 && (
           // The composer's own attachment row: open in the lightbox, remove
           // with the corner ✕.
-          <div className="mt-2">
+          <div {...stylex.props(styles.thumbs)}>
             <ImageThumbs
               images={screenshots.map(mediaUrl)}
               disabled={status !== "idle"}
@@ -504,7 +592,7 @@ export function ShippedChangeComposer({
             />
           </div>
         )}
-        <div className="mt-2.5 flex items-center gap-1.5 phone:mt-2">
+        <div {...stylex.props(styles.toolbar)}>
           <Button
             variant="ghost"
             aria-label="Add images"
@@ -517,29 +605,31 @@ export function ShippedChangeComposer({
               void pickFiles({ accept: "image/*" }).then(addImages)
             }
           />
-          <div className="flex-1" />
+          <div {...stylex.props(styles.spacer)} />
           {/* Searchable: the list is every public channel plus the person's
 					    private ones, configured ones first, so it runs to hundreds of rows. */}
-          <SearchSelect
-            label="Slack channel"
-            className="w-32 phone:w-36"
-            value={channel}
-            options={channels.map((candidate) => ({
-              value: candidate.id,
-              label: `#${candidate.name}`,
-            }))}
-            placeholder={
-              channels.length === 0 ? "No channels" : "Choose a channel"
-            }
-            searchPlaceholder="Search channels"
-            emptyText="No channels match"
-            onChange={(nextChannel) => {
-              draftDirtyRef.current = true;
-              channelPickedRef.current = true;
-              setChannel(nextChannel);
-            }}
-            disabled={status !== "idle" || channels.length === 0}
-          />
+          {/* The picker fills its slot: SearchSelect takes no xstyle yet. */}
+          <div {...stylex.props(styles.channelPicker)}>
+            <SearchSelect
+              label="Slack channel"
+              value={channel}
+              options={channels.map((candidate) => ({
+                value: candidate.id,
+                label: `#${candidate.name}`,
+              }))}
+              placeholder={
+                channels.length === 0 ? "No channels" : "Choose a channel"
+              }
+              searchPlaceholder="Search channels"
+              emptyText="No channels match"
+              onChange={(nextChannel) => {
+                draftDirtyRef.current = true;
+                channelPickedRef.current = true;
+                setChannel(nextChannel);
+              }}
+              disabled={status !== "idle" || channels.length === 0}
+            />
+          </div>
           <Button
             variant="primary"
             size="md"

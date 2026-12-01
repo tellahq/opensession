@@ -8,7 +8,9 @@ import {
 } from "../lib/local-folders/bridge";
 import type { FolderGrant } from "../lib/local-folders/provider";
 import { AnimatePresence } from "motion/react";
-import { Menu } from "../ui/menu";
+import * as stylex from "@stylexjs/stylex";
+import { Menu, MenuLabel } from "../ui/menu";
+import { color } from "../ui/tokens.stylex";
 import { toast } from "../ui/toast";
 import { ComposerContextChip } from "./ComposerContextChip";
 import { IconFolder, IconFolderPlus } from "./icons";
@@ -62,6 +64,10 @@ export function useNewSessionFolders() {
 
 export type NewSessionFolders = ReturnType<typeof useNewSessionFolders>;
 
+const styles = stylex.create({
+  glyph: { flexShrink: 0, color: color.dim },
+});
+
 /** The "More options" row that opens the folder picker. */
 export function NewSessionFolderMenuItem({
   folders,
@@ -71,8 +77,11 @@ export function NewSessionFolderMenuItem({
   if (!folders.available) return null;
   return (
     <Menu.Item onClick={folders.add}>
-      <IconFolderPlus className="shrink-0 text-dim" size={20} />
-      <span className="min-w-0 truncate">Connect a folder…</span>
+      <IconFolderPlus
+        className={stylex.props(styles.glyph).className}
+        size={20}
+      />
+      <MenuLabel>Connect a folder…</MenuLabel>
     </Menu.Item>
   );
 }

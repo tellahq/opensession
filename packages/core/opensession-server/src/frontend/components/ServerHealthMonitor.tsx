@@ -269,7 +269,6 @@ const styles = stylex.create({
     maxWidth: healthScale.popupMaxWidth,
     overflowY: "auto",
     padding: space.s16,
-    transitionProperty: { default: null, [media.reducedMotion]: "none" },
   },
   metrics: { display: "flex", flexDirection: "column", gap: space.s16 },
   resourceGraphGlyph: {

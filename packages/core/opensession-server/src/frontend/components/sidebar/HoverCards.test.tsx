@@ -145,7 +145,8 @@ describe("hover cards drop the repo and the idle timestamp", () => {
       />,
     );
     expect(html).toMatch(
-      new RegExp(`<span class="[^"]*text-box[^"]*">#1</span>`),
+      // CAP_LABEL (lib/cap-label): the `text-box` trim, as a StyleX class.
+      new RegExp(`<span class="[^"]*cap-label__[^"]*">#1</span>`),
     );
   });
 

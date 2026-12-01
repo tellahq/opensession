@@ -28,6 +28,8 @@ import {
   type ProviderAccountOption,
 } from "../lib/api";
 import { Button } from "../ui/button";
+import { Page } from "../ui/page";
+import { useIsPhone } from "../hooks/useIsPhone";
 import { InlineAlert, TranscriptSkeleton } from "../ui/state";
 import { ListRow } from "../ui/list-row";
 import { getReads, isUnread, markRead } from "../lib/reads";
@@ -105,6 +107,7 @@ export function CatchUpDeck({
   onExit,
 }: Props) {
   const currentUser = useCurrentUser();
+  const isPhone = useIsPhone();
 
   // Model / subscription options for the reply composer (fetched once, shared
   // across cards). Empty until they load — the composer degrades gracefully.
@@ -264,7 +267,7 @@ export function CatchUpDeck({
   const done = index >= total;
   const next = cards[index + 1];
 
-  return (
+  const deck = (
     // `isolate` scopes the z-indexes the two bars use to hold the card stack
     // under them, so they cannot climb over the app's own chrome.
     <div {...stylex.props(styles.catchUpDeckStack)}>
@@ -281,28 +284,28 @@ export function CatchUpDeck({
 			    a desktop-width card), and the up-fling of Keep unread crosses the
 			    whole row. Cards pass UNDER the bar instead of over it, so the
 			    counter stays readable through every swipe. */}
-      <PhoneTopBar xstyle={styles.bar}>
-        <span {...stylex.props(styles.phoneOnly)}>
+      {/* On desktop the deck is a Page: its header row names it, counts what
+          is left and holds the + (below). */}
+      {isPhone && (
+        <PhoneTopBar xstyle={styles.bar}>
           <PhoneTopBarAction
             onClick={onExit}
             title="Back"
             aria-label="Back"
             icon={<IconChevronLeft size={24} />}
           />
-        </span>
-        <PhoneTopBarTitle xstyle={styles.barTitle}>
-          {done ? "All caught up" : `${remaining} Left`}
-        </PhoneTopBarTitle>
-        {/* Pushed right, not just justify-between: with Back hidden this is
-				    the row's only in-flow child on desktop. */}
-        <PhoneTopBarAction
-          xstyle={styles.pushRight}
-          onClick={onNewWorkspace}
-          title="New workspace"
-          aria-label="New workspace"
-          icon={<IconPlus size={24} />}
-        />
-      </PhoneTopBar>
+          <PhoneTopBarTitle xstyle={styles.barTitle}>
+            {done ? "All caught up" : `${remaining} Left`}
+          </PhoneTopBarTitle>
+          <PhoneTopBarAction
+            xstyle={styles.pushRight}
+            onClick={onNewWorkspace}
+            title="New workspace"
+            aria-label="New workspace"
+            icon={<IconPlus size={24} />}
+          />
+        </PhoneTopBar>
+      )}
 
       {!done && (modelLoadError || accountLoadError) && (
         <div {...stylex.props(styles.catchUpDeckStack2)}>
@@ -402,6 +405,25 @@ export function CatchUpDeck({
         </div>
       )}
     </div>
+  );
+  if (isPhone) return deck;
+  return (
+    <Page
+      title="Catch up"
+      count={done ? null : remaining}
+      scroll={false}
+      action={
+        <Button
+          variant="primary"
+          icon={<IconPlus size={20} />}
+          onClick={onNewWorkspace}
+        >
+          New workspace
+        </Button>
+      }
+    >
+      {deck}
+    </Page>
   );
 }
 
@@ -640,7 +662,6 @@ const styles = stylex.create({
     lineHeight: leading.label,
     fontWeight: weight.strong,
   },
-  phoneOnly: { display: { default: "none", [media.phone]: "contents" } },
   pushRight: { marginInlineStart: "auto" },
   cardBox: {
     insetInline: space.s16,

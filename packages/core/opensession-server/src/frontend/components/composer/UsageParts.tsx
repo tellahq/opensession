@@ -4,7 +4,6 @@ import { providerAccountLabel } from "../../lib/provider-account";
 import { limitTone } from "../../lib/usage-format";
 import { limitFill, type LimitRow } from "../../lib/usage-summary";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "../../ui/sx";
 import {
   color,
   geometry,
@@ -56,16 +55,18 @@ const styles = stylex.create({
   dim: { color: color.dim },
   used: { fontVariantNumeric: "tabular-nums", color: color.fg },
   faint: { color: color.faint },
+  mark: { flex: "none", color: color.fg },
 });
 
 /** A thin fill track: the usage bar's inline one, or full width in a popup. */
 export function Track({
   pct,
-  className,
+  fill,
   wide,
 }: {
   pct: number;
-  className: string;
+  /** The fill's colour, from `limitFill` or the context tone. */
+  fill: stylex.StyleXStyles;
   wide?: boolean;
 }) {
   return (
@@ -74,7 +75,7 @@ export function Track({
       aria-hidden
     >
       <span
-        {...sx(styles.fill, className)}
+        {...stylex.props(styles.fill, fill)}
         style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
       />
     </span>
@@ -94,7 +95,7 @@ export function AccountValue({
       <BrandMark
         name={account.provider}
         size={14}
-        className="flex-none text-fg"
+        className={stylex.props(styles.mark).className}
       />
       <span {...stylex.props(styles.name)}>
         {providerAccountLabel(account)}
@@ -119,15 +120,11 @@ export function LimitRows({ rows }: { rows: LimitRow[] }) {
           <div key={row.name} {...stylex.props(styles.row)}>
             <div {...stylex.props(styles.head)}>
               <span {...stylex.props(styles.dim)}>{row.long}</span>
-              <span {...sx(styles.used, limitTone(row.limit.used))}>
+              <span {...stylex.props(styles.used, limitTone(row.limit.used))}>
                 {row.limit.used}% used
               </span>
             </div>
-            <Track
-              pct={row.limit.used}
-              className={limitFill(row.limit.used)}
-              wide
-            />
+            <Track pct={row.limit.used} fill={limitFill(row.limit.used)} wide />
             {reset && (
               <div {...stylex.props(styles.faint)}>
                 {reset === "now" ? "Resets now" : `Resets in ${reset}`}

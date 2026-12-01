@@ -74,11 +74,9 @@ import {
   IconCall,
   IconVoice,
 } from "./icons";
-import {
-  composerBox,
-  composerBoxExpanded,
-  composerBoxMinimized,
-} from "../lib/composer-classes";
+import { composerBoxStyles } from "../lib/composer-classes";
+import { composerBox as boxGeometry } from "../lib/composer.stylex";
+import { a11y } from "../ui/visually-hidden";
 import { noAutofill } from "../lib/composer-autofill";
 import {
   isBareTab,
@@ -88,8 +86,21 @@ import {
 } from "../lib/composer-prediction";
 import { useComposerAutocomplete } from "../hooks/useComposerAutocomplete";
 import { noteSurface } from "../lib/tinted-surface";
-import { cn } from "../ui/cn";
-import { sx } from "../ui/sx";
+import {
+  color,
+  corner,
+  font,
+  geometry,
+  leading,
+  media,
+  motion as motionTokens,
+  radius,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
 import { sendDisc } from "../ui/send-disc";
 import { composer } from "../ui/composer-styles";
 import { Tooltip } from "../ui/tooltip";
@@ -133,6 +144,189 @@ import {
 } from "./composer/ComposerControls";
 import { ModelRow } from "./composer/ModelRow";
 import { UsageBar } from "./composer/UsageBar";
+
+const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
+
+const styles = stylex.create({
+  /** The composer column: the session column plus the box's own inset. */
+  column: {
+    marginInline: "auto",
+    width: "100%",
+    maxWidth: geometry.sessionColumnPadded,
+  },
+  /** Flaps folded out from behind the box, stacked as one panel (the seam
+   *  between two of them is squared in base-global.css). */
+  flaps: { display: "flex", flexDirection: "column" },
+  disabled: { opacity: boxGeometry.dimmed },
+  /** The chips over the field: Ask, Team note, a quote, pasted text. */
+  chips: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    columnGap: space.s4,
+  },
+  fieldWrap: { position: "relative" },
+  /** In the resting pill the field sits between "+" and send. */
+  fieldWrapMinimized: { order: 2, minWidth: 0, flex: "1 1 auto" },
+  /** A mirror behind the field: the code tint, the completion, the guess.
+   *  It takes the field's own metrics (composer.field), so every glyph lands
+   *  where the textarea puts it. */
+  mirror: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    zIndex: 0,
+    overflow: "hidden",
+    overflowWrap: "break-word",
+    whiteSpace: "pre-wrap",
+    userSelect: "none",
+  },
+  /** A pill's wash reaches past its own box (base.css), so one at either end
+   *  of a line would be cut off by the mirror. The padding pushes the clip
+   *  edge out; the matching negative margin takes it back out of the content
+   *  origin, and the width asks for the 12px back, since a negative margin
+   *  does not grow an over-constrained absolute box. Without that the mirror
+   *  wrapped a word early and painted text off the caret's line. */
+  mirrorBleed: {
+    marginInline: `calc(-1 * ${space.s6})`,
+    width: `calc(100% + ${space.s12})`,
+    paddingInline: space.s6,
+  },
+  mirrorInk: { color: color.fg },
+  transparent: { color: color.transparent },
+  faint: { color: color.faint },
+  /** The guess: two lines on a phone, three on a desktop. */
+  prediction: {
+    pointerEvents: "none",
+    position: "absolute",
+    insetInline: 0,
+    top: 0,
+    zIndex: 0,
+    overflowWrap: "break-word",
+    color: color.faint,
+    userSelect: "none",
+    display: "-webkit-box",
+    overflow: "hidden",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: { default: 3, [media.phone]: 2 },
+  },
+  /** The Tab key cap behind a guess. */
+  tabKey: {
+    marginLeft: space.s6,
+    display: "inline-block",
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingInline: space.s6,
+    verticalAlign: "middle",
+    fontSize: text.meta,
+    lineHeight: leading.box16,
+    fontWeight: weight.medium,
+    color: color.faint,
+    fontFamily: "inherit",
+  },
+  /** The draft's own ink and placeholder. A neutral grey placeholder on a
+   *  tinted surface reads cool and dirty against it, and it loses contrast
+   *  on the note fill too. Warming the ink toward the surface fixes both;
+   *  lightening it, the intuitive move, makes it dimmer as well as still
+   *  cool. */
+  textarea: {
+    color: color.fg,
+    "::placeholder": { color: color.faint },
+  },
+  textareaNote: { "::placeholder": { color: boxGeometry.placeholderNote } },
+  /** With the mirror painting the styled draft, the field's own glyphs go
+   *  transparent and only the caret stays visible. */
+  textareaMirrored: {
+    position: "relative",
+    zIndex: 1,
+    overflowWrap: "break-word",
+    color: color.transparent,
+    caretColor: color.fg,
+  },
+  /** The spare width before the mic: it holds the phone's "Double tap" hint
+   *  and hides it where the row has too little left. */
+  spacer: {
+    containerType: "inline-size",
+    display: "flex",
+    minWidth: 0,
+    flexShrink: 0,
+    flexGrow: 1,
+    flexBasis: space.s0,
+    alignItems: "center",
+    justifyContent: "flex-end",
+  },
+  doubleTap: {
+    pointerEvents: "none",
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    whiteSpace: "nowrap",
+    color: color.faint,
+    display: { default: null, [boxGeometry.hintRoom]: "none" },
+  },
+  /** The "+" is a 40px target around a 22px glyph, so aligning its box with
+   *  the composer's padding parks the ink 10px further in than the text
+   *  above it. Pulled back out so the glyph sits about where the send circle
+   *  does. The resting pill insets everything by 4px already. */
+  addPull: { marginLeft: `calc(-1 * ${space.s6})` },
+  callEnd: {
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+  disc: { position: "relative", display: "inline-flex", flexShrink: 0 },
+  discStretch: { alignItems: "stretch" },
+  /** The resting pill's order: "+", the field, the mic, stop, send. */
+  order4: { order: 4 },
+  order5: { order: 5 },
+  /** Acknowledged: the press registered, the engine is winding down. Not
+   *  `disabled`: pressing again re-sends the cancel. */
+  stopping: { opacity: boxGeometry.dimmed },
+  escArmed: { boxShadow: `0 0 0 ${stroke.double} ${tint.red40}` },
+  /** The send button's right-click menu takes the wider menu floor. */
+  menuWide: { minWidth: boxGeometry.menuWide },
+  escHint: {
+    marginTop: space.s6,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s6,
+    textAlign: "center",
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.red,
+  },
+  pulse: {
+    animationName: pulse,
+    animationDuration: motionTokens.breath,
+    animationTimingFunction: motionTokens.breathEase,
+    animationIterationCount: "infinite",
+  },
+  escKey: {
+    borderRadius: radius.xs,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: tint.red34,
+    backgroundColor: tint.red10,
+    paddingInline: space.s4,
+    paddingBlock: stroke.hairline,
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    lineHeight: leading.none,
+    color: color.red,
+  },
+  hint: {
+    marginTop: space.s6,
+    textAlign: "center",
+    fontSize: text.meta,
+    color: color.faint,
+    display: { default: null, [media.phone]: "none" },
+  },
+});
 import { useUsageBarPref } from "../lib/usage-bar-pref";
 import { VoiceAudioOptions } from "./composer/VoiceAudioSettings";
 import type { VoiceInputControl } from "./VoiceInput";
@@ -673,14 +867,11 @@ export function Composer({
       takeSuggestion(ghost);
     }
   };
-  // Expanded on a phone, the toolbar's glyphs keep their 22px.
-  const composerGlyphClass = minimized ? undefined : "phone:[&_svg]:size-5.5";
-  // Placement and the phone glyph size for the "+" (a PaletteIconButton).
-  const addButtonClass = cn(
-    "phone:[&_svg]:size-5",
-    composerGlyphClass,
-    minimized ? "ml-0" : "-ml-1.5",
-  );
+  // Placement for the "+" (a PaletteIconButton): pulled out to the box's
+  // padding, except in the resting pill.
+  const addButtonClass = minimized
+    ? undefined
+    : stylex.props(styles.addPull).className;
   const showSend = !busy || hasContent;
   const callActive = !!call?.active;
   // The empty send circle doubles as the voice chat control: it starts a
@@ -1496,17 +1687,17 @@ export function Composer({
   // leaves the box its ordinary colour: it lasts the session's whole life
   // (a read-only thread an agent started is in it from the first message),
   // so the green Ask chip above the field names it instead.
-  const surfaceStyle: React.CSSProperties & { "--composer-note-bg": string } = {
-    "--composer-note-bg": noteSurface("var(--composer-surface)"),
+  const surfaceStyle: React.CSSProperties & { "--composer-wash": string } = {
+    "--composer-wash": noteSurface("var(--composer-surface)"),
   };
   return (
-    <div className="mx-auto w-full max-w-[calc(var(--session-col)+40px)]">
+    <div {...stylex.props(styles.column)}>
       {/* Queued/steered messages fold out from behind the composer box —
           a sibling flap tucked under its top edge, not a box-in-box. */}
       {/* Stacked flaps read as one panel: only the top one keeps its rounded-xs
           corners, and each later one meets it with a straight seam. */}
       {flaps && (
-        <div className="flex flex-col [&>*:not(:first-child)]:rounded-t-none">
+        <div {...stylex.props(styles.flaps)} data-composer-flaps="">
           {usageBar}
           {attached}
         </div>
@@ -1552,24 +1743,23 @@ export function Composer({
           borderBottomRightRadius: minimized ? 999 : composerRadius(),
         }}
         transition={composerMorph}
-        // `composer` and `composer-min` stay on the markup as hooks, not as
-        // styling: `.composer.composer-min .palette-icon-btn` is styled from
-        // the stylesheet, and VoiceInput's recording overlay fills `.composer`
-        // as its positioned ancestor. (The phone keyboard gap used to read this
-        // pair too; it now keys off `--kb-inset` instead, which does not care
-        // which composer is up — see lib/session-viewer-classes.ts.)
-        className={cn(
-          "composer",
-          minimized && "composer-min",
-          composerBox,
-          minimized ? composerBoxMinimized : composerBoxExpanded,
-          "isolate before:pointer-events-none before:absolute before:inset-0 before:z-0 before:rounded-[inherit] before:[corner-shape:inherit] before:bg-[var(--composer-note-bg)] before:opacity-0 before:transition-opacity before:duration-micro before:ease-standard [&>*]:relative [&>*]:z-1",
-          noteMode && "before:opacity-100",
-          disabled && "opacity-60",
-        )}
+        // `composer` stays on the markup as a hook, not as styling: the Glass
+        // material and the phone's round ends restyle `.composer` from the
+        // stylesheet (base-material.css, base-platform.css).
+        className={`composer ${
+          stylex.props(
+            composerBoxStyles.box,
+            minimized
+              ? composerBoxStyles.minimized
+              : composerBoxStyles.expanded,
+            composerBoxStyles.wash,
+            noteMode && composerBoxStyles.washOn,
+            disabled && styles.disabled,
+          ).className ?? ""
+        }`}
         style={surfaceStyle}
       >
-        <div className="flex flex-wrap items-start gap-x-1">
+        <div {...stylex.props(styles.chips)}>
           <AnimatePresence initial={false}>
             {/* Ask mode first: it encloses everything else in the row, being
                 the session's own state rather than something attached to the
@@ -1667,7 +1857,7 @@ export function Composer({
           disabled={disabled}
         />
         {attachingLabel(activeStaging) && (
-          <span className="sr-only" role="status">
+          <span {...stylex.props(a11y.visuallyHidden)} role="status">
             {attachingLabel(activeStaging)}
           </span>
         )}
@@ -1681,7 +1871,10 @@ export function Composer({
           layoutDependency={minimized}
           // Positioned for the code mirror below (and the scroll-fade mask the
           // auto-grow effect writes onto it).
-          className={cn("relative", minimized && "order-2 min-w-0 flex-auto")}
+          {...stylex.props(
+            styles.fieldWrap,
+            minimized && styles.fieldWrapMinimized,
+          )}
           ref={mentionInputWrapRef}
         >
           {mentionPopup}
@@ -1691,29 +1884,15 @@ export function Composer({
             // `.cmp-code` / `.cmp-fence` rules can only be reached through it.
             <div
               ref={hlRef}
-              {...sx(
-                composer.field,
-                cn(
-                  "composer-hl",
-                  "pointer-events-none absolute inset-0 z-0 overflow-hidden text-fg break-words whitespace-pre-wrap select-none",
-                  // A pill's wash reaches past its own box (base.css), so one at
-                  // either end of a line would be cut off by this box. The
-                  // padding pushes the clip edge out; the matching negative
-                  // margin takes it back out of the content origin, so every
-                  // glyph still lands exactly where the textarea puts it.
-                  //
-                  // The width is the third of those three and it was missing.
-                  // `inset-0` sizes this box from its container, and a negative
-                  // margin does not grow an over-constrained absolute box — so
-                  // the padding came out of the CONTENT, leaving the mirror 12px
-                  // narrower than the field (measured 672 against 684). It wraps
-                  // a word early at that width, which put the painted text on a
-                  // different line from the caret and the selection under it on
-                  // any draft long enough to wrap. Asking for the 12px back
-                  // makes the two agree glyph for glyph again.
-                  "-mx-1.5 w-[calc(100%+12px)] px-1.5",
-                ),
-              )}
+              // `composer-hl` is the hook those rules reach through.
+              className={`composer-hl ${
+                stylex.props(
+                  composer.field,
+                  styles.mirror,
+                  styles.mirrorInk,
+                  styles.mirrorBleed,
+                ).className ?? ""
+              }`}
               aria-hidden="true"
               dangerouslySetInnerHTML={{ __html: hlHtml }}
             />
@@ -1724,19 +1903,17 @@ export function Composer({
             // exactly where the caret is and wraps where the field would.
             <div
               ref={ghostRef}
-              {...sx(
+              {...stylex.props(
                 composer.field,
-                cn(
-                  "pointer-events-none absolute inset-0 z-0 overflow-hidden break-words whitespace-pre-wrap select-none",
-                  "-mx-1.5 w-[calc(100%+12px)] px-1.5",
-                ),
+                styles.mirror,
+                styles.mirrorBleed,
               )}
               aria-hidden="true"
             >
-              <span className="text-transparent">{fieldText}</span>
+              <span {...stylex.props(styles.transparent)}>{fieldText}</span>
               <span
                 ref={ghostTextRef}
-                className="text-faint"
+                {...stylex.props(styles.faint)}
                 data-composer-ghost=""
               >
                 {ghost}
@@ -1751,24 +1928,14 @@ export function Composer({
             // on desktop say what the guess is; taking it types it all in.
             <div
               ref={predictionRef}
-              {...sx(
-                composer.field,
-                cn(
-                  "pointer-events-none absolute inset-x-0 top-0 z-0 break-words text-faint select-none",
-                  "line-clamp-3 phone:line-clamp-2",
-                ),
-              )}
+              {...stylex.props(composer.field, styles.prediction)}
               aria-hidden="true"
             >
               {shownPrediction}
               {/* The key that takes it sits right behind the guess, where
                   the eye already is. A phone has no Tab key: its double tap
                   hint stays in the toolbar. */}
-              {!isPhone && (
-                <kbd className="ml-1.5 inline-block rounded-sm border border-line px-1.5 align-middle text-meta leading-4 font-medium text-faint [font-family:inherit]">
-                  Tab
-                </kbd>
-              )}
+              {!isPhone && <kbd {...stylex.props(styles.tabKey)}>Tab</kbd>}
             </div>
           )}
           <Textarea
@@ -1778,22 +1945,14 @@ export function Composer({
             // `composer-textarea` stays as a class NAME hook: the sidebar swipe
             // guard (lib/sidebar-swipe.ts) and SessionViewer's global keys both
             // ask whether the caret is in a composer by looking for it.
-            xstyle={[composer.field, minimized && composer.fieldMinimized]}
-            className={cn(
-              "composer-textarea",
-              // A neutral grey placeholder on a tinted surface reads cool and
-              // dirty against it, and it loses contrast on the note fill too.
-              // Warming the ink toward the surface fixes both; LIGHTENING it,
-              // the intuitive move, makes it dimmer as well as still cool.
-              noteMode
-                ? "placeholder:text-faint-on-yellow"
-                : "placeholder:text-faint",
-              // With the mirror painting the styled draft, the field's own
-              // glyphs go transparent and only the caret stays visible.
-              hlActive
-                ? "relative z-1 break-words text-transparent caret-fg"
-                : "text-fg",
-            )}
+            xstyle={[
+              composer.field,
+              minimized && composer.fieldMinimized,
+              styles.textarea,
+              noteMode && styles.textareaNote,
+              hlActive && styles.textareaMirrored,
+            ]}
+            className="composer-textarea"
             // In the resting pill the full prompt would clip, so show a short
             // "Ask <model>" (ChatGPT-style) that fits the single row; the
             // descriptive placeholder returns once it expands. The pill has
@@ -2007,12 +2166,9 @@ export function Composer({
               squeezing the model pill. On desktop the Tab key cap sits
               inline behind the guess instead. */}
           {!minimized && !phoneDictating && (
-            <div className="@container flex min-w-0 shrink-0 grow basis-0 items-center justify-end">
+            <div {...stylex.props(styles.spacer)}>
               {shownPrediction && isPhone && (
-                <span
-                  className="pointer-events-none text-meta font-medium whitespace-nowrap text-faint @max-[68px]:hidden"
-                  aria-hidden="true"
-                >
+                <span {...stylex.props(styles.doubleTap)} aria-hidden="true">
                   Double tap
                 </span>
               )}
@@ -2023,7 +2179,6 @@ export function Composer({
               glides between rows during the morph without disturbing either. */}
           <VoiceControl
             minimized={minimized}
-            className={composerGlyphClass}
             shortcutActive={!!attachmentShortcutActive}
             focused={focused}
             onText={insertDictation}
@@ -2042,10 +2197,7 @@ export function Composer({
               layout="position"
               transition={composerMorph}
               layoutDependency={minimized}
-              className={cn(
-                "inline-flex shrink-0 items-center gap-1",
-                minimized && "order-5",
-              )}
+              {...stylex.props(styles.callEnd, minimized && styles.order5)}
             >
               <VoiceAudioOptions mode="conversation" />
               <Tooltip
@@ -2081,18 +2233,15 @@ export function Composer({
             >
               <ComposerPressButton
                 type="button"
-                {...sx(
-                  [sendDisc.disc, sendDisc.stop, minimized && sendDisc.inset],
-                  cn(
-                    // Without an order the stop button defaults to 0 and jumps
-                    // to the far left of the resting row; seat it before send.
-                    minimized && "order-4",
-                    // Acknowledged: the press registered, the engine is
-                    // winding down. Not `disabled`: pressing again re-sends
-                    // the cancel.
-                    stopping && "opacity-60",
-                    escArmed && "ring-2 ring-red/40",
-                  ),
+                {...stylex.props(
+                  sendDisc.disc,
+                  sendDisc.stop,
+                  minimized && sendDisc.inset,
+                  // Without an order the stop button defaults to 0 and jumps
+                  // to the far left of the resting row; seat it before send.
+                  minimized && styles.order4,
+                  stopping && styles.stopping,
+                  escArmed && styles.escArmed,
                 )}
                 onPress={onStop}
                 disabled={disabled}
@@ -2115,10 +2264,7 @@ export function Composer({
               layout="position"
               transition={composerMorph}
               layoutDependency={minimized}
-              className={cn(
-                "relative inline-flex shrink-0",
-                minimized && "order-5",
-              )}
+              {...stylex.props(styles.disc, minimized && styles.order5)}
             >
               <Tooltip label="Start voice chat">
                 <ComposerPressButton
@@ -2142,9 +2288,10 @@ export function Composer({
               layout="position"
               transition={composerMorph}
               layoutDependency={minimized}
-              className={cn(
-                "relative inline-flex shrink-0 items-stretch",
-                minimized && "order-5",
+              {...stylex.props(
+                styles.disc,
+                styles.discStretch,
+                minimized && styles.order5,
               )}
             >
               <ContextMenu.Root>
@@ -2213,7 +2360,7 @@ export function Composer({
                     )}
                   </ContextMenu.Trigger>
                 </Tooltip>
-                <ContextMenu.Popup className="min-w-menu-wide">
+                <ContextMenu.Popup xstyle={styles.menuWide}>
                   <ContextMenu.Item onClick={() => pickBusySend("queue")}>
                     <IconReturn size={20} />
                     <MenuLabel>Queue after run finishes</MenuLabel>
@@ -2249,24 +2396,14 @@ export function Composer({
       {/* The keyboard-shortcut hint is irrelevant on touch and eats vertical
           space right where the keyboard appears. */}
       {escArmed && busy && !stopping ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mt-1.5 flex items-center justify-center gap-1.5 text-center text-meta font-medium text-red"
-        >
-          <Dot tone="red" size="sm" className="animate-pulse" />
+        <div role="status" aria-live="polite" {...stylex.props(styles.escHint)}>
+          <Dot tone="red" size="sm" xstyle={styles.pulse} />
           <span>Press</span>
-          <kbd className="rounded-xs border border-red/34 bg-red/10 px-1 py-px font-mono text-meta leading-none text-red">
-            Esc
-          </kbd>
+          <kbd {...stylex.props(styles.escKey)}>Esc</kbd>
           <span>again to stop</span>
         </div>
       ) : (
-        hint && (
-          <div className="mt-1.5 text-center text-meta text-faint phone:hidden">
-            {hint}
-          </div>
-        )
+        hint && <div {...stylex.props(styles.hint)}>{hint}</div>
       )}
       {/* Outside the toolbar: the stop button lives in a row that the phone
           composer unmounts when it minimizes, and the question has to survive

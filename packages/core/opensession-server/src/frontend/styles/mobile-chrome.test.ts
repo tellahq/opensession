@@ -2,17 +2,17 @@ import { expect, test } from "bun:test";
 import { readBaseCss } from "./base-css-test-support";
 import {
   APP_HEADER_ACTIONS,
-  ARCHIVED_SEARCH_HEADER,
   HEADER_TITLE_PILL,
   MOBILE_BACK,
+  MOBILE_BACK_GLYPH,
   MOBILE_CONTROL_GLASS,
-  MOBILE_CONTROL_GLASS_EFFECTS,
   MOBILE_SEARCH_BTN,
   MOBILE_TOP_BAR_CONTROL,
+  MOBILE_TOP_BAR_GLYPH,
   appHeader,
   mobileFilterBtn,
 } from "../lib/app-header-classes";
-import { TAB_ITEM, TAB_STRIP, tabClass } from "../lib/session-tab-classes";
+import { TAB_ITEM, tabClass } from "../lib/session-tab-classes";
 import {
   infoTopbarClass,
   TRANSCRIPT_PILL_TOP,
@@ -24,9 +24,20 @@ const headerStyles = await Bun.file(
 const tokens = await Bun.file(
   new URL("../ui/tokens.stylex.ts", import.meta.url),
 ).text();
+const headerClasses = await Bun.file(
+  new URL("../lib/app-header-classes.ts", import.meta.url),
+).text();
+const tabSource = await Bun.file(
+  new URL("../lib/session-tab-classes.ts", import.meta.url),
+).text();
+const shellTokens = await Bun.file(
+  new URL("../lib/shell.stylex.ts", import.meta.url),
+).text();
 
 /** StyleX names a class `<file>__<styles>.<key>` under test. */
 const style = (key: string) => `app-header-styles__appHeaderStyles.${key}`;
+const own = (key: string) => `app-header-classes__styles.${key}`;
+const tab = (key: string) => `session-tab-classes__tabStyles.${key}`;
 
 const sessionViewer = await Bun.file(
   new URL("../components/SessionViewer.tsx", import.meta.url),
@@ -35,17 +46,19 @@ const sessionViewer = await Bun.file(
 test("phone transcript chrome never changes the scroll viewport", () => {
   const floatingHeader = appHeader({ detail: true, floating: true });
 
-  expect(floatingHeader).toContain("phone:fixed");
+  expect(floatingHeader).toContain("app-header-overlay");
+  expect(floatingHeader).toContain(own("overlay"));
+  expect(headerClasses).toContain('position: phone("fixed")');
   expect(floatingHeader).not.toContain("chrome-collapsed");
-  expect(TAB_STRIP).not.toContain("chrome-collapsed");
+  expect(tabSource).not.toContain("chrome-collapsed");
   expect(TRANSCRIPT_PILL_TOP).not.toContain("chrome-collapsed");
   expect(sessionViewer).not.toContain("chrome-collapsed");
 });
 
 test("phone top-bar actions use neutral ink", () => {
-  expect(MOBILE_TOP_BAR_CONTROL).toContain("phone:[&_svg]:size-6.5");
+  expect(MOBILE_TOP_BAR_GLYPH).toContain(own("controlGlyph"));
   expect(MOBILE_BACK).toContain(style("control"));
-  expect(MOBILE_BACK).toContain("phone:[&_svg]:size-8.5");
+  expect(MOBILE_BACK_GLYPH).toContain(own("backGlyph"));
   // The control, Search and an active Filter take the foreground; a resting
   // Filter is dim. None of them is accent-coloured.
   expect(headerStyles).toMatch(/control: \{[^}]*color: phone\(color\.fg\)/);
@@ -57,9 +70,6 @@ test("phone top-bar actions use neutral ink", () => {
   expect(MOBILE_SEARCH_BTN).toContain(style("searchSegment"));
   expect(mobileFilterBtn(true)).toContain(style("filterSegmentActive"));
   expect(mobileFilterBtn(false)).not.toContain(style("filterSegmentActive"));
-  for (const control of [MOBILE_TOP_BAR_CONTROL, MOBILE_BACK]) {
-    expect(control).not.toContain("text-accent");
-  }
 });
 
 test("phone navigation chrome has no hard divider bars", async () => {
@@ -68,12 +78,18 @@ test("phone navigation chrome has no hard divider bars", async () => {
   expect(css).not.toMatch(
     /@media \(display-mode: standalone\)\s*\{\s*\.app\s*\{\s*border-top:/,
   );
-  expect(TAB_STRIP).not.toContain("phone:border-b");
-  expect(TAB_STRIP).not.toContain("phone:shadow-[");
-  expect(TAB_STRIP).toContain("phone:bg-transparent");
-  expect(TAB_ITEM).toContain("phone:after:hidden");
-  expect(infoTopbarClass(true)).not.toContain("border-b");
-  expect(infoTopbarClass(false)).not.toContain("border-b");
+  // The strip's closing hairline is desktop-only, and a phone strip is
+  // transparent; the rule between two tabs hides on a phone.
+  expect(tabSource).toContain(`content: desktop('""')`);
+  expect(tabSource).toMatch(
+    /\[media\.desktop\]: color\.page,\s*\[media\.phone\]: color\.transparent/,
+  );
+  expect(TAB_ITEM).toContain(tab("item"));
+  expect(tabSource).toMatch(
+    /":is\(\[data-next-active\]\)": "none",\s*\[media\.phone\]: "none"/,
+  );
+  expect(infoTopbarClass(true)).not.toMatch(/\bborder-b\b/);
+  expect(infoTopbarClass(false)).not.toMatch(/\bborder-b\b/);
   // The Reports column's title bar draws its rule on a desktop only.
   const reports = await Bun.file(
     new URL("../lib/reports-classes.ts", import.meta.url),
@@ -85,15 +101,23 @@ test("phone navigation chrome has no hard divider bars", async () => {
 });
 
 test("archived search focus collapses the phone header without clipping its shadow", () => {
-  expect(ARCHIVED_SEARCH_HEADER).not.toContain("overflow-hidden");
-  expect(ARCHIVED_SEARCH_HEADER).toContain("safe-area-inset-top,0px),16px");
-  expect(ARCHIVED_SEARCH_HEADER).toContain("+60px");
-  expect(ARCHIVED_SEARCH_HEADER).toContain("phone:[body.kb-open_&]:h-0!");
-  expect(ARCHIVED_SEARCH_HEADER).toContain("phone:[body.kb-open_&]:opacity-0");
-  expect(ARCHIVED_SEARCH_HEADER).toContain(
-    "phone:transition-[height,padding-top,opacity,transform]",
+  const archived = appHeader({
+    detail: true,
+    floating: false,
+    archivedSearch: true,
+  });
+  expect(archived).toContain(own("archivedSearch"));
+  const rule = headerClasses.slice(
+    headerClasses.indexOf("archivedSearch: {"),
+    headerClasses.indexOf("leading: {"),
   );
-  expect(ARCHIVED_SEARCH_HEADER).toContain("motion-reduce:transition-none");
+  expect(rule).not.toContain("overflow");
+  expect(shellTokens).toContain(
+    'archivedHeight: "calc(max(env(safe-area-inset-top, 0px), 16px) + 60px)"',
+  );
+  expect(rule).toContain('":is(body.kb-open *)": 0');
+  expect(rule).toContain('default: "height, padding-top, opacity, transform"');
+  expect(rule).toContain('[media.reducedMotion]: "none"');
 });
 
 test("every floating phone header control is made of the same glass", async () => {
@@ -113,8 +137,6 @@ test("every floating phone header control is made of the same glass", async () =
     expect(control).toContain(style("glassEffects"));
     expect(control).toContain(style("glassFill"));
     expect(control).toContain(style("capsule"));
-    // A page-coloured fill is what made these read as paper stickers.
-    expect(control).not.toContain("phone:bg-surface");
   }
 
   const inactiveTab = tabClass({
@@ -126,10 +148,14 @@ test("every floating phone header control is made of the same glass", async () =
   // Both phone states are blurred pills, and both fills are OPAQUE: the
   // selected tab is the bright plate, the rest the grey a step under it.
   // A thinned fill here let the transcript read through the tab labels.
-  expect(inactiveTab).toContain(MOBILE_CONTROL_GLASS_EFFECTS);
-  expect(inactiveTab).toContain("phone:bg-[var(--mobile-tab-surface)]");
-  expect(activeTab).toContain(MOBILE_CONTROL_GLASS_EFFECTS);
-  expect(activeTab).toContain("phone:bg-[var(--mobile-tab-surface-selected)]");
+  expect(inactiveTab).toContain(style("glassEffects"));
+  expect(inactiveTab).toContain(tab("surfaceIdle"));
+  expect(activeTab).toContain(style("glassEffects"));
+  expect(activeTab).toContain(tab("surfaceActive"));
+  expect(shellTokens).toContain('phoneSurface: "var(--mobile-tab-surface)"');
+  expect(shellTokens).toContain(
+    'phoneSurfaceSelected: "var(--mobile-tab-surface-selected)"',
+  );
   expect(css).toContain("--mobile-tab-surface-selected: var(--bg-hover);");
   expect(css).toContain("--mobile-tab-surface-selected: var(--bg);");
   expect(css).toContain("--mobile-tab-surface: var(--bg-raised);");
@@ -137,15 +163,13 @@ test("every floating phone header control is made of the same glass", async () =
   expect(css).not.toContain("--mobile-tab-surface: color-mix(");
 
   const floatingHeader = appHeader({ detail: false, floating: true });
-  expect(floatingHeader).not.toContain("]:bg-surface");
-  expect(floatingHeader).toContain(
-    "phone:[.app:has(.session-tabs)_&]:before:h-full",
-  );
+  // The scroll edge stops at the header while a docked strip is under it.
+  expect(headerClasses).toContain('":is(.app:has(.session-tabs) *)": "100%"');
   // The root bar floats over the sidebar list, so its scroll edge fades from
   // the sidebar grey; a pushed page keeps the page colour.
-  expect(floatingHeader).toContain("phone:[--scroll-edge:var(--sidebar-bg)]");
+  expect(floatingHeader).toContain(own("overlayRoot"));
   expect(appHeader({ detail: true, floating: true })).not.toContain(
-    "--scroll-edge:",
+    own("overlayRoot"),
   );
 
   // Glass is an enhancement: both opt-outs collapse the fill back to opaque.

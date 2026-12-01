@@ -32,6 +32,7 @@ import { IconChevronLeft, IconChevronRight, IconFile, IconLink } from "./icons";
 import { OptionSelect } from "../ui/select";
 import { Dot } from "../ui/status";
 import { TopBar, TopBarActions } from "../ui/top-bar";
+import { Page } from "../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { SIDEBAR_RAIL } from "../lib/sidebar-classes";
 import { reportUrgencyLabel, reportUrgencyTone } from "../lib/report-urgency";
@@ -177,16 +178,8 @@ export function Reports({
   // named in the same place with or without reports.
   if (!groups.length)
     return (
-      <div {...stylex.props(styles.reportsStack)}>
-        <TopBar
-          as="header"
-          xstyle={rs.columnHeader}
-          // base.css hangs the desktop shell's drag region off this name.
-          className="wco-chrome"
-        >
-          <h1 {...stylex.props(rs.columnTitle)}>Reports</h1>
-        </TopBar>
-        <div {...stylex.props(styles.reportsStack2)}>
+      <Page title="Reports" width="full" scroll={false}>
+        <div {...stylex.props(styles.emptyBody)}>
           <EmptyState
             placement="page"
             icon={<IconFile size={22} />}
@@ -201,7 +194,7 @@ export function Reports({
             </InlineAlert>
           )}
         </div>
-      </div>
+      </Page>
     );
 
   // Phone: the two panes become separate pages — the list at bare /reports,
@@ -209,28 +202,77 @@ export function Reports({
   const showList = !isPhone || !selectedAutomationId;
   const showDetail = !isPhone || !!selectedAutomationId;
 
-  return (
-    <div {...stylex.props(styles.reportsRow2)}>
+  // Desktop: the page's one header row names the page and, once a report is
+  // open, carries which one it is and what can be done with it.
+  const reportTitle = selected && (
+    <h2 {...stylex.props(styles.openTitle)}>{selected.title}</h2>
+  );
+  const reportActions = selected && (
+    <>
+      {!!selected.tasks?.length && (
+        <Button
+          size="md"
+          variant="primary"
+          xstyle={styles.noShrink}
+          onClick={() => setFanOutId(selected.id)}
+        >
+          Fix each
+        </Button>
+      )}
+      <Button
+        size="md"
+        xstyle={styles.noShrink}
+        icon={
+          <CopyCheck copied={copied} size={20} idle={<IconLink size={20} />} />
+        }
+        aria-label="Share report"
+        title="Share report"
+        onClick={shareSelected}
+      />
+      {selected.sessionId && (
+        <Button
+          size="md"
+          xstyle={styles.noShrink}
+          onClick={() => onOpenSession(selected.sessionId!)}
+        >
+          Open run
+        </Button>
+      )}
+      <OptionSelect
+        label="Report history"
+        className={stylex.props(styles.historyDesktop).className}
+        value={selected.id}
+        options={historyOptions}
+        onChange={(id) => onSelect(selected.automationId, id)}
+      />
+    </>
+  );
+
+  const panes = (
+    <div {...stylex.props(styles.panes)}>
       {showList && (
         <aside {...stylex.props(rs.column)}>
           {/* The bar sits above the scroller, not in it, so it holds its
 					    place edge to edge while the rows travel out of sight
 					    beneath it. */}
-          <TopBar
-            as="header"
-            xstyle={rs.columnHeader}
-            // base.css hangs the desktop shell's drag region off this name.
-            className="wco-chrome"
-          >
-            <h1 {...stylex.props(rs.columnTitle)}>Reports</h1>
-            {/* The right of the bar is the column's action slot. Today it
+          {/* On desktop the page's header row names the list (Page). */}
+          {isPhone && (
+            <TopBar
+              as="header"
+              xstyle={rs.columnHeader}
+              // base.css hangs the desktop shell's drag region off this name.
+              className="wco-chrome"
+            >
+              <h1 {...stylex.props(rs.columnTitle)}>Reports</h1>
+              {/* The right of the bar is the column's action slot. Today it
 						    holds the one thing the column can say about itself: how
 						    many automations are reporting. A control that acts on the
 						    whole list belongs beside it. */}
-            <TopBarActions>
-              <span {...stylex.props(rs.columnCount)}>{groups.length}</span>
-            </TopBarActions>
-          </TopBar>
+              <TopBarActions>
+                <span {...stylex.props(rs.columnCount)}>{groups.length}</span>
+              </TopBarActions>
+            </TopBar>
+          )}
           <div {...stylex.props(rs.list)}>
             {groups.map((group) => {
               const urgency = reportUrgencyLabel(group.latest.urgency);
@@ -355,89 +397,7 @@ export function Reports({
                 </>
               )}
             </TopBar>
-          ) : (
-            selected && (
-              <TopBar
-                as="header"
-                xstyle={styles.detailBar}
-                className="wco-chrome"
-              >
-                {/* The name, and nothing else. Quiet on purpose: the report
-								    below opens with these same words as its own first
-								    heading, so a bold black copy of them an inch above was
-								    the page saying its name twice. This one is here to say
-								    WHICH report is open once the document has scrolled,
-								    which is a label's job.
-								    It carried a second line too: the date, the summary and
-								    an urgency pill. That is three more answers than the
-								    question "which report is this" has. The date is on the
-								    picker at the other end of this bar and on the row in
-								    the list, the urgency is that row's dot (the single
-								    mark language report-urgency.ts exists to hold), and
-								    the summary was a truncated copy of a document that is
-								    open directly underneath it.
-								    The height is `--desktop-header-h`, what the list
-								    column's header takes and the chat header beside it, so
-								    the two seams meet across the window instead of stepping
-								    down by the height of a line this no longer draws. */}
-                <h2 {...stylex.props(styles.reportsHeading2)}>
-                  {selected.title}
-                </h2>
-                {/* The report's own proposal, so it sits with the actions
-								    rather than inside the document: a report is read in a
-								    sandboxed frame that cannot start anything itself. */}
-                <TopBarActions
-                  className={stylex.props(styles.actions).className}
-                >
-                  {!!selected.tasks?.length && (
-                    <Button
-                      size="md"
-                      variant="primary"
-                      xstyle={styles.noShrink}
-                      onClick={() => setFanOutId(selected.id)}
-                    >
-                      Fix each
-                    </Button>
-                  )}
-                  {/* No hand-set box on any of the three. They were pinned to
-								    30px, which is off the control scale in both directions:
-								    the buttons kept `size="sm"`'s 26px padding inside a 30px
-								    square, and the icon-only one fought the primitive's own
-								    square. One size for the row, from the scale. */}
-                  <Button
-                    size="md"
-                    xstyle={styles.noShrink}
-                    icon={
-                      <CopyCheck
-                        copied={copied}
-                        size={20}
-                        idle={<IconLink size={20} />}
-                      />
-                    }
-                    aria-label="Share report"
-                    title="Share report"
-                    onClick={shareSelected}
-                  />
-                  {selected.sessionId && (
-                    <Button
-                      size="md"
-                      xstyle={styles.noShrink}
-                      onClick={() => onOpenSession(selected.sessionId!)}
-                    >
-                      Open run
-                    </Button>
-                  )}
-                  <OptionSelect
-                    label="Report history"
-                    className={stylex.props(styles.historyDesktop).className}
-                    value={selected.id}
-                    options={historyOptions}
-                    onChange={(id) => onSelect(selected.automationId, id)}
-                  />
-                </TopBarActions>
-              </TopBar>
-            )
-          )}
+          ) : null}
           {selected && (
             <ReportFrame
               automationId={selected.automationId}
@@ -457,9 +417,43 @@ export function Reports({
       )}
     </div>
   );
+  if (isPhone) return panes;
+  return (
+    <Page
+      title="Reports"
+      count={groups.length}
+      width="full"
+      scroll={false}
+      controls={reportTitle}
+      action={reportActions}
+    >
+      {panes}
+    </Page>
+  );
 }
 
 const styles = stylex.create({
+  emptyBody: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    alignItems: "center",
+    paddingInline: space.s32,
+    paddingBottom: space.s32,
+  },
+  panes: { display: "flex", minHeight: 0, flex: 1 },
+  openTitle: {
+    margin: 0,
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
   emptyAlert: { marginTop: space.s8, maxWidth: reportsScale.alertMax },
   chevron: { marginTop: space.s2, flexShrink: 0, color: color.faint },
   phoneBar: {
@@ -472,16 +466,6 @@ const styles = stylex.create({
   back: { marginInlineStart: `-${space.s4}` },
   historyPhone: { minWidth: 0, flex: 1 },
   historyDesktop: { maxWidth: reportsScale.historyMax, flexShrink: 0 },
-  detailBar: {
-    height: geometry.desktopHeaderHeight,
-    flexShrink: 0,
-    gap: space.s16,
-    borderBottomStyle: "solid",
-    borderBottomWidth: stroke.hairline,
-    borderColor: color.divider,
-    paddingInline: space.s20,
-  },
-  actions: { gap: space.s16 },
   noShrink: { flexShrink: 0 },
   reportsRow: {
     display: "flex",

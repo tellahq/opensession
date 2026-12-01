@@ -36,11 +36,13 @@ let sheet: typeof import("./ShortcutCheatSheet");
 let mod: typeof import("../lib/shortcuts");
 let chordMod: typeof import("../lib/shortcut-chord");
 
+// The first import compiles the dialog's StyleX graph, which can outlast the
+// default hook timeout on a loaded machine.
 beforeAll(async () => {
   sheet = await import("./ShortcutCheatSheet");
   mod = await import("../lib/shortcuts");
   chordMod = await import("../lib/shortcut-chord");
-});
+}, 30_000);
 
 describe("shortcut cheat sheet", () => {
   test("nothing renders while it is closed", () => {

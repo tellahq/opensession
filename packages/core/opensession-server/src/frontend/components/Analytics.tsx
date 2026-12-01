@@ -29,14 +29,9 @@ import { Card } from "../ui/card";
 import { Button } from "../ui/button";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { DateRangeField } from "../ui/date-picker";
-import { TopBar, TopBarActions, TopBarTitle } from "../ui/top-bar";
+import { Page } from "../ui/page";
 import { cn } from "../ui/cn";
 import { listRowClass } from "../ui/list-row";
-import {
-  DETAIL_TOPBAR_TITLE_TEXT,
-  SCROLL_EDGE_DIVIDER,
-} from "../lib/app-shell-classes";
-import { useScrollEdge } from "../hooks/useScrollEdge";
 import { InlineAlert } from "../ui/state";
 import { Dot } from "../ui/status";
 import {
@@ -409,11 +404,6 @@ export function Analytics() {
   // falsy check.
   const [repoFilter, setRepoFilter] = useState<string | null>(null);
   const [repoMetric, setRepoMetric] = useState<RepoMetric>("outputTokens");
-  // The bar is a sibling above the scroller, so it can't know on its own when
-  // the charts have started travelling under it. The app's own chrome rows ask
-  // the same question the same way.
-  const [barEl, setBarEl] = useState<HTMLElement | null>(null);
-  useScrollEdge(barEl, ".analytics-scroll");
 
   useEffect(() => {
     document.title = docTitle("Analytics");
@@ -665,63 +655,32 @@ export function Analytics() {
   const metricMeta = REPO_METRICS.find((m) => m.key === repoMetric)!;
 
   return (
-    <div {...sx(styles.page, VIZ_CLASS)}>
-      <VizStyle />
-      {/* The page's own title bar, built the way REPORTS_COLUMN_HEADER is: a
-			    sibling ABOVE the scroller rather than a sticky box inside it, so it
-			    is fixed by construction, spans the pane edge to edge, and the charts
-			    travel out of sight under it. `--desktop-header-h` is the height the
-			    chat header, the sidebar's brand row and the plain pane title all
-			    take, so this lines up with them across the top of the window, and
-			    `wco-chrome` makes that stretch a window drag region in the desktop
-			    shell (base.css exempts the controls in it).
-			    The fill is the page's own, so there is no seam to draw at rest;
-			    SCROLL_EDGE_DIVIDER grows the hairline once something is actually
-			    passing underneath. */}
-      <TopBar
-        as="header"
-        ref={setBarEl}
-        // `wco-chrome`: base.css makes this row the desktop shell's drag
-        // region. SCROLL_EDGE_DIVIDER is the shared scroll hairline.
-        xstyle={styles.bar}
-        className={cn("wco-chrome", SCROLL_EDGE_DIVIDER)}
-      >
-        {/* The bar's fill and hairline run the full pane; its contents keep to
-				    the exact column the cards below are centred in, padding included.
-				    The name therefore sits on the cards' left edge and the range
-				    control on their right. Analytics is a compact dashboard rather
-				    than a reading page, so its name lives here from the first frame
-				    instead of taking a second large-title row in the content. */}
-        <div {...stylex.props(styles.column, styles.barRow)}>
-          <TopBarTitle
-            // A phone page's own title takes the section-title step, as
-            // the Reports and Databases columns do.
-            xstyle={styles.title}
-            className={DETAIL_TOPBAR_TITLE_TEXT}
-            data-shown=""
-          >
-            Analytics
-          </TopBarTitle>
-          {/* The presets and the span are one control: they set one value
-					    between them, and it carries the chrome tier the rest of the bar
-					    is on rather than a plate per end. */}
-          <TopBarActions>
-            <DateRangeField
-              label="Date range"
-              from={from}
-              to={to}
-              max={utcToday()}
-              presets={PRESETS}
-              onRangeChange={(start, end) => {
-                setFrom(start);
-                setTo(end);
-              }}
-            />
-          </TopBarActions>
+    <Page
+      title="Analytics"
+      width="full"
+      scroll={false}
+      // A hook for VizStyle's rules.
+      className={VIZ_CLASS}
+      controls={
+        // The presets and the span are one control: they set one value
+        // between them.
+        <div {...stylex.props(styles.controls)}>
+          <DateRangeField
+            label="Date range"
+            from={from}
+            to={to}
+            max={utcToday()}
+            presets={PRESETS}
+            onRangeChange={(start, end) => {
+              setFrom(start);
+              setTo(end);
+            }}
+          />
         </div>
-      </TopBar>
-
-      <div {...sx(styles.analyticsBox, "analytics-scroll")}>
+      }
+    >
+      <VizStyle />
+      <div data-page-scroll {...stylex.props(styles.scroll)}>
         {/* No top padding: every block in here opens with its own `mt-4`,
 				    which is the gap under the bar. */}
         <div {...stylex.props(styles.column, styles.columnFoot)}>
@@ -1494,21 +1453,13 @@ export function Analytics() {
           )}
         </div>
       </div>
-    </div>
+    </Page>
   );
 }
 
 const styles = stylex.create({
-  page: {
-    display: "flex",
-    minHeight: 0,
-    flex: 1,
-    flexDirection: "column",
-    backgroundColor: color.page,
-  },
   // The dashboard's column: wider than a reading page, so four stat cards
-  // and a chart's legend sit on one row. The top bar's contents keep to it
-  // too, so the title lands on the cards' left edge.
+  // and a chart's legend sit on one row.
   column: {
     marginInline: "auto",
     width: "100%",
@@ -1516,28 +1467,8 @@ const styles = stylex.create({
     paddingInline: { default: space.s16, [pageMedia.md]: space.s24 },
   },
   columnFoot: { paddingBottom: space.s40 },
-  bar: {
-    display: "flex",
-    height: {
-      default: geometry.desktopHeaderHeight,
-      [media.phone]: "auto",
-    },
-    flexShrink: 0,
-    alignItems: "center",
-    paddingBlock: { default: null, [media.phone]: space.s10 },
-  },
-  barRow: {
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.s12,
-  },
-  title: {
-    fontSize: { default: text.itemTitle, [media.phone]: text.sectionTitle },
-    fontWeight: weight.strong,
-    color: color.fg,
-  },
+  controls: { marginInlineStart: "auto" },
+  scroll: { minHeight: 0, flex: 1, overflowY: "auto" },
   blockTop: { marginTop: space.s16 },
   body: {
     transitionProperty: "opacity",

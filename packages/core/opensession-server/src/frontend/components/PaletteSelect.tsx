@@ -1,10 +1,11 @@
 import React, { useState } from "react";
+import { RowCheck } from "./composer/RowCheck";
 import * as stylex from "@stylexjs/stylex";
 import { Button } from "../ui/button";
 import { Select } from "../ui/input";
 import { Menu } from "../ui/menu";
-import { cn } from "../ui/cn";
-import { space } from "../ui/tokens.stylex";
+import { picker } from "../lib/composer.stylex";
+import { color, leading, space, text, weight } from "../ui/tokens.stylex";
 import { isApple } from "../lib/platform";
 
 export type PaletteSelectOption = {
@@ -38,6 +39,65 @@ const styles = stylex.create({
    *  lines up with the prompt below it. */
   trigger: { minWidth: 0, maxWidth: "100%" },
   hang: { marginInlineStart: `calc(-1 * ${space.s12})` },
+  phone: {
+    position: "relative",
+    display: "flex",
+    minWidth: 0,
+    maxWidth: "100%",
+  },
+  /** The invisible native select stacked over the phone trigger. */
+  native: {
+    position: "absolute",
+    inset: 0,
+    height: "100%",
+    minHeight: 0,
+    appearance: "none",
+    opacity: { default: 0, ":disabled": 0 },
+  },
+  popup: { maxWidth: picker.maxWidth },
+  /** A hair of air between rows: more than one can be picked here, and two
+   *  selected rows that touch read as one block with a pinched waist rather
+   *  than as two repos. */
+  row: {
+    justifyContent: "space-between",
+    marginTop: { default: space.s2, ":first-child": 0 },
+  },
+  selected: { backgroundColor: color.hover },
+  lead: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s10,
+    marginInlineEnd: space.s4,
+  },
+  actionLead: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s10,
+  },
+  glyph: { display: "flex", flexShrink: 0, color: color.dim },
+  label: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  /** `width: 0` plus `min-width: 100%` keeps this line out of the popup's own
+   *  width: the hint changes as you pick, so a popup sized to it would be one
+   *  width teaching the gesture and another naming the repos. The rows decide
+   *  how wide the menu is; the hint wraps inside it. */
+  hint: {
+    width: 0,
+    minWidth: "100%",
+    paddingInline: space.s10,
+    paddingTop: space.s6,
+    paddingBottom: space.s2,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.faint,
+  },
 });
 
 /** The phone select's value for the action row. A NUL can't be a repo
@@ -112,14 +172,14 @@ export function PaletteSelect({
 
   if (isPhone) {
     return (
-      <div className="relative flex min-w-0 max-w-full" title={title}>
+      <div {...stylex.props(styles.phone)} title={title}>
         {React.cloneElement(trigger, undefined, children)}
         {/* An invisible native select stacked over the trigger, so we get a
             real OS menu without hand-rolling a popover. There is no modifier
             on a phone, so this stays single-select; a second repo is added
             from the session's own repo menu instead. */}
         <Select
-          className="absolute inset-0 h-full min-h-0 cursor-pointer appearance-none opacity-0 disabled:cursor-default"
+          xstyle={styles.native}
           value={value}
           onChange={(e) => {
             if (e.target.value === ACTION_VALUE) action?.onSelect();
@@ -160,11 +220,7 @@ export function PaletteSelect({
       >
         {children}
       </Menu.Trigger>
-      <Menu.Popup
-        align={align}
-        sideOffset={6}
-        className="max-w-[min(360px,calc(100vw-1rem))]"
-      >
+      <Menu.Popup align={align} sideOffset={6} xstyle={[styles.popup]}>
         {options.map((option) => {
           const selected = picked.has(option.value);
           return (
@@ -175,25 +231,19 @@ export function PaletteSelect({
               // the keyboard event, not a synthesized click), so the
               // modifier form works from the keyboard too.
               onClick={(e) => pick(option, isApple ? e.metaKey : e.ctrlKey)}
-              // A hair of air between rows: more than one can be picked
-              // here, and two selected rows that touch read as one block
-              // with a pinched waist rather than as two repos.
-              className={cn(
-                "mt-0.5 justify-between gap-3 first:mt-0",
-                selected && "bg-hover",
-              )}
+              xstyle={[styles.row, selected && styles.selected]}
             >
-              <span className="flex min-w-0 items-center gap-2.5">
+              <span {...stylex.props(styles.lead)}>
                 {option.icon && (
-                  <span className="flex shrink-0 text-dim" aria-hidden="true">
+                  <span {...stylex.props(styles.glyph)} aria-hidden="true">
                     {option.icon}
                   </span>
                 )}
-                <span className="min-w-0 truncate">
+                <span {...stylex.props(styles.label)}>
                   {option.menuLabel ?? option.label}
                 </span>
               </span>
-              <Menu.Check on={selected} className="text-dim" />
+              <RowCheck on={selected} />
             </Menu.Item>
           );
         })}
@@ -205,27 +255,21 @@ export function PaletteSelect({
                 setOpen(false);
                 action.onSelect();
               }}
-              className="gap-2.5"
             >
-              {action.icon && (
-                <span className="flex shrink-0 text-dim" aria-hidden="true">
-                  {action.icon}
-                </span>
-              )}
-              <span className="min-w-0 truncate">{action.label}</span>
+              <span {...stylex.props(styles.actionLead)}>
+                {action.icon && (
+                  <span {...stylex.props(styles.glyph)} aria-hidden="true">
+                    {action.icon}
+                  </span>
+                )}
+                <span {...stylex.props(styles.label)}>{action.label}</span>
+              </span>
             </Menu.Item>
           </>
         )}
-        {onToggleExtra &&
-          multiHint && (
-            // `w-0 min-w-full` keeps this line out of the popup's own width:
-            // the hint changes as you pick, so a popup sized to it would be
-            // one width teaching the gesture and another naming the repos.
-            // The rows decide how wide the menu is; the hint wraps inside it.
-            <div className="w-0 min-w-full px-2.5 pt-1.5 pb-0.5 text-supporting leading-snug text-faint">
-              {multiHint}
-            </div>
-          )}
+        {onToggleExtra && multiHint && (
+          <div {...stylex.props(styles.hint)}>{multiHint}</div>
+        )}
       </Menu.Popup>
     </Menu.Root>
   );

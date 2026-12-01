@@ -61,7 +61,7 @@
 }
 
 /* The pixel spinner's wave. Referenced from the longhand
-   `[animation-name:pixel-snake-trail]` in lib/pixel-spinner-classes. */
+   `animationName` in components/PixelSpinner. */
 @keyframes pixel-snake-trail {
   0% {
     background: var(--glow-color);

@@ -14,6 +14,9 @@ import { WorkflowPanel } from "../WorkflowPanel";
 import { WorkspaceSummaryBody } from "../WorkspaceSummary";
 import { WorkspaceWaiting } from "./busy-indicators";
 import { ThreadsPanel } from "../threads/ThreadsPanel";
+import { SlackThreadPane } from "../channels/ChannelsPage";
+import { useSessionRecord } from "../../lib/session-records";
+import { sessionSlackThread } from "../../lib/slack-thread-prompt";
 import type { SidePanelThreads } from "../../hooks/useSidePanelTabs";
 
 type HostProps = ComponentProps<typeof SidePanelHost>;
@@ -174,6 +177,7 @@ export function SessionViewerSidePanel({
   threads,
 }: SessionViewerSidePanelProps) {
   const [prBandHeight, measurePrBand] = useBoxHeight();
+  const slackThread = sessionSlackThread(useSessionRecord(changes.sessionId));
   const changesStyle: CSSProperties & { "--diff-panel-top": string } = {
     "--diff-panel-top": `${prBandHeight}px`,
   };
@@ -237,6 +241,14 @@ export function SessionViewerSidePanel({
           ) : undefined
         }
         browser={<PanelBrowser content={browser} />}
+        slack={
+          slackThread && (
+            <SlackThreadPane
+              channelId={slackThread.channel}
+              thread={slackThread.threadTs}
+            />
+          )
+        }
         pinnedThreads={threads?.pinned}
         threads={
           threads && (
