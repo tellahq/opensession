@@ -41,8 +41,6 @@ import { setupRequest, type SetupGithub } from "../setup-shared";
 import { SetupRestart } from "../SetupRestart";
 import { DefaultRepoRow, SharedCheckoutSetting } from "./ReposPanel";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "../../ui/sx";
-import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   controlHeight,
@@ -224,14 +222,11 @@ export function OrganizationProfileSection({
         aria-label={
           showIcon ? "Change organization icon" : "Upload organization icon"
         }
-        {...sx(
-          [
-            focusStyles.ring,
-            uploadMarker,
-            styles.iconButton,
-            onboarding ? styles.iconButtonLarge : styles.iconButtonSize,
-          ],
-          SETTINGS_TITLE,
+        {...stylex.props(
+          focusStyles.ring,
+          uploadMarker,
+          styles.iconButton,
+          onboarding ? styles.iconButtonLarge : styles.iconButtonSize,
         )}
         style={
           showIcon
@@ -465,6 +460,7 @@ const styles = stylex.create({
     lineHeight: leading.body,
   },
   iconButton: {
+    lineHeight: leading.title,
     position: "relative",
     display: "flex",
     flexShrink: 0,

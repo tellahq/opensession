@@ -165,6 +165,8 @@ const styles = stylex.create({
   },
   feedMeta: { ...truncate, fontSize: text.label, color: color.dim },
   addRow: {
+    // The button's own line, which Settings retunes.
+    lineHeight: leading.normal,
     display: "flex",
     width: "100%",
     alignItems: "center",

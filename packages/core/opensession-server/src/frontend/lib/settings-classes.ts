@@ -44,21 +44,16 @@ import {
   radius,
   corner,
   focus,
+  leading,
   shadow,
   sidebarScale,
   space,
   text,
   weight,
 } from "../ui/tokens.stylex";
-import { SCROLL_EDGE_DIVIDER } from "./app-shell-classes";
+import { appShellStyles } from "./app-shell-classes";
+import { settingsColor, settingsSize } from "./settings.stylex";
 import { sidebarStyles } from "./sidebar-classes";
-
-/**
- * The class `Settings` sets a compact (1.1) leading on, from the page down
- * (`SETTINGS_LEADING` in components/Settings.tsx): a row title here carries no
- * `text-item-title` class for that rule to find. A hook, not styling.
- */
-const TITLE_HOOK = "settings-title";
 
 // The modal rises into place over a fading scrim, and settles back out the
 // same way. Reduced motion keeps the fade and drops the scale.
@@ -216,12 +211,25 @@ const styles = stylex.create({
     textAlign: "left",
     fontSize: text.itemTitle,
     fontWeight: weight.medium,
+    // A title's line, as Sign out's bare label reads; a section's label span
+    // sets body leading (Settings.tsx).
+    lineHeight: leading.title,
     // Full ink, as a macOS settings list sets its labels: the coloured tile
     // beside each one already carries the row, so a dim label only made the
     // list read greyed out.
     color: color.fg,
   },
   section: { marginTop: space.s2, width: "100%" },
+  // Each group a card on the window's sunken page.
+  cards: {
+    "--settings-plate": settingsColor.cardPlate,
+    "--settings-plate-edge": settingsColor.cardEdge,
+  },
+  // The search field's seam spans the column, past the nav's 16px gutter.
+  navSearch: {
+    paddingBottom: space.s8,
+    "::after": { insetInline: `calc(-1 * ${space.s16})` },
+  },
   content: {
     display: "flex",
     minWidth: 0,
@@ -316,6 +324,18 @@ const styles = stylex.create({
     paddingInline: space.s14,
     paddingBlock: space.s12,
     textAlign: "left",
+    lineHeight: leading.body,
+    // The rule under each row, inset past the glyph, gone on the last.
+    "::after": {
+      content: "''",
+      position: "absolute",
+      right: space.s0,
+      bottom: space.s0,
+      left: settingsSize.sheetRowInset,
+      height: geometry.hairline,
+      backgroundColor: color.dividerSoft,
+    },
+    ":last-child::after": { display: "none" },
   },
   sheetGlyph: {
     display: "flex",
@@ -329,6 +349,7 @@ const styles = stylex.create({
     minWidth: 0,
     flex: "1 1 0%",
     fontSize: text.itemTitle,
+    lineHeight: leading.title,
     fontWeight: weight.medium,
     color: color.fg,
   },
@@ -339,6 +360,7 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
     fontSize: text.meta,
     fontWeight: weight.regular,
+    lineHeight: leading.body,
     color: color.faint,
   },
   sheetEmpty: {
@@ -410,8 +432,7 @@ export const SETTINGS_CLOSE = sx(styles.close);
 
 /** Each group as a card on the desktop window's sunken page, as Granola does
  *  it. The phone sheet keeps its own plates. */
-export const SETTINGS_CARDS =
-  "[--settings-plate:color-mix(in_srgb,color-mix(in_oklab,var(--settings-card),var(--accent)_6%)_82%,transparent)] [--settings-plate-edge:var(--settings-card-edge)]";
+export const SETTINGS_CARDS = sx(styles.cards);
 
 /**
  * The nav column. No fill, no edge: the page under it is already the sidebar
@@ -445,9 +466,9 @@ export const SETTINGS_NAV = cn(
  * half-scrolled row off the field's edge, and the list's own `pt-2` matches it
  * at rest, so the line lands centred in the gap it appears in.
  */
-export const SETTINGS_NAV_SEARCH = cn(
-  SCROLL_EDGE_DIVIDER,
-  "pb-2 after:-inset-x-4",
+export const SETTINGS_NAV_SEARCH = sx(
+  appShellStyles.scrollEdge,
+  styles.navSearch,
 );
 
 /**
@@ -549,15 +570,12 @@ export const SETTINGS_SHEET_SEARCH_BAR = sx(styles.sheetSearchBar);
  * selected row lifts it instead of swapping one wash for a lighter one. See
  * SIDEBAR_HOVER_LAYER, which explains why that has to be a layer.
  */
-export const SETTINGS_NAV_ROW = cn(
-  TITLE_HOOK,
-  sx(
-    styles.navRow,
-    sidebarStyles.railGap,
-    sidebarStyles.hoverLayer,
-    styles.section,
-  ),
-);
+export const SETTINGS_NAV_ROW = [
+  styles.navRow,
+  sidebarStyles.railGap,
+  sidebarStyles.hoverLayer,
+  styles.section,
+];
 
 /**
  * The row's glyph well: the sidebar's 22px rail, not an 18px box. The glyphs
@@ -575,17 +593,11 @@ export const SETTINGS_NAV_ICON = sx(sidebarStyles.rail);
  */
 export const SETTINGS_SHEET_CAPTION = sx(styles.sheetCaption);
 
-/**
- * A row on the plate. Its rule is inset past the glyph and stops on the last
- * row: an `::after` that depends on the row's place among its siblings, so it
- * stays a utility string.
- */
-export const SETTINGS_SHEET_ROW = cn(
-  sx(styles.sheetRow),
-  "after:absolute after:bottom-0 after:left-sheet-row-inset after:right-0 after:h-px after:bg-divider-soft after:content-[''] last:after:hidden",
-);
+/** A row on the plate. Its rule is inset past the glyph and stops on the
+ *  last row. */
+export const SETTINGS_SHEET_ROW = styles.sheetRow;
 export const SETTINGS_SHEET_GLYPH = sx(styles.sheetGlyph);
-export const SETTINGS_SHEET_LABEL = cn(TITLE_HOOK, sx(styles.sheetLabel));
+export const SETTINGS_SHEET_LABEL = sx(styles.sheetLabel);
 export const SETTINGS_SHEET_HINT = sx(styles.sheetHint);
 // `selectable`: the message was `text-supporting`, which base-global.css
 // leaves selectable.
@@ -602,9 +614,9 @@ export const SETTINGS_ACCOUNT_ROW = sx(
   styles.accountRow,
   sidebarStyles.railGap,
 );
-export const SETTINGS_ACCOUNT_SWITCH = sx(
+export const SETTINGS_ACCOUNT_SWITCH = [
   styles.accountRow,
   sidebarStyles.railGap,
   styles.accountSwitch,
   sidebarStyles.hoverLayer,
-);
+];

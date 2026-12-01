@@ -29,9 +29,10 @@ export function GlyphTile({
   return (
     <span
       aria-hidden
-      // The 2px stroke is a weight up from the app's 1.5: a white line on a
-      // bright plate reads thinner than the same line on paper.
-      className={`${markTileClass(size)} [&_svg_*]:[stroke-width:2]`}
+      // The 2px stroke (base-global.css): a weight up from the app's 1.5, as
+      // a white line on a bright plate reads thinner than on paper.
+      data-glyph-tile=""
+      className={markTileClass(size)}
       style={{
         width: size,
         height: size,

@@ -562,6 +562,7 @@ const styles = stylex.create({
   pageTitle: {
     margin: space.s0,
     fontSize: text.pageTitle,
+    lineHeight: leading.heading,
     fontWeight: weight.title,
     letterSpacing: tracking.title,
     color: color.fg,
@@ -635,6 +636,7 @@ const styles = stylex.create({
   },
   rowTitle: {
     fontSize: text.itemTitle,
+    lineHeight: leading.heading,
     fontWeight: weight.medium,
     color: color.fg,
   },
@@ -709,6 +711,7 @@ const styles = stylex.create({
   formTitle: {
     marginBottom: space.s16,
     fontSize: text.itemTitle,
+    lineHeight: leading.heading,
     fontWeight: weight.strong,
     color: color.fg,
   },

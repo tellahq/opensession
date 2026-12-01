@@ -33,8 +33,6 @@ import { Input } from "../../ui/input";
 import { Badge } from "../../ui/badge";
 import { EmptyState, InlineAlert, Skeleton, SkeletonBar } from "../../ui/state";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "../../ui/sx";
-import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   controlHeight,
@@ -45,6 +43,7 @@ import {
   text,
   tracking,
   weight,
+  leading,
 } from "../../ui/tokens.stylex";
 import { settingsMedia } from "../../lib/settings.stylex";
 
@@ -309,7 +308,7 @@ function EntryCard({ entry }: { entry: LibraryEntry }) {
         {/* No "Template" chip: a template's "Use" button already says it
             opens a form to edit rather than installing, and on a phone the
             chip cut the name to a few words. */}
-        <div {...sx(styles.entryName, SETTINGS_TITLE)}>{entry.name}</div>
+        <div {...stylex.props(styles.entryName)}>{entry.name}</div>
         <div {...stylex.props(styles.entryDescription)}>
           {entry.description}
           {entry.requires?.length
@@ -470,6 +469,7 @@ const styles = stylex.create({
     paddingBottom: space.s12,
   },
   groupTitle: {
+    lineHeight: leading.title,
     margin: 0,
     fontSize: text.sectionTitle,
     fontWeight: weight.title,
@@ -486,6 +486,7 @@ const styles = stylex.create({
     fontVariantNumeric: "tabular-nums",
   },
   entryName: {
+    lineHeight: leading.title,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",

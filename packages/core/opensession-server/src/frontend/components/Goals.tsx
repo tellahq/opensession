@@ -1029,6 +1029,8 @@ const styles = stylex.create({
     flex: 1,
   },
   goalsTitle: {
+    // A title: its surface's line (Settings sets titles to 1.1).
+    lineHeight: leading.heading,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",

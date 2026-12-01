@@ -536,6 +536,15 @@ html[data-lightbox-composer] .viewer-input > :has(.composer) {
   inset-inline: 0;
 }
 
+/* `GlyphTile` (components/GlyphTile.tsx): a white glyph on a bright plate
+   draws a weight up from the app's 1.5 stroke, which reads thinner there than
+   on paper. The icons set their stroke on each path, so only a rule on the
+   tile's descendants reaches it; any rule beats a presentation attribute,
+   even at `:where` weight. */
+:where([data-glyph-tile]) svg * {
+  stroke-width: 2;
+}
+
 /* `SettingRowControl`: on a phone its children cap at the row's width. */
 @media (max-width: 720px) {
   :where([data-setting-control] > *) {

@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { leading } from "../ui/tokens.stylex";
 
 /**
  * Lengths only the Settings pages measure, and the markers their controls
@@ -69,11 +70,22 @@ export const settingsSize = stylex.defineConsts({
   wizardMaxHeight: "calc(100dvh - 32px)",
   wizardWidth: "min(760px, calc(100vw - 32px))",
 
+  // The phone sheet's row rule starts past the 28px glyph and its gaps.
+  sheetRowInset: "54px",
+
   // Models: an account row's provider mark, and a usage meter's track and
   // value on a phone.
   providerMark: "28px",
   usageMeter: "72px",
   usageValue: "38px",
+});
+
+/** The desktop window's cards: the plate tinted toward the accent, and its
+ *  edge (SETTINGS_CARDS re-points the settings plate to these). */
+export const settingsColor = stylex.defineConsts({
+  cardPlate:
+    "color-mix(in srgb, color-mix(in oklab, var(--settings-card), var(--accent) 6%) 82%, transparent)",
+  cardEdge: "var(--settings-card-edge)",
 });
 
 /** Rings the Appearance choices draw when picked. */
@@ -107,3 +119,30 @@ export const accentSwatchMarker = stylex.defineMarker();
 export const pictureMarker = stylex.defineMarker();
 /** Memory's "N selected" chip: its count swaps for an X with its hover. */
 export const clearSelectionMarker = stylex.defineMarker();
+
+/**
+ * Settings' one rhythm: a dense mix of headings, rows, labels, fields and
+ * tool panels where body roles share 150% leading and titles stay at 110%,
+ * whatever leading their primitive sets elsewhere. Applied on the desktop
+ * window and the phone sheet; everything under them reads these steps.
+ */
+const BODY = "1.5";
+const TITLE = "1.1";
+export const settingsLeading = stylex.createTheme(leading, {
+  label: BODY,
+  normal: BODY,
+  heading: TITLE,
+  none: BODY,
+  body: BODY,
+  tight: BODY,
+  relaxed: BODY,
+  snug: BODY,
+  hero: BODY,
+  title: TITLE,
+  small: BODY,
+  box16: BODY,
+  box20: BODY,
+  box22: BODY,
+  box24: BODY,
+  box26: BODY,
+});

@@ -6,6 +6,7 @@ import {
   color,
   controlHeight,
   corner,
+  leading,
   media,
   motion,
   radius,
@@ -33,6 +34,10 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
+  // The <button>'s own line (its UA font's `normal`), as a step a surface can
+  // retune: Settings sets it to body leading. Not on `listRowClass`, whose
+  // link rows inherit their line.
+  buttonLine: { lineHeight: leading.normal },
   // A one-line row (an avatar or a glyph beside a single line of text)
   // centres its parts instead of hanging them from the top.
   center: { alignItems: "center" },
@@ -125,9 +130,10 @@ export function ListRow({
     <button
       type={type}
       {...(variant === "bare"
-        ? sx(xstyle, className)
+        ? sx([styles.buttonLine, xstyle], className)
         : sx(
             [
+              styles.buttonLine,
               styles.row,
               align === "center" && styles.center,
               styles[variant],

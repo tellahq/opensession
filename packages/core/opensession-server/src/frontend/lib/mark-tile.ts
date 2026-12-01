@@ -1,3 +1,7 @@
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import { corner, radius, weight } from "../ui/tokens.stylex";
+
 /**
  * The mark a thing is led by: the small tile at the head of a Settings
  * section, a library entry, a connection row, a setup card. It carries either
@@ -7,9 +11,8 @@
  * **The corner keys off the box.** A tile is rendered anywhere from 20px to
  * 40px, and one radius across that range cannot be right twice: the step that
  * is a soft corner at 40 is a circle at 20. The radius scale multiplies by
- * `--rf` (1.35 where the browser draws squircles), and base.css grants
- * `corner-shape: squircle` to elements carrying a `rounded-*` CLASS, which is
- * why this picks a class rather than an inline `border-radius`.
+ * `--rf` (1.35 where the browser draws squircles), and the tile draws it as a
+ * squircle.
  *
  * **The colours are the tiles' own.** They used to be derived from the accent
  * palette, whose hues are capped for chrome behind text, and on a plate they
@@ -18,13 +21,47 @@
  * themes, with white ink on every one.
  */
 
+const styles = stylex.create({
+  tile: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    fontWeight: weight.strong,
+    ["cornerShape"]: corner.squircle,
+  },
+  // Per-corner longhands rather than `borderRadius`: a caller that lays the
+  // tile's class over a primitive with its own corner (a SkeletonBar standing
+  // in for a tile) wins on StyleX's longhand priority, not stylesheet order.
+  sm: {
+    borderTopLeftRadius: radius.md,
+    borderTopRightRadius: radius.md,
+    borderBottomLeftRadius: radius.md,
+    borderBottomRightRadius: radius.md,
+  },
+  md: {
+    borderTopLeftRadius: radius.control,
+    borderTopRightRadius: radius.control,
+    borderBottomLeftRadius: radius.control,
+    borderBottomRightRadius: radius.control,
+  },
+  lg: {
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
+  },
+});
+
 /** Sizes are px. The steps land near 43% of the box, which a squircle draws
  *  as an app icon's corner: the soft, continuous rounding of a macOS or iOS
  *  settings tile. A plain round corner falls back to about the same shape. */
 export function markTileClass(size: number): string {
-  const radius =
-    size <= 24 ? "rounded-md" : size <= 32 ? "rounded-control" : "rounded-lg";
-  return `flex shrink-0 items-center justify-center overflow-hidden font-semibold ${radius}`;
+  return classString(
+    styles.tile,
+    size <= 24 ? styles.sm : size <= 32 ? styles.md : styles.lg,
+  );
 }
 
 /**

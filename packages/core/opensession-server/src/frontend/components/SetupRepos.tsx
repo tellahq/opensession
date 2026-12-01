@@ -1495,6 +1495,8 @@ const styles = stylex.create({
     transitionTimingFunction: motion.ease,
   },
   openRowTitle: {
+    // The button's own line, which Settings retunes.
+    lineHeight: leading.normal,
     minWidth: 0,
     flex: 1,
     overflow: "hidden",
