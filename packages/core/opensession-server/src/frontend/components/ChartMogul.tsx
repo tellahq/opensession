@@ -1,0 +1,829 @@
+import * as stylex from "@stylexjs/stylex";
+import { useEffect, useState } from "react";
+import { docTitle } from "../lib/brand";
+import {
+  connectChartMogul,
+  disconnectChartMogul,
+  fetchChartMogulStatus,
+  fetchChartMogulSummary,
+  fetchModels,
+  type ChartMogulActivity,
+  type ChartMogulRange,
+  type ChartMogulStatus,
+  type ChartMogulSummary,
+  type ModelOption,
+} from "../lib/api";
+import {
+  bucketLabel,
+  bucketTitle,
+  CHARTMOGUL_RANGES,
+  chartmogulSnapshot,
+  completePoints,
+  fmtCount,
+  fmtRate,
+  isChartMogulRange,
+  metricSeries,
+  moneyFormat,
+  monthTitle,
+  movementKind,
+  MOVEMENT_KINDS,
+  pointDelta,
+  relativeDelta,
+  relativeTime,
+  sinceLabel,
+  spansYears,
+  suggestedQuestions,
+} from "../lib/chartmogul-view";
+import {
+  resolveNewSessionEffort,
+  resolveNewSessionModel,
+} from "../lib/default-model-pref";
+import { errorMessage } from "../lib/error-message";
+import {
+  parseMinibarItems,
+  setMinibarItemShown,
+  useMinibarItems,
+} from "../lib/minibar-pref";
+import { useNewLayoutPref } from "../lib/new-layout-pref";
+import type { PageAskRequest } from "../lib/page-ask";
+import {
+  onSidebarToolsChanged,
+  readHiddenSidebarTools,
+  setSidebarToolVisible,
+} from "../lib/sidebar-tools";
+import { slot, VIZ_CLASS } from "../lib/viz";
+import { useIsPhone } from "../hooks/useIsPhone";
+import { Button } from "../ui/button";
+import { cn } from "../ui/cn";
+import { Input } from "../ui/input";
+import { Menu } from "../ui/menu";
+import { Segmented, SegmentedOption } from "../ui/segmented";
+import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
+import { Dot } from "../ui/status";
+import { toast } from "../ui/toast";
+import { Tooltip } from "../ui/tooltip";
+import { space } from "../ui/tokens.stylex";
+import { Page } from "../ui/page";
+import { Composer } from "./Composer";
+import {
+  IconCheck,
+  IconDollarCircle,
+  IconDotsHorizontal,
+  IconPin,
+} from "./icons";
+import { ChartCard, StatTile, VizStyle, type Series } from "./viz/chart-kit";
+import { LineChart, MovementChart } from "./viz/trend-charts";
+
+/**
+ * ChartMogul (Library → ChartMogul): the company's subscription revenue,
+ * drawn with the same chart kit as Analytics, and an Ask bar under it that
+ * opens a session with the page's numbers and read-only ChartMogul tools.
+ *
+ * One API key serves the whole instance (src/server/chartmogul.ts), so
+ * anyone signed in sees the same page; a teammate without a ChartMogul seat
+ * included. Before a key exists the page is its own setup.
+ */
+
+const styles = stylex.create({
+  // Under the last row, on the names' left edge.
+  more: { alignSelf: "flex-start", marginTop: space.s6 },
+  chip: { flexShrink: 0 },
+});
+
+/** The dashboard column Analytics uses, so the two read as one family. */
+const COLUMN = "mx-auto w-full max-w-270 px-4 md:px-6";
+const RANGE_KEY = "opensession-chartmogul-range";
+
+function storedRange(): ChartMogulRange {
+  try {
+    const value = localStorage.getItem(RANGE_KEY) || "";
+    return isChartMogulRange(value) ? value : "12m";
+  } catch {
+    return "12m";
+  }
+}
+
+/** Whether ChartMogul has a place of its own in your navigation: the
+ *  minibar in the new layout, the tools list in the old one. */
+function usePinned(): [boolean, (pinned: boolean) => void] {
+  const newLayout = useNewLayoutPref();
+  const minibar = parseMinibarItems(useMinibarItems());
+  const [toolShown, setToolShown] = useState(
+    () => !readHiddenSidebarTools().has("chartmogul"),
+  );
+  useEffect(
+    () =>
+      onSidebarToolsChanged(() =>
+        setToolShown(!readHiddenSidebarTools().has("chartmogul")),
+      ),
+    [],
+  );
+  const pinned = newLayout ? minibar.has("chartmogul") : toolShown;
+  const setPinned = (next: boolean) => {
+    if (newLayout) setMinibarItemShown("chartmogul", next);
+    else setSidebarToolVisible("chartmogul", next);
+  };
+  return [pinned, setPinned];
+}
+
+function ConnectForm({
+  onConnected,
+  error: initialError,
+}: {
+  onConnected: (status: ChartMogulStatus) => void;
+  error?: string;
+}) {
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(initialError ?? "");
+  const submit = () => {
+    if (!key.trim() || busy) return;
+    setBusy(true);
+    setError("");
+    connectChartMogul(key.trim())
+      .then(onConnected)
+      .catch((e) => setError(errorMessage(e, "Could not connect ChartMogul")))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <EmptyState
+      placement="page"
+      icon={<IconDollarCircle size={22} />}
+      title="Connect ChartMogul"
+      className="mt-12 phone:mt-6"
+    >
+      <p className="m-0">
+        MRR, churn and customers for the whole company, and answers to any
+        question about them. One key connects it for everyone here.
+      </p>
+      <form
+        className="mx-auto mt-5 flex w-full max-w-100 gap-2 phone:flex-col"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <Input
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          aria-label="ChartMogul API key"
+          placeholder="API key"
+          value={key}
+          onChange={(event) => setKey(event.target.value)}
+          className="min-w-0 flex-1"
+        />
+        <Button type="submit" variant="primary" disabled={!key.trim() || busy}>
+          {busy ? "Connecting" : "Connect"}
+        </Button>
+      </form>
+      {error && (
+        <InlineAlert appearance="plain" className="mx-auto mt-3 max-w-100">
+          {error}
+        </InlineAlert>
+      )}
+      <p className="m-0 mt-4 text-supporting text-faint">
+        In ChartMogul, open Profile, then API keys, and add a read-only key.
+      </p>
+    </EmptyState>
+  );
+}
+
+function BreakdownCard({
+  summary,
+  money,
+}: {
+  summary: ChartMogulSummary;
+  money: ReturnType<typeof moneyFormat>;
+}) {
+  const lines = MOVEMENT_KINDS.map((kind) => ({
+    ...kind,
+    line: summary.month.lines.find((line) => line.type === kind.type),
+  }));
+  return (
+    <ChartCard
+      title={monthTitle(summary.month.from)}
+      subtitle="MRR movements this month, and how many customers made them"
+    >
+      <div className="flex flex-col">
+        {lines.map(({ type, label, color, line }) => (
+          <div
+            key={type}
+            className="flex min-h-9 items-center gap-2.5 border-b border-line py-1.5 text-label"
+          >
+            <Dot tone="current" style={{ color }} />
+            <span className="min-w-0 flex-1 truncate text-fg">{label}</span>
+            {!!line?.count && (
+              <span className="text-meta tabular-nums text-faint">
+                {line.count} {line.count === 1 ? "customer" : "customers"}
+              </span>
+            )}
+            <span
+              className={cn(
+                "w-24 text-right font-medium tabular-nums",
+                line?.amount ? "text-fg" : "text-faint",
+              )}
+            >
+              {line?.amount ? money.signed(line.amount) : "–"}
+            </span>
+          </div>
+        ))}
+        <div className="flex min-h-10 items-center gap-2.5 pt-2 text-item-title">
+          <span className="min-w-0 flex-1 font-semibold text-fg">
+            Net MRR change
+          </span>
+          <span
+            className={cn(
+              "font-semibold tabular-nums",
+              summary.month.net > 0
+                ? "text-green"
+                : summary.month.net < 0
+                  ? "text-red"
+                  : "text-fg",
+            )}
+          >
+            {money.signed(summary.month.net)}
+          </span>
+        </div>
+      </div>
+    </ChartCard>
+  );
+}
+
+function ActivityCard({
+  activities,
+  money,
+}: {
+  activities: ChartMogulActivity[];
+  money: ReturnType<typeof moneyFormat>;
+}) {
+  const [all, setAll] = useState(false);
+  const shown = all ? activities : activities.slice(0, 7);
+  return (
+    <ChartCard
+      title="Latest activity"
+      subtitle="Customers who started, changed or left"
+    >
+      {activities.length === 0 ? (
+        <p className="m-0 py-6 text-center text-supporting text-dim">
+          No activity in this range.
+        </p>
+      ) : (
+        <div className="flex flex-col">
+          {shown.map((activity) => {
+            const kind = movementKind(activity.type);
+            return (
+              <div
+                key={activity.id}
+                className="flex min-h-11 items-center gap-2.5 border-b border-line py-1.5 last:border-b-0"
+              >
+                <Dot tone="current" style={{ color: kind.color }} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-label font-medium text-fg">
+                    {activity.customerName}
+                  </div>
+                  <div className="truncate text-meta text-faint">
+                    {kind.label} · {relativeTime(activity.date)}
+                  </div>
+                </div>
+                <span
+                  className={cn(
+                    "text-label font-medium tabular-nums",
+                    activity.amount >= 0 ? "text-fg" : "text-red",
+                  )}
+                >
+                  {money.signed(activity.amount)}
+                </span>
+              </div>
+            );
+          })}
+          {activities.length > 7 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              xstyle={styles.more}
+              onClick={() => setAll(!all)}
+            >
+              {all ? "Show less" : `Show all ${activities.length}`}
+            </Button>
+          )}
+        </div>
+      )}
+    </ChartCard>
+  );
+}
+
+function Dashboard({ summary }: { summary: ChartMogulSummary }) {
+  const money = moneyFormat(summary.account.currency);
+  const { points, movements, interval } = summary;
+  const dates = points.map((point) => point.date);
+  const years = spansYears(dates);
+  const label = (iso: string) => bucketLabel(iso, interval, years);
+  const title = (iso: string) => bucketTitle(iso, interval);
+  const since = sinceLabel(points[0]?.date, interval, years);
+
+  const mrr = metricSeries(points, (p) => p.mrr);
+  const arr = metricSeries(points, (p) => p.arr);
+  const customers = metricSeries(points, (p) => p.customers);
+  const arpa = metricSeries(points, (p) => p.arpa);
+  // Rates read whole periods only (completePoints): a churn rate over the
+  // first days of a month is not a rate yet.
+  const whole = completePoints(points);
+  const wholeDates = whole.map((point) => point.date);
+  const customerChurn = metricSeries(whole, (p) => p.customerChurnRate);
+  const mrrChurn = metricSeries(whole, (p) => p.mrrChurnRate);
+  const ratePeriod = whole.length
+    ? bucketLabel(whole[whole.length - 1]!.date, interval, false)
+    : "";
+  const rateSince = [sinceLabel(whole[0]?.date, interval, years), ratePeriod]
+    .filter(Boolean)
+    .join(" · ");
+
+  const gains: Series[] = MOVEMENT_KINDS.slice(0, 3).map((kind) => ({
+    label: kind.label,
+    color: kind.color,
+  }));
+  const losses: Series[] = MOVEMENT_KINDS.slice(3).map((kind) => ({
+    label: kind.label,
+    color: kind.color,
+  }));
+  const churnSeries: Series[] = [
+    { label: "Customer churn", color: slot(8) },
+    { label: "MRR churn", color: slot(4) },
+  ];
+
+  return (
+    <>
+      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <StatTile
+          label="MRR"
+          value={money.compact(mrr.last ?? 0)}
+          delta={relativeDelta(mrr.first, mrr.last)}
+          sub={since}
+        />
+        <StatTile
+          label="ARR"
+          value={money.compact(arr.last ?? 0)}
+          delta={relativeDelta(arr.first, arr.last)}
+          sub={since}
+        />
+        <StatTile
+          label="Customers"
+          value={fmtCount(customers.last ?? 0)}
+          delta={relativeDelta(customers.first, customers.last)}
+          sub={since}
+        />
+        <StatTile
+          label="ARPA"
+          value={money.compact(arpa.last ?? 0)}
+          delta={relativeDelta(arpa.first, arpa.last)}
+          sub={since}
+        />
+        <StatTile
+          label="Customer churn"
+          value={fmtRate(customerChurn.last ?? 0)}
+          delta={pointDelta(customerChurn.first, customerChurn.last)}
+          sub={rateSince}
+        />
+        <StatTile
+          label="MRR churn"
+          value={fmtRate(mrrChurn.last ?? 0)}
+          delta={pointDelta(mrrChurn.first, mrrChurn.last)}
+          sub={rateSince}
+        />
+      </div>
+
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="lg:col-span-2">
+          <ChartCard
+            title="MRR"
+            subtitle="Monthly recurring revenue"
+            actions={
+              <div className="text-right">
+                <div className="text-section-title font-semibold tabular-nums text-fg">
+                  {money.full(mrr.last ?? 0)}
+                </div>
+              </div>
+            }
+          >
+            <LineChart
+              label="MRR over time"
+              labels={dates}
+              series={[{ label: "MRR", color: slot(1) }]}
+              values={mrr.values}
+              area
+              height={240}
+              formatValue={money.full}
+              formatTick={money.tick}
+              formatLabel={label}
+              formatTitle={title}
+            />
+          </ChartCard>
+        </div>
+        <ChartCard
+          title="Net MRR movements"
+          subtitle="What came in and what went out. The dot is the net."
+          series={[...gains, ...losses]}
+        >
+          <MovementChart
+            label="Net MRR movements over time"
+            labels={movements.map((m) => m.date)}
+            gains={gains}
+            losses={losses}
+            values={movements.map((m) => [
+              m.newBusiness,
+              m.expansion,
+              m.reactivation,
+              m.contraction,
+              m.churn,
+            ])}
+            net={movements.map((m) => m.net)}
+            lastInProgress
+            formatValue={money.signed}
+            formatTick={money.tick}
+            formatLabel={label}
+            formatTitle={title}
+          />
+        </ChartCard>
+        <BreakdownCard summary={summary} money={money} />
+        <ChartCard title="Customers" subtitle="Paying customers">
+          <LineChart
+            label="Customers over time"
+            labels={dates}
+            series={[{ label: "Customers", color: slot(5) }]}
+            values={customers.values}
+            area
+            formatValue={fmtCount}
+            formatLabel={label}
+            formatTitle={title}
+          />
+        </ChartCard>
+        <ChartCard title="ARPA" subtitle="Average revenue per account">
+          <LineChart
+            label="ARPA over time"
+            labels={dates}
+            series={[{ label: "ARPA", color: slot(7) }]}
+            values={arpa.values}
+            area
+            formatValue={money.full}
+            formatTick={money.tick}
+            formatLabel={label}
+            formatTitle={title}
+          />
+        </ChartCard>
+        <ChartCard
+          title="Churn"
+          subtitle="Share of customers and of MRR lost"
+          series={churnSeries}
+        >
+          <LineChart
+            label="Churn rates over time"
+            labels={wholeDates}
+            series={churnSeries}
+            values={whole.map((p) => [p.customerChurnRate, p.mrrChurnRate])}
+            zero
+            formatValue={fmtRate}
+            formatTick={(n) => `${n}%`}
+            formatLabel={label}
+            formatTitle={title}
+          />
+        </ChartCard>
+        <ActivityCard activities={summary.activities} money={money} />
+      </div>
+      <p className="m-0 mt-3 text-meta text-faint">
+        From ChartMogul · {summary.account.name} · updated{" "}
+        {new Date(summary.fetchedAt).toLocaleTimeString([], {
+          hour: "numeric",
+          minute: "2-digit",
+        })}
+      </p>
+    </>
+  );
+}
+
+function AskBar({
+  summary,
+  connected,
+  onAsk,
+}: {
+  summary: ChartMogulSummary | null;
+  connected: boolean;
+  onAsk: (ask: PageAskRequest) => void;
+}) {
+  const [prompt, setPrompt] = useState("");
+  const [models, setModels] = useState<ModelOption[]>([]);
+  const [defaultModel, setDefaultModel] = useState("");
+  const [model, setModel] = useState("");
+
+  useEffect(() => {
+    fetchModels()
+      .then(async (catalog) => {
+        setModels(catalog.models);
+        setDefaultModel(catalog.default);
+        const preselect = await resolveNewSessionModel(catalog);
+        if (preselect) setModel((current) => current || preselect);
+      })
+      .catch(() => {});
+  }, []);
+
+  const ask = (text: string, pastedTexts: string[] = []) => {
+    const question = text.trim();
+    if (!question && pastedTexts.length === 0) return false;
+    if (!connected) {
+      toast("Not connected. Try again in a moment.");
+      return false;
+    }
+    onAsk({
+      prompt: question,
+      context: [
+        ...pastedTexts,
+        ...(summary ? [chartmogulSnapshot(summary)] : []),
+      ],
+      model,
+      effort: resolveNewSessionEffort({ models, default: defaultModel }, model),
+    });
+    setPrompt("");
+    return true;
+  };
+
+  return (
+    <div className="shrink-0 pb-4 phone:pb-[max(theme(spacing.3),env(safe-area-inset-bottom))]">
+      <div className={cn(COLUMN, "max-w-200")}>
+        {!prompt && summary && (
+          <div
+            // One row: centred and wrapping on a desktop, a strip that
+            // scrolls sideways on a phone, where three rows of chips would
+            // push the cards off the screen.
+            className="mb-2 flex gap-1.5 overflow-x-auto [scrollbar-width:none] desktop:flex-wrap desktop:justify-center phone:-mx-4 phone:px-4 [&::-webkit-scrollbar]:hidden"
+            aria-label="Suggested questions"
+          >
+            {suggestedQuestions(summary).map((question) => (
+              <Button
+                key={question}
+                variant="soft"
+                size="sm"
+                xstyle={styles.chip}
+                onClick={() => ask(question)}
+              >
+                {question}
+              </Button>
+            ))}
+          </div>
+        )}
+        <Composer
+          value={prompt}
+          onChange={setPrompt}
+          config={{
+            placeholder: "Ask anything about revenue, customers or churn",
+            sendDisabled: !connected || !prompt.trim(),
+            sendTitle: "Ask in a new session (Enter)",
+            models,
+            defaultModel,
+            model,
+            modelTitle: "Model for this question",
+          }}
+          actions={{
+            onSend: (text, options) => ask(text, options?.pastedTexts),
+            onModelChange: setModel,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+export function ChartMogul({
+  connected,
+  onAsk,
+}: {
+  connected: boolean;
+  onAsk: (ask: PageAskRequest) => void;
+}) {
+  const [status, setStatus] = useState<ChartMogulStatus | null>(null);
+  const [statusError, setStatusError] = useState("");
+  const [range, setRangeState] = useState<ChartMogulRange>(storedRange);
+  const [summary, setSummary] = useState<ChartMogulSummary | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [changingKey, setChangingKey] = useState(false);
+  const [pinned, setPinned] = usePinned();
+  const isPhone = useIsPhone();
+
+  useEffect(() => {
+    document.title = docTitle("ChartMogul");
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    fetchChartMogulStatus()
+      .then((next) => alive && setStatus(next))
+      .catch((e) => alive && setStatusError(errorMessage(e, "Failed to load")));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const live = !!status?.connected && !status.error && !changingKey;
+
+  useEffect(() => {
+    if (!live) return;
+    let alive = true;
+    setLoading(true);
+    fetchChartMogulSummary(range, { refresh: reload > 0 })
+      .then((next) => {
+        if (!alive) return;
+        setSummary(next);
+        setError("");
+      })
+      .catch((e) => alive && setError(errorMessage(e, "Failed to load")))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [live, range, reload]);
+
+  const setRange = (next: ChartMogulRange) => {
+    setRangeState(next);
+    try {
+      localStorage.setItem(RANGE_KEY, next);
+    } catch {}
+  };
+
+  const disconnect = async () => {
+    try {
+      setStatus(await disconnectChartMogul());
+      setSummary(null);
+      toast("ChartMogul disconnected");
+    } catch (e) {
+      toast(errorMessage(e, "Could not disconnect ChartMogul"));
+    }
+  };
+
+  const account = summary?.account ?? status?.account;
+  const showSetup =
+    !!status && (!status.connected || !!status.error || changingKey);
+
+  return (
+    <Page
+      title="ChartMogul"
+      count={account && live ? account.name : null}
+      width="full"
+      scroll={false}
+      // A hook for VizStyle's rules.
+      className={VIZ_CLASS}
+      controls={
+        <div className="ml-auto flex min-w-0 items-center gap-1.5 phone:ml-0 phone:w-full">
+          {live && (
+            <Segmented
+              label="Range"
+              size="sm"
+              className="phone:flex-1"
+              value={range}
+              onValueChange={(value) =>
+                isChartMogulRange(value) && setRange(value)
+              }
+            >
+              {CHARTMOGUL_RANGES.map((option) => (
+                <SegmentedOption
+                  key={option.value}
+                  value={option.value}
+                  className="phone:flex-1 phone:justify-center"
+                >
+                  {option.label}
+                </SegmentedOption>
+              ))}
+            </Segmented>
+          )}
+          <Tooltip
+            label={
+              pinned
+                ? "In your sidebar. Click to remove it."
+                : "Keep ChartMogul one click away"
+            }
+          >
+            <Button
+              variant="ghost"
+              size="md"
+              icon={pinned ? <IconCheck size={20} /> : <IconPin size={20} />}
+              aria-pressed={pinned}
+              aria-label={isPhone ? "Add to sidebar" : undefined}
+              onClick={() => {
+                setPinned(!pinned);
+                toast(
+                  pinned
+                    ? "Removed from your sidebar"
+                    : "Added to your sidebar",
+                );
+              }}
+            >
+              {isPhone ? null : pinned ? "In sidebar" : "Add to sidebar"}
+            </Button>
+          </Tooltip>
+          {status?.connected && (
+            <Menu.Root>
+              <Menu.Trigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={<IconDotsHorizontal size={20} />}
+                    aria-label="ChartMogul options"
+                  />
+                }
+              />
+              <Menu.Popup align="end">
+                <Menu.Item onClick={() => setReload((n) => n + 1)}>
+                  Refresh
+                </Menu.Item>
+                <Menu.Item
+                  render={
+                    <a
+                      href="https://app.chartmogul.com"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="no-underline"
+                    />
+                  }
+                >
+                  Open in ChartMogul
+                </Menu.Item>
+                <Menu.Separator />
+                <Menu.Item onClick={() => setChangingKey(true)}>
+                  Change API key
+                </Menu.Item>
+                <Menu.Item onClick={() => void disconnect()}>
+                  Disconnect
+                </Menu.Item>
+              </Menu.Popup>
+            </Menu.Root>
+          )}
+        </div>
+      }
+    >
+      <VizStyle />
+
+      <div
+        data-page-scroll
+        className={cn(
+          "chartmogul-scroll min-h-0 flex-1 overflow-y-auto",
+          // The cards fade out where they meet the Ask bar instead of being
+          // cut by it.
+          live &&
+            "[mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)]",
+        )}
+      >
+        <div className={cn(COLUMN, "pb-10")}>
+          {statusError && (
+            <InlineAlert appearance="plain" className="mt-4">
+              {statusError}
+            </InlineAlert>
+          )}
+          {!status && !statusError && (
+            <LoadingState className="h-60">Loading ChartMogul</LoadingState>
+          )}
+          {showSetup && (
+            <ConnectForm
+              error={changingKey ? undefined : status?.error}
+              onConnected={(next) => {
+                setChangingKey(false);
+                setStatus(next);
+                setReload(0);
+              }}
+            />
+          )}
+          {showSetup && changingKey && (
+            <div className="mt-2 flex justify-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setChangingKey(false)}
+              >
+                Keep the current key
+              </Button>
+            </div>
+          )}
+          {live && error && (
+            <InlineAlert
+              appearance="plain"
+              className="mt-4"
+              onRetry={() => setReload((n) => n + 1)}
+            >
+              {error}
+            </InlineAlert>
+          )}
+          {live && !summary && !error && (
+            <LoadingState className="h-60">Loading ChartMogul</LoadingState>
+          )}
+          {live && summary && (
+            <div className={cn("transition-opacity", loading && "opacity-60")}>
+              <Dashboard summary={summary} />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {live && <AskBar summary={summary} connected={connected} onAsk={onAsk} />}
+    </Page>
+  );
+}

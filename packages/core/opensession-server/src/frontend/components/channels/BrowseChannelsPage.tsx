@@ -110,7 +110,7 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
         </InlineAlert>
       ) : !shown.length ? (
         <EmptyState
-          placement="page"
+          placement={filter ? "block" : "page"}
           icon={HASH_GLYPH}
           title="No channels found"
         >

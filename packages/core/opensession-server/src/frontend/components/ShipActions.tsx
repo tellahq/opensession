@@ -7,7 +7,6 @@ import type {
   ShipButton,
   WSClientMessage,
 } from "../lib/types";
-import { fullTime } from "../lib/time";
 import { cn } from "../ui/cn";
 import { Button } from "../ui/button";
 import { toast } from "../ui/toast";
@@ -111,58 +110,10 @@ export function ShipActions({
   );
 }
 
-/**
- * The workspace's latest direct ship: pushed, then confirmed on the remote's
- * default branch. Offers the shipped-change Slack composer once confirmed.
- */
-export function DirectShipNotice({
-  sessionId,
-  refreshTick,
-  onShare,
-  className,
-}: {
-  sessionId: string;
-  refreshTick?: string | number;
-  onShare?: () => void;
-  className?: string;
-}) {
-  const info = useShipInfo(sessionId, refreshTick);
-  const ship = latestDirectShip(info);
-  if (!ship) return null;
-  const shipped = !!ship.shippedAt;
-  const count = ship.commits.length;
-  return (
-    <div
-      className={cn(
-        "flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl bg-panel px-3.5 py-2.5 text-label",
-        className,
-      )}
-      role="status"
-    >
-      <IconRocket
-        size={20}
-        className={shipped ? "shrink-0 text-green" : "shrink-0 text-dim"}
-      />
-      <span className="font-medium text-fg">
-        {shipped ? `Shipped to ${ship.target}` : `Pushed to ${ship.target}`}
-      </span>
-      <span className="font-mono text-meta text-dim">
-        {ship.sha.slice(0, 7)}
-      </span>
-      <span className="text-meta text-dim">
-        {count} commit{count === 1 ? "" : "s"} ·{" "}
-        {shipped ? fullTime(ship.shippedAt!) : "confirming on the remote"}
-      </span>
-      {shipped && onShare && (
-        <Button
-          variant="default"
-          size="sm"
-          className="ml-auto"
-          onClick={onShare}
-        >
-          Share in Slack
-        </Button>
-      )}
-    </div>
-  );
+/** The workspace's latest direct ship, refetched when `refreshTick` moves. */
+export function useLatestDirectShip(
+  sessionId: string,
+  refreshTick?: string | number,
+): DirectShip | undefined {
+  return latestDirectShip(useShipInfo(sessionId, refreshTick));
 }

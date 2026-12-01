@@ -628,19 +628,24 @@ export function Archived({ sessions, loaded, onSelect, onChanged }: Props) {
           />
         ) : archived.length === 0 ? (
           <>
-            <EmptyState
-              placement="page"
-              icon={<IconArchive size={22} />}
-              title={
-                search || owner !== "everyone" || repo !== "all"
-                  ? "Nothing archived matches"
-                  : "Nothing archived yet"
-              }
-            >
-              {search || owner !== "everyone" || repo !== "all"
-                ? "Try another search or filter."
-                : "Sessions you archive are kept here."}
-            </EmptyState>
+            {/* A search or a repo that empties the list is an answer, not an
+                empty page, so it keeps the small state. */}
+            {search || repo !== "all" ? (
+              <EmptyState
+                icon={<IconArchive size={22} />}
+                title="Nothing archived matches"
+              >
+                Try another search or filter.
+              </EmptyState>
+            ) : (
+              <EmptyState
+                placement="page"
+                icon={<IconArchive size={22} />}
+                title="Nothing archived yet"
+              >
+                Sessions you archive are kept here.
+              </EmptyState>
+            )}
             {hiddenMatchesNote}
           </>
         ) : (

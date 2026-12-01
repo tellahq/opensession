@@ -386,8 +386,8 @@ export async function buildSessionNote(
   return (
     [
       session.pstackMode ? PSTACK_MODE_NOTE : "",
-      // The standing Desk session gets its concierge charter first — role
-      // discipline for the summonable overlay (see desk.ts) — then the
+      // The standing Desk session gets its coordinator charter first — role
+      // discipline for the session pinned atop the list (see desk.ts) — then the
       // user's live state, rebuilt per turn (desk-state.ts) so it can
       // answer "what's happening" without a tool round-trip and won't
       // spawn a worker onto work that's already running.

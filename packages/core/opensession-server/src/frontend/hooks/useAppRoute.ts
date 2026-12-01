@@ -24,6 +24,7 @@ import {
 import {
   defaultPlaceOf,
   isConversationRoute,
+  knownPlaceOverride,
   placeOfRoute,
   placeOverride,
   type Place,
@@ -100,7 +101,11 @@ type RouteSnapshot = {
 
 function currentNavState(browser: AppRouteBrowser): NavState {
   const state = browser.history.state;
-  return state && (Number.isFinite(state.d) || state.d === null) ? state : null;
+  if (!state || !(Number.isFinite(state.d) || state.d === null)) return null;
+  // An entry from an older build can name a place that is gone (Activity).
+  return state.place && !knownPlaceOverride(state.place)
+    ? { ...state, place: undefined }
+    : state;
 }
 
 function entryDepth(browser: AppRouteBrowser): number | null {
@@ -537,9 +542,10 @@ export class AppRouteController {
     const restore = () => {
       const url = new URL(target.path, this.browser.location.origin);
       const route = parseRoute(url.pathname);
-      const place = target.place ?? defaultPlaceOf(route);
+      const targetPlace = knownPlaceOverride(target.place);
+      const place = targetPlace ?? defaultPlaceOf(route);
       this.browser.history.replaceState(
-        navState(target.depth, undefined, undefined, target.place),
+        navState(target.depth, undefined, undefined, targetPlace),
         "",
         `${url.pathname}${url.search}${url.hash}`,
       );

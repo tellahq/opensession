@@ -246,7 +246,6 @@ import {
 import {
   BusyInline,
   ConversationLoading,
-  WorkspaceSetup,
   WorkspaceWaiting,
 } from "./session-viewer/busy-indicators";
 import { AskCard } from "./AskCard";
@@ -456,7 +455,6 @@ export function SessionViewer({
   },
   subagents: {
     parentSession,
-    workerSessions,
     showSubagent = false,
     subagentStack = NO_SUBAGENTS,
     onOpenSubagent,
@@ -1073,6 +1071,7 @@ export function SessionViewer({
       },
       runtime: {
         isBusy,
+        workspacePreparing,
         effort,
         speed,
         pendingRef,
@@ -1113,7 +1112,6 @@ export function SessionViewer({
         outboxItems,
         landedOutboxIds,
         entries,
-        settingUpWorkspace,
       },
       liveTurnStore,
       isBusy,
@@ -1515,7 +1513,6 @@ export function SessionViewer({
           hasWorkspace,
           workspaceName,
           parentSession,
-          workerSessions,
           archivedSessions,
           workspaceSessions,
           tabStripVisible,
@@ -1721,7 +1718,7 @@ export function SessionViewer({
               ask,
               busySince,
               stopRequestedAt,
-              settingUpWorkspace,
+              workspacePreparing,
               transcriptIndexExpected,
               historyTruncated,
               atTop,

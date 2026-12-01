@@ -217,7 +217,7 @@ export function Issues({ sessions, onOpenSession }: Props) {
           )
         ) : groups.length === 0 ? (
           <EmptyState
-            placement="page"
+            placement={query ? "block" : "page"}
             icon={<IconIssue size={22} />}
             title={query ? "No matching issues" : "No open issues"}
           >

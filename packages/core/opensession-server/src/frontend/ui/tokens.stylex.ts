@@ -256,6 +256,13 @@ export const leading = stylex.defineConsts({
   title: "1.1",
   /** A field's small step, which keeps Tailwind's `text-xs` leading. */
   small: "calc(1 / 0.75)",
+  /** A line box of a fixed height, so a single line sits exactly in a row
+   *  or a control of that height (Tailwind's `leading-4` to `leading-6.5`). */
+  box16: "16px",
+  box20: "20px",
+  box22: "22px",
+  box24: "24px",
+  box26: "26px",
 });
 
 /**
@@ -680,7 +687,7 @@ export const geometry = stylex.defineConsts({
   /** A page's empty state: it rests a little above the middle, under this
    *  much air, and leads with two sheets of paper this size, the back one
    *  peeking out to the left by `emptyArtWidth` less a sheet. */
-  emptyPageTop: "clamp(56px, 21vh, 210px)",
+  emptyPageTop: "clamp(64px, 27vh, 270px)",
   emptyArtWidth: "96px",
   emptyArtHeight: "92px",
   emptySheetWidth: "66px",
@@ -859,6 +866,99 @@ export const blur = stylex.defineConsts({
   sheetSearch: "blur(16px) saturate(1.35)",
   /** A glass control over a picture (Button `glass`, the lightbox's discs). */
   glassControl: "blur(24px) saturate(1.5)",
+  /** Tailwind's backdrop blur steps, as the app's glass surfaces use them. */
+  md: "blur(12px)",
+  xl: "blur(24px)",
+  xxl: "blur(40px)",
+});
+
+/**
+ * A colour seen through: `<colour><percent>` is that much of the colour over
+ * transparent, mixed in oklab exactly as Tailwind's `bg-red/10` did, so a port
+ * renders the same. Prefer the soft plates in `color` (`redSoft`) and the
+ * opacity steps the design system names (6, 10, 16, 22, 34, 40) for new UI;
+ * this list is the steps the app already uses, not an invitation to add one
+ * per surface.
+ */
+export const tint = stylex.defineConsts({
+  black10: "color-mix(in oklab, #000 10%, transparent)",
+  black30: "color-mix(in oklab, #000 30%, transparent)",
+  black35: "color-mix(in oklab, #000 35%, transparent)",
+  black45: "color-mix(in oklab, #000 45%, transparent)",
+  black50: "color-mix(in oklab, #000 50%, transparent)",
+  black55: "color-mix(in oklab, #000 55%, transparent)",
+  black70: "color-mix(in oklab, #000 70%, transparent)",
+  black75: "color-mix(in oklab, #000 75%, transparent)",
+  black85: "color-mix(in oklab, #000 85%, transparent)",
+  white10: "color-mix(in oklab, #fff 10%, transparent)",
+  white20: "color-mix(in oklab, #fff 20%, transparent)",
+  white25: "color-mix(in oklab, #fff 25%, transparent)",
+  white35: "color-mix(in oklab, #fff 35%, transparent)",
+  white45: "color-mix(in oklab, #fff 45%, transparent)",
+  white55: "color-mix(in oklab, #fff 55%, transparent)",
+  white60: "color-mix(in oklab, #fff 60%, transparent)",
+  white70: "color-mix(in oklab, #fff 70%, transparent)",
+  white75: "color-mix(in oklab, #fff 75%, transparent)",
+  current34: "color-mix(in oklab, currentcolor 34%, transparent)",
+  accent10: "color-mix(in oklab, var(--accent) 10%, transparent)",
+  accent16: "color-mix(in oklab, var(--accent) 16%, transparent)",
+  accent40: "color-mix(in oklab, var(--accent) 40%, transparent)",
+  page55: "color-mix(in oklab, var(--bg) 55%, transparent)",
+  page65: "color-mix(in oklab, var(--bg) 65%, transparent)",
+  page75: "color-mix(in oklab, var(--bg) 75%, transparent)",
+  page85: "color-mix(in oklab, var(--bg) 85%, transparent)",
+  page90: "color-mix(in oklab, var(--bg) 90%, transparent)",
+  page92: "color-mix(in oklab, var(--bg) 92%, transparent)",
+  panel25: "color-mix(in oklab, var(--bg-panel) 25%, transparent)",
+  panel95: "color-mix(in oklab, var(--bg-panel) 95%, transparent)",
+  raised70: "color-mix(in oklab, var(--bg-raised) 70%, transparent)",
+  blue10: "color-mix(in oklab, var(--blue) 10%, transparent)",
+  blue16: "color-mix(in oklab, var(--blue) 16%, transparent)",
+  blue6: "color-mix(in oklab, var(--blue) 6%, transparent)",
+  line60: "color-mix(in oklab, var(--border) 60%, transparent)",
+  line70: "color-mix(in oklab, var(--border) 70%, transparent)",
+  green10: "color-mix(in oklab, var(--green) 10%, transparent)",
+  green16: "color-mix(in oklab, var(--green) 16%, transparent)",
+  green22: "color-mix(in oklab, var(--green) 22%, transparent)",
+  onAccent22: "color-mix(in oklab, var(--on-accent) 22%, transparent)",
+  popup76: "color-mix(in oklab, var(--popup-surface) 76%, transparent)",
+  purple10: "color-mix(in oklab, var(--purple) 10%, transparent)",
+  purple22: "color-mix(in oklab, var(--purple) 22%, transparent)",
+  red10: "color-mix(in oklab, var(--red) 10%, transparent)",
+  red22: "color-mix(in oklab, var(--red) 22%, transparent)",
+  red25: "color-mix(in oklab, var(--red) 25%, transparent)",
+  red34: "color-mix(in oklab, var(--red) 34%, transparent)",
+  red40: "color-mix(in oklab, var(--red) 40%, transparent)",
+  red70: "color-mix(in oklab, var(--red) 70%, transparent)",
+  red80: "color-mix(in oklab, var(--red) 80%, transparent)",
+  rowTint10: "color-mix(in oklab, var(--row-tint) 10%, transparent)",
+  tabColor10: "color-mix(in oklab, var(--tab-color) 10%, transparent)",
+  tabColor22: "color-mix(in oklab, var(--tab-color) 22%, transparent)",
+  fg30: "color-mix(in oklab, var(--text) 30%, transparent)",
+  fg45: "color-mix(in oklab, var(--text) 45%, transparent)",
+  fg55: "color-mix(in oklab, var(--text) 55%, transparent)",
+  fg65: "color-mix(in oklab, var(--text) 65%, transparent)",
+  fg8: "color-mix(in oklab, var(--text) 8%, transparent)",
+  fg80: "color-mix(in oklab, var(--text) 80%, transparent)",
+  fg85: "color-mix(in oklab, var(--text) 85%, transparent)",
+  faint10: "color-mix(in oklab, var(--text-faint) 10%, transparent)",
+  faint35: "color-mix(in oklab, var(--text-faint) 35%, transparent)",
+  faint60: "color-mix(in oklab, var(--text-faint) 60%, transparent)",
+  tooltipFg60: "color-mix(in oklab, var(--tooltip-fg) 60%, transparent)",
+  tooltipFg70: "color-mix(in oklab, var(--tooltip-fg) 70%, transparent)",
+  tooltipFg75: "color-mix(in oklab, var(--tooltip-fg) 75%, transparent)",
+  yellow10: "color-mix(in oklab, var(--yellow) 10%, transparent)",
+  yellow15: "color-mix(in oklab, var(--yellow) 15%, transparent)",
+  yellow16: "color-mix(in oklab, var(--yellow) 16%, transparent)",
+  yellow22: "color-mix(in oklab, var(--yellow) 22%, transparent)",
+  yellowTint16: "color-mix(in oklab, var(--yellow-tint) 16%, transparent)",
+});
+
+/** Line widths: a hairline rule or edge, a 2px emphasis, a 4px bar. */
+export const stroke = stylex.defineConsts({
+  hairline: "1px",
+  double: "2px",
+  bar: "4px",
 });
 
 export const media = stylex.defineConsts({

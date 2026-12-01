@@ -2,11 +2,14 @@
 // route belongs to.
 //
 // Most routes name their place. A session does not, because the same session
-// can be reached from your own list, from Team or from Activity, and Team and
-// Activity have to keep their list beside the session you opened from them or
-// you could not read through a teammate's work, or your notifications, without
-// the list changing under you. So a session keeps Team or Activity when that
-// is where you were, and otherwise belongs to Sessions.
+// can be reached from your own list or from Team, and Team has to keep its
+// list beside the session you opened from it or you could not read through a
+// teammate's work without the list changing under you. So a session keeps
+// Team when that is where you were, and otherwise belongs to Sessions.
+//
+// Notifications, Tasks and Catch up have no place of their own: the bell in
+// the window row opens notifications, and Tasks and Catch up can be pinned to
+// the minibar. Their pages show beside your sessions.
 //
 // The route controller (hooks/useAppRoute.ts) owns the current place: it
 // applies this rule on every route it commits, and keeps the answer on the
@@ -14,22 +17,16 @@
 
 import type { Route } from "./app-route";
 
-export type Place =
-  | "sessions"
-  | "channels"
-  | "team"
-  | "activity"
-  | "support"
-  | "library";
+export type Place = "sessions" | "channels" | "team" | "support" | "library";
 
 const PLACE_OF_VIEW: Partial<Record<Route["view"], Place>> = {
   archived: "sessions",
   channels: "channels",
   new: "sessions",
   feed: "team",
-  inbox: "activity",
-  tasks: "activity",
-  catchup: "activity",
+  inbox: "sessions",
+  tasks: "sessions",
+  catchup: "sessions",
   plain: "support",
   support: "support",
   supporttinder: "support",
@@ -38,6 +35,7 @@ const PLACE_OF_VIEW: Partial<Record<Route["view"], Place>> = {
   reports: "library",
   databases: "library",
   analytics: "library",
+  chartmogul: "library",
   automations: "library",
   goals: "library",
   security: "library",
@@ -45,15 +43,23 @@ const PLACE_OF_VIEW: Partial<Record<Route["view"], Place>> = {
 
 /**
  * A place the route alone does not give, which its history entry therefore
- * has to record: a conversation opened from Team or Activity, or a page you
+ * has to record: a conversation opened from Team, or a page you
  * chose to see your own list beside (the Sessions button, with no
  * conversation to return to).
  */
-export type PlaceOverride = "team" | "activity" | "sessions";
+export type PlaceOverride = "team" | "sessions";
+
+/** A place override read back from a history entry, or undefined for one
+ *  this build does not know (an entry written before Activity was removed). */
+export function knownPlaceOverride(
+  value: string | undefined,
+): PlaceOverride | undefined {
+  return value === "team" || value === "sessions" ? value : undefined;
+}
 
 /** The places a conversation opened from them stays in. */
-function keepsConversations(place: Place): place is "team" | "activity" {
-  return place === "team" || place === "activity";
+function keepsConversations(place: Place): place is "team" {
+  return place === "team";
 }
 
 /** The place `route` shows in when nothing says otherwise. */

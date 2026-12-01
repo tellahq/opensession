@@ -398,6 +398,81 @@ The order of work:
 3. **Tailwind out.** When the last utility is gone, switch StyleX to
    `useLayers: true`, drop the coexistence workarounds, and remove Tailwind.
 
+### Porting a feature
+
+Two scripts do the mechanical part:
+
+- `bun scripts/tailwind-left.ts [path prefix]` counts the Tailwind utilities
+  left, per area or per file (`--files`). The migration is done when it
+  prints 0.
+- `bun scripts/tw2sx.ts --file components/Foo.tsx` prints every class string
+  in a file as a StyleX object spelled in tokens, from Tailwind's own
+  compiler, so the values are the ones the app ships. `bun scripts/tw2sx.ts
+"flex gap-2 phone:px-4"` does one string. What it cannot decide it lists
+  as notes: a value with no token, a selector StyleX cannot express, a group
+  variant. Those are the decisions left to make by hand.
+
+The shape of a ported component:
+
+- One `const styles = stylex.create({...})` per file, keys named for the
+  part (`row`, `title`, `meta`), not the look. Apply with
+  `{...stylex.props(styles.row, selected && styles.rowSelected)}`: every
+  style an element wears in one call, so two that set one property are
+  settled by argument order. A primitive is moved with `xstyle` and
+  restyled only through its variants.
+- A `lib/*-classes.ts` string that one component reads moves into that
+  component's `stylex.create`. One shared by several stays in `lib/` as an
+  exported `stylex.create` object (see `sidebarStyles`) or a function that
+  returns `stylex.props` (`sidebarRow(...)`). Delete the file when it is empty.
+- A class name something else reads (base CSS, a test, `closest()`, a
+  `data-` query) stays a plain string beside the StyleX one: `sx(styles.row,
+"settings-nav")` or `cn("settings-nav", stylex.props(...).className)`.
+  Nothing else is joined with Tailwind classes: a StyleX class in a `cn()`
+  next to a Tailwind utility loses to it.
+- A value that changes at runtime is a dynamic style (`(w: number) => ({
+width: w })`) or an inline `style`, not a class per value.
+
+Values and conditions:
+
+- Tokens only. `tint` holds every translucent colour the app uses
+  (`bg-red/10` is `tint.red10`), `stroke` the border widths, `leading.box*`
+  the fixed line boxes, `blur.md/xl/xxl` the backdrop steps. A length the
+  scales lack and only one area measures (a column width, a panel height)
+  goes in that area's own token file, `lib/<area>.stylex.ts`, as a
+  `defineConsts` group with a comment saying what it measures. A value one
+  pixel off a step, where nothing lines up against it, folds to the step.
+  A change to a shared scale is a design decision: ask first.
+- `phone:` / `desktop:` are `[media.phone]` / `[media.desktop]`. `hover:` is
+  `":hover": { default: null, [media.hover]: value }`.
+- `group-hover:` and `group-data-[x]:` are `stylex.when.ancestor(":hover",
+marker)` / `(":is([data-x])", marker)`, with a named marker
+  (`stylex.defineMarker()`) in the area's `.stylex.ts` file spread on the
+  group element. Never the shared default marker.
+- `new-layout:` and `[.app-body.sidebar-collapsed_&]:` are
+  `stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)` and
+  `(":is([data-sidebar-collapsed])", appBodyMarker)`. The app body carries
+  both attributes and `data-mobile-detail` (`ui/markers.stylex.ts`).
+- A descendant selector (`[&_svg]:size-4`, `[&>*]:`, `*:`) styles the child
+  itself: give the child its own style. `space-y-*` becomes a flex column
+  with `gap`. A reach into markup the component does not render (markdown
+  output, a third-party widget) is the one case that stays CSS, in the
+  stylesheet that styles that markup.
+- A rounded element sets `["cornerShape"]: corner.squircle` (the converter
+  adds it), since base CSS squircles only `rounded-*` class names.
+- `!important` does not exist; settle the conflict by argument order.
+
+Global CSS that styles the area by class name (`base-platform.css`'s
+`.sidebar-container`, `base-bubbly.css`, `.msg-*` in `base-global.css`)
+moves into the component's StyleX in the same change, and the hook class
+goes when nothing reads it. What stays CSS is listed under "What stays CSS".
+
+A port renders the same. Capture the area's routes before and after, at
+desktop and phone width, dark and light (`verify-opensession visual-check`
+or `bun scripts/css-shots.ts`), and compare them. A deliberate fold says so
+in the commit message. Tests that assert a Tailwind class assert the
+behaviour, an attribute, or the StyleX test-mode name
+(`button__styles.primary`) instead.
+
 Two ratchets in `bun scripts/ui-audit.ts` keep it moving one way:
 `stylex-raw-value` (zero, permanently: StyleX code uses tokens or nothing) and
 `button-restyle` (visual utilities on `<Button className>`, which only goes

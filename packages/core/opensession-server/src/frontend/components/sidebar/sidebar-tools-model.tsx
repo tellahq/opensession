@@ -4,6 +4,7 @@ import {
   IconChart,
   IconFeed,
   IconDatabase,
+  IconDollarCircle,
   IconFile,
   IconInbox,
   IconIssue,
@@ -45,6 +46,7 @@ interface SidebarToolsModelOptions {
   reportsActive: boolean;
   databasesActive: boolean;
   analyticsActive: boolean;
+  chartmogulActive: boolean;
   isPhone: boolean;
   toolOrder: SidebarToolId[];
   hiddenTools: Set<SidebarToolId>;
@@ -69,6 +71,7 @@ export function createSidebarToolsModel({
   reportsActive,
   databasesActive,
   analyticsActive,
+  chartmogulActive,
   isPhone,
   toolOrder,
   hiddenTools,
@@ -168,6 +171,14 @@ export function createSidebarToolsModel({
       active: analyticsActive,
       onClick: navigation.openAnalytics,
       title: "Sessions, tokens, models & PRs over time",
+    },
+    {
+      id: "chartmogul",
+      label: SIDEBAR_TOOL_LABELS.chartmogul,
+      icon: <IconDollarCircle />,
+      active: chartmogulActive,
+      onClick: navigation.openChartMogul,
+      title: "Revenue, customers and churn from ChartMogul",
     },
   ];
   // Tools this width offers at all — the switches below only choose among

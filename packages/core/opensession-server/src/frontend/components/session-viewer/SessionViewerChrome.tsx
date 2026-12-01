@@ -71,7 +71,10 @@ import { UserAvatar } from "../UserAvatar";
 import { WorkflowPanel } from "../WorkflowPanel";
 import type { PanelBrowserFrame } from "../../lib/panel-browser-frame";
 import { WorkspaceSummary, WorkspaceSummaryBody } from "../WorkspaceSummary";
-import { CollaboratorsSubmenu } from "../WorkspaceCollaborators";
+import {
+  CollaboratorsSubmenu,
+  WorkspacePeoplePile,
+} from "../WorkspaceCollaborators";
 import { WorkspaceWaiting } from "./busy-indicators";
 import { ThreadsDetailsSection } from "../threads/ThreadsPanel";
 import { CoordinatorOverflowItems } from "../threads/CoordinatorMenuItems";
@@ -117,7 +120,6 @@ import { cn } from "../../ui/cn";
 import { useTabMenuSlot } from "../../lib/tab-menu-slot";
 import { toast } from "../../ui/toast";
 import { copySessionTranscript } from "../../lib/transcript-copy";
-import { dedupeViewers, facepileAvatarStyle } from "../../lib/presence";
 import { personKey } from "../../lib/review-queue";
 import { metadataModelLabel } from "./model-labels";
 import { SessionBanners } from "../SessionBanners";
@@ -132,7 +134,6 @@ interface ChromeIdentity {
   hasWorkspace: boolean;
   workspaceName: string | undefined;
   parentSession: React.ComponentProps<typeof SessionHeader>["parentSession"];
-  workerSessions: React.ComponentProps<typeof SessionHeader>["workerSessions"];
   archivedSessions: UnifiedSession[] | undefined;
   workspaceSessions: UnifiedSession[] | undefined;
   tabStripVisible: TabStripPlacement | undefined;
@@ -403,11 +404,6 @@ const styles = stylex.create({
   /** The ⋯ menu's anchor. */
   overflow: { position: "relative", display: "inline-flex" },
   /** Who else is viewing: a facepile between the header actions. */
-  presence: {
-    marginInline: space.s6,
-    display: "flex",
-    alignItems: "center",
-  },
   contents: { display: "contents" },
   diffUnderInfoBar: { "--diff-panel-top": geometry.infoBarClearance },
   dim: { color: color.dim },
@@ -446,7 +442,6 @@ export function SessionViewerChrome({
     hasWorkspace,
     workspaceName,
     parentSession,
-    workerSessions,
     archivedSessions,
     workspaceSessions,
     tabStripVisible,
@@ -1208,7 +1203,6 @@ export function SessionViewerChrome({
               hasWorkspace={hasWorkspace}
               workspaceName={workspaceName}
               parentSession={parentSession}
-              workerSessions={workerSessions}
               openSession={openSession}
               archiving={archiving}
               onArchive={() => void handleArchive()}
@@ -1245,36 +1239,18 @@ export function SessionViewerChrome({
               actions={
                 <>
                   {!isPhone && secondaryActions(false)}
-                  {/* Whoever ELSE has the session open, right before Share. Your
-					    own face used to sit here too, which meant every session
-					    you opened showed a face permanently — the one thing a
-					    presence pile must never do, since it reads as somebody
-					    standing behind you. You know you're here; this row is for
-					    the people you can't see. (The native app has always
-					    filtered its own name out — this matches it.) */}
                   {!session.desk && !isPhone && (
                     <HuddleButton target={huddleTarget(session)} />
                   )}
-                  {!isPhone && others.length > 0 && (
-                    <div
-                      {...stylex.props(styles.presence)}
-                      title={`Viewing: ${others.join(", ")}`}
-                    >
-                      {dedupeViewers(others).map((v, index, viewers) => (
-                        <UserAvatar
-                          key={v.name}
-                          name={v.name}
-                          size={24}
-                          // Faces overlap by 8px; the first keeps the row's edge.
-                          className="-ml-2 first:ml-0"
-                          style={facepileAvatarStyle(
-                            index,
-                            viewers.length,
-                            "var(--bg)",
-                          )}
-                        />
-                      ))}
-                    </div>
+                  {/* The workspace's people, right before Share: whoever else
+					    has it open, then its collaborators faded while away.
+					    Never your own face. */}
+                  {!isPhone && (
+                    <WorkspacePeoplePile
+                      workspaceId={session.workspaceId || null}
+                      sessionId={session.id}
+                      viewers={others}
+                    />
                   )}
                   {/* Share rides inline when there's room, else collapses into the ⋯
 					    menu so it never crowds the title. It sits before Workspace so
@@ -1402,6 +1378,8 @@ export function SessionViewerChrome({
                       send={connected ? send : undefined}
                       refreshTick={gitRefreshTick}
                       onOpenChange={setSummaryOpen}
+                      // The header's face pile shows the workspace's people.
+                      hideCollaborators
                       tabStripVisible={tabStripVisible}
                       bannerHeight={bannerHeight}
                       reviewMode={showReview}

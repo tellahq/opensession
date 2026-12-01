@@ -625,7 +625,9 @@ export function Prs({
         </div>
         {sections.length === 0 ? (
           <EmptyState
-            placement="page"
+            // A search or a picked person that empties the list is an
+            // answer, so only the truly empty page gets the picture.
+            placement={query || person !== "all" ? "block" : "page"}
             icon={<IconPullRequest size={22} />}
             title={
               query

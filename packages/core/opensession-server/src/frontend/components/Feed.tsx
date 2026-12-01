@@ -487,7 +487,9 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
             // on screen, so a sentence that names neither reads as "there
             // is nothing", which is the one thing it does not mean.
             <EmptyState
-              placement="page"
+              // Narrowed to a person or repo, nothing shipped is an
+              // answer to the filter rather than an empty page.
+              placement={scopeName || repo !== "all" ? "block" : "page"}
               icon={<IconFeed size={22} />}
               title="Nothing shipped yet"
             >

@@ -618,12 +618,8 @@ export function Databases({
 
               {mode === "rows" &&
                 (tables.length === 0 ? (
-                  <div className="flex min-h-0 flex-1 flex-col items-center px-8 pb-8">
-                    <EmptyState
-                      placement="page"
-                      icon={<IconDatabase size={22} />}
-                      title="No tables yet"
-                    >
+                  <div className="flex flex-1 items-center justify-center p-8">
+                    <EmptyState title="No tables yet">
                       A session can add some with execute_sql, or a schema at
                       create time.
                     </EmptyState>
@@ -635,12 +631,8 @@ export function Databases({
                     <LoadingState>Loading rows…</LoadingState>
                   </div>
                 ) : page.rows.length === 0 ? (
-                  <div className="flex min-h-0 flex-1 flex-col items-center px-8 pb-8">
-                    <EmptyState
-                      placement="page"
-                      icon={<IconDatabase size={22} />}
-                      title="No rows"
-                    >
+                  <div className="flex flex-1 items-center justify-center p-8">
+                    <EmptyState title="No rows">
                       This table is empty.
                     </EmptyState>
                   </div>
