@@ -214,7 +214,7 @@ const styles = stylex.create({
     paddingBlock: space.s8,
     fontSize: text.label,
     whiteSpace: "nowrap",
-    color: color.accent,
+    color: color.accentInk,
   },
   compose: {
     display: "flex",
