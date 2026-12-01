@@ -1264,15 +1264,14 @@ export const MessageBubble = function MessageBubble({
           <div className={msgLabel}>
             <TeammateAvatar name={fromOther} />
             {fromOther}
-            <MsgTime ts={e.timestamp} />
           </div>
         )}
         {/* One stack anchors the quiet actions below both the bubble and attachments. */}
         <div className="relative flex min-w-0 flex-col">
-          {/* A teammate's turn shows its time in the label and offers
-              Comment out front: copy and edit stay with your own words. */}
+          {/* Every turn's time sits under it. A teammate's offers Comment
+              out front: copy and edit stay with your own words. */}
           <BubbleMeta
-            ts={fromOther ? undefined : e.timestamp}
+            ts={e.timestamp}
             onEdit={!fromOther && onEdit ? () => onEdit(e) : undefined}
             pending={
               !fromOther && pendingDelivery && onDeletePending

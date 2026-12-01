@@ -53,16 +53,16 @@ export const msgSystemRow = `${msgRowBase} mb-3 text-center`;
 export const msgOwnTurn = "pt-1";
 
 /**
- * Speaker label. Right-aligned (row-reverse) so the identity dot lands on the
- * outer edge, mirroring the assistant side. The ::selection masks are WebKit
+ * Speaker label over a person's right-aligned bubble: picture, then name,
+ * read left to right like any byline. The ::selection masks are WebKit
  * only: it paints a highlight over unselectable label text caught inside a
  * selection range, and a fully transparent background is ignored — 1% sticks.
  *
- * Teammate labels put a UserAvatar on the outer edge. The identity mark used
- * to be `.msg-label::before`; that rule is gone from legacy.css.
+ * The time is not here: it sits in the row under the bubble, where your own
+ * messages show theirs.
  */
 export const msgLabel =
-  "msg-label mb-1 flex flex-row-reverse items-center gap-1.5 text-meta font-semibold tracking-tight text-faint selection:bg-[rgba(0,0,0,0.01)] [&_*::selection]:bg-[rgba(0,0,0,0.01)]";
+  "msg-label mb-1 flex items-center justify-end gap-1.5 text-meta font-semibold tracking-tight text-faint selection:bg-[rgba(0,0,0,0.01)] [&_*::selection]:bg-[rgba(0,0,0,0.01)]";
 
 /**
  * Prose body. Flex column for the same WebKit selection-band reason as the row.
