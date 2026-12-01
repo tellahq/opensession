@@ -1,6 +1,16 @@
 import type { ModelGuidance } from "../lib/model-guidance";
 import { isTouchPrimary } from "../lib/platform";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { guidance as guidanceGeometry } from "../lib/composer.stylex";
+import {
+  color,
+  leading,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
 import { Dot } from "../ui/status";
 import { ModelMark } from "./ModelMark";
 
@@ -11,6 +21,90 @@ export interface ModelGuidancePreview {
   readonly guidance: ModelGuidance | null;
 }
 
+const styles = stylex.create({
+  body: { display: "flex", flexDirection: "column", gap: space.s8 },
+  /** A dot column beside the words, so a wrapped point keeps its indent. */
+  section: {
+    display: "grid",
+    gridTemplateColumns: `${space.s16} minmax(0, 1fr)`,
+    columnGap: space.s10,
+  },
+  /** One line box tall, so the dot centres on the heading's first line. */
+  dotCell: {
+    display: "flex",
+    height: guidanceGeometry.lineBox,
+    alignItems: "center",
+    justifyContent: "center",
+    lineHeight: leading.snug,
+  },
+  words: { minWidth: 0 },
+  heading: { fontWeight: weight.medium, lineHeight: leading.snug },
+  list: {
+    margin: 0,
+    marginTop: space.s2,
+    display: "flex",
+    listStyle: "none",
+    flexDirection: "column",
+    gap: space.s2,
+    padding: 0,
+    lineHeight: leading.snug,
+  },
+  fg: { color: color.fg },
+  dim: { color: color.dim },
+  faint: { color: color.faint },
+  meta: { fontSize: text.meta },
+  label: { fontSize: text.label },
+  aside: { padding: space.s8 },
+  footer: {
+    flexShrink: 0,
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderTopColor: color.divider,
+    backgroundColor: tint.raised70,
+    paddingBlock: space.s10,
+    paddingLeft: space.s14,
+    paddingRight: space.s12,
+  },
+  head: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s10,
+    marginBottom: space.s8,
+  },
+  headAside: { marginBottom: space.s12 },
+  mark: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    width: space.s16,
+    height: space.s16,
+    color: color.dim,
+  },
+  markAside: { width: space.s20, height: space.s20, color: color.fg },
+  name: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontWeight: weight.medium,
+    color: color.fg,
+    fontSize: text.meta,
+    lineHeight: leading.box16,
+  },
+  nameAside: { fontSize: text.itemTitle, lineHeight: leading.box20 },
+  stack: { display: "grid" },
+  /** Every card stacked in one cell: the widest and tallest sets the size. */
+  cell: { gridColumnStart: 1, gridRowStart: 1 },
+  sizer: {
+    visibility: "hidden",
+    pointerEvents: "none",
+    userSelect: "none",
+    display: { default: null, [guidanceGeometry.coarseTouch]: "none" },
+  },
+  empty: { gridColumnStart: 2, margin: 0, lineHeight: leading.snug },
+});
+
 function GuidanceBody({
   guidance,
   roomy,
@@ -19,30 +113,19 @@ function GuidanceBody({
   /** The side card has the width for label-sized type. */
   roomy?: boolean;
 }) {
-  const size = roomy ? "text-label" : "text-meta";
+  const size = roomy ? styles.label : styles.meta;
   return (
-    <div className="flex flex-col gap-2">
+    <div {...stylex.props(styles.body)}>
       {guidance.strongAt.length > 0 && (
-        <div className="grid grid-cols-[16px_minmax(0,1fr)] gap-x-2.5">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "flex h-lh items-center justify-center leading-snug",
-              size,
-            )}
-          >
+        <div {...stylex.props(styles.section)}>
+          <span aria-hidden="true" {...stylex.props(styles.dotCell, size)}>
             <Dot tone="green" size="sm" />
           </span>
-          <div className="min-w-0">
-            <div className={cn(size, "font-medium leading-snug text-fg")}>
+          <div {...stylex.props(styles.words)}>
+            <div {...stylex.props(size, styles.heading, styles.fg)}>
               Strong at
             </div>
-            <ul
-              className={cn(
-                size,
-                "m-0 mt-0.5 flex list-none flex-col gap-0.5 p-0 leading-snug text-dim",
-              )}
-            >
+            <ul {...stylex.props(size, styles.list, styles.dim)}>
               {guidance.strongAt.map((point) => (
                 <li key={point}>{point}</li>
               ))}
@@ -51,26 +134,15 @@ function GuidanceBody({
         </div>
       )}
       {guidance.watchFor.length > 0 && (
-        <div className="grid grid-cols-[16px_minmax(0,1fr)] gap-x-2.5">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "flex h-lh items-center justify-center leading-snug",
-              size,
-            )}
-          >
+        <div {...stylex.props(styles.section)}>
+          <span aria-hidden="true" {...stylex.props(styles.dotCell, size)}>
             <Dot tone="yellow" size="sm" />
           </span>
-          <div className="min-w-0">
-            <div className={cn(size, "font-medium leading-snug text-dim")}>
+          <div {...stylex.props(styles.words)}>
+            <div {...stylex.props(size, styles.heading, styles.dim)}>
               Watch for
             </div>
-            <ul
-              className={cn(
-                size,
-                "m-0 mt-0.5 flex list-none flex-col gap-0.5 p-0 leading-snug text-faint",
-              )}
-            >
+            <ul {...stylex.props(size, styles.list, styles.faint)}>
               {guidance.watchFor.map((point) => (
                 <li key={point}>{point}</li>
               ))}
@@ -103,54 +175,41 @@ export function ModelGuidanceFooter({
   return (
     <div
       data-model-guidance-footer
-      className={
-        aside
-          ? "p-2"
-          : "shrink-0 border-t border-divider bg-raised/70 py-2.5 pl-3.5 pr-3"
-      }
+      {...stylex.props(aside ? styles.aside : styles.footer)}
     >
-      <div className={cn("flex items-center gap-2.5", aside ? "mb-3" : "mb-2")}>
-        <span
-          className={cn(
-            "flex shrink-0 items-center justify-center",
-            aside ? "size-5 text-fg" : "size-4 text-dim",
-          )}
-        >
+      <div {...stylex.props(styles.head, aside && styles.headAside)}>
+        <span {...stylex.props(styles.mark, aside && styles.markAside)}>
           <ModelMark
             id={active.id}
             provider={active.engine}
             size={aside ? 18 : undefined}
           />
         </span>
-        <span
-          className={cn(
-            "min-w-0 truncate font-medium text-fg",
-            aside ? "text-item-title leading-5" : "text-meta leading-4",
-          )}
-        >
+        <span {...stylex.props(styles.name, aside && styles.nameAside)}>
           {active.label}
         </span>
       </div>
-      <div className="grid">
+      <div {...stylex.props(styles.stack)}>
         {!isTouchPrimary &&
           sizerGuidances.map((guidance) => (
             <div
               key={guidance.summary}
               aria-hidden="true"
-              className="invisible pointer-events-none col-start-1 row-start-1 select-none [@media(hover:none)_and_(pointer:coarse)]:hidden"
+              {...stylex.props(styles.cell, styles.sizer)}
             >
               <GuidanceBody guidance={guidance} roomy={aside} />
             </div>
           ))}
-        <div className="col-start-1 row-start-1">
+        <div {...stylex.props(styles.cell)}>
           {active.guidance ? (
             <GuidanceBody guidance={active.guidance} roomy={aside} />
           ) : (
-            <div className="grid grid-cols-[16px_minmax(0,1fr)] gap-x-2.5">
+            <div {...stylex.props(styles.section)}>
               <p
-                className={cn(
-                  "col-start-2 m-0 leading-snug text-faint",
-                  aside ? "text-label" : "text-meta",
+                {...stylex.props(
+                  styles.empty,
+                  styles.faint,
+                  aside ? styles.label : styles.meta,
                 )}
               >
                 No notes for this model yet.

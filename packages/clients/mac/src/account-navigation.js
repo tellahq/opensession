@@ -21,6 +21,7 @@ const APP_ROUTE_ROOTS = new Set([
   "feed",
   "goals",
   "inbox",
+  "meetings",
   "new",
   "people",
   "plain",

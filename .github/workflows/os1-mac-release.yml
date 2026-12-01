@@ -274,8 +274,11 @@ jobs:
             <(cd "$APP/Contents/Resources/server" && find . -type f | sort) ||
             { echo '::error::The packed local server is missing files'; exit 1; }
           du -sh "$APP/Contents/Resources/server"
-          bun test src/local-server.test.js src/local-tools.test.js
+          bun test src/local-server.test.js src/local-tools.test.js scripts/pin-local-tools.test.js
           node scripts/smoke-local-server.js "$APP/Contents/Resources/server"
+          # A note on the run when a publisher has moved past the versions this
+          # release downloads. Never a failure: moving is a tested change.
+          node scripts/pin-local-tools.js --check || true
 
       - name: Verify packaged locales and report size
         run: |

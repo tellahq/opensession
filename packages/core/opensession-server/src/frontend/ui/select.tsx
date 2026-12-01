@@ -7,7 +7,7 @@ import { field } from "./field-styles";
 import { selectTriggerClasses } from "./select-classes";
 import { POPUP_HOOK } from "./popup-classes";
 import { popup } from "./popup-styles";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 import { restoreSelectFocusAfterClose } from "./select-focus";
 
 /**
@@ -85,6 +85,9 @@ type TriggerProps = Omit<
   "className"
 > & {
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
   size?: Size;
   /** Shown when nothing is selected. */
   placeholder?: React.ReactNode;
@@ -109,6 +112,7 @@ type TriggerProps = Omit<
 function Trigger(triggerProps: TriggerProps) {
   const {
     className,
+    xstyle,
     size = "md",
     placeholder,
     sizeTo,
@@ -135,7 +139,7 @@ function Trigger(triggerProps: TriggerProps) {
   return (
     <BaseSelect.Trigger
       {...props}
-      className={selectTriggerClasses(size, iconSlot, className)}
+      className={selectTriggerClasses(size, iconSlot, className, xstyle)}
     >
       {iconSlot && <span {...stylex.props(field.triggerIcon)}>{icon}</span>}
       <span {...stylex.props(label)}>

@@ -1,3 +1,19 @@
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  layer,
+  leading,
+  media,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+  tint,
+} from "../ui/tokens.stylex";
+import { annotationNote } from "../lib/workspace.stylex";
 import { motion, useReducedMotion } from "motion/react";
 import {
   type PointerEvent as ReactPointerEvent,
@@ -258,7 +274,7 @@ export function BrowserAnnotationLayer({
       ref={layerRef}
       // Over the frame, which paints from KeptFrameLayer: z-sticky lifts this
       // above it. A crosshair says the page is not live while this is up.
-      className="absolute inset-0 z-sticky cursor-crosshair touch-none overflow-hidden select-none"
+      {...stylex.props(styles.layer)}
       data-testid="browser-annotation-layer"
       // A dialog around the layer leaves Esc to it (ui/sheet.tsx).
       data-consumes-escape=""
@@ -288,18 +304,16 @@ export function BrowserAnnotationLayer({
       onPointerCancel={() => setPress(null)}
     >
       {!pending && !press ? (
-        <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center">
-          <div className="rounded-capsule bg-popup-glass px-3 py-1.5 text-label text-fg [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-md">
-            {hint}
-          </div>
+        <div {...stylex.props(styles.hintRow)}>
+          <div {...stylex.props(styles.hint)}>{hint}</div>
         </div>
       ) : null}
       {marked ? (
         <div
           aria-hidden="true"
-          className={cn(
-            "pointer-events-none absolute rounded-sm border-2 border-blue",
-            pending || press ? "bg-blue/10" : "bg-blue/6",
+          {...stylex.props(
+            styles.mark,
+            pending || press ? styles.markActive : styles.markIdle,
           )}
           style={{
             left: marked.x,
@@ -312,7 +326,7 @@ export function BrowserAnnotationLayer({
       {pending && anchor ? (
         <motion.form
           ref={cardRef}
-          className="absolute flex w-[min(340px,calc(100%-24px))] cursor-text flex-col gap-1 rounded-popup bg-popup-glass p-1.5 [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--popup-ring)] smooth-shadow-ring-md"
+          {...stylex.props(styles.note)}
           initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: "spring", duration: duration.base, bounce: 0 }}
@@ -321,14 +335,14 @@ export function BrowserAnnotationLayer({
             top: anchor.top,
             transformOrigin:
               anchor.placement === "above" ? "bottom left" : "top left",
-            visibility: cardSize ? undefined : "hidden",
+            ...(cardSize ? null : { visibility: "hidden" }),
           }}
           onSubmit={(event) => {
             event.preventDefault();
             void send();
           }}
         >
-          <div className="flex items-end gap-1">
+          <div {...stylex.props(styles.composeRow)}>
             <Textarea
               appearance="bare"
               ref={inputRef}
@@ -355,13 +369,13 @@ export function BrowserAnnotationLayer({
                   void send();
                 }
               }}
-              className="min-h-9 flex-1 px-2.5 py-2 leading-snug [scrollbar-width:none] phone:min-h-11 [&::-webkit-scrollbar]:hidden"
+              xstyle={styles.draft}
             />
             <Tooltip label="Cancel" shortcut={["Esc"]}>
               <Button
                 variant="ghost"
                 icon={<IconX size={20} />}
-                className="shrink-0"
+                xstyle={styles.cancel}
                 onClick={reset}
                 disabled={sending}
                 aria-label="Cancel comment"
@@ -377,7 +391,7 @@ export function BrowserAnnotationLayer({
             </Tooltip>
           </div>
           {error ? (
-            <div className="px-2.5 pb-1 text-label text-red" role="alert">
+            <div {...stylex.props(styles.error)} role="alert">
               {error}
             </div>
           ) : null}
@@ -386,3 +400,90 @@ export function BrowserAnnotationLayer({
     </div>
   );
 }
+
+const styles = stylex.create({
+  draft: {
+    minHeight: {
+      default: controlHeight.lg,
+      [media.phone]: controlHeight.touch,
+    },
+    flex: "1",
+    scrollbarWidth: "none",
+    paddingInline: space.s10,
+    paddingBlock: space.s8,
+    lineHeight: leading.snug,
+    "::-webkit-scrollbar": { display: "none" },
+  },
+  cancel: { flexShrink: 0 },
+  layer: {
+    position: "absolute",
+    inset: 0,
+    zIndex: layer.sticky,
+    cursor: "crosshair",
+    touchAction: "none",
+    overflow: "hidden",
+    WebkitUserSelect: "none",
+    userSelect: "none",
+  },
+  hintRow: {
+    pointerEvents: "none",
+    position: "absolute",
+    insetInline: 0,
+    top: space.s12,
+    display: "flex",
+    justifyContent: "center",
+  },
+  hint: {
+    borderRadius: radius.capsule,
+    backgroundColor: color.popupGlass,
+    paddingInline: space.s12,
+    paddingBlock: space.s6,
+    fontSize: text.label,
+    color: color.fg,
+    boxShadow: shadow.ringMd,
+    backdropFilter: "var(--popup-blur)",
+    "--smooth-ring-color": color.floatingRing,
+    ["cornerShape"]: corner.squircle,
+  },
+  mark: {
+    pointerEvents: "none",
+    position: "absolute",
+    borderRadius: radius.sm,
+    borderStyle: "solid",
+    borderWidth: stroke.double,
+    borderColor: color.blue,
+    ["cornerShape"]: corner.squircle,
+  },
+  note: {
+    position: "absolute",
+    display: "flex",
+    width: annotationNote.width,
+    cursor: "text",
+    flexDirection: "column",
+    gap: space.s4,
+    borderRadius: radius.popup,
+    backgroundColor: color.popupGlass,
+    padding: space.s6,
+    boxShadow: shadow.ringMd,
+    backdropFilter: "var(--popup-blur)",
+    "--smooth-ring-color": color.popupRing,
+    ["cornerShape"]: corner.squircle,
+  },
+  composeRow: {
+    display: "flex",
+    alignItems: "flex-end",
+    gap: space.s4,
+  },
+  error: {
+    paddingInline: space.s10,
+    paddingBottom: space.s4,
+    fontSize: text.label,
+    color: color.red,
+  },
+  markActive: {
+    backgroundColor: tint.blue10,
+  },
+  markIdle: {
+    backgroundColor: tint.blue6,
+  },
+});
