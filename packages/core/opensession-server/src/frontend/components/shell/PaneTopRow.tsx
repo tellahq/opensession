@@ -3,6 +3,7 @@ import { useIsPhone } from "../../hooks/useIsPhone";
 import {
   NEW_LAYOUT_LIGHTS_ROW_PX,
   PANE_TOP_ROW,
+  PANE_TOP_ROW_FILL,
   PANE_TOP_ROW_TABS,
 } from "../../lib/app-shell-classes";
 import { os1Shell } from "../../lib/os1-shell";
@@ -24,14 +25,23 @@ import { os1Shell } from "../../lib/os1-shell";
  * Issues, Tasks), not a session's header. With no strip beside it, that row
  * is the top of the panel rather than chrome above it, so the panel starts
  * at the window's top the way Analytics, Reports and Automations do.
+ *
+ * `sidebarCollapsed`: with the sidebar closed, the traffic lights, the
+ * sidebar toggle and back and forward have no sidebar row to sit in. They
+ * float at the pane's top left, so every page keeps this row then, the way a
+ * session does beside its tabs: a page's title moves up into it, and a page
+ * with its own header (a channel, Notifications) gets the row empty, with
+ * the panel starting under it.
  */
 export function PaneTopRow({
   strip,
   pageRow = false,
+  sidebarCollapsed = false,
   children,
 }: {
   strip: ReactNode;
   pageRow?: boolean;
+  sidebarCollapsed?: boolean;
   children: ReactNode;
 }) {
   const isPhone = useIsPhone();
@@ -53,7 +63,7 @@ export function PaneTopRow({
     <div
       className={PANE_TOP_ROW}
       data-pane-top-row
-      data-in-panel={(pageRow && !strip) || undefined}
+      data-in-panel={(pageRow && !strip && !sidebarCollapsed) || undefined}
     >
       {strip && (
         <div className={PANE_TOP_ROW_TABS} data-pane-top-row-tabs>
@@ -61,6 +71,13 @@ export function PaneTopRow({
         </div>
       )}
       {children}
+      {sidebarCollapsed && (
+        // The span keeps the box from reading as `:empty`, which is how the
+        // row and the panel under it tell that the row holds something.
+        <div className={PANE_TOP_ROW_FILL} aria-hidden="true">
+          <span />
+        </div>
+      )}
     </div>
   );
 }

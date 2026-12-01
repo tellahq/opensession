@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { Place } from "../../lib/new-layout-place";
 import {
-  SIDEBAR_DENSITY_VARS,
   SIDEBAR_NAV_X,
+  SIDEBAR_PLACE_DENSITY_VARS,
   SIDEBAR_PLACE_TITLE,
   SIDEBAR_PLACE_TITLE_GAP,
 } from "../../lib/sidebar-classes";
@@ -50,7 +50,7 @@ export function PlaceNav({
       data-density={density}
       className={cn(
         "block max-w-full min-w-0 flex-none pb-1.5",
-        SIDEBAR_DENSITY_VARS,
+        SIDEBAR_PLACE_DENSITY_VARS,
         SIDEBAR_NAV_X,
       )}
     >

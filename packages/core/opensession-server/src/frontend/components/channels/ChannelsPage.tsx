@@ -5,17 +5,20 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { useChannelMessages } from "../../hooks/useChannelMessages";
 import { useNavigation } from "../../hooks/useNavigation";
 import type { Route } from "../../lib/app-route";
 import {
   fetchConversationInfo,
+  pinMessage,
+  remindMessage,
   type ChannelMessage,
   type Conversation,
   type ConversationInfo,
 } from "../../lib/api/slack-channels";
-import { needsOlder, takeJump } from "../../lib/channel-jump";
+import { needsOlder, onJump, takeJump } from "../../lib/channel-jump";
 import { sidebarGroups } from "../../lib/channel-section-model";
 import {
   useChannelSections,
@@ -24,6 +27,8 @@ import {
 import { stepConversation } from "../../lib/channel-switcher";
 import { lastEditable, layoutMessages } from "../../lib/channel-messages";
 import { docTitle } from "../../lib/brand";
+import { useNewLayoutPref } from "../../lib/new-layout-pref";
+import { VIEWER_HEADER } from "../../lib/session-viewer-classes";
 import { changeMembership } from "../../lib/channel-membership";
 import {
   channelsRoute,
@@ -35,6 +40,9 @@ import { cn } from "../../ui/cn";
 import { useConfirm } from "../../ui/confirm";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { toast } from "../../ui/toast";
+import { errorMessage } from "../../lib/error-message";
+import { scheduledWhen } from "../../../shared/slack-scheduled";
+import { withPin } from "../../lib/channel-pin-overrides";
 import { ListRow } from "../../ui/list-row";
 import { Menu } from "../../ui/menu";
 import { Tooltip } from "../../ui/tooltip";
@@ -42,6 +50,7 @@ import {
   IconDotsVertical,
   IconHash,
   IconLogOut,
+  IconPin,
   IconPeople,
   IconX,
 } from "../icons";
@@ -70,6 +79,7 @@ function displayName(info: { name: string; kind: Conversation["kind"] }) {
 
 const NO_GRANT_HINT = "Connect Slack in Settings, Account to post";
 const MORE_GLYPH = <IconDotsVertical size={22} />;
+const PIN_GLYPH = <IconPin size={22} />;
 
 function MessageList({
   state,
@@ -98,6 +108,39 @@ function MessageList({
   const items = layoutMessages(state.messages, undefined, state.unreadFrom);
   const [confirm, confirmDialog] = useConfirm();
   const [forwarding, setForwarding] = useState<ChannelMessage | null>(null);
+  // Pins changed here, ahead of the next read of the conversation.
+  const [pinOverrides, setPinOverrides] = useState<
+    ReadonlyMap<string, boolean>
+  >(new Map());
+  async function togglePin(message: ChannelMessage) {
+    const unpin = pinOverrides.get(message.ts) ?? !!message.pinned;
+    const ok = await pinMessage(conversationId, message.ts, unpin)
+      .then(() => true)
+      .catch((e) => {
+        toast(errorMessage(e, "Couldn't pin the message"), {
+          variant: "error",
+        });
+        return false;
+      });
+    if (!ok) return;
+    setPinOverrides((prev) => new Map(prev).set(message.ts, !unpin));
+    toast(unpin ? "Unpinned" : "Pinned to the channel");
+  }
+  async function remind(message: ChannelMessage, at: number) {
+    const ok = await remindMessage(conversationId, message.ts, at)
+      .then(() => true)
+      .catch((e) => {
+        toast(errorMessage(e, "Couldn't set the reminder"), {
+          variant: "error",
+        });
+        return false;
+      });
+    if (!ok) return;
+    const when = scheduledWhen(at).replace(/^(Today|Tomorrow)/, (day) =>
+      day.toLowerCase(),
+    );
+    toast(`Reminder set for ${when}`);
+  }
 
   // Opened from a search result: page back to the message if it is older
   // than what loaded, then bring it to the middle and mark it.
@@ -126,6 +169,16 @@ function MessageList({
   useEffect(() => {
     stepJump();
   }, [jumpTo, state.messages, state.loading, state.loadingOlder]);
+  // A jump asked for while this list already shows (a pinned message).
+  useEffect(
+    () =>
+      onJump((key) => {
+        if (key !== channelId) return;
+        pagesLeft.current = 10;
+        setJumpTo(takeJump(key));
+      }),
+    [channelId],
+  );
   // Open at the "New" line when there is one, as Slack does, once per visit.
   const openedAtNew = useRef(false);
   const openAtNew = useEffectEvent(() => {
@@ -272,7 +325,7 @@ function MessageList({
               <ChannelMessageRow
                 key={item.key}
                 channelId={conversationId}
-                message={item.message}
+                message={withPin(item.message, pinOverrides)}
                 head={item.head}
                 threadOpen={openThread === item.message.ts}
                 highlight={highlighted === item.message.ts}
@@ -286,6 +339,16 @@ function MessageList({
                 }
                 onForward={
                   state.asUser ? () => setForwarding(item.message) : undefined
+                }
+                onPin={
+                  state.asUser && onOpenThread
+                    ? () => void togglePin(item.message)
+                    : undefined
+                }
+                onRemind={
+                  state.asUser
+                    ? (at) => void remind(item.message, at)
+                    : undefined
                 }
                 onMarkUnread={
                   state.asUser && onOpenThread
@@ -452,9 +515,13 @@ function ThreadPanel({
 export function ChannelsPage({
   route,
   navigate,
+  topbarEl = null,
 }: {
   route: Extract<Route, { view: "channels" }>;
   navigate: Navigate;
+  /** The window row's bar, where the new layout puts a conversation's
+   *  header (ConversationView). */
+  topbarEl?: HTMLElement | null;
 }) {
   const phone = useIsPhone();
   const { payload, error } = useSlackConversations(!route.id || phone);
@@ -561,6 +628,7 @@ export function ChannelsPage({
       thread={route.thread}
       listed={payload?.conversations.find((c) => c.id === route.id)}
       navigate={navigate}
+      topbarEl={topbarEl}
     />
   );
 }
@@ -570,13 +638,19 @@ function ConversationView({
   thread,
   listed,
   navigate,
+  topbarEl,
 }: {
   channelId: string;
   thread?: string;
   listed?: Conversation;
   navigate: Navigate;
+  topbarEl: HTMLElement | null;
 }) {
   const phone = useIsPhone();
+  // The new layout names a conversation in the window row, as it names a
+  // session with its tab: the header sits beside the traffic lights and the
+  // window's controls, and the messages start on the panel under it.
+  const inRow = useNewLayoutPref() && !phone && topbarEl !== null;
   const [info, setInfo] = useState<ConversationInfo | null>(null);
   const main = useChannelMessages(channelId);
   const composer = useRef<ComposerHandle>(null);
@@ -652,6 +726,114 @@ function ConversationView({
       { replace: !!thread && !!ts },
     );
 
+  const header = (
+    <header
+      className={
+        inRow
+          ? cn(
+              VIEWER_HEADER,
+              "justify-start gap-2",
+              // Outside the desktop shell only the sidebar toggle floats
+              // at the row's start, not back and forward as well.
+              "desktop:[html:not(.wco)_.app-body.sidebar-collapsed_&]:pl-12",
+            )
+          : "flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5"
+      }
+    >
+      {isChannel && head ? (
+        // Slack opens a channel's details from its name.
+        <ListRow
+          onClick={() => setDetailsTab("about")}
+          aria-label={`${label} details`}
+          className="-ml-1.5 w-auto shrink items-center gap-2 rounded-lg px-1.5 py-1"
+        >
+          <ConversationGlyph conversation={head} size={inRow ? 20 : 22} />
+          <h1
+            className={cn(
+              "m-0 min-w-0 truncate font-bold text-fg",
+              inRow ? "text-item-title" : "text-dialog-title",
+            )}
+          >
+            {head.name}
+          </h1>
+        </ListRow>
+      ) : (
+        <>
+          {head && (
+            <ConversationGlyph conversation={head} size={inRow ? 20 : 22} />
+          )}
+          <h1
+            className={cn(
+              "m-0 min-w-0 truncate font-bold text-fg",
+              inRow ? "text-item-title" : "text-dialog-title",
+            )}
+          >
+            {head?.name ?? ""}
+          </h1>
+        </>
+      )}
+      {info?.topic && (
+        <span
+          className={cn(
+            "ml-3 min-w-0 flex-1 truncate text-dim phone:hidden",
+            inRow ? "text-label" : "text-body",
+          )}
+        >
+          {info.topic}
+        </span>
+      )}
+      <div className="ml-auto flex shrink-0 items-center gap-1">
+        {info?.memberCount !== undefined &&
+          (info.kind === "channel" || info.kind === "private") && (
+            <ListRow
+              onClick={() => setDetailsTab("members")}
+              className="w-auto items-center gap-1 rounded-lg px-1.5 py-1 text-body text-dim tabular-nums hover:text-fg"
+              aria-label={`${info.memberCount} ${info.memberCount === 1 ? "member" : "members"}`}
+            >
+              <IconPeople size={20} />
+              {/* An element, not bare text: the window row sizes a button
+                  holding only a glyph as an icon button. */}
+              <span>{info.memberCount}</span>
+            </ListRow>
+          )}
+        {isChannel && info && (
+          <Tooltip label="Pinned and bookmarks">
+            <Button
+              variant="ghost"
+              size="md"
+              icon={PIN_GLYPH}
+              aria-label="Pinned and bookmarks"
+              onClick={() => setDetailsTab("pins")}
+            />
+          </Tooltip>
+        )}
+        {label && <ChannelCallButton channelId={channelId} label={label} />}
+        {isChannel && info?.isMember && main.asUser && (
+          <Menu.Root>
+            <Tooltip label="Channel options">
+              <Menu.Trigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="md"
+                    icon={MORE_GLYPH}
+                    aria-label="Channel options"
+                  />
+                }
+              />
+            </Tooltip>
+            <Menu.Popup align="end">
+              <Menu.Item onClick={leave} tone="danger">
+                <IconLogOut size={20} />
+                <Menu.Label>Leave channel</Menu.Label>
+              </Menu.Item>
+            </Menu.Popup>
+          </Menu.Root>
+        )}
+      </div>
+    </header>
+  );
+
   return (
     <div className="relative flex min-h-0 flex-1">
       <FileDropZone
@@ -664,71 +846,7 @@ function ConversationView({
           aria-label={label || "Channel"}
           className="flex min-h-0 min-w-0 flex-1 flex-col"
         >
-          <header className="flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5">
-            {isChannel && head ? (
-              // Slack opens a channel's details from its name.
-              <ListRow
-                onClick={() => setDetailsTab("about")}
-                aria-label={`${label} details`}
-                className="-ml-1.5 w-auto shrink items-center gap-2 rounded-lg px-1.5 py-1"
-              >
-                <ConversationGlyph conversation={head} size={22} />
-                <h1 className="m-0 min-w-0 truncate text-dialog-title font-bold text-fg">
-                  {head.name}
-                </h1>
-              </ListRow>
-            ) : (
-              <>
-                {head && <ConversationGlyph conversation={head} size={22} />}
-                <h1 className="min-w-0 truncate text-dialog-title font-bold text-fg">
-                  {head?.name ?? ""}
-                </h1>
-              </>
-            )}
-            {info?.topic && (
-              <span className="ml-3 min-w-0 flex-1 truncate text-body text-dim phone:hidden">
-                {info.topic}
-              </span>
-            )}
-            <div className="ml-auto flex shrink-0 items-center gap-1">
-              {info?.memberCount !== undefined &&
-                (info.kind === "channel" || info.kind === "private") && (
-                  <ListRow
-                    onClick={() => setDetailsTab("members")}
-                    className="w-auto items-center gap-1 rounded-lg px-1.5 py-1 text-body text-dim tabular-nums hover:text-fg"
-                    aria-label={`${info.memberCount} ${info.memberCount === 1 ? "member" : "members"}`}
-                  >
-                    <IconPeople size={20} />
-                    {info.memberCount}
-                  </ListRow>
-                )}
-              {label && (
-                <ChannelCallButton channelId={channelId} label={label} />
-              )}
-              {isChannel && info?.isMember && main.asUser && (
-                <Menu.Root>
-                  <Tooltip label="Channel options">
-                    <Menu.Trigger
-                      render={
-                        <Button
-                          variant="ghost"
-                          size="md"
-                          icon={MORE_GLYPH}
-                          aria-label="Channel options"
-                        />
-                      }
-                    />
-                  </Tooltip>
-                  <Menu.Popup align="end">
-                    <Menu.Item onClick={leave} tone="danger">
-                      <IconLogOut size={20} />
-                      <Menu.Label>Leave channel</Menu.Label>
-                    </Menu.Item>
-                  </Menu.Popup>
-                </Menu.Root>
-              )}
-            </div>
-          </header>
+          {inRow ? createPortal(header, topbarEl) : header}
           <MessageList
             state={main}
             channelId={channelId}

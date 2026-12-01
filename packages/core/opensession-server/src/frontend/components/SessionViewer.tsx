@@ -454,7 +454,6 @@ export function SessionViewer({
   },
   subagents: {
     parentSession,
-    workerSessions,
     showSubagent = false,
     subagentStack = NO_SUBAGENTS,
     onOpenSubagent,
@@ -1513,7 +1512,6 @@ export function SessionViewer({
           hasWorkspace,
           workspaceName,
           parentSession,
-          workerSessions,
           archivedSessions,
           workspaceSessions,
           tabStripVisible,

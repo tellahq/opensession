@@ -133,7 +133,6 @@ interface ChromeIdentity {
   hasWorkspace: boolean;
   workspaceName: string | undefined;
   parentSession: React.ComponentProps<typeof SessionHeader>["parentSession"];
-  workerSessions: React.ComponentProps<typeof SessionHeader>["workerSessions"];
   archivedSessions: UnifiedSession[] | undefined;
   workspaceSessions: UnifiedSession[] | undefined;
   tabStripVisible: TabStripPlacement | undefined;
@@ -442,7 +441,6 @@ export function SessionViewerChrome({
     hasWorkspace,
     workspaceName,
     parentSession,
-    workerSessions,
     archivedSessions,
     workspaceSessions,
     tabStripVisible,
@@ -1204,7 +1202,6 @@ export function SessionViewerChrome({
               hasWorkspace={hasWorkspace}
               workspaceName={workspaceName}
               parentSession={parentSession}
-              workerSessions={workerSessions}
               openSession={openSession}
               archiving={archiving}
               onArchive={() => void handleArchive()}

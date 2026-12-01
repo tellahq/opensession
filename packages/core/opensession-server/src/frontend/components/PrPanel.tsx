@@ -506,6 +506,7 @@ export function PrPanel({
     diffLoadPolicy,
     loading,
     loadError,
+    loadRateLimited,
     diffLoading,
     diffError,
     load,
@@ -1378,13 +1379,27 @@ export function PrPanel({
         {switcher}
         <EmptyState
           className={reviewStateClass}
-          role="alert"
-          icon={<IconX size={22} className="text-red" />}
-          title="Couldn’t load pull request"
+          // A rate limit is a wait with a known end, not a failure, and the
+          // panel reloads by itself when it lifts: no alarm, nothing to press.
+          role={loadRateLimited ? "status" : "alert"}
+          icon={
+            loadRateLimited ? (
+              <IconClock size={22} className="text-dim" />
+            ) : (
+              <IconX size={22} className="text-red" />
+            )
+          }
+          title={
+            loadRateLimited
+              ? "GitHub rate limited"
+              : "Couldn’t load pull request"
+          }
           action={
-            <Button size="sm" onClick={retryPr}>
-              Try again
-            </Button>
+            loadRateLimited ? undefined : (
+              <Button size="sm" onClick={retryPr}>
+                Try again
+              </Button>
+            )
           }
         >
           <span className="text-pretty">{loadError}</span>
