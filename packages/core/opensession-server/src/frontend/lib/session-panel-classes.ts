@@ -18,8 +18,6 @@
  * variant on the element itself.
  */
 
-import { TAB_ITEM_ATTACHED_FLARES } from "./session-tab-classes";
-
 /**
  * The panel shell itself — a resizable column beside the transcript, and a
  * fixed overlay column from 920px down. Both of its call sites (SessionViewer's
@@ -194,41 +192,6 @@ export const PANEL_TABS =
   // PANE_TOP_ROW). The panel's page starts on the row's bottom line, which
   // is the workspace outline (WORKSPACE_SHELL).
   "min-[921px]:new-layout:border-b-0 min-[921px]:new-layout:bg-sidebar [html.material-backdrop_&]:min-[921px]:new-layout:bg-transparent";
-
-/** The tabs' scroller: they scroll sideways under the controls after them. */
-export const PANEL_TAB_SCROLL =
-  "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]";
-
-/**
- * The panel's strip while the panel is a column of the new layout: the main
- * strip's attached tabs (lib/session-tab-classes.ts), so the window row has
- * one kind of tab. The open tab is a piece of the panel's page under it, so
- * `--bg`, which the tab and its flares fill with, is the panel's surface
- * here. The first tab stands on the panel's left edge, as the main strip's
- * stands on the conversation's: no room before it, and no flare.
- */
-export const PANEL_TABS_ATTACHED =
-  "pl-0 [--tab-top:calc(3px+var(--row-drop,0px)/2)] [--bg:var(--panel-surface)]";
-
-/** Added to PANEL_TAB_SCROLL: the full row's height from the tab's top, so
- *  the open tab reaches the row's bottom line, and above the workspace
- *  outline there (WORKSPACE_SHELL, z 30), so it covers the line. Room at the
- *  end for the last tab's flare, which the scroll would otherwise clip. */
-export const PANEL_TAB_SCROLL_ATTACHED =
-  "relative z-tab-strip gap-0.5 self-stretch items-stretch pt-[var(--tab-top)] pr-(--radius-tab)";
-
-/** Each tab's wrapper, which carries the flares at the open tab's foot
- *  (`data-active`). The first never has its left one. Unlike the main
- *  strip's, these tabs give way when the panel is narrow (its new-tab page
- *  is 320px), truncating their labels rather than scrolling the open tab
- *  out of sight. */
-export const PANEL_TAB_ITEM_ATTACHED =
-  `relative inline-flex min-w-0 shrink items-stretch ${TAB_ITEM_ATTACHED_FLARES} ` +
-  "data-[active]:before:block data-[active]:after:block first:before:hidden!";
-
-/** Added to the attached tab itself (tabClass), so it shrinks with its
- *  wrapper down to its icon. */
-export const PANEL_TAB_ATTACHED_SHRINK = "min-w-0 shrink";
 
 /** One tab: an icon, a word, and whatever that destination wants to report. */
 export const PANEL_TAB =

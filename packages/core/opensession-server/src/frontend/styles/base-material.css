@@ -142,6 +142,13 @@ html[data-material="glass"] {
     inset 0 1px 0 rgb(255 255 255 / 0.1),
     inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 2px 8px rgb(0 0 0 / 0.25),
     0 16px 40px -18px rgb(0 0 0 / 0.5);
+  /* A dashboard card: the composer's paper, thinner, and a softer shadow,
+     since a page holds a dozen of them. */
+  --glass-card-alpha: 55%;
+  --glass-card-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    inset 0 0 0 1px rgb(255 255 255 / 0.035), 0 1px 3px rgb(0 0 0 / 0.18),
+    0 12px 32px -18px rgb(0 0 0 / 0.45);
 }
 
 html[data-material="glass"][data-theme="light"] {
@@ -182,6 +189,10 @@ html[data-material="glass"][data-theme="light"] {
   --glass-composer-shadow:
     inset 0 1px 0 rgb(255 255 255 / 1), 0 0 0 1px rgb(0 0 0 / 0.06),
     0 2px 6px -2px rgb(0 0 0 / 0.06), 0 16px 40px -18px rgb(0 0 0 / 0.12);
+  --glass-card-alpha: 62%;
+  --glass-card-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95), 0 0 0 1px rgb(0 0 0 / 0.035),
+    0 1px 3px -1px rgb(0 0 0 / 0.05), 0 12px 32px -18px rgb(0 0 0 / 0.1);
 }
 
 /* The chrome: the body behind the minibar and sidebar (`.app-body`,
@@ -351,6 +362,22 @@ html[data-material="glass"] .composer {
   box-shadow: var(--glass-composer-shadow);
 }
 
+/* Dashboard cards (`[data-viz-card]`, VizCard in components/viz/chart-kit:
+   ChartMogul and Analytics): the composer's material rather than a flat
+   tone of the panel, so the charts and the input that asks about them are
+   one glass. Translucent, so the window's light comes through; the dots on
+   a chart ring in the same paper (`--viz-card-fill`). */
+html[data-material="glass"] [data-viz-card] {
+  --viz-card-fill: var(--composer-surface);
+  background-color: color-mix(
+    in srgb,
+    var(--composer-surface) var(--glass-card-alpha),
+    transparent
+  );
+  background-image: var(--glass-composer-sheen);
+  box-shadow: var(--glass-card-shadow);
+}
+
 /* The plate under the place you are in: a sidebar row (`[data-sidebar-row]`,
    lib/sidebar-selection, or a place's own list such as Channels,
    `.sidebar-tool-row` from lib/sidebar-classes) and a minibar tile
@@ -388,6 +415,16 @@ html[data-material="glass"] [data-minibar] [aria-current="page"] {
   html[data-material="glass"][data-theme="light"] {
     --popup-surface: oklch(from var(--glass-tint) 0.988 calc(c * 0.035) h);
     --popup-ring: oklch(from var(--glass-tint) 0.86 calc(c * 0.08) h);
+  }
+
+  /* In the desktop shell the dark chrome is thinned over the macOS
+     material, which washes nearly all of the accent out of it, while a menu
+     is solid paper (base-platform.css). At the browser's share of the hue a
+     Honey menu read yellow beside a grey sidebar, so here it keeps only the
+     trace of the hue the chrome still shows. */
+  html.material-backdrop[data-material="glass"]:not([data-theme="light"]) {
+    --popup-surface: oklch(from var(--glass-tint) 0.3 calc(c * 0.03) h);
+    --popup-ring: oklch(from var(--glass-tint) 0.42 calc(c * 0.04) h);
   }
 }
 

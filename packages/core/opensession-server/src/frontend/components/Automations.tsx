@@ -60,7 +60,13 @@ import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { WorkingPill } from "../ui/status";
 import { ListRow } from "../ui/list-row";
 import { Badge } from "../ui/badge";
-import { LIBRARY_PAGE, LIBRARY_PAGE_UNDER_BAR } from "../lib/library-classes";
+import {
+  LIBRARY_PAGE,
+  LIBRARY_PAGE_PANEL,
+  LIBRARY_PAGE_PANEL_STYLE,
+  LIBRARY_PAGE_SCROLL,
+} from "../lib/library-classes";
+import { Page } from "../ui/page";
 import { Switch } from "../ui/switch";
 import { formatDuration } from "../lib/time";
 import { errorMessage } from "../lib/error-message";
@@ -96,9 +102,9 @@ interface Props {
   selectedId?: string;
   /** Change the selection ("" closes the detail drawer). Routed by App. */
   onSelect: (id: string) => void;
-  /** The top bar's action slot when the page has a bar naming it (the new
-   *  layout's Library). Its header's button moves up there. */
-  topbarActionsEl?: HTMLElement | null;
+  /** Shown as a page of the app (the new layout's Library) rather than a
+   *  section of Settings: a `Page` heads it, with its button there. */
+  asPage?: boolean;
 }
 
 const CUSTOM = "__custom__";
@@ -145,7 +151,7 @@ export function Automations({
   onOpenSession,
   selectedId,
   onSelect,
-  topbarActionsEl,
+  asPage = false,
 }: Props) {
   const [automations, setAutomations] = useState<Automation[]>([]);
   const pendingToggles = React.useRef(
@@ -302,7 +308,16 @@ export function Automations({
     }
   }
 
-  return (
+  const primary = (
+    <Button
+      variant="primary"
+      icon={<IconPlus size={20} />}
+      onClick={() => setShowModal(true)}
+    >
+      New automation
+    </Button>
+  );
+  const body = (
     <div className="relative flex min-h-0 min-w-0 flex-1">
       {/* Drawer open: the list compresses to a narrow rail (Reviews-style), and
         on phones it steps aside entirely — Back returns to it. */}
@@ -310,36 +325,36 @@ export function Automations({
         className={
           sel
             ? "flex min-w-0 flex-[0_0_340px] justify-center overflow-y-auto border-r border-line px-2.5 pt-4 pb-10 max-[900px]:hidden"
-            : topbarActionsEl
-              ? LIBRARY_PAGE_UNDER_BAR
+            : asPage
+              ? LIBRARY_PAGE_SCROLL
               : LIBRARY_PAGE
         }
       >
         {/* The Library page shape Goals and Security use: the settings
             reading column with a SettingsHeader on top. */}
-        <SettingsPanel className={cn("self-start", sel && "max-w-none")}>
-          <SettingsHeader
-            title="Automations"
-            barEl={topbarActionsEl}
-            description={
-              sel
-                ? undefined
-                : `Scheduled ${AGENT_NAME} sessions. Cron runs in UTC (server time).`
-            }
-            className={cn(
-              "phone:flex-col phone:items-start phone:gap-3",
-              sel && "mb-3 px-2 [&_h1]:text-item-title",
-            )}
-            actions={
-              <Button
-                variant="primary"
-                icon={<IconPlus size={20} />}
-                onClick={() => setShowModal(true)}
-              >
-                New automation
-              </Button>
-            }
-          />
+        <SettingsPanel
+          className={cn(
+            "self-start",
+            sel && "max-w-none",
+            asPage && !sel && LIBRARY_PAGE_PANEL,
+          )}
+          style={asPage && !sel ? LIBRARY_PAGE_PANEL_STYLE : undefined}
+        >
+          {!asPage && (
+            <SettingsHeader
+              title="Automations"
+              description={
+                sel
+                  ? undefined
+                  : `Scheduled ${AGENT_NAME} sessions. Cron runs in UTC (server time).`
+              }
+              className={cn(
+                "phone:flex-col phone:items-start phone:gap-3",
+                sel && "mb-3 px-2 [&_h1]:text-item-title",
+              )}
+              actions={primary}
+            />
+          )}
 
           {error && (
             <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
@@ -806,6 +821,17 @@ export function Automations({
         />
       )}
     </div>
+  );
+  if (!asPage) return body;
+  return (
+    <Page
+      title="Automations"
+      width={sel ? "full" : "column"}
+      scroll={false}
+      action={primary}
+    >
+      {body}
+    </Page>
   );
 }
 

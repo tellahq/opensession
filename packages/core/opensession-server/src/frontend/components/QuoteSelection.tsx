@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "motion/react";
+import * as stylex from "@stylexjs/stylex";
 import { newQuote, type Quote } from "../lib/quotes";
 import {
   followSelection,
@@ -19,6 +20,14 @@ import {
 import { Button } from "../ui/button";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { duration, ease } from "../ui/motion";
+import {
+  color,
+  layer,
+  media,
+  radius,
+  shadow,
+  space,
+} from "../ui/tokens.stylex";
 import { matchesShortcut } from "../lib/shortcuts";
 import { IconBrowserTab, IconCursor, IconMessage } from "./icons";
 
@@ -412,13 +421,14 @@ export function QuoteSelection({
       initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ type: "tween", duration: duration.micro, ease }}
-      className="fixed z-inline-float inline-flex items-center gap-0.5 whitespace-nowrap rounded-full bg-popup p-0.5 [--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-sm"
+      // One frame before the measurement lands. Hidden rather than
+      // unmounted: the pill has to be in the DOM to be measured.
+      className={
+        stylex.props(styles.pill, !placement && styles.unplaced).className
+      }
       style={{
         left: placement?.left ?? 0,
         top: placement?.top ?? 0,
-        // One frame before the measurement lands. Hidden rather than
-        // unmounted: the pill has to be in the DOM to be measured.
-        visibility: placement ? "visible" : "hidden",
       }}
       // The press must not collapse the selection it is about to attach:
       // the passage stays visibly selected right up to the click.
@@ -458,3 +468,26 @@ export function QuoteSelection({
     document.body,
   );
 }
+
+const styles = stylex.create({
+  pill: {
+    position: "fixed",
+    zIndex: layer.inlineFloat,
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s2,
+    whiteSpace: "nowrap",
+    borderRadius: radius.pill,
+    backgroundColor: color.popup,
+    padding: space.s2,
+    "--smooth-ring-color": color.floatingRing,
+    boxShadow: shadow.ringSm,
+    // Windows High Contrast strips the shadow, the ring with it.
+    outline: { default: null, [media.forcedColors]: shadow.ringForced },
+    outlineOffset: {
+      default: null,
+      [media.forcedColors]: shadow.ringForcedOffset,
+    },
+  },
+  unplaced: { visibility: "hidden" },
+});

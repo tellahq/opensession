@@ -1,93 +1,299 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
-import { PageDescription, PageHeader, PageTitle } from "./page-header";
+import { useIsPhone } from "../hooks/useIsPhone";
+import { useScrollEdge } from "../hooks/useScrollEdge";
+import { cn } from "./cn";
+import { PageTitle } from "./page-header";
 import { sx } from "./sx";
-import { geometry, media, space } from "./tokens.stylex";
+import {
+  color,
+  geometry,
+  leading,
+  space,
+  text,
+  tracking,
+  weight,
+} from "./tokens.stylex";
 
-export type PageContentWidth = "narrow" | "default" | "wide" | "full";
+/**
+ * Every main page of the app (Feed, Notifications, Pull requests, Automations,
+ * Analytics…) is a `Page`: one header row at the top of the panel, then the
+ * page's content. The header row is the window row's height, and holds the
+ * page's name with an optional count, the page's own controls right after
+ * it, and its one primary action at the right end. Nothing else heads a page:
+ * no sentence under the title, no second bar. What a sentence used to say is
+ * the count, or the empty state.
+ *
+ * Two widths. A list (`width="column"`) reads in one centred column, the same
+ * column on every list page, with the title on the rows' left edge. A
+ * workspace (`width="full"`: Analytics, Databases, a conversation) spans the
+ * panel under the same header row.
+ *
+ * The row draws a hairline only once content has scrolled under it.
+ *
+ * A phone keeps the app's own top bar, so there the name is the large title
+ * at the top of the content, which the bar picks up once it scrolls away
+ * (hooks/useLargeTitle.ts), with the action beside it and the controls under
+ * it.
+ */
+export type PageWidth = "column" | "full";
 
 const styles = stylex.create({
-  scroller: { minHeight: 0, width: "100%", flex: "1", overflowY: "auto" },
+  root: {
+    display: "flex",
+    minHeight: 0,
+    minWidth: 0,
+    flex: "1",
+    flexDirection: "column",
+    backgroundColor: color.page,
+  },
+  header: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    height: geometry.pageHeaderRow,
+  },
+  headerFull: { paddingInline: space.s20 },
+  row: {
+    display: "flex",
+    minWidth: 0,
+    width: "100%",
+    alignItems: "center",
+    gap: space.s12,
+  },
   column: {
     marginInline: "auto",
     width: "100%",
-    paddingInline: { default: space.s24, [media.narrow]: space.s14 },
-    paddingBottom: { default: geometry.pageBottom, [media.narrow]: space.s48 },
-    paddingTop: {
-      default: geometry.pageTop,
-      [media.narrow]: geometry.pageTopNarrow,
-    },
+    maxWidth: geometry.pageWide,
+    paddingInline: space.s24,
   },
-  section: { marginInline: "auto", width: "100%" },
-  narrow: { maxWidth: geometry.pageNarrow },
-  default: { maxWidth: geometry.pageDefault },
-  wide: { maxWidth: geometry.pageWide },
-  full: { maxWidth: "none" },
-  actions: { width: { default: null, [media.phone]: "100%" } },
-  filters: {
-    marginTop: `calc(-1 * ${space.s6})`,
-    marginBottom: geometry.pageFiltersGap,
+  titleGroup: {
     display: "flex",
-    flexWrap: "wrap",
+    minWidth: 0,
+    flexShrink: 0,
+    alignItems: "baseline",
+    gap: space.s8,
+  },
+  title: {
+    margin: space.s0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.dialogTitle,
+    fontWeight: weight.heading,
+    letterSpacing: tracking.tight,
+    lineHeight: leading.tight,
+    color: color.fg,
+  },
+  count: {
+    fontSize: text.dialogTitle,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
+  controls: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1",
     alignItems: "center",
-    gap: space.s10,
+    gap: space.s8,
+  },
+  action: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    marginInlineStart: "auto",
+  },
+  scroll: {
+    minHeight: 0,
+    width: "100%",
+    flex: "1",
+    overflowY: "auto",
+    // The header centres its column across the whole pane; a scrollbar that
+    // takes room would pull the body's column half its width left of it.
+    scrollbarGutter: "stable both-edges",
+  },
+  columnBody: {
+    paddingTop: space.s8,
+    paddingBottom: geometry.pageBottom,
+  },
+  fill: {
+    display: "flex",
+    minHeight: 0,
+    minWidth: 0,
+    flex: "1",
+    flexDirection: "column",
+  },
+  // Phone: the large title, then the controls, at the top of the content.
+  phoneScroll: {
+    minHeight: 0,
+    width: "100%",
+    flex: "1",
+    overflowY: "auto",
+  },
+  phoneColumn: {
+    paddingInline: space.s16,
+    paddingTop: geometry.pagePhoneTop,
+    paddingBottom: space.s48,
+  },
+  phoneHead: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s12,
+    marginBottom: space.s12,
+  },
+  phoneHeadBare: {
+    paddingInline: space.s16,
+    paddingTop: geometry.pagePhoneTop,
+  },
+  phoneTitleGroup: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1",
+    alignItems: "baseline",
+    gap: space.s8,
+  },
+  phoneCount: {
+    fontSize: text.sectionTitle,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
+  phoneControls: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+    marginBottom: space.s16,
+    overflowX: "auto",
+    scrollbarWidth: "none",
   },
 });
 
-interface PageLayoutProps extends Omit<
-  React.ComponentPropsWithoutRef<"div">,
-  "title"
-> {
-  title: React.ReactNode;
-  description?: React.ReactNode;
-  actions?: React.ReactNode;
-  filters?: React.ReactNode;
-  contentWidth?: PageContentWidth;
+/** The header row's hooks: the desktop shell's drag region (`wco-chrome`),
+ *  the inset past the floating sidebar control while the sidebar is closed
+ *  (`page-header`, base-platform.css), and the hairline that only shows once
+ *  something is under it (`data-scrolled`, set by useScrollEdge). */
+const HEADER_HOOKS =
+  "page-header wco-chrome relative after:pointer-events-none after:absolute after:inset-x-0 " +
+  "after:bottom-0 after:h-px after:bg-divider after:opacity-0 after:transition-opacity after:content-[''] " +
+  "data-[scrolled]:after:opacity-100 " +
+  "[.app-body.sidebar-collapsed_&]:pl-collapsed-nav";
+
+export interface PageProps {
+  title: string;
+  /** How many there are, in faint ink after the name ("Notifications 3"). */
+  count?: number | string | null;
+  /** The page's own controls: search, filters, a segmented switch. They sit
+   *  right after the title and take the row's free width. */
+  controls?: React.ReactNode;
+  /** The page's one primary action, at the row's right end. */
+  action?: React.ReactNode;
+  width?: PageWidth;
+  /** False for a page that scrolls its own panes (a split, a deck, a chart
+   *  workspace): the body is then a flex column filling the panel, and the
+   *  page marks its own scroller `data-page-scroll` for the hairline. */
+  scroll?: boolean;
+  className?: string;
+  children?: React.ReactNode;
 }
 
-export function PageLayout({
+export function Page({
   title,
-  description,
-  actions,
-  filters,
-  contentWidth = "default",
+  count,
+  controls,
+  action,
+  width = "column",
+  scroll = true,
   className,
   children,
-  ...props
-}: PageLayoutProps) {
-  return (
-    <div
-      // The scroller the app's top bar watches, so it can reveal the compact
-      // title once this page has travelled under it. Read by App.tsx through
-      // hooks/useScrollEdge.ts; it styles nothing.
-      data-page-scroll
-      {...sx(styles.scroller, className)}
-      {...props}
-    >
-      <div {...stylex.props(styles.column, styles[contentWidth])}>
-        <PageHeader>
-          <div>
+}: PageProps) {
+  const isPhone = useIsPhone();
+  const [bar, setBar] = React.useState<HTMLElement | null>(null);
+  useScrollEdge(bar, "[data-page-scroll]");
+  const column = width === "column";
+  const hasCount = count !== undefined && count !== null && count !== "";
+
+  if (isPhone) {
+    const head = (
+      <>
+        <div {...stylex.props(styles.phoneHead)}>
+          <div {...stylex.props(styles.phoneTitleGroup)}>
             <PageTitle>{title}</PageTitle>
-            {description !== undefined && (
-              <PageDescription>{description}</PageDescription>
+            {hasCount && (
+              <span {...stylex.props(styles.phoneCount)}>{count}</span>
             )}
           </div>
-          {actions !== undefined && (
-            <div {...stylex.props(styles.actions)}>{actions}</div>
-          )}
-        </PageHeader>
-        {filters !== undefined && (
-          <div {...stylex.props(styles.filters)}>{filters}</div>
+          {action}
+        </div>
+        {controls && (
+          <div {...stylex.props(styles.phoneControls)}>{controls}</div>
         )}
-        {children}
+      </>
+    );
+    if (!scroll)
+      return (
+        <div {...sx(styles.root, className)}>
+          <div {...stylex.props(styles.phoneHeadBare)}>{head}</div>
+          <div {...stylex.props(styles.fill)}>{children}</div>
+        </div>
+      );
+    return (
+      <div {...sx(styles.root, className)}>
+        <div data-page-scroll {...stylex.props(styles.phoneScroll)}>
+          <div {...stylex.props(styles.phoneColumn)}>
+            {head}
+            {children}
+          </div>
+        </div>
       </div>
+    );
+  }
+
+  return (
+    <div {...sx(styles.root, className)}>
+      <header
+        ref={setBar}
+        {...sx([styles.header, !column && styles.headerFull], cn(HEADER_HOOKS))}
+      >
+        <div {...stylex.props(styles.row, column && styles.column)}>
+          <div {...stylex.props(styles.titleGroup)}>
+            <h1 {...stylex.props(styles.title)}>{title}</h1>
+            {hasCount && <span {...stylex.props(styles.count)}>{count}</span>}
+          </div>
+          <div {...stylex.props(styles.controls)}>{controls}</div>
+          {action && <div {...stylex.props(styles.action)}>{action}</div>}
+        </div>
+      </header>
+      {scroll ? (
+        <div data-page-scroll {...stylex.props(styles.scroll)}>
+          <div
+            {...stylex.props(
+              column ? [styles.column, styles.columnBody] : styles.fill,
+            )}
+          >
+            {children}
+          </div>
+        </div>
+      ) : (
+        <div {...stylex.props(styles.fill)}>{children}</div>
+      )}
     </div>
   );
 }
 
 interface PageSectionProps extends React.ComponentPropsWithoutRef<"div"> {
-  contentWidth?: PageContentWidth;
+  contentWidth?: "narrow" | "default" | "wide" | "full";
 }
+
+const sectionStyles = stylex.create({
+  section: { marginInline: "auto", width: "100%" },
+  narrow: { maxWidth: geometry.pageNarrow },
+  default: { maxWidth: geometry.pageDefault },
+  wide: { maxWidth: geometry.pageWide },
+  full: { maxWidth: "none" },
+});
 
 export function PageSection({
   contentWidth = "default",
@@ -96,7 +302,7 @@ export function PageSection({
 }: PageSectionProps) {
   return (
     <div
-      {...sx([styles.section, styles[contentWidth]], className)}
+      {...sx([sectionStyles.section, sectionStyles[contentWidth]], className)}
       {...props}
     />
   );

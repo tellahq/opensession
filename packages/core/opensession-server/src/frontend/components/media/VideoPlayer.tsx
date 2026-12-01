@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { isTouchPrimary } from "../../lib/platform";
 import {
@@ -8,8 +9,24 @@ import {
   rateLabel,
 } from "../../lib/video-player";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import { startMarker, video } from "../../lib/onboarding.stylex";
+import { focusStyles } from "../../ui/focus-styles";
 import { ListRow } from "../../ui/list-row";
+import { sx } from "../../ui/sx";
+import {
+  blur,
+  color,
+  controlHeight,
+  corner,
+  media,
+  motion,
+  radius,
+  shadow,
+  space,
+  text,
+  tint,
+  weight,
+} from "../../ui/tokens.stylex";
 import { Menu } from "../../ui/menu";
 import { Spinner } from "../../ui/spinner";
 import { Tooltip } from "../../ui/tooltip";
@@ -43,19 +60,6 @@ const EXIT_FULL_GLYPH = <IconCollapse size={24} />;
 interface FullscreenVideo extends HTMLVideoElement {
   webkitEnterFullscreen?: () => void;
 }
-
-/**
- * The box's corners, as a clip as well as a radius: Chrome lets a playing
- * video's layer out past a squircle overflow clip, square at the corners. The
- * clip is the radius the squircle draws (`--radius-lg` before its `--rf`
- * stretch), so the two agree where both apply.
- */
-const INLINE_CORNERS =
-  "rounded-lg [clip-path:inset(0_round_calc(var(--radius-lg)/var(--rf)))]";
-
-/** A round dark plate in the middle of the picture (play, replay, skip). */
-const CENTER_DISC =
-  "pointer-events-auto grid min-h-0 w-auto place-items-center rounded-full bg-black/35 text-white backdrop-blur-sm transition-transform duration-micro ease-standard active:scale-pop motion-reduce:transition-none";
 
 /**
  * A video played in place, whole: Tella's player patterns on Open Session's
@@ -266,12 +270,14 @@ export function VideoPlayer({
       onPointerLeave={(event) => {
         if (event.pointerType === "mouse" && playing) setActive(false);
       }}
-      style={style}
-      className={cn(
-        "@container relative overflow-hidden bg-black outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset",
-        fullscreen ? "flex items-center justify-center" : INLINE_CORNERS,
-        fullscreen && !controlsShown && "cursor-none",
+      {...sx(
+        [
+          styles.box,
+          fullscreen ? styles.fullscreen : styles.inlineCorners,
+          fullscreen && !controlsShown && styles.hideCursor,
+        ],
         className,
+        style,
       )}
     >
       <video
@@ -282,7 +288,7 @@ export function VideoPlayer({
         // Only the poster loads before play; without one, enough to show
         // the first frame.
         preload={poster ? "none" : "metadata"}
-        className="block size-full object-contain"
+        {...stylex.props(styles.video)}
         onClick={() => {
           if (!started) return;
           // A tap shows the controls; a click plays and pauses.
@@ -334,18 +340,24 @@ export function VideoPlayer({
         // Before play: the poster under a dark wash, a large play button
         // and the video's length.
         <ListRow
+          variant="bare"
           aria-label={`Play ${name}${shownDuration ? `, ${formatVideoTime(shownDuration)}` : ""}`}
           onClick={play}
-          className="group/start absolute inset-0 min-h-0 flex-col items-center justify-center gap-2 rounded-none bg-[radial-gradient(120%_120%_at_50%_-10%,transparent_0%,rgb(0_0_0/0.62)_100%)] p-0 text-white"
+          {...stylex.props(
+            styles.row,
+            styles.start,
+            focusStyles.ringInset,
+            startMarker,
+          )}
         >
-          <span className="grid size-18 place-items-center rounded-full bg-black/30 backdrop-blur-sm transition-transform duration-standard ease-standard group-hover/start:scale-grow motion-reduce:transition-none @max-[260px]:size-12">
+          <span {...stylex.props(styles.startDisc)}>
             <IconPlay
               size={40}
-              className="translate-x-0.5 @max-[260px]:size-8"
+              className={stylex.props(styles.startGlyph).className}
             />
           </span>
           {shownDuration > 0 && (
-            <span className="text-body font-semibold tabular-nums">
+            <span {...stylex.props(styles.startLength)}>
               {formatVideoTime(shownDuration)}
             </span>
           )}
@@ -353,17 +365,18 @@ export function VideoPlayer({
       )}
 
       {started && waiting && !ended && (
-        <span className="pointer-events-none absolute inset-0 grid place-items-center text-white">
+        <span {...stylex.props(styles.overlay, styles.overlayInk)}>
           <Spinner size="lg" />
         </span>
       )}
 
       {started && ended && !scrubbing && (
-        <span className="pointer-events-none absolute inset-0 grid place-items-center">
+        <span {...stylex.props(styles.overlay)}>
           <ListRow
+            variant="bare"
             aria-label="Play again"
             onClick={play}
-            className={cn(CENTER_DISC, "size-16 p-0")}
+            {...disc(styles.discLarge)}
           >
             <IconRestore size={40} />
           </ListRow>
@@ -372,34 +385,37 @@ export function VideoPlayer({
 
       {/* A touch screen: skip back, play or pause, skip on, mid-picture. */}
       {isTouchPrimary && controlsShown && !ended && !waiting && (
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center gap-6 @max-[260px]:gap-3">
+        <span {...stylex.props(styles.skips)}>
           <ListRow
+            variant="bare"
             aria-label="Back 10 seconds"
             onClick={() => {
               nudge();
               seek(time - 10);
             }}
-            className={cn(CENTER_DISC, "size-12 p-0")}
+            {...disc(styles.discSmall)}
           >
             <IconRestore size={28} />
           </ListRow>
           <ListRow
+            variant="bare"
             aria-label={playing ? "Pause" : "Play"}
             onClick={() => {
               nudge();
               toggle();
             }}
-            className={cn(CENTER_DISC, "size-16 p-0")}
+            {...disc(styles.discLarge)}
           >
             {playing ? <IconPauseFill size={40} /> : <IconPlay size={40} />}
           </ListRow>
           <ListRow
+            variant="bare"
             aria-label="Forward 10 seconds"
             onClick={() => {
               nudge();
               seek(time + 10);
             }}
-            className={cn(CENTER_DISC, "size-12 p-0")}
+            {...disc(styles.discSmall)}
           >
             <IconRefresh size={28} />
           </ListRow>
@@ -408,14 +424,14 @@ export function VideoPlayer({
 
       {started && (
         <div
-          className={cn(
-            "absolute inset-x-0 bottom-0 transition-opacity duration-standard ease-standard motion-reduce:transition-none",
-            controlsShown ? "opacity-100" : "pointer-events-none opacity-0",
+          {...stylex.props(
+            styles.controls,
+            !controlsShown && styles.controlsHidden,
           )}
         >
           {/* The eased scrim of the app's fixed chrome, in black. */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 scrim-to-b [--bg:rgb(0_0_0/0.72)]" />
-          <div className="relative flex flex-col px-2 pb-1.5">
+          <div {...stylex.props(styles.scrim)} />
+          <div {...stylex.props(styles.bar)}>
             <div
               role="slider"
               tabIndex={0}
@@ -446,48 +462,56 @@ export function VideoPlayer({
               onPointerLeave={() => {
                 if (!scrubbing) setHover(null);
               }}
-              className="group/seek relative mx-1 flex h-5 cursor-pointer touch-none items-center outline-none focus-visible:ring-2 focus-visible:ring-white/70 phone:h-7"
+              {...stylex.props(styles.seek)}
             >
               <div
-                className={cn(
-                  "relative h-1 w-full overflow-hidden rounded-full bg-white/25 transition-[height] duration-micro motion-reduce:transition-none",
-                  (hover || scrubbing) && "h-1.5",
+                {...stylex.props(
+                  styles.track,
+                  (hover || scrubbing) && styles.trackThick,
                 )}
               >
                 <div
-                  className="absolute inset-y-0 left-0 bg-white/35"
-                  style={{
-                    width: `${duration ? Math.min(100, (buffered / duration) * 100) : 0}%`,
-                  }}
+                  {...stylex.props(
+                    styles.fill,
+                    styles.buffered,
+                    styles.width(
+                      `${duration ? Math.min(100, (buffered / duration) * 100) : 0}%`,
+                    ),
+                  )}
                 />
                 <div
-                  className="absolute inset-y-0 left-0 bg-white"
-                  style={{ width: `${progress * 100}%` }}
+                  {...stylex.props(
+                    styles.fill,
+                    styles.played,
+                    styles.width(`${progress * 100}%`),
+                  )}
                 />
               </div>
               <span
                 aria-hidden
-                className={cn(
-                  "pointer-events-none absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-ring-sm transition-transform duration-micro motion-reduce:transition-none",
-                  hover || scrubbing ? "scale-100" : "scale-0",
+                {...stylex.props(
+                  styles.knob,
+                  !(hover || scrubbing) && styles.knobHidden,
+                  styles.left(`${progress * 100}%`),
                 )}
-                style={{ left: `${progress * 100}%` }}
               />
               {hover &&
                 duration > 0 && (
                   // The time under the pointer, kept inside the bar's ends.
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute bottom-full mb-1.5 -translate-x-1/2 rounded-md bg-black/75 px-1.5 py-0.5 text-meta font-medium text-white tabular-nums"
-                    style={{
-                      left: `clamp(20px, ${hover.fraction * 100}%, calc(100% - 20px))`,
-                    }}
+                    {...stylex.props(
+                      styles.hoverTime,
+                      styles.left(
+                        `clamp(20px, ${hover.fraction * 100}%, calc(100% - 20px))`,
+                      ),
+                    )}
                   >
                     {formatVideoTime(hover.fraction * duration)}
                   </span>
                 )}
             </div>
-            <div className="flex items-center gap-0.5">
+            <div {...stylex.props(styles.buttons)}>
               {/* A touch screen plays and pauses mid-picture instead. */}
               {!isTouchPrimary && (
                 <Tooltip
@@ -508,14 +532,14 @@ export function VideoPlayer({
                   />
                 </Tooltip>
               )}
-              <span className="ml-1 truncate text-meta font-medium text-white tabular-nums select-none">
+              <span {...stylex.props(styles.time)}>
                 {formatVideoTime(time)}
-                <span className="text-white/60 @max-[200px]:hidden">
+                <span {...stylex.props(styles.timeTotal)}>
                   {" / "}
                   {formatVideoTime(duration)}
                 </span>
               </span>
-              <span className="flex-1" />
+              <span {...stylex.props(styles.spacer)} />
               <Menu.Root open={menuOpen} onOpenChange={setMenuOpen}>
                 <Tooltip label="Speed">
                   <Menu.Trigger
@@ -537,7 +561,7 @@ export function VideoPlayer({
                   >
                     {PLAYBACK_RATES.map((option) => (
                       <Menu.RadioItem key={option} value={option}>
-                        <span className="grow tabular-nums">
+                        <span {...stylex.props(styles.rate)}>
                           {option === 1 ? "Normal" : rateLabel(option)}
                         </span>
                         <Menu.RadioItemIndicator>✓</Menu.RadioItemIndicator>
@@ -557,7 +581,7 @@ export function VideoPlayer({
                 />
               </Tooltip>
               {pip && (
-                <span className="contents @max-[300px]:hidden">
+                <span {...stylex.props(styles.pip)}>
                   <Tooltip label="Picture in picture">
                     <Button
                       variant="media"
@@ -586,4 +610,259 @@ export function VideoPlayer({
       )}
     </div>
   );
+}
+
+const styles = stylex.create({
+  box: {
+    containerType: "inline-size",
+    position: "relative",
+    overflow: "hidden",
+    backgroundColor: color.mask,
+    outlineStyle: "none",
+    boxShadow: { default: null, ":focus-visible": video.focusRing },
+  },
+  fullscreen: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  /** The box's corners, as a clip as well as a radius: Chrome lets a playing
+   *  video's layer out past a squircle overflow clip, square at the corners.
+   *  The clip is the radius the squircle draws (`--radius-lg` before its
+   *  `--rf` stretch), so the two agree where both apply. */
+  inlineCorners: {
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    clipPath: video.inlineClip,
+  },
+  hideCursor: { cursor: "none" },
+  video: {
+    display: "block",
+    width: "100%",
+    height: "100%",
+    objectFit: "contain",
+  },
+  /** ListRow's row, which these buttons wore before they were bare. */
+  row: {
+    display: "flex",
+    minWidth: 0,
+    gap: space.s10,
+    textAlign: "left",
+    borderWidth: 0,
+    borderStyle: "none",
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  /** Before play: the poster under a dark wash. */
+  start: {
+    position: "absolute",
+    inset: 0,
+    minHeight: 0,
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s8,
+    borderRadius: 0,
+    backgroundImage: video.startWash,
+    padding: 0,
+    color: color.onScrim,
+  },
+  startDisc: {
+    display: "grid",
+    width: { default: video.startDisc, [video.narrow]: space.s48 },
+    height: { default: video.startDisc, [video.narrow]: space.s48 },
+    placeItems: "center",
+    borderRadius: radius.pill,
+    backgroundColor: tint.black30,
+    WebkitBackdropFilter: blur.dropWash,
+    backdropFilter: blur.dropWash,
+    transitionProperty: {
+      default: "transform, translate, scale, rotate",
+      [media.reducedMotion]: "none",
+    },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.standard,
+    scale: {
+      default: null,
+      [stylex.when.ancestor(":hover", startMarker)]: {
+        default: null,
+        [media.hover]: video.grow,
+      },
+    },
+  },
+  /** The play triangle sits a touch right of centre, where it reads centred. */
+  startGlyph: {
+    translate: video.glyphNudge,
+    width: { default: null, [video.narrow]: controlHeight.md },
+    height: { default: null, [video.narrow]: controlHeight.md },
+  },
+  startLength: {
+    fontSize: text.body,
+    fontWeight: weight.strong,
+    fontVariantNumeric: "tabular-nums",
+  },
+  overlay: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    display: "grid",
+    placeItems: "center",
+  },
+  overlayInk: { color: color.onScrim },
+  /** A round dark plate in the middle of the picture (play, replay, skip). */
+  disc: {
+    pointerEvents: "auto",
+    display: "grid",
+    minHeight: 0,
+    width: "auto",
+    placeItems: "center",
+    borderRadius: radius.pill,
+    padding: 0,
+    backgroundColor: {
+      default: tint.black35,
+      ":hover": { default: tint.black35, [media.hover]: color.hover },
+    },
+    color: color.onScrim,
+    WebkitBackdropFilter: blur.dropWash,
+    backdropFilter: blur.dropWash,
+    transitionProperty: {
+      default: "transform, translate, scale, rotate",
+      [media.reducedMotion]: "none",
+    },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    scale: { default: null, ":active": motion.popScale },
+  },
+  discLarge: { width: video.discLarge, height: video.discLarge },
+  discSmall: { width: space.s48, height: space.s48 },
+  skips: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: { default: space.s24, [video.narrow]: space.s12 },
+  },
+  controls: {
+    position: "absolute",
+    insetInline: 0,
+    bottom: 0,
+    transitionProperty: { default: "opacity", [media.reducedMotion]: "none" },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.standard,
+  },
+  controlsHidden: { pointerEvents: "none", opacity: 0 },
+  scrim: {
+    pointerEvents: "none",
+    position: "absolute",
+    insetInline: 0,
+    bottom: 0,
+    height: video.scrimHeight,
+    "--bg": video.scrimInk,
+    backgroundImage: video.scrim,
+  },
+  bar: {
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+    paddingInline: space.s8,
+    paddingBottom: space.s6,
+  },
+  seek: {
+    position: "relative",
+    marginInline: space.s4,
+    display: "flex",
+    height: { default: controlHeight.xs, [media.phone]: video.seekPhone },
+    cursor: "pointer",
+    touchAction: "none",
+    alignItems: "center",
+    outlineStyle: "none",
+    boxShadow: { default: null, ":focus-visible": video.seekFocusRing },
+  },
+  track: {
+    position: "relative",
+    height: space.s4,
+    width: "100%",
+    overflow: "hidden",
+    borderRadius: radius.pill,
+    backgroundColor: tint.white25,
+    transitionProperty: { default: "height", [media.reducedMotion]: "none" },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  trackThick: { height: space.s6 },
+  fill: { position: "absolute", insetBlock: 0, left: 0 },
+  buffered: { backgroundColor: tint.white35 },
+  played: { backgroundColor: color.onScrim },
+  width: (width: string) => ({ width }),
+  left: (left: string) => ({ left }),
+  knob: {
+    pointerEvents: "none",
+    position: "absolute",
+    top: "50%",
+    width: space.s12,
+    height: space.s12,
+    translate: "-50% -50%",
+    borderRadius: radius.pill,
+    backgroundColor: color.onScrim,
+    boxShadow: shadow.ringSm,
+    transitionProperty: {
+      default: "transform, translate, scale, rotate",
+      [media.reducedMotion]: "none",
+    },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  knobHidden: { scale: "0" },
+  hoverTime: {
+    pointerEvents: "none",
+    position: "absolute",
+    bottom: "100%",
+    marginBottom: space.s6,
+    translate: "-50% 0",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: tint.black75,
+    paddingInline: space.s6,
+    paddingBlock: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.onScrim,
+    fontVariantNumeric: "tabular-nums",
+  },
+  buttons: { display: "flex", alignItems: "center", gap: space.s2 },
+  time: {
+    marginLeft: space.s4,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.onScrim,
+    fontVariantNumeric: "tabular-nums",
+    WebkitUserSelect: "none",
+    userSelect: "none",
+  },
+  timeTotal: {
+    color: tint.white60,
+    display: { default: null, [video.tiny]: "none" },
+  },
+  spacer: { flex: 1 },
+  rate: { flexGrow: 1, fontVariantNumeric: "tabular-nums" },
+  pip: {
+    display: { default: "contents", [video.compact]: "none" },
+  },
+});
+
+/** A centre disc's props: the row it was, the disc, its size, its focus. */
+function disc(size: (typeof styles)["discLarge"]) {
+  return stylex.props(styles.row, styles.disc, size, focusStyles.ringInset);
 }

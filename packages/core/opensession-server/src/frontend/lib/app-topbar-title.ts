@@ -45,11 +45,3 @@ export function appTopbarTitle(
                       : "Workspace"
                     : "";
 }
-
-/** What the bar calls Automations, Goals and Security where they are pages
- *  of the app (the new layout's Library) rather than sections of Settings. */
-export const TOOL_PAGE_TITLES = {
-  automations: "Automations",
-  goals: "Goals",
-  security: "Security",
-} as const;

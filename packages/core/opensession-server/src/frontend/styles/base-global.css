@@ -351,6 +351,97 @@ a {
   color: var(--red);
 }
 
+/* ── First run hosting settings sections ─────────────────────────────────
+   FirstMile (components/FirstMile.tsx) hosts settings sections that other
+   components render, and restyles them for the larger onboarding step. It
+   marks its content box `data-first-mile-content="<step>"`; these rules reach
+   the hooks the settings primitives set (ui/settings.tsx). */
+
+/* Row titles step up one heading size (back to body on a phone), group
+   labels read as body text, hints settle to faint, captions open up. */
+[data-first-mile-content] [data-setting-title] {
+  font-size: var(--type-dialog-title);
+}
+@media (max-width: 720px) {
+  [data-first-mile-content] [data-setting-title] {
+    font-size: var(--type-body);
+  }
+}
+[data-first-mile-content] [data-settings-group-label] {
+  font-size: var(--type-body);
+  color: var(--text);
+}
+[data-first-mile-content] [data-settings-hint] {
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+[data-first-mile-content] [data-onboarding-caption] {
+  line-height: 1.5;
+}
+
+/* The panel is already the surface, so the plates inside it go flat. The
+   personal GitHub card keeps one (below). The background is !important
+   because GeneralPanel's onboarding card sets its own with `!`. */
+[data-first-mile-content]:not([data-first-mile-content="github-account"])
+  [data-settings-surface]:not(.personal-github-card) {
+  border-width: 0;
+  background-color: transparent !important;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* The personal GitHub card, and its loading stand-in, sit on a button
+   plate with a control's edge. */
+[data-first-mile-content] .personal-github-card,
+[data-first-mile-skeleton] [data-settings-surface] {
+  border-color: var(--border) !important;
+  background-color: var(--button-surface) !important;
+}
+[data-first-mile-content] .personal-github-card {
+  box-shadow:
+    0 1px 2px -1px
+      color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent),
+    0 2px 5px -3px
+      color-mix(in srgb, var(--tw-shadow-color, black) 7%, transparent);
+}
+[data-first-mile-skeleton] [data-settings-surface] {
+  min-height: 72px;
+}
+
+/* Fields are 36px at body size here, on a phone too; the agent name is the
+   step's large 48px field. */
+[data-first-mile-content] input {
+  height: 36px;
+  min-height: 36px;
+  padding-inline: 12px;
+  font-size: var(--type-body);
+  line-height: 1.5;
+}
+[data-first-mile-content] select,
+[data-first-mile-content] textarea {
+  min-height: 36px;
+}
+[data-first-mile-content] input[data-setup-field="identity"] {
+  height: 48px;
+  min-height: 48px;
+  width: 100%;
+  padding-inline: 14px;
+}
+
+/* A media lightbox diagram (components/MediaLightboxViewer.tsx): the SVG is
+   mermaid's own markup, so it fills its box from here. */
+[data-lightbox-diagram] > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Adding a repository (components/SetupRepos.tsx): the pending label keeps
+   to its column, so a long name wraps instead of widening the dialog. */
+[data-setup-pending] > div {
+  max-width: 100%;
+}
+
 /* The session viewer's reaches into children it does not draw
    (lib/session-viewer-classes.ts). StyleX styles an element only from itself,
    and these children are other components' markup: the transcript's rows, the
@@ -415,6 +506,13 @@ html[data-lightbox-composer] .viewer-input > :has(.composer) {
    scrolls, rather than squeezing them to fit. */
 .session-info-page > * {
   flex-shrink: 0;
+}
+
+/* `ProgressStatusRow` (components/ProgressStatusRow.tsx): opened, the work
+   under a status row is the caller's blocks, and the last one drops its own
+   bottom margin so the row's margin alone closes the section. */
+[data-progress-work] > :last-child {
+  margin-bottom: 0;
 }
 
 /* `SettingCard` (ui/settings.tsx): an inset rule between its direct children,

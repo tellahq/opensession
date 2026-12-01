@@ -14,10 +14,12 @@ export const SIDE_PANEL_TABS_KEY = "opensession-panel-tabs";
  * What the side panel can hold, one tab each. Review and Browser are the two
  * that can also live in the main tab strip (SidePanelDockable). Threads shows
  * for a conversation that coordinates or has started threads
- * (components/threads/ThreadsPanel.tsx).
+ * (components/threads/ThreadsPanel.tsx); Slack, for one a Slack mention
+ * started (the thread it was asked in).
  */
 export const SIDE_PANEL_TABS = [
   "threads",
+  "slack",
   "changes",
   "review",
   "browser",

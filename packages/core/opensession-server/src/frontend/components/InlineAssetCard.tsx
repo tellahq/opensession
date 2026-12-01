@@ -1,10 +1,21 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { useCachedSessionAssets } from "../hooks/useApiResources";
 import { canAnnotateAsset } from "../lib/asset-annotation";
 import { useOpenAsset } from "../lib/open-asset";
 import { assetFileFor, assetPreviewKind } from "../lib/asset-preview";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
+import { inlineAssetScale } from "../lib/transcript.stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { Tooltip } from "../ui/tooltip";
 import { AssetAnnotationLayer } from "./AssetAnnotationLayer";
 import { AssetPreview } from "./AssetView";
@@ -62,19 +73,16 @@ export function InlineAssetCard({
   const file = assetFileFor(path, files ?? []);
   const kind = assetPreviewKind(path);
   const name = path.split("/").pop() || path;
-  const media = kind === "image" || kind === "video";
+  const isMedia = kind === "image" || kind === "video";
   const page = kind === "html";
   const scale =
     page && box && box.width < PAGE_WIDTH ? box.width / PAGE_WIDTH : 1;
   return (
-    <figure className="m-0 w-full" data-inline-asset={path}>
+    <figure {...stylex.props(styles.figure)} data-inline-asset={path}>
       {/* Above the file, never over it: a framed page takes the pointer, so
           the chat cannot reveal a control on hover there. */}
-      <figcaption className="flex min-h-8 items-center gap-0.5 pb-1 pl-1">
-        <span
-          className="min-w-0 flex-1 truncate text-label font-medium text-dim"
-          title={path}
-        >
+      <figcaption {...stylex.props(styles.caption)}>
+        <span {...stylex.props(styles.name)} title={path}>
           {name}
         </span>
         {canAnnotateAsset(kind) && (
@@ -103,23 +111,23 @@ export function InlineAssetCard({
       </figcaption>
       <div
         ref={boxRef}
-        className={cn(
-          "relative flex flex-col overflow-hidden rounded-xl bg-panel",
+        {...stylex.props(
+          styles.box,
           page
-            ? "aspect-[16/10]"
-            : media
+            ? styles.page
+            : isMedia
               ? // A picture or a recording: tall enough to read a
                 // screenshot, short enough to scroll past.
-                "h-90 phone:h-65"
+                styles.media
               : // A document or data file: a page's worth of it.
-                "h-110 phone:h-90",
+                styles.document,
         )}
       >
         {scale < 1 && box ? (
           <div
             // Out of flow: the 1440px page must not size the card, or the
             // card's aspect ratio grows with its own content.
-            className="absolute top-0 left-0 flex origin-top-left flex-col"
+            {...stylex.props(styles.scaledPage)}
             style={{
               width: PAGE_WIDTH,
               height: box.height / scale,
@@ -143,3 +151,55 @@ export function InlineAssetCard({
     </figure>
   );
 }
+
+const styles = stylex.create({
+  figure: { margin: 0, width: "100%" },
+  caption: {
+    display: "flex",
+    minHeight: controlHeight.md,
+    alignItems: "center",
+    gap: space.s2,
+    paddingBottom: space.s4,
+    paddingLeft: space.s4,
+  },
+  name: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  box: {
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+    overflow: "hidden",
+    borderRadius: radius.xl,
+    backgroundColor: color.panel,
+    ["cornerShape"]: corner.squircle,
+  },
+  page: { aspectRatio: inlineAssetScale.pageAspect },
+  media: {
+    height: {
+      default: inlineAssetScale.mediaHeight,
+      [media.phone]: inlineAssetScale.mediaHeightPhone,
+    },
+  },
+  document: {
+    height: {
+      default: inlineAssetScale.documentHeight,
+      [media.phone]: inlineAssetScale.documentHeightPhone,
+    },
+  },
+  scaledPage: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    display: "flex",
+    transformOrigin: "top left",
+    flexDirection: "column",
+  },
+});
