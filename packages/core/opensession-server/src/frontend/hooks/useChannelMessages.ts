@@ -21,10 +21,21 @@ import { scheduledWhen } from "../../shared/slack-scheduled";
 import {
   markConversationSeen,
   markConversationUnread,
+  onSlackActivity,
 } from "../lib/slack-conversations";
 import { toast } from "../ui/toast";
+import {
+  cachedConversation,
+  conversationKey,
+  pendingMessage,
+  rememberConversation,
+} from "../lib/channel-message-cache";
 
-const POLL_MS = 15_000;
+/** The open conversation refreshes this often while the page is in view:
+ *  close to live, inside Slack's per-method rate tier. */
+const POLL_MS = 4_000;
+/** And this often while the tab is in the background. */
+const HIDDEN_POLL_MS = 30_000;
 
 export interface ChannelMessagesState {
   messages: ChannelMessage[];
@@ -65,7 +76,13 @@ export function useChannelMessages(
   channelId: string,
   thread?: string,
 ): ChannelMessagesState {
-  const [messages, setMessages] = useState<ChannelMessage[]>([]);
+  const key = conversationKey(channelId, thread);
+  const [messages, setMessages] = useState<ChannelMessage[]>(
+    () => cachedConversation(key)?.messages ?? [],
+  );
+  // The conversation whose fresh page `messages` holds, so the cache is
+  // written under the right key and never with the previous one's page.
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -91,52 +108,100 @@ export function useChannelMessages(
     void markRead(channelId, newest).catch(() => {});
   });
 
+  // Keep the latest page for the next time this conversation opens.
+  useEffect(() => {
+    if (loadedKey !== key) return;
+    rememberConversation(key, {
+      messages: messages.filter((message) => !message.pending),
+      hasMore,
+      asUser,
+      at: Date.now(),
+    });
+  }, [key, loadedKey, messages, hasMore, asUser]);
+
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    setMessages([]);
-    setLoading(true);
+    let inFlight = false;
+    // Seen before: show the last page at once, and refresh it in place.
+    const cached = cachedConversation(conversationKey(channelId, thread));
+    let shown = !!cached;
+    setMessages(cached?.messages ?? []);
+    setLoadedKey(null);
+    setLoading(!cached);
     setError(null);
-    setHasMore(false);
+    setHasMore(cached?.hasMore ?? false);
+    if (cached) setAsUser(cached.asUser);
     setEditing(null);
     setLastRead(null);
     lastMarked.current = "";
     heldUnread.current = false;
     let opening = !thread;
-    const load = () =>
-      fetchMessages(channelId, { thread, read: opening })
+    const next = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(
+        load,
+        document.visibilityState === "visible" ? POLL_MS : HIDDEN_POLL_MS,
+      );
+    };
+    const load = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      await fetchMessages(channelId, { thread, read: opening })
         .then((page) => {
           if (!alive) return;
           if (opening) setLastRead(page.lastRead ?? null);
           opening = false;
+          shown = true;
           setAsUser(page.asUser);
           setHasMore((previous) => previous || page.hasMore);
           setMessages((previous) => {
+            // Messages still on their way stay at the end until Slack has
+            // them.
+            const pending = previous.filter(
+              (m) => m.pending && !page.messages.some((p) => p.ts === m.ts),
+            );
             if (!previous.length) return page.messages;
             // Keep older pages loaded above the newest one.
             const oldest = page.messages[0]?.ts;
             const older = oldest
-              ? previous.filter((m) => Number(m.ts) < Number(oldest))
+              ? previous.filter(
+                  (m) => !m.pending && Number(m.ts) < Number(oldest),
+                )
               : [];
-            return [...older, ...page.messages];
+            return [...older, ...page.messages, ...pending];
           });
+          setLoadedKey(conversationKey(channelId, thread));
           setError(null);
           markNewest(page.messages, page.asUser);
         })
         .catch((e) => {
-          if (alive) setError(errorMessage(e, "Couldn't load messages"));
-        })
-        .finally(() => {
-          if (!alive) return;
-          setLoading(false);
-          if (timer) clearTimeout(timer);
-          timer = setTimeout(load, POLL_MS);
+          // A missed refresh of a conversation on screen is not worth a
+          // banner; the next one usually lands.
+          if (alive && !shown)
+            setError(errorMessage(e, "Couldn't load messages"));
         });
+      inFlight = false;
+      if (!alive) return;
+      setLoading(false);
+      next();
+    };
+    // Back to the tab: refresh now rather than at the slow cadence's end.
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    // Slack said this conversation changed: read it now.
+    const stopActivity = onSlackActivity((changed) => {
+      if (changed === channelId) void load();
+    });
     refresh.current = load;
     void load();
     return () => {
       alive = false;
       refresh.current = null;
+      document.removeEventListener("visibilitychange", onVisible);
+      stopActivity();
       if (timer) clearTimeout(timer);
     };
   }, [channelId, thread, reloadKey]);
@@ -186,19 +251,38 @@ export function useChannelMessages(
     broadcast = false,
     files: File[] = [],
   ): Promise<boolean> {
+    // Shown at once, as Slack does, and swapped for Slack's copy after.
+    const pending = pendingMessage(text, messages, files);
+    setMessages((previous) => [...previous, pending]);
+    let settled = pending.ts;
+    const drop = () =>
+      setMessages((previous) =>
+        previous.filter((m) => !(m.pending && m.ts === settled)),
+      );
     try {
       const uploaded = [];
       for (const file of files)
         uploaded.push(await uploadFile(channelId, file));
-      await postMessage(
+      const sent = await postMessage(
         channelId,
         text,
         thread ? { ts: thread, broadcast } : undefined,
         uploaded,
       );
-      void refresh.current?.();
+      // Settle it under Slack's ts until the refresh brings Slack's copy.
+      const ts = sent.ts;
+      if (ts) {
+        const local = settled;
+        setMessages((previous) =>
+          previous.map((m) => (m.pending && m.ts === local ? { ...m, ts } : m)),
+        );
+        settled = ts;
+      }
+      await refresh.current?.();
+      drop();
       return true;
     } catch (e) {
+      drop();
       toast(errorMessage(e, "Couldn't send the message"), { variant: "error" });
       return false;
     }

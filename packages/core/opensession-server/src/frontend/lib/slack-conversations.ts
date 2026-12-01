@@ -44,6 +44,32 @@ function schedule() {
   );
 }
 
+/** Slack events arriving close together read the list once. */
+const ACTIVITY_SETTLE_MS = 400;
+let activityTimer: ReturnType<typeof setTimeout> | null = null;
+const activityListeners = new Set<(channel: string) => void>();
+
+/**
+ * Slack said `channel` changed (the server's `slack_activity` broadcast): the
+ * sidebar reads its state again, and an open page showing it refreshes.
+ */
+export function noteSlackActivity(channel: string): void {
+  for (const listener of activityListeners) listener(channel);
+  if (subscribers === 0 || activityTimer) return;
+  activityTimer = setTimeout(() => {
+    activityTimer = null;
+    void refreshConversations();
+  }, ACTIVITY_SETTLE_MS);
+}
+
+/** Hear about Slack activity in any conversation. Returns the unsubscribe. */
+export function onSlackActivity(
+  listener: (channel: string) => void,
+): () => void {
+  activityListeners.add(listener);
+  return () => activityListeners.delete(listener);
+}
+
 /** Ask the server again now. */
 export function refreshConversations(): Promise<void> {
   if (inFlight) return inFlight;

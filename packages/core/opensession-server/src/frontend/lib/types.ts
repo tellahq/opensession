@@ -1285,6 +1285,9 @@ export type WSServerMessage =
   | { type: "databases_changed"; databaseId: string; sessionId?: string }
   // The Desk todo list changed (any mutation, any surface — see todos.ts).
   | { type: "todos_changed"; user: string }
+  // Slack changed a conversation (agents/slack/channels-live.ts): Channels
+  // reads it again with the person's own grant.
+  | { type: "slack_activity"; channel: string }
   // Dynamic workflow run snapshot changed (workflow-store broadcasts every
   // mutation) — powers the session's Agents panel.
   | { type: "workflow_update"; sessionId: string; run: WorkflowRunSnapshot }
