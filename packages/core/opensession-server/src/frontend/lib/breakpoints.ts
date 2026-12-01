@@ -23,3 +23,10 @@
  * with everything here at exactly 720px wide.
  */
 export const PHONE_QUERY = "(max-width: 720px)";
+
+/**
+ * Wide enough for the side panel to be a column beside the conversation
+ * rather than an overlay over it (PANEL_SHELL turns into the overlay from
+ * 920px down).
+ */
+export const PANEL_COLUMN_QUERY = "(min-width: 921px)";
