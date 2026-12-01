@@ -3,7 +3,8 @@ import { useTurnActivityPrefs } from "./TurnBlock";
 import { IconChevronRight, IconCheckCircle, IconX } from "./icons";
 import { cn } from "../ui/cn";
 import { ListRow } from "../ui/list-row";
-import { Spinner } from "../ui/spinner";
+import { TextShimmer } from "../ui/text-shimmer";
+import { msgActivityShimmer } from "../lib/msg-classes";
 import { formatDuration } from "../lib/time";
 import type { ReviewLoopResult } from "../lib/review-loop";
 import type { ReviewSettledOutcome } from "@tellahq/opensession-protocol/notices";
@@ -180,7 +181,7 @@ function checkBackCount(rounds: number): string {
 
 /**
  * The folded row both loops share, styled like a turn's work fold: one quiet
- * gray line, "Checked back 10 times ›", then a spinner while it runs. The PR
+ * gray line, "Checked back 10 times ›", whose words shimmer while it runs. The PR
  * number stays in the accessible label; the session already names its PR.
  */
 function LoopDisclosure({
@@ -218,7 +219,20 @@ function LoopDisclosure({
         onClick={onToggle}
         className="-mx-2 w-fit max-w-[calc(100%+16px)] items-baseline gap-1.5 rounded-control px-2 py-1 font-sans text-item-title leading-5 text-faint hover:bg-transparent hover:text-dim phone:items-center"
       >
-        <span className="min-w-0 truncate">{text}</span>
+        {live ? (
+          // Live, the words themselves shimmer, the way a running turn fold
+          // does, instead of a spinner trailing the chevron.
+          <TextShimmer
+            className={cn(
+              "min-w-0 truncate [&_[aria-hidden]>span]:truncate",
+              msgActivityShimmer,
+            )}
+          >
+            {text}
+          </TextShimmer>
+        ) : (
+          <span className="min-w-0 truncate">{text}</span>
+        )}
         {meta && <span className="flex-none">· {meta}</span>}
         <span
           className={cn(
@@ -228,15 +242,12 @@ function LoopDisclosure({
         >
           <IconChevronRight size={20} className="block" />
         </span>
-        {live && (
-          <Spinner
-            className="ml-1 self-center text-dim"
-            role="status"
-            aria-hidden={false}
-            aria-label={liveLabel}
-          />
-        )}
       </ListRow>
+      {live && (
+        <span className="sr-only" role="status">
+          {liveLabel}
+        </span>
+      )}
       {open && <div className="mt-0.5 [&>*:last-child]:mb-0">{children}</div>}
     </section>
   );

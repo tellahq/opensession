@@ -640,6 +640,7 @@ const SKELETON_WIDTHS = [
 export function ListSkeleton({
   rows = 6,
   variant = "cards",
+  lines = 1,
   rowClassName,
   label = "Loading",
   className,
@@ -654,6 +655,9 @@ export function ListSkeleton({
    * of lie — the placeholder should be the shape that replaces it.
    */
   variant?: "cards" | "rows" | "bare";
+  /** Rows that carry a second line (a subject under a name) stand in with
+   *  two bars. Cards always have two. */
+  lines?: 1 | 2;
   /** Match the geometry of the row this stands in for. */
   rowClassName?: string;
   label?: string;
@@ -686,7 +690,16 @@ export function ListSkeleton({
           )}
         >
           <SkeletonBar width={SKELETON_WIDTHS[i % SKELETON_WIDTHS.length]} />
-          {cards && <SkeletonBar width="26%" line="supporting" />}
+          {cards ? (
+            <SkeletonBar width="26%" line="supporting" />
+          ) : (
+            lines === 2 && (
+              <SkeletonBar
+                width={SKELETON_WIDTHS[(i + 3) % SKELETON_WIDTHS.length]}
+                line="supporting"
+              />
+            )
+          )}
         </div>
       ))}
     </Skeleton>

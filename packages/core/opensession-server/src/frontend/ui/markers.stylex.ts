@@ -24,3 +24,17 @@ export const sidebarBandMarker = stylex.defineMarker();
 export const sidebarWorkspacesHeadMarker = stylex.defineMarker();
 /** A page's empty state: its sheets of paper fan out with its hover. */
 export const emptyArtMarker = stylex.defineMarker();
+/**
+ * The app body (`APP_BODY`, AppContent): everything beside and under the
+ * sidebar. It carries the shell's state as attributes, so a part anywhere in
+ * the body styles off it with `stylex.when.ancestor`:
+ *
+ *   `[data-new-layout]`        the minibar is showing (desktop, new layout);
+ *                              the StyleX form of Tailwind's `new-layout:`
+ *   `[data-sidebar-collapsed]` the sidebar is collapsed (`.sidebar-collapsed`)
+ *   `[data-mobile-detail]`     a phone is showing a detail page
+ *
+ *   color: { default: color.dim,
+ *     [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: color.fg }
+ */
+export const appBodyMarker = stylex.defineMarker();
