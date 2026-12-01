@@ -2110,8 +2110,12 @@ export function sidebarRowTime(options: SidebarRowTimeOptions): string {
  *  Padding, corner and gap are longhands: the place lists put this on a
  *  plain `ListRow`, whose shorthands they then outrank. */
 export function sidebarToolRow(active: boolean): string {
-  return sx(sidebarToolRowStyles(active));
+  return cn(sx(sidebarToolRowStyles(active)), active && SIDEBAR_TOOL_ROW_HOOK);
 }
+
+/** The hook styles/base-material.css plates the active tool row by, under
+ *  the Glass material. Not styling. */
+export const SIDEBAR_TOOL_ROW_HOOK = "sidebar-tool-row";
 
 /** {@link sidebarToolRow} as StyleX, for a primitive's `xstyle`. */
 export function sidebarToolRowStyles(active: boolean): Styles {

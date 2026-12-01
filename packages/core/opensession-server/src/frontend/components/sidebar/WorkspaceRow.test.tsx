@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import React, { type ReactElement, type ReactNode } from "react";
 import { SIDEBAR_SWIPE_ROW } from "../../lib/sidebar-classes";
 import type { WsRow } from "../../lib/sidebar-types";
-import { classString } from "../../ui/sx";
+import { classString, type Styles } from "../../ui/sx";
 
 Object.assign(globalThis, {
   window: {
@@ -35,6 +35,7 @@ interface ClickEvent {
 interface TreeProps {
   children?: ReactNode;
   className?: string;
+  xstyle?: Styles;
   onClick?: (event: ClickEvent) => void;
   "data-sidebar-item-key"?: string;
   "data-swipe-action"?: string;
