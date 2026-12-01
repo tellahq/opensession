@@ -1,4 +1,13 @@
+import React, {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import * as stylex from "@stylexjs/stylex";
+import { AnimatePresence } from "motion/react";
+import { classString } from "../ui/sx";
 import {
   color,
   geometry,
@@ -12,15 +21,7 @@ import {
   tracking,
   weight,
 } from "../ui/tokens.stylex";
-import { catchUpScale } from "../lib/pages.stylex";
-import React, {
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
-import { AnimatePresence } from "motion/react";
+import { tinderScale } from "../lib/channels.stylex";
 import type { PlainThread, SupportThread } from "../lib/types";
 import {
   fetchPlainThreadById,
@@ -67,17 +68,170 @@ interface Props {
   onOpenSession: (id: string) => void;
 }
 
+const styles = stylex.create({
+  page: {
+    position: "relative",
+    display: "flex",
+    minHeight: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+    alignItems: "center",
+    backgroundColor: color.page,
+  },
+  header: {
+    position: "relative",
+    display: "flex",
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingInline: space.s16,
+    paddingBlock: space.s12,
+  },
+  /** The back chevron is the phone's: a desktop leaves with Esc or the
+   *  sidebar. `contents`, so the button is the row's flex child. */
+  phoneOnly: { display: { default: "none", [media.phone]: "contents" } },
+  counter: {
+    position: "absolute",
+    left: "50%",
+    transform: "translateX(-50%)",
+    fontSize: text.label,
+    lineHeight: leading.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  /** With the chevron hidden this is the row's only in-flow child, and
+   *  justify-between alone would pack it against the left. */
+  undo: { marginInlineStart: "auto" },
+  error: {
+    display: "flex",
+    flex: "1 1 0%",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s8,
+    paddingInline: space.s24,
+    textAlign: "center",
+  },
+  errorText: {
+    maxWidth: geometry.dialogSm,
+    fontSize: text.label,
+    lineHeight: leading.label,
+    color: color.dim,
+  },
+  dealing: {
+    display: "flex",
+    flex: "1 1 0%",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: text.label,
+    lineHeight: leading.label,
+    color: color.faint,
+  },
+  deckScroll: {
+    minHeight: 0,
+    width: "100%",
+    flex: "1 1 0%",
+    overflowY: "auto",
+    paddingInline: space.s16,
+    paddingBottom: space.s16,
+  },
+  deck: {
+    position: "relative",
+    marginInline: "auto",
+    width: "100%",
+    maxWidth: tinderScale.deckWidth,
+  },
+  peek: {
+    insetInline: 0,
+    bottom: tinderScale.peekBelow,
+    top: space.s12,
+  },
+  actions: {
+    display: "flex",
+    width: "100%",
+    maxWidth: tinderScale.deckWidth,
+    alignItems: "stretch",
+    gap: space.s10,
+    paddingInline: space.s16,
+    paddingBottom: geometry.pagePadBottom,
+  },
+  grow: { flex: "1 1 0%" },
+  card: {
+    position: "relative",
+    zIndex: layer.sticky,
+    width: "100%",
+  },
+  cardHead: {
+    flexShrink: 0,
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.divider,
+    paddingInline: space.s20,
+    paddingBlock: space.s14,
+  },
+  cardMeta: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.label,
+    lineHeight: leading.small,
+    color: color.faint,
+  },
+  customer: { fontWeight: weight.strong, color: color.dim },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  prio: {
+    flexShrink: 0,
+    borderRadius: radius.pill,
+    paddingInline: space.s8,
+    paddingBlock: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.bold,
+    letterSpacing: tracking.tight,
+  },
+  prioUrgent: { backgroundColor: color.redSoft, color: color.red },
+  prioHigh: { backgroundColor: color.yellowSoft, color: color.yellow },
+  prioNormal: { backgroundColor: color.active, color: color.dim },
+  prioLow: { backgroundColor: color.active, color: color.faint },
+  cardTitle: {
+    marginTop: space.s4,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    lineHeight: leading.snug,
+    color: color.fg,
+  },
+  cardBody: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s12,
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+  },
+  preview: {
+    fontSize: text.label,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  note: {
+    fontSize: text.label,
+    lineHeight: leading.label,
+    fontStyle: "italic",
+    color: color.faint,
+  },
+});
+
 /** Plain thread priorities, as Plain's own UI names them. Filled, not drawn:
  *  the app's chips are a wash of their own tone (lib/plain-status.ts, the
  *  source chips), so an outlined one here read as a different family. */
-const PRIORITY = new Map<
-  number,
-  { label: string; tone: "urgent" | "high" | "normal" | "low" }
->([
-  [0, { label: "Urgent", tone: "urgent" }],
-  [1, { label: "High", tone: "high" }],
-  [2, { label: "Normal", tone: "normal" }],
-  [3, { label: "Low", tone: "low" }],
+const PRIORITY = new Map([
+  [0, { label: "Urgent", tone: styles.prioUrgent }],
+  [1, { label: "High", tone: styles.prioHigh }],
+  [2, { label: "Normal", tone: styles.prioNormal }],
+  [3, { label: "Low", tone: styles.prioLow }],
 ]);
 
 /** The deck's action row keeps a 44px touch target: it is the phone's only
@@ -340,9 +494,9 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
   }, []);
 
   return (
-    <div {...stylex.props(styles.supportTinderStack)}>
+    <div {...stylex.props(styles.page)}>
       {/* Header: back + "N Left" counter, with the phone-only back chevron. */}
-      <div {...stylex.props(styles.supportTinderRow)}>
+      <div {...stylex.props(styles.header)}>
         <span {...stylex.props(styles.phoneOnly)}>
           <Button
             variant="ghost"
@@ -363,19 +517,19 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
             }
           />
         </span>
-        <div {...stylex.props(styles.supportTinderBox)}>
+        <div {...stylex.props(styles.counter)}>
           {deck === null
             ? "Support Tinder"
             : done
               ? "Queue clear"
               : `${cards.length - index} Left`}
         </div>
-        {/* Pushed right: with the chevron hidden this is the row's only in-flow
+        {/* ml-auto: with the chevron hidden this is the row's only in-flow
 				    child, and justify-between alone would pack it against the left. */}
         <Button
           variant="ghost"
           size="md"
-          xstyle={styles.pushRight}
+          xstyle={styles.undo}
           onClick={undoLast}
           disabled={historyLen === 0 || busy}
           title="Undo last action (z)"
@@ -395,14 +549,12 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
       </div>
 
       {error ? (
-        <div {...stylex.props(styles.supportTinderStack2)}>
+        <div {...stylex.props(styles.error)}>
           <InlineAlert appearance="plain">Couldn't load the queue</InlineAlert>
-          <div {...stylex.props(styles.supportTinderMuted)}>{error}</div>
+          <div {...stylex.props(styles.errorText)}>{error}</div>
         </div>
       ) : deck === null ? (
-        <div {...stylex.props(styles.supportTinderRow2)}>
-          Dealing support tickets…
-        </div>
+        <div {...stylex.props(styles.dealing)}>Dealing support tickets…</div>
       ) : done ? (
         <DeckDone
           emoji="🎉"
@@ -418,12 +570,10 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
         /* The deck area scrolls like a normal page: the card is auto-height
 				   (the full conversation, no inner scroll pane) and long threads
 				   just flow past the fold. */
-        <div ref={deckScrollRef} {...stylex.props(styles.supportTinderBox2)}>
+        <div ref={deckScrollRef} {...stylex.props(styles.deckScroll)}>
           <div {...stylex.props(styles.deck)}>
             {/* Peek of the next card behind the top one, for depth. */}
-            {next && (
-              <DeckPeek className={stylex.props(styles.peek).className} />
-            )}
+            {next && <DeckPeek className={classString(styles.peek)} />}
             <AnimatePresence initial={false} custom={dir}>
               <TicketCard
                 key={card!.id}
@@ -440,7 +590,7 @@ export function SupportTinder({ onExit, onOpenSession }: Props) {
 
       {/* Action bar (works without gestures). */}
       {deck !== null && !done && !error && (
-        <div {...stylex.props(styles.actionBar)}>
+        <div {...stylex.props(styles.actions)}>
           <Button
             variant="danger"
             size="xl"
@@ -513,7 +663,7 @@ function TicketCard({
     // Exit flings left for spam/done (dealt with and gone), right for skip;
     // the card lives in normal flow, hence popOnExit.
     <SwipeCard
-      className={stylex.props(styles.card).className}
+      className={classString(styles.card)}
       custom={custom}
       exitFor={(a) => (a === "spam" || a === "done" ? "left" : "right")}
       exitDistance={640}
@@ -524,58 +674,50 @@ function TicketCard({
       onSwipeRight={onSkip}
     >
       {/* Card head: customer, ages, priority, title. */}
-      <div {...stylex.props(styles.ticketCardBox)}>
-        <div {...stylex.props(styles.ticketCardRow)}>
-          <span {...stylex.props(styles.ticketCardMuted)}>
+      <div {...stylex.props(styles.cardHead)}>
+        <div {...stylex.props(styles.cardMeta)}>
+          <span {...stylex.props(styles.customer)}>
             {thread.customer.name ||
               thread.customer.email ||
               "Unknown customer"}
           </span>
           {thread.customer.name && thread.customer.email && (
-            <span {...stylex.props(styles.ticketCardText)}>
+            <span {...stylex.props(styles.truncate)}>
               {thread.customer.email}
             </span>
           )}
           {thread.createdAt && (
             <>
               <span>·</span>
-              <span
-                {...stylex.props(ageStyles[ageTone(thread.createdAt, 1, 4)])}
-              >
+              <span className={ageTone(thread.createdAt, 1, 4)}>
                 {ageLabel(thread.createdAt)} old
               </span>
             </>
           )}
           {prio && (
-            <span {...stylex.props(styles.priority, priorityStyles[prio.tone])}>
-              {prio.label}
-            </span>
+            <span {...stylex.props(styles.prio, prio.tone)}>{prio.label}</span>
           )}
         </div>
-        <div {...stylex.props(styles.ticketCardTitle)}>
+        <div {...stylex.props(styles.cardTitle)}>
           {thread.title || "(no subject)"}
         </div>
       </div>
 
       {/* Full-height conversation: every message renders, no inner scroll —
 			    overflow flows into the deck's normal page scroll. */}
-      <div {...stylex.props(styles.ticketCardStack)}>
+      <div {...stylex.props(styles.cardBody)}>
         {timeline === undefined ? (
           thread.previewText ? (
-            <div {...stylex.props(styles.ticketCardMuted2)}>
-              {thread.previewText}
-            </div>
+            <div {...stylex.props(styles.preview)}>{thread.previewText}</div>
           ) : (
-            <div {...stylex.props(styles.ticketCardMuted3)}>
-              Loading conversation…
-            </div>
+            <div {...stylex.props(styles.note)}>Loading conversation…</div>
           )
         ) : timeline === "error" ? (
           <InlineAlert appearance="plain">
             Couldn't load the conversation. Open it in Plain.
           </InlineAlert>
         ) : timeline.entries.length === 0 ? (
-          <div {...stylex.props(styles.ticketCardMuted3)}>
+          <div {...stylex.props(styles.note)}>
             No messages in this thread yet.
           </div>
         ) : (
@@ -585,160 +727,3 @@ function TicketCard({
     </SwipeCard>
   );
 }
-
-const ageStyles = stylex.create({
-  faint: { color: color.faint },
-  green: { color: color.green },
-  yellow: { color: color.yellow },
-  red: { color: color.red },
-});
-
-const priorityStyles = stylex.create({
-  urgent: { backgroundColor: color.redSoft, color: color.red },
-  high: { backgroundColor: color.yellowSoft, color: color.yellow },
-  normal: { backgroundColor: color.active, color: color.dim },
-  low: { backgroundColor: color.active, color: color.faint },
-});
-
-const styles = stylex.create({
-  phoneOnly: { display: { default: "none", [media.phone]: "contents" } },
-  pushRight: { marginInlineStart: "auto" },
-  deck: {
-    position: "relative",
-    marginInline: "auto",
-    width: "100%",
-    maxWidth: catchUpScale.deckColumn,
-  },
-  peek: { insetInline: 0, bottom: `-${space.s6}`, top: space.s12 },
-  actionBar: {
-    display: "flex",
-    width: "100%",
-    maxWidth: catchUpScale.deckColumn,
-    alignItems: "stretch",
-    gap: space.s10,
-    paddingInline: space.s16,
-    paddingBottom: geometry.pagePadBottom,
-  },
-  grow: { flex: 1 },
-  card: { position: "relative", zIndex: layer.sticky, width: "100%" },
-  priority: {
-    flexShrink: 0,
-    borderRadius: radius.pill,
-    paddingInline: space.s8,
-    paddingBlock: space.s2,
-    fontSize: text.meta,
-    fontWeight: weight.bold,
-    letterSpacing: tracking.tight,
-  },
-  supportTinderStack: {
-    position: "relative",
-    display: "flex",
-    minHeight: 0,
-    flex: 1,
-    flexDirection: "column",
-    alignItems: "center",
-    backgroundColor: color.page,
-  },
-  supportTinderRow: {
-    position: "relative",
-    display: "flex",
-    width: "100%",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingInline: space.s16,
-    paddingBlock: space.s12,
-  },
-  supportTinderBox: {
-    position: "absolute",
-    left: "50%",
-    translate: "calc(50% * -1) 0",
-    fontSize: text.label,
-    lineHeight: leading.label,
-    fontWeight: weight.strong,
-    color: color.fg,
-  },
-  supportTinderStack2: {
-    display: "flex",
-    flex: 1,
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.s8,
-    paddingInline: space.s24,
-    textAlign: "center",
-  },
-  supportTinderMuted: {
-    maxWidth: geometry.dialogSm,
-    fontSize: text.label,
-    lineHeight: leading.label,
-    color: color.dim,
-  },
-  supportTinderRow2: {
-    display: "flex",
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: text.label,
-    lineHeight: leading.label,
-    color: color.faint,
-  },
-  supportTinderBox2: {
-    minHeight: 0,
-    width: "100%",
-    flex: 1,
-    overflowY: "auto",
-    paddingInline: space.s16,
-    paddingBottom: space.s16,
-  },
-  ticketCardBox: {
-    flexShrink: 0,
-    borderBottomStyle: "solid",
-    borderBottomWidth: stroke.hairline,
-    borderColor: color.divider,
-    paddingInline: space.s20,
-    paddingBlock: space.s14,
-  },
-  ticketCardRow: {
-    display: "flex",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: space.s8,
-    fontSize: text.label,
-    lineHeight: leading.small,
-    color: color.faint,
-  },
-  ticketCardMuted: {
-    fontWeight: weight.strong,
-    color: color.dim,
-  },
-  ticketCardText: {
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-  },
-  ticketCardTitle: {
-    marginTop: space.s4,
-    fontSize: text.itemTitle,
-    lineHeight: leading.snug,
-    fontWeight: weight.strong,
-    color: color.fg,
-  },
-  ticketCardStack: {
-    display: "flex",
-    flexDirection: "column",
-    gap: space.s12,
-    paddingInline: space.s20,
-    paddingBlock: space.s16,
-  },
-  ticketCardMuted2: {
-    fontSize: text.label,
-    lineHeight: leading.relaxed,
-    color: color.dim,
-  },
-  ticketCardMuted3: {
-    fontSize: text.label,
-    lineHeight: leading.label,
-    color: color.faint,
-    fontStyle: "italic",
-  },
-});

@@ -1,3 +1,5 @@
+import * as stylex from "@stylexjs/stylex";
+import { space } from "../ui/tokens.stylex";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { REPORTS_COLUMN } from "../lib/reports-classes";
 import { latestSupportSessionsByThread } from "../lib/sidebar-derived";
@@ -63,7 +65,7 @@ export function SupportInbox({
   const showTicket = !isPhone || !!threadId;
 
   return (
-    <div className="flex min-h-0 flex-1">
+    <div {...stylex.props(styles.page)}>
       {showList && (
         <aside className={COLUMN}>
           <SupportQueueList
@@ -76,7 +78,7 @@ export function SupportInbox({
       )}
 
       {showTicket && (
-        <section className="flex min-w-0 flex-1 flex-col">
+        <section {...stylex.props(styles.ticket)}>
           {/* The bar over an empty page, so the window still has a top
               edge to drag by and the queue column beside it starts on the
               same line. An open ticket floats its actions over its own
@@ -96,7 +98,7 @@ export function SupportInbox({
               onTicketChanged={() => void reloadSupportQueue()}
             />
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-8 pb-8">
+            <div {...stylex.props(styles.empty)}>
               <EmptyState
                 placement="page"
                 art="conversation"
@@ -113,3 +115,23 @@ export function SupportInbox({
     </div>
   );
 }
+
+const styles = stylex.create({
+  page: { display: "flex", minHeight: 0, flex: "1 1 0%" },
+  ticket: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+  },
+  empty: {
+    display: "flex",
+    minHeight: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+    alignItems: "center",
+    overflowY: "auto",
+    paddingInline: space.s32,
+    paddingBottom: space.s32,
+  },
+});

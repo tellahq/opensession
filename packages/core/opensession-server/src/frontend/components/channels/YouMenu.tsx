@@ -8,7 +8,22 @@ import {
 import { errorMessage } from "../../lib/error-message";
 import type { StatusBody } from "../../../shared/slack-status";
 import { scheduledWhen } from "../../../shared/slack-scheduled";
+import * as stylex from "@stylexjs/stylex";
 import { Button } from "../../ui/button";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
 import { MENU_ICON, Menu } from "../../ui/menu";
 import { ListRow } from "../../ui/list-row";
 import { Dot } from "../../ui/status";
@@ -70,18 +85,18 @@ export function YouMenu({
     ? `Until ${scheduledWhen(self.statusExpiresAt).replace(/^(Today|Tomorrow)/, (day) => day.toLowerCase())}`
     : "";
   const avatar = (
-    <span className="relative flex shrink-0">
+    <span {...stylex.props(styles.avatar)}>
       <UserAvatar
         name={person.name}
         image={person.avatarUrl}
         size={row ? 28 : 24}
-        className="rounded-md"
+        style={{ borderRadius: radius.md }}
       />
       <Dot
         size="sm"
         tone={active ? "green" : "faint"}
         hollow={!active}
-        className="absolute -right-0.5 -bottom-0.5 ring-2 ring-bg"
+        xstyle={styles.presence}
       />
     </span>
   );
@@ -92,18 +107,18 @@ export function YouMenu({
           <Menu.Trigger
             render={
               <ListRow
-                align="center"
+                variant="bare"
                 aria-label="Your status"
-                className="min-h-11 gap-3 rounded-lg px-2 py-1.5 hover:bg-hover"
+                xstyle={[styles.row, focusStyles.ringInset]}
               />
             }
           >
             {avatar}
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-body font-medium text-fg">
+            <span {...stylex.props(styles.rowText)}>
+              <span {...stylex.props(styles.truncate, styles.rowName)}>
                 {person.name}
               </span>
-              <span className="truncate text-meta text-dim">
+              <span {...stylex.props(styles.truncate, styles.meta)}>
                 {hasStatus
                   ? `${person.statusEmoji ?? ""} ${person.statusText ?? ""}`.trim()
                   : active
@@ -127,18 +142,19 @@ export function YouMenu({
           </Tooltip>
         )}
         <Menu.Popup align={row ? "start" : "end"}>
-          <div className="flex items-center gap-3 px-3 py-2">
+          <div {...stylex.props(styles.card)}>
             <UserAvatar
               name={person.name}
               image={person.avatarUrl}
               size={36}
-              className="shrink-0 rounded-lg"
+              className={classString(styles.shrink0)}
+              style={{ borderRadius: radius.lg }}
             />
-            <div className="flex min-w-0 flex-col">
-              <span className="truncate text-item-title font-bold text-fg">
+            <div {...stylex.props(styles.names)}>
+              <span {...stylex.props(styles.truncate, styles.name)}>
                 {person.name}
               </span>
-              <span className="flex items-center gap-1.5 text-meta text-dim">
+              <span {...stylex.props(styles.presenceLine)}>
                 <Dot
                   size="sm"
                   tone={active ? "green" : "faint"}
@@ -149,12 +165,12 @@ export function YouMenu({
             </div>
           </div>
           {hasStatus && (
-            <div className="flex min-w-0 flex-col px-3 pb-2">
-              <span className="truncate text-label text-fg">
+            <div {...stylex.props(styles.status)}>
+              <span {...stylex.props(styles.truncate, styles.statusText)}>
                 {person.statusEmoji && `${person.statusEmoji} `}
                 {person.statusText}
               </span>
-              {clears && <span className="text-meta text-faint">{clears}</span>}
+              {clears && <span {...stylex.props(styles.clears)}>{clears}</span>}
             </div>
           )}
           <Menu.Separator />
@@ -198,3 +214,81 @@ export function YouMenu({
     </>
   );
 }
+
+const styles = stylex.create({
+  avatar: { position: "relative", display: "flex", flexShrink: 0 },
+  /** Your presence on your picture's corner, cut out of the page. */
+  presence: {
+    position: "absolute",
+    right: channelScale.presenceBleed,
+    bottom: channelScale.presenceBleed,
+    boxShadow: channelScale.presenceRingPage,
+  },
+  /** The phone list's row: you, and your status under your name. */
+  row: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    minHeight: controlHeight.touch,
+    alignItems: "center",
+    gap: space.s12,
+    textAlign: "left",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  rowText: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+  },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  rowName: { fontSize: text.body, fontWeight: weight.medium, color: color.fg },
+  meta: { fontSize: text.meta, fontWeight: weight.regular, color: color.dim },
+  /** The menu's head: who you are and whether you are around. */
+  card: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s12,
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+  },
+  shrink0: { flexShrink: 0 },
+  names: { display: "flex", minWidth: 0, flexDirection: "column" },
+  name: { fontSize: text.itemTitle, fontWeight: weight.bold, color: color.fg },
+  presenceLine: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  status: {
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+    paddingInline: space.s12,
+    paddingBottom: space.s8,
+  },
+  statusText: { fontSize: text.label, color: color.fg },
+  clears: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});
