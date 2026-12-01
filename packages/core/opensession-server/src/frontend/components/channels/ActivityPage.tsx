@@ -20,7 +20,7 @@ import { ConversationGlyph } from "./ConversationList";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
-const BELL_GLYPH = <IconBell size={22} />;
+const BELL_GLYPH = <IconBell size={40} />;
 
 /**
  * Activity: messages that mention you, newest first, as Slack's Activity
@@ -58,7 +58,7 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
           {error}
         </InlineAlert>
       ) : !items?.length ? (
-        <EmptyState className="py-12" icon={BELL_GLYPH} title="No mentions">
+        <EmptyState placement="page" icon={BELL_GLYPH} title="No mentions">
           When someone mentions you, it shows here.
         </EmptyState>
       ) : (
