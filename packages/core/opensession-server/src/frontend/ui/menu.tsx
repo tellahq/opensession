@@ -219,9 +219,14 @@ function Popup({
 function ContextPopup({
   className,
   finalFocus,
+  xstyle,
   children,
 }: {
   className?: string;
+  /** StyleX merged after the primitive's own styles in one call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
+
   /** Where focus goes on close — pass `false` when the menu opens an inline
    * editor that autofocuses itself (default restores focus to the trigger). */
   finalFocus?: React.ComponentProps<typeof BaseContextMenu.Popup>["finalFocus"];
@@ -240,7 +245,7 @@ function ContextPopup({
       >
         <BaseContextMenu.Popup
           {...sx(
-            [popup.surface, popup.menuMaxWidth],
+            [popup.surface, popup.menuMaxWidth, xstyle],
             cn(POPUP_HOOK, className),
           )}
           finalFocus={finalFocus}
