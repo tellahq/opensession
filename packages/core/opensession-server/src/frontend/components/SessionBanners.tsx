@@ -9,12 +9,16 @@ import {
   media,
   radius,
   space,
+  stroke,
   text,
 } from "../ui/tokens.stylex";
 import { IconClock } from "./icons";
 import { clockOptions } from "../lib/time";
 
 const styles = stylex.create({
+  /** Stop: a plain ghost sm Button whose 26px sits inside the chip's
+   *  border. */
+  stop: { marginBlock: `calc(-1 * ${stroke.hairline})`, flexShrink: 0 },
   /** The strip under the session header. On a phone the header floats over
    *  the column, so an in-flow row would hide under it: the strip pins under
    *  the header (and the docked tab strip, when shown) instead. */
@@ -101,7 +105,7 @@ export function SessionLoopBanner({
         <Button
           size="sm"
           variant="ghost"
-          className="-my-px shrink-0"
+          xstyle={styles.stop}
           disabled={stopping}
           onClick={() => {
             setStopping(true);

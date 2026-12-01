@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { fetchSubagent, type SubagentTranscript } from "../lib/api";
 import { friendlyModelSlug, routedModelParts } from "./ModelEffortSelect";
@@ -10,6 +11,71 @@ import { Tooltip } from "../ui/tooltip";
 import { PulseDot } from "../ui/status";
 import { IconChevronLeft } from "./icons";
 import { errorMessage } from "../lib/error-message";
+import { cn } from "../ui/cn";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { sx } from "../ui/sx";
+import {
+  color,
+  corner,
+  leading,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  pane: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+  head: {
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.divider,
+    backgroundColor: color.raised,
+    paddingInline: space.s10,
+    paddingTop: space.s8,
+    paddingBottom: space.s10,
+  },
+  headLine: { display: "flex", alignItems: "center", gap: space.s8 },
+  back: {
+    marginBlock: `calc(-1 * ${space.s4})`,
+    marginInlineStart: `calc(-1 * ${space.s4})`,
+    flexShrink: 0,
+  },
+  title: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  model: {
+    flexShrink: 0,
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.page,
+    paddingInline: space.s6,
+    paddingBlock: space.s2,
+    fontSize: text.meta,
+    color: color.dim,
+  },
+  running: { display: "inline-flex" },
+  description: {
+    marginTop: space.s6,
+    fontSize: text.label,
+    lineHeight: leading.snug,
+    color: color.dim,
+  },
+  body: { paddingInline: space.s14, paddingBlock: space.s12 },
+  error: { margin: space.s16 },
+  entries: { minWidth: 0 },
+});
 
 export interface SubagentRef {
   agentId: string;
@@ -119,9 +185,9 @@ export function SubagentPane({
     : null;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-b border-divider bg-raised px-2.5 pt-2 pb-2.5">
-        <div className="flex items-center gap-2">
+    <div {...stylex.props(styles.pane)}>
+      <div {...stylex.props(styles.head)}>
+        <div {...stylex.props(styles.headLine)}>
           {stack.length > 1 && (
             <Tooltip label={`Back to ${stack[stack.length - 2].label}`}>
               <Button
@@ -129,52 +195,50 @@ export function SubagentPane({
                 size="sm"
                 aria-label={`Back to ${stack[stack.length - 2].label}`}
                 icon={<IconChevronLeft size={20} />}
-                className="-my-1 -ml-1 shrink-0"
+                xstyle={styles.back}
                 onClick={onBack}
               />
             </Tooltip>
           )}
           <Badge tone="accent">sub-agent</Badge>
           <span
-            className="overflow-hidden text-ellipsis whitespace-nowrap text-label font-semibold text-fg"
+            {...stylex.props(styles.title)}
             title={meta?.description || current.label}
           >
             {title}
           </span>
           {modelLabel && (
-            <span
-              className="shrink-0 rounded-sm bg-surface px-1.5 py-0.5 text-meta text-dim"
-              title={meta?.model}
-            >
+            <span {...stylex.props(styles.model)} title={meta?.model}>
               {modelLabel}
             </span>
           )}
           {/* No close button: the tab's × owns that, like Review and Assets. */}
           {data?.sessionRunning && (
             // Yellow, the app's in-progress tone, like every running dot.
-            <span className="inline-flex" title="Session running">
+            <span {...stylex.props(styles.running)} title="Session running">
               <PulseDot size={7} />
             </span>
           )}
         </div>
         {meta?.description && (
-          <div className="mt-1.5 text-supporting leading-snug text-dim">
-            {meta.description}
-          </div>
+          // Copy, not chrome: base.css opts it back into selection.
+          <div {...sx(styles.description, SELECTABLE)}>{meta.description}</div>
         )}
       </div>
 
       <div
-        className={`${PANEL_BODY} px-3.5 py-3`}
+        className={cn(PANEL_BODY, stylex.props(styles.body).className)}
         ref={setBodyRef}
         onScroll={onScroll}
       >
         {loading ? (
           <LoadingState>Loading sub-agent…</LoadingState>
         ) : error ? (
-          <InlineAlert className="m-4">{error}</InlineAlert>
+          <InlineAlert className={stylex.props(styles.error).className}>
+            {error}
+          </InlineAlert>
         ) : data && data.entries.length > 0 ? (
-          <div className="min-w-0">
+          <div {...stylex.props(styles.entries)}>
             <TranscriptBlocks
               entries={data.entries}
               scrollElement={bodyElement}
