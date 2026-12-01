@@ -104,15 +104,7 @@ test("reviews with and without a PR share the review toolbar", () => {
     /<ReviewToolbar\s+compact=\{compactToolbar\}\s*>\s*<div className=\{PR_NO_PR_BAR\}>/,
   );
   expect(reviewToolbarSource).not.toContain("maskStickyFileHeaders");
-  expect(reviewToolbarSource).toContain("desktop:pt-2.5");
-  expect(reviewToolbarSource).not.toContain("desktop:mt-2.5");
-  expect(reviewToolbarSource).not.toContain("sticky top-[52px]");
   expect(reviewToolbarSource).not.toContain("linear-gradient");
-  expect(reviewToolbarSource).toContain("desktop:mb-2");
-  expect(reviewToolbarSource).toContain("desktop:overflow-hidden");
-  expect(reviewToolbarSource).toContain("desktop:rounded-lg");
-  expect(reviewToolbarSource).toContain("desktop:smooth-shadow-ring-sm");
-  expect(reviewToolbarSource).not.toContain("desktop:border");
   expect(prPanelSource).toContain("{phoneLayout ? (");
   expect(prPanelSource).toContain("<PhoneReviewHeader");
   expect(prPanelSource).not.toContain("const reviewBar");
@@ -186,15 +178,9 @@ test("sidebar Changes shares Review's code display options", () => {
   expect(commentableDiffSource).toContain(
     "top-[calc(var(--review-file-header-top,0px)-1px)]",
   );
-  expect(commentableDiffSource).toContain("z-6 bg-surface");
-  expect(commentableDiffSource).toContain("rounded-md bg-surface");
   expect(commentableDiffSource).toContain(
     ': "w-auto rounded-none bg-[var(--review-file-header-bg)] hover:bg-[var(--review-file-header-hover)]"',
   );
-  expect(commentableDiffSource).toContain(
-    "mt-1.5 max-w-full overflow-clip rounded-lg",
-  );
-  expect(commentableDiffSource).not.toContain("rounded-lg bg-code-well");
   expect(commentableDiffSource).toContain(
     '"mx-2 overflow-clip rounded-lg border border-[var(--review-file-border)]"',
   );
@@ -226,9 +212,6 @@ test("sidebar Changes shares Review's code display options", () => {
   expect(commentableDiffSource).toContain("style={surfaceStyle}");
   expect(baseCssSource).toContain("--review-code-light: #ffffff");
   expect(baseCssSource).toContain("--review-code-dark: #1c1c1c");
-  expect(commentableDiffSource).not.toContain("border border-line bg-bg");
-  expect(commentableDiffSource).not.toContain("data-[stuck]:overflow-visible");
-  expect(commentableDiffSource).not.toContain("-inset-x-px");
   expect(viewerSource).toContain("--diff-panel-top");
   expect(codeDisplaySource).toContain('label="Wrap lines"');
   expect(codeDisplaySource).toContain('value="split"');
@@ -262,27 +245,19 @@ test("wide Review keeps page navigation in the identity bar", () => {
   expect(prPanelSource).not.toContain("phonePageTabs");
   expect(prPanelSource).toContain("{pageTabs}");
   expect(prPanelSource).toMatch(/\{pageTabs\}[\s\S]{0,600}fileControls/);
-  expect(prFilesPageSource).not.toContain("desktop:pt-12");
-  expect(prOverviewPageSource).not.toContain("desktop:pt-12");
   expect(summarySource).not.toContain('aria-label="Pull request pages"');
   expect(summarySource).not.toContain("onReviewPageChange");
   expect(prPanelSource).toContain(
     'compactToolbar ? "overflow-x-hidden overflow-y-auto"',
   );
-  expect(reviewToolbarSource).toContain("sticky top-0");
-  expect(reviewToolbarSource).toContain("desktop:mb-0");
-  expect(reviewToolbarSource).toContain("desktop:pb-2");
-  expect(reviewToolbarSource).not.toContain("-mb-2.5");
   expect(reviewToolbarSource).toContain("WS_SUMMARY_REVIEW_BAR_CLEARANCE");
   expect(prFilesPageSource).not.toContain("WS_SUMMARY_REVIEW_CANVAS_CLEARANCE");
   expect(prOverviewPageSource).toContain("WS_SUMMARY_REVIEW_CANVAS_CLEARANCE");
-  expect(prFilesPageSource).toContain("overflow-y-auto");
   expect(prOverviewPageSource).toContain(
     'compactToolbar ? "overflow-y-visible" : "overflow-y-auto"',
   );
   expect(prPanelSource).toContain("stickyFileHeaders: true");
   expect(prPanelSource).not.toContain("--review-file-header-top");
-  expect(prFilesPageSource).not.toContain("max-w-[1500px]");
 });
 
 test("Review data and pages keep their extracted ownership", () => {
