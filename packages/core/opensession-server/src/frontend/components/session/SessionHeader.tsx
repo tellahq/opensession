@@ -7,6 +7,7 @@ import { sessionSourceName } from "../../lib/brand";
 import type { NavigationActions } from "../../lib/navigation";
 import { sessionWasAgentStarted } from "../../lib/sidebar-placement";
 import { SOURCE_CHIP, sourceChipTone } from "../../lib/source-chip-classes";
+import type { RelatedSession } from "../../lib/session-viewer-bindings";
 import type { UnifiedSession } from "../../lib/types";
 import {
   VIEWER_HEADER,
@@ -31,7 +32,6 @@ import { RepoBar } from "../RepoBar";
 import { RepoTile } from "../RepoTile";
 import { SandboxBadge } from "../SandboxBadge";
 import { RenameDialog } from "../RenameDialog";
-import { SessionRelations, type RelatedSession } from "../SessionRelations";
 import { WorkspaceTitlePopover } from "./WorkspaceTitlePopover";
 
 interface SessionHeaderProps {
@@ -39,7 +39,6 @@ interface SessionHeaderProps {
   hasWorkspace: boolean;
   workspaceName?: string;
   parentSession?: RelatedSession | null;
-  workerSessions?: UnifiedSession[];
   openSession?: (id: string) => void;
   archiving: boolean;
   onArchive: () => void;
@@ -70,7 +69,6 @@ export function SessionHeader({
   hasWorkspace,
   workspaceName,
   parentSession,
-  workerSessions,
   openSession,
   archiving,
   onArchive,
@@ -288,11 +286,6 @@ export function SessionHeader({
           sandbox={session.sandbox}
           runner={session.runner}
         />
-        {/* The parent edge is the crumb before the title; this is the other
-            direction, the workers this session delegated to. */}
-        {openSession && !!workerSessions?.length && (
-          <SessionRelations workers={workerSessions} onOpen={openSession} />
-        )}
         {/* An archived session says so right after its name, ahead of the ⋯
             menu, so the way back sits beside the thing it restores. */}
         {session.archived && (
