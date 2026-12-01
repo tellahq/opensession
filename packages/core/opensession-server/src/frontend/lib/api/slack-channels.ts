@@ -15,6 +15,7 @@ import type {
 } from "../../../shared/slack-person";
 import type { RichAttachment, RichBlock } from "../../../shared/slack-rich";
 import type { RichTextBlock } from "../../../shared/slack-richtext";
+import type { ChannelBookmark } from "../../../shared/slack-pins";
 import { BASE_PATH } from "../base";
 import { BASE, request } from "./request";
 
@@ -23,12 +24,20 @@ import { BASE, request } from "./request";
 
 export type ConversationKind = "channel" | "private" | "dm" | "group";
 
+/** One of the other people in a group message. */
+export interface ConversationMember {
+  name: string;
+  avatarUrl?: string;
+}
+
 export interface Conversation {
   id: string;
   name: string;
   kind: ConversationKind;
   userId?: string;
   avatarUrl?: string;
+  /** A group message: the other people, by name and picture. */
+  members?: ConversationMember[];
   unread?: boolean;
   unreadCount?: number;
   latestTs?: string;
@@ -47,6 +56,7 @@ export interface ConversationInfo {
   name: string;
   kind: ConversationKind;
   avatarUrl?: string;
+  members?: ConversationMember[];
   topic: string;
   memberCount?: number;
   /** A channel: whether the person is in it. */
@@ -396,6 +406,20 @@ export function fetchPeopleStatus(
 export function fetchChannelDetails(id: string): Promise<ChannelDetails> {
   return request(`${channelPath(id)}/details`, {
     label: "Couldn't load this channel's details",
+  });
+}
+
+/** A channel's bookmarks and pinned messages. */
+export interface ChannelPins {
+  bookmarks: ChannelBookmark[];
+  pins: ChannelMessage[];
+  /** The Slack grant is older than the scopes pins need. */
+  reconnect: boolean;
+}
+
+export function fetchChannelPins(id: string): Promise<ChannelPins> {
+  return request(`${channelPath(id)}/pins`, {
+    label: "Couldn't load pins",
   });
 }
 
