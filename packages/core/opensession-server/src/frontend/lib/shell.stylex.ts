@@ -1,0 +1,195 @@
+import * as stylex from "@stylexjs/stylex";
+
+/**
+ * The app shell's own geometry and markers: the window row, the workspace
+ * panel, the session tab strip, the minibar and the phone top bar. Values
+ * here are measured by the shell alone; anything another area lines up
+ * against belongs in ui/tokens.stylex.ts.
+ */
+
+/** Session tab strip (lib/session-tab-classes.ts). */
+export const tabScale = stylex.defineConsts({
+  /** A tab's corner, and the flare at an attached tab's foot. */
+  radius: "calc(16px * var(--rf))",
+  /** The flare's box: the corner rounded up to whole pixels, so a fractional
+   *  edge cannot let the clipped shadow under it bleed a line. */
+  flare: "round(up, calc(16px * var(--rf)), 1px)",
+  /** The flare's fill: a spread shadow the size of the box, in the tab's. */
+  flareFill: "0 0 0 calc(16px * var(--rf)) var(--tab-fill)",
+  /** The tabs' width cap, and in a split strip never past the column. */
+  width: "200px",
+  maxWidth: "min(200px, 100cqw)",
+  /** An attached tab's fill: the page, or the page tinted by its swatch. */
+  fill: "var(--bg)",
+  fillColored: "color-mix(in srgb, var(--tab-color) 14%, var(--bg))",
+  /** The opaque outline shared with the panel (WORKSPACE_SHELL). */
+  edge: "var(--tab-edge, var(--divider))",
+  /** A swatch-tinted tab under the pointer: one tint step up from rest. */
+  colorHover: "color-mix(in oklab, var(--tab-color) 16%, transparent)",
+  colorActiveHover: "color-mix(in oklab, var(--tab-color) 34%, transparent)",
+  /** The phone's glass capsules: the open tab's brighter plate. */
+  phoneSurface: "var(--mobile-tab-surface)",
+  phoneSurfaceSelected: "var(--mobile-tab-surface-selected)",
+  /** Where an attached tab starts under the window's top edge, and how far
+   *  the controls after the tabs lift off the row's foot. */
+  top: "calc(3px + var(--row-drop, 0px) / 2)",
+  lift: "calc(var(--tab-top) - var(--row-drop, 0px))",
+  /** An inactive attached tab: 28px, centred on the active tab's label. */
+  inactiveTop: "calc(var(--desktop-header-h) / 2 - 17px)",
+  inactiveBottom:
+    "calc(var(--desktop-header-h) / 2 - var(--row-drop, 0px) / 2 - 14px)",
+  /** Close sits as far in from an attached tab's edge as the label. */
+  closeInsetAttached: "8px",
+  closeInset: "var(--tab-close-inset, 4px)",
+  /** The short rule between two quiet desktop tabs. */
+  rule: "12px",
+  /** How far the + softens the scroll's trailing edge while pointed at. */
+  controlFadeEnd: "64px",
+  /** The scroll's edge fades, driven by a scroll timeline. */
+  fadeRange: "0 24px, calc(100% - 24px) 100%",
+  fadeMask:
+    "linear-gradient(to right, transparent 0, #000 var(--tabs-fade-start), #000 calc(100% - max(var(--tabs-fade-end), var(--tabs-control-fade-end, 0px))), transparent 100%)",
+  /** A clipped title's soft end, and the wider one close rides over. */
+  titleFade:
+    "linear-gradient(to right, #000 0, #000 calc(100% - 10px), transparent 100%)",
+  titleFadeWide:
+    "linear-gradient(to right, #000 0, #000 calc(100% - 36px), transparent 100%)",
+  /** The tab-colour chips' highlight edge. */
+  swatchEdge: "rgba(255, 255, 255, 0.15)",
+  /** A desktop strip outside a split climbs 12px into the header's slack. */
+  climb: "-12px",
+  /** Close and the inline controls bleed into the tab's padding. */
+  bleedBlock: "-2px",
+  bleedEnd: "-4px",
+  /** The unsent-draft pencil steps aside for close. */
+  draftShift: "-14px 0",
+  /** The tab colour menu's wider popup (Tailwind `min-w-menu-wide`). */
+  menuWide: "240px",
+});
+
+/** Only a precise pointer that can hover reveals on hover. */
+export const shellMedia = stylex.defineConsts({
+  finePointer: "@media (hover: hover) and (pointer: fine)",
+});
+
+/** A session tab: its title, close and draft pencil read its hover. */
+export const sessionTabMarker = stylex.defineMarker();
+/** A tab strip: its history control shows with the strip's hover. */
+export const tabStripMarker = stylex.defineMarker();
+
+/** The phone top bar (lib/app-header-classes.ts). */
+export const headerScale = stylex.defineConsts({
+  /** The floating bar's scroll edge runs 30px past its foot, where it fades
+   *  out by its mask rather than ending on a line. */
+  scrollEdgeReach: "calc(100% + 30px)",
+  scrollEdgeFade:
+    "linear-gradient(to bottom, var(--scroll-edge, var(--bg)) 0%, color-mix(in srgb, var(--scroll-edge, var(--bg)) 55%, transparent) 52%, color-mix(in srgb, var(--scroll-edge, var(--bg)) 18%, transparent) 78%, transparent 100%)",
+  scrollEdgeBlur: "blur(20px) saturate(1.4)",
+  scrollEdgeMask:
+    "linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%)",
+  /** Archived's bar: 16px above and below its controls without a safe
+   *  area, and the 8px it recedes upward while search has the keyboard. */
+  archivedHeight: "calc(max(env(safe-area-inset-top, 0px), 16px) + 60px)",
+  archivedPadTop: "max(env(safe-area-inset-top, 0px), 16px)",
+  archivedRecede: "translateY(-8px)",
+  /** A floating control's glyph, and Back's larger chevron with its
+   *  optical nudge left. */
+  controlGlyph: "26px",
+  backGlyph: "34px",
+  backNudge: "-1px",
+});
+
+/** The window row and the workspace panel (lib/app-shell-classes.ts). */
+export const paneScale = stylex.defineConsts({
+  /** The new layout's window row: 38px in a browser, 48px in a desktop
+   *  shell that cannot move its traffic lights, 44px in one that can. The
+   *  pane's share of it in the desktop shell is 4px shorter (44 / 40), its
+   *  labels kept on the lights' line by sitting `--row-drop` lower. */
+  rowBrowser: "38px",
+  rowShell: "48px",
+  rowShellFollows: "44px",
+  paneRowShell: "44px",
+  paneRowShellFollows: "40px",
+  rowDrop: "4px",
+  /** The panel's corner: the window's less the gap to it. */
+  radius: "var(--pane-r)",
+  /** The panel's outline: the divider as it reads on the chrome, opaque,
+   *  so the active tab's border and its flares can overlap it. */
+  edge: "color-mix(in srgb, var(--border) 55%, var(--sidebar-bg))",
+  /** The window row's bottom edge, where the panel's outline starts. */
+  rowLine: "calc(var(--desktop-header-h) - 1px)",
+  /** The chrome painted back over the panel outside its two top corners. */
+  cornerPaint:
+    "var(--pane-corner-tl) left top / var(--panel-tl) var(--panel-tl) no-repeat, var(--pane-corner-tr) right top / var(--pane-r) var(--pane-r) no-repeat",
+  /** Over a translucent window the panel's fill starts at the row's edge
+   *  and its top corners (and a split's gap) are cut out instead. */
+  backdropFill:
+    "linear-gradient(transparent calc(var(--desktop-header-h) - 1px), var(--bg) 0)",
+  backdropCut:
+    "linear-gradient(#000 0 0) subtract, var(--pane-corner-tl) left 0 top calc(var(--desktop-header-h) - 1px) / var(--panel-tl) var(--panel-tl) no-repeat, var(--pane-corner-tr) right 0 top calc(var(--desktop-header-h) - 1px) / var(--pane-r) var(--pane-r) no-repeat, var(--split-hole, none)",
+  /** A split's gap and the two pages' inner corners at either end of it,
+   *  measured by SessionSplit into --split-hole-x/y/w/h. */
+  splitHole:
+    "linear-gradient(#000 0 0) left var(--split-hole-x) top var(--split-hole-y) / var(--split-hole-w) var(--split-hole-h) no-repeat, var(--pane-corner-tr) left calc(var(--split-hole-x) - var(--pane-r)) top var(--split-hole-y) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-tl) left calc(var(--split-hole-x) + var(--split-hole-w)) top var(--split-hole-y) / var(--split-tl) var(--split-tl) no-repeat, var(--pane-corner-br) left calc(var(--split-hole-x) - var(--pane-r)) top calc(var(--split-hole-y) + var(--split-hole-h) - var(--pane-r)) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-bl) left calc(var(--split-hole-x) + var(--split-hole-w)) top calc(var(--split-hole-y) + var(--split-hole-h) - var(--pane-r)) / var(--pane-r) var(--pane-r) no-repeat",
+  /** The phone's docked tab strip: its 44px + and 2px of padding each way. */
+  stripClearance: "48px",
+  /** The collapsed desktop sidebar's floating controls the title clears. */
+  collapsedNav: "148px",
+  /** The re-open control: centred on the open row (its 1px divider
+   *  included), and in the new layout a 30px box on the lights' line. */
+  reopenTop: "calc((var(--desktop-header-h) - 33px) / 2)",
+  reopenTopNew:
+    "calc((var(--desktop-header-h) - 30px + var(--row-drop, 0px)) / 2)",
+  chromeControl: "30px",
+  chromeGlyph: "22px",
+  /** The split drop preview: below the desktop strip (a 40px band pulled
+   *  8px up, plus the 4px gutter), its share less the 12px of gutters, and
+   *  a white hairline inside the accent edge so it reads on a pale page. */
+  dropTop: "calc(var(--desktop-header-h) + 36px)",
+  dropWidth: "calc(var(--split-preview-share, 50%) - 12px)",
+  dropInnerRing: "inset 0 0 0 1px color-mix(in oklab, #fff 16%, transparent)",
+  /** The Library's bar title: the settings column plus its 32px gutters. */
+  libraryColumn: "calc(720px + 4rem)",
+  /** The new-session card set in place of an empty workspace. */
+  inlinePaletteWidth: "680px",
+  /** The phone's new-session button: 18px over the home indicator. */
+  fabBottom: "calc(18px + env(safe-area-inset-bottom, 0px))",
+});
+
+/** A split's two pages (components/SessionSplit.tsx, SplitTabRow.tsx). */
+export const splitScale = stylex.defineConsts({
+  /** The new layout's gap between the pages: window chrome, 4px. */
+  gap: "4px",
+  /** The left strip in the window row: the left column's share of the
+   *  pane, less the row's own leading inset. */
+  leftStrip:
+    "calc(var(--split-ratio, var(--split-ratio-fallback)) * 100cqw - var(--tabs-inset, 0px))",
+  /** The divider: the right page's edge, in the tab outline's colour. */
+  edge: "var(--tab-edge, var(--border))",
+  /** The gap reaches 1px up onto the window row's bottom line. */
+  lift: "-1px",
+  /** Each page's inner edge either side of the gap, and lit while the
+   *  divider is pointed at or dragged where the gap is cut out. */
+  edges: "-1px 0 0 var(--tab-edge), 1px 0 0 var(--tab-edge)",
+  edgesLit: "-1px 0 0 var(--accent), 1px 0 0 var(--accent)",
+  /** The pages' inner corners at the ends of the gap: the outline drawn
+   *  1px inside the chrome's curve. */
+  cornerInner: "calc(var(--pane-r) - 1px)",
+  cornerInnerTl: "max(0px, var(--split-tl) - 1px)",
+  cornerTopOutline:
+    "var(--pane-corner-tr) left 0 top 1px / var(--pane-r-in) var(--pane-r-in) no-repeat, var(--pane-corner-tl) right 0 top 1px / var(--split-tl-in) var(--split-tl-in) no-repeat",
+  cornerTopChrome:
+    "var(--pane-corner-tr) left top / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-tl) right top / var(--split-tl) var(--split-tl) no-repeat",
+  cornerBottomOutline:
+    "var(--pane-corner-br) left 0 bottom 1px / var(--pane-r-in) var(--pane-r-in) no-repeat, var(--pane-corner-bl) right 0 bottom 1px / var(--pane-r-in) var(--pane-r-in) no-repeat",
+  cornerBottomChrome:
+    "var(--pane-corner-br) left bottom / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-bl) right bottom / var(--pane-r) var(--pane-r) no-repeat",
+});
+
+/** The new layout's minibar (components/shell/Minibar.tsx). */
+export const minibarScale = stylex.defineConsts({
+  /** The rail: a 40px tile and 8px either side. */
+  width: "56px",
+  /** A place's unread dot rides 2px past its glyph's top-right corner. */
+  dotBleed: "-2px",
+});

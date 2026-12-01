@@ -1,14 +1,16 @@
 import * as React from "react";
 import {
   MOBILE_BACK,
+  MOBILE_BACK_GLYPH,
   MOBILE_SEARCH_BTN,
   MOBILE_TOP_BAR_CONTROL,
+  MOBILE_TOP_BAR_GLYPH,
 } from "../lib/app-header-classes";
 import { IconChevronLeft, type IconSize } from "../components/icons";
 import * as stylex from "@stylexjs/stylex";
 import { Button, type ButtonProps } from "./button";
 import { cn } from "./cn";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 import {
   color,
   controlHeight,
@@ -71,7 +73,17 @@ const styles = stylex.create({
     boxShadow: "none",
     scale: { default: null, ":active": motion.pressScale },
   },
+  phoneActionGlyph: { width: space.s24, height: space.s24 },
 });
+
+/** An action's glyph takes its size from the control it sits in. */
+function withGlyph(icon: React.ReactNode, glyph: string | undefined) {
+  if (!glyph || !React.isValidElement<{ className?: string }>(icon))
+    return icon;
+  return React.cloneElement(icon, {
+    className: cn(icon.props.className, glyph),
+  });
+}
 
 /**
  * Shared application top-bar structure. Feature bars keep their own position,
@@ -79,43 +91,64 @@ const styles = stylex.create({
  */
 type TopBarProps = React.HTMLAttributes<HTMLElement> & {
   as?: "div" | "header";
+  /** A host's own StyleX for the bar, merged after the bar's in one call so
+   *  it wins every property the two share. */
+  xstyle?: Styles;
 };
 
 export const TopBar = React.forwardRef<HTMLElement, TopBarProps>(
-  function TopBar({ as = "div", className, ...props }, ref) {
+  function TopBar({ as = "div", className, xstyle, ...props }, ref) {
     return React.createElement(as, {
       ref,
       "data-top-bar": "",
       ...props,
-      ...sx(styles.bar, className, props.style),
+      ...sx([styles.bar, xstyle], className, props.style),
     });
   },
 );
 
 export const TopBarLeading = React.forwardRef<
   HTMLDivElement,
-  React.ComponentPropsWithoutRef<"div">
->(function TopBarLeading({ className, ...props }, ref) {
+  React.ComponentPropsWithoutRef<"div"> & { xstyle?: Styles }
+>(function TopBarLeading({ className, xstyle, ...props }, ref) {
   return (
-    <div ref={ref} {...props} {...sx(styles.leading, className, props.style)} />
+    <div
+      ref={ref}
+      {...props}
+      {...sx([styles.leading, xstyle], className, props.style)}
+    />
   );
 });
 
 export const TopBarTitle = React.forwardRef<
   HTMLDivElement,
-  React.ComponentPropsWithoutRef<"div">
->(function TopBarTitle({ className, ...props }, ref) {
+  React.ComponentPropsWithoutRef<"div"> & {
+    /** A host's own StyleX for the title, merged after the title's. */
+    xstyle?: Styles;
+  }
+>(function TopBarTitle({ className, xstyle, ...props }, ref) {
   return (
-    <div ref={ref} {...props} {...sx(styles.title, className, props.style)} />
+    <div
+      ref={ref}
+      {...props}
+      {...sx([styles.title, xstyle], className, props.style)}
+    />
   );
 });
 
 export const TopBarActions = React.forwardRef<
   HTMLDivElement,
-  React.ComponentPropsWithoutRef<"div">
->(function TopBarActions({ className, ...props }, ref) {
+  React.ComponentPropsWithoutRef<"div"> & {
+    /** A host's own layout for the slot, merged after the slot's. */
+    xstyle?: Styles;
+  }
+>(function TopBarActions({ className, xstyle, ...props }, ref) {
   return (
-    <div ref={ref} {...props} {...sx(styles.actions, className, props.style)} />
+    <div
+      ref={ref}
+      {...props}
+      {...sx([styles.actions, xstyle], className, props.style)}
+    />
   );
 });
 
@@ -156,15 +189,15 @@ export const PhoneTopBarTitle = React.forwardRef<
 export const PhoneTopBarAction = React.forwardRef<
   HTMLButtonElement,
   Omit<ButtonProps, "children">
->(function PhoneTopBarAction({ className, ...props }, ref) {
+>(function PhoneTopBarAction({ className, icon, ...props }, ref) {
   return (
     <Button
       ref={ref}
       variant="ghost"
       size="md"
       skin={styles.phoneAction}
-      // The glyph is sized from here: a reach into the child.
-      className={cn("[&_svg]:size-6", className)}
+      className={className}
+      icon={withGlyph(icon, stylex.props(styles.phoneActionGlyph).className)}
       {...props}
     />
   );
@@ -178,7 +211,7 @@ type TopBarActionProps = Omit<ButtonProps, "children"> & {
 export const TopBarAction = React.forwardRef<
   HTMLButtonElement,
   TopBarActionProps
->(function TopBarAction({ className, floating = false, ...props }, ref) {
+>(function TopBarAction({ className, floating = false, icon, ...props }, ref) {
   return (
     <Button
       ref={ref}
@@ -190,6 +223,7 @@ export const TopBarAction = React.forwardRef<
       // priority (heights, widths, padding), so stylesheet order cannot flip
       // the result.
       className={cn(floating && MOBILE_TOP_BAR_CONTROL, className)}
+      icon={withGlyph(icon, floating ? MOBILE_TOP_BAR_GLYPH : undefined)}
       {...props}
     />
   );
@@ -231,7 +265,12 @@ export const TopBarBack = React.forwardRef<HTMLButtonElement, TopBarBackProps>(
         ref={ref}
         variant="ghost"
         size="md"
-        icon={<IconChevronLeft size={iconSize} />}
+        icon={
+          <IconChevronLeft
+            size={iconSize}
+            className={floating ? MOBILE_BACK_GLYPH : undefined}
+          />
+        }
         className={cn(floating && MOBILE_BACK, className)}
         {...props}
       />

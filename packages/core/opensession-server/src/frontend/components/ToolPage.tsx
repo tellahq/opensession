@@ -1,5 +1,17 @@
+import * as stylex from "@stylexjs/stylex";
 import type { Route } from "../lib/app-route";
 import { Automations, Goals, Security } from "./DeferredPanes";
+
+const styles = stylex.create({
+  pane: {
+    display: "flex",
+    minHeight: 0,
+    minWidth: 0,
+    flex: 1,
+    justifyContent: "center",
+    overflowY: "auto",
+  },
+});
 
 /**
  * Automations, Goals and Security: the pages with a route of their own.
@@ -42,9 +54,5 @@ export function ToolPage({
       />
     ) : null;
   if (!pane || !page) return page;
-  return (
-    <div className="flex min-h-0 min-w-0 flex-1 justify-center overflow-y-auto">
-      {page}
-    </div>
-  );
+  return <div {...stylex.props(styles.pane)}>{page}</div>;
 }

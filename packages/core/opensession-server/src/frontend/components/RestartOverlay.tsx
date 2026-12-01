@@ -7,6 +7,7 @@ import { dismissToast, toast } from "../ui/toast";
 import { Modal } from "../ui/modal";
 import { Spinner } from "../ui/spinner";
 import { dialogText } from "../ui/dialog-styles";
+import { color, space, text } from "../ui/tokens.stylex";
 import { IconCheck } from "./icons";
 import { fetchHealthStatus, type HealthStatus } from "../lib/health";
 import { useIsPhone } from "../hooks/useIsPhone";
@@ -31,6 +32,20 @@ const ESCALATE_AFTER_MS = 22_000;
 // call it done even without bootId evidence (a null pre-restart bootId used
 // to wedge the old overlay on screen until a manual refresh).
 const EXPLICIT_SETTLE_MS = 20_000;
+
+const styles = stylex.create({
+  content: { alignItems: "center", textAlign: "center" },
+  done: { color: color.green },
+  copy: { display: "flex", flexDirection: "column", gap: space.s6 },
+  cause: {
+    maxWidth: "100%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    color: color.faint,
+  },
+});
 
 interface Props {
   connected: boolean;
@@ -287,14 +302,14 @@ export function RestartOverlay({ connected, addHandler }: Props) {
         role="alertdialog"
         aria-live="assertive"
         width="sm"
-        className="items-center text-center"
+        {...stylex.props(styles.content)}
       >
         {backOnline ? (
-          <IconCheck size={24} className="text-green" />
+          <IconCheck size={24} {...stylex.props(styles.done)} />
         ) : (
           <Spinner size="lg" />
         )}
-        <div className="flex flex-col gap-1.5">
+        <div {...stylex.props(styles.copy)}>
           {/* Deliberately not "is restarting": that's the calm pill's copy,
               and this state is the one that reloads your page. */}
           <Modal.Title {...stylex.props(dialogText.title)}>
@@ -306,9 +321,7 @@ export function RestartOverlay({ connected, addHandler }: Props) {
               : "The page will refresh automatically once the server is back."}
           </Modal.Description>
           {!backOnline && restartBy && (
-            <div className="max-w-full truncate text-label text-faint">
-              Triggered by {restartBy}
-            </div>
+            <div {...stylex.props(styles.cause)}>Triggered by {restartBy}</div>
           )}
         </div>
       </Modal.Content>

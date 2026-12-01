@@ -1,9 +1,9 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, type ReactNode } from "react";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import {
+  appShellStyles,
   NEW_LAYOUT_LIGHTS_ROW_PX,
-  PANE_TOP_ROW,
-  PANE_TOP_ROW_TABS,
 } from "../../lib/app-shell-classes";
 import { useNewLayoutPref } from "../../lib/new-layout-pref";
 import { os1Shell } from "../../lib/os1-shell";
@@ -47,18 +47,23 @@ export function PaneTopRow({
     return (
       <>
         {children}
-        {strip && <div className="shrink-0">{strip}</div>}
+        {strip && (
+          <div {...stylex.props(appShellStyles.stripSlot)}>{strip}</div>
+        )}
       </>
     );
   }
   return (
     <div
-      className={PANE_TOP_ROW}
+      {...stylex.props(appShellStyles.paneTopRow)}
       data-pane-top-row
       data-in-panel={(pageRow && !strip) || undefined}
     >
       {strip && (
-        <div className={PANE_TOP_ROW_TABS} data-pane-top-row-tabs>
+        <div
+          {...stylex.props(appShellStyles.paneTopRowTabs)}
+          data-pane-top-row-tabs
+        >
           {strip}
         </div>
       )}
