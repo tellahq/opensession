@@ -756,7 +756,7 @@ function DiffEmptyState({
   if (!ship)
     return (
       <EmptyState
-        placement="page"
+        className="h-full min-h-70 px-4"
         icon={<IconBranches size={22} />}
         title="No file changes yet"
       >
@@ -768,7 +768,7 @@ function DiffEmptyState({
   const count = ship.commits.length;
   return (
     <EmptyState
-      placement="page"
+      className="h-full min-h-70 px-4"
       icon={<IconRocket size={22} />}
       title={shipped ? `Shipped to ${ship.target}` : `Pushed to ${ship.target}`}
       action={

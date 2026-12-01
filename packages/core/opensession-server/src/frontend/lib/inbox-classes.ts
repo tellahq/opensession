@@ -73,10 +73,14 @@ export const INBOX_ROW_ITEM =
   "[&:has(+li:focus-within)_.inbox-row]:after:opacity-0";
 
 /** Who it is from: their picture, with what kind of news it is on a small
- *  badge at its corner. A row with nobody behind it (a reminder) shows the
- *  kind's glyph in the same box instead. */
+ *  badge at its corner (lib/inbox-lead.ts picks the person). */
 export const INBOX_LEAD =
-  "relative flex size-8 shrink-0 items-center justify-center text-dim [&>svg]:size-5";
+  "relative flex size-8 shrink-0 items-center justify-center";
+
+/** A row with nobody to picture: the kind's glyph on a tile the avatar's
+ *  size and shape, so the column never has a hole in it. */
+export const INBOX_KIND_TILE =
+  "flex size-8 items-center justify-center rounded-avatar bg-active text-dim";
 
 /** The gap around the badge is cut out of the picture, not painted: a ring
  *  in one colour shows as a halo on the hover wash and on glass. The hole is
