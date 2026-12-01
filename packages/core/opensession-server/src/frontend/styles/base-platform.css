@@ -404,7 +404,8 @@ html.wco .wco-nav-pane {
   left: calc(env(titlebar-area-x, 78px) + 42px);
 }
 html.wco .app-body.sidebar-collapsed .viewer-header,
-html.wco .app-body.sidebar-collapsed .detail-topbar-title {
+html.wco .app-body.sidebar-collapsed .detail-topbar-title,
+html.wco .app-body.sidebar-collapsed .page-header {
   padding-left: calc(env(titlebar-area-x, 78px) + var(--spacing-collapsed-nav));
 }
 /* The new layout (components/shell/Minibar.tsx). The minibar covers its own
@@ -442,7 +443,8 @@ html.wco [data-minibar] ~ * .wco-nav-pane {
   left: calc(max(env(titlebar-area-x, 78px) - 52px, 8px) + 42px);
 }
 html.wco .app-body.sidebar-collapsed [data-minibar] ~ * .viewer-header,
-html.wco .app-body.sidebar-collapsed [data-minibar] ~ * .detail-topbar-title {
+html.wco .app-body.sidebar-collapsed [data-minibar] ~ * .detail-topbar-title,
+html.wco .app-body.sidebar-collapsed [data-minibar] ~ * .page-header {
   padding-left: calc(
     max(env(titlebar-area-x, 78px) - 52px, 8px) + var(--spacing-collapsed-nav)
   );

@@ -6,7 +6,7 @@ import { DEFAULT_DOC_TITLE, docTitle } from "../lib/brand";
 import type { TodoItem, WSServerMessage } from "../lib/types";
 import { Button } from "../ui/button";
 import { Card, CardList } from "../ui/card";
-import { PageLayout } from "../ui/page";
+import { Page } from "../ui/page";
 import { EmptyState, InlineAlert } from "../ui/state";
 import { getCurrentUser } from "./UserPicker";
 import { IconListCircles, IconPlus, IconX } from "./icons";
@@ -72,7 +72,8 @@ const styles = stylex.create({
     textUnderlineOffset: geometry.underlineOffset,
   },
   fixed: { flexShrink: 0 },
-  add: { marginBottom: space.s20, display: "flex", gap: space.s8 },
+  /** The add field fills the header row's controls slot. */
+  add: { display: "flex", minWidth: 0, flex: 1 },
   addField: { minWidth: 0, flex: 1 },
   alert: { marginBottom: space.s12 },
   loading: {
@@ -307,41 +308,45 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
       });
   }
 
+  const formId = React.useId();
   const open = (tasks || []).filter((task) => task.status === "open");
   const done = (tasks || []).filter((task) => task.status === "done");
 
   return (
-    <PageLayout
+    <Page
       title="Tasks"
-      description={`${open.length} open task${open.length === 1 ? "" : "s"}`}
-      contentWidth="narrow"
-    >
-      <form
-        {...stylex.props(styles.add)}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void addTask();
-        }}
-      >
-        <Input
-          size="lg"
-          // Placement only: the field's own styles set neither property.
-          xstyle={styles.addField}
-          value={draft}
-          placeholder="Add a task"
-          onChange={(event) => setDraft(event.target.value)}
-        />
+      count={open.length || null}
+      controls={
+        <form
+          id={formId}
+          {...stylex.props(styles.add)}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void addTask();
+          }}
+        >
+          <Input
+            // Placement only: the field's own styles set neither property.
+            xstyle={styles.addField}
+            value={draft}
+            placeholder="Add a task"
+            aria-label="New task"
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </form>
+      }
+      action={
         <Button
           type="submit"
-          size="lg"
+          form={formId}
           variant="primary"
           icon={<IconPlus size={20} />}
           disabled={!draft.trim() || adding}
         >
           {adding ? "Adding…" : "Add task"}
         </Button>
-      </form>
-
+      }
+    >
       {error && (
         <InlineAlert
           appearance="plain"
@@ -400,6 +405,6 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
           </CardList>
         </Disclosure>
       )}
-    </PageLayout>
+    </Page>
   );
 }

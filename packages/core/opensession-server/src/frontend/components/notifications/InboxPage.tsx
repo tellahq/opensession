@@ -9,7 +9,7 @@ import {
   type InboxFilter,
 } from "../../lib/notifications";
 import { Button } from "../../ui/button";
-import { PageLayout } from "../../ui/page";
+import { Page } from "../../ui/page";
 import { toast } from "../../ui/toast";
 import { InboxFilterControl, NotificationList } from "./NotificationList";
 
@@ -36,38 +36,39 @@ export function InboxPage() {
   }, []);
 
   return (
-    <PageLayout
+    <Page
       title="Notifications"
-      description={unread ? `${unread} unread` : "You're all caught up"}
-      actions={
-        unread || anyOpen ? (
-          <div className={INBOX_PAGE_ACTIONS}>
-            {unread > 0 && (
-              <Button
-                size="md"
-                variant="default"
-                onClick={markAllNotificationsRead}
-              >
-                Mark all as read
-              </Button>
-            )}
-            <Button size="md" variant="default" onClick={markAllDone}>
-              Mark all as done
-            </Button>
-          </div>
-        ) : undefined
-      }
-      filters={
+      count={unread || null}
+      controls={
         <InboxFilterControl
+          size="sm"
           value={filter}
           onChange={setFilter}
           unread={unread}
         />
       }
+      action={
+        unread || anyOpen ? (
+          <div className={INBOX_PAGE_ACTIONS}>
+            {unread > 0 && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={markAllNotificationsRead}
+              >
+                Mark all as read
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" onClick={markAllDone}>
+              Mark all as done
+            </Button>
+          </div>
+        ) : undefined
+      }
     >
       <div className={INBOX_PAGE_LIST}>
         <NotificationList filter={filter} />
       </div>
-    </PageLayout>
+    </Page>
   );
 }

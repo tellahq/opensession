@@ -99,10 +99,9 @@ import { ensureDesk } from "./lib/desk";
 import {
   appContentStyles as styles,
   appShellStyles as shell,
-  LIST_COLUMN_VIEWS,
-  TOPBAR_ACTION_VIEWS,
+  PAGE_VIEWS,
 } from "./lib/app-shell-classes";
-import { appTopbarTitle, TOOL_PAGE_TITLES } from "./lib/app-topbar-title";
+import { appTopbarTitle } from "./lib/app-topbar-title";
 import type { AppProps, PendingCreateDraft } from "./lib/app-types";
 import { dropStagingAttachments } from "./lib/attachments";
 import { NEW_SESSION_DRAFT_KEY, clearDraft, saveDraft } from "./lib/drafts";
@@ -151,7 +150,7 @@ import { PageLoader } from "./ui/page-loader";
 import { ToastHost, toast } from "./ui/toast";
 import { PulseDot } from "./ui/status";
 import { Tooltip } from "./ui/tooltip";
-import { TopBar, TopBarActions, TopBarTitle } from "./ui/top-bar";
+import { TopBar, TopBarTitle } from "./ui/top-bar";
 import { ChannelsPage } from "./components/channels/ChannelsPage";
 import { channelsRoute } from "./lib/slack-conversations";
 import { useSupportTicketTitle } from "./lib/support-ticket-title";
@@ -260,12 +259,7 @@ export function AppContent({
       sidebarColRef,
       startSidebarResize,
     },
-    desktopTopbar: {
-      topbarEl,
-      setTopbarEl,
-      topbarActionsEl,
-      setTopbarActionsEl,
-    },
+    desktopTopbar: { topbarEl, setTopbarEl },
     mobileTopbar: {
       appHeaderEl,
       setAppHeaderEl,
@@ -952,14 +946,7 @@ export function AppContent({
     },
   } = sessionTabs;
 
-  // Automations, Goals and Security are pages of the app in the new layout
-  // (ToolPage), named in the bar at the top of the panel like the rest of
-  // Library. Inside Settings, Settings names them.
-  const toolPageView =
-    !settingsActive && isToolView(route.view) ? route.view : null;
-  const topbarTitle =
-    appTopbarTitle(route, routeWorkspace) ||
-    (toolPageView ? TOOL_PAGE_TITLES[toolPageView] : "");
+  const topbarTitle = appTopbarTitle(route, routeWorkspace);
   // Review owns the phone screen, like GitHub's app: its own header carries
   // the way back to the session, so the workspace tab strip steps aside.
   const focusedPhoneReview =
@@ -978,6 +965,8 @@ export function AppContent({
     // A workspace portals in the same header row a session does
     // (WorkspacePane) rather than taking the plain title.
     !(route.view === "workspace" && routeWorkspace) &&
+    // A page that heads itself (ui/page.tsx) needs no second row.
+    !PAGE_VIEWS.has(route.view) &&
     Boolean(topbarTitle);
 
   // Whether the bar is holding that name yet. It stays quiet while the page
@@ -1471,18 +1460,7 @@ export function AppContent({
                         // chat header names the session. See hooks/useLargeTitle.ts.
                         <TopBarTitle
                           className="detail-topbar-title wco-chrome"
-                          xstyle={[
-                            shell.title,
-                            LIST_COLUMN_VIEWS.has(route.view) &&
-                              shell.titleColumnList,
-                            route.view === "archived" &&
-                              shell.titleColumnArchived,
-                            // Over the page's column; an open item's drawer
-                            // puts the list in a rail at the left instead.
-                            toolPageView &&
-                              !("id" in route && route.id) &&
-                              shell.titleColumnLibrary,
-                          ]}
+                          xstyle={shell.title}
                         >
                           <span
                             {...stylex.props(shell.titleText)}
@@ -1490,15 +1468,6 @@ export function AppContent({
                           >
                             {topbarTitle}
                           </span>
-                          {/* Filled by the page, if it has controls to put here. */}
-                          <TopBarActions
-                            xstyle={[
-                              shell.actions,
-                              TOPBAR_ACTION_VIEWS.has(route.view) &&
-                                shell.actionsFill,
-                            ]}
-                            ref={setTopbarActionsEl}
-                          />
                         </TopBarTitle>
                       )}
                     </TopBar>
@@ -1633,17 +1602,11 @@ export function AppContent({
                     <ChartMogul connected={connected} onAsk={askFromPage} />
                   ) : !settingsActive && isToolView(route.view) ? (
                     // The new layout: these are pages of the app, not Settings.
-                    <ToolPage
-                      route={route}
-                      navigate={navigate}
-                      pane
-                      topbarActionsEl={topbarActionsEl}
-                    />
+                    <ToolPage route={route} navigate={navigate} pane />
                   ) : route.view === "feed" ? (
                     <Feed
                       sessions={sessions}
                       teamViewing={teamViewing}
-                      headerActionsEl={topbarActionsEl}
                       onSelect={(id) => navigate({ view: "session", id })}
                     />
                   ) : route.view === "tasks" ? (
@@ -1674,7 +1637,6 @@ export function AppContent({
                     <Issues
                       sessions={sessions}
                       onOpenSession={(id) => navigate({ view: "session", id })}
-                      topbarActionsEl={topbarActionsEl}
                     />
                   ) : route.view === "reviews" ? (
                     <Reviews
@@ -1697,7 +1659,6 @@ export function AppContent({
                       loaded={archivedLoaded}
                       onSelect={(s) => navigate({ view: "session", id: s.id })}
                       onChanged={refresh}
-                      topbarActionsEl={topbarActionsEl}
                     />
                   ) : route.view === "supporttinder" ? (
                     <SupportTinder
@@ -1902,7 +1863,6 @@ export function AppContent({
                           tab: "review",
                         });
                       }}
-                      topbarActionsEl={topbarActionsEl}
                     />
                   ) : null}
                 </AppShell>

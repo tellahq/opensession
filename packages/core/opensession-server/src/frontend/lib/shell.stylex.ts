@@ -152,8 +152,6 @@ export const paneScale = stylex.defineConsts({
   dropTop: "calc(var(--desktop-header-h) + 36px)",
   dropWidth: "calc(var(--split-preview-share, 50%) - 12px)",
   dropInnerRing: "inset 0 0 0 1px color-mix(in oklab, #fff 16%, transparent)",
-  /** The Library's bar title: the settings column plus its 32px gutters. */
-  libraryColumn: "calc(720px + 4rem)",
   /** The new-session card set in place of an empty workspace. */
   inlinePaletteWidth: "680px",
   /** The phone's new-session button: 18px over the home indicator. */

@@ -542,73 +542,6 @@ export const appShellStyles = stylex.create({
     fontWeight: weight.strong,
     color: color.fg,
   },
-  /** The title over a list page's centred column (Pull requests, Feed,
-   *  Issues; Archived; the Library), so it lines up with the list below. The
-   *  collapsed sidebar's inset still wins on the left. */
-  titleColumnList: {
-    marginInline: "auto",
-    width: "100%",
-    maxWidth: geometry.pageWide,
-    paddingRight: space.s24,
-    paddingLeft: {
-      default: space.s24,
-      [media.desktop]: {
-        default: space.s24,
-        [stylex.when.ancestor(":is([data-sidebar-collapsed])", appBodyMarker)]:
-          paneScale.collapsedNav,
-      },
-    },
-  },
-  titleColumnArchived: {
-    marginInline: "auto",
-    width: "100%",
-    maxWidth: geometry.pageDefault,
-    paddingRight: space.s24,
-    paddingLeft: {
-      default: space.s24,
-      [media.desktop]: {
-        default: space.s24,
-        [stylex.when.ancestor(":is([data-sidebar-collapsed])", appBodyMarker)]:
-          paneScale.collapsedNav,
-      },
-    },
-  },
-  titleColumnLibrary: {
-    marginInline: "auto",
-    width: "100%",
-    maxWidth: paneScale.libraryColumn,
-    paddingRight: space.s48,
-    paddingLeft: {
-      default: space.s48,
-      [media.desktop]: {
-        default: space.s48,
-        [stylex.when.ancestor(":is([data-sidebar-collapsed])", appBodyMarker)]:
-          paneScale.collapsedNav,
-      },
-    },
-  },
-  /**
-   * The trailing slot of that row: a page's own controls, portaled up out of
-   * its column. `font-weight` because the row is a heading, and a search
-   * field here would otherwise render its placeholder semibold.
-   */
-  actions: {
-    marginLeft: "auto",
-    display: { default: "flex", ":empty": "none" },
-    minWidth: 0,
-    alignItems: "center",
-    gap: space.s8,
-    paddingLeft: space.s16,
-    fontWeight: weight.regular,
-  },
-  /** Pages whose controls fill the slot take the row beside the title. */
-  actionsFill: {
-    marginLeft: space.s16,
-    flex: 1,
-    // The slot's own `flex-shrink: 0` would otherwise outrank the shorthand.
-    flexShrink: 1,
-    paddingLeft: 0,
-  },
   /**
    * The word inside that row, there only once the page's own heading has
    * gone (`data-shown`, hooks/useLargeTitle.ts). It rises the last few
@@ -668,16 +601,19 @@ export const SCROLL_EDGE_DIVIDER = sx(s.scrollEdge);
 export const DETAIL_TOPBAR_TITLE_TEXT = sx(s.titleText);
 export const TURN_SPACER = sx(s.turnSpacer);
 
-/** List pages laid out in the pull request list's centred column: the bar's
- *  title takes the same column so it lines up with the list below. */
-export const LIST_COLUMN_VIEWS: ReadonlySet<Route["view"]> = new Set<
-  Route["view"]
->(["prs", "feed", "issues"]);
-
-/** Pages whose controls fill the actions slot beside the title. */
-export const TOPBAR_ACTION_VIEWS: ReadonlySet<Route["view"]> = new Set<
-  Route["view"]
->(["prs", "issues", "archived"]);
+/** Routes whose page heads itself with a `Page` (ui/page.tsx): the app's
+ *  plain title row stays out of their way, so the page's header row is the
+ *  top of the panel. `new` is the New session dialog over the home page,
+ *  which names itself. */
+export const PAGE_VIEWS: ReadonlySet<Route["view"]> = new Set<Route["view"]>([
+  "prs",
+  "feed",
+  "issues",
+  "archived",
+  "inbox",
+  "tasks",
+  "new",
+]);
 
 /** AppContent's own boxes: the boot screen, the session column, the
  *  inline new-session card and the phone's floating +. */

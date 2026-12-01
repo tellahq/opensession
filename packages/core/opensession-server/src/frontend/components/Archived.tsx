@@ -1,11 +1,11 @@
 import { repoLabel } from "../lib/repo-label";
 import { cn } from "../ui/cn";
+import { Page } from "../ui/page";
 import { FALLBACK_REPO, sessionRepoOr } from "../lib/session-repo";
 import { sessionSourceLabel } from "../lib/brand";
 import { SOURCE_CHIP, sourceChipTone } from "../lib/source-chip-classes";
 import {
   ARCHIVED_LIST,
-  ARCHIVED_PAGE_COLUMN,
   ARCHIVED_PHONE_SEARCH_DOCK,
   ARCHIVED_ROW,
   ARCHIVED_SWIPE_ACTION,
@@ -20,7 +20,6 @@ import {
   ARCHIVED_SECTION_ROWS,
 } from "../lib/archived-classes";
 import React, { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 import { z } from "zod";
 import type { UnifiedSession } from "../lib/types";
 import { relativeTime, archiveSessionApi } from "../lib/api";
@@ -60,8 +59,6 @@ interface Props {
   loaded: boolean;
   onSelect: (session: UnifiedSession) => void;
   onChanged: () => void;
-  /** The desktop pane's top bar, where this page's controls go. */
-  topbarActionsEl?: HTMLElement | null;
 }
 
 // Same key the sidebar persists its group/repo/sort choices under, so the
@@ -229,13 +226,7 @@ function originChip(s: UnifiedSession): { label: string; tone: string } | null {
   return null;
 }
 
-export function Archived({
-  sessions,
-  loaded,
-  onSelect,
-  onChanged,
-  topbarActionsEl,
-}: Props) {
+export function Archived({ sessions, loaded, onSelect, onChanged }: Props) {
   const currentUser = useCurrentUser();
   const isPhone = useIsPhone();
   const roster = usePeople();
@@ -616,23 +607,13 @@ export function Archived({
     </>
   );
 
-  const desktopPortaled = !!topbarActionsEl && !isPhone;
-
   return (
-    <div data-page-scroll className="min-h-0 w-full flex-1 overflow-y-auto">
-      {desktopPortaled ? createPortal(actions, topbarActionsEl) : null}
-      <div
-        className={cn(
-          ARCHIVED_PAGE_COLUMN,
-          "pb-12 pt-8 phone:px-3.5 phone:pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] phone:pt-2 phone:[body.kb-open_&]:pb-[5rem] phone:[body.kb-open_&]:pt-[max(env(safe-area-inset-top,0px),8px)]",
-        )}
-      >
-        {!isPhone && !desktopPortaled ? (
-          <div className="mb-3 flex items-center gap-2">{actions}</div>
-        ) : null}
-        <div className="mb-3 hidden min-w-0 items-center gap-1 overflow-x-auto phone:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {renderFilters("start")}
-        </div>
+    <Page
+      title="Archived"
+      controls={isPhone ? renderFilters("start") : actions}
+    >
+      {/* Room at the bottom for the phone's docked search field. */}
+      <div className="phone:pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))] phone:[body.kb-open_&]:pb-[5rem]">
         {archived.length === 0 && !loaded ? (
           // Not "nothing archived" — nothing YET. Claiming the list is empty
           // while it is still in flight is what makes a slow load read as data
@@ -843,6 +824,6 @@ export function Archived({
       {isPhone ? (
         <div className={ARCHIVED_PHONE_SEARCH_DOCK}>{searchAction}</div>
       ) : null}
-    </div>
+    </Page>
   );
 }
