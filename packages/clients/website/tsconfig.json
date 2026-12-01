@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "target": "ES2017",
+    "target": "ES2020",
     "lib": ["dom", "dom.iterable", "dom.asynciterable", "esnext"],
     "allowJs": false,
     "skipLibCheck": true,
@@ -22,6 +22,7 @@
   "include": [
     "next-env.d.ts",
     "../../core/opensession-server/src/frontend/lib/novnc.d.ts",
+    "../../core/opensession-server/src/frontend/lib/fonts.d.ts",
     ".next/types/**/*.ts",
     "**/*.ts",
     "**/*.tsx",
