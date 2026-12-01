@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import {
   useCallback,
   useEffect,
@@ -96,18 +97,14 @@ import {
 import { useDeskShowNavigation } from "./hooks/useDeskShowNavigation";
 import { ensureDesk } from "./lib/desk";
 import {
-  DETAIL_TOPBAR,
-  DETAIL_TOPBAR_TITLE,
-  DETAIL_TOPBAR_TITLE_TEXT,
+  appContentStyles as styles,
+  appShellStyles as shell,
   PAGE_VIEWS,
-  NEW_LAYOUT_SIDEBAR_REOPEN,
-  tabSplitDropPreviewClass,
 } from "./lib/app-shell-classes";
 import { appTopbarTitle } from "./lib/app-topbar-title";
 import type { AppProps, PendingCreateDraft } from "./lib/app-types";
 import { dropStagingAttachments } from "./lib/attachments";
 import { NEW_SESSION_DRAFT_KEY, clearDraft, saveDraft } from "./lib/drafts";
-import { MOBILE_FAB } from "./lib/fab-classes";
 import { pickLandingSession } from "./lib/landing-session";
 import { receiveMention, receiveMentionsCleared } from "./lib/mentions";
 import { InboxPage } from "./components/notifications/InboxPage";
@@ -1292,11 +1289,11 @@ export function AppContent({
       <RunningCloseDialog {...runningCloseDialog} />
       <div className="app">
         {!forceFirstMile && onboarding.state === "loading" ? (
-          <div className="flex h-[100dvh] items-center justify-center bg-bg">
+          <div {...stylex.props(styles.boot)}>
             <LoadingState>Preparing Open Session…</LoadingState>
           </div>
         ) : !forceFirstMile && onboarding.state === "failed" ? (
-          <div className="flex h-[100dvh] flex-col items-center justify-center gap-4 bg-bg px-6 text-center">
+          <div {...stylex.props(styles.boot, styles.bootFailed)}>
             <LoadingState>Couldn&rsquo;t check onboarding.</LoadingState>
             <Button onClick={() => void onboarding.refetch()}>Try again</Button>
           </div>
@@ -1418,15 +1415,23 @@ export function AppContent({
     							    anchor the open sidebar's brand row uses. */}
                       <span
                         className={cn(
-                          "sidebar-reopen absolute top-[calc((var(--desktop-header-h)-33px)/2)] left-2 z-float hidden",
-                          NEW_LAYOUT_SIDEBAR_REOPEN,
-                          sidebarCollapsed && "desktop:inline-flex",
+                          "sidebar-reopen",
+                          stylex.props(
+                            shell.reopen,
+                            sidebarCollapsed && shell.reopenShown,
+                          ).className,
                         )}
                       >
                         <Button
                           variant="ghost"
                           size="md"
-                          icon={panelIcon}
+                          className={stylex.props(shell.reopenButton).className}
+                          icon={
+                            <IconSidebarLeft
+                              size={24}
+                              {...stylex.props(shell.reopenGlyph)}
+                            />
+                          }
                           onClick={toggleSidebarCollapsed}
                           aria-label="Show sidebar"
                         />
@@ -1440,10 +1445,12 @@ export function AppContent({
                     sidebarCollapsed={sidebarCollapsed}
                   >
                     <TopBar
-                      className={cn(
-                        DETAIL_TOPBAR,
-                        focusedPhoneReview && "phone:hidden",
-                      )}
+                      className="detail-topbar"
+                      xstyle={[
+                        shell.scrollEdge,
+                        shell.topbar,
+                        focusedPhoneReview && shell.topbarPhoneHidden,
+                      ]}
                       ref={setTopbarEl}
                     >
                       {plainTitleRow && (
@@ -1451,9 +1458,12 @@ export function AppContent({
                         // pages, and a page keeps its name in its body. The bar picks
                         // that name up once it has scrolled out of sight, the way the
                         // chat header names the session. See hooks/useLargeTitle.ts.
-                        <TopBarTitle className={DETAIL_TOPBAR_TITLE}>
+                        <TopBarTitle
+                          className="detail-topbar-title wco-chrome"
+                          xstyle={shell.title}
+                        >
                           <span
-                            className={DETAIL_TOPBAR_TITLE_TEXT}
+                            {...stylex.props(shell.titleText)}
                             data-shown={titleHandedOver || undefined}
                           >
                             {topbarTitle}
@@ -1464,7 +1474,12 @@ export function AppContent({
                   </PaneTopRow>
                   {splitDropSide && (
                     <div
-                      className={tabSplitDropPreviewClass(splitDropSide)}
+                      {...stylex.props(
+                        shell.dropPreview,
+                        splitDropSide === "left"
+                          ? shell.dropPreviewLeft
+                          : shell.dropPreviewRight,
+                      )}
                       // Once there IS a split, the preview outlines the column the
                       // tab would join at its real width — the even halves it
                       // defaults to are only right for the drop that creates one.
@@ -1708,14 +1723,14 @@ export function AppContent({
                         )
                       )
                     ) : (
-                      <div className="flex min-h-0 flex-1 flex-col">
+                      <div {...stylex.props(styles.column)}>
                         {(() => {
                           const isLoading =
                             loading || route.id === pendingSessionId;
                           if (sessionsError && !isLoading) {
                             return (
                               <EmptyState
-                                className="flex-1"
+                                className={stylex.props(styles.fill).className}
                                 title="Couldn't load this session"
                                 action={
                                   <Button
@@ -1737,7 +1752,7 @@ export function AppContent({
                               <div role="status" aria-label="Loading session">
                                 <PageLoader
                                   weight={3}
-                                  className="size-8 text-accent"
+                                  xstyle={styles.sessionLoader}
                                 />
                               </div>
                             );
@@ -1748,7 +1763,9 @@ export function AppContent({
                               ? "Starting a new workspace…"
                               : "Starting a new session…";
                           return isLoading ? (
-                            <LoadingState className="flex-1">
+                            <LoadingState
+                              className={stylex.props(styles.fill).className}
+                            >
                               {title}
                             </LoadingState>
                           ) : (
@@ -1775,7 +1792,9 @@ export function AppContent({
                       Check the connection to this server.
                     </EmptyState>
                   ) : productEmpty && githubConnectionState === "loading" ? (
-                    <LoadingState className="min-h-0 flex-1">
+                    <LoadingState
+                      className={stylex.props(styles.fillShrink).className}
+                    >
                       Checking GitHub…
                     </LoadingState>
                   ) : productEmpty ? (
@@ -1789,8 +1808,8 @@ export function AppContent({
 							   sidebar +): one instance at a time, and since both persist
 							   the same "new-session" draft, whatever was typed here is
 							   already in the one that opens. */
-                    <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-5 py-8">
-                      <div className="flex w-full max-w-170 flex-col">
+                    <div {...stylex.props(styles.column, styles.inlinePalette)}>
+                      <div {...stylex.props(styles.inlinePaletteCard)}>
                         {!palette.open && (
                           <NewSession
                             inline
@@ -1867,12 +1886,12 @@ export function AppContent({
             />
 
             {/* Mobile-only floating + on your root list page. */}
-            {!mobileDetail && !borrowedSidebar && (
+            {isPhone && !mobileDetail && !borrowedSidebar && (
               <Button
                 variant="primary"
                 size="fab"
                 icon={<IconPlus size={24} aria-hidden="true" />}
-                className={MOBILE_FAB}
+                className={stylex.props(styles.fab).className}
                 onClick={() => openPalette()}
                 aria-label="New session"
               />
