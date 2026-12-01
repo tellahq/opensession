@@ -38,6 +38,8 @@ import { ChannelComposer } from "./ChannelComposer";
 import { VideoPlayer } from "../media/VideoPlayer";
 import { AudioClip, FileCard } from "./MessageFileCards";
 import { EmojiPicker } from "./EmojiPicker";
+import { emojiByChar } from "../../lib/emoji";
+import { noteEmojiUse } from "../../lib/emoji-frequent-pref";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
 import { SlackText } from "./SlackText";
@@ -675,7 +677,11 @@ export function ChannelMessageRow({
               <ContextMenu.Item
                 key={name}
                 aria-label={`React with :${name}:`}
-                onClick={() => onReact(name, char)}
+                onClick={() => {
+                  onReact(name, char);
+                  const entry = emojiByChar(char);
+                  if (entry) noteEmojiUse(entry);
+                }}
                 className="size-8 justify-center p-0 text-item-title phone:size-11 phone:text-section-title"
               >
                 {char}
