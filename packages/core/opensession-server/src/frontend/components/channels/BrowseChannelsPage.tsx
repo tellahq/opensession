@@ -17,7 +17,7 @@ import { CreateChannelDialog } from "./CreateChannelDialog";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
-const HASH_GLYPH = <IconHash size={22} />;
+const HASH_GLYPH = <IconHash size={40} />;
 const ROW_HASH = <IconHash size={20} className="mt-0.5 shrink-0 text-faint" />;
 const JOINED_GLYPH = (
   <IconCheck size={14} dense className="shrink-0 text-green" />
@@ -110,7 +110,7 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
         </InlineAlert>
       ) : !shown.length ? (
         <EmptyState
-          className="py-12"
+          placement="page"
           icon={HASH_GLYPH}
           title="No channels found"
         >

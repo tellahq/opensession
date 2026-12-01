@@ -65,7 +65,7 @@ import {
 
 /** Where the state sits — decides padding, alignment and whether it draws its
  * own surface. Never the meaning: the same state reads the same everywhere. */
-export type StatePlacement = "block" | "card" | "row";
+export type StatePlacement = "block" | "card" | "row" | "page";
 
 /** A tone's ink at a fixed strength over whatever is behind it. */
 const ink = (c: string, pct: number) =>
@@ -97,6 +97,41 @@ const styles = stylex.create({
   // Lives inside a card's row list: matches SettingRow's padding so it lands
   // on the same left edge as the rows it replaces.
   row: { paddingInline: space.s20, paddingBlock: space.s16 },
+  // Stands in for a whole page's list (Notifications, Tasks, the Channels
+  // pages): a large glyph on a soft plate, and the words in grey so the mark
+  // leads and nothing shouts. A list or a card keeps `block`.
+  page: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: space.s6,
+    paddingTop: geometry.emptyPageTop,
+    paddingBottom: space.s48,
+    textAlign: "center",
+  },
+  pageMark: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: geometry.emptyPageMark,
+    height: geometry.emptyPageMark,
+    marginBottom: space.s12,
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.settingsPlate,
+    color: color.faint,
+  },
+  pageTitle: {
+    fontSize: text.dialogTitle,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  pageBody: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.faint,
+  },
 
   emptyIcon: { color: color.faint },
   emptyTitle: {
@@ -304,6 +339,7 @@ const placements = {
   block: styles.block,
   card: styles.card,
   row: styles.row,
+  page: styles.page,
 } satisfies Record<StatePlacement, StyleXStyles>;
 
 export function EmptyState({
@@ -316,21 +352,39 @@ export function EmptyState({
   children,
   ...props
 }: Omit<React.ComponentPropsWithoutRef<"div">, "title"> & {
-  /** 22px glyph from components/icons.tsx. Block placement only — in a row
-   *  or card it would out-weigh the sentence beside it. */
+  /** A glyph from components/icons.tsx: 22px in a block, 40px on a page.
+   *  Block and page placements only; in a row or card it would out-weigh
+   *  the sentence beside it. */
   icon?: React.ReactNode;
   title?: React.ReactNode;
   /** Usually a <Button size="sm">: the one thing that fills the emptiness. */
   action?: React.ReactNode;
   placement?: StatePlacement;
 }) {
-  const block = placement === "block";
+  const page = placement === "page";
+  const block = placement === "block" || page;
   return (
     <div {...props} {...sx(placements[placement], className, style)}>
-      {block && icon && <span {...stylex.props(styles.emptyIcon)}>{icon}</span>}
-      {title && <div {...stylex.props(styles.emptyTitle)}>{title}</div>}
+      {block && icon && (
+        <span {...stylex.props(page ? styles.pageMark : styles.emptyIcon)}>
+          {icon}
+        </span>
+      )}
+      {title && (
+        <div {...stylex.props(page ? styles.pageTitle : styles.emptyTitle)}>
+          {title}
+        </div>
+      )}
       {children && (
-        <div {...sx([styles.emptyBody, block && styles.measure], SELECTABLE)}>
+        <div
+          {...sx(
+            [
+              page ? styles.pageBody : styles.emptyBody,
+              block && styles.measure,
+            ],
+            SELECTABLE,
+          )}
+        >
           {children}
         </div>
       )}
