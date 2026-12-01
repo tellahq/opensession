@@ -236,7 +236,11 @@ const styles = stylex.create({
     },
     ...pressable,
   },
-  completedCheck: { marginLeft: space.s4, flexShrink: 0, color: color.accentInk },
+  completedCheck: {
+    marginLeft: space.s4,
+    flexShrink: 0,
+    color: color.accentInk,
+  },
   chevron: {
     marginRight: space.s2,
     flexShrink: 0,
