@@ -114,11 +114,16 @@ function ServerHealthPopover() {
                   {formatResourcePercent(resourcePercent(latest, key))}
                 </span>
               </span>
-              <ResourceGraph
-                samples={samples}
-                metric={key}
-                className="h-1 w-full text-dim"
-              />
+              {/* The fixed band holds the line, positioned out of the flex
+                  column: as a flex item the SVG could grow to its own
+                  proportions, pushing each line to a different height. */}
+              <span className="relative block h-1 w-full overflow-hidden text-dim">
+                <ResourceGraph
+                  samples={samples}
+                  metric={key}
+                  className="absolute inset-0 size-full"
+                />
+              </span>
             </span>
           ))}
         </span>

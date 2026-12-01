@@ -1,6 +1,36 @@
+import * as stylex from "@stylexjs/stylex";
 import { Field, FieldGrid, Input } from "../ui/input";
+import {
+  color,
+  font,
+  leading,
+  media,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { GithubPrivateKeyField } from "./GithubPrivateKeyField";
 import { SecretField, type SetupGithub } from "./setup-shared";
+
+const styles = stylex.create({
+  fields: { display: "flex", flexDirection: "column", gap: space.s16 },
+  /** One column at every width. Stated per width: a media rule outranks the
+   *  grid's own two-column default, which would otherwise win the tie. */
+  singleColumn: {
+    gridTemplateColumns: {
+      default: "repeat(1, minmax(0, 1fr))",
+      [media.phone]: "repeat(1, minmax(0, 1fr))",
+      [media.desktop]: "repeat(1, minmax(0, 1fr))",
+    },
+  },
+  mono: { fontFamily: font.mono },
+  hint: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.faint,
+  },
+});
 
 export function GithubAppFields({
   github,
@@ -40,7 +70,7 @@ export function GithubAppFields({
   onPrivateKeyChange: (value: string) => void;
 }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div {...stylex.props(styles.fields)}>
       <SecretField
         name="Client id"
         type="text"
@@ -53,11 +83,17 @@ export function GithubAppFields({
         onChange={onClientIdChange}
         onToggleClear={onToggleClientIdClear}
       />
-      <FieldGrid className={showInstallationOwner ? undefined : "grid-cols-1"}>
+      <FieldGrid
+        className={
+          showInstallationOwner
+            ? undefined
+            : stylex.props(styles.singleColumn).className
+        }
+      >
         <Field label="App slug">
           <Input
             type="text"
-            className="font-mono"
+            xstyle={styles.mono}
             value={appSlug}
             onChange={(event) => onAppSlugChange(event.target.value)}
             placeholder="open-session-example"
@@ -67,7 +103,7 @@ export function GithubAppFields({
             autoComplete="off"
             spellCheck={false}
           />
-          <span className="text-meta leading-snug text-faint">
+          <span {...stylex.props(styles.hint)}>
             From github.com/apps/&lt;slug&gt;. Identifies App-authored activity.
           </span>
         </Field>
@@ -75,7 +111,7 @@ export function GithubAppFields({
           <Field label="Installation owner">
             <Input
               type="text"
-              className="font-mono"
+              xstyle={styles.mono}
               value={installationOwner}
               onChange={(event) =>
                 onInstallationOwnerChange(event.target.value)
@@ -87,7 +123,7 @@ export function GithubAppFields({
               autoComplete="off"
               spellCheck={false}
             />
-            <span className="text-meta leading-snug text-faint">
+            <span {...stylex.props(styles.hint)}>
               Optional default for GitHub calls that do not name a repository.
             </span>
           </Field>
