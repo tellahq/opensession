@@ -105,6 +105,14 @@ function control(message: CollabControl): Uint8Array {
 export class DocsCollab {
   private readonly rooms = new Map<string, Room>();
   private readonly conns = new Map<string, Conn>();
+  /** Pages under a move or delete (`fence`), by room key, whether or not
+   *  a room is open: new editors wait until it finishes. */
+  private readonly pathFences = new Map<
+    string,
+    { count: number; done: Promise<void>; release: () => void }
+  >();
+  /** Frames from editors waiting on a fenced page, by connection. */
+  private readonly waiting = new Map<string, Uint8Array[]>();
 
   constructor(
     private readonly service: DocsService,
@@ -116,7 +124,8 @@ export class DocsCollab {
         this.applyExternal(space, path, markdown),
       onLinkRewrite: (space, path, edit) => this.rewrite(space, path, edit),
       onMove: (space, from, to) => this.move(space, from, to),
-      handOff: (space, paths, write) => this.handOff(space, paths, write),
+      handOff: (space, paths, write, commit) =>
+        this.handOff(space, paths, write, commit),
       onRemove: (space, path) => this.remove(space, path),
       fence: (space, paths) => this.fence(space, paths),
     };
@@ -270,13 +279,28 @@ export class DocsCollab {
   }
 
   async open(connId: string, space: string, path: string, user: DocsAuthor) {
+    // A page being moved or deleted opens once that finishes: at its old
+    // path if the move failed, or not at all if it went.
+    const key = roomKey(space, path);
+    let early: Uint8Array[] = [];
+    if (this.pathFences.has(key)) {
+      this.waiting.set(connId, early);
+      for (
+        let gate = this.pathFences.get(key);
+        gate;
+        gate = this.pathFences.get(key)
+      )
+        await gate.done;
+      if (this.waiting.get(connId) !== early) return; // Left while waiting.
+      this.waiting.delete(connId);
+    }
     const room = this.openRoom(space, path);
     const conn: Conn = {
       id: connId,
       user,
       room,
       clients: new Set(),
-      queue: [],
+      queue: early,
     };
     this.conns.set(connId, conn);
     room.conns.set(connId, conn);
@@ -324,6 +348,11 @@ export class DocsCollab {
   }
 
   message(connId: string, data: Uint8Array) {
+    const early = this.waiting.get(connId);
+    if (early) {
+      early.push(new Uint8Array(data));
+      return;
+    }
     const conn = this.conns.get(connId);
     if (!conn) return;
     if (conn.queue) {
@@ -368,6 +397,7 @@ export class DocsCollab {
   }
 
   close(connId: string) {
+    if (this.waiting.delete(connId)) return;
     const conn = this.conns.get(connId);
     if (!conn) return;
     this.conns.delete(connId);
@@ -471,8 +501,24 @@ export class DocsCollab {
       (room) => room.space === space && wanted.has(room.path),
     );
     for (const room of rooms) room.fences++;
+    const keys = paths.map((path) => roomKey(space, path));
+    for (const key of keys) {
+      const gate = this.pathFences.get(key);
+      if (gate) {
+        gate.count++;
+        continue;
+      }
+      const { promise, resolve } = Promise.withResolvers<void>();
+      this.pathFences.set(key, { count: 1, done: promise, release: resolve });
+    }
     await Promise.all(rooms.map((room) => this.save(room)));
     return () => {
+      for (const key of keys) {
+        const gate = this.pathFences.get(key);
+        if (!gate || --gate.count) continue;
+        this.pathFences.delete(key);
+        gate.release();
+      }
       for (const room of rooms) {
         room.fences--;
         if (room.fences) continue;
@@ -598,16 +644,18 @@ export class DocsCollab {
 
   /**
    * The pages moved to another space: write the edits their rooms hold to
-   * the new copies with `write`, until a pass finds none, then close the
-   * rooms in that same tick, so no frame lands in between. People in them
-   * are not carried over, since they may not reach the other space. A
-   * failed write marks every drained room dirty again and rethrows, so the
-   * edits stay and save to the page where it still is.
+   * the new copies with `write` and `commit` them, repeating while edits
+   * arrive during a commit, and close the rooms in the same tick as the
+   * pass that finds nothing new, so no frame lands in between. People in
+   * them are not carried over, since they may not reach the other space.
+   * A failed write or commit marks every drained room dirty again and
+   * rethrows, so the edits stay and save to the page where it still is.
    */
   async handOff(
     space: string,
     paths: string[],
     write: (path: string, markdown: string) => Promise<void>,
+    commit: () => Promise<void>,
   ) {
     const rooms: Room[] = [];
     for (const path of paths) {
@@ -616,7 +664,9 @@ export class DocsCollab {
     }
     await Promise.all(rooms.map((room) => room.ready));
     const drained: Array<{ room: Room; authors: DocsAuthor[] }> = [];
-    try {
+    // Write every room's edits until a pass finds none; true if any.
+    const drain = async () => {
+      let any = false;
       for (let wrote = true; wrote;) {
         wrote = false;
         for (const room of rooms) {
@@ -634,8 +684,16 @@ export class DocsCollab {
           room.authors.clear();
           drained.push({ room, authors });
           await write(room.path, markdown);
-          wrote = true;
+          wrote = any = true;
         }
+      }
+      return any;
+    };
+    try {
+      for (let committed = false; ; committed = true) {
+        const wrote = await drain();
+        if (committed && !wrote) break;
+        await commit();
       }
     } catch (error) {
       for (const { room, authors } of drained) {

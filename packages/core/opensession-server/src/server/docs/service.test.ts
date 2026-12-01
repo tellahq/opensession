@@ -408,15 +408,20 @@ describe("docs service", () => {
     // Ada types again while the first batch is being written.
     const handOff = service.hooks.handOff!;
     let typed = false;
-    service.hooks.handOff = (space, paths, write) =>
-      handOff(space, paths, async (path, markdown) => {
-        if (!typed) {
-          typed = true;
-          text().insert(7, " three");
-          await tick(10);
-        }
-        await write(path, markdown);
-      });
+    service.hooks.handOff = (space, paths, write, commit) =>
+      handOff(
+        space,
+        paths,
+        async (path, markdown) => {
+          if (!typed) {
+            typed = true;
+            text().insert(7, " three");
+            await tick(10);
+          }
+          await write(path, markdown);
+        },
+        commit,
+      );
     const moved = await service.moveToSpace(
       "user-ada",
       "Plan.md",
@@ -445,10 +450,15 @@ describe("docs service", () => {
     const paragraph = a.doc.getXmlFragment("default").get(0) as Y.XmlElement;
     (paragraph.get(0) as Y.XmlText).insert(3, " two");
     const handOff = service.hooks.handOff!;
-    service.hooks.handOff = (space, paths) =>
-      handOff(space, paths, async () => {
-        throw new Error("disk full");
-      });
+    service.hooks.handOff = (space, paths, _write, commit) =>
+      handOff(
+        space,
+        paths,
+        async () => {
+          throw new Error("disk full");
+        },
+        commit,
+      );
     await expect(
       service.moveToSpace("user-ada", "Plan.md", "team", null),
     ).rejects.toThrow("disk full");
@@ -460,6 +470,123 @@ describe("docs service", () => {
     expect(
       await readFile(join(base, "work", "user-ada", "Plan.md"), "utf8"),
     ).toBe("One two\n");
+  }, 30_000);
+
+  test("edits typed while the copy is committed reach it before the source goes", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("user-ada", { title: "Plan", markdown: "One\n" });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "user-ada", "Plan.md", { name: "Ada" });
+    a.hello();
+    const paragraph = a.doc.getXmlFragment("default").get(0) as Y.XmlElement;
+    const handOff = service.hooks.handOff!;
+    let commits = 0;
+    service.hooks.handOff = (space, paths, write, commit) =>
+      handOff(space, paths, write, async () => {
+        if (!commits++) (paragraph.get(0) as Y.XmlText).insert(3, " two");
+        await tick(10);
+        await commit();
+      });
+    const moved = await service.moveToSpace(
+      "user-ada",
+      "Plan.md",
+      "team",
+      null,
+    );
+    expect(commits).toBe(2);
+    expect(await readFile(join(base, "work", "team", moved), "utf8")).toBe(
+      "One two\n",
+    );
+    const status = await git(["status", "--porcelain"], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(status.stdout).toBe("");
+  }, 30_000);
+
+  test("a failed commit of the copy leaves the page and its edits where they were", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("user-ada", { title: "Plan", markdown: "One\n" });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "user-ada", "Plan.md", { name: "Ada" });
+    a.hello();
+    const release = await collab.fence("user-ada", ["Plan.md"]);
+    const paragraph = a.doc.getXmlFragment("default").get(0) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(3, " two");
+    const handOff = service.hooks.handOff!;
+    let written = "";
+    service.hooks.handOff = (space, paths, write) =>
+      handOff(
+        space,
+        paths,
+        async (path, markdown) => {
+          written = markdown;
+          await write(path, markdown);
+        },
+        async () => {
+          throw new Error("commit failed");
+        },
+      );
+    await expect(
+      service.moveToSpace("user-ada", "Plan.md", "team", null),
+    ).rejects.toThrow("commit failed");
+    release();
+    // The hand-off wrote the edit to the copy, which then went.
+    expect(written).toBe("One two\n");
+    expect((await service.tree("team")).map((e) => e.path)).toEqual([
+      "Welcome.md",
+    ]);
+    const status = await git(["status", "--porcelain"], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(status.stdout).toBe("");
+    // The editor is still in the page, and the edit saves where it is.
+    expect(a.controls).not.toContainEqual({ t: "removed" });
+    await collab.flush("user-ada", []);
+    expect(
+      await readFile(join(base, "work", "user-ada", "Plan.md"), "utf8"),
+    ).toBe("One two\n");
+  }, 30_000);
+
+  test("a page under a move opens only once the move finishes", async () => {
+    const { service, collab, clients } = await setup();
+    await service.createPage("user-ada", { title: "Plan", markdown: "One\n" });
+    // Nobody has the page open when the move starts.
+    const release = await collab.fence("user-ada", ["Plan.md"]);
+    const b = new FakeClient("b", collab);
+    clients.set("b", b);
+    const opened = collab.open("b", "user-ada", "Plan.md", { name: "Bo" });
+    b.hello();
+    await tick(20);
+    expect(b.controls).toEqual([]);
+    release();
+    await opened;
+    expect(b.controls[0]).toMatchObject({ t: "hello" });
+    // The step 1 sent while waiting is answered once the room opens.
+    await tick(20);
+    expect(b.text()).toContain("One");
+  }, 30_000);
+
+  test("a page opened during a move to another space finds it gone", async () => {
+    const { service, collab, clients } = await setup();
+    await service.createPage("user-ada", { title: "Plan", markdown: "One\n" });
+    const b = new FakeClient("b", collab);
+    clients.set("b", b);
+    let opened: Promise<void> | null = null;
+    const handOff = service.hooks.handOff!;
+    service.hooks.handOff = (space, paths, write, commit) =>
+      handOff(space, paths, write, async () => {
+        opened = collab.open("b", "user-ada", "Plan.md", { name: "Bo" });
+        await tick(10);
+        await commit();
+      });
+    await service.moveToSpace("user-ada", "Plan.md", "team", null);
+    await opened;
+    expect(b.controls).toContainEqual({
+      t: "error",
+      message: "Page not found.",
+    });
   }, 30_000);
 
   test("links inside a page moved to another space follow its new name", async () => {
@@ -530,6 +657,23 @@ describe("docs service", () => {
     expect(
       await service.resolve("team", "/Product/Roadmap", "Design/Index.md"),
     ).toBe("Product/Roadmap.md");
+  }, 30_000);
+
+  test("a page renamed to a title ending in .md keeps its links", async () => {
+    const { service } = await setup();
+    await service.createPage("team", { title: "Roadmap" });
+    await service.createPage("team", {
+      title: "Index",
+      markdown: "See [[Roadmap]].\n",
+    });
+    // The title field appends .md to the title it is given.
+    await service.move("team", "Roadmap.md", "Release.md.md");
+    expect((await service.read("team", "Index.md")).markdown).toBe(
+      "See [[/Release.md.md]].\n",
+    );
+    expect(await service.resolve("team", "/Release.md.md", "Index.md")).toBe(
+      "Release.md.md",
+    );
   }, 30_000);
 
   test("Plan.MD and Plan.md are one name", async () => {

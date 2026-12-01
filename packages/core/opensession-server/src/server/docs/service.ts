@@ -115,14 +115,17 @@ export interface DocsServiceHooks {
   /**
    * A page and its subpages are moving to another space: write the edits
    * their open rooms hold (applying held frames, until none is left) with
-   * `write`, then close the rooms in the same tick as the last check. A
-   * failed write keeps every room open and dirty, and rethrows. Called with
-   * the move's locks held, so `write` must not take them again.
+   * `write` and `commit` them, repeating while edits arrive during the
+   * commit, then close the rooms in the same tick as the last check. A
+   * failed write or commit keeps every room open and dirty, and rethrows,
+   * so the edits save to the page where it still is. Called with the
+   * move's locks held, so `write` and `commit` must not take them again.
    */
   handOff?: (
     space: string,
     paths: string[],
     write: (path: string, markdown: string) => Promise<void>,
+    commit: () => Promise<void>,
   ) => Promise<void>;
   /** A page went to the trash; its room closes. */
   onRemove?: (space: string, path: string) => void;
@@ -1292,34 +1295,64 @@ export class DocsService {
               if (next !== null && next !== text)
                 await this.writeAtomic(this.abs(toSpace, newPath), next);
             }
-            // Edits the open pages hold go to the copy now, under both
-            // locks and before the source goes, and their rooms close in
-            // the same tick as the last check. If that fails, the copy goes
-            // and the source and its rooms stay as they were.
-            if (this.hooks.handOff)
-              await this.hooks
-                .handOff(space, moved, async (p, markdown) => {
-                  const dest = renames.get(p);
-                  if (!dest) return;
-                  await this.writeAtomic(
-                    this.abs(toSpace, dest),
-                    rebase(markdown, p) ?? markdown,
-                  );
-                })
-                .catch(async (error) => {
-                  await rm(this.abs(toSpace, unique), { force: true });
-                  await rm(this.abs(toSpace, pageFolder(unique)), {
-                    recursive: true,
-                    force: true,
-                  });
-                  throw error;
+            // The copy is committed before the source goes. Edits the open
+            // pages hold go into it first, under both locks, and their rooms
+            // close only once a pass after the commit finds nothing new.
+            // Until the copy is committed, a failure removes it and the
+            // source and its rooms stay as they were; after that, the
+            // source stays too, so nothing typed is lost.
+            const destWork = this.workDir(toSpace);
+            let committed = false;
+            const commit = async () => {
+              this.state(toSpace).index = null;
+              const head = async () =>
+                (
+                  await git(["rev-parse", "HEAD"], { cwd: destWork })
+                ).stdout.trim();
+              const before = await head();
+              try {
+                await this.commitNow(
+                  toSpace,
+                  committed
+                    ? `Edit ${pageTitle(unique)}`
+                    : `Move ${pageTitle(unique)} here`,
+                  author,
+                );
+              } catch (error) {
+                // A commit made but not pushed is kept: the next commit
+                // pushes it.
+                if ((await head().catch(() => before)) === before) throw error;
+                console.warn(`[docs] push failed for ${toSpace}:`, error);
+              }
+              committed = true;
+            };
+            const write = async (p: string, markdown: string) => {
+              const dest = renames.get(p);
+              if (!dest) return;
+              await this.writeAtomic(
+                this.abs(toSpace, dest),
+                rebase(markdown, p) ?? markdown,
+              );
+            };
+            try {
+              if (this.hooks.handOff)
+                await this.hooks.handOff(space, moved, write, commit);
+              else await commit();
+            } catch (error) {
+              if (!committed) {
+                await rm(this.abs(toSpace, unique), { force: true });
+                await rm(this.abs(toSpace, pageFolder(unique)), {
+                  recursive: true,
+                  force: true,
                 });
-            this.state(toSpace).index = null;
-            await this.commitNow(
-              toSpace,
-              `Move ${pageTitle(unique)} here`,
-              author,
-            );
+                await git(["reset", "-q"], {
+                  cwd: destWork,
+                  check: false,
+                });
+                this.state(toSpace).index = null;
+              }
+              throw error;
+            }
             await rm(this.abs(space, clean), { force: true });
             await rm(this.abs(space, pageFolder(clean)), {
               recursive: true,
@@ -1727,13 +1760,13 @@ export function rewriteLinks(
         const same = name.includes("/") ? full : pageTitle(expected) + ext;
         // The shortest spelling that finds the page: as written, then its
         // path (which a sibling folder can still shadow), then the path
-        // from the space's root, which nothing shadows.
+        // from the space's root, which nothing shadows. A rooted target
+        // ending in .md names the file exactly, so `Release.md.md` needs
+        // its full filename.
         const next =
-          wiki.after(same, newPath) === expected
-            ? same
-            : wiki.after(full, newPath) === expected
-              ? full
-              : `/${full}`;
+          [same, full, `/${full}`].find(
+            (spelling) => wiki.after(spelling, newPath) === expected,
+          ) ?? `/${expected}`;
         if (next !== name) {
           node.attrs = { ...node.attrs, target: next + rest };
           changed = true;
