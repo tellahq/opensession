@@ -1,12 +1,27 @@
 import React, { useState } from "react";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
 import {
   DEFAULT_APP_ICON_URL,
   useOrganizationIcon,
 } from "../hooks/useOrganizationIcon";
+import type { Styles } from "../ui/sx";
+import { controlHeight, corner, radius } from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  icon: {
+    display: "block",
+    width: controlHeight.touch,
+    height: controlHeight.touch,
+  },
+  organization: {
+    borderRadius: radius.control,
+    objectFit: "cover",
+    ["cornerShape"]: corner.squircle,
+  },
+});
 
 /** The organization mark when configured, with the bundled app mark as fallback. */
-export function OrganizationAppIcon({ className }: { className?: string }) {
+export function OrganizationAppIcon({ xstyle }: { xstyle?: Styles }) {
   const configuredSrc = useOrganizationIcon();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const usesOrganizationIcon =
@@ -15,11 +30,10 @@ export function OrganizationAppIcon({ className }: { className?: string }) {
 
   return (
     <img
-      className={cn(
-        usesOrganizationIcon
-          ? "block size-11 rounded-control object-cover"
-          : "block size-11",
-        className,
+      {...stylex.props(
+        styles.icon,
+        usesOrganizationIcon && styles.organization,
+        xstyle,
       )}
       src={src}
       alt=""

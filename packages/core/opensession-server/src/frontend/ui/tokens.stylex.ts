@@ -45,6 +45,9 @@ export const color = stylex.defineConsts({
   selected: "var(--selected)",
   /** Opaque track surface: switches, meters, neutral badges. */
   active: "var(--bg-active)",
+  /** The well code and logs sit in, and its ink. */
+  codeWell: "var(--code-well)",
+  codeWellInk: "var(--code-well-ink)",
   // Ink.
   fg: "var(--text)",
   dim: "var(--text-dim)",
