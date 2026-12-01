@@ -16,6 +16,7 @@ import type {
 import type { RichAttachment, RichBlock } from "../../../shared/slack-rich";
 import type { RichTextBlock } from "../../../shared/slack-richtext";
 import type { ChannelBookmark } from "../../../shared/slack-pins";
+import type { SlackSelf, StatusBody } from "../../../shared/slack-status";
 import { BASE_PATH } from "../base";
 import { BASE, request } from "./request";
 
@@ -252,6 +253,7 @@ export type {
   ChannelDetails,
   ChannelMember,
 } from "../../../shared/slack-channel-details";
+export type { SlackSelf } from "../../../shared/slack-status";
 export type {
   SlackPerson,
   SlackPersonStatus,
@@ -531,5 +533,30 @@ export function remindMessage(
     method: "POST",
     body: { ts, at },
     label: "Couldn't set the reminder",
+  });
+}
+
+/** You: your card, status, and whether you set yourself away. */
+export function fetchSelf(): Promise<SlackSelf> {
+  return request<SlackSelf>("/slack/me", {
+    label: "Couldn't load your status",
+  });
+}
+
+/** Set your Slack status; empty text and emoji clear it. */
+export function setStatus(body: StatusBody): Promise<{ ok: boolean }> {
+  return request("/slack/me/status", {
+    method: "POST",
+    body,
+    label: "Couldn't update your status",
+  });
+}
+
+/** Set yourself away, or back to active. */
+export function setAway(away: boolean): Promise<{ ok: boolean }> {
+  return request("/slack/me/presence", {
+    method: "POST",
+    body: { away },
+    label: away ? "Couldn't set you away" : "Couldn't set you active",
   });
 }

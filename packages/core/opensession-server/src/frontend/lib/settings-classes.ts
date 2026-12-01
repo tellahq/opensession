@@ -123,13 +123,13 @@ const styles = stylex.create({
     flexDirection: "column",
     overflow: "hidden",
     // A window, not a dialog: rounder than Modal's corner, as macOS draws
-    // one, with the nav pane inset concentric inside it.
+    // one.
     borderRadius: radius.window,
     ["cornerShape"]: corner.squircle,
     "--smooth-ring-color": color.dialogRing,
     // Glass: the page shows through, blurred and a little more saturated,
     // the way a macOS window takes the colour of what is behind it. Mostly
-    // the canvas, so the cards on it and the nav pane carry the light, not
+    // the canvas, so the cards on it carry the light, not
     // a wash of colour across the whole window.
     backgroundColor: `color-mix(in srgb, ${color.settingsCanvas} 86%, transparent)`,
     backdropFilter: WINDOW_GLASS,
@@ -147,27 +147,22 @@ const styles = stylex.create({
     minHeight: 0,
     flex: "1 1 0%",
   },
-  // The nav is a pane floating inside the window, as macOS 26 settings draws
-  // its sidebar: inset on three sides, its corners concentric with the
-  // window's, and a touch of the accent in its glass so the window is not
-  // all grey without washing the page in colour.
+  // The nav sits flush in the window, a shade darker than the page as
+  // Granola draws it, with one hairline down its right edge. Its gutter is
+  // wider than the app sidebar's so the rows keep clear of the window's
+  // round corners.
   nav: {
     position: "relative",
     display: "flex",
     width: geometry.settingsNavWidth,
     flexShrink: 0,
     flexDirection: "column",
-    margin: space.s8,
-    marginRight: space.s0,
-    overflow: "hidden",
-    borderRadius: radius.windowPane,
-    ["cornerShape"]: corner.squircle,
-    "--smooth-ring-color": color.dialogRing,
-    backgroundColor: `color-mix(in srgb, ${color.settingsCard} 62%, transparent)`,
-    backgroundImage: `linear-gradient(to bottom, color-mix(in oklab, ${color.accent} 7%, transparent), color-mix(in oklab, ${color.accent} 3%, transparent))`,
-    boxShadow: shadow.ringSm,
-    paddingInline: space.s12,
-    paddingBlock: space.s14,
+    borderRightWidth: geometry.hairline,
+    borderRightStyle: "solid",
+    borderRightColor: color.divider,
+    backgroundColor: `color-mix(in srgb, ${color.settingsNav} 70%, transparent)`,
+    paddingInline: space.s16,
+    paddingBlock: space.s16,
   },
   navList: {
     marginInline: `calc(-1 * ${space.s6})`,
@@ -239,8 +234,7 @@ const styles = stylex.create({
     paddingTop: geometry.settingsContentTop,
   },
   contentTool: {
-    borderRadius: radius.windowPane,
-    ["cornerShape"]: corner.squircle,
+    margin: space.s0,
     backgroundColor: color.page,
     minHeight: 0,
     paddingInline: space.s0,
@@ -357,8 +351,8 @@ const styles = stylex.create({
   accountFooter: {
     position: "sticky",
     bottom: space.s0,
-    marginInline: `calc(-1 * ${space.s12})`,
-    marginBottom: `calc(-1 * ${space.s14})`,
+    marginInline: `calc(-1 * ${space.s16})`,
+    marginBottom: `calc(-1 * ${space.s16})`,
     marginTop: "auto",
     display: "flex",
     flexDirection: "column",
@@ -368,7 +362,7 @@ const styles = stylex.create({
     // Clear, like the nav above it: the section list scrolls in its own box,
     // so nothing passes under the footer, and a fill here cut a grey band
     // across the tinted window.
-    paddingInline: space.s6,
+    paddingInline: space.s10,
     paddingBottom: space.s10,
     paddingTop: space.s10,
   },
@@ -453,7 +447,7 @@ export const SETTINGS_NAV = cn(
  */
 export const SETTINGS_NAV_SEARCH = cn(
   SCROLL_EDGE_DIVIDER,
-  "pb-2 after:-inset-x-3",
+  "pb-2 after:-inset-x-4",
 );
 
 /**
@@ -599,7 +593,7 @@ export const SETTINGS_SHEET_EMPTY = cn(SELECTABLE, sx(styles.sheetEmpty));
 
 /**
  * The desktop nav's account block: sticky at the bottom of the column, on the
- * nav pane's own surface. Its 6px gutter is the list's outdent spelled
+ * nav's own surface. Its 10px gutter is the list's outdent spelled
  * forwards, so the account row and Sign out sit on the same rail as the
  * sections.
  */
