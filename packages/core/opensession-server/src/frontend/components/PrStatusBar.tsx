@@ -47,7 +47,6 @@ import {
   PR_HEAD,
   PR_HEAD_ERROR,
   PR_BAR_STATE_TEXT,
-  PR_STATE_TEXT,
   PR_SUMMARY_BAND_BG,
 } from "../lib/pr-tone-classes";
 // The summary variant renders into the workspace summary card, so it borrows
@@ -96,7 +95,6 @@ import { MergeUndoControl } from "./pr/MergeUndoControl";
 import { PrStackChip } from "./pr/StackPopover";
 import { PrHeadChip } from "./pr/PrHeadChip";
 import { PrSurfaceButton } from "./pr/PrSurfaceButton";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import {
   IconArrowDownShort,
   IconArrowUpShort,
@@ -640,7 +638,6 @@ export function PrStatusBar({
   const [error, setError] = useState<string | null>(null);
   const [isArchived, setIsArchived] = useState(!!archived);
   const [confirmForce, forceConfirmation] = useConfirm();
-  const newLayout = useNewLayoutPref();
 
   useEffect(() => setIsArchived(!!archived), [archived]);
 
@@ -1595,11 +1592,11 @@ export function PrStatusBar({
     );
   }
 
-  // The new layout's window row keeps the PR to a glyph and its number. The
-  // action waits in the chip's hover card, except while it is in flight (a
-  // push running, a merge's undo window, a prompt the agent is on), when
-  // the row shows it so it can't vanish with the card.
-  if (variant === "header" && newLayout && pr) {
+  // The window row keeps the PR to a glyph and its number. The action waits
+  // in the chip's hover card, except while it is in flight (a push running,
+  // a merge's undo window, a prompt the agent is on), when the row shows it
+  // so it can't vanish with the card.
+  if (variant === "header" && pr) {
     const actionLive = !!busy || mergePhase === "scheduled" || !!prompted;
     return (
       <div className={PR_HEAD}>
@@ -1636,27 +1633,10 @@ export function PrStatusBar({
     );
   }
 
+  // No PR of its own, only other PRs of the session.
   if (variant === "header") {
     return (
       <div className={PR_HEAD}>
-        {/* Left of the PR chip: a stack layer's first fact is that it is one
-				    of several, and the merge action takes the whole set. */}
-        {pr && (
-          <PrStackChip
-            pr={pr}
-            tone={headline.tone}
-            headline={headlineLabel}
-            repo={primaryRepoId}
-            onOpenPr={(r, branch) => onOpenPrTab?.({ repo: r, branch })}
-          />
-        )}
-        {pr && (
-          <PrNumberChip
-            pr={pr}
-            tone={headline.tone}
-            onOpenPrTab={() => onOpenPrTab?.()}
-          />
-        )}
         {/* No room for a row of chips in the session header — the siblings
 				    collapse into one `+N` menu in their worst tone. */}
         <PrRefChips
@@ -1665,22 +1645,6 @@ export function PrStatusBar({
           primaryRepo={primaryRepoId}
           onOpen={onOpenPrTab}
         />
-        {headline.key === "running" && pr && (
-          <PrChecksPopover
-            checks={pr.checks}
-            trigger={
-              <a
-                className={`${PR_BAR_STATE} ${PR_STATE_TEXT[headline.tone]}`}
-                href={pr.url}
-                target="_blank"
-                rel="noopener"
-                onClick={(event) => openInReview(event, onOpenChecksTab)}
-              >
-                {headlineLabel}
-              </a>
-            }
-          />
-        )}
         {error && (
           <span className={PR_HEAD_ERROR} title={error}>
             {error}

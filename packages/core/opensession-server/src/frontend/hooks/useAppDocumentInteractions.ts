@@ -3,7 +3,6 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { SidebarHandle } from "../components/Sidebar";
 import { getCurrentUser } from "../components/UserPicker";
 import { isSettingsRoute, isToolView, type Route } from "../lib/app-route";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { closestHTMLElement, eventTargetElement } from "../lib/event-target";
 import { trackKeyboardInset } from "../lib/keyboard-inset";
 import { initAlerts } from "../lib/notify";
@@ -88,11 +87,11 @@ export function useAppDocumentInteractions({
   }, [setTabColors]);
 
   // Settings (and the tool surfaces it hosts) render as a full page on
-  // desktop, but as a bottom sheet over the root list on phones. The new
-  // layout takes the tool surfaces back: Automations, Goals and Security are
-  // pages of the app there, listed in Library, and Settings is not involved.
+  // desktop, but as a bottom sheet over the root list on phones. Desktop takes
+  // the tool surfaces back: Automations, Goals and Security are pages of the
+  // app there, listed in Library, and Settings is not involved.
   const isPhone = useIsPhone();
-  const toolPage = useNewLayoutPref() && !isPhone && isToolView(route.view);
+  const toolPage = !isPhone && isToolView(route.view);
   const settingsActive = isSettingsRoute(route) && !toolPage;
   const borrowedSidebar = sidebarFilter.person !== "me";
 
