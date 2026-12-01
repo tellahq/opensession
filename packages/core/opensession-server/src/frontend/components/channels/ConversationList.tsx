@@ -114,6 +114,12 @@ function punchedMask(box: number, at: number, cut: number): string {
 
 /** A face's corner, set inline: the avatar's own corner utility would
  *  outrank a StyleX class. */
+/** The drag data type of a conversation picked up in the sidebar. */
+const CHANNEL_DRAG = "application/x-opensession-channel";
+
+const isChannelDrag = (event: React.DragEvent) =>
+  event.dataTransfer.types.includes(CHANNEL_DRAG);
+
 const FACE_CORNER = { borderRadius: radius.sm };
 
 /** A group message's mark, as Slack draws it: two of the people, the
@@ -305,8 +311,14 @@ function ConversationRow({
   hidden,
   onOpen,
   onNewSection,
+  onDropBefore,
+  drag,
 }: {
+  /** It can be picked up with the mouse and dropped on a section. */
+  drag: boolean;
   conversation: Conversation;
+  /** Mouse drag: a conversation dropped on this row goes just before it. */
+  onDropBefore?: (channelId: string) => void;
   /** A direct message: the person's presence and status emoji. */
   status?: SlackPersonStatus;
   /** A channel: unread mentions of you, as Slack's red badge. */
@@ -338,6 +350,23 @@ function ConversationRow({
                 prefetchConversation(conversation.id);
             }}
             data-channel-unread={(unread && !active) || undefined}
+            // Drag to move: onto a section's header or a row in one.
+            draggable={drag || undefined}
+            onDragStart={(event) => {
+              event.dataTransfer.setData(CHANNEL_DRAG, conversation.id);
+              event.dataTransfer.effectAllowed = "move";
+            }}
+            onDragOver={(event) => {
+              if (!onDropBefore || !isChannelDrag(event)) return;
+              event.preventDefault();
+            }}
+            onDrop={(event) => {
+              const id = event.dataTransfer.getData(CHANNEL_DRAG);
+              if (!onDropBefore || !id) return;
+              event.preventDefault();
+              event.stopPropagation();
+              if (id !== conversation.id) onDropBefore(id);
+            }}
             className={cn(
               sidebarToolRowClass(active),
               classString(
@@ -495,9 +524,42 @@ function Group({
   // Hidden starts folded: it is there to find things, not to read. A
   // folded group still shows its unread rows and the open one, as Slack's.
   const open = !isFolded(group.key, useFlippedGroups());
+  const [dropping, setDropping] = useState(false);
   const sort = useSidebarSort();
   const setOpen = (next: boolean) => setGroupFolded(group.key, !next);
   const section = group.section;
+  // Your sections take drops, and so do Channels and Direct messages,
+  // which take a conversation back out of a section. Mouse only.
+  const target: string | null | undefined = touch
+    ? undefined
+    : section
+      ? section.id
+      : group.key === "channels" || group.key === "direct"
+        ? null
+        : undefined;
+  const dropHandlers =
+    target === undefined
+      ? undefined
+      : {
+          onDragOver: (event: React.DragEvent) => {
+            if (!isChannelDrag(event)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            setDropping(true);
+          },
+          onDragLeave: (event: React.DragEvent) => {
+            const next = event.relatedTarget;
+            if (!(next instanceof Node && event.currentTarget.contains(next)))
+              setDropping(false);
+          },
+          onDrop: (event: React.DragEvent) => {
+            setDropping(false);
+            const id = event.dataTransfer.getData(CHANNEL_DRAG);
+            if (!id) return;
+            event.preventDefault();
+            moveChannelToSection(id, target);
+          },
+        };
   const ids = group.rows.map((row) => row.id);
   const unreadRows = group.rows.filter((row) => row.unread || row.unreadCount);
   const shown = open
@@ -523,7 +585,10 @@ function Group({
   )
     return null;
   return (
-    <div {...stylex.props(styles.group)}>
+    <div
+      {...stylex.props(styles.group, dropping && styles.dropping)}
+      {...dropHandlers}
+    >
       <ContextMenu.Root>
         <ContextMenu.Trigger
           render={
@@ -645,6 +710,15 @@ function Group({
               hidden={group.key === "hidden"}
               onOpen={onOpen}
               onNewSection={onNewSection}
+              drag={!touch && group.key !== "hidden"}
+              onDropBefore={
+                section && !touch && sort === "default"
+                  ? (id) => {
+                      setDropping(false);
+                      moveChannelToSection(id, section.id, conversation.id);
+                    }
+                  : undefined
+              }
             />
           ))}
           {open &&
@@ -826,6 +900,7 @@ export function ConversationList({
                   active={conversation.id === activeId}
                   sections={sections}
                   hidden={hidden.has(conversation.id)}
+                  drag={false}
                   onOpen={openMatch}
                   onNewSection={(channelId) =>
                     setNaming({ mode: "new", channelId, draft: "" })
@@ -966,7 +1041,10 @@ const styles = stylex.create({
   end: { marginLeft: "auto" },
   group: {
     marginTop: { default: space.s12, ":first-child": space.s4 },
+    borderRadius: radius.md,
   },
+  /** A conversation dragged over a group that takes it. */
+  dropping: { backgroundColor: color.selected },
   /** A section's caption: a label, so it brightens but takes no wash. */
   groupHead: {
     display: "flex",

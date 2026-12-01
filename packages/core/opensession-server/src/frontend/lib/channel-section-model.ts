@@ -67,18 +67,21 @@ export function withoutChannel(
   );
 }
 
-/** Put `channelId` at the end of `sectionId`, or back under the built-in
- *  groups with `null`. */
+/** Put `channelId` at the end of `sectionId`, or just before `before`
+ *  in it, or back under the built-in groups with `null`. */
 export function movedChannel(
   sections: readonly ChannelSection[],
   channelId: string,
   sectionId: string | null,
+  before?: string,
 ): ChannelSection[] {
-  return withoutChannel(sections, channelId).map((section) =>
-    section.id === sectionId
-      ? { ...section, channels: [...section.channels, channelId] }
-      : section,
-  );
+  return withoutChannel(sections, channelId).map((section) => {
+    if (section.id !== sectionId) return section;
+    const channels = [...section.channels];
+    const at = before ? channels.indexOf(before) : -1;
+    channels.splice(at < 0 ? channels.length : at, 0, channelId);
+    return { ...section, channels };
+  });
 }
 
 const isDirect = (c: Conversation) => c.kind === "dm" || c.kind === "group";
