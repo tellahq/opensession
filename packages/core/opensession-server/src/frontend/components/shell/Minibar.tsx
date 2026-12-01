@@ -6,7 +6,6 @@ import {
 } from "react";
 import { useNavigation } from "../../hooks/useNavigation";
 import { useChannelNotifications } from "../../hooks/useChannelNotifications";
-import { useNotifications } from "../../hooks/useNotifications";
 import type { Route } from "../../lib/app-route";
 import {
   parseMinibarItems,
@@ -14,7 +13,6 @@ import {
   useMinibarItems,
 } from "../../lib/minibar-pref";
 import type { Place } from "../../lib/new-layout-place";
-import { unreadNotificationCount } from "../../lib/notifications";
 import {
   onSidebarToolsChanged,
   readHiddenSidebarTools,
@@ -141,7 +139,6 @@ const BUBBLE_PLACES: ReadonlySet<string> = new Set<BubbleGlyphId>([
   "sessions",
   "channels",
   "team",
-  "activity",
   "support",
   "library",
 ]);
@@ -260,9 +257,6 @@ export function Minibar({
 }) {
   const navigation = useNavigation();
   const supportIsPage = useSupportIsPage();
-  const unreadNotifications = unreadNotificationCount(
-    useNotifications().threads,
-  );
   const iconStyle = useMinibarIconsPref();
   // A place's glyph, or its bubble under the Bubbly minibar icons setting.
   // A bubble carries its own badge: the accent dot vanished against a
@@ -299,8 +293,7 @@ export function Minibar({
     useHiddenChannels(),
   );
   const unread = (item: MinibarItem) =>
-    (item.id === "activity" && unreadNotifications > 0) ||
-    (item.id === "channels" && channelsUnread);
+    item.id === "channels" && channelsUnread;
   // A place reopens what you last had open in it; a pinned page opens
   // itself.
   const open = (item: MinibarItem) => {

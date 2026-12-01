@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import type {
   CodeFlowResult,
   DiffFileGroup,
+  DirectShip,
   RepoDiff,
   WSClientMessage,
 } from "../lib/types";
@@ -30,10 +31,11 @@ import { Badge } from "../ui/badge";
 import { UnderlineTabs } from "../ui/tabs";
 import { CodeFlow } from "./CodeFlow";
 import { DiffStat } from "./DiffStat";
+import { fullTime } from "../lib/time";
 import { revealDiffFile } from "../lib/diff-navigation";
 import { ruleGroups } from "../lib/review-groups";
 import { useLocalReviewedFiles } from "../hooks/useLocalReviewedFiles";
-import { IconBranches, IconRestore, IconSliders } from "./icons";
+import { IconBranches, IconRestore, IconRocket, IconSliders } from "./icons";
 import { Popover } from "../ui/popover";
 import {
   CodeDisplaySettings,
@@ -45,7 +47,7 @@ import {
   useCodeOrganizationSettings,
 } from "../hooks/useCodeDisplaySettings";
 import { errorMessage } from "../lib/error-message";
-import { DirectShipNotice } from "./ShipActions";
+import { useLatestDirectShip } from "./ShipActions";
 
 interface Props {
   sessionId: string;
@@ -453,15 +455,13 @@ export function DiffPanel({
   // Ship surfaces refetch when the diff or the session's git state moves:
   // a push to the default branch empties the diff and records the ship.
   const shipRevision = `${gitRefreshTick ?? 0}\0${changedReposKey}\0${patchVersion}`;
+  const ship = useLatestDirectShip(sessionId, shipRevision);
   const emptyState = (
-    <DiffEmptyState isRunning={isRunning}>
-      <DirectShipNotice
-        sessionId={sessionId}
-        refreshTick={shipRevision}
-        onShare={onShareShipped}
-        className="mt-2 w-full max-w-105 text-left"
-      />
-    </DiffEmptyState>
+    <DiffEmptyState
+      isRunning={isRunning}
+      ship={ship}
+      onShare={onShareShipped}
+    />
   );
 
   if (loading) return <LoadingState>Loading diff…</LoadingState>;
@@ -731,33 +731,59 @@ export function DiffPanel({
 
 /**
  * Empty state for the Changes tab. Shown both before the first fetch resolves
- * with any changes and when the worktree is genuinely clean. While the agent is
- * actively running we surface a subtle "pulling latest" line — the diff hook
- * polls faster then (8s vs 30s idle) and changes are imminent, so it signals
- * we're watching; once the run finishes the worktree is settled and we drop it.
+ * with any changes and when the worktree is genuinely clean. A workspace that
+ * shipped straight to its default branch is clean because of that ship, so
+ * the state says so instead of "no changes". While the agent is running we
+ * surface a subtle "pulling latest" line: the diff hook polls faster then (8s
+ * vs 30s idle) and changes are imminent.
  */
 function DiffEmptyState({
   isRunning,
-  children,
+  ship,
+  onShare,
 }: {
   isRunning: boolean;
   /** The latest direct ship, when the workspace has shipped. */
-  children?: React.ReactNode;
+  ship?: DirectShip;
+  onShare?: () => void;
 }) {
+  const pulling = isRunning && (
+    <span className="mt-2 flex items-center justify-center gap-2">
+      <Spinner />
+      Pulling latest…
+    </span>
+  );
+  if (!ship)
+    return (
+      <EmptyState
+        placement="page"
+        icon={<IconBranches size={22} />}
+        title="No file changes yet"
+      >
+        Changes appear here.
+        {pulling}
+      </EmptyState>
+    );
+  const shipped = !!ship.shippedAt;
+  const count = ship.commits.length;
   return (
     <EmptyState
       placement="page"
-      icon={<IconBranches size={22} />}
-      title="No file changes yet"
-      action={children}
+      icon={<IconRocket size={22} />}
+      title={shipped ? `Shipped to ${ship.target}` : `Pushed to ${ship.target}`}
+      action={
+        shipped &&
+        onShare && (
+          <Button size="sm" onClick={onShare}>
+            Share in Slack
+          </Button>
+        )
+      }
     >
-      Changes appear here.
-      {isRunning && (
-        <span className="mt-2 flex items-center justify-center gap-2 text-faint">
-          <Spinner className="text-faint" />
-          Pulling latest…
-        </span>
-      )}
+      <span className="font-mono">{ship.sha.slice(0, 7)}</span> · {count} commit
+      {count === 1 ? "" : "s"} ·{" "}
+      {shipped ? fullTime(ship.shippedAt!) : "confirming on the remote"}
+      {pulling}
     </EmptyState>
   );
 }
