@@ -477,8 +477,7 @@ export function DiffPanel({
   );
 
   if (loading) return <LoadingState>Loading diff…</LoadingState>;
-  if (error)
-    return <InlineAlert {...stylex.props(styles.alert)}>{error}</InlineAlert>;
+  if (error) return <InlineAlert xstyle={styles.alert}>{error}</InlineAlert>;
   if (!repos || !repos.length) return emptyState;
 
   // Repos that actually have changes; if none, show the empty state.
@@ -770,7 +769,7 @@ function DiffEmptyState({
   if (!ship)
     return (
       <EmptyState
-        className={stylex.props(styles.empty).className}
+        xstyle={styles.empty}
         icon={<IconBranches size={22} />}
         title="No file changes yet"
       >
@@ -782,7 +781,7 @@ function DiffEmptyState({
   const count = ship.commits.length;
   return (
     <EmptyState
-      className={stylex.props(styles.empty).className}
+      xstyle={styles.empty}
       icon={<IconRocket size={22} />}
       title={shipped ? `Shipped to ${ship.target}` : `Pushed to ${ship.target}`}
       action={
@@ -916,8 +915,7 @@ const styles = stylex.create({
     gap: space.s8,
   },
   mono: { fontFamily: font.mono },
-  // EmptyState's block look sets no height or inline padding, so this class
-  // collides with nothing of its own.
+  /** The Changes tab's empty state fills the pane. */
   empty: {
     height: "100%",
     minHeight: reviewSize.changesEmptyMin,

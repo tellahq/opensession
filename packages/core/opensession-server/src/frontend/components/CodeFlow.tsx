@@ -134,14 +134,10 @@ export function CodeFlow({
     files.set(file, entries);
   }
   if (loading && !data)
-    return (
-      <LoadingState {...stylex.props(styles.tall)}>
-        Mapping code flow…
-      </LoadingState>
-    );
+    return <LoadingState xstyle={styles.tall}>Mapping code flow…</LoadingState>;
   if (error && !data) {
     return (
-      <InlineAlert {...stylex.props(styles.alertAlone)} onRetry={onRetry}>
+      <InlineAlert xstyle={styles.alertAlone} onRetry={onRetry}>
         {error}
       </InlineAlert>
     );
@@ -184,7 +180,7 @@ export function CodeFlow({
         )}
       </header>
       {error && (
-        <InlineAlert {...stylex.props(styles.alert)} onRetry={onRetry}>
+        <InlineAlert xstyle={styles.alert} onRetry={onRetry}>
           {error}
         </InlineAlert>
       )}
