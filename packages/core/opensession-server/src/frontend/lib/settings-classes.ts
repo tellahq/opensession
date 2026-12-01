@@ -183,11 +183,10 @@ const styles = stylex.create({
     textAlign: "left",
     fontSize: text.itemTitle,
     fontWeight: weight.medium,
-    color: {
-      default: color.dim,
-      ":hover": { default: null, [media.hover]: color.fg },
-      ":is([data-active])": color.fg,
-    },
+    // Full ink, as a macOS settings list sets its labels: the coloured tile
+    // beside each one already carries the row, so a dim label only made the
+    // list read greyed out.
+    color: color.fg,
   },
   section: { marginTop: space.s2, width: "100%" },
   content: {
