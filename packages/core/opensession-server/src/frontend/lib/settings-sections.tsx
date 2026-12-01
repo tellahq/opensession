@@ -24,6 +24,7 @@ import {
   IconTarget,
   IconUser,
 } from "../components/icons";
+import type { MarkTone } from "./mark-tile";
 import { SETTINGS_KEYWORDS } from "./settings-search";
 
 const IconProviders = IconLibrary["IconShapes"];
@@ -88,6 +89,9 @@ interface SettingsSection {
   /** A caption inside the tab, for a tab with more than one run of rows. */
   group?: string;
   icon: React.ReactElement<{ size?: number }>;
+  /** The colour of the section's tile in the nav, from the mark palette.
+   *  Neighbours differ so a glance finds a section by its colour. */
+  tone: MarkTone;
 }
 
 export const SECTIONS: SettingsSection[] = [
@@ -96,114 +100,133 @@ export const SECTIONS: SettingsSection[] = [
     label: "Account",
     scope: "personal",
     icon: <IconUser />,
+    tone: "sky",
   },
   {
     key: "keychain",
     label: "Keychain",
     scope: "personal",
     icon: <IconKey />,
+    tone: "orange",
   },
   {
     key: "preferences",
     label: "Preferences",
     scope: "personal",
     icon: <IconSliders />,
+    tone: "indigo",
   },
   {
     key: "appearance",
     label: "Appearance",
     scope: "personal",
     icon: <IconPalette />,
+    tone: "coral",
   },
   {
     key: "notifications",
     label: "Notifications",
     scope: "personal",
     icon: <IconBell />,
+    tone: "green",
   },
   {
     key: "shortcuts",
     label: "Shortcuts",
     scope: "personal",
     icon: <IconKeyboard />,
+    tone: "sky",
   },
   {
     key: "general",
     label: "General",
     scope: "organization",
     icon: <IconHome />,
+    tone: "indigo",
   },
   {
     key: "members",
     label: "Members",
     scope: "organization",
     icon: <IconPeople />,
+    tone: "green",
   },
   {
     key: "repos",
     label: "Repositories",
     scope: "organization",
     icon: <IconBranches />,
+    tone: "orange",
   },
   {
     key: "providers",
     label: "Models",
     scope: "organization",
     icon: <IconProviders />,
+    tone: "coral",
   },
   {
     key: "connections",
     label: "Connections",
     scope: "organization",
     icon: <IconConnections />,
+    tone: "sky",
   },
   {
     key: "library",
     label: "Library",
     scope: "organization",
     icon: <IconBook />,
+    tone: "indigo",
   },
   {
     key: "memory",
     label: "Memory",
     scope: "organization",
     icon: <IconDatabase />,
+    tone: "green",
   },
   {
     key: "audit",
     label: "Audit log",
     scope: "organization",
     icon: <IconFileText2 />,
+    tone: "orange",
   },
   {
     key: "sandboxes",
     label: "Sandboxes",
     scope: "server",
     icon: <IconBox />,
+    tone: "orange",
   },
   {
     key: "runners",
     label: "Runners",
     scope: "server",
     icon: <IconServer />,
+    tone: "indigo",
   },
   {
     key: "ingress",
     label: "Domains",
     scope: "server",
     icon: <IconGlobe />,
+    tone: "sky",
   },
   {
     key: "storage",
     label: "Storage",
     scope: "server",
     icon: <IconArchive />,
+    tone: "green",
   },
   {
     key: "deploys",
     label: "Deploys",
     scope: "server",
     icon: <IconRocket />,
+    tone: "coral",
   },
   {
     key: "automations",
@@ -211,6 +234,7 @@ export const SECTIONS: SettingsSection[] = [
     scope: "organization",
     group: "Automation",
     icon: <IconClock />,
+    tone: "sky",
   },
   {
     key: "goals",
@@ -218,6 +242,7 @@ export const SECTIONS: SettingsSection[] = [
     scope: "organization",
     group: "Automation",
     icon: <IconTarget />,
+    tone: "coral",
   },
   {
     key: "security",
@@ -225,12 +250,14 @@ export const SECTIONS: SettingsSection[] = [
     scope: "organization",
     group: "Automation",
     icon: <IconShieldCheck />,
+    tone: "green",
   },
   {
     key: "papercuts",
     label: "Papercuts",
     scope: "server",
     icon: <IconBandAid />,
+    tone: "orange",
   },
 ];
 
