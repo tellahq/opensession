@@ -204,8 +204,8 @@ const styles = stylex.create({
     flexDirection: "column",
     paddingBottom: space.s40,
   },
+  /** A `<p>` that keeps its default margins, as it always has. */
   note: {
-    margin: 0,
     paddingInline: space.s12,
     fontSize: text.meta,
     fontWeight: weight.regular,

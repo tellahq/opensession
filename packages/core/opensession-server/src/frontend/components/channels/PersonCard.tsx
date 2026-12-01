@@ -218,8 +218,8 @@ const styles = stylex.create({
   handle: { fontSize: text.meta, fontWeight: weight.regular, color: color.dim },
   line: { fontSize: text.label },
   dim: { color: color.dim },
+  /** A `<p>` that keeps its default margins, as it always has. */
   note: {
-    margin: 0,
     fontSize: text.label,
     color: color.dim,
   },

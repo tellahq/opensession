@@ -227,7 +227,7 @@ function RichBlockView({ block }: { block: RichTextBlock }) {
       );
     case "quote":
       return (
-        <blockquote {...stylex.props(styles.quote)}>
+        <blockquote {...stylex.props(styles.quote, styles.quoteFlush)}>
           <RichRuns nodes={block.inlines} />
         </blockquote>
       );
@@ -386,7 +386,6 @@ const styles = stylex.create({
   },
   preBlock: { marginBlock: space.s4 },
   quote: {
-    marginInline: 0,
     marginBlock: space.s2,
     borderLeftWidth: stroke.bar,
     borderLeftStyle: "solid",
@@ -394,6 +393,8 @@ const styles = stylex.create({
     paddingLeft: space.s12,
   },
   quoteDim: { color: color.dim },
+  /** A rich-text quote sits flush; a markup one keeps the default indent. */
+  quoteFlush: { marginInline: 0 },
   paragraph: { margin: 0 },
   codeBlock: { position: "relative", marginBlock: space.s4 },
   /** Slack reveals a code block's copy on hover; touch screens always show
