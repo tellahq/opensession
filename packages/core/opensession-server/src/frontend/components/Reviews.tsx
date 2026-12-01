@@ -17,7 +17,7 @@ import { ListRow } from "../ui/list-row";
 import { Dot, WorkingPill, type DotTone } from "../ui/status";
 import { UnderlineTabs } from "../ui/tabs";
 import { ExpandingSearch } from "./ExpandingSearch";
-import { IconBranches, IconChevronLeft } from "./icons";
+import { IconBranches, IconChevronLeft, IconPullRequest } from "./icons";
 import { PrStateIcon } from "./pr/PrStateIcon";
 
 interface Props {
@@ -423,8 +423,10 @@ export function Reviews({
         </div>
 
         {filtered.length === 0 ? (
-          <div className="flex flex-1 items-center justify-center">
+          <div className="flex flex-1 justify-center">
             <EmptyState
+              placement="page"
+              icon={<IconPullRequest size={22} />}
               title={
                 prSessions.length === 0
                   ? "No pull requests yet"

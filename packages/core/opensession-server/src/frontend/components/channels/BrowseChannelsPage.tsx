@@ -110,7 +110,7 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
         </InlineAlert>
       ) : !shown.length ? (
         <EmptyState
-          className="py-12"
+          placement="page"
           icon={HASH_GLYPH}
           title="No channels found"
         >

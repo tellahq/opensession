@@ -220,7 +220,11 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
             })}
           </ul>
         ) : (
-          <EmptyState icon={<IconPencil size={22} />} title="No drafts">
+          <EmptyState
+            placement="page"
+            icon={<IconPencil size={22} />}
+            title="No drafts"
+          >
             Anything you leave unsent in a message box waits here.
           </EmptyState>
         )
@@ -264,7 +268,7 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
           </ul>
         ) : (
           <EmptyState
-            className="py-12"
+            placement="page"
             icon={<IconClock size={22} />}
             title="Nothing scheduled"
           >
@@ -299,7 +303,11 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
           })}
         </ul>
       ) : (
-        <EmptyState icon={<IconSend size={22} />} title="Nothing sent yet">
+        <EmptyState
+          placement="page"
+          icon={<IconSend size={22} />}
+          title="Nothing sent yet"
+        >
           Messages you send in Slack show here.
         </EmptyState>
       )}

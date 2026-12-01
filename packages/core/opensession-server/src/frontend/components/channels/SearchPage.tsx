@@ -134,7 +134,7 @@ export function SearchPage({
   return (
     <PageLayout title="Search" filters={filters}>
       {!query ? (
-        <EmptyState className="py-12" icon={SEARCH_GLYPH} title="Search Slack">
+        <EmptyState placement="page" icon={SEARCH_GLYPH} title="Search Slack">
           Find messages in every conversation you can read. Slack's modifiers
           work too, like in:#design or from:@name.
         </EmptyState>
@@ -148,7 +148,7 @@ export function SearchPage({
           {error}
         </InlineAlert>
       ) : !results.length ? (
-        <EmptyState className="py-12" icon={SEARCH_GLYPH} title="No matches">
+        <EmptyState placement="page" icon={SEARCH_GLYPH} title="No matches">
           Try other words, or fewer of them.
         </EmptyState>
       ) : (

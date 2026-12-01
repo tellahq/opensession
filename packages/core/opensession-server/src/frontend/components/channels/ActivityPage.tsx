@@ -58,7 +58,7 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
           {error}
         </InlineAlert>
       ) : !items?.length ? (
-        <EmptyState className="py-12" icon={BELL_GLYPH} title="No mentions">
+        <EmptyState placement="page" icon={BELL_GLYPH} title="No mentions">
           When someone mentions you, it shows here.
         </EmptyState>
       ) : (

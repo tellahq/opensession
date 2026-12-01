@@ -303,18 +303,13 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
           ))}
         </CardList>
       ) : (
-        <div
-          // Empty reads as a soft, borderless well rather than a card with
-          // nothing in it: rounder, one step lighter, no outline.
-          className="overflow-hidden rounded-xl bg-raised px-4"
+        <EmptyState
+          placement="page"
+          icon={<IconListCircles size={22} />}
+          title="Nothing on your list"
         >
-          <EmptyState
-            icon={<IconListCircles size={22} />}
-            title="Nothing on your list"
-          >
-            Add a task when something needs your attention.
-          </EmptyState>
-        </div>
+          Add a task when something needs your attention.
+        </EmptyState>
       )}
 
       {done.length > 0 && (

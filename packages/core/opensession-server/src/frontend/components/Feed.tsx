@@ -488,7 +488,11 @@ export function Feed({
               rowClassName="py-4"
             />
           ) : recentPrs.length === 0 && commits.length === 0 ? (
-            <EmptyState icon={<IconFeed size={22} />} title="Nothing yet">
+            <EmptyState
+              placement="page"
+              icon={<IconFeed size={22} />}
+              title="Nothing yet"
+            >
               Work shows up here as the team ships it.
             </EmptyState>
           ) : (
@@ -511,6 +515,7 @@ export function Feed({
                 // on screen, so a sentence that names neither reads as "there
                 // is nothing", which is the one thing it does not mean.
                 <EmptyState
+                  placement="page"
                   icon={<IconFeed size={22} />}
                   title="Nothing shipped yet"
                 >
