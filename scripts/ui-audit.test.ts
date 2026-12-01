@@ -4,6 +4,8 @@ import {
   countButtonRestyles,
   countSmallIconLabelButtons,
   countHoverReveals,
+  countStateRestyles,
+  countContentLoadingMarks,
   stringConstants,
   countStylexRawValues,
   findUnknownThemeTokens,
@@ -170,4 +172,32 @@ test("hover-reveal counts class strings that wait for a group hover", () => {
     />
   `;
   expect(countHoverReveals(src)).toBe(3);
+});
+
+test("state-restyle counts async states that patch their own frame", () => {
+  const src = `
+    <EmptyState placement="page" title="No reports yet" />
+    <EmptyState className="py-12" title="No rows" />
+    <LoadingState
+      placement="row"
+      className={cn("px-2", wide && "max-w-full")}
+    >
+      Checking…
+    </LoadingState>
+    <ListSkeleton rows={3} className="mt-4" />
+    <ListSkeleton rows={3} />
+    <EmptyStateIcon className="size-8" />
+  `;
+  expect(countStateRestyles(src)).toBe(3);
+});
+
+test("content-loading-mark counts a mark where a skeleton would say what is coming", () => {
+  const src = `
+    <LoadingState>Loading reports…</LoadingState>
+    <LoadingState />
+    <LoadingState placement="row">{\`Loading \${name}…\`}</LoadingState>
+    <LoadingState placement="row">Checking Claude…</LoadingState>
+    <LoadingState>{\`Opening #\${n}…\`}</LoadingState>
+  `;
+  expect(countContentLoadingMarks(src)).toBe(3);
 });

@@ -626,6 +626,76 @@ export function countHoverReveals(source: string): number {
   return n;
 }
 
+/**
+ * Each `<Name …>` element in a source: its own attributes (walked to the
+ * tag's closing `>` at brace depth 0, so an expression attribute holding
+ * `=>` or an element does not end it early) and, unless it closes itself,
+ * the text up to the first `</Name>`.
+ */
+function jsxElements(
+  source: string,
+  name: string,
+): { attrs: string; children: string | null }[] {
+  const code = stripComments(source);
+  const out: { attrs: string; children: string | null }[] = [];
+  for (const m of code.matchAll(new RegExp(`<${name}(?![\\w.])`, "g"))) {
+    let depth = 0;
+    let quote = "";
+    let attrs = "";
+    let i = m.index! + m[0].length;
+    for (; i < code.length; i++) {
+      const ch = code[i]!;
+      if (quote) {
+        if (ch === quote) quote = "";
+      } else if (depth === 0 && (ch === '"' || ch === "'")) quote = ch;
+      else if (ch === "{") depth++;
+      else if (ch === "}") depth--;
+      else if (depth === 0 && ch === ">") break;
+      if (depth === 0 && !quote) attrs += ch;
+    }
+    if (attrs.trimEnd().endsWith("/")) {
+      out.push({ attrs, children: null });
+      continue;
+    }
+    const close = code.indexOf(`</${name}>`, i);
+    out.push({
+      attrs,
+      children: close < 0 ? "" : code.slice(i + 1, close),
+    });
+  }
+  return out;
+}
+
+const STATE_PRIMITIVES = ["EmptyState", "LoadingState", "ListSkeleton"];
+
+/**
+ * An async state (`EmptyState`, `LoadingState`, `ListSkeleton`) given its own
+ * className. Its `placement` decides the frame (air, centring, surface), so a
+ * padding or margin patched on at the call site is the same state resting at
+ * a different height on every page: the "too high", "not centred" and "cut
+ * off" reports all come from here.
+ */
+export function countStateRestyles(source: string): number {
+  let n = 0;
+  for (const name of STATE_PRIMITIVES)
+    for (const { attrs } of jsxElements(source, name))
+      if (/\sclassName=/.test(attrs)) n++;
+  return n;
+}
+
+/**
+ * A `LoadingState` standing in for content that is on its way: no label, or
+ * a label that starts with "Loading". When the shape of what is coming is
+ * known, a skeleton in that shape says what is arriving and lands it without
+ * moving the page; the mark is for work in progress (Checking…, Preparing…).
+ */
+export function countContentLoadingMarks(source: string): number {
+  let n = 0;
+  for (const { children } of jsxElements(source, "LoadingState"))
+    if (children === null || /^\s*(?:\{\s*[`"'])?Loading\b/.test(children)) n++;
+  return n;
+}
+
 type Signal = {
   id: string;
   /** One line, printed beside the count: what to reach for instead. */
@@ -980,6 +1050,20 @@ const SIGNALS: Signal[] = [
     instead: "a Button variant in ui/button.tsx; `skin` is for ui/ primitives",
     exempt: ["ui/"],
     count: (source) => occurrences(stripComments(source), /\bskin=\{/g),
+  },
+  {
+    id: "state-restyle",
+    instead:
+      "the state's placement (block, card, row, page, popup) from ui/state.tsx; a frame it lacks is a new placement there, not a className",
+    exempt: ["ui/", "components/DesignSystemGallery.tsx"],
+    count: countStateRestyles,
+  },
+  {
+    id: "content-loading-mark",
+    instead:
+      "a skeleton in the content's shape (ListSkeleton, Skeleton, TranscriptSkeleton in ui/state.tsx); LoadingState is for work in progress, labelled Checking…, Preparing…",
+    exempt: ["ui/", "components/DesignSystemGallery.tsx"],
+    count: countContentLoadingMarks,
   },
   {
     id: "raw-hex-color",
