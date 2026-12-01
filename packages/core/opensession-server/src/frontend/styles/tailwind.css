@@ -322,7 +322,7 @@
   /* The new layout's tab corner, shared by its top corners and the curved
 	   feet where it meets the panel (lib/session-tab-classes.ts): continuous
 	   like the panel's own corners, and the size of the strip's end room. */
-  --radius-tab: calc(18px * var(--rf));
+  --radius-tab: calc(16px * var(--rf));
   /* The workspace panel's corner, the window's own (--pane-r,
 	   base-theme.css): continuous like every other `rounded-*`. */
   --radius-pane: var(--pane-r);
