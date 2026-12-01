@@ -122,6 +122,9 @@ import {
 import { RepoTile } from "../RepoTile";
 import { ModelEffortSelect } from "../ModelEffortSelect";
 import { IconRepo } from "../icons";
+import * as stylex from "@stylexjs/stylex";
+import { color, space, text, weight } from "../../ui/tokens.stylex";
+import { settingsMedia } from "../../lib/settings.stylex";
 
 /** Subscribe a component to one local preference: its current value, kept
  *  in step with changes from anywhere else (another tab, the sidebar, a
@@ -458,10 +461,10 @@ function PersonalPromptPanel() {
           // ten-row grey slab, which is the editor's box rather than its
           // contents and reads as a field you have been locked out of.
           <Skeleton label="Loading your prompt">
-            <SettingsSection className="flex flex-col gap-2.5">
-              <SkeletonBar className="h-2.5 w-[72%]" />
-              <SkeletonBar className="h-2.5 w-[88%]" />
-              <SkeletonBar className="h-2.5 w-[46%]" />
+            <SettingsSection xstyle={styles.ghostSection}>
+              <SkeletonBar width="72%" {...stylex.props(styles.ghostLine)} />
+              <SkeletonBar width="88%" {...stylex.props(styles.ghostLine)} />
+              <SkeletonBar width="46%" {...stylex.props(styles.ghostLine)} />
             </SettingsSection>
           </Skeleton>
         )}
@@ -472,7 +475,7 @@ function PersonalPromptPanel() {
   return (
     <>
       {label}
-      <SettingsSection className="flex flex-col">
+      <SettingsSection xstyle={styles.columnSection}>
         <Textarea
           rows={10}
           placeholder='e.g. "Keep answers short. Prefer tables."'
@@ -513,8 +516,8 @@ function BusyGestureSelect({
 }) {
   const label = `Follow-up behavior for ${glyph}`;
   return (
-    <span className="flex flex-col items-start gap-1">
-      <span className="px-0.5 text-meta font-medium text-faint">{glyph}</span>
+    <span {...stylex.props(styles.keyOption)}>
+      <span {...stylex.props(styles.keyGlyph)}>{glyph}</span>
       <Select
         label={label}
         value={value}
@@ -577,7 +580,7 @@ function ComposerSection() {
             title="While a turn runs"
             desc="Queue waits. Steer joins the current turn."
             control={
-              <div className="flex flex-wrap items-end justify-end gap-x-3 gap-y-2">
+              <div {...stylex.props(styles.keyControls)}>
                 <BusyGestureSelect
                   gesture="enter"
                   glyph={sendKey === "enter" ? "↩" : MOD_ENTER_GLYPH}
@@ -769,7 +772,7 @@ function DictationVocabularySection() {
   return (
     <>
       <SettingsGroupLabel>Dictation words</SettingsGroupLabel>
-      <SettingsSection className="flex flex-col gap-2.5">
+      <SettingsSection xstyle={styles.ghostSection}>
         <Textarea
           aria-label="Dictation custom vocabulary"
           rows={2}
@@ -781,11 +784,11 @@ function DictationVocabularySection() {
             if (dirty) save();
           }}
         />
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-meta text-faint">
+        <div {...stylex.props(styles.voiceHead)}>
+          <span {...stylex.props(styles.voiceHint)}>
             {draft.length}/{MAX_DICTATION_VOCABULARY_CHARS}
           </span>
-          <div className="flex items-center gap-2">
+          <div {...stylex.props(styles.voiceActions)}>
             {saved && (
               <Button
                 size="sm"
@@ -821,3 +824,55 @@ export function AppearancePanel() {
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  ghostSection: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s10,
+  },
+  ghostLine: {
+    // Over SkeletonBar's own height (settingsMedia.over).
+    height: { default: null, [settingsMedia.over]: space.s10 },
+  },
+  columnSection: {
+    display: "flex",
+    flexDirection: "column",
+  },
+  keyOption: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: space.s4,
+  },
+  keyGlyph: {
+    paddingInline: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
+  keyControls: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "flex-end",
+    justifyContent: "flex-end",
+    columnGap: space.s12,
+    rowGap: space.s8,
+  },
+  voiceHead: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s8,
+  },
+  voiceHint: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  voiceActions: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+});

@@ -29,7 +29,7 @@ import {
 } from "../lib/pr-rows";
 import { Button } from "../ui/button";
 import { ListRow } from "../ui/list-row";
-import { Dot, PulseDot } from "../ui/status";
+import { PulseDot } from "../ui/status";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { ResponsiveDialog } from "../ui/sheet";
 import { Page } from "../ui/page";
@@ -52,6 +52,8 @@ import {
 } from "../lib/pr-list-classes";
 import {
   IconArchive,
+  IconArrowDownShort,
+  IconArrowUpShort,
   IconDotsHorizontal,
   IconGitMerge,
   IconPeople,
@@ -129,19 +131,14 @@ function fmtAgentTime(ms: number): string {
   return `${hours >= 10 ? Math.round(hours) : hours.toFixed(1)}h`;
 }
 
-function runningLabel(running: number): string {
-  if (running === 0) return "No agents running";
-  return running === 1 ? "1 agent running" : `${running} agents running`;
-}
-
 // Agent time over the last seven whole days against the seven before them. A
 // percentage is the only shape a trend takes in one clause, and agent time is
 // the field that answers "how much did we get through" without needing a
 // second number beside it. Under 5% is noise at this scale, so it says so
 // rather than reporting a 2% week as movement.
 interface WeekTrend {
-  value: string;
-  detail: string;
+  /** Signed percentage change, or 0 when the weeks are level. */
+  pct: number;
   summary: string;
 }
 
@@ -150,21 +147,36 @@ function weekTrend(stats: HomeStats | null): WeekTrend | null {
   const before = stats?.priorWeek?.durationMs ?? 0;
   if (!now || !before) return null;
   const pct = Math.round(((now - before) / before) * 100);
-  if (Math.abs(pct) < 5) {
-    return {
-      value: "Level",
-      detail: "with last week",
-      summary: "level with last week",
-    };
-  }
-  const direction = pct > 0 ? "busier" : "quieter";
+  if (Math.abs(pct) < 5) return { pct: 0, summary: "level with last week" };
   return {
-    value: `${Math.abs(pct)}%`,
-    detail: `${direction} than last week`,
-    summary: `${Math.abs(pct)}% ${direction} than last week`,
+    pct,
+    summary: `${Math.abs(pct)}% ${pct > 0 ? "busier" : "quieter"} than last week`,
   };
 }
 
+function TrendDetail({ trend }: { trend: WeekTrend | null }) {
+  if (!trend) return <>No week before to compare</>;
+  if (trend.pct === 0) return <>Level with last week</>;
+  const Arrow = trend.pct > 0 ? IconArrowUpShort : IconArrowDownShort;
+  return (
+    <>
+      <span
+        className={cn(
+          "inline-flex items-center gap-0.5 font-medium",
+          trend.pct > 0 ? "text-green" : "text-dim",
+        )}
+      >
+        <Arrow size={12} dense />
+        {Math.abs(trend.pct)}%
+      </span>
+      vs last week
+    </>
+  );
+}
+
+// One figure. The tile's fill is a wash of ink rather than an opaque grey, so
+// it takes on whatever page it sits on: a tinted Glass panel or an accent
+// stays the same hue inside the tile instead of turning into a grey block.
 function OverviewTile({
   label,
   value,
@@ -174,32 +186,26 @@ function OverviewTile({
 }: {
   label: string;
   value?: string;
-  detail?: string;
+  detail?: React.ReactNode;
   live?: boolean;
   loading?: boolean;
 }) {
   return (
-    <span className="min-w-0 rounded-xl bg-raised px-5 py-4">
-      <span className="flex items-center gap-2 text-label font-medium text-dim">
-        {live === undefined ? null : live ? (
-          <PulseDot size={7} />
-        ) : (
-          <Dot tone="line" size="sm" />
-        )}
-        {label}
+    <span className="flex min-w-0 flex-col rounded-2xl bg-hover px-5 py-4 transition-colors group-hover:bg-pressed max-[560px]:px-4">
+      <span className="flex min-w-0 items-center justify-between gap-2 text-label font-medium text-dim">
+        <span className="truncate">{label}</span>
+        {live ? <PulseDot size={7} /> : null}
       </span>
       {loading ? (
-        <span className="mt-2 block h-6 w-16 rounded-sm bg-line motion-safe:animate-pulse" />
+        <span className="mt-2.5 block h-7 w-16 rounded-md bg-pressed motion-safe:animate-pulse" />
       ) : (
-        <span className="mt-1 block truncate text-stat font-semibold text-fg">
+        <span className="mt-1.5 block truncate text-stat font-title text-fg">
           {value}
         </span>
       )}
-      {detail ? (
-        <span className="mt-1 block truncate text-meta text-faint">
-          {detail}
-        </span>
-      ) : null}
+      <span className="mt-1 flex min-w-0 items-center gap-1 truncate text-meta text-faint">
+        {loading ? " " : detail}
+      </span>
     </span>
   );
 }
@@ -218,6 +224,7 @@ function OverviewStats({
   onOpenAnalytics?: () => void;
 }) {
   const today = stats?.today;
+  const week = stats?.completeWeek;
   const trend = weekTrend(stats);
   return (
     <ListRow
@@ -233,12 +240,12 @@ function OverviewStats({
       }
       aria-label="Open Analytics"
       aria-busy={!stats}
-      className="grid grid-cols-2 items-stretch gap-3 rounded-xl p-0 tabular-nums desktop:grid-cols-4"
+      className="group grid grid-cols-2 items-stretch gap-3 rounded-2xl p-0 tabular-nums hover:bg-transparent max-[560px]:gap-2 desktop:grid-cols-4"
     >
       <OverviewTile
         label="Agents running"
         value={String(running)}
-        detail={runningLabel(running)}
+        detail={running > 0 ? "Working now" : "All quiet"}
         live={running > 0}
       />
       <OverviewTile
@@ -250,13 +257,16 @@ function OverviewStats({
       <OverviewTile
         label="Agent time today"
         value={today ? fmtAgentTime(today.durationMs) : undefined}
+        detail={
+          today ? `${fmtCompact(today.outputTokens)} tokens out` : undefined
+        }
         loading={!today}
       />
       <OverviewTile
-        label="Weekly activity"
-        value={trend?.value}
-        detail={trend?.detail}
-        loading={!stats}
+        label="Agent time this week"
+        value={week ? fmtAgentTime(week.durationMs) : undefined}
+        detail={<TrendDetail trend={trend} />}
+        loading={!week}
       />
     </ListRow>
   );

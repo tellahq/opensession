@@ -16,6 +16,15 @@ import {
 import { EmptyState, InlineAlert } from "../../ui/state";
 import { Switch } from "../../ui/switch";
 import { Select, SettingRow } from "./shared";
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  leading,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 
 // ── Papercuts: the cross-session friction log agents append via the
 // opensession-papercuts tools — per-repo toggles + the recent entries. ──
@@ -86,7 +95,7 @@ export function PapercutsPanel() {
         ))}
       </SettingCard>
 
-      <SettingsGroupLabel className="flex items-center justify-between gap-2">
+      <SettingsGroupLabel>
         Last 30 days · {entries.length} logged
         <Select
           label="Filter papercuts by repo"
@@ -105,14 +114,9 @@ export function PapercutsPanel() {
       ) : (
         <SettingCard>
           {entries.map((e, i) => (
-            <div
-              key={`${e.ts}-${i}`}
-              className="border-b border-line px-5 py-3 last:border-b-0"
-            >
-              <div className="text-body leading-relaxed text-fg">
-                {e.message}
-              </div>
-              <div className="mt-1 text-meta text-faint">
+            <div key={`${e.ts}-${i}`} {...stylex.props(styles.entry)}>
+              <div {...stylex.props(styles.entryText)}>{e.message}</div>
+              <div {...stylex.props(styles.entryMeta)}>
                 {[
                   e.repo,
                   e.by,
@@ -129,3 +133,30 @@ export function PapercutsPanel() {
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  entry: {
+    borderBottomStyle: {
+      default: "solid",
+      ":last-child": "solid",
+    },
+    borderBottomWidth: {
+      default: stroke.hairline,
+      ":last-child": 0,
+    },
+    borderColor: color.line,
+    paddingInline: space.s20,
+    paddingBlock: space.s12,
+  },
+  entryText: {
+    fontSize: text.body,
+    lineHeight: leading.relaxed,
+    color: color.fg,
+  },
+  entryMeta: {
+    marginTop: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});
