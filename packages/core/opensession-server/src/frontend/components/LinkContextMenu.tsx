@@ -1,5 +1,7 @@
 import { type MouseEvent, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { Menu, MENU_ICON, MenuLabel } from "../ui/menu";
+import { color } from "../ui/tokens.stylex";
 import { useCopy } from "../ui/copy";
 import { linksInBrowserTab } from "../lib/links-in-browser-tab";
 import { IconArrowUpRight, IconCheck, IconCopy, IconGlobe } from "./icons";
@@ -78,21 +80,14 @@ export function useLinkContextMenu(openBrowser: (url: string) => void) {
               <MenuLabel>Open in Browser tab</MenuLabel>
             </Menu.Item>
             <Menu.Item
-              render={
-                <a
-                  href={menu.url}
-                  target="_blank"
-                  rel="noopener"
-                  className="no-underline"
-                />
-              }
+              render={<a href={menu.url} target="_blank" rel="noopener" />}
             >
               <IconArrowUpRight size={20} className={MENU_ICON} />
               <MenuLabel>Open in new tab</MenuLabel>
             </Menu.Item>
             <Menu.Item closeOnClick={false} onClick={() => copy(menu.url)}>
               {copied ? (
-                <IconCheck size={20} className="text-green" />
+                <IconCheck size={20} {...stylex.props(styles.copied)} />
               ) : (
                 <IconCopy size={20} className={MENU_ICON} />
               )}
@@ -106,3 +101,7 @@ export function useLinkContextMenu(openBrowser: (url: string) => void) {
 
   return { onContextMenu, element };
 }
+
+const styles = stylex.create({
+  copied: { color: color.green },
+});

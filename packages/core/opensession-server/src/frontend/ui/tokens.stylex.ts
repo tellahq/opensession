@@ -698,6 +698,9 @@ export const geometry = stylex.defineConsts({
   /** The conversation picture (Support): two message bubbles, the reply
    *  overlapping the message under it, in a box this wide. */
   emptyChatArtWidth: "124px",
+  /** Short enough that the reply's top third overlaps the message's foot,
+   *  so the two read as one exchange rather than a stack. */
+  emptyChatArtHeight: "68px",
   emptyBubbleWidth: "84px",
   emptyPageMeasure: "44ch",
   turnGap: "18px",

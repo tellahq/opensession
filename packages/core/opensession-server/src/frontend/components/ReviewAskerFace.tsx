@@ -1,3 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
+import { askerBadge } from "../lib/transcript.stylex";
+import { color, radius, space } from "../ui/tokens.stylex";
 import type { ReviewAsker } from "../lib/review-queue";
 import { personNameForGithubLogin } from "../lib/people";
 import { UserAvatar } from "./UserAvatar";
@@ -17,6 +20,30 @@ import { IconEye } from "./icons";
  * and "asked you to review" only for a request made in Open Session, where
  * that is a fact rather than an inference.
  */
+const styles = stylex.create({
+  face: {
+    position: "relative",
+    marginLeft: space.s4,
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+  },
+  badge: {
+    position: "absolute",
+    bottom: askerBadge.offset,
+    right: askerBadge.offset,
+    display: "flex",
+    width: askerBadge.size,
+    height: askerBadge.size,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: color.blue,
+    color: askerBadge.ink,
+    boxShadow: askerBadge.ring,
+  },
+});
+
 export function ReviewAskerFace({ asker }: { asker: ReviewAsker }) {
   // A teammate's GitHub login pictures and reads better as their own name.
   const name =
@@ -25,23 +52,11 @@ export function ReviewAskerFace({ asker }: { asker: ReviewAsker }) {
     ? `Review requested on ${name}'s pull request`
     : `${name} asked you to review this`;
   return (
-    <span
-      className="relative ml-1 flex shrink-0 items-center"
-      title={label}
-      aria-label={label}
-    >
-      <UserAvatar
-        name={name}
-        login={asker.login ?? undefined}
-        size={16}
-        className="shrink-0"
-      />
+    <span {...stylex.props(styles.face)} title={label} aria-label={label}>
+      <UserAvatar name={name} login={asker.login ?? undefined} size={16} />
       {/* Same 12px corner mark the mention badge uses: big enough to read as
 			    deliberate, small enough to leave the face recognisable. */}
-      <span
-        aria-hidden="true"
-        className="absolute -bottom-1 -right-1 flex size-3 items-center justify-center rounded-full bg-blue text-white ring-2 ring-panel"
-      >
+      <span aria-hidden="true" {...stylex.props(styles.badge)}>
         <IconEye size={20} />
       </span>
     </span>

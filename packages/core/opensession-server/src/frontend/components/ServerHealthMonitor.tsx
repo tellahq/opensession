@@ -128,11 +128,16 @@ function ServerHealthPopover() {
                   {formatResourcePercent(resourcePercent(latest, key))}
                 </span>
               </span>
-              <ResourceGraph
-                samples={samples}
-                metric={key}
-                className={stylex.props(styles.graphSpark).className}
-              />
+              {/* The fixed band holds the line, positioned out of the flex
+                  column: as a flex item the SVG could grow to its own
+                  proportions, pushing each line to a different height. */}
+              <span {...stylex.props(styles.sparkBand)}>
+                <ResourceGraph
+                  samples={samples}
+                  metric={key}
+                  className={stylex.props(styles.sparkLine).className}
+                />
+              </span>
             </span>
           ))}
         </span>
@@ -242,7 +247,15 @@ const styles = stylex.create({
     width: controlHeight.xs,
     color: color.dim,
   },
-  graphSpark: { height: space.s4, width: "100%", color: color.dim },
+  sparkBand: {
+    position: "relative",
+    display: "block",
+    height: space.s4,
+    width: "100%",
+    overflow: "hidden",
+    color: color.dim,
+  },
+  sparkLine: { position: "absolute", inset: 0, width: "100%", height: "100%" },
   graphLarge: {
     marginBlock: space.s8,
     height: healthScale.graphHeight,

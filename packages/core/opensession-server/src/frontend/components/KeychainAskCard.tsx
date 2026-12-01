@@ -1,5 +1,16 @@
 import { useState } from "react";
-import { ASK_CARD_SHELL } from "../lib/ask-card-classes";
+import * as stylex from "@stylexjs/stylex";
+import { askCardStyles } from "../lib/ask-card-classes";
+import { SELECTABLE } from "../ui/dialog-styles";
+import {
+  color,
+  font,
+  leading,
+  shadow,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { AGENT_NAME } from "../lib/brand";
 import { answerKeychainAsk } from "../lib/api/settings";
 import {
@@ -80,10 +91,18 @@ function AskCard({
           ];
 
   return (
-    <section className={ASK_CARD_SHELL} aria-label="Keychain request">
-      <div className="flex items-center gap-2">
-        <Dot tone="green" size="sm" className="shadow-halo-green" />
-        <span className="text-label font-semibold text-dim">
+    <section
+      {...stylex.props(askCardStyles.shell)}
+      aria-label="Keychain request"
+    >
+      <div {...stylex.props(styles.status)}>
+        {/* Dot sets no shadow, so the halo class collides with nothing. */}
+        <Dot
+          tone="green"
+          size="sm"
+          className={stylex.props(styles.halo).className}
+        />
+        <span {...stylex.props(styles.statusLabel)}>
           {login
             ? `${AGENT_NAME} wants the password for your login`
             : ask.run
@@ -92,13 +111,10 @@ function AskCard({
         </span>
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div {...stylex.props(styles.copy)}>
         {ask.credentials.map((c, index) => (
-          <p
-            key={index}
-            className="m-0 text-body leading-6 text-fg [overflow-wrap:anywhere]"
-          >
-            <span className="font-semibold">{c.service}</span>
+          <p key={index} {...stylex.props(styles.lead)}>
+            <span {...stylex.props(styles.strong)}>{c.service}</span>
             {c.kind === "login" ? (
               <>
                 : {c.username} on {c.loginUrl}
@@ -108,15 +124,16 @@ function AskCard({
             ) : null}
           </p>
         ))}
-        <p className="m-0 text-supporting text-fg [overflow-wrap:anywhere]">
+        {/* `selectable`: supporting copy stays selectable (base.css). */}
+        <p
+          className={`${SELECTABLE} ${stylex.props(styles.purpose).className}`}
+        >
           {ask.purpose}
         </p>
         {ask.run && (
-          <p className="m-0 font-mono text-meta text-dim [overflow-wrap:anywhere]">
-            {ask.run.command}
-          </p>
+          <p {...stylex.props(styles.detail, styles.mono)}>{ask.run.command}</p>
         )}
-        <p className="m-0 text-meta text-dim">
+        <p {...stylex.props(styles.detail)}>
           Asked by {ask.requestedBy}
           {!login && !ask.run
             ? ` for ${ask.requestedMode === "once" ? "one call" : "7 days"}`
@@ -124,16 +141,16 @@ function AskCard({
         </p>
       </div>
 
-      <p className="m-0 text-meta text-faint">{summary(ask)}</p>
+      <p {...stylex.props(styles.note)}>{summary(ask)}</p>
 
       {error && (
-        <p className="m-0 text-meta text-red" role="alert">
+        <p {...stylex.props(styles.error)} role="alert">
           {error}
         </p>
       )}
 
       {/* The mode the agent asked for is the primary choice. */}
-      <div className="flex flex-wrap items-center justify-end gap-2">
+      <div {...stylex.props(styles.actions)}>
         <Button
           variant="soft"
           size="lg"
@@ -157,3 +174,55 @@ function AskCard({
     </section>
   );
 }
+
+const styles = stylex.create({
+  status: { display: "flex", alignItems: "center", gap: space.s8 },
+  halo: { boxShadow: shadow.haloGreen },
+  statusLabel: {
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  copy: { display: "flex", flexDirection: "column", gap: space.s4 },
+  lead: {
+    margin: 0,
+    fontSize: text.body,
+    lineHeight: leading.box24,
+    overflowWrap: "anywhere",
+    color: color.fg,
+  },
+  strong: { fontWeight: weight.strong },
+  purpose: {
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    overflowWrap: "anywhere",
+    color: color.fg,
+  },
+  detail: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  mono: { fontFamily: font.mono, overflowWrap: "anywhere" },
+  note: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  error: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.red,
+  },
+  actions: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: space.s8,
+  },
+});

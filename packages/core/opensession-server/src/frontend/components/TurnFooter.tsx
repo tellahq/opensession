@@ -3,7 +3,18 @@ import { z } from "zod";
 import type { TranscriptEntry } from "../lib/types";
 import * as stylex from "@stylexjs/stylex";
 import { Button } from "../ui/button";
-import { space } from "../ui/tokens.stylex";
+import { classString } from "../ui/sx";
+import {
+  color,
+  corner,
+  geometry,
+  leading,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { Menu } from "../ui/menu";
 import { Popover } from "../ui/popover";
 import {
@@ -13,7 +24,8 @@ import {
 import { Tooltip } from "../ui/tooltip";
 import { cn } from "../ui/cn";
 import { CodeHighlight } from "./LazyCode";
-import { TOOL_CODE_WELL } from "../lib/tool-classes";
+import { toolStyles } from "../lib/tool-classes";
+import { turnFooterScale } from "../lib/transcript.stylex";
 import {
   IconArrowUpRight,
   IconCheck,
@@ -50,6 +62,147 @@ export interface TouchedFile {
   hunks: string[];
 }
 
+const styles = stylex.create({
+  /** TURN_FOOTER_LIFT, placed by the caller (see below). */
+  lift: { marginTop: `-${space.s10}` },
+  /** The footer's own box sets no margin: the lift is the caller's. */
+  root: { width: "100%" },
+  inlineAssets: {
+    marginInline: "auto",
+    marginBottom: space.s8,
+    display: "flex",
+    width: "100%",
+    maxWidth: turnFooterScale.inlineAssetMax,
+    flexDirection: "column",
+    gap: space.s12,
+  },
+  row: {
+    marginInline: "auto",
+    marginBottom: space.s16,
+    display: "flex",
+    width: "100%",
+    maxWidth: geometry.sessionColumn,
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s2,
+    rowGap: space.s6,
+  },
+  /** Faint meta ahead of the icons. Inset like the first icon's glyph on a
+   *  desktop, flush on a phone, where the icons step back to the reply's
+   *  edge. */
+  duration: {
+    marginRight: space.s6,
+    paddingLeft: { default: space.s4, [media.phone]: 0 },
+    fontSize: text.meta,
+    lineHeight: leading.box16,
+    fontWeight: weight.medium,
+    whiteSpace: "nowrap",
+    color: color.faint,
+  },
+  /** The whole row is always on the page, and muted rather than hidden: an
+   *  action you can see is one you know exists, and faint ink on a
+   *  transparent button is quiet enough to read past. A phone gives each
+   *  action a 44px target; the row steps back by the extra half so the first
+   *  glyph keeps the reply's left edge. */
+  actions: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
+    marginLeft: { default: null, [media.phone]: `-${space.s10}` },
+  },
+  copied: { color: color.green },
+  /** The ⋯ menu names whole tidied paths, so it runs wider than a menu. */
+  menu: { maxWidth: turnFooterScale.menuMax },
+  menuIcon: { color: color.faint },
+  menuInfo: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+    fontSize: text.label,
+    lineHeight: leading.small,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
+  menuFile: { paddingBlock: space.s4 },
+  groupLabel: { paddingTop: space.s2 },
+  /** A file or asset name: one dim line that truncates. */
+  name: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.dim,
+  },
+  grow: { flex: "1" },
+  fullRow: { flexBasis: "100%" },
+  /** Shared line box for asset names and the expanded work summary's
+   *  stats. */
+  footerText: {
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    lineHeight: leading.box16,
+  },
+  chipName: { maxWidth: turnFooterScale.chipNameMax },
+  chipGlyph: {
+    width: space.s16,
+    height: space.s16,
+    flexShrink: 0,
+    color: color.faint,
+  },
+  /** A chip's place in the footer row: a step off its neighbour, and free to
+   *  shrink so its name truncates rather than pushing the row wider. */
+  chip: { marginInlineStart: space.s4, minWidth: 0 },
+  /** A file chip that has nothing to open is its label, without the plate a
+   *  chip you can press wears (`Button variant="soft"`), set on the same
+   *  line. */
+  chipLabel: {
+    marginLeft: space.s4,
+    display: "flex",
+    height: space.s24,
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+    paddingInline: space.s6,
+  },
+  moreChip: {
+    minWidth: null,
+    flexShrink: 0,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+  },
+  faint: { color: color.faint },
+  /** Wide enough for real code, still a card. Shared, so the file chip and
+   *  the fold header's counts open the same object rather than two sizes of
+   *  it. */
+  diffCard: { width: turnFooterScale.diffCardWidth, padding: space.s8 },
+  diffHead: {
+    marginBottom: space.s6,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    paddingInline: space.s4,
+  },
+  statsAnchor: { display: "flex", flexShrink: 0, alignItems: "center" },
+  diffList: {
+    display: "flex",
+    maxHeight: turnFooterScale.diffCardListMax,
+    flexDirection: "column",
+    gap: space.s8,
+    overflowY: "auto",
+  },
+  diffMore: { paddingInline: space.s4, color: color.faint },
+  lineStats: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+  added: { color: color.green },
+  removed: { color: color.red },
+});
+
 /**
  * The row sits 10px into the answer above it, closing the turn's own 18px
  * bottom margin to 8px: these actions belong to that answer, and a full row
@@ -60,7 +213,7 @@ export interface TouchedFile {
  * measurement does not move the row's own start. On the measured wrapper the
  * same class shifts the whole row and remains part of its virtual position.
  */
-export const TURN_FOOTER_LIFT = "-mt-2.5";
+export const TURN_FOOTER_LIFT = classString(styles.lift);
 
 interface Props {
   /** The turn's final answer entry — copy copies its markdown, fork forks from it. */
@@ -123,7 +276,7 @@ export const TurnFooter = function TurnFooter({
   const chips = assets.filter((path) => !inline.includes(path));
 
   return (
-    <div className={cn("w-full", className)}>
+    <div className={cn(stylex.props(styles.root).className, className)}>
       {/* A little wider than the chat column: a page or picture reads better
           with the room, and the column still caps it on a narrow window.
           While the summary card is up the column steps left by
@@ -132,22 +285,22 @@ export const TurnFooter = function TurnFooter({
           right, scaling down as the pane narrows instead of running under
           either edge. */}
       {sessionId && inline.length > 0 && (
-        <div className="mx-auto mb-2 flex w-full max-w-[min(calc(var(--session-col)_+_160px),calc(100%_+_2_*_var(--ws-summary-step,0px)))] flex-col gap-3">
+        <div {...stylex.props(styles.inlineAssets)}>
           {inline.map((path) => (
             <InlineAssetCard key={path} sessionId={sessionId} path={path} />
           ))}
         </div>
       )}
-      <div className="mx-auto mb-4 flex w-full max-w-[var(--session-col)] flex-wrap items-center gap-x-0.5 gap-y-1.5">
+      <div {...stylex.props(styles.row)}>
         {duration && (
           <Tooltip label={fullTime(entry.timestamp)}>
-            <span className={ANSWER_DURATION}>{duration}</span>
+            <span {...stylex.props(styles.duration)}>{duration}</span>
           </Tooltip>
         )}
         {chips.map((path) => (
           <AssetChip key={path} path={path} />
         ))}
-        <div className={ACTIONS}>
+        <div {...stylex.props(styles.actions)}>
           <Tooltip label={copied ? "Copied" : "Copy message"}>
             <Button
               variant="quiet"
@@ -156,7 +309,10 @@ export const TurnFooter = function TurnFooter({
               aria-label={copied ? "Copied" : "Copy message"}
               icon={
                 copied ? (
-                  <IconCheck size={20} className="text-green" />
+                  <IconCheck
+                    size={20}
+                    className={stylex.props(styles.copied).className}
+                  />
                 ) : (
                   <IconCopy size={20} />
                 )
@@ -185,11 +341,14 @@ export const TurnFooter = function TurnFooter({
               side="bottom"
               align="start"
               sideOffset={4}
-              className="max-w-90"
+              xstyle={styles.menu}
             >
               {onFork && (
                 <Menu.Item onClick={() => onFork(entry.id)}>
-                  <IconCopy size={20} className="text-faint" />
+                  <IconCopy
+                    size={20}
+                    className={stylex.props(styles.menuIcon).className}
+                  />
                   Duplicate from here
                 </Menu.Item>
               )}
@@ -201,17 +360,20 @@ export const TurnFooter = function TurnFooter({
                     )
                   }
                 >
-                  <IconLink size={20} className="text-faint" />
+                  <IconLink
+                    size={20}
+                    className={stylex.props(styles.menuIcon).className}
+                  />
                   Copy link
                 </Menu.Item>
               )}
               {(onFork || linkTo) && <Menu.Separator />}
-              <div className="flex items-center gap-2 px-2 py-1.5 text-xs font-medium text-faint">
+              <div {...stylex.props(styles.menuInfo)}>
                 <IconClock size={20} />
                 {fullTime(entry.timestamp)}
               </div>
               {entry.model && (
-                <div className="flex items-center gap-2 px-2 py-1.5 text-xs font-medium text-faint">
+                <div {...stylex.props(styles.menuInfo)}>
                   <IconSparkle size={20} />
                   Written by {messageModelLabel(entry.model)}
                 </div>
@@ -225,16 +387,19 @@ export const TurnFooter = function TurnFooter({
                   {/* GroupLabel MUST live inside a Group — bare it throws Base UI
                     error #31 and white-screens the app on open. */}
                   <Menu.Group>
-                    <Menu.GroupLabel className="pt-0.5">
+                    <Menu.GroupLabel
+                      // GroupLabel sets no top padding of its own.
+                      className={stylex.props(styles.groupLabel).className}
+                    >
                       Changed files
                     </Menu.GroupLabel>
                     {files.slice(0, MAX_MENU_FILES).map((f) => (
                       <div
                         key={f.path}
-                        className="flex items-center gap-2 px-2 py-1 text-xs font-medium text-faint"
+                        {...stylex.props(styles.menuInfo, styles.menuFile)}
                       >
                         <ExtBadge name={fileName(f.path)} />
-                        <span className="min-w-0 flex-1 truncate text-dim">
+                        <span {...stylex.props(styles.name, styles.grow)}>
                           {tidyPath(f.path, pathRoots)}
                         </span>
                         <LineStats
@@ -244,7 +409,7 @@ export const TurnFooter = function TurnFooter({
                       </div>
                     ))}
                     {files.length > MAX_MENU_FILES && (
-                      <div className="px-2 py-1 text-xs font-medium text-faint">
+                      <div {...stylex.props(styles.menuInfo, styles.menuFile)}>
                         +{files.length - MAX_MENU_FILES} more
                       </div>
                     )}
@@ -256,7 +421,8 @@ export const TurnFooter = function TurnFooter({
         </div>
         <TouchedFileChips files={files} max={isPhone ? 1 : MAX_CHIPS} />
         <MessageThreadSummary
-          className="basis-full"
+          // The summary's own classes set no flex basis.
+          className={stylex.props(styles.fullRow).className}
           message={{ entryId: entry.id, author: "Agent", text: entry.content }}
         />
       </div>
@@ -321,19 +487,6 @@ function turnFooterPropsEqual(prev: Props, next: Props): boolean {
   return true;
 }
 
-/** Faint meta ahead of the icons. Inset like the first icon's glyph on a
- * desktop, flush on a phone, where the icons step back to the reply's edge. */
-const ANSWER_DURATION =
-  "mr-1.5 pl-1 phone:pl-0 text-meta leading-4 font-medium whitespace-nowrap text-faint";
-
-/** The whole row is always on the page, and muted rather than hidden: an
- * action you can see is one you know exists, and `text-faint` on a transparent
- * button is quiet enough to read past. The colour is the only thing separating
- * it from the answer — hover and focus still bring both up. */
-// A phone gives each action a 44px target; the row steps back by the extra
-// half so the first glyph keeps the reply's left edge.
-const ACTIONS = "flex items-center gap-0.5 phone:-ml-2.5";
-
 /** Named files in the row; the rest collapse into MoreChip. A phone seats one;
  * the ⋯ menu is the complete list either way. */
 const MAX_CHIPS = 2;
@@ -353,9 +506,6 @@ function messageModelLabel(id: string): string {
   return friendlyModelSlug(slug.replace(/-\d{8}$/, ""));
 }
 
-/** Shared line box for asset names and the expanded work summary's stats. */
-const FOOTER_TEXT = "text-label font-medium leading-4";
-
 /**
  * One scratch file the turn wrote. Clicking lifts it over the conversation;
  * the overlay can promote it into the Assets tab when it needs to stay open.
@@ -373,19 +523,23 @@ function AssetChip({ path }: { path: string }) {
   const body = (
     <>
       <ExtBadge name={name} />
-      <span className={cn("max-w-45 truncate text-dim", FOOTER_TEXT)}>
+      <span {...stylex.props(styles.footerText, styles.name, styles.chipName)}>
         {name}
       </span>
-      <IconArrowUpRight size={20} className="size-4 flex-shrink-0 text-faint" />
+      <IconArrowUpRight
+        size={20}
+        className={stylex.props(styles.chipGlyph).className}
+      />
     </>
   );
-  if (!asset.available) return <span className={CHIP_LABEL}>{body}</span>;
+  if (!asset.available)
+    return <span {...stylex.props(styles.chipLabel)}>{body}</span>;
   return (
     <Tooltip label="Open this file">
       <Button
         variant="soft"
         size="sm"
-        xstyle={chipPlace.chip}
+        xstyle={styles.chip}
         onClick={() => asset.open(path)}
       >
         {body}
@@ -393,16 +547,6 @@ function AssetChip({ path }: { path: string }) {
     </Tooltip>
   );
 }
-
-/** A chip's place in the footer row: a step off its neighbour, and free to
- * shrink so its name truncates rather than pushing the row wider. */
-const chipPlace = stylex.create({
-  chip: { marginInlineStart: space.s4, minWidth: 0 },
-});
-
-/** A file chip that has nothing to open is its label, without the plate a
- * chip you can press wears (`Button variant="soft"`), set on the same line. */
-const CHIP_LABEL = "ml-1 flex h-6 min-w-0 items-center gap-1.5 px-1.5";
 
 /**
  * One file the turn wrote, with the ±lines it moved there, and on click the
@@ -433,7 +577,7 @@ function FileChip({
   const body = (
     <>
       <ExtBadge name={name} />
-      <span className={cn("max-w-45 truncate text-dim", FOOTER_TEXT)}>
+      <span {...stylex.props(styles.footerText, styles.name, styles.chipName)}>
         {name}
       </span>
       <LineStats additions={file.additions} deletions={file.deletions} />
@@ -442,7 +586,7 @@ function FileChip({
   if (!diff)
     return (
       <Tooltip label={path}>
-        <span className={CHIP_LABEL}>{body}</span>
+        <span {...stylex.props(styles.chipLabel)}>{body}</span>
       </Tooltip>
     );
   return (
@@ -452,7 +596,7 @@ function FileChip({
         delay={300}
         closeDelay={120}
         aria-label={`Show what this turn wrote to ${name}`}
-        render={<Button variant="soft" size="sm" xstyle={chipPlace.chip} />}
+        render={<Button variant="soft" size="sm" xstyle={styles.chip} />}
       >
         {body}
       </Popover.Trigger>
@@ -460,7 +604,7 @@ function FileChip({
         side="top"
         align="start"
         elevation="lg"
-        className={DIFF_CARD}
+        xstyle={styles.diffCard}
       >
         <FileDiffCard file={file} roots={roots} />
       </Popover.Popup>
@@ -474,10 +618,6 @@ function FileChip({
 function turnDiff(file: TouchedFile): string {
   return file.hunks.filter(Boolean).join("\n\n");
 }
-
-/** Wide enough for real code, still a card. Shared, so the file chip and the
- * fold header's counts open the same object rather than two sizes of it. */
-const DIFF_CARD = "w-[min(620px,calc(100vw-24px))] p-2";
 
 /** One file inside a diff card: its path over what the turn wrote there. A
  * file whose tool only reported a path keeps the heading and drops the well. */
@@ -493,10 +633,10 @@ function FileDiffCard({
   const diff = turnDiff(file);
   return (
     <div>
-      <div className="mb-1.5 flex items-center gap-1.5 px-1">
+      <div {...stylex.props(styles.diffHead)}>
         <ExtBadge name={name} />
         <span
-          className={cn("min-w-0 flex-1 truncate text-dim", FOOTER_TEXT)}
+          {...stylex.props(styles.footerText, styles.name, styles.grow)}
           title={path}
         >
           {path}
@@ -504,7 +644,7 @@ function FileDiffCard({
         <LineStats additions={file.additions} deletions={file.deletions} />
       </div>
       {diff && (
-        <div className={TOOL_CODE_WELL}>
+        <div {...stylex.props(toolStyles.codeWell)}>
           <CodeHighlight code={diff} lang="diff" />
         </div>
       )}
@@ -576,7 +716,7 @@ export function TurnLineStatsCard({
     <>
       <span
         ref={anchor}
-        className="flex flex-shrink-0 items-center"
+        {...stylex.props(styles.statsAnchor)}
         onMouseEnter={() => {
           if (pointerCanHover()) schedule(true, CARD_OPEN_MS);
         }}
@@ -599,10 +739,10 @@ export function TurnLineStatsCard({
             align="start"
             elevation="lg"
             anchor={anchor}
-            className={DIFF_CARD}
+            xstyle={styles.diffCard}
           >
             <div
-              className="flex max-h-[min(60vh,420px)] flex-col gap-2 overflow-y-auto"
+              {...stylex.props(styles.diffList)}
               onMouseEnter={hold}
               onMouseLeave={() => schedule(false, CARD_CLOSE_MS)}
             >
@@ -610,7 +750,7 @@ export function TurnLineStatsCard({
                 <FileDiffCard key={f.path} file={f} roots={roots} />
               ))}
               {rest > 0 && (
-                <div className={cn("px-1 text-faint", FOOTER_TEXT)}>
+                <div {...stylex.props(styles.footerText, styles.diffMore)}>
                   +{rest} more {rest === 1 ? "file" : "files"}
                 </div>
               )}
@@ -635,8 +775,8 @@ function MoreChip({ files }: { files: TouchedFile[] }) {
           .join(", ") + (files.length > 12 ? ", …" : "")
       }
     >
-      <span className="ml-1 flex h-6 flex-shrink-0 items-center gap-1.5 rounded-md px-1.5">
-        <span className={cn("text-faint", FOOTER_TEXT)}>
+      <span {...stylex.props(styles.chipLabel, styles.moreChip)}>
+        <span {...stylex.props(styles.footerText, styles.faint)}>
           +{files.length} more
         </span>
         <LineStats additions={additions} deletions={deletions} />
@@ -648,21 +788,14 @@ function MoreChip({ files }: { files: TouchedFile[] }) {
 export function LineStats({
   additions,
   deletions,
-  className,
 }: {
   additions: number;
   deletions: number;
-  className?: string;
 }) {
   return (
-    <span
-      className={cn(
-        "flex flex-shrink-0 items-center gap-1 text-label font-medium leading-4",
-        className,
-      )}
-    >
-      <span className="text-green">+{additions}</span>
-      <span className="text-red">-{deletions}</span>
+    <span {...stylex.props(styles.footerText, styles.lineStats)}>
+      <span {...stylex.props(styles.added)}>+{additions}</span>
+      <span {...stylex.props(styles.removed)}>-{deletions}</span>
     </span>
   );
 }
