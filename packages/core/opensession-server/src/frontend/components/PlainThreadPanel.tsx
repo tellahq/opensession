@@ -41,13 +41,12 @@ import { Textarea } from "../ui/input";
 import { PaletteIconButton } from "../ui/palette-icon-button";
 import { Badge } from "../ui/badge";
 import {
+  plainEntryAvatar,
   plainEntryBody,
   plainEntryHead,
-  plainEntryIn,
   plainEntryMeta,
   plainEntryName,
   plainEntryNote,
-  plainEntryOut,
   plainEntryRow,
 } from "../lib/plain-classes";
 import { Button } from "../ui/button";
@@ -201,10 +200,7 @@ export function PlainThreadPanel({ sessionId, threadId, plainUrl }: Props) {
       </div>
 
       {thread?.waitingSince && (
-        <PlainWaitingBanner
-          thread={thread}
-          className="shrink-0 mx-3 mt-2 rounded-md"
-        />
+        <PlainWaitingBanner thread={thread} className="shrink-0 mx-3 mt-2" />
       )}
 
       {thread && (
@@ -289,15 +285,25 @@ export function PlainThreadActions({
   onChanged,
   layout = "stack",
   className,
+  children,
 }: {
   threadId: string;
   thread: PlainThread;
   /** Called after any successful action so the owner can refresh. */
   onChanged: () => void;
-  layout?: "stack" | "bar";
+  /** `stack`: every action, in one wrapping row (the session's Plain tab).
+   *  `properties`: the ticket's fields as chips (status, priority, assignee,
+   *  labels). `commands`: Mark done and the overflow menu, for a bar. */
+  layout?: "stack" | "properties" | "commands";
   className?: string;
+  /** Extra items, placed after the chips or before the commands. */
+  children?: React.ReactNode;
 }) {
-  const inBar = layout === "bar";
+  // The fields sit in a row of their own, so they are chips: a grey plate
+  // each, a step smaller than a standalone control. Elsewhere they share a
+  // row with the commands and keep the raised control's edge.
+  const chipVariant = layout === "properties" ? "soft" : "default";
+  const chipSize = layout === "properties" ? "sm" : undefined;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const currentUser = useCurrentUser();
@@ -392,188 +398,257 @@ export function PlainThreadActions({
   // `render` and the `trailing` outbound arrow are for.
   const plainUrl = plainThreadUrl(threadId);
 
-  return (
-    <div
-      className={cn(
-        "flex gap-1",
-        inBar ? "min-w-0 items-center" : "flex-col",
-        className,
-      )}
-    >
-      {/* Each action draws its own edge (`default`, the raised control),
-			    rather than the set sharing one box. A ghost has no shape until
-			    you hover it, so beside a subject these read as loose words
-			    trailing off it; giving each one a hairline says where a control
-			    starts and ends, and keeps them separable: they are six unrelated
-			    fields, not one segmented choice. */}
-      <div
-        className={cn(
-          "flex items-center gap-1",
-          inBar ? "flex-nowrap" : "flex-wrap",
-        )}
+  const statusMenu = (
+    <Menu.Root>
+      <Menu.Trigger
+        render={
+          <Button
+            variant={chipVariant}
+            size={chipSize}
+            icon={statusGlyph}
+            iconTone="full"
+            caret
+            disabled={busy}
+            aria-label={`Status: ${statusLabel}. Change status`}
+            title="Change status in Plain"
+          >
+            {statusLabel}
+          </Button>
+        }
+      />
+      <Menu.Popup align="start">
+        <PlainStatusItems status={status} onPick={setStatus} />
+      </Menu.Popup>
+    </Menu.Root>
+  );
+  const doneButton =
+    status === "DONE" ? (
+      <Button
+        variant="default"
+        icon={<IconRestore size={20} />}
+        disabled={busy}
+        onClick={() => setStatus("todo")}
+        title="Reopen this thread (back to Todo)"
       >
-        <Menu.Root>
-          <Menu.Trigger
-            render={
-              <Button
-                variant="default"
-                icon={statusGlyph}
-                iconTone="full"
-                caret
-                disabled={busy}
-                aria-label={`Status: ${statusLabel}. Change status`}
-                title="Change status in Plain"
-              >
-                {statusLabel}
-              </Button>
+        Reopen
+      </Button>
+    ) : (
+      <Button
+        variant="default"
+        icon={<IconCheck size={20} />}
+        disabled={busy}
+        onClick={() => setStatus("done")}
+        title="Mark this thread Done in Plain"
+      >
+        Mark done
+      </Button>
+    );
+  const priorityMenu = (
+    <Menu.Root>
+      <Menu.Trigger
+        render={
+          <Button
+            variant={chipVariant}
+            size={chipSize}
+            icon={flagGlyph}
+            iconTone={flagTone ? "full" : "muted"}
+            caret
+            disabled={busy}
+            title="Change priority in Plain"
+          >
+            {priorityLabel(thread.priority)}
+          </Button>
+        }
+      />
+      <Menu.Popup align="start">
+        <PlainPriorityItems
+          priority={thread.priority}
+          onPick={(p) =>
+            run(() => setPlainThreadPriorityApi(threadId, p, currentUser))
+          }
+        />
+      </Menu.Popup>
+    </Menu.Root>
+  );
+  const assigneeMenu = (
+    <Menu.Root>
+      <Menu.Trigger
+        render={
+          <Button
+            variant={chipVariant}
+            size={chipSize}
+            icon={assigneeGlyph}
+            iconTone={thread.assignee ? "full" : "muted"}
+            caret
+            disabled={busy}
+            title={
+              usersError ??
+              (thread.assignee
+                ? `Assigned to ${thread.assignee.name} in Plain`
+                : "Assign this thread to a teammate in Plain")
             }
-          />
-          <Menu.Popup align="start">
-            <PlainStatusItems status={status} onPick={setStatus} />
-          </Menu.Popup>
-        </Menu.Root>
-        {status === "DONE" ? (
+          >
+            {usersError
+              ? "Assign unavailable"
+              : thread.assignee
+                ? thread.assignee.name
+                : "Assign"}
+          </Button>
+        }
+      />
+      <Menu.Popup align="start">
+        <PlainAssigneeItems
+          assigneeId={thread.assignee?.id}
+          users={users}
+          error={usersError}
+          onPick={(userId) =>
+            run(() => setPlainThreadAssigneeApi(threadId, userId, currentUser))
+          }
+        />
+      </Menu.Popup>
+    </Menu.Root>
+  );
+  const labelsMenu = (labelTypesError || (labelTypes?.length || 0) > 0) && (
+    <Menu.Root>
+      <Menu.Trigger
+        render={
+          <Button
+            variant={chipVariant}
+            size={chipSize}
+            icon={<IconTag size={20} />}
+            iconTone={labels.length > 0 ? "full" : "muted"}
+            caret
+            disabled={busy}
+            title={
+              labelTypesError ??
+              (labels.length > 0
+                ? labels.map((l) => l.name).join(", ")
+                : "Labels on this thread in Plain")
+            }
+          >
+            {labelTypesError ? (
+              "Labels unavailable"
+            ) : labels.length > 1 ? (
+              // The first label is the value and the rest a count on a
+              // chip of its own, so "question +1" reads as one label and
+              // one more rather than as a two-word name. The tooltip names
+              // them all. Both are flex items of the button, so each trims
+              // to its cap band like a plain string label does.
+              <>
+                <span className="[text-box:trim-both_cap_alphabetic]">
+                  {labels[0].name}
+                </span>
+                <Badge className="tabular-nums">+{labels.length - 1}</Badge>
+              </>
+            ) : (
+              (labels[0]?.name ?? "Labels")
+            )}
+          </Button>
+        }
+      />
+      <Menu.Popup align="start">
+        <PlainLabelItems
+          labels={labels}
+          labelTypes={labelTypes}
+          error={labelTypesError}
+          onToggle={(lt, existing) =>
+            run(() =>
+              changePlainThreadLabelsApi(
+                threadId,
+                existing
+                  ? { removeLabelIds: [existing.id] }
+                  : { addLabelTypeIds: [lt.id] },
+                currentUser,
+              ),
+            )
+          }
+        />
+      </Menu.Popup>
+    </Menu.Root>
+  );
+  // The way out to Plain folds in here with the two rare actions, so the
+  // ticket's own commands stay one button and a menu.
+  const overflowMenu = (
+    <Menu.Root>
+      <Menu.Trigger
+        render={
           <Button
             variant="default"
-            icon={<IconRestore size={20} />}
+            icon={<IconDotsHorizontal size={20} />}
             disabled={busy}
-            onClick={() => setStatus("todo")}
-            title="Reopen this thread (back to Todo)"
-          >
-            Reopen
-          </Button>
-        ) : (
-          <Button
-            variant="default"
-            icon={<IconCheck size={20} />}
-            disabled={busy}
-            onClick={() => setStatus("done")}
-            title="Mark this thread Done in Plain"
-          >
-            Mark done
-          </Button>
-        )}
-        <Menu.Root>
-          <Menu.Trigger
-            render={
-              <Button
-                variant="default"
-                icon={flagGlyph}
-                iconTone={flagTone ? "full" : "muted"}
-                caret
-                disabled={busy}
-                title="Change priority in Plain"
-              >
-                {priorityLabel(thread.priority)}
-              </Button>
-            }
+            aria-label="More ticket actions"
+            title="More actions"
           />
-          <Menu.Popup align="start">
-            <PlainPriorityItems
-              priority={thread.priority}
-              onPick={(p) =>
-                run(() => setPlainThreadPriorityApi(threadId, p, currentUser))
-              }
-            />
-          </Menu.Popup>
-        </Menu.Root>
-        <Menu.Root>
-          <Menu.Trigger
-            render={
-              <Button
-                variant="default"
-                icon={assigneeGlyph}
-                iconTone={thread.assignee ? "full" : "muted"}
-                caret
-                disabled={busy}
-                title={
-                  usersError ??
-                  (thread.assignee
-                    ? `Assigned to ${thread.assignee.name} in Plain`
-                    : "Assign this thread to a teammate in Plain")
-                }
-              >
-                {usersError
-                  ? "Assign unavailable"
-                  : thread.assignee
-                    ? thread.assignee.name
-                    : "Assign"}
-              </Button>
-            }
-          />
-          <Menu.Popup align="start">
-            <PlainAssigneeItems
-              assigneeId={thread.assignee?.id}
-              users={users}
-              error={usersError}
-              onPick={(userId) =>
-                run(() =>
-                  setPlainThreadAssigneeApi(threadId, userId, currentUser),
-                )
-              }
-            />
-          </Menu.Popup>
-        </Menu.Root>
-        {(labelTypesError || (labelTypes?.length || 0) > 0) && (
-          <Menu.Root>
-            <Menu.Trigger
-              render={
-                <Button
-                  variant="default"
-                  icon={<IconTag size={20} />}
-                  caret
-                  disabled={busy}
-                  title={
-                    labelTypesError ??
-                    (labels.length > 0
-                      ? labels.map((l) => l.name).join(", ")
-                      : "Labels on this thread in Plain")
-                  }
-                >
-                  {labelTypesError ? (
-                    "Labels unavailable"
-                  ) : labels.length > 1 ? (
-                    // The first label is the value and the rest a count on a
-                    // chip of its own, so "question +1" reads as one label
-                    // and one more rather than as a two-word name. The
-                    // tooltip names them all. Both are flex items of the
-                    // button, so each trims to its cap band like a plain
-                    // string label does.
-                    <>
-                      <span className="[text-box:trim-both_cap_alphabetic]">
-                        {labels[0].name}
-                      </span>
-                      <Badge className="tabular-nums">
-                        +{labels.length - 1}
-                      </Badge>
-                    </>
-                  ) : (
-                    (labels[0]?.name ?? "Labels")
-                  )}
-                </Button>
-              }
-            />
-            <Menu.Popup align="start">
-              <PlainLabelItems
-                labels={labels}
-                labelTypes={labelTypes}
-                error={labelTypesError}
-                onToggle={(lt, existing) =>
-                  run(() =>
-                    changePlainThreadLabelsApi(
-                      threadId,
-                      existing
-                        ? { removeLabelIds: [existing.id] }
-                        : { addLabelTypeIds: [lt.id] },
-                      currentUser,
-                    ),
-                  )
-                }
-              />
-            </Menu.Popup>
-          </Menu.Root>
+        }
+      />
+      <Menu.Popup align="end">
+        {plainUrl && (
+          <Menu.Item
+            render={<a href={plainUrl} target="_blank" rel="noreferrer" />}
+          >
+            <IconArrowUpRight size={20} className={MENU_ICON} />
+            <MenuLabel>Open in Plain</MenuLabel>
+          </Menu.Item>
         )}
-        {plainUrl && !inBar && (
+        <Menu.Item onClick={renameThread}>
+          <IconPencil size={20} className={MENU_ICON} />
+          <MenuLabel>Rename</MenuLabel>
+        </Menu.Item>
+        <Menu.Item onClick={toggleSpam}>
+          <IconForbid size={20} className={MENU_ICON} />
+          <MenuLabel>{isSpam ? "Not spam" : "Mark as spam"}</MenuLabel>
+        </Menu.Item>
+      </Menu.Popup>
+    </Menu.Root>
+  );
+  const errorLine = error && (
+    <span
+      className={cn(
+        "truncate text-label text-red",
+        layout === "commands" && "max-w-40 shrink-0",
+      )}
+      title={error}
+    >
+      {error}
+    </span>
+  );
+
+  // The ticket's fields, as a row of quiet chips under its subject: what
+  // the ticket is, each one a menu to change it.
+  if (layout === "properties")
+    return (
+      <div
+        className={cn("flex min-w-0 flex-wrap items-center gap-1", className)}
+      >
+        {statusMenu}
+        {priorityMenu}
+        {assigneeMenu}
+        {labelsMenu}
+        {children}
+        {errorLine}
+      </div>
+    );
+
+  // What you do to the ticket, for the bar: close it, or the rest.
+  if (layout === "commands")
+    return (
+      <div className={cn("flex min-w-0 items-center gap-1.5", className)}>
+        {errorLine}
+        {children}
+        {doneButton}
+        {overflowMenu}
+      </div>
+    );
+
+  return (
+    <div className={cn("flex flex-col gap-1", className)}>
+      <div className="flex flex-wrap items-center gap-1">
+        {statusMenu}
+        {doneButton}
+        {priorityMenu}
+        {assigneeMenu}
+        {labelsMenu}
+        {plainUrl && (
           <Button
             variant="default"
             trailing={<IconArrowUpRight size={20} />}
@@ -583,78 +658,26 @@ export function PlainThreadActions({
             Open in Plain
           </Button>
         )}
-        {inBar ? (
-          <Menu.Root>
-            <Menu.Trigger
-              render={
-                <Button
-                  variant="default"
-                  icon={<IconDotsHorizontal size={20} />}
-                  disabled={busy}
-                  aria-label="More ticket actions"
-                  title="More actions"
-                />
-              }
-            />
-            <Menu.Popup align="end">
-              {/* In the bar the way out to Plain folds in here with the
-                  two rare actions: the labelled status picker and Mark
-                  done took the width it had, and a ticket's subject
-                  needs it more than a link does. */}
-              {plainUrl && (
-                <Menu.Item
-                  render={
-                    <a href={plainUrl} target="_blank" rel="noreferrer" />
-                  }
-                >
-                  <IconArrowUpRight size={20} className={MENU_ICON} />
-                  <MenuLabel>Open in Plain</MenuLabel>
-                </Menu.Item>
-              )}
-              <Menu.Item onClick={renameThread}>
-                <IconPencil size={20} className={MENU_ICON} />
-                <MenuLabel>Rename</MenuLabel>
-              </Menu.Item>
-              <Menu.Item onClick={toggleSpam}>
-                <IconForbid size={20} className={MENU_ICON} />
-                <MenuLabel>{isSpam ? "Not spam" : "Mark as spam"}</MenuLabel>
-              </Menu.Item>
-            </Menu.Popup>
-          </Menu.Root>
-        ) : (
-          <>
-            <Button
-              variant="default"
-              icon={<IconPencil size={20} />}
-              disabled={busy}
-              onClick={renameThread}
-              title="Rename this thread in Plain"
-            >
-              Rename
-            </Button>
-            <Button
-              variant="default"
-              icon={<IconForbid size={20} />}
-              disabled={busy}
-              onClick={toggleSpam}
-              title={spamTitle}
-            >
-              {isSpam ? "Not spam" : "Spam"}
-            </Button>
-          </>
-        )}
-      </div>
-      {error && (
-        <span
-          className={cn(
-            "text-red text-label truncate",
-            inBar && "max-w-40 shrink-0",
-          )}
-          title={error}
+        <Button
+          variant="default"
+          icon={<IconPencil size={20} />}
+          disabled={busy}
+          onClick={renameThread}
+          title="Rename this thread in Plain"
         >
-          {error}
-        </span>
-      )}
+          Rename
+        </Button>
+        <Button
+          variant="default"
+          icon={<IconForbid size={20} />}
+          disabled={busy}
+          onClick={toggleSpam}
+          title={spamTitle}
+        >
+          {isSpam ? "Not spam" : "Spam"}
+        </Button>
+      </div>
+      {errorLine}
     </div>
   );
 }
@@ -898,9 +921,10 @@ function waitDuration(since: string): string {
 }
 
 /**
- * "Customer waiting 2d 4h" — the signal Plain gives a whole banner to and we
- * previously dropped. Uses Plain's own inbound/outbound tracking, so the
- * autoresponder never counts as an answer.
+ * "Waiting 2h 15m for a reply": the signal Plain gives a whole banner to,
+ * as one quiet line beside the ticket's fields. Uses Plain's own
+ * inbound/outbound tracking, so the autoresponder never counts as an answer.
+ * The clock carries the urgency in yellow; the words stay in the row's ink.
  */
 export function PlainWaitingBanner({
   thread,
@@ -912,30 +936,21 @@ export function PlainWaitingBanner({
   if (!thread.waitingSince || thread.status === "DONE") return null;
   const waited = waitDuration(thread.waitingSince);
   if (!waited) return null;
-  const who = thread.customer?.name || thread.customer?.email || "Customer";
+  const who = thread.customer?.name || thread.customer?.email || "The customer";
+  const what = thread.awaitingFirstResponse ? "a first response" : "a reply";
   return (
-    <div
+    <span
       className={cn(
-        "flex items-center gap-2 rounded-lg bg-yellow-soft px-3 py-1.5 text-supporting text-fg",
+        "inline-flex min-w-0 items-center gap-1.5 text-label text-dim",
         className,
       )}
+      title={`${who} is waiting for ${what}`}
     >
       <IconClock size={20} className="shrink-0 text-yellow" />
       <span className="min-w-0 truncate">
-        {thread.awaitingFirstResponse ? (
-          <>
-            <strong className="font-semibold">{who}</strong> is waiting for a
-            first response
-          </>
-        ) : (
-          <>
-            <strong className="font-semibold">{who}</strong> is waiting for a
-            reply
-          </>
-        )}
-        <span className="text-dim"> · {waited}</span>
+        Waiting {waited} for {what}
       </span>
-    </div>
+    </span>
   );
 }
 
@@ -1074,6 +1089,70 @@ function subjectWorthShowing(
   return bare(s) === bare(threadTitle) ? null : s;
 }
 
+/** How tall a note may stand before it folds behind "Show more". An agent's
+ *  note can carry a whole chat transcript, which would otherwise push the
+ *  conversation it annotates off the page. */
+const NOTE_FOLD_PX = 280;
+
+/**
+ * A note's body, folded to `NOTE_FOLD_PX` with a fade when it runs past it,
+ * and a toggle to read the rest. Short notes show whole, with no toggle.
+ */
+function FoldedNoteBody({ children }: { children: React.ReactNode }) {
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [tall, setTall] = useState(false);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!box) return;
+    const measure = () => setTall(box.scrollHeight > NOTE_FOLD_PX + 40);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [box]);
+  const folded = tall && !open;
+  return (
+    <>
+      <div
+        ref={setBox}
+        className={cn(
+          "relative",
+          folded &&
+            "overflow-hidden [mask-image:linear-gradient(to_bottom,#000_60%,transparent)]",
+        )}
+        style={folded ? { maxHeight: NOTE_FOLD_PX } : undefined}
+      >
+        {children}
+      </div>
+      {tall && (
+        <Button
+          variant="ghost"
+          size="inline"
+          xstyle={noteToggle.self}
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+        >
+          {open ? "Show less" : "Show more"}
+        </Button>
+      )}
+    </>
+  );
+}
+
+const noteToggle = stylex.create({ self: { alignSelf: "flex-start" } });
+
+/**
+ * One message in a ticket: the speaker's avatar, then their name, the channel
+ * and the time, with the message under it. The grammar of a Channels message
+ * (ChannelMessageRow), so a ticket reads like the rest of the app's
+ * conversations rather than like an email client.
+ *
+ * Both sides share it. Who spoke is the avatar and the name; our side is not
+ * moved to the other edge, because a support thread is read top to bottom
+ * like a channel, not as a chat between two people. An internal note keeps
+ * the same row with its words on the team note's yellow wash, labelled, and
+ * folds when it runs long.
+ */
 export function PlainEntryRow({
   entry,
   threadId,
@@ -1085,21 +1164,42 @@ export function PlainEntryRow({
   /** The thread's own subject, so a message that only echoes it stays quiet. */
   threadTitle?: string | null;
 }) {
-  if (entry.kind === "note") {
-    const author = noteAuthor(entry);
-    return (
-      <div
-        className={plainEntryNote}
-        style={{ background: noteSurface("transparent") }}
-      >
+  const isNote = entry.kind === "note";
+  const author = isNote
+    ? noteAuthor(entry)
+    : { name: entry.actorName, isAgent: false, text: entry.text };
+  const subject = isNote
+    ? null
+    : subjectWorthShowing(entry.subject, threadTitle);
+  const words = (
+    <>
+      {subject && (
+        <div className="text-body font-semibold text-fg">{subject}</div>
+      )}
+      {author.text && <PlainEntryText text={author.text} />}
+      {entry.attachments?.length ? (
+        <PlainAttachments attachments={entry.attachments} />
+      ) : null}
+    </>
+  );
+  return (
+    <div className={plainEntryRow}>
+      <UserAvatar
+        name={author.name || "?"}
+        size={36}
+        className={plainEntryAvatar}
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className={plainEntryHead}>
           <span className={plainEntryName}>{author.name}</span>
-          <span
-            className="text-meta font-semibold text-yellow"
-            title="Only the team sees this note"
-          >
-            Note
-          </span>
+          {isNote && (
+            <span
+              className="text-meta font-semibold text-yellow"
+              title="Only the team sees this note"
+            >
+              Internal note
+            </span>
+          )}
           {author.isAgent && (
             <span
               className={plainEntryMeta}
@@ -1108,7 +1208,10 @@ export function PlainEntryRow({
               agent
             </span>
           )}
-          <span className={plainEntryMeta}>{timeOf(entry.timestamp)}</span>
+          <span className={plainEntryMeta}>
+            {isNote ? "" : `${entry.kind} · `}
+            {timeOf(entry.timestamp)}
+          </span>
           {author.isAgent && threadId && (
             <a
               className="ml-auto inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap text-meta font-semibold text-link no-underline hover:underline"
@@ -1122,36 +1225,16 @@ export function PlainEntryRow({
             </a>
           )}
         </div>
-        <PlainEntryText text={author.text} />
-        {entry.attachments?.length ? (
-          <PlainAttachments attachments={entry.attachments} />
-        ) : null}
-      </div>
-    );
-  }
-
-  const ours = entry.actorType !== "customer";
-  const subject = subjectWorthShowing(entry.subject, threadTitle);
-  return (
-    <div className={plainEntryRow}>
-      {/* The head sits above the message rather than inside it, so our own
-			    bubble holds nothing but the words — the transcript's grammar for a
-			    speaker label, and the only way the customer's side can lose its
-			    plate without losing who wrote it. */}
-      <div className={cn(plainEntryHead, ours && "flex-row-reverse")}>
-        <span className={plainEntryName}>{entry.actorName}</span>
-        <span className={plainEntryMeta}>
-          {entry.kind} · {timeOf(entry.timestamp)}
-        </span>
-      </div>
-      <div className={ours ? plainEntryOut : plainEntryIn}>
-        {subject && (
-          <div className="text-body font-semibold text-fg">{subject}</div>
+        {isNote ? (
+          <div
+            className={plainEntryNote}
+            style={{ background: noteSurface("transparent") }}
+          >
+            <FoldedNoteBody>{words}</FoldedNoteBody>
+          </div>
+        ) : (
+          words
         )}
-        {entry.text && <PlainEntryText text={entry.text} />}
-        {entry.attachments?.length ? (
-          <PlainAttachments attachments={entry.attachments} />
-        ) : null}
       </div>
     </div>
   );
