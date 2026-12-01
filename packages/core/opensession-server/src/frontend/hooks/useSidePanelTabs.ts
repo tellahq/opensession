@@ -33,6 +33,7 @@ import { useSessionRecords } from "../lib/session-records";
 import { useWorkspaceRecord } from "../lib/workspace-records";
 import type { Workspace } from "../lib/types";
 import { useNewLayoutPref } from "../lib/new-layout-pref";
+import { sessionSlackThread } from "../lib/slack-thread-prompt";
 
 /** The Space tab's inputs: the space and the conversation coordinating it. */
 /** The Threads tab: the session whose threads it lists, and whether the
@@ -144,6 +145,7 @@ export function useSidePanelTabs({
   const reviewAvailable = !!openReview && hasWorkspace;
   const availableTabs: SidePanelTab[] = [
     ...(threads ? (["threads"] as const) : []),
+    ...(sessionSlackThread(self) ? (["slack"] as const) : []),
     "changes",
     ...(reviewAvailable ? (["review"] as const) : []),
     ...(panelBrowser || (linksInBrowserTab && preview.stagingUrl)

@@ -36,6 +36,7 @@ import {
   IconExpand,
   IconFile,
   IconGlobe,
+  IconHash,
   IconMessages,
   IconPlus,
   IconPullRequest,
@@ -90,6 +91,8 @@ interface SidePanelHostProps {
   agents: ReactNode;
   /** The Threads tab's page, for a conversation with threads. */
   threads?: ReactNode;
+  /** The Slack tab's page: the thread a Slack mention started this from. */
+  slack?: ReactNode;
   /** A coordinating session's Threads tab cannot be closed. */
   pinnedThreads?: boolean;
 }
@@ -106,6 +109,8 @@ function tabIcon(tab: SidePanelTab) {
   switch (tab) {
     case "threads":
       return <IconMessages size={ICON} className="shrink-0" />;
+    case "slack":
+      return <IconHash size={ICON} className="shrink-0" />;
     case "changes":
       return <IconFile size={ICON} className="shrink-0" />;
     case "review":
@@ -122,6 +127,7 @@ function tabIcon(tab: SidePanelTab) {
 
 const TAB_LABELS: Record<SidePanelTab, string> = {
   threads: "Threads",
+  slack: "Slack thread",
   changes: "Changes",
   review: "Review",
   browser: "Browser",
@@ -193,6 +199,7 @@ export function SidePanelHost({
   portals,
   agents,
   threads,
+  slack,
   pinnedThreads,
 }: SidePanelHostProps) {
   const dropHover = useSyncExternalStore(
@@ -383,7 +390,9 @@ export function SidePanelHost({
             className={cn(
               PANEL_BODY,
               // Review and Browser bring their own scrollers and toolbars.
-              (current === "review" || current === "browser") &&
+              (current === "review" ||
+                current === "browser" ||
+                current === "slack") &&
                 "flex flex-col overflow-hidden",
             )}
           >
@@ -391,17 +400,19 @@ export function SidePanelHost({
               ? newTabPage
               : current === "threads"
                 ? threads
-                : current === "changes"
-                  ? changes
-                  : current === "review"
-                    ? review
-                    : current === "browser"
-                      ? browser
-                      : current === "portals"
-                        ? portals
-                        : current === "agents"
-                          ? agents
-                          : null}
+                : current === "slack"
+                  ? slack
+                  : current === "changes"
+                    ? changes
+                    : current === "review"
+                      ? review
+                      : current === "browser"
+                        ? browser
+                        : current === "portals"
+                          ? portals
+                          : current === "agents"
+                            ? agents
+                            : null}
             {/* Keep terminals mounted while switching panel tabs so their PTYs
                 survive. Closing the panel or its Terminal tab ends them. */}
             {hasWorkspace && terminalMounted && tabs.includes("terminal") && (

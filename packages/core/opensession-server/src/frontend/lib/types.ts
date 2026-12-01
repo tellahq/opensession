@@ -684,6 +684,8 @@ export interface UnifiedSession {
   };
   linearIssue?: { identifier: string; title: string; url?: string };
   slackThread?: { channel: string; threadTs: string };
+  /** The Slack thread a mention started this session from. */
+  slackOrigin?: { channel: string; threadTs: string };
   /** Blocked on an AskUserQuestion — a human needs to answer. Set by /api/sessions. */
   waitingForInput?: boolean;
   /** Number of prompts queued behind the current run. Set by /api/sessions. */

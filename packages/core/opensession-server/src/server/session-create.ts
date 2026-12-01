@@ -870,11 +870,16 @@ async function appendOpeningPromptLine(
   openingPromptEntryId: string,
 ): Promise<void> {
   const displayPrompt = spec.displayPrompt ?? spec.titlePrompt;
-  if (!displayPrompt.trim() && !spec.images?.length) return;
+  const attachments = spec.attachments ?? [];
+  if (!displayPrompt.trim() && !spec.images?.length && !attachments.length)
+    return;
   await storeAppendUserLineEarly(
     spec.id,
     transcriptLineUser(
-      displayPrompt,
+      // The uploads note is how the transcript knows the attached files
+      // (jsonl-parser attachUploads): without it a session whose opening
+      // turn never starts, or has not yet, shows its prompt without them.
+      withUploadsNote(displayPrompt, attachments),
       openingPromptEntryId,
       spec.createdAt,
       spec.images,

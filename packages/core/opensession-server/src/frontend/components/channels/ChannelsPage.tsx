@@ -11,6 +11,7 @@ import { useNavigation } from "../../hooks/useNavigation";
 import type { Route } from "../../lib/app-route";
 import {
   fetchConversationInfo,
+  fetchThreadParent,
   type ChannelMessage,
   type Conversation,
   type ConversationInfo,
@@ -350,18 +351,21 @@ function ThreadPanel({
   parent,
   onReactParent,
   onClose,
+  docked = false,
 }: {
   channelId: string;
   thread: string;
   channelLabel: string;
   parent: ChannelMessage | undefined;
   /** Reacting to the thread's first message updates the channel's copy. */
-  onReactParent: (
+  onReactParent?: (
     message: ChannelMessage,
     name: string,
     emoji?: string,
   ) => void;
-  onClose: () => void;
+  onClose?: () => void;
+  /** Filling a session's side panel, which brings its own edge and close. */
+  docked?: boolean;
 }) {
   const replies = useChannelMessages(channelId, thread);
   const phone = useIsPhone();
@@ -371,9 +375,11 @@ function ThreadPanel({
       aria-label="Thread"
       className={cn(
         "flex min-h-0 flex-col",
-        phone
-          ? "absolute inset-0 z-float bg-surface"
-          : "w-[min(420px,42%)] shrink-0 border-l border-divider",
+        docked
+          ? "h-full"
+          : phone
+            ? "absolute inset-0 z-float bg-surface"
+            : "w-[min(420px,42%)] shrink-0 border-l border-divider",
       )}
     >
       <FileDropZone
@@ -389,7 +395,7 @@ function ThreadPanel({
               {channelLabel}
             </span>
           </div>
-          {!phone && (
+          {!phone && onClose && (
             <Tooltip label="Close thread">
               <Button
                 variant="ghost"
@@ -414,7 +420,7 @@ function ThreadPanel({
                   message={parent}
                   head
                   onReact={
-                    replies.asUser
+                    replies.asUser && onReactParent
                       ? (name, emoji) => onReactParent(parent, name, emoji)
                       : undefined
                   }
@@ -449,6 +455,46 @@ function ThreadPanel({
         </div>
       </FileDropZone>
     </aside>
+  );
+}
+
+/**
+ * A Slack thread in a session's side panel: the thread a mention started the
+ * session from, read and answered beside the conversation it started.
+ */
+export function SlackThreadPane({
+  channelId,
+  thread,
+}: {
+  channelId: string;
+  thread: string;
+}) {
+  const [info, setInfo] = useState<ConversationInfo | null>(null);
+  const [parent, setParent] = useState<ChannelMessage | undefined>();
+  const { payload } = useSlackConversations();
+  const listed = payload?.conversations.find((c) => c.id === channelId);
+  useEffect(() => {
+    let alive = true;
+    void fetchConversationInfo(channelId)
+      .then((next) => alive && setInfo(next))
+      .catch(() => {});
+    void fetchThreadParent(channelId, thread)
+      .then((next) => alive && setParent(next ?? undefined))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [channelId, thread]);
+  const head = info ?? listed;
+  return (
+    <ThreadPanel
+      key={`${channelId}:${thread}`}
+      channelId={channelId}
+      thread={thread}
+      channelLabel={head ? displayName(head) : ""}
+      parent={parent}
+      docked
+    />
   );
 }
 

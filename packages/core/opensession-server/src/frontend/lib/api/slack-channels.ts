@@ -146,6 +146,23 @@ export function fetchMessages(
   });
 }
 
+/** A thread's first message, which a thread's own page leaves out. */
+export async function fetchThreadParent(
+  id: string,
+  thread: string,
+): Promise<ChannelMessage | null> {
+  const params = new URLSearchParams({
+    thread_ts: thread,
+    parent: "1",
+    limit: "1",
+  });
+  const page: MessagesPage = await request(
+    `${channelPath(id)}/messages?${params}`,
+    { label: "Couldn't load the thread" },
+  );
+  return page.messages.find((message) => message.ts === thread) ?? null;
+}
+
 /** A file uploaded to Slack, waiting for the message that shares it. */
 export interface UploadedFile {
   id: string;
