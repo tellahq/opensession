@@ -320,9 +320,7 @@ export function Databases({
 
   if (databases === null)
     return (
-      <div {...stylex.props(styles.databasesRow)}>
-        <LoadingState>Loading databases…</LoadingState>
-      </div>
+      <LoadingState xstyle={styles.fillState}>Loading databases…</LoadingState>
     );
 
   const formDialog = (
@@ -630,26 +628,22 @@ export function Databases({
 
               {mode === "rows" &&
                 (tables.length === 0 ? (
-                  <div {...stylex.props(styles.databasesRow5)}>
-                    <EmptyState title="No tables yet">
-                      A session can add some with execute_sql, or a schema at
-                      create time.
-                    </EmptyState>
-                  </div>
+                  <EmptyState title="No tables yet" xstyle={styles.fillPane}>
+                    A session can add some with execute_sql, or a schema at
+                    create time.
+                  </EmptyState>
                 ) : rowsError ? (
                   <InlineAlert xstyle={styles.alertPane}>
                     {rowsError}
                   </InlineAlert>
                 ) : page === null ? (
-                  <div {...stylex.props(styles.databasesRow6)}>
-                    <LoadingState>Loading rows…</LoadingState>
-                  </div>
+                  <LoadingState xstyle={styles.fillState}>
+                    Loading rows…
+                  </LoadingState>
                 ) : page.rows.length === 0 ? (
-                  <div {...stylex.props(styles.databasesRow5)}>
-                    <EmptyState title="No rows">
-                      This table is empty.
-                    </EmptyState>
-                  </div>
+                  <EmptyState title="No rows" xstyle={styles.fillPane}>
+                    This table is empty.
+                  </EmptyState>
                 ) : (
                   <>
                     <DataGrid
@@ -793,6 +787,10 @@ export function Databases({
 }
 
 const styles = stylex.create({
+  // A block state that fills the space it stands in, centred by its own
+  // placement.
+  fillState: { flex: 1, minHeight: 0 },
+  fillPane: { flex: 1, paddingInline: space.s32 },
   emptyBody: {
     display: "flex",
     minHeight: 0,
@@ -848,13 +846,6 @@ const styles = stylex.create({
   },
   download: { marginInlineStart: "auto", flexShrink: 0 },
   noShrink: { flexShrink: 0 },
-  databasesRow: {
-    display: "flex",
-    minHeight: 0,
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   databasesStack: {
     display: "flex",
     flexDirection: "column",
@@ -942,19 +933,6 @@ const styles = stylex.create({
     margin: 0,
     marginBottom: space.s4,
     color: color.fg,
-  },
-  databasesRow5: {
-    display: "flex",
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: space.s32,
-  },
-  databasesRow6: {
-    display: "flex",
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
   },
   databasesRow7: {
     display: "flex",

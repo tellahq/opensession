@@ -169,9 +169,7 @@ export function Reports({
 
   if (groups === null)
     return (
-      <div {...stylex.props(styles.reportsRow)}>
-        <LoadingState>Loading reports…</LoadingState>
-      </div>
+      <LoadingState xstyle={styles.fillState}>Loading reports…</LoadingState>
     );
 
   // An empty page keeps the header the list column wears, so the page is
@@ -431,6 +429,9 @@ export function Reports({
 }
 
 const styles = stylex.create({
+  // A block state that fills the space it stands in, centred by its own
+  // placement.
+  fillState: { flex: 1, minHeight: 0 },
   emptyBody: {
     display: "flex",
     minHeight: 0,
@@ -465,13 +466,6 @@ const styles = stylex.create({
   historyPhone: { minWidth: 0, flex: 1 },
   historyDesktop: { maxWidth: reportsScale.historyMax, flexShrink: 0 },
   noShrink: { flexShrink: 0 },
-  reportsRow: {
-    display: "flex",
-    minHeight: 0,
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   reportsStack: {
     display: "flex",
     minHeight: 0,
