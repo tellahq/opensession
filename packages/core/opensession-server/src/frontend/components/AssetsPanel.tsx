@@ -1,3 +1,5 @@
+import * as stylex from "@stylexjs/stylex";
+import { geometry, space } from "../ui/tokens.stylex";
 /**
  * Assets tab — the session's scratch folder of agent-produced artifacts
  * (HTML/JS visualizations, reports, diagrams, sample data; see
@@ -78,7 +80,7 @@ export function AssetsPanel({
       <EmptyState
         icon={<IconFile size={22} />}
         title="No assets yet"
-        className="h-full min-h-60 px-6"
+        xstyle={styles.empty}
       >
         Ask the agent to save a visualization, report, or demo page here. It
         writes files with opensession-assets' write_asset and they preview live
@@ -90,9 +92,9 @@ export function AssetsPanel({
   // The tab is the file, full size. Other files are one click away in the
   // header's name, so no column of them takes width from the file.
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div {...stylex.props(styles.panel)}>
       {file ? (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div {...stylex.props(styles.body)}>
           <AssetActions
             sessionId={sessionId}
             file={file}
@@ -107,7 +109,7 @@ export function AssetsPanel({
             onAnnotate={(on) => setAnnotatingPath(on ? file.path : null)}
             showSize
           />
-          <div className="relative flex min-h-0 flex-1 flex-col">
+          <div {...stylex.props(styles.viewer)}>
             <AssetPreview
               ref={previewRef}
               sessionId={sessionId}
@@ -128,3 +130,31 @@ export function AssetsPanel({
     </div>
   );
 }
+
+const styles = stylex.create({
+  empty: {
+    height: "100%",
+    minHeight: geometry.paneEmptyMinHeight,
+    paddingInline: space.s24,
+  },
+  panel: {
+    display: "flex",
+    height: "100%",
+    minHeight: 0,
+    flexDirection: "column",
+  },
+  body: {
+    display: "flex",
+    minHeight: 0,
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+  viewer: {
+    position: "relative",
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+});

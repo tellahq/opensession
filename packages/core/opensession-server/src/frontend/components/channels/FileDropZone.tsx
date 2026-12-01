@@ -91,5 +91,5 @@ const styles = stylex.create({
     fontWeight: weight.strong,
     color: color.fg,
   },
-  glyph: { color: color.accent },
+  glyph: { color: color.accentInk },
 });

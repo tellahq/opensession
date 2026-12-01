@@ -452,7 +452,7 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
   },
   faint: { color: color.faint },
-  accent: { color: color.accent },
+  accent: { color: color.accentInk },
   note: {
     margin: 0,
     paddingInline: space.s2,

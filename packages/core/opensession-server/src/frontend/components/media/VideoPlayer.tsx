@@ -10,7 +10,6 @@ import {
 } from "../../lib/video-player";
 import { Button } from "../../ui/button";
 import { startMarker, video } from "../../lib/onboarding.stylex";
-import { focusStyles } from "../../ui/focus-styles";
 import { ListRow } from "../../ui/list-row";
 import { sx } from "../../ui/sx";
 import {
@@ -340,15 +339,9 @@ export function VideoPlayer({
         // Before play: the poster under a dark wash, a large play button
         // and the video's length.
         <ListRow
-          variant="bare"
           aria-label={`Play ${name}${shownDuration ? `, ${formatVideoTime(shownDuration)}` : ""}`}
           onClick={play}
-          {...stylex.props(
-            styles.row,
-            styles.start,
-            focusStyles.ringInset,
-            startMarker,
-          )}
+          xstyle={[styles.start, startMarker]}
         >
           <span {...stylex.props(styles.startDisc)}>
             <IconPlay
@@ -373,10 +366,9 @@ export function VideoPlayer({
       {started && ended && !scrubbing && (
         <span {...stylex.props(styles.overlay)}>
           <ListRow
-            variant="bare"
             aria-label="Play again"
             onClick={play}
-            {...disc(styles.discLarge)}
+            xstyle={[styles.disc, styles.discLarge]}
           >
             <IconRestore size={40} />
           </ListRow>
@@ -387,35 +379,32 @@ export function VideoPlayer({
       {isTouchPrimary && controlsShown && !ended && !waiting && (
         <span {...stylex.props(styles.skips)}>
           <ListRow
-            variant="bare"
             aria-label="Back 10 seconds"
             onClick={() => {
               nudge();
               seek(time - 10);
             }}
-            {...disc(styles.discSmall)}
+            xstyle={[styles.disc, styles.discSmall]}
           >
             <IconRestore size={28} />
           </ListRow>
           <ListRow
-            variant="bare"
             aria-label={playing ? "Pause" : "Play"}
             onClick={() => {
               nudge();
               toggle();
             }}
-            {...disc(styles.discLarge)}
+            xstyle={[styles.disc, styles.discLarge]}
           >
             {playing ? <IconPauseFill size={40} /> : <IconPlay size={40} />}
           </ListRow>
           <ListRow
-            variant="bare"
             aria-label="Forward 10 seconds"
             onClick={() => {
               nudge();
               seek(time + 10);
             }}
-            {...disc(styles.discSmall)}
+            xstyle={[styles.disc, styles.discSmall]}
           >
             <IconRefresh size={28} />
           </ListRow>
@@ -642,24 +631,6 @@ const styles = stylex.create({
     height: "100%",
     objectFit: "contain",
   },
-  /** ListRow's row, which these buttons wore before they were bare. */
-  row: {
-    display: "flex",
-    minWidth: 0,
-    gap: space.s10,
-    textAlign: "left",
-    borderWidth: 0,
-    borderStyle: "none",
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: {
-      default: null,
-      ":hover": { default: null, [media.hover]: color.hover },
-    },
-    transitionProperty:
-      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
-    transitionDuration: motion.micro,
-    transitionTimingFunction: motion.ease,
-  },
   /** Before play: the poster under a dark wash. */
   start: {
     position: "absolute",
@@ -671,7 +642,9 @@ const styles = stylex.create({
     gap: space.s8,
     borderRadius: 0,
     backgroundImage: video.startWash,
-    padding: 0,
+    // Longhands, over the row's own padding longhands.
+    paddingInline: 0,
+    paddingBlock: 0,
     color: color.onScrim,
   },
   startDisc: {
@@ -723,8 +696,11 @@ const styles = stylex.create({
     minHeight: 0,
     width: "auto",
     placeItems: "center",
+    // Over the row's own align-items, a longhand that outranks the shorthand.
+    alignItems: "center",
     borderRadius: radius.pill,
-    padding: 0,
+    paddingInline: 0,
+    paddingBlock: 0,
     backgroundColor: {
       default: tint.black35,
       ":hover": { default: tint.black35, [media.hover]: color.hover },
@@ -863,6 +839,3 @@ const styles = stylex.create({
 });
 
 /** A centre disc's props: the row it was, the disc, its size, its focus. */
-function disc(size: (typeof styles)["discLarge"]) {
-  return stylex.props(styles.row, styles.disc, size, focusStyles.ringInset);
-}

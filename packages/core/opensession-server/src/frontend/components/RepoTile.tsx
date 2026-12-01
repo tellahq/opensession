@@ -1,5 +1,9 @@
+import * as stylex from "@stylexjs/stylex";
 import React from "react";
+import { repoTileScale } from "../lib/sidebar.stylex";
 import { cn } from "../ui/cn";
+import { sx } from "../ui/sx";
+import { corner, leading, radius, text, weight } from "../ui/tokens.stylex";
 import { markTileShadow } from "../lib/mark-tile";
 import { repoLetter } from "../lib/repo-label";
 import {
@@ -41,24 +45,41 @@ const ICON_VERSION = 6;
 // inherently circular GitHub owner avatar. In that case the container follows
 // the art instead of drawing empty squircle corners around it.
 //
-// `className` is merged so a caller can adjust the tile in place instead of
-// reaching through `.repo-tile` from an ancestor's stylesheet — the sidebar's
-// repo bands wear a 22px tile that way. Note it cannot override what `size`
-// sets: those land as INLINE style below, which beats any utility. Geometry a
-// caller wants scaled proportionally (radius and letter together) belongs in
-// `size`; a caller that needs only some of it passes utilities here.
+// Geometry a caller wants scaled (radius and letter together) belongs in
+// `size`, which lands as inline style.
 //
 // `repo-tile` itself is now a bare hook, not styling: one ancestor still reaches
 // the tile through it — the phone workspace page's hero
 // (SessionViewerChrome, `[&_.repo-tile]:smooth-shadow-ring-sm`). The phone header used to be a second, but its tile moved
 // out of the metadata line and into the title pill's own leading slot, and the
 // rule that held it there had been matching nothing since.
-const TILE =
-  // Settings applies body leading to every descendant, which makes the fallback
-  // letter's line box taller than the tile and leaves its cap height visibly
-  // high. A direct-child rule wins that page-level override, then flex centers
-  // the tight line box without an extra baseline offset.
-  "repo-tile inline-flex size-4.5 shrink-0 items-center justify-center overflow-hidden rounded-sm text-meta font-bold [&>span]:!leading-none";
+const styles = stylex.create({
+  tile: {
+    display: "inline-flex",
+    width: repoTileScale.size,
+    height: repoTileScale.size,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    fontSize: text.meta,
+    fontWeight: weight.bold,
+  },
+  round: { borderRadius: radius.pill, ["cornerShape"]: "round" },
+  // A tight line box, which flex centres without a baseline offset.
+  letter: { lineHeight: leading.none },
+  img: {
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+    borderRadius: "inherit",
+  },
+});
+
+/** `repo-tile` is a hook for an ancestor's reach (see above). */
+const TILE_HOOK = "repo-tile";
 
 export function RepoTile({
   name,
@@ -71,6 +92,7 @@ export function RepoTile({
   size?: number;
   round?: boolean;
   glow?: boolean;
+  /** A caller's ring around the tile (Setup's repo icons). */
   className?: string;
 }) {
   // Failure is tracked per name AND icon revision, so a tile retries the img
@@ -102,8 +124,11 @@ export function RepoTile({
   if (usingIcon) {
     return (
       <span
-        className={cn(TILE, circular && "rounded-full", className)}
-        style={style}
+        {...sx(
+          [styles.tile, circular && styles.round],
+          cn(TILE_HOOK, className),
+          style,
+        )}
       >
         {/* The image fills the tile. The parent clips it to the same squircle
 				    (or source-matched circle) as its border, so transparent or square
@@ -118,7 +143,7 @@ export function RepoTile({
           }`}
           alt=""
           loading="lazy"
-          className="size-full object-cover [border-radius:inherit]"
+          {...stylex.props(styles.img)}
           onError={() => setFailedFor(attempt)}
         />
       </span>
@@ -128,10 +153,13 @@ export function RepoTile({
   const letter = repoLetter(name);
   return (
     <span
-      className={cn(TILE, circular && "rounded-full", className)}
-      style={style}
+      {...sx(
+        [styles.tile, circular && styles.round],
+        cn(TILE_HOOK, className),
+        style,
+      )}
     >
-      <span>{letter}</span>
+      <span {...stylex.props(styles.letter)}>{letter}</span>
     </span>
   );
 }

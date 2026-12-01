@@ -1,13 +1,27 @@
+import * as stylex from "@stylexjs/stylex";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { fetchFeedFilterOptions, relativeTime } from "../../lib/api";
 import {
   SIDEBAR_RAIL,
   SIDEBAR_ROW_TITLE,
-  SIDEBAR_WS_ACTION,
   sidebarBandAction,
   sidebarRowActions,
   sidebarRowTime,
+  sidebarStyles,
+  sidebarWsAction,
 } from "../../lib/sidebar-classes";
+import { SELECTABLE } from "../../ui/dialog-styles";
+import { classString, sx } from "../../ui/sx";
+import {
+  color,
+  geometry,
+  leading,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { repoMenuScale } from "../../lib/sidebar.stylex";
 import { laneCtxEntries, useRowCtxMenu } from "../../lib/sidebar-ctx";
 import {
   SUPPORT_PRIORITY_DOT,
@@ -42,6 +56,54 @@ import { IconCheck, IconFilter, IconPin } from "../icons";
 import { SidebarCtxMenu } from "../sidebar/SidebarCtxMenu";
 import React, { useEffect, useEffectEvent, useState } from "react";
 import { SidebarRowButton } from "./SidebarRowButton";
+
+const styles = stylex.create({
+  dot: {
+    width: geometry.dotInline,
+    height: geometry.dotInline,
+    borderRadius: radius.pill,
+  },
+  unread: { fontWeight: weight.strong, color: color.fg },
+  cardTitle: {
+    marginTop: space.s4,
+    fontSize: text.label,
+    lineHeight: leading.tight,
+    fontWeight: weight.strong,
+  },
+  cardPreview: {
+    marginTop: space.s4,
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 4,
+    fontSize: text.label,
+    lineHeight: leading.snug,
+    color: color.dim,
+  },
+  linked: {
+    flexShrink: 0,
+    fontSize: text.label,
+    lineHeight: leading.small,
+    color: color.dim,
+  },
+  checkSlot: {
+    display: "flex",
+    width: space.s16,
+    height: space.s16,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  label: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+  popup: { minWidth: repoMenuScale.minWidth },
+  loading: {
+    paddingInline: space.s12,
+    paddingBlock: space.s4,
+    fontSize: text.label,
+    lineHeight: leading.small,
+    color: color.faint,
+  },
+});
 
 // A Support row: one TODO Plain ticket, single-line in the workspace rows'
 // exact shape. The rail dot wears the linked session's status (the ticket's
@@ -102,7 +164,7 @@ export function SupportRow({
       >
         <span className={SIDEBAR_RAIL}>
           <span
-            className="size-dot-inline rounded-full"
+            {...stylex.props(styles.dot)}
             style={{ backgroundColor: dot }}
           />
         </span>
@@ -122,13 +184,7 @@ export function SupportRow({
           <span
             role="button"
             tabIndex={0}
-            className={cn(
-              SIDEBAR_WS_ACTION,
-              // One colour, picked here: a pinned action keeps its accent
-              // under the pointer, where two `text-*` utilities would leave
-              // the winner to Tailwind's ordering.
-              pinned ? "text-accent" : "text-faint hover:text-fg",
-            )}
+            className={sidebarWsAction(pinned ? "on" : "plain")}
             aria-label={pinned ? "Unpin ticket" : "Pin ticket"}
             onClick={(e) => {
               e.stopPropagation();
@@ -147,7 +203,7 @@ export function SupportRow({
             <span
               role="button"
               tabIndex={0}
-              className={cn(SIDEBAR_WS_ACTION, "text-faint hover:text-green")}
+              className={sidebarWsAction("done")}
               aria-label="Mark done in Plain"
               onClick={(e) => {
                 e.stopPropagation();
@@ -257,12 +313,12 @@ export function FeedRow({
       >
         <span className={SIDEBAR_RAIL}>
           <span
-            className="size-dot-inline rounded-full"
+            {...stylex.props(styles.dot)}
             style={{ backgroundColor: dot }}
           />
         </span>
         <span
-          className={cn(SIDEBAR_ROW_TITLE, unread && "font-semibold text-fg")}
+          className={classString(sidebarStyles.title, unread && styles.unread)}
         >
           {item.title}
         </span>
@@ -278,13 +334,7 @@ export function FeedRow({
           <span
             role="button"
             tabIndex={0}
-            className={cn(
-              SIDEBAR_WS_ACTION,
-              // One colour, picked here: a pinned action keeps its accent
-              // under the pointer, where two `text-*` utilities would leave
-              // the winner to Tailwind's ordering.
-              pinned ? "text-accent" : "text-faint hover:text-fg",
-            )}
+            className={sidebarWsAction(pinned ? "on" : "plain")}
             aria-label={pinned ? "Unpin" : "Pin"}
             onClick={(e) => {
               e.stopPropagation();
@@ -302,20 +352,16 @@ export function FeedRow({
         </span>
       </Popover.Trigger>
       <RowCardPopup>
-        <div className="mt-1 text-label font-semibold leading-tight">
-          {item.title}
-        </div>
+        <div {...stylex.props(styles.cardTitle)}>{item.title}</div>
         {item.preview && (
-          <div className="selectable mt-1 line-clamp-4 text-xs leading-snug text-dim">
-            {item.preview}
-          </div>
+          <div {...sx(styles.cardPreview, SELECTABLE)}>{item.preview}</div>
         )}
         <CardFooter
           time={ts ? `Updated ${relativeTime(ts)}` : ""}
           timeTitle={ts ? new Date(ts).toLocaleString() : undefined}
         >
           {session && (
-            <span className="shrink-0 text-xs text-dim">Linked session</span>
+            <span {...stylex.props(styles.linked)}>Linked session</span>
           )}
         </CardFooter>
       </RowCardPopup>
@@ -412,10 +458,10 @@ export function FeedFilterMenu({
       key={`${key}:${value}`}
       onClick={() => onSet(key, selected ? "" : value)}
     >
-      <span className="flex size-4 shrink-0 items-center justify-center">
+      <span {...stylex.props(styles.checkSlot)}>
         {selected && <IconCheck size={20} />}
       </span>
-      <span className="truncate">{label}</span>
+      <span {...stylex.props(styles.label)}>{label}</span>
     </Menu.Item>
   );
   // meta options derived from the current items (plus static prepends);
@@ -449,7 +495,7 @@ export function FeedFilterMenu({
       >
         <IconFilter size={20} />
       </Menu.Trigger>
-      <Menu.Popup align="end" sideOffset={5} className="min-w-menu-wide">
+      <Menu.Popup align="end" sideOffset={5} xstyle={styles.popup}>
         {metaSpecs.map((spec) => {
           const options = metaOptions(spec);
           const me = options.find(
@@ -475,7 +521,7 @@ export function FeedFilterMenu({
               <Menu.GroupLabel>{spec.label}</Menu.GroupLabel>
               {item(spec.key, "Any", "", sel === "")}
               {options === undefined ? (
-                <div className="px-3 py-1 text-xs text-faint">Loading…</div>
+                <div {...stylex.props(styles.loading)}>Loading…</div>
               ) : (
                 options.map((o) =>
                   item(spec.key, o.label, o.value, sel === o.value),

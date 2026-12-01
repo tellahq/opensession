@@ -6,6 +6,9 @@ import { Menu } from "../ui/menu";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { SettingRow, SwitchRow, ValueRow } from "../ui/setting-row";
 import { IconArrowDown, IconArrowUp } from "./icons";
+import * as stylex from "@stylexjs/stylex";
+import { color, space } from "../ui/tokens.stylex";
+import { settingsMedia } from "../lib/settings.stylex";
 
 export function DiffSourceSetting({
   value,
@@ -107,9 +110,9 @@ export function CodeOrganizationSettings({
         }}
         trailing={
           sortDirection === "asc" ? (
-            <IconArrowUp size={20} className="shrink-0 text-dim" />
+            <IconArrowUp size={20} {...stylex.props(styles.sortGlyph)} />
           ) : (
-            <IconArrowDown size={20} className="shrink-0 text-dim" />
+            <IconArrowDown size={20} {...stylex.props(styles.sortGlyph)} />
           )
         }
         footer={
@@ -131,9 +134,9 @@ export function CodeOrganizationSettings({
                 key={value}
                 value={value}
                 closeOnClick
-                className="justify-between gap-3"
+                xstyle={styles.sortOption}
               >
-                <span className="min-w-0 truncate">{label}</span>
+                <span {...stylex.props(styles.sortLabel)}>{label}</span>
                 <Menu.Check on={sortDirection === value} />
               </Menu.RadioItem>
             ))}
@@ -205,3 +208,20 @@ export function CodeDisplaySettings({
     </>
   );
 }
+
+const styles = stylex.create({
+  sortGlyph: {
+    flexShrink: 0,
+    color: color.dim,
+  },
+  sortOption: {
+    justifyContent: "space-between",
+    gap: space.s12,
+  },
+  sortLabel: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+});

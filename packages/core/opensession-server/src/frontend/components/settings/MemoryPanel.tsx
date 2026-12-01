@@ -63,6 +63,30 @@ import {
   type MemoryState,
   type MemoryV2Stats,
 } from "../../lib/memory-v2";
+import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../../ui/visually-hidden";
+import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
+import {
+  color,
+  controlHeight,
+  font,
+  geometry,
+  layer,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import {
+  clearSelectionMarker,
+  settingsMedia,
+  settingsSize,
+} from "../../lib/settings.stylex";
 
 // Settings maintenance for structured repo, user, workspace, and Slack channel
 // memory. The server keeps provenance and controls what is pinned or retrieved.
@@ -142,7 +166,7 @@ function CategoryCard({
       <SettingLinkRow
         leading={<CategoryIcon category={category} />}
         trailing={
-          <span className="shrink-0 text-label text-dim">
+          <span {...stylex.props(styles.scopeLabel)}>
             {count} {count === 1 ? "memory" : "memories"}
           </span>
         }
@@ -332,10 +356,10 @@ function MemoryRow({
 
   return (
     <>
-      <tr className="border-t border-line align-top first:border-t-0 phone:grid phone:grid-cols-[minmax(0,1fr)_auto] phone:gap-x-3 phone:px-4 phone:py-3">
-        <td className="w-11 px-1 py-1 phone:col-start-2 phone:row-start-1 phone:w-auto phone:p-0">
-          <label className="flex size-10 cursor-pointer items-center justify-center phone:size-11">
-            <span className="sr-only">Select {summary}</span>
+      <tr {...stylex.props(styles.row)}>
+        <td {...stylex.props(styles.selectCell)}>
+          <label {...stylex.props(styles.selectHit)}>
+            <span {...stylex.props(a11y.visuallyHidden)}>Select {summary}</span>
             <Checkbox
               checked={selected}
               onCheckedChange={(checked) => onSelected(checked === true)}
@@ -343,18 +367,16 @@ function MemoryRow({
           </label>
         </td>
         {showScope && (
-          <td className="w-32 px-4 py-3 text-label font-medium text-dim phone:col-start-1 phone:row-start-1 phone:w-auto phone:p-0">
-            {row.scoped.scope.label}
-          </td>
+          <td {...stylex.props(styles.scopeCell)}>{row.scoped.scope.label}</td>
         )}
-        <td className="px-4 py-3 phone:col-span-2 phone:row-start-2 phone:mt-2 phone:p-0">
+        <td {...stylex.props(styles.memoryCell)}>
           {editing ? (
             <div>
               <Textarea
                 ref={editRef}
                 rows={3}
                 maxLength={400}
-                className="min-h-20 resize-none overflow-hidden text-supporting leading-relaxed"
+                xstyle={styles.editor}
                 value={draft}
                 autoFocus
                 onChange={(event) => setDraft(event.target.value)}
@@ -364,11 +386,11 @@ function MemoryRow({
                   if (event.key === "Escape") setEditing(false);
                 }}
               />
-              <div className="mt-2 flex items-center justify-between gap-2">
-                <span className="text-meta tabular-nums text-faint">
+              <div {...stylex.props(styles.editorFoot)}>
+                <span {...stylex.props(styles.counter)}>
                   {draft.length}/400
                 </span>
-                <div className="flex items-center gap-2">
+                <div {...stylex.props(styles.editorActions)}>
                   <Button
                     size="sm"
                     variant="primary"
@@ -392,8 +414,8 @@ function MemoryRow({
               </div>
             </div>
           ) : (
-            <div className="relative">
-              <div className="mb-2 flex flex-wrap items-center gap-1.5">
+            <div {...stylex.props(styles.body)}>
+              <div {...stylex.props(styles.badges)}>
                 <Badge>
                   {kind === "legacy" ? "Unclassified" : memoryKindLabel(kind)}
                 </Badge>
@@ -410,35 +432,33 @@ function MemoryRow({
                 ) : null}
               </div>
               <div
-                className={expanded ? "relative" : "relative overflow-hidden"}
+                {...stylex.props(expanded ? styles.body : styles.bodyClamped)}
               >
                 <div
                   ref={textRef}
-                  className={`whitespace-pre-wrap break-words text-supporting leading-relaxed text-fg ${expanded ? "" : "line-clamp-5"}`}
+                  {...stylex.props(
+                    styles.summary,
+                    !expanded && styles.summaryClamped,
+                  )}
                 >
                   {summary}
                 </div>
                 {expanded && details && (
-                  <div className="mt-2 whitespace-pre-wrap break-words text-meta leading-relaxed text-dim">
-                    {details}
-                  </div>
+                  <div {...stylex.props(styles.details)}>{details}</div>
                 )}
                 {!expanded && canExpand && (
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-[linear-gradient(to_bottom,transparent,var(--settings-plate))]"
-                  />
+                  <span aria-hidden="true" {...stylex.props(styles.fade)} />
                 )}
               </div>
-              <div className="flex min-h-9 items-center justify-between gap-2 phone:mt-1 phone:flex-wrap">
-                <div className="flex h-9 min-w-0 items-center">
+              <div {...stylex.props(styles.rowFoot)}>
+                <div {...stylex.props(styles.rowFootLead)}>
                   {!expanded && (canExpand || row.entry.hasDetails) && (
-                    <span className="flex">
+                    <span {...stylex.props(styles.inline)}>
                       <Button
                         variant="ghost"
                         size="sm"
                         aria-expanded="false"
-                        className="-ml-2"
+                        xstyle={styles.expandButton}
                         onClick={() => void expand()}
                       >
                         Read all
@@ -450,14 +470,14 @@ function MemoryRow({
                       variant="ghost"
                       size="sm"
                       aria-expanded="true"
-                      className="-ml-2"
+                      xstyle={styles.expandButton}
                       onClick={() => setExpanded(false)}
                     >
                       Show less
                     </Button>
                   )}
                 </div>
-                <div className="ml-auto flex shrink-0 items-center justify-end gap-0.5">
+                <div {...stylex.props(styles.rowActions)}>
                   {review && (
                     <Tooltip label="Confirm memory">
                       <Button
@@ -561,20 +581,20 @@ function MemoryRow({
             </div>
           )}
         </td>
-        <td className="w-32 px-4 py-3 text-meta text-faint phone:col-start-1 phone:row-start-3 phone:mt-2 phone:w-auto phone:p-0">
-          <div className="font-medium text-dim">
+        <td {...stylex.props(styles.savedCell)}>
+          <div {...stylex.props(styles.savedBy)}>
             {memorySourceLabel(row.entry)}
           </div>
-          <div className="mt-0.5">
+          <div {...stylex.props(styles.savedLine)}>
             {relativeTime(memoryCreatedAt(row.entry))}
           </div>
           {row.entry.path && (
-            <div className="mt-0.5 break-all font-mono" title={row.entry.path}>
+            <div {...stylex.props(styles.savedPath)} title={row.entry.path}>
               {row.entry.path}
             </div>
           )}
           {row.entry.expiresAt && (
-            <div className="mt-0.5">
+            <div {...stylex.props(styles.savedLine)}>
               Expires {new Date(row.entry.expiresAt).toLocaleDateString()}
             </div>
           )}
@@ -607,20 +627,20 @@ function MemoryTable({
   }
 
   return (
-    <SettingCard className="overflow-hidden border-line">
-      <div className="overflow-x-auto">
-        <table className="w-full table-fixed border-collapse phone:block">
-          <thead className="border-b border-line text-left text-label font-semibold text-faint phone:sr-only">
+    <SettingCard xstyle={styles.tableCard}>
+      <div {...stylex.props(styles.tableScroll)}>
+        <table {...stylex.props(styles.table)}>
+          <thead {...stylex.props(styles.tableHead)}>
             <tr>
-              <th className="w-11 px-3 py-2.5">
-                <span className="sr-only">Select</span>
+              <th {...stylex.props(styles.selectHead)}>
+                <span {...stylex.props(a11y.visuallyHidden)}>Select</span>
               </th>
-              {showScope && <th className="w-32 px-4 py-2.5">Scope</th>}
-              <th className="px-4 py-2.5">Memory</th>
-              <th className="w-32 px-4 py-2.5">Saved</th>
+              {showScope && <th {...stylex.props(styles.metaHead)}>Scope</th>}
+              <th {...stylex.props(styles.memoryHead)}>Memory</th>
+              <th {...stylex.props(styles.metaHead)}>Saved</th>
             </tr>
           </thead>
-          <tbody className="phone:block">
+          <tbody {...stylex.props(styles.tableBody)}>
             {rows.map((row) => (
               <MemoryRow
                 key={`${row.scoped.scope.key}:${row.entry.id}`}
@@ -735,7 +755,7 @@ function AddMemoryDialog({
             }}
           />
         </Field>
-        <div className="mt-3 grid grid-cols-2 gap-3 phone:grid-cols-1">
+        <div {...stylex.props(styles.stats)}>
           <Field label="Kind">
             <Select
               value={kind}
@@ -760,9 +780,7 @@ function AddMemoryDialog({
             </Field>
           )}
         </div>
-        <div className="mt-1 text-right text-meta tabular-nums text-faint">
-          {draft.length}/400
-        </div>
+        <div {...stylex.props(styles.statNote)}>{draft.length}/400</div>
         <Modal.Footer>
           <Modal.Close
             render={
@@ -852,7 +870,7 @@ function MergeMemoryDialog({
             onChange={(event) => setSummary(event.target.value)}
           />
         </Field>
-        <div className="mt-3 grid grid-cols-2 gap-3 phone:grid-cols-1">
+        <div {...stylex.props(styles.stats)}>
           <Field label="Kind">
             <Select
               value={kind}
@@ -877,9 +895,7 @@ function MergeMemoryDialog({
             </Field>
           )}
         </div>
-        <div className="mt-1 text-right text-meta tabular-nums text-faint">
-          {summary.length}/400
-        </div>
+        <div {...stylex.props(styles.statNote)}>{summary.length}/400</div>
         <Modal.Footer>
           <Modal.Close
             render={
@@ -989,15 +1005,13 @@ function CategoryPage({
 
   return (
     <SettingsPanel>
-      <h2 className="relative z-float m-0 hidden px-5 text-section-title font-semibold text-fg phone:block">
-        {category.pageTitle}
-      </h2>
+      <h2 {...stylex.props(styles.phoneTitle)}>{category.pageTitle}</h2>
       <SettingsHeader
         title={category.pageTitle}
         description={`${category.description} ${count} ${count === 1 ? "memory" : "memories"}.`}
-        className="relative z-float phone:mt-1.5"
+        {...stylex.props(styles.header)}
       />
-      <div className="sticky top-0 z-sticky mb-3 flex items-center justify-between gap-3 bg-surface px-5 py-2 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-11 before:bg-surface before:content-[''] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-[linear-gradient(to_bottom,var(--bg),transparent)] after:content-[''] phone:before:h-4">
+      <div {...stylex.props(styles.stickyBar)}>
         <Button
           variant="ghost"
           icon={<IconChevronLeft size={20} />}
@@ -1005,27 +1019,27 @@ function CategoryPage({
         >
           Back
         </Button>
-        <div className="flex min-w-0 items-center gap-2">
+        <div {...stylex.props(styles.barActions)}>
           {selectedIds.size >= 2 && (
             <>
               <Button
                 variant="ghost"
-                className="group"
+                className={stylex.props(clearSelectionMarker).className}
                 aria-label={`Clear ${selectedIds.size} selected memories`}
                 title="Clear selection"
                 onClick={() => setSelectedIds(new Set())}
               >
-                <span className="grid place-items-center phone:hidden">
-                  <span className="col-start-1 row-start-1 transition-opacity group-hover:opacity-0 group-focus-visible:opacity-0">
+                <span {...stylex.props(styles.clearDesktop)}>
+                  <span {...stylex.props(styles.clearCount)}>
                     {selectedIds.size} selected
                   </span>
                   <IconX
                     size={20}
                     // ui-audit-keep: the chip's glyph swaps for an X; the chip itself is the control.
-                    className="col-start-1 row-start-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                    {...stylex.props(styles.clearGlyph)}
                   />
                 </span>
-                <span className="hidden items-center gap-1.5 phone:flex">
+                <span {...stylex.props(styles.clearPhone)}>
                   {selectedIds.size} selected
                   <IconX size={20} />
                 </span>
@@ -1036,7 +1050,11 @@ function CategoryPage({
             </>
           )}
           <Button
-            className={selectedIds.size >= 2 ? "phone:hidden" : ""}
+            className={
+              selectedIds.size >= 2
+                ? stylex.props(styles.hideOnPhone).className
+                : undefined
+            }
             icon={<IconPlus size={20} />}
             disabled={!canAdd}
             onClick={() => setAdding(true)}
@@ -1045,7 +1063,7 @@ function CategoryPage({
           </Button>
           {selectedIds.size >= 2 && (
             <Button
-              className="hidden phone:inline-flex"
+              className={stylex.props(styles.phoneOnly).className}
               icon={<IconPlus size={20} />}
               aria-label="Add memory"
               title="Add memory"
@@ -1056,17 +1074,16 @@ function CategoryPage({
         </div>
       </div>
       {canAdd && (
-        <SettingCard className="mb-3 border-line p-4">
-          <SettingGroup className="gap-2">
-            <div className="grid grid-cols-4 items-center gap-2 phone:grid-cols-1">
-              <label className="relative col-span-2 block min-w-0 phone:col-span-1">
-                <span className="sr-only">Search memories</span>
-                <IconSearch
-                  size={20}
-                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint"
-                />
+        <SettingCard xstyle={styles.filterCard}>
+          <SettingGroup xstyle={styles.filterGroup}>
+            <div {...stylex.props(styles.filterRow)}>
+              <label {...stylex.props(styles.searchField)}>
+                <span {...stylex.props(a11y.visuallyHidden)}>
+                  Search memories
+                </span>
+                <IconSearch size={20} {...stylex.props(styles.searchGlyph)} />
                 <Input
-                  className="pl-10"
+                  xstyle={styles.searchInput}
                   type="search"
                   value={query}
                   placeholder="Search memories"
@@ -1076,13 +1093,13 @@ function CategoryPage({
                   }}
                 />
               </label>
-              <span className="col-span-2 text-right text-meta text-faint phone:col-span-1 phone:text-left">
+              <span {...stylex.props(styles.resultCount)}>
                 {selectedScope?.count || 0} total ·{" "}
                 {selectedScope?.pinnedCount || 0} pinned ·{" "}
                 {selectedScope?.reviewCount || 0} to review
               </span>
             </div>
-            <div className="grid grid-cols-4 gap-2 phone:grid-cols-1">
+            <div {...stylex.props(styles.filterSelects)}>
               <OptionSelect
                 label={category.targetLabel}
                 value={scopeKey}
@@ -1155,7 +1172,7 @@ function CategoryPage({
             onChanged={changed}
           />
           {(cursorHistory.length > 0 || nextCursor) && (
-            <div className="mt-3 flex items-center justify-end gap-2">
+            <div {...stylex.props(styles.pager)}>
               <Button
                 size="sm"
                 variant="ghost"
@@ -1254,7 +1271,7 @@ export function MemoryPanel() {
         {error ? (
           <InlineAlert>{error}</InlineAlert>
         ) : (
-          <div className="grid gap-3">
+          <div {...stylex.props(styles.reviewList)}>
             {MEMORY_CATEGORIES.map((category) => (
               <SettingCardSkeleton
                 key={category.kind}
@@ -1301,13 +1318,13 @@ export function MemoryPanel() {
         <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
       )}
       {stats && (
-        <SettingCard className="mb-3 px-5 py-4">
-          <div className="flex items-start justify-between gap-4 phone:flex-col">
+        <SettingCard xstyle={styles.usageCard}>
+          <div {...stylex.props(styles.usageRow)}>
             <div>
-              <div className="text-item-title font-semibold text-fg">
+              <div {...sx(styles.usageTitle, SETTINGS_TITLE)}>
                 Prompt budget
               </div>
-              <div className="mt-1 text-supporting text-dim">
+              <div {...stylex.props(styles.usageCopy)}>
                 {stats.mode === "legacy"
                   ? "Legacy rollback is active. Current facts are injected without v2 retrieval budgets."
                   : stats.mode === "repo"
@@ -1315,18 +1332,18 @@ export function MemoryPanel() {
                     : "Only pinned, trusted summaries are ambient. Other memories are retrieved when relevant."}
               </div>
             </div>
-            <div className="shrink-0 text-right phone:text-left">
-              <div className="text-item-title font-semibold tabular-nums text-fg">
+            <div {...stylex.props(styles.usageNumbers)}>
+              <div {...sx(styles.usageValue, SETTINGS_TITLE)}>
                 {(stats.ambientUsedBytes || 0).toLocaleString()} /{" "}
                 {(stats.ambientBudgetBytes || 0).toLocaleString()} bytes
               </div>
-              <div className="mt-1 text-meta text-faint">
+              <div {...stylex.props(styles.usageMeta)}>
                 {stats.reviewCount || 0} memories need review
               </div>
             </div>
           </div>
           <div
-            className="mt-3 h-1.5 overflow-hidden rounded-full bg-hover"
+            {...stylex.props(styles.meter)}
             role="progressbar"
             aria-label="Ambient memory budget"
             aria-valuemin={0}
@@ -1337,7 +1354,7 @@ export function MemoryPanel() {
             )}
           >
             <div
-              className="h-full rounded-full bg-accent transition-[width]"
+              {...stylex.props(styles.meterFill)}
               style={{
                 width: `${Math.min(100, ((stats.ambientUsedBytes || 0) / Math.max(1, stats.ambientBudgetBytes || 1)) * 100)}%`,
               }}
@@ -1361,3 +1378,599 @@ export function MemoryPanel() {
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  summary: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    whiteSpace: "pre-wrap",
+    overflowWrap: "break-word",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.fg,
+  },
+  summaryClamped: {
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 5,
+    overflow: "hidden",
+  },
+  scopeLabel: {
+    flexShrink: 0,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  row: {
+    borderTopStyle: {
+      default: "solid",
+      ":first-child": "solid",
+    },
+    borderTopWidth: {
+      default: stroke.hairline,
+      ":first-child": 0,
+    },
+    borderColor: color.line,
+    verticalAlign: "top",
+    display: {
+      default: null,
+      [media.phone]: "grid",
+    },
+    gridTemplateColumns: {
+      default: null,
+      [media.phone]: "minmax(0,1fr) auto",
+    },
+    columnGap: {
+      default: null,
+      [media.phone]: space.s12,
+    },
+    paddingInline: {
+      default: null,
+      [media.phone]: space.s16,
+    },
+    paddingBlock: {
+      default: null,
+      [media.phone]: space.s12,
+    },
+  },
+  selectCell: {
+    width: {
+      default: controlHeight.touch,
+      [media.phone]: "auto",
+    },
+    paddingInline: { default: space.s4, [media.phone]: 0 },
+    paddingBlock: { default: space.s4, [media.phone]: 0 },
+    gridColumnStart: {
+      default: null,
+      [media.phone]: 2,
+    },
+    gridRowStart: {
+      default: null,
+      [media.phone]: 1,
+    },
+  },
+  selectHit: {
+    display: "flex",
+    width: {
+      default: controlHeight.xl,
+      [media.phone]: controlHeight.touch,
+    },
+    height: {
+      default: controlHeight.xl,
+      [media.phone]: controlHeight.touch,
+    },
+    cursor: "pointer",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scopeCell: {
+    width: {
+      default: settingsSize.memoryMetaColumn,
+      [media.phone]: "auto",
+    },
+    paddingInline: { default: space.s16, [media.phone]: 0 },
+    paddingBlock: { default: space.s12, [media.phone]: 0 },
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+    gridColumnStart: {
+      default: null,
+      [media.phone]: 1,
+    },
+    gridRowStart: {
+      default: null,
+      [media.phone]: 1,
+    },
+  },
+  memoryCell: {
+    paddingInline: { default: space.s16, [media.phone]: 0 },
+    paddingBlock: { default: space.s12, [media.phone]: 0 },
+    gridColumn: {
+      default: null,
+      [media.phone]: "span 2 / span 2",
+    },
+    gridRowStart: {
+      default: null,
+      [media.phone]: 2,
+    },
+    marginTop: {
+      default: null,
+      [media.phone]: space.s8,
+    },
+  },
+  editor: {
+    minHeight: settingsSize.memoryEditor,
+    resize: "none",
+    overflow: "hidden",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+  },
+  editorFoot: {
+    marginTop: space.s8,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s8,
+  },
+  counter: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  editorActions: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  body: {
+    position: "relative",
+  },
+  badges: {
+    marginBottom: space.s8,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s6,
+  },
+  bodyClamped: {
+    position: "relative",
+    overflow: "hidden",
+  },
+  details: {
+    marginTop: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    overflowWrap: "break-word",
+    whiteSpace: "pre-wrap",
+    color: color.dim,
+  },
+  fade: {
+    pointerEvents: "none",
+    position: "absolute",
+    insetInline: 0,
+    bottom: 0,
+    height: controlHeight.xl,
+    backgroundImage:
+      "linear-gradient(to bottom,transparent,var(--settings-plate))",
+  },
+  rowFoot: {
+    display: "flex",
+    minHeight: controlHeight.lg,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s8,
+    marginTop: {
+      default: null,
+      [media.phone]: space.s4,
+    },
+    flexWrap: {
+      default: null,
+      [media.phone]: "wrap",
+    },
+  },
+  rowFootLead: {
+    display: "flex",
+    height: controlHeight.lg,
+    minWidth: 0,
+    alignItems: "center",
+  },
+  inline: {
+    display: "flex",
+  },
+  expandButton: {
+    marginInlineStart: `-${space.s8}`,
+  },
+  rowActions: {
+    marginLeft: "auto",
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: space.s2,
+  },
+  savedCell: {
+    width: {
+      default: settingsSize.memoryMetaColumn,
+      [media.phone]: "auto",
+    },
+    paddingInline: { default: space.s16, [media.phone]: 0 },
+    paddingBlock: { default: space.s12, [media.phone]: 0 },
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    gridColumnStart: {
+      default: null,
+      [media.phone]: 1,
+    },
+    gridRowStart: {
+      default: null,
+      [media.phone]: 3,
+    },
+    marginTop: {
+      default: null,
+      [media.phone]: space.s8,
+    },
+  },
+  savedBy: {
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  savedLine: {
+    marginTop: space.s2,
+  },
+  savedPath: {
+    marginTop: space.s2,
+    fontFamily: font.mono,
+    wordBreak: "break-all",
+  },
+  tableCard: {
+    borderColor: color.line,
+  },
+  tableScroll: {
+    overflowX: "auto",
+  },
+  table: {
+    width: "100%",
+    tableLayout: "fixed",
+    borderCollapse: "collapse",
+    display: {
+      default: null,
+      [media.phone]: "block",
+    },
+  },
+  tableHead: {
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.line,
+    textAlign: "left",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.faint,
+    position: {
+      default: null,
+      [media.phone]: "absolute",
+    },
+    width: {
+      default: null,
+      [media.phone]: geometry.hairline,
+    },
+    height: {
+      default: null,
+      [media.phone]: geometry.hairline,
+    },
+    padding: {
+      default: null,
+      [media.phone]: 0,
+    },
+    margin: {
+      default: null,
+      [media.phone]: `-${geometry.hairline}`,
+    },
+    overflow: {
+      default: null,
+      [media.phone]: "hidden",
+    },
+    clipPath: {
+      default: null,
+      [media.phone]: "inset(50%)",
+    },
+    whiteSpace: {
+      default: null,
+      [media.phone]: "nowrap",
+    },
+    borderWidth: {
+      default: null,
+      [media.phone]: 0,
+    },
+  },
+  selectHead: {
+    width: controlHeight.touch,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+  },
+  metaHead: {
+    width: settingsSize.memoryMetaColumn,
+    paddingInline: space.s16,
+    paddingBlock: space.s10,
+  },
+  memoryHead: {
+    paddingInline: space.s16,
+    paddingBlock: space.s10,
+  },
+  tableBody: {
+    display: {
+      default: null,
+      [media.phone]: "block",
+    },
+  },
+  stats: {
+    marginTop: space.s12,
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(2, minmax(0, 1fr))",
+      [media.phone]: "repeat(1, minmax(0, 1fr))",
+    },
+    gap: space.s12,
+  },
+  statNote: {
+    marginTop: space.s4,
+    textAlign: "right",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  phoneTitle: {
+    position: "relative",
+    zIndex: layer.float,
+    margin: 0,
+    display: {
+      default: "none",
+      [media.phone]: "block",
+    },
+    paddingInline: space.s20,
+    fontSize: text.sectionTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  header: {
+    position: "relative",
+    zIndex: layer.float,
+    marginTop: {
+      default: null,
+      [media.phone]: space.s6,
+    },
+  },
+  stickyBar: {
+    position: "sticky",
+    top: 0,
+    zIndex: layer.sticky,
+    marginBottom: space.s12,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s12,
+    backgroundColor: color.page,
+    paddingInline: space.s20,
+    paddingBlock: space.s8,
+    // Covers the page above the bar while it sticks…
+    "::before": {
+      content: "''",
+      pointerEvents: "none",
+      position: "absolute",
+      insetInline: 0,
+      bottom: "100%",
+      height: { default: controlHeight.touch, [media.phone]: space.s16 },
+      backgroundColor: color.page,
+    },
+    // …and fades the rows out under it.
+    "::after": {
+      content: "''",
+      pointerEvents: "none",
+      position: "absolute",
+      insetInline: 0,
+      top: "100%",
+      height: space.s24,
+      backgroundImage: `linear-gradient(to bottom, ${color.page}, transparent)`,
+    },
+  },
+  barActions: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  clearDesktop: {
+    display: {
+      default: "grid",
+      [media.phone]: "none",
+    },
+    placeItems: "center",
+  },
+  clearCount: {
+    gridColumnStart: 1,
+    gridRowStart: 1,
+    transitionProperty: "opacity",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    opacity: {
+      default: null,
+      [stylex.when.ancestor(":hover", clearSelectionMarker)]: {
+        default: null,
+        [media.hover]: 0,
+      },
+      [stylex.when.ancestor(":focus-visible", clearSelectionMarker)]: 0,
+    },
+  },
+  clearGlyph: {
+    gridColumnStart: 1,
+    gridRowStart: 1,
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(":hover", clearSelectionMarker)]: {
+        default: null,
+        [media.hover]: 1,
+      },
+      [stylex.when.ancestor(":focus-visible", clearSelectionMarker)]: 1,
+    },
+    transitionProperty: "opacity",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  clearPhone: {
+    display: {
+      default: "none",
+      [media.phone]: "flex",
+    },
+    alignItems: "center",
+    gap: space.s6,
+  },
+  hideOnPhone: {
+    display: {
+      default: null,
+      [media.phone]: "none",
+    },
+  },
+  phoneOnly: {
+    // A media rule beats the Button's own display; a phone keeps it.
+    display: { default: null, [media.desktop]: "none" },
+  },
+  filterCard: {
+    marginBottom: space.s12,
+    padding: space.s16,
+    borderColor: color.line,
+  },
+  filterGroup: {
+    gap: space.s8,
+  },
+  filterRow: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(4, minmax(0, 1fr))",
+      [media.phone]: "repeat(1, minmax(0, 1fr))",
+    },
+    alignItems: "center",
+    gap: space.s8,
+  },
+  searchField: {
+    position: "relative",
+    gridColumn: {
+      default: "span 2 / span 2",
+      [media.phone]: "span 1 / span 1",
+    },
+    display: "block",
+    minWidth: 0,
+  },
+  searchGlyph: {
+    pointerEvents: "none",
+    position: "absolute",
+    top: "50%",
+    left: space.s10,
+    translate: "0 calc(50% * -1)",
+    color: color.faint,
+  },
+  searchInput: {
+    paddingLeft: space.s40,
+  },
+  resultCount: {
+    gridColumn: {
+      default: "span 2 / span 2",
+      [media.phone]: "span 1 / span 1",
+    },
+    textAlign: {
+      default: "right",
+      [media.phone]: "left",
+    },
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  filterSelects: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(4, minmax(0, 1fr))",
+      [media.phone]: "repeat(1, minmax(0, 1fr))",
+    },
+    gap: space.s8,
+  },
+  pager: {
+    marginTop: space.s12,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: space.s8,
+  },
+  reviewList: {
+    display: "grid",
+    gap: space.s12,
+  },
+  usageCard: {
+    marginBottom: space.s12,
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+  },
+  usageRow: {
+    display: "flex",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: space.s16,
+    flexDirection: {
+      default: null,
+      [media.phone]: "column",
+    },
+  },
+  usageTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  usageCopy: {
+    // Supporting copy: selectable, as base.css makes .text-supporting.
+    WebkitUserSelect: "text",
+    userSelect: "text",
+    marginTop: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  usageNumbers: {
+    flexShrink: 0,
+    textAlign: {
+      default: "right",
+      [media.phone]: "left",
+    },
+  },
+  usageValue: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+    fontVariantNumeric: "tabular-nums",
+  },
+  usageMeta: {
+    marginTop: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  meter: {
+    marginTop: space.s12,
+    height: space.s6,
+    overflow: "hidden",
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    backgroundColor: color.hover,
+  },
+  meterFill: {
+    height: "100%",
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    backgroundColor: color.accent,
+    transitionProperty: "width",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+});

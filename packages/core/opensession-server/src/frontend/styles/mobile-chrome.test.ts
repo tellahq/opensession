@@ -13,7 +13,6 @@ import {
   mobileFilterBtn,
 } from "../lib/app-header-classes";
 import { TAB_ITEM, tabClass } from "../lib/session-tab-classes";
-import { REPORTS_COLUMN_HEADER } from "../lib/reports-classes";
 import {
   infoTopbarClass,
   TRANSCRIPT_PILL_TOP,
@@ -91,7 +90,14 @@ test("phone navigation chrome has no hard divider bars", async () => {
   );
   expect(infoTopbarClass(true)).not.toMatch(/\bborder-b\b/);
   expect(infoTopbarClass(false)).not.toMatch(/\bborder-b\b/);
-  expect(REPORTS_COLUMN_HEADER).not.toMatch(/(?<!desktop:)border-b/);
+  // The Reports column's title bar draws its rule on a desktop only.
+  const reports = await Bun.file(
+    new URL("../lib/reports-classes.ts", import.meta.url),
+  ).text();
+  const header = reports.slice(reports.indexOf("columnHeader: {"));
+  expect(header.slice(0, header.indexOf("\n  },"))).toContain(
+    'borderBottomStyle: { default: null, [media.desktop]: "solid" }',
+  );
 });
 
 test("archived search focus collapses the phone header without clipping its shadow", () => {

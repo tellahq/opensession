@@ -1,3 +1,20 @@
+import * as stylex from "@stylexjs/stylex";
+import { sx } from "../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  media,
+  motion,
+  opacity,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { analyticsScale, pageMedia } from "../lib/pages.stylex";
 import { repoLabel } from "../lib/repo-label";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PRODUCT_NAME, docTitle } from "../lib/brand";
@@ -42,13 +59,6 @@ import {
  * presentation: stat tiles + hand-rolled SVG bar charts (stacked/grouped)
  * with hover tooltips, and the breakdown tables.
  */
-
-/**
- * The dashboard's column: wider than a reading page (`max-w-page-wide`), so
- * four stat cards and a chart's legend sit on one row. The top bar's contents
- * keep to it too, so the title lands on the cards' left edge.
- */
-const ANALYTICS_COLUMN = "mx-auto w-full max-w-270 px-4 md:px-6";
 
 const fmtInt = (n: number) => n.toLocaleString("en-US");
 /** Cents up to $1K, compact above it — a table of four-figure sums is easier
@@ -232,32 +242,32 @@ function PersonRepoBars({
     // Rows are contiguous rather than spaced: their padding is the rhythm, so
     // travelling down the list never crosses a gap that would drop the
     // readout and raise it again.
-    <div ref={wrapRef} className="relative flex flex-col">
+    <div ref={wrapRef} {...stylex.props(styles.personRepoBarsStack)}>
       {rows.map((p, i) => (
         <div
           key={p.name}
-          className={cn(
-            "-mx-2 flex items-center gap-3 rounded-control px-2 py-1.5 text-label",
-            hover?.index === i && "bg-hover",
+          {...stylex.props(
+            styles.personRow,
+            hover?.index === i && styles.personRowHover,
           )}
           onMouseMove={(e) => show(i, e)}
           onClick={(e) => show(i, e)}
           onMouseLeave={clear}
         >
-          <span className="flex w-[20%] min-w-28 items-center gap-2">
+          <span {...stylex.props(styles.personName)}>
             <UserAvatar name={p.name} size={18} />
-            <span className="min-w-0 truncate text-fg">{p.name}</span>
+            <span {...stylex.props(styles.personRepoBarsText)}>{p.name}</span>
           </span>
-          <span className="h-3 min-w-0 flex-1">
+          <span {...stylex.props(styles.personRepoBarsIcon)}>
             <span
-              className="flex h-3 min-w-3 overflow-hidden rounded-capsule"
+              {...stylex.props(styles.personRepoBarsRow)}
               style={{ width: `${Math.max(1.5, (100 * p.total) / maxTotal)}%` }}
               onMouseLeave={() => setSegment(null)}
             >
               {p.segments.map((s) => (
                 <span
                   key={s.repo || "(none)"}
-                  className="block h-3"
+                  {...stylex.props(styles.personRepoBarsIcon2)}
                   style={{
                     width: `${(100 * s[metric.key]) / p.total}%`,
                     background: colorOf(s.repo),
@@ -267,7 +277,7 @@ function PersonRepoBars({
               ))}
             </span>
           </span>
-          <span className="w-14 shrink-0 text-right tabular-nums text-dim">
+          <span {...stylex.props(styles.personRepoBarsMuted)}>
             {metric.format(p.total)}
           </span>
         </div>
@@ -275,7 +285,7 @@ function PersonRepoBars({
       {hover && row && (
         <ChartTooltip
           ref={tipRef}
-          className="-translate-x-1/2"
+          className={stylex.props(styles.tipCentered).className}
           style={{
             left,
             top: above ? hover.top - tip.h - 8 : hover.bottom + 8,
@@ -284,22 +294,22 @@ function PersonRepoBars({
           {/* Same size as the row's own picture, so the readout draws the
 					    image the row already fetched instead of asking GitHub for a
 					    second size and opening on a blank tile. */}
-          <div className="mb-1.5 flex items-center gap-1.5">
+          <div {...stylex.props(styles.personRepoBarsRow2)}>
             <UserAvatar name={row.name} size={18} />
-            <span className="text-meta font-semibold text-fg">{row.name}</span>
+            <span {...stylex.props(styles.personRepoBarsMeta)}>{row.name}</span>
           </div>
-          <table className="border-collapse text-meta">
+          <table {...stylex.props(styles.personRepoBarsTable)}>
             <thead>
-              <tr className="text-faint">
+              <tr {...stylex.props(styles.personRepoBarsTableRow)}>
                 <th />
                 {REPO_METRICS.map((m) => (
                   // The column the bars are drawn in reads a step up from
                   // the two that are along for the ride.
                   <th
                     key={m.key}
-                    className={cn(
-                      "pb-0.5 pl-3 text-right font-medium",
-                      m.key === metric.key && "text-dim",
+                    {...stylex.props(
+                      styles.tipHead,
+                      m.key === metric.key && styles.tipHeadActive,
                     )}
                   >
                     {m.label}
@@ -311,14 +321,14 @@ function PersonRepoBars({
               {row.segments.map((s) => (
                 <tr
                   key={s.repo || "(none)"}
-                  className={
-                    segment !== null && segment !== s.repo
-                      ? "opacity-40"
-                      : undefined
-                  }
+                  {...stylex.props(
+                    segment !== null &&
+                      segment !== s.repo &&
+                      styles.tipRowFaded,
+                  )}
                 >
                   <td>
-                    <span className="flex items-center gap-1.5 whitespace-nowrap text-dim">
+                    <span {...stylex.props(styles.personRepoBarsRow3)}>
                       <Dot tone="current" style={{ color: colorOf(s.repo) }} />
                       {s.repo ? repoLabel(s.repo) : "No repo"}
                     </span>
@@ -326,11 +336,11 @@ function PersonRepoBars({
                   {REPO_METRICS.map((m) => (
                     <td
                       key={m.key}
-                      className={cn(
-                        "pl-3 text-right tabular-nums leading-4.5",
+                      {...stylex.props(
+                        styles.tipValue,
                         m.key === metric.key
-                          ? "font-medium text-fg"
-                          : "text-dim",
+                          ? styles.tipValueActive
+                          : styles.tipValueRest,
                       )}
                     >
                       {m.format(s[m.key])}
@@ -339,16 +349,18 @@ function PersonRepoBars({
                 </tr>
               ))}
               {row.segments.length > 1 && (
-                <tr className="border-t border-line">
-                  <td className="pt-1 pr-2 text-faint">All repos</td>
+                <tr {...stylex.props(styles.personRepoBarsTableRow2)}>
+                  <td {...stylex.props(styles.personRepoBarsCell)}>
+                    All repos
+                  </td>
                   {REPO_METRICS.map((m) => (
                     <td
                       key={m.key}
-                      className={cn(
-                        "pt-1 pl-3 text-right tabular-nums",
+                      {...stylex.props(
+                        styles.tipTotal,
                         m.key === metric.key
-                          ? "font-medium text-fg"
-                          : "text-dim",
+                          ? styles.tipValueActive
+                          : styles.tipValueRest,
                       )}
                     >
                       {m.format(
@@ -652,7 +664,7 @@ export function Analytics() {
       controls={
         // The presets and the span are one control: they set one value
         // between them.
-        <div className="ml-auto">
+        <div {...stylex.props(styles.controls)}>
           <DateRangeField
             label="Date range"
             from={from}
@@ -668,31 +680,22 @@ export function Analytics() {
       }
     >
       <VizStyle />
-      <div
-        data-page-scroll
-        className="analytics-scroll min-h-0 flex-1 overflow-y-auto"
-      >
+      <div data-page-scroll {...stylex.props(styles.scroll)}>
         {/* No top padding: every block in here opens with its own `mt-4`,
 				    which is the gap under the bar. */}
-        <div className={cn(ANALYTICS_COLUMN, "pb-10")}>
+        <div {...stylex.props(styles.column, styles.columnFoot)}>
           {error && (
-            <InlineAlert appearance="plain" className="mt-4">
+            <InlineAlert appearance="plain" xstyle={styles.blockTop}>
               {error}
             </InlineAlert>
           )}
           {!data && !error && (
-            <div className="flex h-60 items-center justify-center text-body text-dim">
-              Loading analytics…
-            </div>
+            <div {...stylex.props(styles.analyticsRow)}>Loading analytics…</div>
           )}
 
           {data && derived && (
-            <div
-              className={
-                loading ? "opacity-60 transition-opacity" : "transition-opacity"
-              }
-            >
-              <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div {...stylex.props(styles.body, loading && styles.bodyLoading)}>
+              <div {...stylex.props(styles.analyticsGrid)}>
                 <StatTile
                   label="Active sessions"
                   value={fmtInt(data.totals.sessions)}
@@ -761,7 +764,7 @@ export function Analytics() {
               </div>
 
               {derived.unmeasuredDays > 0 && (
-                <p className="m-0 mt-2 text-supporting text-faint">
+                <p {...stylex.props(styles.analyticsMuted)}>
                   Tokens and cost cover {shortDate(derived.engineLabels[0])}{" "}
                   onwards. The engine keeps about a month of message history, so
                   the earlier{" "}
@@ -773,7 +776,7 @@ export function Analytics() {
                 </p>
               )}
 
-              <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+              <div {...stylex.props(styles.analyticsGrid2)}>
                 <ChartCard
                   title="Sessions per day"
                   subtitle="Distinct sessions with agent activity"
@@ -824,7 +827,7 @@ export function Analytics() {
                       formatValue={fmtUsd}
                       formatTick={fmtUsdTick}
                     />
-                    <p className="m-0 mt-2 text-supporting text-faint">
+                    <p {...stylex.props(styles.analyticsMuted)}>
                       What this traffic would have cost on the API, not what was
                       paid: every model runs on a subscription pool. Counted per
                       model request, so tool calls and sub-agents are included.
@@ -873,14 +876,16 @@ export function Analytics() {
                   title="Factory health"
                   subtitle={`Merged PRs in range: agent (${PRODUCT_NAME} sessions) vs everything else`}
                 >
-                  <table className="w-full border-collapse text-label">
+                  <table {...stylex.props(styles.analyticsTable)}>
                     <thead>
-                      <tr className="text-left text-meta text-faint">
-                        <th className="pb-1.5 font-medium">Metric</th>
-                        <th className="pb-1.5 text-right font-medium">
+                      <tr {...stylex.props(styles.analyticsTableRow)}>
+                        <th {...stylex.props(styles.analyticsHeadCell)}>
+                          Metric
+                        </th>
+                        <th {...stylex.props(styles.analyticsHeadCell2)}>
                           Agent PRs
                         </th>
-                        <th className="pb-1.5 text-right font-medium">
+                        <th {...stylex.props(styles.analyticsHeadCell2)}>
                           Other PRs
                         </th>
                       </tr>
@@ -921,12 +926,17 @@ export function Analytics() {
                           ],
                         ];
                         return rows.map(([label, a, b]) => (
-                          <tr key={label} className="border-t border-line">
-                            <td className="py-1.5 text-fg">{label}</td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                          <tr
+                            key={label}
+                            {...stylex.props(styles.analyticsTableRow2)}
+                          >
+                            <td {...stylex.props(styles.analyticsCell)}>
+                              {label}
+                            </td>
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {a}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {b}
                             </td>
                           </tr>
@@ -954,14 +964,16 @@ export function Analytics() {
                       title="Review quality trend"
                       subtitle={`Earlier vs recent half of the range (split at ${shortDate(derived.splitDate)}). Is the reviewer getting better?`}
                     >
-                      <table className="w-full border-collapse text-label">
+                      <table {...stylex.props(styles.analyticsTable)}>
                         <thead>
-                          <tr className="text-left text-meta text-faint">
-                            <th className="pb-1.5 font-medium">Metric</th>
-                            <th className="pb-1.5 text-right font-medium">
+                          <tr {...stylex.props(styles.analyticsTableRow)}>
+                            <th {...stylex.props(styles.analyticsHeadCell)}>
+                              Metric
+                            </th>
+                            <th {...stylex.props(styles.analyticsHeadCell2)}>
                               Earlier
                             </th>
-                            <th className="pb-1.5 text-right font-medium">
+                            <th {...stylex.props(styles.analyticsHeadCell2)}>
                               Recent
                             </th>
                           </tr>
@@ -1021,12 +1033,17 @@ export function Analytics() {
                               ],
                             ];
                             return rows.map(([label, a, b]) => (
-                              <tr key={label} className="border-t border-line">
-                                <td className="py-1.5 text-fg">{label}</td>
-                                <td className="py-1.5 text-right tabular-nums text-dim">
+                              <tr
+                                key={label}
+                                {...stylex.props(styles.analyticsTableRow2)}
+                              >
+                                <td {...stylex.props(styles.analyticsCell)}>
+                                  {label}
+                                </td>
+                                <td {...stylex.props(styles.analyticsCell2)}>
                                   {a}
                                 </td>
-                                <td className="py-1.5 text-right tabular-nums text-dim">
+                                <td {...stylex.props(styles.analyticsCell2)}>
                                   {b}
                                 </td>
                               </tr>
@@ -1034,7 +1051,7 @@ export function Analytics() {
                           })()}
                         </tbody>
                       </table>
-                      <p className="m-0 mt-2 text-supporting text-faint">
+                      <p {...stylex.props(styles.analyticsMuted)}>
                         Addressed = author acted on the finding · pushback =
                         author explicitly rejected it · reviews-run metrics
                         collect from Jul 28 on. High addressed rate + low
@@ -1045,44 +1062,53 @@ export function Analytics() {
                 )}
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+              <div {...stylex.props(styles.analyticsGrid2)}>
                 <ChartCard title="Models" subtitle="Tokens and cost per model">
-                  <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-label">
+                  <div {...stylex.props(styles.analyticsBox2)}>
+                    <table {...stylex.props(styles.analyticsTable)}>
                       <thead>
-                        <tr className="text-left text-meta text-faint">
+                        <tr {...stylex.props(styles.analyticsTableRow)}>
                           {/* Headline numbers first, breakdown after: at phone width the
 													    table scrolls, and Tokens/Cost are what must survive the cut. */}
-                          <th className="pb-1.5 font-medium">Model</th>
-                          <th className="pb-1.5 text-right font-medium">
+                          <th {...stylex.props(styles.analyticsHeadCell)}>
+                            Model
+                          </th>
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Requests
                           </th>
-                          <th className="pb-1.5 text-right font-medium">
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Tokens
                           </th>
-                          <th className="pb-1.5 text-right font-medium">
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Cost
                           </th>
-                          <th className="pb-1.5 text-right font-medium">In</th>
-                          <th className="pb-1.5 text-right font-medium">Out</th>
-                          <th className="pb-1.5 text-right font-medium">
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
+                            In
+                          </th>
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
+                            Out
+                          </th>
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Cache read
                           </th>
                         </tr>
                       </thead>
                       <tbody>
                         {data.models.slice(0, 10).map((m) => (
-                          <tr key={m.model} className="border-t border-line">
+                          <tr
+                            key={m.model}
+                            {...stylex.props(styles.analyticsTableRow2)}
+                          >
                             <td
-                              className="max-w-32 truncate py-1.5 text-fg"
+                              {...stylex.props(styles.analyticsCell3)}
                               title={m.model}
                             >
                               {m.model}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {fmtInt(m.requests ?? m.turns)}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-fg">
+                            <td {...stylex.props(styles.analyticsCell4)}>
                               {fmt(
                                 m.totalTokens ??
                                   m.inputTokens +
@@ -1091,16 +1117,16 @@ export function Analytics() {
                                     m.cacheWriteTokens,
                               )}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {fmtUsdCell(m.costUsd ?? 0)}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {fmt(m.inputTokens)}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {fmt(m.outputTokens)}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {fmt(m.cacheReadTokens)}
                             </td>
                           </tr>
@@ -1109,7 +1135,7 @@ export function Analytics() {
                     </table>
                   </div>
                   {(data.totals.unpricedRequests ?? 0) > 0 && (
-                    <p className="m-0 mt-2 text-supporting text-faint">
+                    <p {...stylex.props(styles.analyticsMuted)}>
                       A dash means the model carries no catalog price, so its
                       requests are left out of the total.
                     </p>
@@ -1119,24 +1145,26 @@ export function Analytics() {
                   title="Repos"
                   subtitle="Sessions, turns and PRs per repo"
                 >
-                  <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-label">
+                  <div {...stylex.props(styles.analyticsBox2)}>
+                    <table {...stylex.props(styles.analyticsTable)}>
                       <thead>
-                        <tr className="text-left text-meta text-faint">
-                          <th className="pb-1.5 font-medium">Repo</th>
-                          <th className="pb-1.5 text-right font-medium">
+                        <tr {...stylex.props(styles.analyticsTableRow)}>
+                          <th {...stylex.props(styles.analyticsHeadCell)}>
+                            Repo
+                          </th>
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Sessions
                           </th>
-                          <th className="pb-1.5 text-right font-medium">
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Turns
                           </th>
-                          <th className="pb-1.5 text-right font-medium">
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Opened
                           </th>
-                          <th className="pb-1.5 text-right font-medium">
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Merged
                           </th>
-                          <th className="pb-1.5 text-right font-medium">
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Share
                           </th>
                         </tr>
@@ -1145,32 +1173,35 @@ export function Analytics() {
                         {data.repos.map((r) => (
                           <tr
                             key={r.repo || "(none)"}
-                            className="border-t border-line"
+                            {...stylex.props(styles.analyticsTableRow2)}
                           >
                             <td
-                              className={`max-w-32 truncate py-1.5 ${r.repo ? "text-fg" : "text-faint"}`}
+                              {...stylex.props(
+                                styles.repoCell,
+                                r.repo ? styles.cellFg : styles.cellFaint,
+                              )}
                             >
                               {r.repo ? repoLabel(r.repo) : "No repo"}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {fmtInt(r.sessions || 0)}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {fmtInt(r.turns || 0)}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {fmtInt(r.prsOpened)}{" "}
-                              <span className="text-faint">
+                              <span {...stylex.props(styles.analyticsMuted2)}>
                                 / {fmtInt(r.allOpened)}
                               </span>
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {fmtInt(r.prsMerged)}{" "}
-                              <span className="text-faint">
+                              <span {...stylex.props(styles.analyticsMuted2)}>
                                 / {fmtInt(r.allMerged)}
                               </span>
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-fg">
+                            <td {...stylex.props(styles.analyticsCell4)}>
                               {r.allMerged
                                 ? `${Math.round((100 * r.prsMerged) / r.allMerged)}%`
                                 : "–"}
@@ -1180,64 +1211,74 @@ export function Analytics() {
                       </tbody>
                     </table>
                   </div>
-                  <p className="m-0 mt-2 text-supporting text-faint">
+                  <p {...stylex.props(styles.analyticsMuted)}>
                     Opened/Merged = {PRODUCT_NAME} PRs / all PRs in range ·
                     share = {PRODUCT_NAME}'s cut of merges.
                   </p>
                 </ChartCard>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+              <div {...stylex.props(styles.analyticsGrid2)}>
                 <ChartCard
                   title="People"
                   subtitle="Sessions and turns per person"
                 >
-                  <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-label">
+                  <div {...stylex.props(styles.analyticsBox2)}>
+                    <table {...stylex.props(styles.analyticsTable)}>
                       <thead>
-                        <tr className="text-left text-meta text-faint">
-                          <th className="pb-1.5 font-medium">Person</th>
-                          <th className="pb-1.5 text-right font-medium">
+                        <tr {...stylex.props(styles.analyticsTableRow)}>
+                          <th {...stylex.props(styles.analyticsHeadCell)}>
+                            Person
+                          </th>
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Created
                           </th>
-                          <th className="pb-1.5 text-right font-medium">
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Active
                           </th>
-                          <th className="pb-1.5 text-right font-medium">
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Turns
                           </th>
                         </tr>
                       </thead>
                       <tbody>
                         {data.people.slice(0, 12).map((p) => (
-                          <tr key={p.name} className="border-t border-line">
+                          <tr
+                            key={p.name}
+                            {...stylex.props(styles.analyticsTableRow2)}
+                          >
                             {/* A surface row carries real work but names nobody, so it is
 														    left out of the People active count. Dim it, or the table
 														    and that number look like they disagree. */}
                             <td
-                              className={`max-w-40 py-1.5 ${p.unattributed ? "text-faint" : "text-fg"}`}
+                              {...stylex.props(
+                                styles.personCell,
+                                p.unattributed
+                                  ? styles.cellFaint
+                                  : styles.cellFg,
+                              )}
                               title={
                                 p.unattributed
                                   ? `Sessions from ${p.name} with no person recorded`
                                   : undefined
                               }
                             >
-                              <span className="flex items-center gap-2">
+                              <span {...stylex.props(styles.analyticsRow2)}>
                                 {p.unattributed ? null : (
                                   <UserAvatar name={p.name} size={18} />
                                 )}
-                                <span className="min-w-0 truncate">
+                                <span {...stylex.props(styles.analyticsText)}>
                                   {p.name}
                                 </span>
                               </span>
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {fmtInt(p.sessionsCreated)}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {fmtInt(p.sessionsActive)}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {fmtInt(p.turns)}
                             </td>
                           </tr>
@@ -1250,39 +1291,47 @@ export function Analytics() {
                   title="Automations"
                   subtitle="Runs, turns and errors per automation"
                 >
-                  <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-label">
+                  <div {...stylex.props(styles.analyticsBox2)}>
+                    <table {...stylex.props(styles.analyticsTable)}>
                       <thead>
-                        <tr className="text-left text-meta text-faint">
-                          <th className="pb-1.5 font-medium">Automation</th>
-                          <th className="pb-1.5 text-right font-medium">
+                        <tr {...stylex.props(styles.analyticsTableRow)}>
+                          <th {...stylex.props(styles.analyticsHeadCell)}>
+                            Automation
+                          </th>
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Runs
                           </th>
-                          <th className="pb-1.5 text-right font-medium">
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Turns
                           </th>
-                          <th className="pb-1.5 text-right font-medium">
+                          <th {...stylex.props(styles.analyticsHeadCell2)}>
                             Errors
                           </th>
                         </tr>
                       </thead>
                       <tbody>
                         {data.automations.slice(0, 12).map((a) => (
-                          <tr key={a.name} className="border-t border-line">
+                          <tr
+                            key={a.name}
+                            {...stylex.props(styles.analyticsTableRow2)}
+                          >
                             <td
-                              className="max-w-44 truncate py-1.5 text-fg"
+                              {...stylex.props(styles.automationCell)}
                               title={a.name}
                             >
                               {a.name}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {fmtInt(a.runs)}
                             </td>
-                            <td className="py-1.5 text-right tabular-nums text-dim">
+                            <td {...stylex.props(styles.analyticsCell2)}>
                               {fmtInt(a.turns)}
                             </td>
                             <td
-                              className={`py-1.5 text-right tabular-nums ${a.errors ? "text-red" : "text-faint"}`}
+                              {...stylex.props(
+                                styles.errorsCell,
+                                a.errors ? styles.cellRed : styles.cellFaint,
+                              )}
                             >
                               {fmtInt(a.errors)}
                             </td>
@@ -1295,7 +1344,7 @@ export function Analytics() {
               </div>
 
               {allRepoRows.length > 0 && (
-                <div className="mt-4">
+                <div {...stylex.props(styles.analyticsBox3)}>
                   <ChartCard
                     title="Repo activity per person"
                     subtitle={
@@ -1342,12 +1391,12 @@ export function Analytics() {
               )}
 
               {data.prs.length > 0 && (
-                <div className="mt-4">
+                <div {...stylex.props(styles.analyticsBox3)}>
                   <ChartCard
                     title={`Pull requests from ${PRODUCT_NAME}`}
                     subtitle={`${fmtInt(data.prs.length)} PRs opened or merged in range`}
                   >
-                    <div className="flex flex-col">
+                    <div {...stylex.props(styles.analyticsStack)}>
                       {(showAllPrs ? data.prs : data.prs.slice(0, 12)).map(
                         (pr) => {
                           const state = PR_STATE.get(pr.state) ?? OPEN_PR_STATE;
@@ -1358,24 +1407,24 @@ export function Analytics() {
                               target="_blank"
                               rel="noopener noreferrer"
                               className={cn(
-                                listRowClass(),
-                                "-mx-2 w-auto items-center gap-2.5 text-label no-underline",
+                                listRowClass("plain", "center"),
+                                stylex.props(styles.prLink).className,
                               )}
                             >
                               <Dot
                                 tone="current"
                                 style={{ color: state.color }}
                               />
-                              <span className="shrink-0 tabular-nums text-faint">
+                              <span {...stylex.props(styles.analyticsMuted3)}>
                                 {repoLabel(pr.repo)}#{pr.number}
                               </span>
-                              <span className="min-w-0 flex-1 truncate text-fg">
+                              <span {...stylex.props(styles.analyticsText2)}>
                                 {pr.title}
                               </span>
-                              <span className="hidden shrink-0 text-faint sm:inline">
+                              <span {...stylex.props(styles.analyticsMuted4)}>
                                 {state.label}
                               </span>
-                              <span className="shrink-0 tabular-nums text-faint">
+                              <span {...stylex.props(styles.analyticsMuted3)}>
                                 {shortDate(pr.mergedAt || pr.createdAt)}
                               </span>
                             </a>
@@ -1386,7 +1435,7 @@ export function Analytics() {
                     {data.prs.length > 12 && (
                       <Button
                         size="sm"
-                        className="mt-2"
+                        xstyle={styles.showAll}
                         onClick={() => setShowAllPrs((v) => !v)}
                       >
                         {showAllPrs
@@ -1404,3 +1453,301 @@ export function Analytics() {
     </Page>
   );
 }
+
+const styles = stylex.create({
+  // The dashboard's column: wider than a reading page, so four stat cards
+  // and a chart's legend sit on one row.
+  column: {
+    marginInline: "auto",
+    width: "100%",
+    maxWidth: analyticsScale.column,
+    paddingInline: { default: space.s16, [pageMedia.md]: space.s24 },
+  },
+  columnFoot: { paddingBottom: space.s40 },
+  controls: { marginInlineStart: "auto" },
+  scroll: { minHeight: 0, flex: 1, overflowY: "auto" },
+  blockTop: { marginTop: space.s16 },
+  body: {
+    transitionProperty: "opacity",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  bodyLoading: { opacity: opacity.glyphMuted },
+  personRow: {
+    marginInline: `-${space.s8}`,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s12,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+    fontSize: text.label,
+  },
+  personRowHover: { backgroundColor: color.hover },
+  personName: {
+    display: "flex",
+    width: "20%",
+    minWidth: analyticsScale.personMin,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  tipCentered: { translate: "-50% 0" },
+  tipHead: {
+    paddingBottom: space.s2,
+    paddingLeft: space.s12,
+    textAlign: "right",
+    fontWeight: weight.medium,
+  },
+  tipHeadActive: { color: color.dim },
+  tipRowFaded: { opacity: opacity.disabled },
+  tipValue: {
+    paddingLeft: space.s12,
+    textAlign: "right",
+    lineHeight: analyticsScale.tipLine,
+    fontVariantNumeric: "tabular-nums",
+  },
+  tipTotal: {
+    paddingTop: space.s4,
+    paddingLeft: space.s12,
+    textAlign: "right",
+    fontVariantNumeric: "tabular-nums",
+  },
+  tipValueActive: { fontWeight: weight.medium, color: color.fg },
+  tipValueRest: { color: color.dim },
+  repoCell: {
+    maxWidth: analyticsScale.repoCellMax,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    paddingBlock: space.s6,
+  },
+  personCell: {
+    maxWidth: analyticsScale.personCellMax,
+    paddingBlock: space.s6,
+  },
+  automationCell: {
+    maxWidth: analyticsScale.automationCellMax,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    paddingBlock: space.s6,
+    color: color.fg,
+  },
+  errorsCell: {
+    paddingBlock: space.s6,
+    textAlign: "right",
+    fontVariantNumeric: "tabular-nums",
+  },
+  cellFg: { color: color.fg },
+  cellFaint: { color: color.faint },
+  cellRed: { color: color.red },
+  prLink: { fontSize: text.label, textDecorationLine: "none" },
+  showAll: { marginTop: space.s8 },
+  personRepoBarsStack: {
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+  },
+  personRepoBarsText: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.fg,
+  },
+  personRepoBarsIcon: {
+    height: space.s12,
+    minWidth: 0,
+    flex: 1,
+  },
+  personRepoBarsRow: {
+    display: "flex",
+    height: space.s12,
+    minWidth: space.s12,
+    overflow: "hidden",
+    borderRadius: radius.capsule,
+    ["cornerShape"]: corner.squircle,
+  },
+  personRepoBarsIcon2: {
+    display: "block",
+    height: space.s12,
+  },
+  personRepoBarsMuted: {
+    width: analyticsScale.valueColumn,
+    flexShrink: 0,
+    textAlign: "right",
+    color: color.dim,
+    fontVariantNumeric: "tabular-nums",
+  },
+  personRepoBarsRow2: {
+    marginBottom: space.s6,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+  },
+  personRepoBarsMeta: {
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  personRepoBarsTable: {
+    borderCollapse: "collapse",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+  },
+  personRepoBarsTableRow: {
+    color: color.faint,
+  },
+  personRepoBarsRow3: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    whiteSpace: "nowrap",
+    color: color.dim,
+  },
+  personRepoBarsTableRow2: {
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderColor: color.line,
+  },
+  personRepoBarsCell: {
+    paddingTop: space.s4,
+    paddingRight: space.s8,
+    color: color.faint,
+  },
+  analyticsBox: {
+    minHeight: 0,
+    flex: 1,
+    overflowY: "auto",
+  },
+  analyticsRow: {
+    display: "flex",
+    height: geometry.paneEmptyMinHeight,
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: text.body,
+    color: color.dim,
+  },
+  analyticsGrid: {
+    marginTop: space.s16,
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(2, minmax(0, 1fr))",
+      [pageMedia.md]: "repeat(4, minmax(0, 1fr))",
+    },
+    gap: space.s12,
+  },
+  analyticsMuted: {
+    margin: 0,
+    marginTop: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  analyticsGrid2: {
+    marginTop: space.s16,
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(1, minmax(0, 1fr))",
+      [pageMedia.lg]: "repeat(2, minmax(0, 1fr))",
+    },
+    gap: space.s12,
+  },
+  analyticsTable: {
+    width: "100%",
+    borderCollapse: "collapse",
+    fontSize: text.label,
+  },
+  analyticsTableRow: {
+    textAlign: "left",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  analyticsHeadCell: {
+    paddingBottom: space.s6,
+    fontWeight: weight.medium,
+  },
+  analyticsHeadCell2: {
+    paddingBottom: space.s6,
+    textAlign: "right",
+    fontWeight: weight.medium,
+  },
+  analyticsTableRow2: {
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderColor: color.line,
+  },
+  analyticsCell: {
+    paddingBlock: space.s6,
+    color: color.fg,
+  },
+  analyticsCell2: {
+    paddingBlock: space.s6,
+    textAlign: "right",
+    color: color.dim,
+    fontVariantNumeric: "tabular-nums",
+  },
+  analyticsBox2: {
+    overflowX: "auto",
+  },
+  analyticsCell3: {
+    maxWidth: analyticsScale.repoCellMax,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    paddingBlock: space.s6,
+    color: color.fg,
+  },
+  analyticsCell4: {
+    paddingBlock: space.s6,
+    textAlign: "right",
+    color: color.fg,
+    fontVariantNumeric: "tabular-nums",
+  },
+  analyticsMuted2: {
+    color: color.faint,
+  },
+  analyticsRow2: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  analyticsText: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  analyticsBox3: {
+    marginTop: space.s16,
+  },
+  // The PR rows' pills hang 8px past the card's content edge.
+  analyticsStack: {
+    display: "flex",
+    flexDirection: "column",
+    marginInline: `-${space.s8}`,
+  },
+  analyticsMuted3: {
+    flexShrink: 0,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  analyticsText2: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.fg,
+  },
+  analyticsMuted4: {
+    display: {
+      default: "none",
+      [pageMedia.sm]: "inline",
+    },
+    flexShrink: 0,
+    color: color.faint,
+  },
+});

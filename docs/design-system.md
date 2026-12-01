@@ -250,6 +250,116 @@ property, like the side panel plate) keep working unchanged.
    leading. Folding the aliases into the roles needs the roles to decide a
    line height first, and that moves every row in the app by a pixel or two.
 
+## Patterns
+
+Most review notes on the web UI are not about one screen. "This empty state
+is not good", "this loading state feels strange", "doesn't fit the rest of
+the app": each names a pattern that some other screen draws differently.
+Fixing the screen in front of you leaves the pattern free to drift again
+somewhere else. This section is the reference for each recurring pattern:
+the primitive that owns it, the rulings it has collected, and the audit
+signal that keeps it from coming back. `.agents/skills/systemize/` is the
+loop that turns a one-screen note into an entry here.
+
+A ruling is one line: what was decided, in terms a later change can check.
+Add it under its pattern with the date when a review settles a question,
+and keep the newest wording when a later ruling replaces an older one.
+
+### Page
+
+- Owner: `PageLayout` / `PageSection` (`ui/page.tsx`), `PageHeader` /
+  `PageTitle` / `PageDescription` (`ui/page-header.tsx`).
+- A page's title row with no tabs beside it is the top of its panel, with
+  the page's own controls in that row and a sentence of context below. No
+  separate grey row of actions above the panel. (2026-12-01)
+- A page names itself once: the large title while it is on screen, the bar
+  above once it scrolls away (`hooks/useLargeTitle.ts`).
+- A list page's top bar and the list under it share one axis; the scroller
+  reserves its gutter on both edges.
+- Open: every main page (Feed, Issues, Pull requests, Notifications, Tasks,
+  Automations, Goals, Security, Reports) on one page shell. Only some use
+  `PageLayout` today.
+
+### Empty
+
+- Owner: `EmptyState` (`ui/state.tsx`), picked by `placement`.
+- A state that is the whole page or pane is `placement="page"`: the page's
+  glyph on two fanned sheets, a quiet grey title, a faint line under it,
+  resting just above the middle (`geometry.emptyPageTop`). (2026-12-01)
+- Small is often better. A list, a card or a popover keeps the small block;
+  the page picture is for a state that fills the page. When the big one
+  would be louder than the content it stands in for, use the small one.
+- When the empty state is the outcome (a change shipped, everything read),
+  say the outcome in the state itself rather than adding a card under it.
+- Guard: `state-restyle` counts a state that patches its own frame with a
+  className. A missing frame is a new placement in `ui/state.tsx`.
+
+### Loading
+
+- Owner: `ListSkeleton` / `Skeleton` / `TranscriptSkeleton` for content on
+  its way, `LoadingState` for work in progress, `Spinner` inside a control
+  (`ui/state.tsx`, `ui/spinner.tsx`).
+- When the shape of what is coming is known, show a skeleton in that shape,
+  not a spinner and a label. (2026-12-01)
+- Do not expose plumbing the person did not ask about. A new session shows
+  its opening message at the top right away; workspace setup runs behind it
+  and does not get its own screen or queue. (2026-12-01)
+- Do not paint a background or chrome for a state the view is only passing
+  through; show it once the view has settled.
+- A running row shimmers its words; it does not trail a spinner that reads
+  as a separate control.
+- The spinner is the shared arc in the theme's ink, sized by placement.
+- Guard: `content-loading-mark` counts a `LoadingState` labelled
+  "Loading…" or with no label, where a skeleton would say what is coming.
+
+### Window, panes and corners
+
+- Owner: `--pane-r` / `rounded-pane`, the radius scale, `rounded-capsule`.
+- Content inside the window follows the window's corner: an inner corner is
+  the outer one less the gap, so the curves stay parallel. Every corner of
+  one surface is the same continuous corner. (2026-12-01)
+- A split pane lets the window's own background show through its gap; no
+  pane paints a separate white or grey floor. (2026-12-01)
+- Gaps around the workspace panel are one width on every side.
+- Round glyph buttons stay round: a glass disc, a close bubble, a FAB is a
+  true circle, never the squircle a rectangle gets. (2026-12-01)
+- Pictures in the transcript and cards take the surface's corner, not a
+  frame of their own.
+
+### Sidebar and chrome
+
+- Owner: `SidebarRowButton` / `SidebarHeaderButton` / `SidebarToolRow`
+  (`components/sidebar/SidebarRowButton.tsx`), `section.label`
+  (`ui/section`).
+- Every sidebar uses the Sessions sidebar's label, title and row sizes.
+  Another sidebar that differs is drift, not a variant. (2026-12-01)
+- A sidebar or panel that opens beside the window's traffic lights clears
+  them the way the Sessions sidebar does.
+- Resizing a sidebar or panel keeps its edge under the pointer and never
+  flickers or clips the content next to it.
+- A row's own action is always shown; hover does not reveal it
+  (`hover-reveal`).
+
+### Popups and overlays
+
+- Owner: `Modal`, `ResponsiveDialog`, `Popover`, `Menu`, `floatingPill`.
+- A popover's filters (Unread, All, Done) are floating pills, like the
+  rest of the app's view switches over content. (2026-12-01)
+- A popover's rows follow the menu's look: avatars where a person is the
+  subject, actions in the header.
+- A dialog's close is the round grey glass bubble.
+
+### Fitting in
+
+"Doesn't fit the rest" is a pattern question. Before restyling a surface:
+
+1. Name the closest surface that already looks right, and copy its
+   primitive, surface, title size and spacing rather than its classes.
+2. Check the theme: the surface uses the theme's tokens and accent, so it
+   changes with Glass, accents and light mode like its neighbours.
+3. If the difference is real and shared, it is a variant of the primitive,
+   recorded here.
+
 ## Migration
 
 While both systems exist, the StyleX sheet sits between `base.css` and the

@@ -12,8 +12,8 @@ import { PRODUCT_NAME } from "../../lib/brand";
 import { pngFromImageFile, pngFromImageUrl } from "../../lib/icon-image";
 import { REPO_TILE_INK, repoColor, repoIconFill } from "../../lib/repo-colors";
 import { errorMessage } from "../../lib/error-message";
-import { cn } from "../../ui/cn";
-import { OVERLAY_ACTION_HOST, OverlayAction } from "../../ui/overlay-action";
+import { OverlayAction } from "../../ui/overlay-action";
+import { overlayActionMarker } from "../../ui/markers.stylex";
 import { Field, Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { pickFiles } from "../../lib/file-picker";
@@ -40,8 +40,30 @@ import { Segmented, SegmentedOption } from "../../ui/segmented";
 import { setupRequest, type SetupGithub } from "../setup-shared";
 import { SetupRestart } from "../SetupRestart";
 import { DefaultRepoRow, SharedCheckoutSetting } from "./ReposPanel";
-
-const NAME_INPUT_CLASS = "w-55 max-w-full";
+import * as stylex from "@stylexjs/stylex";
+import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../../ui/tokens.stylex";
+import {
+  settingsMedia,
+  settingsSize,
+  uploadMarker,
+} from "../../lib/settings.stylex";
+import { focusStyles } from "../../ui/focus-styles";
 
 /**
  * The organization's name and mark.
@@ -188,12 +210,7 @@ export function OrganizationProfileSection({
   const showIcon = !!settings?.organizationIconUrl && !iconFailed;
   const fallbackColor = repoColor(settings?.organizationName || "organization");
   const iconEditor = (
-    <div
-      className={cn(
-        OVERLAY_ACTION_HOST,
-        "relative flex shrink-0 flex-col items-center gap-1.5",
-      )}
-    >
+    <div {...stylex.props(overlayActionMarker, styles.iconEditor)}>
       <ListRow
         variant="bare"
         disabled={busy}
@@ -207,9 +224,14 @@ export function OrganizationProfileSection({
         aria-label={
           showIcon ? "Change organization icon" : "Upload organization icon"
         }
-        className={cn(
-          "focus-ring group/upload relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg text-section-title font-semibold outline outline-1 outline-divider disabled:pointer-events-none",
-          onboarding ? "size-16" : "size-14",
+        {...sx(
+          [
+            focusStyles.ring,
+            uploadMarker,
+            styles.iconButton,
+            onboarding ? styles.iconButtonLarge : styles.iconButtonSize,
+          ],
+          SETTINGS_TITLE,
         )}
         style={
           showIcon
@@ -224,35 +246,31 @@ export function OrganizationProfileSection({
           <img
             src={settings?.organizationIconUrl || undefined}
             alt=""
-            className="size-full object-cover"
+            {...stylex.props(styles.iconImage)}
             onError={() => setIconFailed(true)}
           />
         ) : (
           initials
         )}
         {/* ui-audit-keep: the upload hint over an avatar that is itself the button. */}
-        <span className="pointer-events-none absolute inset-0 grid place-items-center rounded-[inherit] bg-black/50 text-white opacity-0 transition-opacity duration-micro group-hover/upload:opacity-100 group-focus-visible/upload:opacity-100">
+        <span {...stylex.props(styles.uploadHint)}>
           <IconArrowUpToLine size={20} />
         </span>
       </ListRow>
       {settings?.organizationIconUrl && (
         <OverlayAction
-          icon={<IconTrash className="text-red" size={20} />}
+          icon={<IconTrash {...stylex.props(styles.removeGlyph)} size={20} />}
           disabled={busy}
           onClick={removeIcon}
           aria-label="Remove organization icon"
           title="Remove icon"
-          className="phone:pointer-events-auto! phone:opacity-100!"
         />
       )}
     </div>
   );
   const organizationNameInput = (
     <Input
-      className={cn(
-        NAME_INPUT_CLASS,
-        onboarding && "h-12! min-h-12! w-full! px-3.5! text-base!",
-      )}
+      xstyle={[styles.nameInput, onboarding && styles.nameInputLarge]}
       // data-setup-field: FirstMile promotes this to the large field step.
       data-setup-field="org-name"
       value={draft}
@@ -275,17 +293,17 @@ export function OrganizationProfileSection({
         <InlineAlert onRetry={() => void load()}>{loadError}</InlineAlert>
       ) : settings ? (
         <>
-          <SettingCard
-            className={
-              onboarding ? "mx-auto max-w-card bg-popup/76!" : undefined
-            }
-          >
+          <SettingCard xstyle={onboarding ? styles.onboardingCard : null}>
             {onboarding ? (
-              <div className="p-6 phone:p-5">
-                <div className="flex justify-center py-4">{iconEditor}</div>
-                <div className="mx-auto mt-5 grid w-full max-w-100 grid-cols-1 gap-4">
+              <div {...stylex.props(styles.onboardingBody)}>
+                <div {...stylex.props(styles.onboardingIcon)}>{iconEditor}</div>
+                <div {...stylex.props(styles.onboardingFields)}>
                   <Field
-                    label={<span className="text-fg">Organization name</span>}
+                    label={
+                      <span {...stylex.props(styles.fieldLabel)}>
+                        Organization name
+                      </span>
+                    }
                   >
                     {organizationNameInput}
                   </Field>
@@ -294,14 +312,14 @@ export function OrganizationProfileSection({
               </div>
             ) : (
               <>
-                <SettingRow className="items-center">
+                <SettingRow>
                   <SettingRowText>
                     <SettingRowTitle>Icon</SettingRowTitle>
                     <SettingRowDescription>
                       Also the app and browser tab icon.
                     </SettingRowDescription>
                   </SettingRowText>
-                  <SettingRowControl className="flex flex-wrap items-center justify-end gap-2">
+                  <SettingRowControl xstyle={styles.iconControl}>
                     {iconEditor}
                   </SettingRowControl>
                 </SettingRow>
@@ -362,7 +380,7 @@ function SignInSection() {
   }
 
   return (
-    <div className="relative">
+    <div {...stylex.props(styles.signIn)}>
       <SettingsGroupLabel>Sign-in</SettingsGroupLabel>
       {!github ? (
         failed ? (
@@ -372,7 +390,7 @@ function SignInSection() {
         )
       ) : (
         <SettingCard>
-          <SettingRow className="items-center">
+          <SettingRow>
             <SettingRowText>
               <SettingRowTitle>Sign in with</SettingRowTitle>
               <SettingRowDescription>
@@ -389,14 +407,14 @@ function SignInSection() {
                 <SegmentedOption
                   value="none"
                   disabled={saving}
-                  className="phone:min-h-11"
+                  xstyle={styles.signInOption}
                 >
                   None
                 </SegmentedOption>
                 <SegmentedOption
                   value="github"
                   disabled={saving}
-                  className="phone:min-h-11"
+                  xstyle={styles.signInOption}
                 >
                   GitHub
                 </SegmentedOption>
@@ -413,7 +431,7 @@ function SignInSection() {
 export function GeneralPanel() {
   return (
     <SettingsPanel>
-      <SettingsHeader title="General" className="phone:hidden" />
+      <SettingsHeader title="General" {...stylex.props(styles.header)} />
       <OrganizationProfileSection />
       <SignInSection />
       <SettingsGroupLabel>Repositories</SettingsGroupLabel>
@@ -422,3 +440,135 @@ export function GeneralPanel() {
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  iconEditor: {
+    position: "relative",
+    display: "flex",
+    flexShrink: 0,
+    flexDirection: "column",
+    alignItems: "center",
+    gap: space.s6,
+  },
+  nameInput: {
+    width: settingsSize.input,
+    maxWidth: "100%",
+  },
+  // Over Input's own metrics, at both widths (settingsMedia.over): the
+  // onboarding step's large field.
+  nameInputLarge: {
+    height: space.s48,
+    minHeight: space.s48,
+    width: "100%",
+    paddingInline: space.s14,
+    fontSize: text.body,
+    lineHeight: leading.body,
+  },
+  iconButton: {
+    position: "relative",
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: radius.lg,
+    fontSize: text.sectionTitle,
+    fontWeight: weight.strong,
+    outlineStyle: "solid",
+    outlineWidth: stroke.hairline,
+    outlineColor: color.divider,
+    pointerEvents: {
+      default: null,
+      ":disabled": "none",
+    },
+    ["cornerShape"]: corner.squircle,
+  },
+  iconButtonLarge: {
+    width: settingsSize.orgIconOnboarding,
+    height: settingsSize.orgIconOnboarding,
+  },
+  iconButtonSize: {
+    width: settingsSize.orgIcon,
+    height: settingsSize.orgIcon,
+  },
+  iconImage: {
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+  },
+  uploadHint: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    display: "grid",
+    placeItems: "center",
+    borderRadius: "inherit",
+    backgroundColor: tint.black50,
+    color: color.onScrim,
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(":hover", uploadMarker)]: {
+        default: null,
+        [media.hover]: 1,
+      },
+      [stylex.when.ancestor(":focus-visible", uploadMarker)]: 1,
+    },
+    transitionProperty: "opacity",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    ["cornerShape"]: corner.squircle,
+  },
+  removeGlyph: {
+    color: color.red,
+  },
+  onboardingCard: {
+    marginInline: "auto",
+    maxWidth: geometry.card,
+    backgroundColor: tint.popup76,
+  },
+  onboardingBody: {
+    padding: {
+      default: space.s24,
+      [media.phone]: space.s20,
+    },
+  },
+  onboardingIcon: {
+    display: "flex",
+    justifyContent: "center",
+    paddingBlock: space.s16,
+  },
+  onboardingFields: {
+    marginInline: "auto",
+    marginTop: space.s20,
+    display: "grid",
+    width: "100%",
+    maxWidth: settingsSize.onboardingFields,
+    gridTemplateColumns: "repeat(1, minmax(0, 1fr))",
+    gap: space.s16,
+  },
+  fieldLabel: {
+    color: color.fg,
+  },
+  iconControl: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: space.s8,
+  },
+  signIn: {
+    position: "relative",
+  },
+  signInOption: {
+    minHeight: {
+      default: null,
+      [media.phone]: controlHeight.touch,
+    },
+  },
+  header: {
+    display: {
+      default: null,
+      [media.phone]: "none",
+    },
+  },
+});

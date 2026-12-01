@@ -14,9 +14,9 @@ describe("PrFileTree", () => {
       />,
     );
     expect(html).toContain(name);
-    expect(html).toContain("overflow-auto");
-    expect(html).toContain("w-max");
-    expect(html).not.toContain("truncate font-medium text-fg");
+    expect(html).toContain("PrFileTree__styles.scroller");
+    expect(html).toContain("PrFileTree__styles.wide");
+    expect(html).not.toContain("PrFileTree__styles.truncate");
   });
 
   test("renders an accessible resize separator", () => {
@@ -44,12 +44,11 @@ describe("PrFileTree", () => {
       />,
     );
 
-    expect(html).toContain("bg-popup-glass");
-    expect(html).toContain("smooth-shadow-ring-sm");
-    expect(html).toContain("[border-radius:calc(18px*var(--rf))]!");
-    expect(html).toContain("[corner-shape:squircle]");
-    expect(html).not.toContain("rounded-lg");
-    expect(html).not.toContain("shadow-[inset_0_-1px_0_var(--divider)]");
+    // The summary card's own surface (lib/workspace-summary-classes), with
+    // the tree's new-layout override after it.
+    expect(html).toContain("wsSummary.surface");
+    expect(html).toContain("PrFileTree__styles.surface");
+    expect(html).toContain("PrFileTree__styles.floating");
   });
 
   test("renders a flat file list with change counts", () => {
@@ -113,7 +112,7 @@ describe("PrFileTree", () => {
     );
     expect(html).not.toContain('role="separator"');
     expect(html).not.toContain("max-width:");
-    expect(html).toContain("h-full w-full");
+    expect(html).toContain("PrFileTree__styles.sheet");
     expect(html).toContain("No files to review");
     // The search is the field primitive, which takes the 44px touch height
     // at phone width itself.

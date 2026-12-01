@@ -172,7 +172,8 @@ type Cond =
   | { kind: "pseudo"; key: string }
   | { kind: "element"; key: string }
   | { kind: "ancestor"; key: string }
-  | { kind: "skip" };
+  | { kind: "skip" }
+  | { kind: "bump" };
 
 /** One nested prelude as a StyleX condition, or a reason it is not one. */
 function condition(prelude: string): Cond | string {
@@ -191,6 +192,10 @@ function condition(prelude: string): Cond | string {
     return `selector list ${prelude}`;
   }
   const sel = parts[0]!;
+  // `&&` is a specificity bump on the element itself: tailwind.css doubles
+  // `text-accent` so its readable ink beats the theme's generic colour
+  // utility. Same element; its value is applied last so it wins.
+  if (sel === "&&") return { kind: "bump" };
   // group-* and peer-*: Tailwind spells them as an :is(:where(.group)... *).
   const group = sel.match(
     /^&:is\(:where\(\.(group|peer)(?:\\\/([\w-]+))?\)(.*) (\*|~ \*)\)$/,
@@ -304,6 +309,7 @@ export async function convert(classString: string): Promise<Conversion> {
     value: string;
   };
   const pending: Pending[] = [];
+  const bumped = new Set<Pending>();
   const twVars = new Map<string, string>(); // `${pathKey}|${name}` -> value
 
   function walk(
@@ -311,6 +317,7 @@ export async function convert(classString: string): Promise<Conversion> {
     candidate: string,
     path: string[],
     element: string | null,
+    bump = false,
   ) {
     for (const node of nodes) {
       if (node.kind === "decl") {
@@ -318,13 +325,15 @@ export async function convert(classString: string): Promise<Conversion> {
           twVars.set(`${path.join("|")}|${node.prop}`, node.value);
           continue;
         }
-        pending.push({
+        const entry = {
           candidate,
           path,
           element,
           prop: node.prop,
           value: node.value,
-        });
+        };
+        pending.push(entry);
+        if (bump) bumped.add(entry);
         continue;
       }
       const cond = condition(node.prelude);
@@ -332,8 +341,14 @@ export async function convert(classString: string): Promise<Conversion> {
         notes.push({ candidate, message: cond });
         continue;
       }
-      if (cond.kind === "skip") {
-        walk(node.children, candidate, path, element);
+      if (cond.kind === "skip" || cond.kind === "bump") {
+        walk(
+          node.children,
+          candidate,
+          path,
+          element,
+          bump || cond.kind === "bump",
+        );
       } else if (cond.kind === "element") {
         if (element) {
           notes.push({
@@ -347,9 +362,9 @@ export async function convert(classString: string): Promise<Conversion> {
             candidate,
             message: `${path.join(" ")} then ${cond.key}: StyleX puts conditions inside the pseudo-element; check the result`,
           });
-        walk(node.children, candidate, path, cond.key);
+        walk(node.children, candidate, path, cond.key, bump);
       } else {
-        walk(node.children, candidate, [...path, cond.key], element);
+        walk(node.children, candidate, [...path, cond.key], element, bump);
       }
     }
   }
@@ -399,7 +414,10 @@ export async function convert(classString: string): Promise<Conversion> {
       .trim();
   }
 
-  for (const p of pending) {
+  for (const p of [
+    ...pending.filter((x) => !bumped.has(x)),
+    ...pending.filter((x) => bumped.has(x)),
+  ]) {
     let value = resolveVars(p.value, p.path);
     const important = /\s*!important$/.test(value);
     if (important) {

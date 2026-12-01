@@ -7,7 +7,9 @@ import type {
   ShipButton,
   WSClientMessage,
 } from "../lib/types";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { sx } from "../ui/sx";
+import { space } from "../ui/tokens.stylex";
 import { Button } from "../ui/button";
 import { toast } from "../ui/toast";
 import { Tooltip } from "../ui/tooltip";
@@ -99,15 +101,11 @@ export function ShipActions({
       control
     ) : (
       <Tooltip key={button.id} label={busyHint}>
-        <span className="inline-flex">{control}</span>
+        <span {...stylex.props(styles.tipHost)}>{control}</span>
       </Tooltip>
     );
   });
-  return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
-      {buttons}
-    </span>
-  );
+  return <span {...sx(styles.row, className)}>{buttons}</span>;
 }
 
 /** The workspace's latest direct ship, refetched when `refreshTick` moves. */
@@ -117,3 +115,8 @@ export function useLatestDirectShip(
 ): DirectShip | undefined {
   return latestDirectShip(useShipInfo(sessionId, refreshTick));
 }
+
+const styles = stylex.create({
+  tipHost: { display: "inline-flex" },
+  row: { display: "inline-flex", alignItems: "center", gap: space.s8 },
+});
