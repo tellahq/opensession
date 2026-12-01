@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import { useIsPhone } from "../../hooks/useIsPhone";
+import { useEdgeSwipeBack } from "../../hooks/useEdgeSwipeBack";
 import { useChannelMessages } from "../../hooks/useChannelMessages";
 import { useNavigation } from "../../hooks/useNavigation";
 import type { Route } from "../../lib/app-route";
@@ -542,10 +543,14 @@ function ThreadPanel({
   onOpenImage,
   quiet = false,
   onClose,
+  onSent,
   docked = false,
 }: {
   channelId: string;
   thread: string;
+  /** A reply went out: the channel reads its reply count, and a reply also
+   *  sent to the channel, again. */
+  onSent?: () => void;
   /** Opened beside a picture: leave the keys to the image viewer. */
   quiet?: boolean;
   onOpenImage: (message: ChannelMessage, index: number) => void;
@@ -564,9 +569,13 @@ function ThreadPanel({
   const replies = useChannelMessages(channelId, thread);
   const phone = useIsPhone();
   const composer = useRef<ComposerHandle>(null);
+  // On a phone the thread covers the channel: swipe in from the edge to go
+  // back to it.
+  const swipe = useEdgeSwipeBack(phone && !docked ? onClose : undefined);
   return (
     <aside
       aria-label="Thread"
+      {...swipe}
       {...stylex.props(
         styles.thread,
         docked
@@ -641,7 +650,12 @@ function ThreadPanel({
             disabled={!replies.asUser}
             disabledHint={NO_GRANT_HINT}
             broadcastLabel={`Also send to ${channelLabel}`}
-            onSend={replies.send}
+            onSend={(text, broadcast, files) =>
+              replies.send(text, broadcast, files).then((ok) => {
+                if (ok) onSent?.();
+                return ok;
+              })
+            }
             onSchedule={replies.schedule}
             onEditLast={() => editLast(replies)}
             autoFocus={!phone && !quiet}
@@ -1178,6 +1192,7 @@ function ConversationView({
           channelLabel={label}
           parent={parent}
           onReactParent={main.react}
+          onSent={main.reload}
           onOpenImage={(message, index) => viewImage(message, index, true)}
           quiet={!!viewing}
           onClose={() => {
