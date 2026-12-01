@@ -79,6 +79,20 @@ export interface MessageFile {
   name: string;
   /** Root-relative API path of an image's preview, or a video's poster. */
   thumb?: string;
+  /** Root-relative API path of an audio clip or voice memo. */
+  audio?: string;
+  /** A voice memo's loudness over time, 0 to 100. */
+  waveform?: number[];
+  /** Root-relative API path of a PDF's or document's first page. */
+  preview?: string;
+  /** Root-relative API path that saves the file. */
+  download?: string;
+  /** Slack's name for the kind of file: "PDF", "Zip". */
+  kind?: string;
+  /** In bytes. */
+  size?: number;
+  /** Root-relative API path of an image at full size, for the lightbox. */
+  full?: string;
   /** Root-relative API path of a video, streamed. */
   video?: string;
   /** A video's length, in ms. */
