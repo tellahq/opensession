@@ -1,8 +1,9 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
+import { color, space } from "./tokens.stylex";
+import { settingsMedia } from "../lib/settings.stylex";
 import { settingRow } from "./setting-row-styles";
 import { sx } from "./sx";
-import { color, space } from "./tokens.stylex";
 
 const styles = stylex.create({
   label: { flexShrink: 0, color: color.dim },
@@ -33,6 +34,14 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
+  },
+  // The switch rides to the row's far edge.
+  switchEnd: { marginLeft: "auto" },
+  // The label to the left, the check to the right.
+  // Over the menu row's own gap (settingsMedia.over).
+  option: {
+    justifyContent: "space-between",
+    gap: space.s12,
   },
   chevron: {
     marginRight: `calc(-1 * ${space.s2})`,
@@ -114,7 +123,7 @@ export function SwitchRow({
         {label}
       </span>
       <Switch
-        className="ml-auto"
+        {...stylex.props(styles.switchEnd)}
         size="sm"
         checked={checked}
         disabled={disabled}
@@ -150,7 +159,7 @@ export function ValueOptions({
           key={option.value}
           value={option.value}
           closeOnClick
-          className="justify-between gap-3"
+          xstyle={styles.option}
         >
           <span {...stylex.props(styles.optionLead)}>
             {glyphs && (

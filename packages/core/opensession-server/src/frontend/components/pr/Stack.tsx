@@ -1,4 +1,6 @@
 import { useState } from "react";
+import * as stylex from "@stylexjs/stylex";
+import { color, leading, media, space, text } from "../../ui/tokens.stylex";
 import { linkPrStackApi } from "../../lib/api";
 import { errorMessage } from "../../lib/error-message";
 import type { PrDetails } from "../../lib/types";
@@ -43,15 +45,33 @@ export function StackLinkSection({
   };
 
   return (
-    <section className="flex shrink-0 items-center gap-3 px-6 py-3 phone:px-3">
-      <div className="min-w-0 text-xs leading-relaxed text-dim">
+    <section {...stylex.props(styles.bar)}>
+      <div {...stylex.props(styles.copy)}>
         This branch was cut from <Badge variant="outline">{pr.stackBase}</Badge>
         , but the PRs are not linked on GitHub yet.
       </div>
       <Button size="sm" onClick={link} disabled={linking}>
         {linking ? "Linking…" : "Link stack"}
       </Button>
-      {error && <span className="text-xs text-red">{error}</span>}
+      {error && <span {...stylex.props(styles.error)}>{error}</span>}
     </section>
   );
 }
+
+const styles = stylex.create({
+  bar: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s12,
+    paddingInline: { default: space.s24, [media.phone]: space.s12 },
+    paddingBlock: space.s12,
+  },
+  copy: {
+    minWidth: 0,
+    fontSize: text.label,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  error: { fontSize: text.label, lineHeight: leading.small, color: color.red },
+});

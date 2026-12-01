@@ -52,6 +52,10 @@ session`, `Try again`); headings name the place or object (`Model providers`).
 - Do not create one-off versions of an existing card, spinner, empty state,
   alert, button, or popup. Extend the shared primitive with a small, general
   variant when the difference is genuinely reusable.
+- Feedback on one screen is feedback on its pattern. Follow the rulings in
+  `docs/design-system.md` → `Patterns`, and when a review settles a new one,
+  fix every copy, record the ruling there, and add an audit signal
+  (`.agents/skills/systemize/`).
 
 ## Both widths, one change
 

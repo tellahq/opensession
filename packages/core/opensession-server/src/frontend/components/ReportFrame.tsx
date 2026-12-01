@@ -1,3 +1,5 @@
+import * as stylex from "@stylexjs/stylex";
+import { color } from "../ui/tokens.stylex";
 import React, { useEffect, useState } from "react";
 import { reportRawUrl } from "../lib/api";
 import {
@@ -9,7 +11,6 @@ import {
   onThemeChanged,
   type EffectiveTheme,
 } from "../lib/theme";
-import { cn } from "../ui/cn";
 
 /**
  * A published report, rendered as the document it is.
@@ -44,7 +45,6 @@ export function ReportFrame({
   title,
   onOpenNewSession,
   onOpenSupport,
-  className,
 }: {
   automationId: string;
   reportId: string;
@@ -52,7 +52,6 @@ export function ReportFrame({
   onOpenNewSession: (prefill: NewSessionPrefill) => void;
   /** Absent where there is nowhere to put a ticket, e.g. the session tab. */
   onOpenSupport?: (threadId: string) => void;
-  className?: string;
 }) {
   const [theme, setTheme] = useState<EffectiveTheme>(() => effectiveTheme());
   // Covers the OS flipping under "system" too: theme.ts re-broadcasts that.
@@ -100,7 +99,16 @@ export function ReportFrame({
       }}
       // Only ever seen for the moment before the document paints, so it
       // takes the app's page colour rather than a report's paper white.
-      className={cn("min-h-0 flex-1 border-0 bg-bg", className)}
+      {...stylex.props(styles.frame)}
     />
   );
 }
+
+const styles = stylex.create({
+  frame: {
+    minHeight: 0,
+    flex: "1",
+    borderWidth: 0,
+    backgroundColor: color.page,
+  },
+});

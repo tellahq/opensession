@@ -1,3 +1,13 @@
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  leading,
+  opacity,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { settingsDialog } from "../lib/workspace.stylex";
 import { useState, useSyncExternalStore } from "react";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { updateWorkspaceApi } from "../lib/api/workspaces";
@@ -17,7 +27,7 @@ import { Modal } from "../ui/modal";
 import { OptionSelect } from "../ui/select";
 import { ResponsiveDialog, SheetBody, SheetIconButton } from "../ui/sheet";
 import { toast } from "../ui/toast";
-import { IconPeople, IconX } from "./icons";
+import { IconChevronDown, IconPeople, IconX } from "./icons";
 import { UserAvatar } from "./UserAvatar";
 import {
   CollaboratorMenuItems,
@@ -86,16 +96,20 @@ export function WorkspaceSettingsDialog({
 
   // The Shared with menu's trigger: a full-width default Button that names
   // who the workspace is shared with.
+  // Its label and caret sit together at the start, so the label is an element
+  // of its own (with the cap-band trim a plain Button label gets) rather than
+  // the Button's centred string.
   const sharedWithButton = sharing ? (
     <Button
       variant="default"
-      caret
-      className="w-full justify-start"
+      xstyle={styles.sharedWith}
       icon={
         sharing.collaborators.length ? (
-          <span className="flex -space-x-1.5">
+          <span {...stylex.props(styles.faces)}>
             {sharing.collaborators.slice(0, 3).map((c) => (
-              <UserAvatar key={c.name} name={c.name} size={18} />
+              <span key={c.name} {...stylex.props(styles.face)}>
+                <UserAvatar name={c.name} size={18} />
+              </span>
             ))}
           </span>
         ) : (
@@ -103,14 +117,19 @@ export function WorkspaceSettingsDialog({
         )
       }
     >
-      {sharing.collaborators.length
-        ? sharing.collaborators.map((c) => c.name).join(", ")
-        : `Only ${workspace.createdBy}`}
+      <span {...stylex.props(styles.sharedWithLabel)}>
+        <span {...stylex.props(styles.sharedWithNames)}>
+          {sharing.collaborators.length
+            ? sharing.collaborators.map((c) => c.name).join(", ")
+            : `Only ${workspace.createdBy}`}
+        </span>
+        <IconChevronDown size={20} {...stylex.props(styles.sharedWithCaret)} />
+      </span>
     </Button>
   ) : undefined;
 
   const fields = (
-    <div className="flex flex-col gap-3">
+    <div {...stylex.props(styles.fields)}>
       <Field label="Name">
         <Input
           value={name}
@@ -123,25 +142,24 @@ export function WorkspaceSettingsDialog({
           value={goal}
           maxLength={2000}
           placeholder="What the work is for. In coordinator mode the agent keeps its threads pointed at it."
-          className="min-h-20"
+          xstyle={styles.goal}
           onChange={(event) => setGoal(event.target.value)}
         />
       </Field>
       {!workspace.worktreeDir && (
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-label font-medium text-dim">Project</span>
+        <div {...stylex.props(styles.field)}>
+          <span {...stylex.props(styles.fieldLabel)}>Project</span>
           <OptionSelect
             label="Project"
             value={repo}
             options={projectOptions}
             onChange={setRepo}
-            className="w-full"
           />
         </div>
       )}
       {sharing && (
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-label font-medium text-dim">Shared with</span>
+        <div {...stylex.props(styles.field)}>
+          <span {...stylex.props(styles.fieldLabel)}>Shared with</span>
           <Menu.Root>
             <Menu.Trigger render={sharedWithButton} />
             <Menu.Popup align="start">
@@ -149,9 +167,7 @@ export function WorkspaceSettingsDialog({
             </Menu.Popup>
           </Menu.Root>
           {sharing.error && (
-            <span className="text-meta font-medium text-red">
-              {sharing.error}
-            </span>
+            <span {...stylex.props(styles.error)}>{sharing.error}</span>
           )}
         </div>
       )}
@@ -179,12 +195,9 @@ export function WorkspaceSettingsDialog({
         onClose={() => onOpenChange(false)}
         phone
         label="Workspace settings"
-        sheetClassName="max-h-[88dvh]"
       >
-        <div className="flex shrink-0 items-center gap-3 px-6 pb-2 pt-0.5">
-          <h2 className="m-0 min-w-0 flex-1 text-dialog-title font-semibold leading-tight text-fg">
-            Workspace settings
-          </h2>
+        <div {...stylex.props(styles.sheetHeader)}>
+          <h2 {...stylex.props(styles.sheetTitle)}>Workspace settings</h2>
           <SheetIconButton
             aria-label="Close"
             onClick={() => onOpenChange(false)}
@@ -192,12 +205,10 @@ export function WorkspaceSettingsDialog({
             <IconX />
           </SheetIconButton>
         </div>
-        <SheetBody className="flex flex-1 flex-col gap-3 px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+        <div {...stylex.props(styles.sheetBody)}>
           {fields}
-          <div className="flex flex-wrap items-center justify-end gap-2 [&>button]:min-h-11">
-            {actions}
-          </div>
-        </SheetBody>
+          <div {...stylex.props(styles.sheetActions)}>{actions}</div>
+        </div>
       </ResponsiveDialog>
     );
 
@@ -250,3 +261,82 @@ export function WorkspaceSettingsHost() {
     />
   );
 }
+
+const styles = stylex.create({
+  sharedWith: { width: "100%" },
+  faces: { display: "flex" },
+  // The faces overlap by 6px.
+  face: {
+    display: "flex",
+    marginInlineEnd: { default: null, ":not(:last-child)": `-${space.s6}` },
+  },
+  sharedWithLabel: {
+    display: "flex",
+    flex: "1",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+  },
+  sharedWithNames: { textBox: "trim-both cap alphabetic" },
+  sharedWithCaret: { flexShrink: 0, opacity: opacity.glyphMuted },
+  goal: { minHeight: settingsDialog.goalHeight },
+  // The phone sheet's body: the sheet's own scroller, with room above the
+  // home indicator.
+  sheetBody: {
+    display: "flex",
+    flex: "1",
+    flexDirection: "column",
+    gap: space.s12,
+    minHeight: 0,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    paddingInline: space.s24,
+    paddingBottom: settingsDialog.sheetBottom,
+  },
+  fields: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s12,
+  },
+  field: {
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+    gap: space.s6,
+  },
+  fieldLabel: {
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  error: {
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.red,
+  },
+  sheetHeader: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s12,
+    paddingInline: space.s24,
+    paddingTop: space.s2,
+    paddingBottom: space.s8,
+  },
+  sheetTitle: {
+    margin: 0,
+    minWidth: 0,
+    flex: 1,
+    fontSize: text.dialogTitle,
+    lineHeight: leading.tight,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  sheetActions: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: space.s8,
+  },
+});

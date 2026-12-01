@@ -55,8 +55,11 @@ export const GAP_CORNERS_BOTTOM =
 export const PANEL_GAP =
   "pointer-events-none relative z-shell-overlay hidden w-1 shrink-0 bg-sidebar new-layout:min-[921px]:block";
 
-/** The pages' edges along PANEL_GAP, from the row's bottom line down. Both of
- *  the side panel's top corners are rounded: it has no tab standing on it. */
+/** The pages' edges along PANEL_GAP, from the row's bottom line down. The
+ *  side panel's top-left corner is `--panel-side-tl`, which PanelGap sets on
+ *  the workspace panel: 0 while the panel's first tab is the open one, so
+ *  that tab's side carries straight down into the panel's edge, as a split's
+ *  right page does under its strip. */
 export const PANEL_GAP_EDGE =
-  "absolute inset-x-0 top-[calc(var(--desktop-header-h)-1px)] bottom-0 [--split-tl:var(--pane-r)] " +
+  "absolute inset-x-0 top-[calc(var(--desktop-header-h)-1px)] bottom-0 [--split-tl:var(--panel-side-tl,var(--pane-r))] " +
   GAP_EDGES;

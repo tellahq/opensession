@@ -22,6 +22,8 @@ import {
   useCurrentUser,
 } from "./UserPicker";
 import { UserAvatar } from "./UserAvatar";
+import * as stylex from "@stylexjs/stylex";
+import { color, leading, space, text, weight } from "../ui/tokens.stylex";
 
 // The account lives at the bottom of Settings: who your sessions act as, and
 // the way out. Two shapes for the two Settings layouts — a footer pinned under
@@ -58,14 +60,10 @@ function AccountIdentity({
 }) {
   return (
     <>
-      <UserAvatar name={name} size={28} className="shrink-0" />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left leading-tight">
-        <span className="truncate text-label font-semibold text-fg">
-          {name}
-        </span>
-        <span className="truncate text-meta font-medium text-faint">
-          {subtitle}
-        </span>
+      <UserAvatar name={name} size={28} {...stylex.props(styles.avatar)} />
+      <span {...stylex.props(styles.identity)}>
+        <span {...stylex.props(styles.identityName)}>{name}</span>
+        <span {...stylex.props(styles.identitySubtitle)}>{subtitle}</span>
       </span>
     </>
   );
@@ -94,7 +92,7 @@ export function SettingsAccountFooter() {
         <Menu.Root>
           <Menu.Trigger aria-label="Switch account" render={switchRow}>
             <AccountIdentity name={currentUser} subtitle={subtitle} />
-            <IconChevronRight size={20} className="shrink-0 text-faint" />
+            <IconChevronRight size={20} {...stylex.props(styles.chevron)} />
           </Menu.Trigger>
           {/* The trigger sits at the very bottom — open upward. */}
           <Menu.Popup side="top" align="start" sideOffset={8}>
@@ -105,7 +103,7 @@ export function SettingsAccountFooter() {
               {TEAM.map((name) => (
                 <Menu.RadioItem key={name} value={name} closeOnClick>
                   <UserAvatar name={name} size={22} />
-                  <span className="min-w-0 flex-1 font-medium">{name}</span>
+                  <span {...stylex.props(styles.teamName)}>{name}</span>
                   <Menu.Check on={name === currentUser} />
                 </Menu.RadioItem>
               ))}
@@ -150,10 +148,14 @@ export function SettingsAccountCard() {
               className={rowClass}
               onClick={() => setCurrentUser(name)}
             >
-              <UserAvatar name={name} size={28} className="shrink-0" />
+              <UserAvatar
+                name={name}
+                size={28}
+                {...stylex.props(styles.avatar)}
+              />
               <span className={SETTINGS_SHEET_LABEL}>{name}</span>
               {name === currentUser && (
-                <IconCheck size={22} className="shrink-0 text-accent" />
+                <IconCheck size={22} {...stylex.props(styles.check)} />
               )}
             </ListRow>
           ))
@@ -174,3 +176,47 @@ export function SettingsAccountCard() {
     </div>
   );
 }
+
+const styles = stylex.create({
+  avatar: {
+    flexShrink: 0,
+  },
+  identity: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+    gap: space.s2,
+    textAlign: "left",
+    lineHeight: leading.tight,
+  },
+  identityName: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  identitySubtitle: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
+  chevron: {
+    flexShrink: 0,
+    color: color.faint,
+  },
+  teamName: {
+    minWidth: 0,
+    flex: 1,
+    fontWeight: weight.medium,
+  },
+  check: {
+    flexShrink: 0,
+    color: color.accent,
+  },
+});

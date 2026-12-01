@@ -24,6 +24,11 @@ import { StateChip, repoLifecycleState, setupRequest } from "../setup-shared";
 import { DependencyCacheSection } from "./DependencyCacheSection";
 import { ProjectSandboxDefaults } from "./SandboxDefaults";
 import { SettingRow } from "./shared";
+import * as stylex from "@stylexjs/stylex";
+import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
+import { color, font, space, text, weight } from "../../ui/tokens.stylex";
+import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
 /**
  * One repository's page, as Conductor gives each repository its own entry:
@@ -70,7 +75,7 @@ export function RepoPage({
   // title, so the repository's name is shown in its place.
   const inSheet = useContext(SettingsInSheet);
   const back = (
-    <div className="mb-2 px-2">
+    <div {...stylex.props(styles.back)}>
       <Button
         variant="ghost"
         icon={<IconChevronLeft size={20} />}
@@ -167,25 +172,22 @@ export function RepoPage({
       {back}
       <SettingsHeader
         title={
-          <span className="flex min-w-0 items-center gap-3">
+          <span {...stylex.props(styles.repoLead)}>
             <RepoTileButton
               id={repo.id}
               repo={appearance}
               onChanged={loadAppearance}
             />
-            <span className="min-w-0 truncate" title={repo.path}>
+            <span {...stylex.props(styles.truncate)} title={repo.path}>
               {label}
             </span>
           </span>
         }
         description={
           inSheet && (
-            <span
-              className="flex min-w-0 items-center gap-2 text-item-title font-medium text-fg"
-              title={repo.path}
-            >
+            <span {...sx(styles.repoName, SETTINGS_TITLE)} title={repo.path}>
               <RepoTile name={repo.id} size={24} />
-              <span className="min-w-0 truncate">{label}</span>
+              <span {...stylex.props(styles.truncate)}>{label}</span>
             </span>
           )
         }
@@ -198,10 +200,10 @@ export function RepoPage({
           title="Default branch"
           desc="New sessions start from it."
           control={
-            <form className="flex items-center gap-2" onSubmit={saveBranch}>
+            <form {...stylex.props(styles.branchForm)} onSubmit={saveBranch}>
               <Input
                 aria-label="Default branch"
-                className="w-55 max-w-full font-mono"
+                xstyle={styles.branchInput}
                 value={branch}
                 onChange={(event) => setBranch(event.target.value)}
                 autoCapitalize="none"
@@ -264,3 +266,41 @@ export function RepoPage({
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  back: {
+    marginBottom: space.s8,
+    paddingInline: space.s8,
+  },
+  repoLead: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s12,
+  },
+  truncate: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  repoName: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  branchForm: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  branchInput: {
+    maxWidth: "100%",
+    fontFamily: font.mono,
+    width: settingsSize.input,
+  },
+});

@@ -1,6 +1,7 @@
 import type { AssetViewMode } from "../lib/asset-view-mode";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { space } from "../ui/tokens.stylex";
 import { IconViewGrid, IconViewList } from "./icons";
 
 const OPTIONS = [
@@ -18,14 +19,12 @@ const OPTIONS = [
 export function AssetViewToggle({
   mode,
   onChange,
-  className,
 }: {
   mode: AssetViewMode;
   onChange: (mode: AssetViewMode) => void;
-  className?: string;
 }) {
   return (
-    <span className={cn("flex shrink-0 items-center gap-0.5", className)}>
+    <span {...stylex.props(styles.toggle)}>
       {OPTIONS.map((option) => {
         const active = option.mode === mode;
         return (
@@ -49,3 +48,12 @@ export function AssetViewToggle({
     </span>
   );
 }
+
+const styles = stylex.create({
+  toggle: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s2,
+  },
+});
