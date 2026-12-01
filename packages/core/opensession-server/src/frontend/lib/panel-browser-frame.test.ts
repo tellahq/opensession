@@ -10,7 +10,7 @@ test("a link handed to the panel is its page", () => {
     staging: preview,
     stagingUrl: "https://pr.example.test/",
   });
-  expect(frame?.key).toBe("panel:s1");
+  expect(frame?.key).toBe("panel:window");
   expect(frame?.spec.url).toBe("https://docs.example.test/");
 });
 
@@ -45,7 +45,7 @@ describe("summaryBrowserFrame", () => {
 
   test("a side panel Browser tab is previewed while it is not showing", () => {
     const panel = { ...base, dock: "panel" as const, hasPanelTab: true };
-    expect(summaryBrowserFrame(panel)?.key).toBe("panel:s1");
+    expect(summaryBrowserFrame(panel)?.key).toBe("panel:window");
     expect(summaryBrowserFrame({ ...panel, showing: true })).toBeNull();
   });
 
@@ -53,7 +53,7 @@ describe("summaryBrowserFrame", () => {
     const panel = { ...base, dock: "panel" as const };
     expect(summaryBrowserFrame(panel)).toBeNull();
     expect(summaryBrowserFrame({ ...panel, autoOpen: true })?.key).toBe(
-      "panel:s1",
+      "panel:window",
     );
   });
 

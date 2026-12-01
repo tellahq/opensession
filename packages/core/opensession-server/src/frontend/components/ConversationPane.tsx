@@ -8,7 +8,10 @@ import { InlineAlert, LoadingState } from "../ui/state";
 import { Tooltip } from "../ui/tooltip";
 import { mineStatus } from "../lib/sidebar-lanes";
 import { MINE_STATUS_META } from "../lib/sidebar-types";
-import { SUPPORT_COLUMN_BAR } from "../lib/support-classes";
+import { createPortal } from "react-dom";
+import { setSupportTicketTitle } from "../lib/support-ticket-title";
+import { FloatingPillButton } from "../ui/floating-pill-button";
+import { Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import {
   PlainEntryRow,
   PlainReplyBox,
@@ -33,10 +36,12 @@ interface Props {
    *  no way through to what it did. */
   session?: UnifiedSession | null;
   className?: string;
-  /** Put the ticket's identity — subject, status, customer — in a top bar of
-   *  the pane's own instead of at the top of the thread. For the Support
-   *  inbox, where the pane has that bar to itself. */
+  /** The pane is the whole page (the Support inbox) rather than a tab: its
+   *  commands float over the top of the thread on a desktop, and on a phone
+   *  the subject and one menu go in the app's top bar. */
   headerInBar?: boolean;
+  /** The phone top bar's action slot, for the ticket's menu. */
+  phoneActionsEl?: HTMLElement | null;
   /** Changes when something outside the pane edited this ticket (the Support
    *  queue's right-click menu), to load it again now rather than at the next
    *  poll. */
@@ -63,6 +68,7 @@ export function ConversationPane({
   headerInBar,
   refreshKey,
   onTicketChanged,
+  phoneActionsEl,
 }: Props) {
   const [thread, setThread] = useState<PlainThread | null>(null);
   const isPhone = useIsPhone();
@@ -138,9 +144,18 @@ export function ConversationPane({
   const customerName = thread?.customer?.name || "";
   const customerEmail = thread?.customer?.email || "";
   const customerLabel = customerName || customerEmail || "Unknown customer";
-  // Not on a phone: there the bar is where the app's own back control floats,
-  // so the ticket keeps its subject at the top of the thread.
-  const headerInTopBar = !!headerInBar && !isPhone;
+  // The pane is the whole page: on a desktop its commands float over the
+  // thread; on a phone the app's bar names it and holds its one menu.
+  const floating = !!headerInBar && !isPhone;
+  const inPhoneBar = !!headerInBar && isPhone;
+
+  // The phone bar names the open ticket, and lets go of it on the way out.
+  const subject = thread ? thread.title || "No subject" : "";
+  useEffect(() => {
+    if (!inPhoneBar) return;
+    setSupportTicketTitle(subject);
+    return () => setSupportTicketTitle("");
+  }, [inPhoneBar, subject]);
 
   // A ticket with a session on it is being worked; offering to start that
   // work again would be the wrong thing to put in front of the reader, so the
@@ -158,23 +173,48 @@ export function ConversationPane({
     sessionState?.key === "needsinput" || sessionState?.key === "inprogress"
       ? sessionState.label
       : "Open session";
+  const sessionDot = session && (
+    <span
+      className="size-dot-inline shrink-0 rounded-full"
+      style={{
+        backgroundColor: sessionState?.dotColor || "var(--text-faint)",
+      }}
+      aria-hidden
+    />
+  );
+  const sessionTip = session
+    ? `Open the session on this ticket${session.title ? ` · ${session.title}` : ""}`
+    : "";
+  const triageTip =
+    "Investigates, posts an internal note, and can open a PR for review.";
+
+  // As a pill floating over the thread, as a button in a row, or as the
+  // first item of the phone's menu.
+  const agentPill = session ? (
+    <Tooltip label={sessionTip}>
+      <FloatingPillButton onClick={() => onOpenSession(session.id)}>
+        {sessionDot}
+        {sessionLabel}
+      </FloatingPillButton>
+    </Tooltip>
+  ) : hideTriage ? null : triaging ? (
+    <FloatingPillButton disabled>
+      <Spinner />
+      Starting triage…
+    </FloatingPillButton>
+  ) : (
+    <Tooltip label={triageTip}>
+      <FloatingPillButton onClick={handleTriage}>
+        <IconSparkle size={20} className="text-dim" aria-hidden />
+        Triage
+      </FloatingPillButton>
+    </Tooltip>
+  );
   const agentButton = session ? (
-    <Tooltip
-      label={`Open the session on this ticket${
-        session.title ? ` · ${session.title}` : ""
-      }`}
-    >
+    <Tooltip label={sessionTip}>
       <Button
         variant="default"
-        icon={
-          <span
-            className="size-dot-inline shrink-0 rounded-full"
-            style={{
-              backgroundColor: sessionState?.dotColor || "var(--text-faint)",
-            }}
-            aria-hidden
-          />
-        }
+        icon={sessionDot}
         onClick={() => onOpenSession(session.id)}
       >
         {sessionLabel}
@@ -185,7 +225,7 @@ export function ConversationPane({
       Starting triage…
     </Button>
   ) : (
-    <Tooltip label="Investigates, posts an internal note, and can open a PR for review.">
+    <Tooltip label={triageTip}>
       <Button
         variant="default"
         icon={<IconSparkle size={20} />}
@@ -195,49 +235,67 @@ export function ConversationPane({
       </Button>
     </Tooltip>
   );
+  const agentItem = session ? (
+    <Menu.Item onClick={() => onOpenSession(session.id)}>
+      <span className="flex size-5 shrink-0 items-center justify-center">
+        {sessionDot}
+      </span>
+      <MenuLabel>{sessionLabel}</MenuLabel>
+    </Menu.Item>
+  ) : hideTriage ? null : (
+    <Menu.Item disabled={triaging} onClick={handleTriage}>
+      <IconSparkle size={20} className={MENU_ICON} />
+      <MenuLabel>{triaging ? "Starting triage…" : "Triage"}</MenuLabel>
+    </Menu.Item>
+  );
 
   return (
-    <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
-      {headerInTopBar && (
-        <div className={SUPPORT_COLUMN_BAR}>
-          {/* Empty until the thread lands. The bar keeps its height, so
-              nothing below it moves when the words arrive. Like a channel's
-              header: the subject, then who it is from in the dim ink, then
-              what you do to it. */}
+    <div className={cn("relative flex min-h-0 flex-1 flex-col", className)}>
+      {/* The window's top edge to drag by, with the ticket's commands
+          floating at its end. It draws nothing, so the thread scrolls up
+          under the pills, which carry their own lid. */}
+      {floating && (
+        <div className="wco-chrome pointer-events-none absolute inset-x-0 top-0 z-5 flex h-[var(--desktop-header-h)] items-center justify-end px-4">
           {thread && (
-            <>
-              <div className="flex min-w-0 flex-1 items-baseline gap-3">
-                <h2
-                  className="m-0 min-w-0 shrink truncate text-dialog-title font-bold text-fg"
-                  title={thread.title || undefined}
-                >
-                  {thread.title || "No subject"}
-                </h2>
-                <span
-                  className="min-w-0 shrink-[2] truncate text-label text-dim"
-                  title={customerEmail || undefined}
-                >
-                  {customerLabel}
-                </span>
-              </div>
-              <PlainThreadActions
-                threadId={threadId}
-                thread={thread}
-                onChanged={handleChanged}
-                layout="commands"
-                className="shrink-0"
-              >
-                {agentButton}
-              </PlainThreadActions>
-            </>
+            <PlainThreadActions
+              threadId={threadId}
+              thread={thread}
+              onChanged={handleChanged}
+              layout="floating"
+              className="pointer-events-auto"
+            >
+              {agentPill}
+            </PlainThreadActions>
           )}
         </div>
       )}
+      {inPhoneBar && phoneActionsEl && thread
+        ? createPortal(
+            <PlainThreadActions
+              threadId={threadId}
+              thread={thread}
+              onChanged={handleChanged}
+              layout="menu"
+            >
+              {agentItem && (
+                <>
+                  {agentItem}
+                  <Menu.Separator />
+                </>
+              )}
+            </PlainThreadActions>,
+            phoneActionsEl,
+          )
+        : null}
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div
           className={cn(
             "mx-auto w-full max-w-page-narrow px-5 pb-5",
-            headerInTopBar ? "pt-4" : "pt-6",
+            floating
+              ? "pt-[calc(var(--desktop-header-h)+8px)]"
+              : inPhoneBar
+                ? "pt-3"
+                : "pt-6",
           )}
         >
           {loading && !thread ? (
@@ -246,27 +304,32 @@ export function ConversationPane({
             <InlineAlert>Couldn't load this Plain thread: {error}</InlineAlert>
           ) : (
             <>
-              {!headerInTopBar && thread && (
+              {thread && (
                 <div className="mb-3 flex flex-col gap-1">
-                  <h2 className="m-0 text-section-title font-title text-fg">
-                    {thread.title || "No subject"}
-                  </h2>
-                  <span
-                    className="truncate text-label text-dim"
-                    title={customerEmail || undefined}
-                  >
-                    {customerLabel}
-                    {customerName && customerEmail && (
-                      <span className="text-faint"> · {customerEmail}</span>
-                    )}
-                  </span>
+                  {!inPhoneBar && (
+                    <h2 className="m-0 text-section-title font-title text-fg">
+                      {subject}
+                    </h2>
+                  )}
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                    <span
+                      className="min-w-0 truncate text-label text-dim"
+                      title={customerEmail || undefined}
+                    >
+                      {customerLabel}
+                      {customerName && customerEmail && (
+                        <span className="text-faint"> · {customerEmail}</span>
+                      )}
+                    </span>
+                    {inPhoneBar && <PlainWaitingBanner thread={thread} />}
+                  </div>
                 </div>
               )}
 
               {/* The ticket's fields, each a menu to change it, and whether
                   anyone is still owed an answer: Plain leads with that, so
-                  this row does too. */}
-              {thread && (
+                  this row does too. On a phone they are in the bar's menu. */}
+              {thread && !inPhoneBar && (
                 <PlainThreadActions
                   threadId={threadId}
                   thread={thread}
@@ -279,7 +342,7 @@ export function ConversationPane({
                   />
                 </PlainThreadActions>
               )}
-              {thread && !headerInTopBar && (
+              {thread && !headerInBar && (
                 <PlainThreadActions
                   threadId={threadId}
                   thread={thread}
@@ -296,7 +359,12 @@ export function ConversationPane({
                 </InlineAlert>
               )}
 
-              <div className="mt-6 flex flex-col gap-6 border-t border-divider pt-6">
+              <div
+                className={cn(
+                  "flex flex-col gap-6 border-t border-divider",
+                  inPhoneBar ? "mt-1 pt-5" : "mt-6 pt-6",
+                )}
+              >
                 {thread && thread.entries.length === 0 ? (
                   <div className="text-center text-label text-faint">
                     No messages in this thread yet.

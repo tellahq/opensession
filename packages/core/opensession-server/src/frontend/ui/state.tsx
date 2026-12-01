@@ -83,6 +83,9 @@ const fanBack = stylex.keyframes({
 const fanFront = stylex.keyframes({
   from: { opacity: 0, transform: `translateY(${space.s4}) rotate(0deg)` },
 });
+// The chart picture's trend line draws itself once the sheets have landed.
+const drawLine = stylex.keyframes({ from: { strokeDashoffset: 1 } });
+const growBar = stylex.keyframes({ from: { transform: "scaleY(0.2)" } });
 
 // A conversation's bubbles rise into place, the reply a beat behind.
 const rise = stylex.keyframes({
@@ -255,6 +258,61 @@ const styles = stylex.create({
     borderRadius: radius.pill,
     backgroundColor: color.hover,
   },
+  // The chart picture: a bar chart card behind a stat tile with its trend.
+  sheetBars: {
+    display: "flex",
+    flexGrow: 1,
+    alignItems: "flex-end",
+    gap: space.s4,
+    paddingTop: space.s4,
+  },
+  sheetColumn: {
+    flexShrink: 0,
+    width: space.s4,
+    borderRadius: radius.xs,
+    backgroundColor: color.hover,
+    transformOrigin: "50% 100%",
+    animationName: { default: growBar, [media.reducedMotion]: "none" },
+    animationDuration: motion.long,
+    animationTimingFunction: motion.toastEase,
+    animationFillMode: "backwards",
+  },
+  columnHeight: (height: string, index: number) => ({
+    height,
+    animationDelay: `calc(${motion.standard} + ${index * 40}ms)`,
+  }),
+  sheetValue: {
+    flexShrink: 0,
+    width: "70%",
+    height: space.s8,
+    borderRadius: radius.pill,
+    backgroundColor: ink(color.fg, 16),
+  },
+  sheetTrend: {
+    display: "block",
+    flexGrow: 1,
+    width: "100%",
+    minHeight: 0,
+    overflow: "visible",
+    color: color.blue,
+  },
+  trendWash: { stopColor: "currentColor" },
+  washTop: { stopOpacity: 0.22 },
+  washBottom: { stopOpacity: 0 },
+  trendLine: {
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.75,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    strokeDasharray: 1,
+    animationName: { default: drawLine, [media.reducedMotion]: "none" },
+    animationDuration: motion.long,
+    animationTimingFunction: motion.ease,
+    animationDelay: motion.standard,
+    animationFillMode: "backwards",
+  },
+  trendDot: { fill: "currentColor" },
   sheetGlyph: {
     position: "absolute",
     right: space.s8,
@@ -490,6 +548,57 @@ const placements = {
 
 const FRONT_BARS = ["72%", "52%", "80%", "38%"];
 const BACK_BARS = ["64%", "84%", "46%", "70%", "30%"];
+// The front sheet covers the back one's right half, so the columns that
+// show are the tall, uneven ones.
+const CHART_COLUMNS = ["58%", "88%", "46%", "74%", "64%"];
+// A rising trend with a dip, in a 44 by 30 box: the shape of a good year.
+const TREND = "M1 25 L8 22 L15 23.5 L22 16 L29 17.5 L36 10 L42 5";
+
+/** What a page's empty picture shows: sheets of paper for a page of
+ *  things (reports, notes), a small dashboard for a page of numbers. */
+export type EmptyArtKind = "sheets" | "chart" | "conversation";
+
+/** A bar chart card behind a stat tile and its trend line: a dashboard
+ *  that has not got its numbers yet. */
+function ChartArt() {
+  const wash = React.useId();
+  return (
+    <div aria-hidden {...stylex.props(styles.art)}>
+      <div {...stylex.props(styles.sheet, styles.sheetBack)}>
+        <div {...stylex.props(styles.sheetBar, styles.barWidth("56%"))} />
+        <div {...stylex.props(styles.sheetBars)}>
+          {CHART_COLUMNS.map((h, i) => (
+            <div
+              key={h}
+              {...stylex.props(styles.sheetColumn, styles.columnHeight(h, i))}
+            />
+          ))}
+        </div>
+      </div>
+      <div {...stylex.props(styles.sheet, styles.sheetFront)}>
+        <div {...stylex.props(styles.sheetBar, styles.barWidth("46%"))} />
+        <div {...stylex.props(styles.sheetValue)} />
+        <svg viewBox="0 0 44 30" {...stylex.props(styles.sheetTrend)}>
+          <defs>
+            <linearGradient id={wash} x1="0" x2="0" y1="0" y2="1">
+              <stop
+                offset="0%"
+                {...stylex.props(styles.trendWash, styles.washTop)}
+              />
+              <stop
+                offset="100%"
+                {...stylex.props(styles.trendWash, styles.washBottom)}
+              />
+            </linearGradient>
+          </defs>
+          <path d={`${TREND} L42 30 L1 30 Z`} fill={`url(#${wash})`} />
+          <path d={TREND} pathLength={1} {...stylex.props(styles.trendLine)} />
+          <circle cx={42} cy={5} r={2.25} {...stylex.props(styles.trendDot)} />
+        </svg>
+      </div>
+    </div>
+  );
+}
 
 /** Two sheets of paper, the feature's glyph on the front one: a picture of
  *  the thing that will fill the page. Decorative, so hidden from readers. */
@@ -551,10 +660,10 @@ function ChatArt({ icon }: { icon?: React.ReactNode }) {
 
 export function EmptyState({
   icon,
-  art = "sheets",
   title,
   action,
   placement = "block",
+  art = "sheets",
   className,
   style,
   children,
@@ -566,14 +675,16 @@ export function EmptyState({
   title?: React.ReactNode;
   /** Usually a <Button size="sm">: the one thing that fills the emptiness. */
   action?: React.ReactNode;
-  /** The page picture: sheets of paper by default, or a conversation for a
-   *  page a conversation fills. Page and popup placement only. */
-  art?: "sheets" | "conversation";
   /** `page` is for a state that IS the page (no reports, no databases): it
    *  sits higher and leads with a picture. Its parent should not centre it
    *  vertically, or the picture lands in the middle after all. `popup` is
    *  the same picture filling a popover's body, centred in it. */
   placement?: StatePlacement;
+  /** The page picture: sheets of paper by default. `chart` draws a small
+   *  dashboard and no glyph: the chart already says what the page is.
+   *  `conversation` draws two message bubbles, for a page a conversation
+   *  fills (Support). Page and popup placement only. */
+  art?: EmptyArtKind;
 }) {
   if (placement === "page" || placement === "popup")
     return (
@@ -581,7 +692,9 @@ export function EmptyState({
         {...props}
         {...sx([placements[placement], emptyArtMarker], className, style)}
       >
-        {art === "conversation" ? (
+        {art === "chart" ? (
+          <ChartArt />
+        ) : art === "conversation" ? (
           <ChatArt icon={icon} />
         ) : (
           <EmptyArt icon={icon} />
