@@ -362,24 +362,22 @@ export function Settings({
   }, [closing, onBack]);
   const close = () => setClosing(true);
 
-  // Esc closes the modal, unless it belongs to a field, a menu or a dialog
-  // opened from inside Settings.
+  // Esc closes the modal from anywhere in it, fields included, unless a menu
+  // or dialog opened from Settings is up (that Esc closes the popup), or a
+  // field used it (search clears first). Popups in the page beneath do not
+  // count: it is inert, and a kept-mounted one is in the DOM while hidden.
   useEffect(() => {
     if (isPhone) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      const target = event.target;
-      if (
-        target instanceof Element &&
-        target.closest("input, textarea, select, [contenteditable]")
-      )
-        return;
-      if (
-        document.querySelector(
+      const popupOpen = [
+        ...document.querySelectorAll(
           '[role="dialog"]:not([data-settings-modal]), [role="alertdialog"], [role="menu"], [role="listbox"]',
-        )
-      )
-        return;
+        ),
+      ].some(
+        (popup) => !popup.closest("[inert]") && popup.getClientRects().length,
+      );
+      if (popupOpen) return;
       setClosing(true);
     };
     window.addEventListener("keydown", onKey);

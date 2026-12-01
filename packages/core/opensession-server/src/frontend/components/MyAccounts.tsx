@@ -121,10 +121,7 @@ export function MyAccountsPanel() {
 
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Account"
-        description="Your profile and GitHub account."
-      />
+      <SettingsHeader title="Account" />
       {error && (
         <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
       )}

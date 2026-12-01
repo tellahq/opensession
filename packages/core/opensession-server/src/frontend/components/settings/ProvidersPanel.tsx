@@ -10,10 +10,7 @@ import { OpenAIKeySection } from "./OpenAIKeySection";
 export function ProvidersPanel() {
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Models"
-        description="Which models sessions use, and the accounts behind them."
-      />
+      <SettingsHeader title="Models" />
       <ModelDefaultsSection />
       <ProviderAccountsSection />
       <ModelProvidersPanel />

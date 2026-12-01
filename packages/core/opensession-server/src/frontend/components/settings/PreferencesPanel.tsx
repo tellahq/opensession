@@ -735,10 +735,7 @@ function LinksSection() {
 export function PreferencesPanel() {
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Preferences"
-        description="How new sessions start and the composer behaves."
-      />
+      <SettingsHeader title="Preferences" />
       <NewSessionsSection />
       <ComposerSection />
       <LinksSection />
@@ -817,10 +814,7 @@ function DictationVocabularySection() {
 export function AppearancePanel() {
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Appearance"
-        description="Theme, transcript and sidebar."
-      />
+      <SettingsHeader title="Appearance" />
       <AppearanceSection />
       <TranscriptSection />
       <SidebarSection />

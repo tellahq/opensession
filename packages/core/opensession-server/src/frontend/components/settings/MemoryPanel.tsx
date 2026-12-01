@@ -1269,10 +1269,7 @@ export function MemoryPanel() {
   if (!scopes) {
     return (
       <SettingsPanel>
-        <SettingsHeader
-          title="Memory"
-          description="What sessions remember, kept in git."
-        />
+        <SettingsHeader title="Memory" />
         {error ? (
           <InlineAlert>{error}</InlineAlert>
         ) : (
@@ -1318,10 +1315,7 @@ export function MemoryPanel() {
 
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Memory"
-        description="What sessions remember, kept in git."
-      />
+      <SettingsHeader title="Memory" />
       {error && (
         <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
       )}
