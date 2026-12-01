@@ -1,14 +1,20 @@
-import { SIDEBAR_RAIL, SIDEBAR_ROW_TITLE } from "../../lib/sidebar-classes";
+import * as stylex from "@stylexjs/stylex";
+import { SIDEBAR_ROW_TITLE, sidebarStyles } from "../../lib/sidebar-classes";
 import type { WorkspaceSubagent } from "../../lib/sidebar-workspaces";
 import { threadState, threadStatusLine } from "../../lib/session-threads";
 import type { UnifiedSession } from "../../lib/types";
-import { cn } from "../../ui/cn";
 import { StatusDot, type StatusDotState } from "../../ui/status";
+import { space } from "../../ui/tokens.stylex";
 import { SidebarRowButton } from "./SidebarRowButton";
 
 /** Indents the rail one step per level of delegation, then stops so a long
- *  chain keeps room for its titles. Literal classes: Tailwind scans text. */
-const DEPTH_INDENT = ["ml-6", "ml-10", "ml-12"] as const;
+ *  chain keeps room for its titles. */
+const styles = stylex.create({
+  depth1: { marginLeft: space.s24 },
+  depth2: { marginLeft: space.s40 },
+  depth3: { marginLeft: space.s48 },
+});
+const DEPTH_INDENT = [styles.depth1, styles.depth2, styles.depth3] as const;
 
 function dotState(session: UnifiedSession): StatusDotState {
   switch (threadState(session)) {
@@ -56,8 +62,8 @@ export function WorkerRows({
             onClick={() => onOpen(session)}
           >
             <span
-              className={cn(
-                SIDEBAR_RAIL,
+              {...stylex.props(
+                sidebarStyles.rail,
                 DEPTH_INDENT[Math.min(depth, DEPTH_INDENT.length) - 1],
               )}
               aria-hidden="true"

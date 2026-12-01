@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import type { useAppDocumentInteractions } from "../hooks/useAppDocumentInteractions";
 import type { useAppShell } from "../hooks/useAppShell";
@@ -28,6 +29,112 @@ import { TitleBar } from "./TitleBar";
 import { NotificationBell } from "./notifications/NotificationBell";
 import { ServerHealthMonitor } from "./ServerHealthMonitor";
 import { Button } from "../ui/button";
+import { color, layer, media, motion, space } from "../ui/tokens.stylex";
+import { sidebarColumn } from "../lib/sidebar.stylex";
+
+const styles = stylex.create({
+  column: {
+    display: "flex",
+    minHeight: 0,
+    flexShrink: 0,
+    flexDirection: "column",
+    backgroundColor: color.sidebar,
+    "--sidebar-icon-left": sidebarColumn.iconLeft,
+    // Desktop and the exposed workspace gutter share one chrome material,
+    // so opaque sticky headers scroll over the exact same surface. No
+    // backdrop-filter: since the shell went opaque the blur sampled nothing
+    // but our own flat background while re-rasterizing the whole sidebar
+    // on any repaint behind it.
+    backgroundImage: { default: null, [media.desktop]: sidebarColumn.material },
+  },
+  // On phones the sidebar is the root page of the iOS-style stack, full
+  // bleed under the pushed detail pane, rather than a fixed-width column.
+  columnPhone: {
+    position: "absolute",
+    inset: space.s0,
+    zIndex: 1,
+    width: "100%",
+  },
+  columnDesktop: { position: "relative", width: sidebarColumn.width },
+  // Collapsed hides the whole left column; on phones the page stack owns
+  // the sidebar.
+  collapsed: { display: { default: null, [media.desktop]: "none" } },
+  brand: {
+    display: "flex",
+    height: sidebarColumn.headerHeight,
+    minWidth: 0,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "flex-start",
+    gap: space.s8,
+    paddingTop: space.s0,
+    paddingBottom: space.s0,
+    paddingRight: space.s12,
+    paddingLeft: sidebarColumn.brandPad,
+  },
+  // `html.wco .sidebar-brand` (base-platform.css) clears all of the lights;
+  // this selector is as specific and comes later, so it wins.
+  brandNewLayout: {
+    paddingLeft: {
+      default: sidebarColumn.brandPad,
+      ":is(html.wco *)": sidebarColumn.brandPadWco,
+    },
+  },
+  hidden: { display: "none" },
+  brandActions: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  health: {
+    containerType: "inline-size",
+    containerName: "server-health",
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  // Drag the right edge to resize: a hover/active hairline over a wider
+  // invisible grab strip, above both sticky header levels so the hairline
+  // stays one uninterrupted edge while the list scrolls.
+  resize: {
+    position: "absolute",
+    top: space.s0,
+    right: sidebarColumn.handleOffset,
+    zIndex: layer.shellOverlay,
+    height: "100%",
+    width: sidebarColumn.handleWidth,
+    cursor: "col-resize",
+    "::after": {
+      content: "''",
+      position: "absolute",
+      top: space.s0,
+      left: "50%",
+      height: "100%",
+      width: sidebarColumn.handleLine,
+      translate: sidebarColumn.handleCenter,
+      backgroundColor: {
+        default: color.transparent,
+        ":not(:is(body.resizing-sidebar *)):hover": {
+          default: null,
+          [media.hover]: color.lineStrong,
+        },
+        ":is(body.resizing-sidebar *)": color.faint,
+      },
+      transitionProperty: "background",
+      transitionDuration: motion.micro,
+      transitionTimingFunction: motion.ease,
+    },
+  },
+});
+
+/** In the new layout this column is part of the grey chrome the minibar and
+ *  the window row are, so it paints nothing of its own. Inline, because the
+ *  desktop shell's vibrancy rules paint `.sidebar-container` by name at a
+ *  higher specificity than any class. */
+const NO_FILL = { background: "none" } as const;
 
 interface AppSidebarProps {
   data: {
@@ -186,31 +293,15 @@ export function AppSidebar({
       <div
         ref={sidebarColRef}
         className={cn(
-          "sidebar-container flex min-h-0 shrink-0 flex-col bg-sidebar [--sidebar-icon-left:16px]",
-          // Desktop and the exposed workspace gutter share one chrome
-          // material, so opaque sticky headers scroll over the exact same
-          // surface instead of revealing a gradient seam. No
-          // backdrop-filter: since the shell went opaque the blur sampled
-          // nothing but our own flat background while forcing the
-          // compositor to re-rasterize the whole sidebar on any repaint
-          // behind it (a scroll-flash amplifier).
-          "desktop:[background:linear-gradient(var(--sidebar-material),var(--sidebar-material)),var(--sidebar-bg)]",
-          // `!`: the desktop shell's vibrancy rule clears this background by
-          // name (html.material-backdrop .sidebar-container).
-          // The new layout: this column is part of the grey chrome the
-          // minibar and the window row are, so it paints nothing of its own.
-          newLayout && cn("desktop:![background:none]", NEW_LAYOUT_ROW_HEIGHT),
-          // On phones the sidebar is the root PAGE of the iOS-style
-          // stack — full bleed under the pushed detail pane — rather than
-          // a fixed-width column.
-          isPhone
-            ? "absolute inset-0 z-1 w-full"
-            : "relative w-[var(--sidebar-w,280px)]",
-          // Collapsed hides the whole left column; on phones the page
-          // stack owns the sidebar and the class is inert.
-          sidebarCollapsed && "desktop:hidden",
+          "sidebar-container",
+          stylex.props(
+            styles.column,
+            isPhone ? styles.columnPhone : styles.columnDesktop,
+            sidebarCollapsed && styles.collapsed,
+          ).className,
+          newLayout && NEW_LAYOUT_ROW_HEIGHT,
         )}
-        style={sidebarStyle}
+        style={newLayout ? { ...sidebarStyle, ...NO_FILL } : sidebarStyle}
       >
         {/* Desktop chrome row — identical on web and in the desktop shell
 						    (the shell additionally insets it past the traffic lights and
@@ -227,24 +318,29 @@ export function AppSidebar({
 						    --sidebar-icon-left column. */}
         <div
           className={cn(
-            "sidebar-brand wco-chrome h-[var(--desktop-header-h)] min-w-0 shrink-0 items-center justify-start gap-2 py-0 pr-3 pl-[calc(var(--sidebar-icon-left)-8px)]",
-            // The minibar already covers its own width of the traffic
-            // lights, so this row clears only what is left of them.
-            newLayout &&
-              "[html.wco_&]:!pl-[max(calc(env(titlebar-area-x,78px)-56px),calc(var(--sidebar-icon-left)-8px))]",
+            "sidebar-brand wco-chrome",
+            stylex.props(
+              styles.brand,
+              // The minibar already covers its own width of the traffic
+              // lights, so this row clears only what is left of them.
+              newLayout && styles.brandNewLayout,
+              // Gated in JS rather than by width: the brand row is a
+              // desktop affordance, and the top bar carries the brand on
+              // phones.
+              isPhone && styles.hidden,
+            ).className,
             // One size for the row's controls, open or closed.
             newLayout && NEW_LAYOUT_CHROME_CONTROLS,
             // No scroll hairline: the tools sit fixed below this row and
             // only the workspace list scrolls, so nothing passes under it.
-            // The brand row (and its account menu) is a desktop
-            // affordance; on phones the top bar carries the brand
-            // instead. Gated in JS rather than at `phone:` because
-            // Tailwind's max-* is `width < 720`, one pixel short of the
-            // `max-width: 720px` the rest of the app means by "phone".
-            isPhone ? "hidden" : "flex",
           )}
         >
-          <div className="sidebar-brand-actions flex shrink-0 items-center gap-2">
+          <div
+            className={cn(
+              "sidebar-brand-actions",
+              stylex.props(styles.brandActions).className,
+            )}
+          >
             <Tooltip
               label="Hide sidebar"
               side="bottom"
@@ -259,10 +355,7 @@ export function AppSidebar({
             </Tooltip>
           </div>
           {!isPhone && !sidebarCollapsed && (
-            <div
-              data-own-size=""
-              className="@container/server-health flex min-w-0 flex-1 items-center justify-center"
-            >
+            <div data-own-size="" {...stylex.props(styles.health)}>
               <ServerHealthMonitor />
             </div>
           )}
@@ -353,10 +446,7 @@ export function AppSidebar({
 						    (15) sticky headers so the hairline stays one uninterrupted
 						    edge while the list scrolls. */}
         <div
-          className={cn(
-            "absolute top-0 -right-1 z-shell-overlay h-full w-2 cursor-col-resize after:absolute after:top-0 after:left-1/2 after:h-full after:w-0.5 after:-translate-x-1/2 after:bg-transparent after:transition-[background] after:content-[''] hover:after:bg-line-strong [body.resizing-sidebar_&]:after:bg-faint",
-            isPhone && "hidden",
-          )}
+          {...stylex.props(styles.resize, isPhone && styles.hidden)}
           onMouseDown={startSidebarResize}
           aria-hidden="true"
         />

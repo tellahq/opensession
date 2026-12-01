@@ -1,26 +1,40 @@
+import * as stylex from "@stylexjs/stylex";
 import React from "react";
 import type { AutomationOverviewByName } from "../../lib/automation-overview";
 import {
   SIDEBAR_AUTOMATION_RUNS,
   SIDEBAR_AUTO_COG,
+  SIDEBAR_AUTO_COG_GLYPH,
   SIDEBAR_BAND_TOGGLE,
   SIDEBAR_GROUP_COUNT,
   SIDEBAR_GROUP_DOT,
   SIDEBAR_GROUP_NAME,
   SIDEBAR_INDEPENDENT_SCROLL,
-  SIDEBAR_INDEPENDENT_SECTION,
   SIDEBAR_RAIL,
   sidebarBandChevron,
   sidebarBandHeading,
   sidebarChevron,
+  sidebarStyles,
 } from "../../lib/sidebar-classes";
 import type { Group } from "../../lib/sidebar-types";
+import { color, space, text, weight } from "../../ui/tokens.stylex";
 import type { UnifiedSession } from "../../lib/types";
-import { cn } from "../../ui/cn";
 import { IconChevronDown, IconSliders } from "../icons";
 import { AutomationReportRow } from "./AutomationReportRow";
 import { ListRow } from "../../ui/list-row";
 import { SidebarHeaderButton } from "./SidebarRowButton";
+
+const styles = stylex.create({
+  more: {
+    paddingInline: space.s16,
+    paddingBottom: space.s4,
+    paddingTop: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
+});
 
 export function AutomationsBand({
   groups,
@@ -49,10 +63,10 @@ export function AutomationsBand({
 
   return (
     <div
-      className={cn(
-        SIDEBAR_INDEPENDENT_SECTION,
-        "mt-2",
-        hasPeople ? "pb-2" : "pb-8",
+      {...stylex.props(
+        sidebarStyles.independentSection,
+        sidebarStyles.bandTop,
+        hasPeople ? sidebarStyles.bandEndTight : sidebarStyles.bandEnd,
       )}
     >
       <div className={sidebarBandHeading()} data-sticky-head>
@@ -62,7 +76,7 @@ export function AutomationsBand({
           onClick={onToggleBand}
           title={open ? "Collapse automations" : "Expand automations"}
         >
-          <span className="min-w-0 truncate">Automations</span>
+          <span {...stylex.props(sidebarStyles.truncate)}>Automations</span>
           {/* The count sits right after the heading, not pinned to the far
               right; any future action can still be pushed there with ml-auto. */}
           <span className={SIDEBAR_GROUP_COUNT}>
@@ -105,7 +119,12 @@ export function AutomationsBand({
                   {/* The count belongs to the name, not the row's far edge. An
                       automation heading titles the runs under it, so this reads
                       “iOS parity check, 5” like every band above it. */}
-                  <span className={cn(SIDEBAR_GROUP_COUNT, "shrink-0")}>
+                  <span
+                    {...stylex.props(
+                      sidebarStyles.count,
+                      sidebarStyles.shrink0,
+                    )}
+                  >
                     {group.totalItems || group.items.length}
                   </span>
                   {/* Collapsed, the chevron shows at rest. A closed automation
@@ -131,7 +150,7 @@ export function AutomationsBand({
                       onOpenAutomation(group.label);
                     }}
                   >
-                    <IconSliders size={20} />
+                    <IconSliders size={20} className={SIDEBAR_AUTO_COG_GLYPH} />
                   </span>
                 </SidebarHeaderButton>
                 {/* The automation's work is stepped inside its heading. The
@@ -154,7 +173,7 @@ export function AutomationsBand({
                   {groupOpen &&
                     (group.totalItems || group.items.length) >
                       group.items.length && (
-                      <div className="px-4 pb-1 pt-0.5 text-meta tabular-nums text-faint">
+                      <div {...stylex.props(styles.more)}>
                         Latest {group.items.length} of {group.totalItems} runs
                       </div>
                     )}

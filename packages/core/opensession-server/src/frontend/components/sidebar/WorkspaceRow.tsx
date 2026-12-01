@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { StatusDot, Dot } from "../../ui/status";
 import React from "react";
 import { facepileAvatarStyle, otherViewers } from "../../lib/presence";
@@ -6,14 +7,17 @@ import {
   SIDEBAR_RAIL,
   SIDEBAR_ROW_TITLE,
   SIDEBAR_SWIPE_ROW,
-  SIDEBAR_WS_ACTION,
+  SIDEBAR_RENAME_SIZE,
   SIDEBAR_WS_ACTION_STYLES,
   SIDEBAR_WS_FACE,
   SIDEBAR_WS_FACES,
   sidebarRow,
   sidebarRowActions,
   sidebarRowTime,
+  SIDEBAR_SWIPE_GLYPH,
+  sidebarStyles,
   sidebarSwipeAction,
+  sidebarWsAction,
 } from "../../lib/sidebar-classes";
 import {
   isClaimed,
@@ -30,7 +34,8 @@ import type { WsRow } from "../../lib/sidebar-types";
 import { shouldEmphasizeUnread } from "../../lib/sidebar-unread-session";
 import { shortTime } from "../../lib/time";
 import type { WsTimePref } from "../../lib/workspace-time";
-import { ROW_TINT_CLASS } from "../../lib/row-colors";
+import { rowTintStyles } from "../../lib/row-colors";
+import { archiveScale } from "../../lib/sidebar.stylex";
 import { cn } from "../../ui/cn";
 import { Tooltip } from "../../ui/tooltip";
 import { RepoTile } from "../RepoTile";
@@ -137,6 +142,12 @@ interface WorkspaceRowProps {
   events: WorkspaceRowEvents;
   actions: WorkspaceRowActions;
 }
+
+const styles = stylex.create({
+  // The drag writes --swipe-x straight onto the node, so the transform
+  // reads it rather than a React style.
+  swipeX: { transform: archiveScale.swipeX },
+});
 
 export function WorkspaceRow({
   row,
@@ -267,7 +278,7 @@ export function WorkspaceRow({
           }}
           title="Archive workspace"
         >
-          <IconArchive size={22} />
+          <IconArchive size={22} className={SIDEBAR_SWIPE_GLYPH} />
           <span>Archive</span>
         </ListRow>
       )}
@@ -290,7 +301,7 @@ export function WorkspaceRow({
           }}
           title="Delete draft"
         >
-          <IconTrash size={22} />
+          <IconTrash size={22} className={SIDEBAR_SWIPE_GLYPH} />
           <span>Delete</span>
         </ListRow>
       )}
@@ -313,7 +324,7 @@ export function WorkspaceRow({
           }}
           title="Unsnooze workspace"
         >
-          <IconMoon size={22} />
+          <IconMoon size={22} className={SIDEBAR_SWIPE_GLYPH} />
           <span>Unsnooze</span>
         </ListRow>
       )}
@@ -333,7 +344,11 @@ export function WorkspaceRow({
           }}
           title={pinned ? "Unpin workspace" : "Pin workspace"}
         >
-          <IconPin size={22} fill={pinned ? "currentColor" : "none"} />
+          <IconPin
+            size={22}
+            fill={pinned ? "currentColor" : "none"}
+            className={SIDEBAR_SWIPE_GLYPH}
+          />
           <span>{pinned ? "Unpin" : "Pin"}</span>
         </ListRow>
       )}
@@ -356,10 +371,7 @@ export function WorkspaceRow({
             chips: canKeepInSidebar ? 3 : 2,
             slide: draggingRow ? "drag" : swipeSide ? "open" : "rest",
           }),
-          // The drag writes --swipe-x straight onto the node, so the
-          // transform reads it rather than a React style.
-          "transform-[translateX(var(--swipe-x,0))]",
-          tint && ROW_TINT_CLASS,
+          stylex.props(styles.swipeX, !!tint && rowTintStyles.tint).className,
         )}
         data-sidebar-row=""
         data-ws-row=""
@@ -428,7 +440,10 @@ export function WorkspaceRow({
         {editing ? (
           <Input
             size="sm"
-            className="min-w-0 flex-1 font-medium desktop:text-item-title"
+            // Input takes no StyleX of a caller's: the box is a separate
+            // class (no property collides), the title size inline.
+            className={stylex.props(sidebarStyles.rename).className}
+            style={isPhone ? undefined : SIDEBAR_RENAME_SIZE}
             value={editing?.value ?? ""}
             autoFocus
             onChange={(e) => editing?.onChange(e.target.value)}
@@ -474,7 +489,10 @@ export function WorkspaceRow({
             // the row's own click can open a different sibling, and opening
             // the exact session is what clears the badge (lib/mentions.ts).
             <span
-              className="relative ml-1 flex shrink-0 cursor-pointer items-center"
+              {...stylex.props(
+                sidebarStyles.mention,
+                sidebarStyles.mentionLink,
+              )}
               title={`${mentionLabel(row.mention, row.mentionSessionId)}, open`}
               aria-label={`${mentionLabel(row.mention, row.mentionSessionId)}, open`}
               onClick={
@@ -488,13 +506,13 @@ export function WorkspaceRow({
                   : undefined
               }
             >
-              <UserAvatar name={row.mention} size={16} className="shrink-0" />
+              <UserAvatar name={row.mention} size={16} />
               {/* The accent mark that says this face is asking for you, the
                 same accent an unread notification wears. */}
               <Dot
                 tone="accent"
                 size="badge"
-                className="absolute -right-0.5 -bottom-0.5 ring-2 ring-panel"
+                className={stylex.props(sidebarStyles.mentionDot).className}
               />
             </span>
           )}
@@ -544,7 +562,7 @@ export function WorkspaceRow({
             // second auto margin would split the free space between them.
             <SnoozeBadge
               until={snoozeIso}
-              className={showRunDuration ? "ml-1.5" : undefined}
+              offset={showRunDuration ? "gap" : undefined}
             />
           )}
         {/* The optional last-used preference remains useful context, but it is
@@ -592,7 +610,7 @@ export function WorkspaceRow({
               <span
                 role="button"
                 tabIndex={0}
-                className={cn(SIDEBAR_WS_ACTION, "text-faint hover:text-fg")}
+                className={sidebarWsAction("plain")}
                 aria-label="Unsnooze workspace"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -622,10 +640,7 @@ export function WorkspaceRow({
                 // One colour, picked here rather than stacking two `text-*`
                 // utilities, whose winner would be Tailwind's ordering: a
                 // pinned action keeps its accent under the pointer.
-                className={cn(
-                  SIDEBAR_WS_ACTION,
-                  pinned ? "text-accent" : "text-faint hover:text-fg",
-                )}
+                className={sidebarWsAction(pinned ? "on" : "plain")}
                 aria-label={pinned ? "Unpin workspace" : "Pin workspace"}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -653,7 +668,7 @@ export function WorkspaceRow({
                 <span
                   role="button"
                   tabIndex={0}
-                  className={cn(SIDEBAR_WS_ACTION, "text-faint hover:text-fg")}
+                  className={sidebarWsAction("plain")}
                   aria-label="Archive workspace"
                   onClick={(e) => {
                     e.stopPropagation();
@@ -683,7 +698,7 @@ export function WorkspaceRow({
               <span
                 role="button"
                 tabIndex={0}
-                className={cn(SIDEBAR_WS_ACTION, "text-faint hover:text-red")}
+                className={sidebarWsAction("danger")}
                 aria-label="Delete draft"
                 onClick={(e) => {
                   e.stopPropagation();

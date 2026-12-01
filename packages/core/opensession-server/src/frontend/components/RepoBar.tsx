@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useEffect, useRef, useState } from "react";
 import {
   cachedRepos,
@@ -16,6 +17,94 @@ import { InlineAlert, LoadingState } from "../ui/state";
 import { IconCheck, IconPlus, IconX } from "./icons";
 import { RepoTile, repoLabel } from "./RepoTile";
 import { errorMessage } from "../lib/error-message";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { DimCheck } from "./sidebar/DimCheck";
+import { sx } from "../ui/sx";
+import {
+  color,
+  corner,
+  leading,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { repoMenuScale } from "../lib/sidebar.stylex";
+
+const styles = stylex.create({
+  // A static (non-menu-item) row: the current repo when it can't switch,
+  // and the attached ones.
+  staticRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s10,
+    paddingBlock: space.s8,
+    fontSize: text.label,
+    color: color.fg,
+  },
+  hero: { minWidth: 0, maxWidth: "100%" },
+  card: {
+    marginInlineEnd: `calc(-1 * ${space.s4})`,
+    minWidth: 0,
+    marginBlock: { default: null, [media.phone]: `calc(-1 * ${space.s6})` },
+  },
+  header: {
+    marginBlock: `calc(-1 * ${space.s4})`,
+    marginInlineStart: `calc(-1 * ${space.s4})`,
+    flexShrink: 0,
+  },
+  label: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  fill: { flex: "1 1 0%" },
+  faint: { color: color.faint },
+  dim: { color: color.dim },
+  popup: { minWidth: repoMenuScale.minWidth },
+  alert: {
+    maxWidth: repoMenuScale.noteMaxWidth,
+    paddingInline: space.s10,
+    paddingBlock: space.s6,
+  },
+  // Longhands, so they outrank the loading row's own padding.
+  loading: {
+    paddingLeft: space.s10,
+    paddingRight: space.s10,
+    paddingTop: space.s8,
+    paddingBottom: space.s8,
+  },
+  empty: {
+    paddingInline: space.s10,
+    paddingBlock: space.s6,
+    fontSize: text.label,
+    color: color.faint,
+  },
+  note: {
+    maxWidth: repoMenuScale.noteMaxWidth,
+    paddingInline: space.s10,
+    paddingTop: space.s6,
+    paddingBottom: space.s2,
+    fontSize: text.label,
+    lineHeight: leading.snug,
+    color: color.faint,
+  },
+  error: {
+    maxWidth: repoMenuScale.errorMaxWidth,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.red,
+  },
+  spacer: { flex: "1 1 0%" },
+});
 
 interface Props {
   sessionId: string;
@@ -204,11 +293,10 @@ export function RepoBar({
   };
 
   // Static (non-menu-item) row — current repo when it can't switch, attached rows.
-  const staticRow =
-    "flex items-center gap-2 rounded-md px-2.5 py-2 text-control-label text-fg";
+  const staticRow = stylex.props(styles.staticRow).className;
 
   const triggerTitle = "Switch or attach another repository";
-  const heroButton = <Button variant="ghost" className="min-w-0 max-w-full" />;
+  const heroButton = <Button variant="ghost" xstyle={styles.hero} />;
   const triggerLabel = `Repository: ${repoLabel(primary)}. Change repository`;
   const trigger =
     variant === "card" ? (
@@ -225,14 +313,14 @@ export function RepoBar({
             caret
             icon={<RepoTile name={primary} size={20} />}
             iconTone="full"
-            className="-mr-1 min-w-0 phone:-my-1.5"
+            xstyle={styles.card}
           />
         }
       >
-        <span className="min-w-0 truncate">
+        <span {...stylex.props(styles.label)}>
           {busy ?? repoLabel(primary)}
           {attached.length > 0 && (
-            <span className="text-faint"> +{attached.length}</span>
+            <span {...stylex.props(styles.faint)}> +{attached.length}</span>
           )}
         </span>
       </Menu.Trigger>
@@ -242,10 +330,10 @@ export function RepoBar({
         aria-label={triggerLabel}
         render={heroButton}
       >
-        <span className="min-w-0 truncate">
+        <span {...stylex.props(styles.label)}>
           {busy ?? repoLabel(primary)}
           {attached.length > 0 && (
-            <span className="text-faint"> +{attached.length}</span>
+            <span {...stylex.props(styles.faint)}> +{attached.length}</span>
           )}
         </span>
       </Menu.Trigger>
@@ -265,7 +353,7 @@ export function RepoBar({
             size="sm"
             icon={<RepoTile name={primary} />}
             iconTone="full"
-            className="-my-1 -ml-1 shrink-0"
+            xstyle={styles.header}
           />
         }
       >
@@ -277,20 +365,29 @@ export function RepoBar({
     <>
       <Menu.Root open={open} onOpenChange={setOpen}>
         {trigger}
-        <Menu.Popup align="start" sideOffset={6} className="min-w-menu-wide">
+        <Menu.Popup align="start" sideOffset={6} xstyle={styles.popup}>
           {controlsLoadError && (
-            <InlineAlert appearance="plain" className="max-w-60 px-2.5 py-1.5">
+            <InlineAlert
+              appearance="plain"
+              className={stylex.props(styles.alert).className}
+            >
               {controlsLoadError}
             </InlineAlert>
           )}
           {reposLoadError && (
-            <InlineAlert appearance="plain" className="max-w-60 px-2.5 py-1.5">
+            <InlineAlert
+              appearance="plain"
+              className={stylex.props(styles.alert).className}
+            >
               {reposLoadError}
             </InlineAlert>
           )}
           {!repos.length ? (
             reposLoadError ? null : (
-              <LoadingState placement="row" className="px-2.5 py-2">
+              <LoadingState
+                placement="row"
+                className={stylex.props(styles.loading).className}
+              >
                 Loading…
               </LoadingState>
             )
@@ -302,23 +399,19 @@ export function RepoBar({
                 [{ id: primary }, ...switchTargets].map((p) => (
                   <Menu.Item key={p.id} onClick={() => switchPrimary(p.id)}>
                     <RepoTile name={p.id} />
-                    <span className="min-w-0 flex-1 truncate">
+                    <span {...stylex.props(styles.label, styles.fill)}>
                       {repoLabel(p.id)}
                     </span>
-                    <Menu.Check
-                      on={p.id === primary}
-                      size={20}
-                      className="text-dim"
-                    />
+                    <DimCheck on={p.id === primary} />
                   </Menu.Item>
                 ))
               ) : (
                 <div className={staticRow}>
                   <RepoTile name={primary} />
-                  <span className="min-w-0 flex-1 truncate">
+                  <span {...stylex.props(styles.label, styles.fill)}>
                     {repoLabel(primary)}
                   </span>
-                  <IconCheck size={20} className="text-dim" />
+                  <IconCheck size={20} {...stylex.props(styles.dim)} />
                 </div>
               )}
               {attached.length > 0 && (
@@ -333,9 +426,11 @@ export function RepoBar({
                         title={`${r.dir} · branch ${r.branch}`}
                       >
                         <RepoTile name={r.repo} />
-                        <span className="min-w-0 flex-1 truncate">
+                        <span {...stylex.props(styles.label, styles.fill)}>
                           {repoLabel(r.repo)}{" "}
-                          <span className="text-faint">· {r.branch}</span>
+                          <span {...stylex.props(styles.faint)}>
+                            · {r.branch}
+                          </span>
                         </span>
                         <Button
                           variant="quiet"
@@ -361,27 +456,27 @@ export function RepoBar({
                       title="Attach to this session as an isolated worktree"
                     >
                       <RepoTile name={p.id} />
-                      <span className="min-w-0 flex-1 truncate">
+                      <span {...stylex.props(styles.label, styles.fill)}>
                         {repoLabel(p.id)}
                       </span>
-                      <IconPlus size={20} className="text-faint" />
+                      <IconPlus size={20} {...stylex.props(styles.faint)} />
                     </Menu.Item>
                   ))
                 ) : (
-                  <div className="px-2.5 py-1.5 text-label text-faint">
+                  <div {...stylex.props(styles.empty)}>
                     No more repos to attach
                   </div>
                 )}
               </Menu.Group>
               {!switchable && !controlsLoadError ? (
-                <div className="max-w-60 px-2.5 pt-1.5 pb-0.5 text-supporting leading-snug text-faint">
+                <div {...sx(styles.note, SELECTABLE)}>
                   Ask sessions read the shared checkout, so there's no primary
                   repo to switch.
                 </div>
               ) : (
                 switchable &&
                 hasWork && (
-                  <div className="max-w-60 px-2.5 pt-1.5 pb-0.5 text-supporting leading-snug text-faint">
+                  <div {...sx(styles.note, SELECTABLE)}>
                     Switching keeps your current changes in the{" "}
                     {repoLabel(primary)} worktree. They won't move to the new
                     repo.
@@ -393,7 +488,7 @@ export function RepoBar({
         </Menu.Popup>
       </Menu.Root>
       {error && (
-        <span className="max-w-55 truncate text-meta text-red" title={error}>
+        <span {...stylex.props(styles.error)} title={error}>
           {error}
         </span>
       )}
@@ -417,7 +512,7 @@ export function RepoBar({
             }
           />
           <Modal.Footer>
-            <div className="flex-1" />
+            <div {...stylex.props(styles.spacer)} />
             <Modal.Close render={<Button variant="ghost">Cancel</Button>} />
             <Button
               variant="primary"

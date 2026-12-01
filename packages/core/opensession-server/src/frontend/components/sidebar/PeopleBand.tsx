@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React from "react";
 import {
   SIDEBAR_AUTOMATION_RUNS,
@@ -5,20 +6,29 @@ import {
   SIDEBAR_GROUP_COUNT,
   SIDEBAR_GROUP_NAME,
   SIDEBAR_INDEPENDENT_SCROLL,
-  SIDEBAR_INDEPENDENT_SECTION,
   SIDEBAR_RAIL,
   sidebarBandChevron,
   sidebarBandHeading,
   sidebarChevron,
+  sidebarStyles,
 } from "../../lib/sidebar-classes";
 import type { SidebarPersonSessions } from "../../lib/sidebar-people";
 import type { UnifiedSession } from "../../lib/types";
-import { cn } from "../../ui/cn";
 import { UserAvatar } from "../UserAvatar";
 import { IconChevronDown } from "../icons";
 import { ListRow } from "../../ui/list-row";
 import { EmptyState } from "../../ui/state";
+import { space } from "../../ui/tokens.stylex";
 import { SidebarHeaderButton } from "./SidebarRowButton";
+
+const styles = stylex.create({
+  empty: {
+    marginInline: space.s16,
+    marginBlock: space.s32,
+    paddingTop: space.s0,
+    paddingBottom: space.s0,
+  },
+});
 
 /**
  * Teammates with a running or just-finished session. Each member is an
@@ -50,11 +60,20 @@ export function PeopleBand({
   if (groups.length === 0)
     return emptyHint ? (
       // The same empty state Sessions shows with nothing to list.
-      <EmptyState className="mx-4 my-8 py-0">{emptyHint}</EmptyState>
+      // Longhands, so they outrank the state's own padding block.
+      <EmptyState className={stylex.props(styles.empty).className}>
+        {emptyHint}
+      </EmptyState>
     ) : null;
 
   return (
-    <div className={cn(SIDEBAR_INDEPENDENT_SECTION, "mt-2 pb-8")}>
+    <div
+      {...stylex.props(
+        sidebarStyles.independentSection,
+        sidebarStyles.bandTop,
+        sidebarStyles.bandEnd,
+      )}
+    >
       <div className={sidebarBandHeading()} data-sticky-head>
         <ListRow
           variant="bare"
@@ -63,7 +82,7 @@ export function PeopleBand({
           title={open ? `Collapse ${title}` : `Expand ${title}`}
           aria-expanded={open}
         >
-          <span className="min-w-0 truncate">{title}</span>
+          <span {...stylex.props(sidebarStyles.truncate)}>{title}</span>
           <span className={SIDEBAR_GROUP_COUNT}>
             {groups.reduce(
               (count, group) => count + group.activeSessions.length,
@@ -104,7 +123,12 @@ export function PeopleBand({
                     <UserAvatar name={group.label} size={20} />
                   </span>
                   <span className={SIDEBAR_GROUP_NAME}>{group.label}</span>
-                  <span className={cn(SIDEBAR_GROUP_COUNT, "shrink-0")}>
+                  <span
+                    {...stylex.props(
+                      sidebarStyles.count,
+                      sidebarStyles.shrink0,
+                    )}
+                  >
                     {group.activeSessions.length}
                   </span>
                   <IconChevronDown

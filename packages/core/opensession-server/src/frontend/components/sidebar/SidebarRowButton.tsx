@@ -44,7 +44,7 @@ export function SidebarHeaderButton({
     <ListRow
       variant="bare"
       {...props}
-      className={cn("group", sidebarHeader(header), className)}
+      className={cn(sidebarHeader(header), className)}
     />
   );
 }

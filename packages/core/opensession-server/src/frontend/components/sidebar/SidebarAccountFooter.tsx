@@ -1,10 +1,28 @@
+import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 import { usePeople } from "../../lib/people";
 import { Button } from "../../ui/button";
 import { Tooltip } from "../../ui/tooltip";
+import { color, space, stroke } from "../../ui/tokens.stylex";
 import { IconGear } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 import { useCurrentUser } from "../UserPicker";
+
+const styles = stylex.create({
+  footer: {
+    display: "flex",
+    flex: "none",
+    alignItems: "center",
+    gap: space.s8,
+    borderStyle: "solid",
+    borderWidth: space.s0,
+    borderTopWidth: stroke.hairline,
+    borderColor: color.divider,
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+  },
+  avatar: { marginRight: "auto", display: "inline-flex", flexShrink: 0 },
+});
 
 /**
  * Desktop only: the last row of the sidebar. Your avatar on the left (name on hover), Settings
@@ -26,8 +44,8 @@ export function SidebarAccountFooter({
       ?.fullName || currentUser;
 
   return (
-    <div className="flex flex-none items-center gap-2 border-x-0 border-b-0 border-t border-solid border-divider px-3 py-2">
-      <span className="mr-auto inline-flex shrink-0" title={fullName}>
+    <div {...stylex.props(styles.footer)}>
+      <span {...stylex.props(styles.avatar)} title={fullName}>
         <UserAvatar name={currentUser} size={28} />
       </span>
       {accessory}

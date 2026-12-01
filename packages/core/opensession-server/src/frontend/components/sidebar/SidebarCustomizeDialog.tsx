@@ -1,12 +1,153 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Reorder } from "motion/react";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import type { SidebarToolId } from "../../lib/sidebar-tools";
 import { Modal } from "../../ui/modal";
-import { ResponsiveDialog, SheetBody, SheetIconButton } from "../../ui/sheet";
+import { ResponsiveDialog, SheetIconButton } from "../../ui/sheet";
 import { Switch } from "../../ui/switch";
 import { IconGripVertical, IconX } from "../icons";
 import { RepoTile, repoLabel } from "../RepoTile";
+import { focusStyles } from "../../ui/focus-styles";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  leading,
+  media,
+  radius,
+  space,
+  text,
+  tracking,
+  weight,
+} from "../../ui/tokens.stylex";
+import { customizeRowMarker, customizeScale } from "../../lib/sidebar.stylex";
+import { sidebarStyles } from "../../lib/sidebar-classes";
+
+import { toolGlyph } from "./sidebar-tools-model";
+
+const styles = stylex.create({
+  section: { marginInline: `calc(-1 * ${space.s8})` },
+  sectionLabel: {
+    margin: space.s0,
+    marginBottom: space.s6,
+    paddingInline: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  plate: {
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: color.panel,
+      [media.phone]: color.settingsPlate,
+    },
+  },
+  empty: {
+    margin: space.s0,
+    paddingInline: space.s8,
+    paddingBlock: space.s16,
+    fontSize: text.label,
+    color: color.faint,
+  },
+  list: { padding: space.s2 },
+  row: {
+    display: "flex",
+    minHeight: {
+      default: controlHeight.lg,
+      [media.phone]: controlHeight.touch,
+    },
+    cursor: { default: "grab", ":active": "grabbing" },
+    userSelect: "none",
+    alignItems: "center",
+    gap: space.s8,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: color.panel,
+      [media.phone]: color.settingsPlate,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    paddingInline: space.s6,
+    paddingBlock: space.s6,
+    fontSize: text.itemTitle,
+    color: color.fg,
+  },
+  slot: {
+    display: "flex",
+    width: controlHeight.xs,
+    height: controlHeight.xs,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  grip: {
+    color: {
+      default: color.faint,
+      [stylex.when.ancestor(":hover", customizeRowMarker)]: {
+        default: null,
+        [media.hover]: color.dim,
+      },
+    },
+  },
+  icon: { color: color.dim },
+  label: {
+    minWidth: 0,
+    flex: "1 1 0%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  action: { flexShrink: 0 },
+  // On a phone the switch is a 26px control in a 44px row: its target
+  // reaches 12px above and below it.
+  switchTarget: {
+    "::after": {
+      content: { default: null, [media.phone]: "''" },
+      position: "absolute",
+      insetInline: space.s0,
+      insetBlock: `calc(-1 * ${space.s12})`,
+    },
+  },
+  sheetHead: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s12,
+    paddingInline: space.s24,
+    paddingBottom: space.s16,
+    paddingTop: space.s2,
+  },
+  sheetTitle: {
+    margin: space.s0,
+    minWidth: 0,
+    flex: "1 1 0%",
+    fontSize: text.dialogTitle,
+    fontWeight: weight.strong,
+    lineHeight: leading.tight,
+    letterSpacing: tracking.tight,
+    color: color.fg,
+  },
+  // SheetBody's own scroll, with this sheet's padding.
+  sheetBody: {
+    minHeight: 0,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    display: "flex",
+    flex: "1 1 0%",
+    flexDirection: "column",
+    gap: space.s20,
+    paddingInline: space.s24,
+    paddingBottom: space.s24,
+  },
+  sheet: { maxHeight: customizeScale.sheetMaxHeight },
+});
+
+/** The desktop dialog's cap and its gap between header and sections. Inline,
+ *  so they beat Modal.Content's own (it takes no StyleX of a caller's). */
+const MODAL_FIT: React.CSSProperties = { maxHeight: "80dvh", gap: "12px" };
 
 type OrderItem<T extends string> = {
   id: T;
@@ -70,18 +211,18 @@ function OrderSection<T extends string>({
 
   return (
     <section
-      className="-mx-2"
+      {...stylex.props(styles.section)}
       aria-labelledby={`sidebar-order-${label.toLowerCase()}`}
     >
       <h3
         id={`sidebar-order-${label.toLowerCase()}`}
-        className="m-0 mb-1.5 px-2 text-label font-semibold text-faint"
+        {...stylex.props(styles.sectionLabel)}
       >
         {label}
       </h3>
       {order.length === 0 ? (
         // Left-aligned like the rows it stands in for.
-        <p className="m-0 rounded-lg bg-panel px-2 py-4 text-label text-faint phone:bg-settings-plate">
+        <p {...stylex.props(styles.plate, styles.empty)}>
           No {label.toLowerCase()} available.
         </p>
       ) : (
@@ -90,7 +231,7 @@ function OrderSection<T extends string>({
           axis="y"
           values={order}
           onReorder={setDraft}
-          className="rounded-lg bg-panel p-0.5 phone:bg-settings-plate"
+          {...stylex.props(styles.plate, styles.list)}
           role="list"
         >
           {order.map((id, index) => {
@@ -103,7 +244,11 @@ function OrderSection<T extends string>({
                 value={id}
                 onDragEnd={commit}
                 whileDrag={{ scale: 1.015, zIndex: 2 }}
-                className="focus-ring group flex min-h-9 cursor-grab select-none items-center gap-2 rounded-control bg-panel px-1.5 py-1.5 text-item-title text-fg active:cursor-grabbing hover:bg-hover phone:min-h-11 phone:bg-settings-plate"
+                {...stylex.props(
+                  styles.row,
+                  focusStyles.ring,
+                  customizeRowMarker,
+                )}
                 role="listitem"
                 tabIndex={0}
                 aria-label={`${item.label}, position ${index + 1} of ${order.length}. Use the up and down arrow keys to move it.`}
@@ -115,18 +260,18 @@ function OrderSection<T extends string>({
                   move(id, event.key === "ArrowUp" ? -1 : 1);
                 }}
               >
-                <span className="flex size-5 shrink-0 items-center justify-center text-faint group-hover:text-dim">
+                <span {...stylex.props(styles.slot, styles.grip)}>
                   <IconGripVertical size={20} />
                 </span>
                 {/* Shared geometry keeps every tool and repository label
 								    on the same vertical line. */}
-                <span className="flex size-5 shrink-0 items-center justify-center text-dim [&_svg]:size-5">
-                  {item.icon}
+                <span {...stylex.props(styles.slot, styles.icon)}>
+                  {toolGlyph(item.icon, 20)}
                 </span>
-                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                <span {...stylex.props(styles.label)}>{item.label}</span>
                 {item.action && (
                   <span
-                    className="shrink-0"
+                    {...stylex.props(styles.action)}
                     onPointerDown={(event) => event.stopPropagation()}
                   >
                     {item.action}
@@ -137,7 +282,7 @@ function OrderSection<T extends string>({
           })}
         </Reorder.Group>
       )}
-      <div className="sr-only" aria-live="polite">
+      <div {...stylex.props(sidebarStyles.srOnly)} aria-live="polite">
         {announcement}
       </div>
     </section>
@@ -174,7 +319,7 @@ export function SidebarCustomizeDialog({
           action: (
             <Switch
               size="sm"
-              className="phone:after:absolute phone:after:inset-x-0 phone:after:-inset-y-3 phone:after:content-['']"
+              className={stylex.props(styles.switchTarget).className}
               checked={tool.shown}
               onCheckedChange={tool.onShownChange}
               aria-label={`${tool.shown ? "Hide" : "Show"} ${tool.label} in sidebar`}
@@ -202,12 +347,10 @@ export function SidebarCustomizeDialog({
         onClose={() => onOpenChange(false)}
         phone
         label="Customize sidebar"
-        sheetClassName="max-h-[88dvh]"
+        sheetXstyle={styles.sheet}
       >
-        <div className="flex shrink-0 items-center gap-3 px-6 pb-4 pt-0.5">
-          <h2 className="m-0 min-w-0 flex-1 text-dialog-title font-semibold leading-tight tracking-tight text-fg">
-            Customize sidebar
-          </h2>
+        <div {...stylex.props(styles.sheetHead)}>
+          <h2 {...stylex.props(styles.sheetTitle)}>Customize sidebar</h2>
           <SheetIconButton
             aria-label="Close"
             onClick={() => onOpenChange(false)}
@@ -215,16 +358,14 @@ export function SidebarCustomizeDialog({
             <IconX />
           </SheetIconButton>
         </div>
-        <SheetBody className="flex flex-1 flex-col gap-5 px-6 pb-6">
-          {sections}
-        </SheetBody>
+        <div {...stylex.props(styles.sheetBody)}>{sections}</div>
       </ResponsiveDialog>
     );
   }
 
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content width="xl" className="max-h-[80dvh] gap-3">
+      <Modal.Content width="xl" style={MODAL_FIT}>
         <Modal.Header title="Customize sidebar" />
         {sections}
       </Modal.Content>
