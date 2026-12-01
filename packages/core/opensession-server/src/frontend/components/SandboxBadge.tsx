@@ -138,7 +138,7 @@ export function SandboxBadge({
             </div>
           </div>
           {runner.lastLifecycleError ? (
-            <InlineAlert appearance="plain" {...stylex.props(styles.alert)}>
+            <InlineAlert appearance="plain" xstyle={styles.alert}>
               {runner.lastLifecycleError}
             </InlineAlert>
           ) : null}
@@ -400,7 +400,7 @@ export function SandboxBadge({
           </details>
         ) : null}
         {status?.lastLifecycleError || error ? (
-          <InlineAlert appearance="plain" {...stylex.props(styles.alert)}>
+          <InlineAlert appearance="plain" xstyle={styles.alert}>
             {status?.lastLifecycleError || error}
           </InlineAlert>
         ) : null}

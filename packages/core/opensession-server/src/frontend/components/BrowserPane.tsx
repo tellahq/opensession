@@ -382,9 +382,7 @@ function BrowserToolbar({
         autoCorrect="off"
         spellCheck={false}
         aria-label={`${name} address`}
-        // The field's own ink and type (a dimmer, label-size address needs
-        // an Input variant); only its place in the row is set here.
-        className={stylex.props(styles.address).className}
+        xstyle={styles.address}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onFocus={(event) => event.target.select()}
@@ -436,7 +434,14 @@ const styles = stylex.create({
     backgroundColor: color.panel,
   },
   loader: { color: color.dim },
-  address: { minWidth: 0, flex: "1", fontWeight: weight.regular },
+  /** The address reads quieter than the page until you edit it. */
+  address: {
+    minWidth: 0,
+    flex: "1",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: { default: color.dim, ":focus": color.fg },
+  },
   stage: {
     position: "relative",
     minHeight: 0,

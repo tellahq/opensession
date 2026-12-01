@@ -9,7 +9,9 @@ test("list markers change with depth, as Slack's do", () => {
 });
 
 test("styled runs map to classes", () => {
-  expect(richStyleClass({ bold: true, italic: true })).toBe("font-bold italic");
+  expect(richStyleClass({ bold: true, italic: true })).toBe(
+    "font-semibold italic",
+  );
   expect(richStyleClass({ code: true })).toContain("font-mono");
   expect(richStyleClass(undefined)).toBe("");
 });

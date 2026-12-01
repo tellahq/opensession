@@ -109,3 +109,22 @@ test("marking unread moves the cursor just before the message", () => {
   expect(tsBefore("1795.000000")).toBe("1794.999999");
   expect(tsBefore("1795.5")).toBe("1795.499999");
 });
+
+test("the time's tooltip names the whole date, the jump counts new messages", async () => {
+  const { fullDate, newSince } = await import("./channel-messages");
+  const ts = String(new Date(2026, 11, 1, 15, 5).getTime() / 1000);
+  const label = fullDate(ts, new Date(2026, 11, 2));
+  expect(label).toContain("December 1");
+  expect(label).not.toContain("2026");
+  expect(fullDate(ts, new Date(2027, 0, 2))).toContain("2026");
+  const m = (t: string, extra = {}) => ({
+    ts: t,
+    text: "",
+    userName: "Ada",
+    isBot: false,
+    ...extra,
+  });
+  const list = [m("1.0"), m("2.0"), m("3.0", { mine: true }), m("4.0")];
+  expect(newSince(list, "1.0")).toBe(2);
+  expect(newSince(list, undefined)).toBe(0);
+});

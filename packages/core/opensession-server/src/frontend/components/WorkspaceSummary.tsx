@@ -1600,7 +1600,7 @@ export function WorkspaceSummaryBody({
                 </WorkspaceSummaryRow>
               )}
               {fixError && (
-                <InlineAlert appearance="plain" {...stylex.props(styles.alert)}>
+                <InlineAlert appearance="plain" xstyle={styles.alert}>
                   {fixError}
                 </InlineAlert>
               )}
@@ -1671,7 +1671,7 @@ export function WorkspaceSummaryBody({
             </WorkspaceSummaryRow>
           ))}
           {reviewError && (
-            <InlineAlert appearance="plain" {...stylex.props(styles.alert)}>
+            <InlineAlert appearance="plain" xstyle={styles.alert}>
               {reviewError}
             </InlineAlert>
           )}

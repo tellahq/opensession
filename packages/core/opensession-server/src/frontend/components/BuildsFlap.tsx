@@ -361,7 +361,7 @@ function WorkflowRow({ run, now }: { run: SessionBuildWire; now: number }) {
         </span>
       </div>
       {failedDetail && (
-        <InlineAlert appearance="plain" {...stylex.props(styles.failure)}>
+        <InlineAlert appearance="plain" xstyle={styles.failure}>
           {failedDetail}
         </InlineAlert>
       )}

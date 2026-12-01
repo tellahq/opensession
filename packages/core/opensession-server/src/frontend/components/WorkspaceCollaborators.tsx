@@ -190,7 +190,7 @@ export function WorkspaceCollaborators({
         </div>
       </div>
       {error && (
-        <InlineAlert appearance="plain" {...stylex.props(styles.panelAlert)}>
+        <InlineAlert appearance="plain" xstyle={styles.panelAlert}>
           {error}
         </InlineAlert>
       )}
@@ -271,7 +271,7 @@ export function WorkspacePeoplePile({
           <CollaboratorMenuItems {...state} />
         </Menu.Group>
         {state.error && (
-          <InlineAlert appearance="plain" {...stylex.props(styles.menuAlert)}>
+          <InlineAlert appearance="plain" xstyle={styles.menuAlert}>
             {state.error}
           </InlineAlert>
         )}
@@ -350,7 +350,7 @@ export function WorkspaceSummaryCollaborators({
         </div>
       ))}
       {error && (
-        <InlineAlert appearance="plain" {...stylex.props(styles.summaryAlert)}>
+        <InlineAlert appearance="plain" xstyle={styles.summaryAlert}>
           {error}
         </InlineAlert>
       )}

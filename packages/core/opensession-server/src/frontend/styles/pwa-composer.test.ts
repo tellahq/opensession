@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { composerBox } from "../lib/composer-classes";
 import { readBaseCss } from "./base-css-test-support";
 const SHIPPED = new URL(
   "../components/ShippedChangeComposer.tsx",
@@ -21,7 +20,10 @@ const VOICE_CONTROL = new URL(
 );
 
 test("phone composers use the same quiet edge as the desktop ring", async () => {
-  expect(composerBox).toContain("border-composer-line");
+  const box = await Bun.file(
+    new URL("../lib/composer-classes.ts", import.meta.url),
+  ).text();
+  expect(box).toContain("default: color.composerLine");
   const flap = await Bun.file(COMPOSER_FLAP).text();
   expect(flap).toContain("borderColor: color.composerLine");
 });
@@ -36,7 +38,7 @@ test("team note mode stays compact at rest and names itself when expanded", asyn
     "noteMode",
   );
   expect(composer).toContain("{noteMode && !minimized && (");
-  expect(composer).toContain('noteMode && "before:opacity-100"');
+  expect(composer).toContain("noteMode && composerBoxStyles.washOn");
 });
 
 test("the installed phone composer restores model selection when expanded", async () => {
@@ -65,7 +67,5 @@ test("the installed phone composer restores model selection when expanded", asyn
   expect(composer).not.toContain("pwa-note-option");
   expect(modelRow).toContain("{...stylex.props(styles.select)}");
   expect(modelRow).toContain("{!minimized && (");
-  expect(composerControls).toContain(
-    '"composer-pop-wrap relative inline-flex shrink-0"',
-  );
+  expect(composerControls).toContain("className={`composer-pop-wrap ${");
 });

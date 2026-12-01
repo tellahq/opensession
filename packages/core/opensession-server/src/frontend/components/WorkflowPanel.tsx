@@ -574,9 +574,7 @@ function WorkflowsEmptyState() {
       <EmptyState
         icon={<IconStack size={22} />}
         title="No agents yet"
-        // paddingTop/Bottom are longhands, which StyleX ranks over the
-        // block state's own paddingBlock; it sets no paddingInline.
-        className={stylex.props(styles.emptyPad).className}
+        xstyle={styles.emptyPad}
       >
         Ask this session to{" "}
         <span {...stylex.props(styles.k561)}>use a workflow</span> and it fans
@@ -953,11 +951,7 @@ function RunCard({
         </div>
       )}
       {run.status === "error" && run.error && (
-        <InlineAlert
-          appearance="plain"
-          // A separate class: the plain alert sets no padding.
-          className={stylex.props(styles.errorPad).className}
-        >
+        <InlineAlert appearance="plain" xstyle={styles.errorPad}>
           {run.error}
         </InlineAlert>
       )}
@@ -1189,8 +1183,7 @@ const styles = stylex.create({
   truncate: { overflow: "hidden", textOverflow: "ellipsis" },
   emptyPad: {
     paddingInline: space.s8,
-    paddingTop: space.s24,
-    paddingBottom: space.s24,
+    paddingBlock: space.s24,
   },
   tryCorner: {
     borderTopLeftRadius: radius.lg,

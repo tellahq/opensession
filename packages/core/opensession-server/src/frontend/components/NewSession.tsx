@@ -138,30 +138,32 @@ import { FullPageFileDropOverlay } from "./FullPageFileDropOverlay";
 import { NewSessionPrPicker } from "./NewSessionPrPicker";
 import { askSurface } from "../lib/tinted-surface";
 import { toast } from "../ui/toast";
-import { cn } from "../ui/cn";
 import { pickFiles } from "../lib/file-picker";
 import { SendButton } from "../ui/send-button";
 import { PhoneTopBar, PhoneTopBarAction } from "../ui/top-bar";
 import { PaletteIconButton } from "../ui/palette-icon-button";
 import { Button } from "../ui/button";
 import { InlineAlert } from "../ui/state";
+import { RowCheck } from "./composer/RowCheck";
 import * as stylex from "@stylexjs/stylex";
-import { media, space } from "../ui/tokens.stylex";
 import {
-  ASK_SURFACE,
-  CARD_RADIUS,
-  CREATE_KBD,
-  EDGE_DIVIDER,
-  FOOTER,
-  FOOTER_LEFT,
-  FOOTER_RIGHT,
-  HEADER,
-  INLINE_CARD,
-  MOBILE_PICKER,
-  MODEL_PILL,
+  color,
+  leading,
+  media,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { a11y } from "../ui/visually-hidden";
+import {
   MULTI_MODIFIER,
+  newSessionStyles as ns,
   type CreateStatus,
 } from "../lib/new-session-classes";
+import { composerBoxStyles } from "../lib/composer-classes";
+import { useKeyboardOpen } from "../lib/composer-keyboard";
+import { newSession as nsGeometry, picker } from "../lib/composer.stylex";
+import { paletteStyles } from "../lib/palette-classes";
 import {
   consumePendingDraftParks,
   draftParkInFlight,
@@ -188,7 +190,74 @@ const styles = stylex.create({
     marginTop: { default: null, [media.phone]: space.s2 },
     width: { default: null, [media.phone]: "100%" },
   },
+  /* The "+" menu's rows. Base UI items own their row look (ui/menu); a row
+     that wants a wider gap between its halves says so on its leading half,
+     4px past the item's own 8px. */
+  menu: { minWidth: picker.menuWide, maxWidth: picker.maxWidth },
+  submenu: { maxWidth: picker.maxWidth },
+  between: { justifyContent: "space-between" },
+  selected: { backgroundColor: color.hover },
+  lead: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+    marginInlineEnd: space.s4,
+  },
+  leadFixed: { flex: "none" },
+  leadWide: { gap: space.s10 },
+  value: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s4,
+    color: color.dim,
+  },
+  valueFixed: { flex: "none" },
+  truncate: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  grow: { flex: "1 1 0%" },
+  glyph: { flexShrink: 0, color: color.dim },
+  glyphFaint: { flexShrink: 0, color: color.faint },
+  faint: { color: color.faint },
+  stack: {
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  note: {
+    whiteSpace: "normal",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.faint,
+  },
+  goal: {
+    minWidth: 0,
+    maxWidth: nsGeometry.goalReadout,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.dim,
+  },
+  servicesHint: {
+    maxWidth: nsGeometry.servicesHint,
+    paddingInline: space.s8,
+    paddingBottom: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.faint,
+  },
 });
+
+/** One StyleX class string, for a primitive that takes `className`. */
+const cx = (...s: stylex.StyleXStyles[]) => stylex.props(...s).className;
 
 export type { NewSessionCreateDraft } from "../lib/new-session-state";
 
@@ -200,7 +269,7 @@ type NewSessionCreateMessage = Extract<
 };
 
 interface AskSurfaceStyle extends React.CSSProperties {
-  "--palette-ask-bg": string;
+  "--composer-wash": string;
 }
 
 export function NewSession({
@@ -544,6 +613,7 @@ export function NewSession({
     if (accountId && account?.provider !== accountProvider) setAccountId("");
   }, [accountProvider, accountId, accounts]);
   const isPhone = useIsPhone();
+  const keyboardOpen = useKeyboardOpen();
   /** The palette as a phone sheet: close and send ride in the top bar, and the
    *  footer keeps only the tools. The inline card has no bar of its own to put
    *  them in, so it keeps the footer's Create at every width. */
@@ -1389,7 +1459,7 @@ export function NewSession({
   // `transparent` rather than an opaque colour, because the palette is glass
   // and an opaque tint would paint the blur out.
   const askSurfaceStyle: AskSurfaceStyle = {
-    "--palette-ask-bg": askSurface("transparent"),
+    "--composer-wash": askSurface("transparent"),
   };
 
   // The card itself: the same rows whether it floats over the page as a
@@ -1407,7 +1477,7 @@ export function NewSession({
           project, commit. One row rather than two, because a sheet over an
           open keyboard has about half a screen to spend and an attachment
           takes its share of it. */}
-      <PhoneTopBar className={cn(HEADER, edges.top && EDGE_DIVIDER)}>
+      <PhoneTopBar xstyle={[ns.header, edges.top && ns.headerEdge]}>
         {phoneBar && (
           <>
             <Modal.Close
@@ -1420,10 +1490,12 @@ export function NewSession({
             />
             {/* The sheet still has a name, it just isn't drawn: the dialog
                 needs one, and a screen reader has no card to look at. */}
-            <Modal.Title className="sr-only">New session</Modal.Title>
+            <div {...stylex.props(a11y.visuallyHidden)}>
+              <Modal.Title>New session</Modal.Title>
+            </div>
           </>
         )}
-        <div className={MOBILE_PICKER}>
+        <div {...stylex.props(ns.mobilePicker)}>
           <PaletteSelect
             icon={
               repo === NO_REPO ? (
@@ -1507,7 +1579,7 @@ export function NewSession({
           >
             {/* The palette's title: full ink, where the ghost button's own
                 label is dim. */}
-            <span className="truncate text-fg">
+            <span {...stylex.props(ns.title)}>
               {repo === NO_REPO
                 ? "No repo"
                 : repoOptionLabel(repo) || repo || "No repositories"}
@@ -1516,7 +1588,7 @@ export function NewSession({
                 the same shorthand the session header's repo pill uses. */}
             {extraRepos.length > 0 && (
               <span
-                className="shrink-0 text-label font-medium text-dim"
+                {...stylex.props(ns.extraRepos)}
                 title={extraRepos.map(repoOptionLabel).join(", ")}
               >
                 +{extraRepos.length}
@@ -1542,18 +1614,16 @@ export function NewSession({
         )}
       </PhoneTopBar>
 
-      <div className="relative flex min-h-0 flex-col">
-        <div className="flex min-h-0 flex-1 flex-col">
+      <div {...stylex.props(ns.body)}>
+        <div {...stylex.props(ns.bodyInner)}>
           {/* Picked services, above the field like every other thing attached to
           what you are about to send. The picker is two levels inside a menu,
           so without this the only trace of a pick is a count on the overflow
           button, and the pick governs the whole session rather than one
           prompt. The row stays mounted so the last chip can animate out. */}
-          <div className="flex flex-wrap items-start gap-x-1 px-4 phone:px-3 phone:pt-1">
+          <div {...stylex.props(ns.chips)}>
             {selectedMcpServers.length > 0 && (
-              <span className="mr-1 self-center text-meta font-medium text-faint phone:block desktop:hidden">
-                Using
-              </span>
+              <span {...stylex.props(ns.using)}>Using</span>
             )}
             <NewSessionFolderChips folders={localFolders} disabled={busy} />
             <AnimatePresence initial={false}>
@@ -1605,6 +1675,7 @@ export function NewSession({
               staging,
               sendKey,
               canCreate,
+              sheet: !inline,
             }}
             refs={{
               textarea: promptRef,
@@ -1642,17 +1713,25 @@ export function NewSession({
           />
 
           {status.kind === "failed" && (
-            <InlineAlert className="mx-4 mb-2">{status.message}</InlineAlert>
+            <div {...stylex.props(ns.alert)}>
+              <InlineAlert>{status.message}</InlineAlert>
+            </div>
           )}
           {sandboxModelWarning && (
-            <InlineAlert className="mx-4 mb-2">
-              {sandboxModelWarning}
-            </InlineAlert>
+            <div {...stylex.props(ns.alert)}>
+              <InlineAlert>{sandboxModelWarning}</InlineAlert>
+            </div>
           )}
 
           {/* Footer toolbar */}
-          <div className={cn(FOOTER, edges.bottom && EDGE_DIVIDER)}>
-            <div className={cn(FOOTER_LEFT, phoneDictating && "hidden")}>
+          <div
+            {...stylex.props(
+              ns.footer,
+              edges.bottom && ns.footerEdge,
+              keyboardOpen && ns.footerKeyboard,
+            )}
+          >
+            <div {...stylex.props(ns.footerLeft, phoneDictating && ns.hidden)}>
               {/* Ask lives in the overflow menu while it is off. On, it
                 surfaces here and names itself in the green the card and the
                 composer's Ask pill also wear, because read-only running
@@ -1715,17 +1794,10 @@ export function NewSession({
                     <IconPlus size={22} />
                   </Menu.Trigger>
                 </Tooltip>
-                <Menu.Popup
-                  align="start"
-                  sideOffset={6}
-                  className="min-w-menu-wide max-w-[min(360px,calc(100vw-1rem))]"
-                >
-                  <Menu.Item
-                    className="gap-2"
-                    onClick={() => pickAttachments()}
-                  >
-                    <IconPaperclip className="shrink-0 text-dim" size={20} />
-                    <span className="min-w-0 flex-1 truncate">
+                <Menu.Popup align="start" sideOffset={6} xstyle={[styles.menu]}>
+                  <Menu.Item onClick={() => pickAttachments()}>
+                    <IconPaperclip className={cx(styles.glyph)} size={20} />
+                    <span {...stylex.props(styles.truncate, styles.grow)}>
                       Attach files
                     </span>
                     {!isPhone && attachChord && (
@@ -1738,17 +1810,14 @@ export function NewSession({
                       checked={permission === "ask"}
                       closeOnClick={false}
                       onCheckedChange={togglePermission}
-                      className="justify-between gap-3"
+                      xstyle={[styles.between]}
                       title="Read-only, and no repo unless you pick one"
                     >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <IconEye className="shrink-0 text-dim" size={20} />
-                        <span className="truncate">Ask mode</span>
+                      <span {...stylex.props(styles.lead)}>
+                        <IconEye className={cx(styles.glyph)} size={20} />
+                        <span {...stylex.props(styles.truncate)}>Ask mode</span>
                       </span>
-                      <Menu.Check
-                        on={permission === "ask"}
-                        className="text-dim"
-                      />
+                      <RowCheck on={permission === "ask"} />
                     </Menu.CheckboxItem>
                   )}
                   {!workspaceId && forceMode !== "scratch" && (
@@ -1765,23 +1834,25 @@ export function NewSession({
                   )}
                   {showBranchPicker && (
                     <Menu.SubmenuRoot>
-                      <Menu.SubmenuTrigger className="justify-between gap-3">
-                        <span className="flex flex-none items-center gap-2">
+                      <Menu.SubmenuTrigger xstyle={[styles.between]}>
+                        <span {...stylex.props(styles.lead, styles.leadFixed)}>
                           <IconNewBranch
-                            className="shrink-0 text-dim"
+                            className={cx(styles.glyph)}
                             size={20}
                           />
                           <span>Branch</span>
                         </span>
-                        <span className="flex min-w-0 items-center gap-1 text-dim">
-                          <span className="truncate">{createFromLabel}</span>
+                        <span {...stylex.props(styles.value)}>
+                          <span {...stylex.props(styles.truncate)}>
+                            {createFromLabel}
+                          </span>
                           <IconChevronRight
-                            className="shrink-0 text-faint"
+                            className={cx(styles.glyphFaint)}
                             size={20}
                           />
                         </span>
                       </Menu.SubmenuTrigger>
-                      <Menu.Popup className="max-w-[min(360px,calc(100vw-1rem))]">
+                      <Menu.Popup xstyle={[styles.submenu]}>
                         {createFromOptions.map((opt) => {
                           const selected =
                             opt.point.kind === startPoint.kind &&
@@ -1797,8 +1868,8 @@ export function NewSession({
                               }
                               onClick={() => setStartPoint(opt.point)}
                             >
-                              <Menu.Check on={selected} className="text-dim" />
-                              <span className="min-w-0 truncate">
+                              <RowCheck on={selected} />
+                              <span {...stylex.props(styles.truncate)}>
                                 {opt.label}
                               </span>
                             </Menu.Item>
@@ -1809,24 +1880,24 @@ export function NewSession({
                   )}
                   {showShipChoice && (
                     <Menu.SubmenuRoot>
-                      <Menu.SubmenuTrigger className="justify-between gap-3">
-                        <span className="flex flex-none items-center gap-2">
-                          <IconRocket className="shrink-0 text-dim" size={20} />
+                      <Menu.SubmenuTrigger xstyle={[styles.between]}>
+                        <span {...stylex.props(styles.lead, styles.leadFixed)}>
+                          <IconRocket className={cx(styles.glyph)} size={20} />
                           <span>Ships as</span>
                         </span>
-                        <span className="flex min-w-0 items-center gap-1 text-dim">
-                          <span className="truncate">
+                        <span {...stylex.props(styles.value)}>
+                          <span {...stylex.props(styles.truncate)}>
                             {shipMode === "direct"
                               ? `Direct to ${shipTarget}`
                               : "Pull request"}
                           </span>
                           <IconChevronRight
-                            className="shrink-0 text-faint"
+                            className={cx(styles.glyphFaint)}
                             size={20}
                           />
                         </span>
                       </Menu.SubmenuTrigger>
-                      <Menu.Popup className="max-w-[min(360px,calc(100vw-1rem))]">
+                      <Menu.Popup xstyle={[styles.submenu]}>
                         {(
                           [
                             {
@@ -1846,20 +1917,19 @@ export function NewSession({
                             onClick={() =>
                               setShipChoice({ repo, mode: option.id })
                             }
-                            className="items-start"
                           >
-                            <Menu.Check
-                              on={shipMode === option.id}
-                              className="mt-0.5 text-dim"
-                            />
-                            <span className="flex min-w-0 flex-col gap-0.5">
+                            <RowCheck on={shipMode === option.id} top />
+                            <span {...stylex.props(styles.stack)}>
                               <span>
                                 {option.label}
                                 {option.id === repoShipMode && (
-                                  <span className="text-faint"> · default</span>
+                                  <span {...stylex.props(styles.faint)}>
+                                    {" "}
+                                    · default
+                                  </span>
                                 )}
                               </span>
-                              <span className="whitespace-normal text-supporting leading-snug text-faint">
+                              <span {...stylex.props(styles.note)}>
                                 {option.note}
                               </span>
                             </span>
@@ -1871,23 +1941,27 @@ export function NewSession({
                   <NewSessionFolderMenuItem folders={localFolders} />
                   {showSandboxPicker && (
                     <Menu.SubmenuRoot>
-                      <Menu.SubmenuTrigger className="justify-between gap-3">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <IconBox className="shrink-0 text-dim" size={20} />
-                          <span className="truncate">Machine</span>
+                      <Menu.SubmenuTrigger xstyle={[styles.between]}>
+                        <span {...stylex.props(styles.lead)}>
+                          <IconBox className={cx(styles.glyph)} size={20} />
+                          <span {...stylex.props(styles.truncate)}>
+                            Machine
+                          </span>
                         </span>
-                        <span className="flex flex-none items-center gap-1 text-dim">
+                        <span
+                          {...stylex.props(styles.value, styles.valueFixed)}
+                        >
                           {sandboxLabel(sandboxProvider)}
                           {sandboxWarmed && shouldPrewarm && (
-                            <span className="text-faint">· ready</span>
+                            <span {...stylex.props(styles.faint)}>· ready</span>
                           )}
                           <IconChevronRight
-                            className="shrink-0 text-faint"
+                            className={cx(styles.glyphFaint)}
                             size={20}
                           />
                         </span>
                       </Menu.SubmenuTrigger>
-                      <Menu.Popup className="max-w-[min(360px,calc(100vw-1rem))]">
+                      <Menu.Popup xstyle={[styles.submenu]}>
                         {sandboxChoices.map((id) => {
                           const available =
                             id === "" ||
@@ -1908,25 +1982,21 @@ export function NewSession({
                                 sandboxSelectionTouched.current = true;
                                 setSandboxProvider(opt.id);
                               }}
-                              className="items-start"
                             >
-                              <Menu.Check
-                                on={selected}
-                                className="mt-0.5 text-dim"
-                              />
-                              <span className="flex min-w-0 flex-col gap-0.5">
+                              <RowCheck on={selected} top />
+                              <span {...stylex.props(styles.stack)}>
                                 <span>
                                   {sandboxLabel(opt.id)}
                                   {opt.id !== "" &&
                                     opt.id === workspaceDefault && (
-                                      <span className="text-faint">
+                                      <span {...stylex.props(styles.faint)}>
                                         {" "}
                                         · default
                                       </span>
                                     )}
                                 </span>
                                 {opt.note && (
-                                  <span className="whitespace-normal text-supporting leading-snug text-faint">
+                                  <span {...stylex.props(styles.note)}>
                                     {opt.note}
                                   </span>
                                 )}
@@ -1942,71 +2012,73 @@ export function NewSession({
                       checked={startPortal}
                       closeOnClick={false}
                       onCheckedChange={setStartPortal}
-                      className="justify-between gap-3"
+                      xstyle={[styles.between]}
                     >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <IconGlobe className="shrink-0 text-dim" size={20} />
-                        <span className="truncate">
+                      <span {...stylex.props(styles.lead)}>
+                        <IconGlobe className={cx(styles.glyph)} size={20} />
+                        <span {...stylex.props(styles.truncate)}>
                           {portalBootsSandbox
                             ? `Boot a Sandbox for ${repoPortal.name}`
                             : `Start ${repoPortal.name} right away`}
                         </span>
                       </span>
-                      <Menu.Check on={startPortal} className="text-dim" />
+                      <RowCheck on={startPortal} />
                     </Menu.CheckboxItem>
                   )}
                   <Menu.CheckboxItem
                     checked={pstackMode}
                     closeOnClick={false}
                     onCheckedChange={setPstackMode}
-                    className="justify-between gap-3"
+                    xstyle={[styles.between]}
                   >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <IconChecklist className="shrink-0 text-dim" size={20} />
-                      <span className="truncate">Pstack mode</span>
+                    <span {...stylex.props(styles.lead)}>
+                      <IconChecklist className={cx(styles.glyph)} size={20} />
+                      <span {...stylex.props(styles.truncate)}>
+                        Pstack mode
+                      </span>
                     </span>
-                    <Menu.Check on={pstackMode} className="text-dim" />
+                    <RowCheck on={pstackMode} />
                   </Menu.CheckboxItem>
                   <Menu.CheckboxItem
                     checked={coordinator}
                     closeOnClick={false}
                     onCheckedChange={setCoordinator}
-                    className="justify-between gap-3"
+                    xstyle={[styles.between]}
                     title="Hand work to threads by default and track them here"
                   >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <IconDelegate className="shrink-0 text-dim" size={20} />
-                      <span className="truncate">Coordinator mode</span>
+                    <span {...stylex.props(styles.lead)}>
+                      <IconDelegate className={cx(styles.glyph)} size={20} />
+                      <span {...stylex.props(styles.truncate)}>
+                        Coordinator mode
+                      </span>
                     </span>
-                    <Menu.Check on={coordinator} className="text-dim" />
+                    <RowCheck on={coordinator} />
                   </Menu.CheckboxItem>
                   <Menu.Item
                     onClick={() => setGoalOpen(true)}
-                    className="justify-between gap-3"
+                    xstyle={[styles.between]}
                     title={goal ? `Goal: ${goal}` : undefined}
                   >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <IconCrosshair className="shrink-0 text-dim" size={20} />
-                      <span className="truncate">
+                    <span {...stylex.props(styles.lead)}>
+                      <IconCrosshair className={cx(styles.glyph)} size={20} />
+                      <span {...stylex.props(styles.truncate)}>
                         {goal ? "Edit goal" : "Set a goal"}
                       </span>
                     </span>
-                    {goal && (
-                      <span className="min-w-0 max-w-[45%] truncate text-dim">
-                        {goal}
-                      </span>
-                    )}
+                    {goal && <span {...stylex.props(styles.goal)}>{goal}</span>}
                   </Menu.Item>
                   <Menu.SubmenuRoot>
-                    <Menu.SubmenuTrigger className="justify-between gap-3">
-                      <span className="flex min-w-0 items-center gap-2">
+                    <Menu.SubmenuTrigger xstyle={[styles.between]}>
+                      <span {...stylex.props(styles.lead)}>
                         <IconConnections
-                          className="shrink-0 text-dim"
+                          className={cx(styles.glyph)}
                           size={20}
                         />
-                        <span className="truncate">Connected services</span>
+                        <span {...stylex.props(styles.truncate)}>
+                          Connected services
+                        </span>
                       </span>
-                      <span className="flex flex-none items-center gap-1 text-dim">
+                      <span {...stylex.props(styles.value, styles.valueFixed)}>
                         {/* Nothing picked is not "none": an empty allowlist means
                           the run gets every service you can see
                           (filterMcpServers, scope "all"), so the readout says
@@ -2015,20 +2087,22 @@ export function NewSession({
                           ? `${selectedMcpServers.length} on`
                           : "All"}
                         <IconChevronRight
-                          className="shrink-0 text-faint"
+                          className={cx(styles.glyphFaint)}
                           size={20}
                         />
                       </span>
                     </Menu.SubmenuTrigger>
-                    <Menu.Popup className="max-w-[min(360px,calc(100vw-1rem))]">
+                    <Menu.Popup xstyle={[styles.submenu]}>
                       {availableMcpServers.length > 0 && (
-                        <div className="max-w-75 px-2 pb-1 text-supporting leading-snug text-faint">
+                        <div {...stylex.props(styles.servicesHint)}>
                           Picked services are the only ones the session gets.
                         </div>
                       )}
                       {availableMcpServers.length === 0 && (
-                        <Menu.Item disabled className="text-faint">
-                          No services available
+                        <Menu.Item disabled>
+                          <span {...stylex.props(styles.faint)}>
+                            No services available
+                          </span>
                         </Menu.Item>
                       )}
                       {availableMcpServers.map((mcp) => {
@@ -2039,18 +2113,20 @@ export function NewSession({
                             checked={checked}
                             closeOnClick={false}
                             onCheckedChange={(on) => toggleMcpServer(mcp, on)}
-                            className={cn(
-                              "justify-between gap-3",
-                              checked && "bg-hover",
-                            )}
+                            xstyle={[
+                              styles.between,
+                              checked && styles.selected,
+                            ]}
                           >
-                            <span className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              {...stylex.props(styles.lead, styles.leadWide)}
+                            >
                               <IconTile name={mcp} size={20} />
-                              <span className="min-w-0 truncate">
+                              <span {...stylex.props(styles.truncate)}>
                                 {displayName(mcp)}
                               </span>
                             </span>
-                            <Menu.Check on={checked} className="text-dim" />
+                            <RowCheck on={checked} />
                           </Menu.CheckboxItem>
                         );
                       })}
@@ -2077,7 +2153,8 @@ export function NewSession({
                     accountId,
                   }}
                   appearance={{
-                    className: MODEL_PILL,
+                    xstyle: [paletteStyles.pill, ns.modelPill],
+                    hideEffortOnPhone: true,
                     title: "Model and reasoning effort",
                     disabled: busy,
                   }}
@@ -2093,7 +2170,7 @@ export function NewSession({
               )}
             </div>
 
-            <div className={FOOTER_RIGHT}>
+            <div {...stylex.props(ns.footerRight)}>
               <VoiceInput
                 touch
                 disabled={busy}
@@ -2127,11 +2204,11 @@ export function NewSession({
                   // broken in the first place. A phone has no such keys.
                   trailing={
                     isPhone ? undefined : sendKey === "mod-enter" ? (
-                      <span className={cn(CREATE_KBD, "text-xs")}>
+                      <span {...stylex.props(ns.createKbd, ns.createChord)}>
                         {MOD_ENTER_GLYPH}
                       </span>
                     ) : (
-                      <IconReturn className={CREATE_KBD} size={20} />
+                      <IconReturn className={cx(ns.createKbd)} size={20} />
                     )
                   }
                 >
@@ -2154,10 +2231,12 @@ export function NewSession({
   if (inline) {
     return (
       <div
-        className={cn(
-          INLINE_CARD,
-          ASK_SURFACE,
-          mode === "ask" && "before:opacity-100 after:opacity-100",
+        {...stylex.props(
+          ns.inlineCard,
+          ns.cardRadius,
+          composerBoxStyles.box,
+          composerBoxStyles.wash,
+          mode === "ask" && composerBoxStyles.washOn,
         )}
         style={askSurfaceStyle}
         role="group"
@@ -2200,27 +2279,19 @@ export function NewSession({
         // does not shrink for the keyboard, so without it the composer sits
         // behind the keys and the page has to be panned to reach it. It is 0px
         // wherever nothing covers the window.
-        viewportClassName="phone:items-end phone:px-0 phone:pb-[var(--kb-inset,0px)] phone:pt-3"
-        className={cn(
-          // A phone sheet carries a rounder top corner than the floating
-          // palette does: it meets the screen's own edge on three sides, so the
-          // two corners it keeps are the whole of its shape.
-          //
-          // The keyboard cap is what keeps the title bar on screen: a tall
-          // enough sheet (a prompt carrying an image) ran off the top and took
-          // dismiss and send with it. 43dvh fits the strip left above an iPhone
-          // keyboard and its suggestion bar, and the 100% holds the sheet
-          // inside that strip on a client whose keyboard is taller than the
-          // one 43dvh was measured against. Past the cap the prompt scrolls,
-          // which is what its scroller is for.
-          // Rounder than the other palettes: this one is something you type
-          // into, and its corner sits concentric with the pill-shaped
-          // controls along its bottom edge.
-          CARD_RADIUS,
-          "max-h-[calc(89dvh-1rem)] phone:max-h-[calc(100dvh-12px)] phone:[body.kb-open_&]:max-h-[min(43dvh,100%)] phone:rounded-t-sheet phone:rounded-b-none phone:[&_textarea]:min-h-40 phone:[&_textarea]:text-input-phone",
-          ASK_SURFACE,
-          mode === "ask" && "before:opacity-100 after:opacity-100",
-        )}
+        viewportXstyle={ns.viewport}
+        // A phone sheet carries a rounder top corner than the floating
+        // palette does, and a keyboard cap that keeps its title bar on screen
+        // (lib/new-session-classes). Rounder than the other palettes: this one
+        // is something you type into, and its corner sits concentric with the
+        // pill-shaped controls along its bottom edge.
+        xstyle={[
+          ns.cardRadius,
+          ns.palette,
+          keyboardOpen && ns.paletteKeyboard,
+          composerBoxStyles.wash,
+          mode === "ask" && composerBoxStyles.washOn,
+        ]}
         style={askSurfaceStyle}
         aria-label="New session"
         onKeyDown={handleCardKeyDown}

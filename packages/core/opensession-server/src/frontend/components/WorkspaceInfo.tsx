@@ -1639,11 +1639,7 @@ function AgentReviewCard({
         </div>
       )}
       {error && (
-        <InlineAlert
-          appearance="plain"
-          // A separate class: the plain alert sets no padding.
-          className={stylex.props(styles.alertPad).className}
-        >
+        <InlineAlert appearance="plain" xstyle={styles.alertPad}>
           {error}
         </InlineAlert>
       )}
@@ -1972,11 +1968,7 @@ function ReviewerChip({
         </Menu.Root>
       </div>
       {error && (
-        <InlineAlert
-          appearance="plain"
-          // A separate class: the plain alert sets no padding.
-          className={stylex.props(styles.alertPadTight).className}
-        >
+        <InlineAlert appearance="plain" xstyle={styles.alertPadTight}>
           {error}
         </InlineAlert>
       )}

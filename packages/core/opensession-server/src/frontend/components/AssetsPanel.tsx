@@ -80,8 +80,7 @@ export function AssetsPanel({
       <EmptyState
         icon={<IconFile size={22} />}
         title="No assets yet"
-        // A separate class: the block state sets none of these.
-        className={stylex.props(styles.empty).className}
+        xstyle={styles.empty}
       >
         Ask the agent to save a visualization, report, or demo page here. It
         writes files with opensession-assets' write_asset and they preview live

@@ -1162,7 +1162,7 @@ export function WorkspacePane({
         {startError && (
           <InlineAlert
             appearance="plain"
-            {...stylex.props(styles.startError)}
+            xstyle={styles.startError}
             onRetry={() => handleStart(prompt, lastStartOpts.current)}
             onDismiss={() => setStartError(null)}
           >
