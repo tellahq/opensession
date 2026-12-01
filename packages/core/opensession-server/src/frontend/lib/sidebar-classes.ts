@@ -1904,6 +1904,9 @@ export function sidebarToolRow(active: boolean): string {
     // floor: 32px is a reading height, not a tap target.
     `w-full ${SIDEBAR_RAIL_GAP} rounded-control bg-transparent px-[calc(var(--sidebar-icon-left)-var(--sidebar-nav-x))] py-[var(--sidebar-tool-pad)] phone:py-3 text-body font-medium text-dim desktop:text-item-title hover:text-fg`,
     SIDEBAR_HOVER_LAYER,
-    active && "bg-selected text-fg",
+    // `sidebar-tool-row` is the hook styles/base-material.css reaches the
+    // open row through, so under Glass it stands up as the same plate the
+    // session rows and minibar tiles do rather than a grey wash.
+    active && "sidebar-tool-row bg-selected text-fg",
   );
 }
