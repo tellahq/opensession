@@ -11,7 +11,7 @@ import {
   tabCloseSlotClass,
 } from "../lib/session-tab-classes";
 import { SessionTab } from "./session-tabs/SessionTab";
-import { IconPlus, IconTerminal, IconX } from "./icons";
+import { IconPlus, IconX } from "./icons";
 
 /**
  * Interactive terminals over server-side PTYs in the session's worktree:
@@ -222,9 +222,6 @@ export function ShellPanel({
       </div>
       {tabs.length === 0 ? (
         <EmptyState
-          placement="page"
-          icon={<IconTerminal size={22} />}
-          title="No terminal open"
           action={
             <Button size="sm" variant="soft" onClick={addTab}>
               Open a terminal
