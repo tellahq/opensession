@@ -53,11 +53,20 @@ import { useCurrentUser } from "../UserPicker";
 // Something new in the place: a dot on the glyph's top right corner.
 const PLACE_UNREAD_DOT = "pointer-events-none absolute -top-0.5 -right-0.5";
 
-function PlaceGlyph({ icon, unread }: { icon: ReactNode; unread: boolean }) {
+function PlaceGlyph({
+  icon,
+  unread,
+  badged = false,
+}: {
+  icon: ReactNode;
+  unread: boolean;
+  /** The glyph draws its own badge (a bubble's), so no dot here. */
+  badged?: boolean;
+}) {
   return (
     <span className="relative inline-flex">
       {icon}
-      {unread && <Dot tone="accent" className={PLACE_UNREAD_DOT} />}
+      {unread && !badged && <Dot tone="accent" className={PLACE_UNREAD_DOT} />}
     </span>
   );
 }
@@ -96,6 +105,7 @@ function PlaceButton({
   unread = false,
   onClick,
   icon,
+  badged,
 }: {
   label: string;
   active: boolean;
@@ -103,13 +113,14 @@ function PlaceButton({
   unread?: boolean;
   onClick: () => void;
   icon: ReactNode;
+  badged?: boolean;
 }) {
   return (
     <Tooltip label={label} side="right">
       <Button
         variant="ghost"
         size="xl"
-        icon={<PlaceGlyph icon={icon} unread={unread} />}
+        icon={<PlaceGlyph icon={icon} unread={unread} badged={badged} />}
         aria-label={unread ? `${label}, new activity` : label}
         // Lights the tile: Button's lit state covers the place you are in.
         aria-current={active ? "page" : undefined}
@@ -252,9 +263,16 @@ export function Minibar({
   );
   const iconStyle = useMinibarIconsPref();
   // A place's glyph, or its bubble under the Bubbly minibar icons setting.
-  const glyph = (id: string, flat: ReactNode) =>
+  // A bubble carries its own badge: the accent dot vanished against a
+  // bubble of the accent's own hue.
+  const bubbly = (id: string) => iconStyle !== "flat" && isBubblePlace(id);
+  const glyph = (id: string, flat: ReactNode, unread: boolean) =>
     iconStyle !== "flat" && isBubblePlace(id) ? (
-      <BubbleGlyph id={id} quiet={iconStyle === "bubbly-open"} />
+      <BubbleGlyph
+        id={id}
+        quiet={iconStyle === "bubbly-open"}
+        unread={unread}
+      />
     ) : (
       flat
     );
@@ -311,7 +329,12 @@ export function Minibar({
               onOpenSessions();
               onRevealSidebar();
             }}
-            icon={glyph("sessions", <IconMessages size={24} />)}
+            icon={glyph(
+              "sessions",
+              <IconMessages size={24} />,
+              navigation.unreadChats.length > 0,
+            )}
+            badged={bubbly("sessions")}
           />
           {inBar.map((item) => (
             <PlaceButton
@@ -325,7 +348,8 @@ export function Minibar({
               // The inbox lives in Activity, so its unread notifications do.
               unread={unread(item)}
               onClick={() => open(item)}
-              icon={glyph(item.id, item.icon)}
+              icon={glyph(item.id, item.icon, unread(item))}
+              badged={bubbly(item.id)}
             />
           ))}
           <Menu.Root>

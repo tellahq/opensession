@@ -49,7 +49,7 @@ interface AppSessionPaneProps {
   portals: {
     topbarEl: HTMLElement | null;
     headerActionsEl: HTMLElement | null;
-    headerModelEl: HTMLElement | null;
+    headerStatusEl: HTMLElement | null;
     headerRepoEl: HTMLElement | null;
     rightPanelEl: HTMLElement | null;
   };
@@ -137,7 +137,7 @@ export function AppSessionPane({
   portals: {
     topbarEl,
     headerActionsEl,
-    headerModelEl,
+    headerStatusEl,
     headerRepoEl,
     rightPanelEl,
   },
@@ -275,7 +275,7 @@ export function AppSessionPane({
           sharesPane,
           topbarEl: focused ? topbarEl : null,
           headerActionsEl: focused ? headerActionsEl : null,
-          headerModelEl: focused ? headerModelEl : null,
+          headerStatusEl: focused ? headerStatusEl : null,
           headerRepoEl: focused ? headerRepoEl : null,
           rightPanelEl: focused ? rightPanelEl : null,
         }}

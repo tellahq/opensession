@@ -234,7 +234,7 @@ test("SessionViewer delegates its complete header chrome through bounded consume
   expect(viewer).not.toContain("{!hideHeader &&");
   expect(chrome).toContain("{!hideHeader &&");
   expect(chrome).toContain("headerRepoEl &&");
-  expect(chrome).toContain("headerModelEl &&");
+  expect(chrome).toContain("headerStatusEl &&");
   for (const group of groups) {
     expect(interfaceMemberCount(chrome, group), group).toBeLessThanOrEqual(15);
   }

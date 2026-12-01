@@ -92,10 +92,9 @@ export interface SessionViewerChromeBinding {
    * On phones the header actions portal there — a single iOS-style nav bar —
    * instead of rendering as their own row. Desktop ignores it. */
   headerActionsEl?: HTMLElement | null;
-  /** Centered slot under the mobile top-bar title. On phones the composer's
-   * model pill is hidden, so a compact tap-to-switch model selector portals
-   * here instead. Desktop ignores it. */
-  headerModelEl?: HTMLElement | null;
+  /** Trailing slot in the mobile top-bar title row. The running dot portals
+   * here; model and usage stay with the composer. Desktop ignores it. */
+  headerStatusEl?: HTMLElement | null;
   /** Leading slot inside the mobile top-bar title pill. The repo tile portals
    * here so it sits in front of the title (Slack-header style); an archived
    * session replaces it with its archive mark. Desktop ignores it. */
