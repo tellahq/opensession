@@ -1,5 +1,4 @@
 import { useIsPhone } from "../hooks/useIsPhone";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { REPORTS_COLUMN } from "../lib/reports-classes";
 import { latestSupportSessionsByThread } from "../lib/sidebar-derived";
 import { SUPPORT_COLUMN_BAR } from "../lib/support-classes";
@@ -51,13 +50,13 @@ export function SupportInbox({
   onOpenSession,
 }: Props) {
   const isPhone = useIsPhone();
-  const listInSidebar = useNewLayoutPref() && !isPhone;
   // Subscribing keeps the queue polled while the page is open, and gives the
   // open ticket the list's edit count.
   const { edits } = useSupportQueue();
 
-  // Phone: list and ticket are separate pages, with a back button between.
-  const showList = !listInSidebar && (!isPhone || !threadId);
+  // Desktop lists the tickets in the sidebar. On phones list and ticket are
+  // separate pages, with a back button between.
+  const showList = isPhone && !threadId;
   const showTicket = !isPhone || !!threadId;
 
   return (

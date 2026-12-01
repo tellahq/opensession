@@ -25,7 +25,6 @@ import { PrFilesPage } from "./pr/PrFilesPage";
 import { PrCommitsPage } from "./pr/PrCommitsPage";
 import { PrChecksPage } from "./pr/PrChecksPage";
 import { PrIdentityLine } from "./pr/PrIdentityLine";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { FinishReviewDialog } from "./pr/FinishReviewDialog";
 import {
   allowedReviewEvent,
@@ -107,7 +106,7 @@ import {
 import { Menu, MENU_ICON } from "../ui/menu";
 import { Tooltip } from "../ui/tooltip";
 import { UnderlineTabs } from "../ui/tabs";
-import { TopBar, PhoneTopBarAction } from "../ui/top-bar";
+import { PhoneTopBarAction } from "../ui/top-bar";
 import { Popover } from "../ui/popover";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { SettingRow } from "../ui/setting-row";
@@ -131,7 +130,6 @@ import { StackLinkSection } from "./pr/Stack";
 import { PrStackChip } from "./pr/StackPopover";
 import { ReviewRail } from "./pr/ReviewRail";
 import { MergeBox, MergeStatusIcon } from "./pr/MergeBox";
-import { CopyTextButton } from "./pr/CopyTextButton";
 import { PR_COMMENTS_HEADING_ID } from "./pr/PrViews";
 import { GitStatusRows } from "./pr/GitStatus";
 import { ReviewToolbar } from "./pr/ReviewToolbar";
@@ -377,9 +375,8 @@ export function PrPanel({
    * never re-triggers guide or code-flow generation.
    */
   const [localPage, setLocalPage] = useState<PrReviewPage>("files");
-  // The new layout gives Review GitHub's four pages: Commits and Checks are
-  // places again rather than rollups in the Overview rail.
-  const newLayout = useNewLayoutPref();
+  // Review has GitHub's four pages: Commits and Checks are places rather
+  // than rollups in the Overview rail.
   const phoneLayout = useIsPhone();
   const page = controlledPage ?? localPage;
   const setPage = (next: PrReviewPage) => {
@@ -410,7 +407,7 @@ export function PrPanel({
     }
     if (focusTarget.view === "checks" && focusApplied.current.checks !== seq) {
       focusApplied.current.checks = seq;
-      if (newLayout && !phoneLayout) {
+      if (!phoneLayout) {
         setPage("checks");
         return;
       }
@@ -1244,8 +1241,8 @@ export function PrPanel({
     codeTheme,
     visibleFileOrder,
     stickyFileHeaders: true,
-    // Edge to edge in the new layout: square file rows split by hairlines.
-    flush: newLayout && !phoneLayout,
+    // Edge to edge on desktop: square file rows split by hairlines.
+    flush: !phoneLayout,
     defaultExpandedFiles: diffLoadPolicy.defaultExpandedFiles,
     allowExpandAll: diffLoadPolicy.allowExpandAll,
     viewedFiles: reviewedFiles,
@@ -1789,22 +1786,18 @@ export function PrPanel({
       comments.length || undefined,
       <IconChecklist key="overview" size={20} />,
     ],
-    ...(newLayout
-      ? ([
-          [
-            "commits",
-            "Commits",
-            pr.commits?.length || undefined,
-            <IconGitCommit key="commits" size={20} />,
-          ],
-          [
-            "checks",
-            "Checks",
-            pr.checks?.length || undefined,
-            <IconCheckCircle key="checks" size={20} />,
-          ],
-        ] as const)
-      : []),
+    [
+      "commits",
+      "Commits",
+      pr.commits?.length || undefined,
+      <IconGitCommit key="commits" size={20} />,
+    ],
+    [
+      "checks",
+      "Checks",
+      pr.checks?.length || undefined,
+      <IconCheckCircle key="checks" size={20} />,
+    ],
     [
       "files",
       "Files changed",
@@ -2098,9 +2091,9 @@ export function PrPanel({
               </>
             }
           />
-        ) : newLayout ? (
-          // The new layout's Review is one edge-to-edge top bar in GitHub's
-          // shape: the title large, the facts under it, then the pages.
+        ) : (
+          // Review is one edge-to-edge top bar in GitHub's shape: the title
+          // large, the facts under it, then the pages.
           <header className="shrink-0 bg-surface px-6 pt-4">
             <div className="flex min-w-0 items-start gap-3">
               {targetPicker}
@@ -2144,44 +2137,6 @@ export function PrPanel({
               )}
             </div>
           </header>
-        ) : (
-          <>
-            {/* GitHub's pull request bar: the number and title on the left,
-            merge status and the review on the right. State, author and
-            branches are the overview header's job, so the bar stays one
-            quiet line on both pages. */}
-            <TopBar as="header" className="h-11 shrink-0 gap-2 px-4">
-              {targetPicker}
-              <h1
-                className="m-0 flex min-w-0 flex-1 items-center gap-1.5 text-item-title leading-tight"
-                title={`${pr.title} #${pr.number}`}
-              >
-                <Tooltip label={`Open on ${provider.name}`}>
-                  <a
-                    className="shrink-0 font-normal text-faint no-underline hover:text-link"
-                    href={pr.url}
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    #{pr.number}
-                  </a>
-                </Tooltip>
-                <span className="truncate font-semibold text-fg">
-                  {pr.title}
-                </span>
-                {!headerCompact && (
-                  <CopyTextButton text={pr.title} label="Copy title" />
-                )}
-              </h1>
-              {barActions}
-            </TopBar>
-            {/* The pages as GitHub's underline tabs, with the Files page's
-            own controls at the row's far end. */}
-            <div className="flex h-10 shrink-0 items-stretch gap-2 border-t border-divider px-4">
-              {pageTabs}
-              {fileControls}
-            </div>
-          </>
         )}
       </ReviewToolbar>
 

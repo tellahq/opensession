@@ -48,7 +48,6 @@ import {
   setMinibarItemShown,
   useMinibarItems,
 } from "../lib/minibar-pref";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import type { PageAskRequest } from "../lib/page-ask";
 import {
   onSidebarToolsChanged,
@@ -109,9 +108,9 @@ function storedRange(): ChartMogulRange {
 }
 
 /** Whether ChartMogul has a place of its own in your navigation: the
- *  minibar in the new layout, the tools list in the old one. */
+ *  minibar on desktop, the tools list on phones. */
 function usePinned(): [boolean, (pinned: boolean) => void] {
-  const newLayout = useNewLayoutPref();
+  const minibarShown = !useIsPhone();
   const minibar = parseMinibarItems(useMinibarItems());
   const [toolShown, setToolShown] = useState(
     () => !readHiddenSidebarTools().has("chartmogul"),
@@ -123,9 +122,9 @@ function usePinned(): [boolean, (pinned: boolean) => void] {
       ),
     [],
   );
-  const pinned = newLayout ? minibar.has("chartmogul") : toolShown;
+  const pinned = minibarShown ? minibar.has("chartmogul") : toolShown;
   const setPinned = (next: boolean) => {
-    if (newLayout) setMinibarItemShown("chartmogul", next);
+    if (minibarShown) setMinibarItemShown("chartmogul", next);
     else setSidebarToolVisible("chartmogul", next);
   };
   return [pinned, setPinned];

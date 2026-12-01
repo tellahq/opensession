@@ -115,7 +115,6 @@ import {
 import { InlineAlert } from "../ui/state";
 import { mainSession } from "../lib/landing-session";
 import { sessionCarriesPr } from "../lib/session-prs";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { useRoomAfterResize } from "../lib/shell-resize";
 import type { NewTabMorphOrigin } from "../lib/session-tabs-types";
 import { ArchivedSessionItems } from "./ArchivedSessionItems";
@@ -351,11 +350,11 @@ export function WorkspacePane({
   const [defaultModel, setDefaultModel] = useState("");
   const [model, setModel] = useState(""); // "" = default
   const isPhone = useIsPhone();
-  // In the new layout Review is a tab in the window row, which keeps a
+  // On desktop Review is a tab in the window row, which keeps a
   // session tab's trailing controls: the workspace's actions are on its
   // sidebar row, the strip's + starts a session, and the side panel button
   // opens the summary's rows, so none of them repeat in the bar.
-  const reviewInNewRow = useNewLayoutPref() && !isPhone && tab === "review";
+  const reviewInNewRow = !isPhone && tab === "review";
   const sidePanel = useSidePanel(`workspace:${workspace.id}`);
   // Review gets a quiet first paint without changing the browser-wide panel
   // preference. If someone opens it here, keep that choice while this pane stays

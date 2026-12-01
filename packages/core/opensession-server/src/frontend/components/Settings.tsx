@@ -40,7 +40,6 @@ import {
   type SettingsSectionKey,
   type ToolSectionKey,
 } from "../lib/settings-sections";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { ModalCloseButton } from "../ui/modal";
@@ -364,9 +363,9 @@ export function Settings({
   children?: React.ReactNode;
 }) {
   const isPhone = useIsPhone();
-  // The new layout (desktop only) makes Automations, Goals and Security
-  // pages of the app, so Settings stops listing them there.
-  const toolPages = useNewLayoutPref() && !isPhone;
+  // On desktop Automations, Goals and Security are pages of the app, so
+  // Settings stops listing them there.
+  const toolPages = !isPhone;
   const offered = SECTIONS.filter(
     (entry) => !(toolPages && TOOL_SECTIONS.has(entry.key)),
   );
