@@ -109,6 +109,8 @@ export function createPrReviewNotifier(
               ? `Review requested from ${team}`
               : "Review requested from you",
             body: `Opened by ${pr.author}`,
+            // A GitHub login: the inbox draws its avatar.
+            actor: pr.author || undefined,
             url: `/pr/${encodeURIComponent(pr.repo)}/${encodeURIComponent(pr.branch)}`,
           }),
         );

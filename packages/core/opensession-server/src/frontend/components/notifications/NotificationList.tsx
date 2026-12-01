@@ -2,6 +2,7 @@ import { useNotifications } from "../../hooks/useNotifications";
 import { INBOX_LIST } from "../../lib/inbox-classes";
 import { filterThreads, type InboxFilter } from "../../lib/notifications";
 import { Segmented, SegmentedOption } from "../../ui/segmented";
+import { UnderlineTabs } from "../../ui/tabs";
 import { EmptyState, ListSkeleton } from "../../ui/state";
 import { IconInbox } from "../icons";
 import { NotificationRow } from "./NotificationRow";
@@ -51,6 +52,48 @@ export function InboxFilterControl({
   );
 }
 
+const FILTERS: readonly [InboxFilter, string][] = [
+  ["unread", "Unread"],
+  ["all", "All"],
+  ["done", "Done"],
+];
+
+/** The bell's popover filters as tabs on a rule, the unread count beside
+ *  Unread. */
+export function InboxFilterTabs({
+  value,
+  onChange,
+  unread,
+  className,
+}: {
+  value: InboxFilter;
+  onChange: (value: InboxFilter) => void;
+  unread: number;
+  className?: string;
+}) {
+  return (
+    <UnderlineTabs.Root
+      label="Show"
+      value={value}
+      onValueChange={(next) => {
+        if (next === "all" || next === "unread" || next === "done")
+          onChange(next);
+      }}
+      className={className}
+    >
+      {FILTERS.map(([key, label]) => (
+        <UnderlineTabs.Tab
+          key={key}
+          value={key}
+          count={key === "unread" && unread > 0 ? unread : undefined}
+        >
+          {label}
+        </UnderlineTabs.Tab>
+      ))}
+    </UnderlineTabs.Root>
+  );
+}
+
 export function NotificationList({
   filter,
   onOpen,
@@ -70,7 +113,7 @@ export function NotificationList({
   if (!rows.length)
     return (
       <EmptyState
-        placement="page"
+        placement={dense ? "popup" : "page"}
         icon={<IconInbox size={22} />}
         title={EMPTY[filter].title}
       >
