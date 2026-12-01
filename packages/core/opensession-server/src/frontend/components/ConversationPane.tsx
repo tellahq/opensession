@@ -9,7 +9,10 @@ import { InlineAlert, LoadingState } from "../ui/state";
 import { Tooltip } from "../ui/tooltip";
 import { mineStatus } from "../lib/sidebar-lanes";
 import { MINE_STATUS_META } from "../lib/sidebar-types";
-import { SUPPORT_COLUMN_BAR } from "../lib/support-classes";
+import { createPortal } from "react-dom";
+import { setSupportTicketTitle } from "../lib/support-ticket-title";
+import { FloatingPillButton } from "../ui/floating-pill-button";
+import { Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import {
   PlainEntryRow,
   PlainReplyBox,
@@ -29,6 +32,7 @@ import {
   text,
   weight,
 } from "../ui/tokens.stylex";
+import { notice } from "../lib/viewer.stylex";
 
 const styles = stylex.create({
   /** The session's state, as the dot on its button. */
@@ -38,42 +42,39 @@ const styles = stylex.create({
     flexShrink: 0,
     borderRadius: radius.pill,
   },
+  /** The dot in a menu row's 20px glyph slot. */
+  dotSlot: {
+    display: "flex",
+    width: space.s20,
+    height: space.s20,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  glyph: { color: color.dim },
   pane: {
+    position: "relative",
     display: "flex",
     minHeight: 0,
     flex: 1,
     flexDirection: "column",
   },
-  /** The bar's subject line: the title, then who it is from. */
-  barTitle: {
+  /** The window's top edge to drag by, with the ticket's commands floating
+   *  at its end. It draws nothing, so the thread scrolls up under the pills,
+   *  which carry their own lid. */
+  floatingBar: {
+    pointerEvents: "none",
+    position: "absolute",
+    insetInline: 0,
+    top: 0,
+    zIndex: 5,
     display: "flex",
-    minWidth: 0,
-    flex: 1,
-    alignItems: "baseline",
-    gap: space.s12,
+    height: geometry.desktopHeaderHeight,
+    alignItems: "center",
+    justifyContent: "flex-end",
+    paddingInline: space.s16,
   },
-  barSubject: {
-    margin: 0,
-    minWidth: 0,
-    flexShrink: 1,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.dialogTitle,
-    fontWeight: weight.bold,
-    color: color.fg,
-  },
-  /** Gives way before the subject does. */
-  barFrom: {
-    minWidth: 0,
-    flexShrink: 2,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.label,
-    color: color.dim,
-  },
-  noShrink: { flexShrink: 0 },
+  live: { pointerEvents: "auto" },
   scroller: { minHeight: 0, flex: 1, overflowY: "auto" },
   column: {
     marginInline: "auto",
@@ -81,9 +82,11 @@ const styles = stylex.create({
     maxWidth: geometry.pageNarrow,
     paddingInline: space.s20,
     paddingBottom: space.s20,
+    paddingTop: space.s24,
   },
-  columnUnderBar: { paddingTop: space.s16 },
-  columnAlone: { paddingTop: space.s24 },
+  /** Under the floating pills: the window row plus 8px. */
+  columnFloating: { paddingTop: notice.belowDesktopHeader },
+  columnInPhoneBar: { paddingTop: space.s12 },
   heading: {
     marginBottom: space.s12,
     display: "flex",
@@ -96,7 +99,16 @@ const styles = stylex.create({
     fontWeight: weight.title,
     color: color.fg,
   },
+  byline: {
+    display: "flex",
+    minWidth: 0,
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s12,
+    rowGap: space.s4,
+  },
   from: {
+    minWidth: 0,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
@@ -108,15 +120,16 @@ const styles = stylex.create({
   commands: { marginTop: space.s12, flexWrap: "wrap" },
   error: { marginTop: space.s12 },
   entries: {
-    marginTop: space.s24,
     display: "flex",
     flexDirection: "column",
     gap: space.s24,
     borderTopWidth: stroke.hairline,
     borderTopStyle: "solid",
     borderTopColor: color.divider,
+    marginTop: space.s24,
     paddingTop: space.s24,
   },
+  entriesInPhoneBar: { marginTop: space.s4, paddingTop: space.s20 },
   empty: { textAlign: "center", fontSize: text.label, color: color.faint },
   /** The customer reply stays available while the ticket scrolls. */
   reply: {
@@ -143,10 +156,12 @@ interface Props {
    *  no way through to what it did. */
   session?: UnifiedSession | null;
   className?: string;
-  /** Put the ticket's identity — subject, status, customer — in a top bar of
-   *  the pane's own instead of at the top of the thread. For the Support
-   *  inbox, where the pane has that bar to itself. */
+  /** The pane is the whole page (the Support inbox) rather than a tab: its
+   *  commands float over the top of the thread on a desktop, and on a phone
+   *  the subject and one menu go in the app's top bar. */
   headerInBar?: boolean;
+  /** The phone top bar's action slot, for the ticket's menu. */
+  phoneActionsEl?: HTMLElement | null;
   /** Changes when something outside the pane edited this ticket (the Support
    *  queue's right-click menu), to load it again now rather than at the next
    *  poll. */
@@ -173,6 +188,7 @@ export function ConversationPane({
   headerInBar,
   refreshKey,
   onTicketChanged,
+  phoneActionsEl,
 }: Props) {
   const [thread, setThread] = useState<PlainThread | null>(null);
   const isPhone = useIsPhone();
@@ -248,9 +264,18 @@ export function ConversationPane({
   const customerName = thread?.customer?.name || "";
   const customerEmail = thread?.customer?.email || "";
   const customerLabel = customerName || customerEmail || "Unknown customer";
-  // Not on a phone: there the bar is where the app's own back control floats,
-  // so the ticket keeps its subject at the top of the thread.
-  const headerInTopBar = !!headerInBar && !isPhone;
+  // The pane is the whole page: on a desktop its commands float over the
+  // thread; on a phone the app's bar names it and holds its one menu.
+  const floating = !!headerInBar && !isPhone;
+  const inPhoneBar = !!headerInBar && isPhone;
+
+  // The phone bar names the open ticket, and lets go of it on the way out.
+  const subject = thread ? thread.title || "No subject" : "";
+  useEffect(() => {
+    if (!inPhoneBar) return;
+    setSupportTicketTitle(subject);
+    return () => setSupportTicketTitle("");
+  }, [inPhoneBar, subject]);
 
   // A ticket with a session on it is being worked; offering to start that
   // work again would be the wrong thing to put in front of the reader, so the
@@ -268,23 +293,48 @@ export function ConversationPane({
     sessionState?.key === "needsinput" || sessionState?.key === "inprogress"
       ? sessionState.label
       : "Open session";
+  const sessionDot = session && (
+    <span
+      {...stylex.props(styles.sessionDot)}
+      style={{
+        backgroundColor: sessionState?.dotColor || "var(--text-faint)",
+      }}
+      aria-hidden
+    />
+  );
+  const sessionTip = session
+    ? `Open the session on this ticket${session.title ? ` · ${session.title}` : ""}`
+    : "";
+  const triageTip =
+    "Investigates, posts an internal note, and can open a PR for review.";
+
+  // As a pill floating over the thread, as a button in a row, or as the
+  // first item of the phone's menu.
+  const agentPill = session ? (
+    <Tooltip label={sessionTip}>
+      <FloatingPillButton onClick={() => onOpenSession(session.id)}>
+        {sessionDot}
+        {sessionLabel}
+      </FloatingPillButton>
+    </Tooltip>
+  ) : hideTriage ? null : triaging ? (
+    <FloatingPillButton disabled>
+      <Spinner />
+      Starting triage…
+    </FloatingPillButton>
+  ) : (
+    <Tooltip label={triageTip}>
+      <FloatingPillButton onClick={handleTriage}>
+        <IconSparkle size={20} {...stylex.props(styles.glyph)} aria-hidden />
+        Triage
+      </FloatingPillButton>
+    </Tooltip>
+  );
   const agentButton = session ? (
-    <Tooltip
-      label={`Open the session on this ticket${
-        session.title ? ` · ${session.title}` : ""
-      }`}
-    >
+    <Tooltip label={sessionTip}>
       <Button
         variant="default"
-        icon={
-          <span
-            {...stylex.props(styles.sessionDot)}
-            style={{
-              backgroundColor: sessionState?.dotColor || "var(--text-faint)",
-            }}
-            aria-hidden
-          />
-        }
+        icon={sessionDot}
         onClick={() => onOpenSession(session.id)}
       >
         {sessionLabel}
@@ -295,7 +345,7 @@ export function ConversationPane({
       Starting triage…
     </Button>
   ) : (
-    <Tooltip label="Investigates, posts an internal note, and can open a PR for review.">
+    <Tooltip label={triageTip}>
       <Button
         variant="default"
         icon={<IconSparkle size={20} />}
@@ -305,49 +355,60 @@ export function ConversationPane({
       </Button>
     </Tooltip>
   );
+  const agentItem = session ? (
+    <Menu.Item onClick={() => onOpenSession(session.id)}>
+      <span {...stylex.props(styles.dotSlot)}>{sessionDot}</span>
+      <MenuLabel>{sessionLabel}</MenuLabel>
+    </Menu.Item>
+  ) : hideTriage ? null : (
+    <Menu.Item disabled={triaging} onClick={handleTriage}>
+      <IconSparkle size={20} className={MENU_ICON} />
+      <MenuLabel>{triaging ? "Starting triage…" : "Triage"}</MenuLabel>
+    </Menu.Item>
+  );
 
   return (
     <div {...sx(styles.pane, className)}>
-      {headerInTopBar && (
-        <div className={SUPPORT_COLUMN_BAR}>
-          {/* Empty until the thread lands. The bar keeps its height, so
-              nothing below it moves when the words arrive. Like a channel's
-              header: the subject, then who it is from in the dim ink, then
-              what you do to it. */}
+      {floating && (
+        // `wco-chrome`: the window drags by this row on the desktop shell.
+        <div {...sx(styles.floatingBar, "wco-chrome")}>
           {thread && (
-            <>
-              <div {...stylex.props(styles.barTitle)}>
-                <h2
-                  {...stylex.props(styles.barSubject)}
-                  title={thread.title || undefined}
-                >
-                  {thread.title || "No subject"}
-                </h2>
-                <span
-                  {...stylex.props(styles.barFrom)}
-                  title={customerEmail || undefined}
-                >
-                  {customerLabel}
-                </span>
-              </div>
-              <PlainThreadActions
-                threadId={threadId}
-                thread={thread}
-                onChanged={handleChanged}
-                layout="commands"
-                className={stylex.props(styles.noShrink).className}
-              >
-                {agentButton}
-              </PlainThreadActions>
-            </>
+            <PlainThreadActions
+              threadId={threadId}
+              thread={thread}
+              onChanged={handleChanged}
+              layout="floating"
+              className={stylex.props(styles.live).className}
+            >
+              {agentPill}
+            </PlainThreadActions>
           )}
         </div>
       )}
+      {inPhoneBar && phoneActionsEl && thread
+        ? createPortal(
+            <PlainThreadActions
+              threadId={threadId}
+              thread={thread}
+              onChanged={handleChanged}
+              layout="menu"
+            >
+              {agentItem && (
+                <>
+                  {agentItem}
+                  <Menu.Separator />
+                </>
+              )}
+            </PlainThreadActions>,
+            phoneActionsEl,
+          )
+        : null}
       <div {...stylex.props(styles.scroller)}>
         <div
           {...stylex.props(
             styles.column,
-            headerInTopBar ? styles.columnUnderBar : styles.columnAlone,
+            floating && styles.columnFloating,
+            !floating && inPhoneBar && styles.columnInPhoneBar,
           )}
         >
           {loading && !thread ? (
@@ -356,30 +417,33 @@ export function ConversationPane({
             <InlineAlert>Couldn't load this Plain thread: {error}</InlineAlert>
           ) : (
             <>
-              {!headerInTopBar && thread && (
+              {thread && (
                 <div {...stylex.props(styles.heading)}>
-                  <h2 {...stylex.props(styles.subject)}>
-                    {thread.title || "No subject"}
-                  </h2>
-                  <span
-                    {...stylex.props(styles.from)}
-                    title={customerEmail || undefined}
-                  >
-                    {customerLabel}
-                    {customerName && customerEmail && (
-                      <span {...stylex.props(styles.email)}>
-                        {" "}
-                        · {customerEmail}
-                      </span>
-                    )}
-                  </span>
+                  {!inPhoneBar && (
+                    <h2 {...stylex.props(styles.subject)}>{subject}</h2>
+                  )}
+                  <div {...stylex.props(styles.byline)}>
+                    <span
+                      {...stylex.props(styles.from)}
+                      title={customerEmail || undefined}
+                    >
+                      {customerLabel}
+                      {customerName && customerEmail && (
+                        <span {...stylex.props(styles.email)}>
+                          {" "}
+                          · {customerEmail}
+                        </span>
+                      )}
+                    </span>
+                    {inPhoneBar && <PlainWaitingBanner thread={thread} />}
+                  </div>
                 </div>
               )}
 
               {/* The ticket's fields, each a menu to change it, and whether
                   anyone is still owed an answer: Plain leads with that, so
-                  this row does too. */}
-              {thread && (
+                  this row does too. On a phone they are in the bar's menu. */}
+              {thread && !inPhoneBar && (
                 <PlainThreadActions
                   threadId={threadId}
                   thread={thread}
@@ -392,7 +456,7 @@ export function ConversationPane({
                   />
                 </PlainThreadActions>
               )}
-              {thread && !headerInTopBar && (
+              {thread && !headerInBar && (
                 <PlainThreadActions
                   threadId={threadId}
                   thread={thread}
@@ -412,7 +476,12 @@ export function ConversationPane({
                 </InlineAlert>
               )}
 
-              <div {...stylex.props(styles.entries)}>
+              <div
+                {...stylex.props(
+                  styles.entries,
+                  inPhoneBar && styles.entriesInPhoneBar,
+                )}
+              >
                 {thread && thread.entries.length === 0 ? (
                   <div {...stylex.props(styles.empty)}>
                     No messages in this thread yet.
