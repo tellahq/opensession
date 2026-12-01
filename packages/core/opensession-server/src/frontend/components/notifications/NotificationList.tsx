@@ -25,14 +25,17 @@ export function InboxFilterControl({
   value,
   onChange,
   unread,
+  size,
 }: {
   value: InboxFilter;
   onChange: (value: InboxFilter) => void;
   unread: number;
+  size?: "sm" | "md";
 }) {
   return (
     <Segmented
       label="Show"
+      size={size}
       value={value}
       onValueChange={(next) => {
         if (next === "all" || next === "unread" || next === "done")
@@ -51,9 +54,12 @@ export function InboxFilterControl({
 export function NotificationList({
   filter,
   onOpen,
+  dense = false,
 }: {
   filter: InboxFilter;
   onOpen?: () => void;
+  /** The bell's popover (NotificationRow `dense`). */
+  dense?: boolean;
 }) {
   const { threads, loaded } = useNotifications();
   if (!loaded)
@@ -65,7 +71,7 @@ export function NotificationList({
     return (
       <EmptyState
         placement="page"
-        icon={<IconInbox size={40} />}
+        icon={<IconInbox size={22} />}
         title={EMPTY[filter].title}
       >
         {EMPTY[filter].body}
@@ -74,7 +80,12 @@ export function NotificationList({
   return (
     <ul className={INBOX_LIST} aria-label="Notifications">
       {rows.map((thread) => (
-        <NotificationRow key={thread.id} thread={thread} onOpen={onOpen} />
+        <NotificationRow
+          key={thread.id}
+          thread={thread}
+          onOpen={onOpen}
+          dense={dense}
+        />
       ))}
     </ul>
   );

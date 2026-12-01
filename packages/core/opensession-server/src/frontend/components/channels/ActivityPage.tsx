@@ -20,7 +20,7 @@ import { ConversationGlyph } from "./ConversationList";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
-const BELL_GLYPH = <IconBell size={40} />;
+const BELL_GLYPH = <IconBell size={22} />;
 
 /**
  * Activity: messages that mention you, newest first, as Slack's Activity

@@ -11,7 +11,7 @@ import { chordFromEvent, glyphsFor } from "../lib/shortcuts";
 import { Button } from "../ui/button";
 import { space } from "../ui/tokens.stylex";
 import { Tooltip } from "../ui/tooltip";
-import { IconArrowDown } from "./icons";
+import { IconArrowDownCircle } from "./icons";
 
 const styles = stylex.create({
   // The minibar's column gap is 4px; the update icon keeps a little more
@@ -245,14 +245,13 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
           variant="primary"
           size="md"
           icon={
-            // The arrow drops through and lands again each time the
-            // pointer enters; the span clips it to the glyph's own box.
-            <span className="inline-flex size-5 overflow-hidden">
-              <IconArrowDown
-                size={20}
-                className="motion-safe:[button:hover:not(:disabled)_&]:animate-arrow-drop"
-              />
-            </span>
+            // An arrow in a ring, the mark of an update rather than a
+            // direction. The arrow drops out of the ring and lands again
+            // each time the pointer enters; the ring clips it.
+            <IconArrowDownCircle
+              size={22}
+              arrowClassName="motion-safe:[button:hover:not(:disabled)_&]:animate-arrow-drop"
+            />
           }
           onClick={refresh}
           disabled={refreshing}

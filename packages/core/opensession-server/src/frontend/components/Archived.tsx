@@ -34,12 +34,17 @@ import {
 import { docTitle, DEFAULT_DOC_TITLE } from "../lib/brand";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { Button } from "../ui/button";
-import { Card } from "../ui/card";
 import { Input } from "../ui/input";
 import { ContextMenu, Menu, MENU_ICON } from "../ui/menu";
 import { EmptyState, ListSkeleton } from "../ui/state";
 import { Tooltip } from "../ui/tooltip";
-import { IconFilter, IconPeople, IconRepo, IconUnarchive } from "./icons";
+import {
+  IconArchive,
+  IconFilter,
+  IconPeople,
+  IconRepo,
+  IconUnarchive,
+} from "./icons";
 import { RepoTile } from "./RepoTile";
 import { UserAvatar } from "./UserAvatar";
 import { ListRow } from "../ui/list-row";
@@ -642,15 +647,19 @@ export function Archived({
           />
         ) : archived.length === 0 ? (
           <>
-            <Card>
-              <EmptyState>
-                Nothing archived
-                {search || owner !== "everyone" || repo !== "all"
-                  ? " matches"
-                  : " yet"}
-                .
-              </EmptyState>
-            </Card>
+            <EmptyState
+              placement="page"
+              icon={<IconArchive size={22} />}
+              title={
+                search || owner !== "everyone" || repo !== "all"
+                  ? "Nothing archived matches"
+                  : "Nothing archived yet"
+              }
+            >
+              {search || owner !== "everyone" || repo !== "all"
+                ? "Try another search or filter."
+                : "Sessions you archive are kept here."}
+            </EmptyState>
             {hiddenMatchesNote}
           </>
         ) : (

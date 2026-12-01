@@ -125,19 +125,8 @@ describe("accent theme", () => {
     expect(panel).not.toContain("title={option.label}");
   });
 
-  // Honey is the one deliberate exception, at 1.62:1. It is the pairing the
-  // palette was drawn from, and it is only ever a glyph on a plate; a label
-  // takes --accent-ink, which deepens until it clears text contrast. Asserting
-  // the number rather than skipping the case keeps the exception visible.
-  test("honey's white glyph is the one low-contrast pairing", () => {
-    const honey = getAccentThemeOption("lime");
-    expect(getOnAccentInk("lime", "light")).toBe("#ffffff");
-    expect(contrast(honey.light, "#ffffff")).toBeCloseTo(1.62, 1);
-  });
-
-  test("every other fill carries a legible glyph", () => {
+  test("every fill carries a legible glyph", () => {
     for (const option of ACCENT_THEME_OPTIONS) {
-      if (option.value === "lime") continue;
       for (const tone of ["light", "dark"] as const) {
         const fill = option[tone];
         const ink = getOnAccentInk(option.value, tone);

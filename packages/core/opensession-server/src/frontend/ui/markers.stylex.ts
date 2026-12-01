@@ -22,3 +22,5 @@ export const sidebarRowMarker = stylex.defineMarker();
 export const sidebarBandMarker = stylex.defineMarker();
 /** The Workspaces header row: its caption brightens with the row's hover. */
 export const sidebarWorkspacesHeadMarker = stylex.defineMarker();
+/** A page's empty state: its sheets of paper fan out with its hover. */
+export const emptyArtMarker = stylex.defineMarker();
