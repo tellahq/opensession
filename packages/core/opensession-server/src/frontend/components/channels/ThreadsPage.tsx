@@ -14,7 +14,7 @@ import {
   useSlackConversations,
 } from "../../lib/slack-conversations";
 import { ListRow } from "../../ui/list-row";
-import { PageLayout } from "../../ui/page";
+import { Page } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { toast } from "../../ui/toast";
 import { IconMessage } from "../icons";
@@ -195,7 +195,7 @@ export function ThreadsPage({ navigate }: { navigate: Navigate }) {
   }
 
   return (
-    <PageLayout title="Threads">
+    <Page title="Threads">
       {threads === null && !error ? (
         <LoadingState />
       ) : error && !threads?.length ? (
@@ -240,6 +240,6 @@ export function ThreadsPage({ navigate }: { navigate: Navigate }) {
           })}
         </div>
       )}
-    </PageLayout>
+    </Page>
   );
 }
