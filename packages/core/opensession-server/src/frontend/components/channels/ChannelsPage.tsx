@@ -56,6 +56,7 @@ import { DraftsPage } from "./DraftsPage";
 import { SearchPage } from "./SearchPage";
 import { FileDropZone } from "./FileDropZone";
 import { ForwardDialog } from "./ForwardDialog";
+import { UnreadsPage } from "./UnreadsPage";
 import { ThreadsPage } from "./ThreadsPage";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
@@ -505,6 +506,7 @@ export function ChannelsPage({
     );
 
   if (route.page === "activity") return <ActivityPage navigate={navigate} />;
+  if (route.page === "unreads") return <UnreadsPage navigate={navigate} />;
   if (route.page === "browse")
     return <BrowseChannelsPage navigate={navigate} />;
   if (route.page === "threads") return <ThreadsPage navigate={navigate} />;
