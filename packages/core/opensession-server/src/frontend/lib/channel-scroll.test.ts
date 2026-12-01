@@ -17,3 +17,10 @@ test("a conversation left at its bottom forgets its place", () => {
   rememberScroll("C1", null);
   expect(recallScroll("C1")).toBeUndefined();
 });
+
+test("a shorter frame keeps its bottom edge in place", async () => {
+  const { heldBottom } = await import("./channel-scroll");
+  expect(heldBottom(500, 800, 500)).toBe(800);
+  expect(heldBottom(500, 500, 800)).toBe(500);
+  expect(heldBottom(500, 600, 600)).toBe(500);
+});

@@ -31,6 +31,7 @@ import {
   takeJump,
 } from "../../lib/channel-jump";
 import {
+  heldBottom,
   recallScroll,
   rememberScroll,
   topMark,
@@ -386,11 +387,18 @@ function MessageList({
     const el = scrollRef.current;
     const content = contentRef.current;
     if (!el || !content) return;
+    // The frame itself gets shorter when the phone keyboard opens or the
+    // composer grows: hold the bottom edge so the latest stays in view.
+    let frameHeight = el.clientHeight;
     const observer = new ResizeObserver(() => {
       if (stick.current) el.scrollTop = el.scrollHeight;
+      else if (el.clientHeight !== frameHeight)
+        el.scrollTop = heldBottom(el.scrollTop, frameHeight, el.clientHeight);
+      frameHeight = el.clientHeight;
       previousHeight.current = el.scrollHeight;
     });
     observer.observe(content);
+    observer.observe(el);
     return () => observer.disconnect();
   }, []);
 

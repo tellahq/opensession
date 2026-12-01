@@ -33,7 +33,7 @@ import type { Conversation } from "../../lib/api/slack-channels";
 import { emojiContextAt, emojiMatches, type EmojiEntry } from "../../lib/emoji";
 import { noteEmojiUse } from "../../lib/emoji-frequent-pref";
 import { pickFiles } from "../../lib/file-picker";
-import { isApple } from "../../lib/platform";
+import { isApple, isTouchPrimary } from "../../lib/platform";
 import { effectiveSendKey, isSendCombo } from "../../lib/send-key";
 import { Button } from "../../ui/button";
 import { SendButton } from "../../ui/send-button";
@@ -606,6 +606,11 @@ export function ChannelComposer({
           disabled={disabled}
           autoFocus={autoFocus}
           rows={1}
+          // A phone keyboard's return key adds a line; the plane sends.
+          enterKeyHint={isTouchPrimary ? "enter" : "send"}
+          autoCapitalize="sentences"
+          autoCorrect="on"
+          spellCheck
           aria-label={placeholder}
           onFocus={loadPeople}
           onChange={(event) => {

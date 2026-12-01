@@ -31,3 +31,17 @@ export function topMark(
   const row = rows.find((r) => r.bottom > viewTop);
   return row ? { ts: row.ts, offset: row.top - viewTop } : null;
 }
+
+/** Where the list scrolls when its frame gets shorter from below (the phone
+ *  keyboard opening, the composer growing a line): the bottom edge holds, so
+ *  what you were reading there stays in view, as in Slack. A taller frame
+ *  leaves the place alone. */
+export function heldBottom(
+  scrollTop: number,
+  heightBefore: number,
+  heightAfter: number,
+): number {
+  return heightAfter < heightBefore
+    ? scrollTop + heightBefore - heightAfter
+    : scrollTop;
+}
