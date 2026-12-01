@@ -116,7 +116,12 @@ const styles = stylex.create({
     borderRadius: radius.xxl,
     ["cornerShape"]: corner.squircle,
     "--smooth-ring-color": color.dialogRing,
-    backgroundColor: color.settingsNav,
+    backgroundColor: color.settingsCanvas,
+    // The window takes a wash of the accent, light pooling from the top left
+    // and the bottom right, the way a macOS window picks up the wallpaper
+    // behind it. The nav and the page are clear over it, so it reads as one
+    // tinted window with white cards on it rather than two grey slabs.
+    backgroundImage: `radial-gradient(70% 60% at 0% 0%, color-mix(in oklab, ${color.accent} 20%, transparent), transparent), radial-gradient(70% 70% at 100% 100%, color-mix(in oklab, ${color.accent} 15%, transparent), transparent)`,
     boxShadow: shadow.ringLg,
     animationName: { default: panelIn, [media.reducedMotion]: fadeIn },
     animationDuration: motion.standard,
@@ -129,7 +134,6 @@ const styles = stylex.create({
     height: "100%",
     minHeight: 0,
     flex: "1 1 0%",
-    backgroundColor: color.settingsNav,
   },
   nav: {
     display: "flex",
@@ -201,7 +205,6 @@ const styles = stylex.create({
     borderLeftWidth: geometry.hairline,
     borderLeftStyle: "solid",
     borderLeftColor: color.divider,
-    backgroundColor: color.settingsCanvas,
     paddingInline: space.s32,
     paddingTop: geometry.settingsContentTop,
   },
@@ -330,7 +333,9 @@ const styles = stylex.create({
     borderTopWidth: geometry.hairline,
     borderTopStyle: "solid",
     borderTopColor: color.divider,
-    backgroundColor: color.sidebar,
+    // Clear, like the nav above it: the section list scrolls in its own box,
+    // so nothing passes under the footer, and a fill here cut a grey band
+    // across the tinted window.
     paddingInline: space.s6,
     paddingBottom: space.s16,
     paddingTop: space.s12,
