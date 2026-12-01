@@ -95,6 +95,8 @@ import {
   settingsSectionOf,
   type Route,
 } from "./lib/app-route";
+import { useDeskShowNavigation } from "./hooks/useDeskShowNavigation";
+import { ensureDesk } from "./lib/desk";
 import {
   APP_BODY,
   DETAIL_TOPBAR,
@@ -519,6 +521,13 @@ export function AppContent({
     startNewSessionCreate(draft);
   };
 
+  // The Desk heads the sessions list; ⌘J and the command menu open it too.
+  const openDesk = () => {
+    ensureDesk().then(
+      (id) => navigate({ view: "session", id }),
+      () => showToast("Couldn't open the Desk"),
+    );
+  };
   const copyLinkPathRef = useAppGlobalHotkeys({
     commandMenuRef,
     paletteOpenRef,
@@ -527,6 +536,7 @@ export function AppContent({
     toggleSidebarCollapsed,
     showToast,
     setShortcutsOpen,
+    openDesk,
   });
 
   const { listedSession, currentSession } = useActiveSession({
@@ -837,6 +847,14 @@ export function AppContent({
     openReviewForSession,
   } = workspacePanes;
 
+  useDeskShowNavigation({
+    sessions,
+    wsKeyFor,
+    openReviewForSession,
+    setActiveViewTabState,
+    navigate,
+  });
+
   const sessionTabs = useSessionTabs({
     routing: {
       route,
@@ -1025,6 +1043,7 @@ export function AppContent({
     reopenLastArchived,
     toggleSidebarCollapsed,
     showToast,
+    openDesk,
   });
   const openSession = (id: string, created?: UnifiedSession | null) => {
     // Opening a session means foregrounding its chat tab. Callers inside a
