@@ -120,6 +120,8 @@ export const color = stylex.defineConsts({
   settingsPlateEdge: "var(--settings-plate-edge)",
   settingsCanvas: "var(--settings-canvas)",
   settingsNav: "var(--settings-nav)",
+  /** A card on the settings canvas, and the nav pane floating beside them. */
+  settingsCard: "var(--settings-card)",
   /** `line` at a third: closes a block's shape without reading as a rule. */
   dividerSoft: "var(--divider-soft)",
   /** A control over an image: white in both themes. */
@@ -190,6 +192,10 @@ export const radius = stylex.defineConsts({
   popupRow: "calc(10px * var(--rf))",
   xl: "calc(18px * var(--rf))",
   xxl: "calc(22px * var(--rf))",
+  /** A window-sized modal (Settings): rounder than a dialog, as a macOS
+   *  window is, and the pane inset 8px inside it runs concentric. */
+  window: "calc(30px * var(--rf))",
+  windowPane: "calc(22px * var(--rf))",
   pill: "calc(infinity * 1px)",
   /** A bottom sheet's top corners, which a surface can override through
    *  `--sheet-radius`. */
@@ -745,9 +751,10 @@ export const geometry = stylex.defineConsts({
   logoStatusOffset: "-2px",
   /** The settings page: its nav column, the air above its content, the
    *  catalog column the Library takes, and the bottom air under a panel. */
-  settingsNavWidth: "232px",
-  settingsModalMaxWidth: "1440px",
-  settingsContentTop: "44px",
+  settingsNavWidth: "244px",
+  settingsModalMaxWidth: "1180px",
+  settingsModalMaxHeight: "880px",
+  settingsContentTop: "40px",
   settingsColumnWide: "980px",
   settingsPanelBottom: "88px",
   /** The phone settings sheet: the list's bottom room for the search bar,
