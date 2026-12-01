@@ -16,6 +16,7 @@ import { Segmented, SegmentedOption } from "../ui/segmented";
 import { EmptyState, InlineAlert } from "../ui/state";
 import { PulseDot } from "../ui/status";
 import {
+  FULL_RULE,
   SettingCard,
   SettingCardSkeleton,
   SettingRow,
@@ -184,16 +185,14 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     color: color.dim,
   },
-  /** The device-flow well in the card. Its rule runs the card's full width:
-   *  `:nth-child(n)` always matches, and lifts this past the card's own
-   *  inset divider (ui/settings `settingGroupRule`) the way `!` did. */
+  /** The device-flow well in the card; its rule runs the card's full
+   *  width (`FULL_RULE`). */
   well: {
     display: "flex",
     flexDirection: "column",
     gap: space.s16,
     paddingInline: space.s20,
     paddingBlock: space.s16,
-    "::before": { insetInline: { default: null, ":nth-child(n)": 0 } },
   },
   code: { height: controlHeight.lg },
   wellStatus: {
@@ -1610,7 +1609,7 @@ export function GithubAccounts({
     // desktop. Three short stacked lines — what to do, the two controls, what
     // we're waiting for — never wrap badly and let the code be the thing the eye
     // lands on.
-    <div {...stylex.props(styles.well)}>
+    <div {...FULL_RULE} {...stylex.props(styles.well)}>
       <div {...sx(styles.supporting, SELECTABLE)}>
         Enter this code at{" "}
         <span {...stylex.props(styles.strong)}>
