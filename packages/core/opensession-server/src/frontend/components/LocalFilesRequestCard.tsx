@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ASK_CARD_SHELL } from "../lib/ask-card-classes";
+import * as stylex from "@stylexjs/stylex";
+import { askCardStyles } from "../lib/ask-card-classes";
 import { BASE_PATH } from "../lib/base";
 import { AGENT_NAME } from "../lib/brand";
 import { MAX_FILE_UPLOAD_BYTES, formatBytes, uploadFile } from "../lib/images";
@@ -8,6 +9,19 @@ import { useSessionSocket } from "../hooks/useSessionSocket";
 import { Button } from "../ui/button";
 import { pickFiles } from "../lib/file-picker";
 import { Dot } from "../ui/status";
+import { SELECTABLE } from "../ui/dialog-styles";
+import {
+  color,
+  leading,
+  media,
+  motion,
+  radius,
+  shadow,
+  space,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
 
 type FileRequest = NonNullable<
   Extract<WSServerMessage, { type: "local_files_request" }>["fileRequest"]
@@ -177,36 +191,35 @@ function RequestCard({
   const percent = total ? Math.floor((done / total) * 100) : 0;
 
   return (
-    <section className={ASK_CARD_SHELL} aria-label="File request">
-      <div className="flex items-center gap-2">
-        <Dot tone="green" size="sm" className="shadow-halo-green" />
-        <span className="text-label font-semibold text-dim">
+    <section {...stylex.props(askCardStyles.shell)} aria-label="File request">
+      <div {...stylex.props(styles.status)}>
+        {/* Dot sets no shadow, so the halo class collides with nothing. */}
+        <Dot
+          tone="green"
+          size="sm"
+          className={stylex.props(styles.halo).className}
+        />
+        <span {...stylex.props(styles.statusLabel)}>
           {AGENT_NAME} is asking for {request.multiple ? "files" : "a file"}
         </span>
       </div>
-      <div className="flex flex-col gap-1">
-        <p className="m-0 text-body leading-6 text-fg [overflow-wrap:anywhere]">
-          {request.purpose}
-        </p>
+      <div {...stylex.props(styles.copy)}>
+        <p {...stylex.props(styles.purpose)}>{request.purpose}</p>
         {request.hint && (
-          <p className="m-0 text-supporting text-dim [overflow-wrap:anywhere]">
+          // `selectable`: supporting copy stays selectable (base.css).
+          <p className={`${SELECTABLE} ${stylex.props(styles.hint).className}`}>
             {request.hint}
           </p>
         )}
       </div>
 
       {files.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        <div {...stylex.props(styles.upload)}>
+          <ul {...stylex.props(styles.files)}>
             {files.map((file, index) => (
-              <li
-                key={index}
-                className="flex min-w-0 items-baseline gap-2 text-meta text-dim"
-              >
-                <span className="min-w-0 flex-1 truncate text-fg">
-                  {file.name}
-                </span>
-                <span className="shrink-0 tabular-nums">
+              <li key={index} {...stylex.props(styles.file)}>
+                <span {...stylex.props(styles.fileName)}>{file.name}</span>
+                <span {...stylex.props(styles.fileSize)}>
                   {formatBytes(file.size)}
                 </span>
               </li>
@@ -218,14 +231,14 @@ function RequestCard({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent}
-            className="h-1.5 overflow-hidden rounded-full bg-fg/8"
+            {...stylex.props(styles.track)}
           >
             <div
-              className="h-full rounded-full bg-fg transition-[width] duration-long motion-reduce:transition-none"
+              {...stylex.props(styles.fill)}
               style={{ width: `${percent}%` }}
             />
           </div>
-          <span className="text-meta text-faint tabular-nums">
+          <span {...stylex.props(styles.progressText)}>
             {phase === "sending"
               ? "Sending to the session…"
               : `${formatBytes(done)} of ${formatBytes(total)} · ${percent}%`}
@@ -234,12 +247,12 @@ function RequestCard({
       )}
 
       {error && (
-        <p className="m-0 text-meta text-red" role="alert">
+        <p {...stylex.props(styles.error)} role="alert">
           {error}
         </p>
       )}
 
-      <div className="flex items-center justify-end gap-2">
+      <div {...stylex.props(styles.actions)}>
         {phase === "idle" ? (
           <>
             <Button variant="soft" size="lg" onClick={() => void decline()}>
@@ -269,3 +282,87 @@ function RequestCard({
     </section>
   );
 }
+
+const styles = stylex.create({
+  status: { display: "flex", alignItems: "center", gap: space.s8 },
+  halo: { boxShadow: shadow.haloGreen },
+  statusLabel: {
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  copy: { display: "flex", flexDirection: "column", gap: space.s4 },
+  purpose: {
+    margin: 0,
+    fontSize: text.body,
+    lineHeight: leading.box24,
+    overflowWrap: "anywhere",
+    color: color.fg,
+  },
+  hint: {
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    overflowWrap: "anywhere",
+    color: color.dim,
+  },
+  upload: { display: "flex", flexDirection: "column", gap: space.s8 },
+  files: {
+    margin: 0,
+    display: "flex",
+    listStyleType: "none",
+    flexDirection: "column",
+    gap: space.s4,
+    padding: 0,
+  },
+  file: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  fileName: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.fg,
+  },
+  fileSize: { flexShrink: 0, fontVariantNumeric: "tabular-nums" },
+  track: {
+    height: space.s6,
+    overflow: "hidden",
+    borderRadius: radius.pill,
+    backgroundColor: tint.fg8,
+  },
+  fill: {
+    height: "100%",
+    borderRadius: radius.pill,
+    backgroundColor: color.fg,
+    transitionProperty: { default: "width", [media.reducedMotion]: "none" },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.long,
+  },
+  progressText: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  error: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.red,
+  },
+  actions: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: space.s8,
+  },
+});

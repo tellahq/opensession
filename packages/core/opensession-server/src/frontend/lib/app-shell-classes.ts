@@ -150,6 +150,18 @@ export const NEW_LAYOUT_SIDEBAR_REOPEN =
 export const PANE_TOP_ROW_TABS =
   "flex min-w-0 flex-1 items-stretch pl-(--tabs-inset) [--tabs-inset:0px] [.app-body.sidebar-collapsed_&]:[--tabs-inset:40px]";
 
+/**
+ * The window row's own stretch while the sidebar is closed and nothing else
+ * fills the row: no tabs, and a page that brings its own header (a channel,
+ * Notifications, Reports). The traffic lights, the sidebar toggle and back
+ * and forward float in this row, as they do beside a session's tabs, and the
+ * panel starts under it instead of running up beneath them. Hidden beside
+ * tabs or a header, where those already hold the row. PaneTopRow renders it.
+ */
+export const PANE_TOP_ROW_FILL =
+  "wco-chrome h-[var(--desktop-header-h)] min-w-0 flex-1 " +
+  "[[data-pane-top-row-tabs]~&]:hidden [:not(:empty)+&]:hidden";
+
 export const WORKSPACE_SHELL =
   // Above the sidebar's pinned labels (z 20), so their scroll-under washes
   // cannot cut the shadow. The resize grabber stays above both at z 30.
@@ -195,11 +207,14 @@ export const WORKSPACE_SHELL =
   // gradient, which no flat paint matches either, so it masks them too.
   "[html.material-backdrop_&]:new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:[background:linear-gradient(transparent_calc(var(--desktop-header-h)-1px),var(--bg)_0)] " +
   "[html:is(.material-backdrop,[data-material=glass])_&]:new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:after:hidden " +
-  "[html:is(.material-backdrop,[data-material=glass])_&]:new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:[mask:linear-gradient(#000_0_0)_subtract,var(--pane-corner-tl)_left_0_top_calc(var(--desktop-header-h)-1px)/var(--panel-tl)_var(--panel-tl)_no-repeat,var(--pane-corner-tr)_right_0_top_calc(var(--desktop-header-h)-1px)/var(--pane-r)_var(--pane-r)_no-repeat,var(--split-hole,none)] " +
-  // A split's gap is chrome too (SessionSplit), so it is cut out the same
+  "[html:is(.material-backdrop,[data-material=glass])_&]:new-layout:[&:has([data-pane-top-row]:not([data-in-panel])>:not(:empty))]:[mask:linear-gradient(#000_0_0)_subtract,var(--pane-corner-tl)_left_0_top_calc(var(--desktop-header-h)-1px)/var(--panel-tl)_var(--panel-tl)_no-repeat,var(--pane-corner-tr)_right_0_top_calc(var(--desktop-header-h)-1px)/var(--pane-r)_var(--pane-r)_no-repeat,var(--split-hole,none),var(--panel-hole,none)] " +
+  // The gaps between pages are chrome too (lib/pane-gap-classes): a split's
+  // (SessionSplit) and the side panel's (PanelGap). Each is cut out the same
   // way: the gap itself, and the two pages' inner corners at either end of
-  // it. SessionSplit measures the gap into --split-hole-x/y/w/h.
-  "new-layout:[&:has([data-tab-split])]:[--split-hole:linear-gradient(#000_0_0)_left_var(--split-hole-x)_top_var(--split-hole-y)/var(--split-hole-w)_var(--split-hole-h)_no-repeat,var(--pane-corner-tr)_left_calc(var(--split-hole-x)_-_var(--pane-r))_top_var(--split-hole-y)/var(--pane-r)_var(--pane-r)_no-repeat,var(--pane-corner-tl)_left_calc(var(--split-hole-x)_+_var(--split-hole-w))_top_var(--split-hole-y)/var(--split-tl)_var(--split-tl)_no-repeat,var(--pane-corner-br)_left_calc(var(--split-hole-x)_-_var(--pane-r))_top_calc(var(--split-hole-y)_+_var(--split-hole-h)_-_var(--pane-r))/var(--pane-r)_var(--pane-r)_no-repeat,var(--pane-corner-bl)_left_calc(var(--split-hole-x)_+_var(--split-hole-w))_top_calc(var(--split-hole-y)_+_var(--split-hole-h)_-_var(--pane-r))/var(--pane-r)_var(--pane-r)_no-repeat] " +
+  // it, from the box useShellHole measures. The side panel's gap runs up
+  // through the window row; its corners start on the row's bottom line.
+  "new-layout:[&:has([data-tab-split])]:[--split-hole:linear-gradient(#000_0_0)_left_var(--split-hole-x,-999px)_top_var(--split-hole-y,0px)/var(--split-hole-w,0px)_var(--split-hole-h,0px)_no-repeat,var(--pane-corner-tr)_left_calc(var(--split-hole-x,-999px)_-_var(--pane-r))_top_var(--split-hole-y,0px)/var(--pane-r)_var(--pane-r)_no-repeat,var(--pane-corner-tl)_left_calc(var(--split-hole-x,-999px)_+_var(--split-hole-w,0px))_top_var(--split-hole-y,0px)/var(--split-tl)_var(--split-tl)_no-repeat,var(--pane-corner-br)_left_calc(var(--split-hole-x,-999px)_-_var(--pane-r))_top_calc(var(--split-hole-y,0px)_+_var(--split-hole-h,0px)_-_var(--pane-r))/var(--pane-r)_var(--pane-r)_no-repeat,var(--pane-corner-bl)_left_calc(var(--split-hole-x,-999px)_+_var(--split-hole-w,0px))_top_calc(var(--split-hole-y,0px)_+_var(--split-hole-h,0px)_-_var(--pane-r))/var(--pane-r)_var(--pane-r)_no-repeat] " +
+  "new-layout:[&:has([data-panel-gap])]:[--panel-hole:linear-gradient(#000_0_0)_left_var(--panel-hole-x,-999px)_top_0/var(--panel-hole-w,0px)_var(--panel-hole-h,0px)_no-repeat,var(--pane-corner-tr)_left_calc(var(--panel-hole-x,-999px)_-_var(--pane-r))_top_calc(var(--desktop-header-h)_-_1px)/var(--pane-r)_var(--pane-r)_no-repeat,var(--pane-corner-tl)_left_calc(var(--panel-hole-x,-999px)_+_var(--panel-hole-w,0px))_top_calc(var(--desktop-header-h)_-_1px)/var(--pane-r)_var(--pane-r)_no-repeat,var(--pane-corner-br)_left_calc(var(--panel-hole-x,-999px)_-_var(--pane-r))_top_calc(var(--panel-hole-h,0px)_-_var(--pane-r))/var(--pane-r)_var(--pane-r)_no-repeat,var(--pane-corner-bl)_left_calc(var(--panel-hole-x,-999px)_+_var(--panel-hole-w,0px))_top_calc(var(--panel-hole-h,0px)_-_var(--pane-r))/var(--pane-r)_var(--pane-r)_no-repeat] " +
   // The first tab stands on the panel's left edge. While it is the open
   // one its side is that edge carried straight up, so the panel has no corner
   // of its own there. Not with the sidebar collapsed, where the strip starts
@@ -322,7 +337,7 @@ export const DETAIL_TOPBAR =
   "[.detail-pane:has(.session-tabs)_&]:after:content-none " +
   // In the new layout's window row the hairline is the row's own, and this
   // bar takes what the tab strip beside it leaves, or all of it when alone.
-  "new-layout:after:hidden new-layout:only:flex-1";
+  "new-layout:after:hidden new-layout:flex-1 new-layout:[[data-pane-top-row-tabs]~&]:flex-initial";
 
 /**
  * The plain title. Matches `.viewer-header` and the sidebar brand row's height

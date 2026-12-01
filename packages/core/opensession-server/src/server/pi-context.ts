@@ -20,12 +20,17 @@ export const COMPACT_AT_TOKENS = 440_000;
 /** Pi's own default reserve (DEFAULT_COMPACTION_SETTINGS.reserveTokens). */
 const PI_RESERVE_TOKENS = 16_384;
 
-/** Prompt size at which pi compacts a model with this window. 0 = unknown. */
-export function compactionThresholdTokens(contextWindow: number): number {
+/** Prompt size at which pi compacts a model with this window. 0 = unknown.
+ *  `compactAt` lowers the fixed size for a session that should stay small
+ *  (the Desk); it never raises it past the window. */
+export function compactionThresholdTokens(
+  contextWindow: number,
+  compactAt: number = COMPACT_AT_TOKENS,
+): number {
   if (!Number.isFinite(contextWindow) || contextWindow <= 0) return 0;
   return Math.max(
     0,
-    Math.min(Math.floor(contextWindow) - PI_RESERVE_TOKENS, COMPACT_AT_TOKENS),
+    Math.min(Math.floor(contextWindow) - PI_RESERVE_TOKENS, compactAt),
   );
 }
 
@@ -35,8 +40,9 @@ export function compactionThresholdTokens(contextWindow: number): number {
  */
 export function piCompactionReserveTokens(
   contextWindow: number,
+  compactAt?: number,
 ): number | undefined {
-  const threshold = compactionThresholdTokens(contextWindow);
+  const threshold = compactionThresholdTokens(contextWindow, compactAt);
   if (threshold <= 0) return undefined;
   const reserve = Math.floor(contextWindow) - threshold;
   return reserve > PI_RESERVE_TOKENS ? reserve : undefined;
@@ -133,6 +139,8 @@ export function contextBreakdown(input: {
   summaryChars?: number;
   compactions?: number;
   contextWindow?: number;
+  /** A session-specific compaction size (the Desk's), else the default. */
+  compactAt?: number;
 }): ContextBreakdown | undefined {
   const total = Math.floor(input.contextTokens);
   if (!Number.isFinite(total) || total <= 0) return undefined;
@@ -155,7 +163,10 @@ export function contextBreakdown(input: {
   const used = sections.reduce((sum, s) => sum + s.tokens, 0);
   if (total - used > 0)
     sections.push({ kind: "messages", tokens: total - used });
-  const compactAtTokens = compactionThresholdTokens(input.contextWindow ?? 0);
+  const compactAtTokens = compactionThresholdTokens(
+    input.contextWindow ?? 0,
+    input.compactAt,
+  );
   return {
     sections,
     ...(compactAtTokens > 0 ? { compactAtTokens } : {}),

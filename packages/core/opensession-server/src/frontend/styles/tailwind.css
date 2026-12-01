@@ -320,11 +320,12 @@
   --radius-composer: var(--composer-radius);
   --radius-sheet: calc(var(--sheet-radius, 34px) * var(--rf));
   /* The new layout's tab corner, shared by its top corners and the curved
-	   feet where it meets the panel (lib/session-tab-classes.ts): continuous
-	   like the panel's own corners, and the size of the strip's end room. */
-  --radius-tab: calc(16px * var(--rf));
-  /* The workspace panel's corner, the window's less the gap to it (--pane-r,
-	   base-theme.css): continuous like every other `rounded-*`. */
+	   feet where it meets the panel (lib/session-tab-classes.ts), and the size
+	   of the strip's end room. In a browser the panel's corner too
+	   (--pane-r, base-theme.css), so the two match. */
+  --radius-tab: calc(14px * var(--rf));
+  /* The workspace panel's corner (--pane-r, base-theme.css): continuous
+	   like every other `rounded-*`. */
   --radius-pane: var(--pane-r);
   /* Named shadows beside the smooth-shadow elevation tiers. A halo is a
 	   status dot's or a focused field's soft 3px ring in its tone; a glow

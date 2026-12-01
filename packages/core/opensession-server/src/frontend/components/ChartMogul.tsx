@@ -44,13 +44,13 @@ import {
   setMinibarItemShown,
   useMinibarItems,
 } from "../lib/minibar-pref";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import type { PageAskRequest } from "../lib/page-ask";
 import {
   onSidebarToolsChanged,
   readHiddenSidebarTools,
   setSidebarToolVisible,
 } from "../lib/sidebar-tools";
+import { viewerScrim } from "../lib/viewer.stylex";
 import { slot, VIZ_CLASS } from "../lib/viz";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { Button } from "../ui/button";
@@ -58,20 +58,22 @@ import { cn } from "../ui/cn";
 import { Input } from "../ui/input";
 import { Menu } from "../ui/menu";
 import { Segmented, SegmentedOption } from "../ui/segmented";
-import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
+import { EmptyState, InlineAlert, Skeleton, SkeletonBar } from "../ui/state";
 import { Dot } from "../ui/status";
+import { sx } from "../ui/sx";
 import { toast } from "../ui/toast";
 import { Tooltip } from "../ui/tooltip";
-import { space } from "../ui/tokens.stylex";
+import { blur, space } from "../ui/tokens.stylex";
 import { Page } from "../ui/page";
 import { Composer } from "./Composer";
+import { IconCheck, IconDotsHorizontal, IconPin } from "./icons";
 import {
-  IconCheck,
-  IconDollarCircle,
-  IconDotsHorizontal,
-  IconPin,
-} from "./icons";
-import { ChartCard, StatTile, VizStyle, type Series } from "./viz/chart-kit";
+  ChartCard,
+  StatTile,
+  VizCard,
+  VizStyle,
+  type Series,
+} from "./viz/chart-kit";
 import { LineChart, MovementChart } from "./viz/trend-charts";
 
 /**
@@ -88,6 +90,17 @@ const styles = stylex.create({
   // Under the last row, on the names' left edge.
   more: { alignSelf: "flex-start", marginTop: space.s6 },
   chip: { flexShrink: 0 },
+  frost: { backdropFilter: blur.glassControl },
+  // The page's foot: cards scroll on under the Ask bar and dissolve only
+  // into the window's bottom edge, behind the input.
+  askFade: {
+    position: "absolute",
+    insetInline: 0,
+    bottom: 0,
+    top: 0,
+    pointerEvents: "none",
+    backgroundImage: viewerScrim.toBottom,
+  },
 });
 
 /** The dashboard column Analytics uses, so the two read as one family. */
@@ -104,9 +117,9 @@ function storedRange(): ChartMogulRange {
 }
 
 /** Whether ChartMogul has a place of its own in your navigation: the
- *  minibar in the new layout, the tools list in the old one. */
+ *  minibar on desktop, the tools list on phones. */
 function usePinned(): [boolean, (pinned: boolean) => void] {
-  const newLayout = useNewLayoutPref();
+  const minibarShown = !useIsPhone();
   const minibar = parseMinibarItems(useMinibarItems());
   const [toolShown, setToolShown] = useState(
     () => !readHiddenSidebarTools().has("chartmogul"),
@@ -118,9 +131,9 @@ function usePinned(): [boolean, (pinned: boolean) => void] {
       ),
     [],
   );
-  const pinned = newLayout ? minibar.has("chartmogul") : toolShown;
+  const pinned = minibarShown ? minibar.has("chartmogul") : toolShown;
   const setPinned = (next: boolean) => {
-    if (newLayout) setMinibarItemShown("chartmogul", next);
+    if (minibarShown) setMinibarItemShown("chartmogul", next);
     else setSidebarToolVisible("chartmogul", next);
   };
   return [pinned, setPinned];
@@ -148,7 +161,7 @@ function ConnectForm({
   return (
     <EmptyState
       placement="page"
-      icon={<IconDollarCircle size={22} />}
+      art="chart"
       title="Connect ChartMogul"
       className="mt-12 phone:mt-6"
     >
@@ -157,7 +170,7 @@ function ConnectForm({
         question about them. One key connects it for everyone here.
       </p>
       <form
-        className="mx-auto mt-5 flex w-full max-w-100 gap-2 phone:flex-col"
+        className="mx-auto mt-6 flex w-full max-w-110 gap-2 phone:flex-col"
         onSubmit={(event) => {
           event.preventDefault();
           submit();
@@ -169,16 +182,22 @@ function ConnectForm({
           spellCheck={false}
           aria-label="ChartMogul API key"
           placeholder="API key"
+          size="lg"
           value={key}
           onChange={(event) => setKey(event.target.value)}
           className="min-w-0 flex-1"
         />
-        <Button type="submit" variant="primary" disabled={!key.trim() || busy}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          disabled={!key.trim() || busy}
+        >
           {busy ? "Connecting" : "Connect"}
         </Button>
       </form>
       {error && (
-        <InlineAlert appearance="plain" className="mx-auto mt-3 max-w-100">
+        <InlineAlert appearance="plain" className="mx-auto mt-3 max-w-110">
           {error}
         </InlineAlert>
       )}
@@ -310,6 +329,123 @@ function ActivityCard({
         </div>
       )}
     </ChartCard>
+  );
+}
+
+const TILE_LABELS = ["42%", "38%", "58%", "36%", "64%", "52%"];
+// A rising line and uneven columns: the shapes the cards will draw.
+const GHOST_TREND =
+  "0,78 9,74 18,72 27,66 36,62 45,55 55,50 64,44 73,40 82,33 91,30 100,26";
+const GHOST_ROWS = ["30%", "24%", "34%", "28%", "20%"];
+const GHOST_COLUMNS = [62, 74, 58, 80, 66, 52, 70, 46, 60, 40, 54, 36];
+
+/** A ghost card: its title, its line, and a faint chart on the grid the
+ *  real one draws, so the page reads as charts before the numbers land. */
+function ChartGhost({
+  title,
+  height,
+  kind,
+}: {
+  title: string;
+  height: number;
+  kind: "line" | "bars" | "rows";
+}) {
+  if (kind === "rows")
+    return (
+      <VizCard className="p-5">
+        <SkeletonBar width={title} />
+        <SkeletonBar width="64%" line="supporting" />
+        <div className="mt-3 flex flex-col justify-between" style={{ height }}>
+          {GHOST_ROWS.map((width, index) => (
+            <div
+              key={width}
+              className={cn(
+                "flex items-center gap-3 py-3",
+                index > 0 && "border-t border-line",
+              )}
+            >
+              <Dot tone="current" style={{ color: "var(--hover)" }} />
+              <SkeletonBar width={width} />
+              <SkeletonBar width="12%" className="ml-auto" />
+            </div>
+          ))}
+        </div>
+      </VizCard>
+    );
+  return (
+    <VizCard className="p-5">
+      <SkeletonBar width={title} />
+      <SkeletonBar width="52%" line="supporting" />
+      <div className="relative mt-4" style={{ height }}>
+        <div className="absolute inset-0 flex flex-col justify-between">
+          {[0, 1, 2, 3].map((line) => (
+            <svg key={line} className="block h-px w-full" aria-hidden>
+              <line
+                x1="0"
+                x2="100%"
+                y1="0.5"
+                y2="0.5"
+                stroke="var(--border)"
+                strokeDasharray="2 4"
+              />
+            </svg>
+          ))}
+        </div>
+        {kind === "line" ? (
+          <svg
+            className="absolute inset-0 size-full overflow-visible"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden
+          >
+            <polyline
+              points={GHOST_TREND}
+              fill="none"
+              stroke="var(--hover)"
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+        ) : (
+          <div className="absolute inset-0 flex items-end gap-2 px-2">
+            {GHOST_COLUMNS.map((column, index) => (
+              <div
+                key={index}
+                className="flex-1 rounded-t-sm bg-hover"
+                style={{ height: `${column}%` }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </VizCard>
+  );
+}
+
+/** The dashboard in outline while its numbers load, so they land in place
+ *  instead of replacing a spinner. */
+function DashboardSkeleton() {
+  return (
+    <Skeleton label="Loading ChartMogul">
+      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {TILE_LABELS.map((width) => (
+          <VizCard key={width} className="px-5 py-4">
+            <SkeletonBar width={width} />
+            <SkeletonBar width="72%" className="mt-2" style={{ height: 22 }} />
+            <SkeletonBar width="48%" line="supporting" />
+          </VizCard>
+        ))}
+      </div>
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="lg:col-span-2">
+          <ChartGhost title="12%" height={240} kind="line" />
+        </div>
+        <ChartGhost title="30%" height={220} kind="bars" />
+        <ChartGhost title="38%" height={220} kind="rows" />
+      </div>
+    </Skeleton>
   );
 }
 
@@ -505,12 +641,22 @@ function AskBar({
   summary,
   connected,
   onAsk,
+  onHeight,
 }: {
   summary: ChartMogulSummary | null;
   connected: boolean;
   onAsk: (ask: PageAskRequest) => void;
+  /** How tall the bar stands over the cards, for the scroller to clear. */
+  onHeight: (height: number) => void;
 }) {
   const [prompt, setPrompt] = useState("");
+  const [barEl, setBarEl] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!barEl) return;
+    const observer = new ResizeObserver(() => onHeight(barEl.offsetHeight));
+    observer.observe(barEl);
+    return () => observer.disconnect();
+  }, [barEl, onHeight]);
   const [models, setModels] = useState<ModelOption[]>([]);
   const [defaultModel, setDefaultModel] = useState("");
   const [model, setModel] = useState("");
@@ -547,20 +693,24 @@ function AskBar({
   };
 
   return (
-    <div className="shrink-0 pb-4 phone:pb-[max(theme(spacing.3),env(safe-area-inset-bottom))]">
-      <div className={cn(COLUMN, "max-w-200")}>
+    <div
+      ref={setBarEl}
+      className="pointer-events-none absolute inset-x-0 bottom-0 pt-6 pb-4 phone:pb-[max(theme(spacing.3),env(safe-area-inset-bottom))]"
+    >
+      <div aria-hidden {...stylex.props(styles.askFade)} />
+      <div className={cn(COLUMN, "relative max-w-200")}>
         {!prompt && summary && (
           <div
             // One row: centred and wrapping on a desktop, a strip that
             // scrolls sideways on a phone, where three rows of chips would
             // push the cards off the screen.
-            className="mb-2 flex gap-1.5 overflow-x-auto [scrollbar-width:none] desktop:flex-wrap desktop:justify-center phone:-mx-4 phone:px-4 [&::-webkit-scrollbar]:hidden"
+            className="pointer-events-auto mb-2 flex gap-1.5 overflow-x-auto [scrollbar-width:none] desktop:mx-auto desktop:w-fit desktop:max-w-full desktop:flex-wrap desktop:justify-center phone:-mx-4 phone:px-4 [&::-webkit-scrollbar]:hidden"
             aria-label="Suggested questions"
           >
             {suggestedQuestions(summary).map((question) => (
               <Button
                 key={question}
-                variant="soft"
+                variant="glass"
                 size="sm"
                 xstyle={styles.chip}
                 onClick={() => ask(question)}
@@ -570,23 +720,32 @@ function AskBar({
             ))}
           </div>
         )}
-        <Composer
-          value={prompt}
-          onChange={setPrompt}
-          config={{
-            placeholder: "Ask anything about revenue, customers or churn",
-            sendDisabled: !connected || !prompt.trim(),
-            sendTitle: "Ask in a new session (Enter)",
-            models,
-            defaultModel,
-            model,
-            modelTitle: "Model for this question",
-          }}
-          actions={{
-            onSend: (text, options) => ask(text, options?.pastedTexts),
-            onModelChange: setModel,
-          }}
-        />
+        <div className="pointer-events-auto relative isolate">
+          {/* The cards pass under the input: frost them there, from a
+              layer of its own, since a backdrop filter on the input would
+              take the blur from the menus that open inside it. */}
+          <div
+            aria-hidden
+            {...sx(styles.frost, "absolute inset-0 -z-1 rounded-composer")}
+          />
+          <Composer
+            value={prompt}
+            onChange={setPrompt}
+            config={{
+              placeholder: "Ask anything about revenue, customers or churn",
+              sendDisabled: !connected || !prompt.trim(),
+              sendTitle: "Ask in a new session (Enter)",
+              models,
+              defaultModel,
+              model,
+              modelTitle: "Model for this question",
+            }}
+            actions={{
+              onSend: (text, options) => ask(text, options?.pastedTexts),
+              onModelChange: setModel,
+            }}
+          />
+        </div>
       </div>
     </div>
   );
@@ -609,6 +768,7 @@ export function ChartMogul({
   const [changingKey, setChangingKey] = useState(false);
   const [pinned, setPinned] = usePinned();
   const isPhone = useIsPhone();
+  const [askHeight, setAskHeight] = useState(0);
 
   useEffect(() => {
     document.title = docTitle("ChartMogul");
@@ -763,67 +923,71 @@ export function ChartMogul({
     >
       <VizStyle />
 
-      <div
-        data-page-scroll
-        className={cn(
-          "chartmogul-scroll min-h-0 flex-1 overflow-y-auto",
-          // The cards fade out where they meet the Ask bar instead of being
-          // cut by it.
-          live &&
-            "[mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)]",
-        )}
-      >
-        <div className={cn(COLUMN, "pb-10")}>
-          {statusError && (
-            <InlineAlert appearance="plain" className="mt-4">
-              {statusError}
-            </InlineAlert>
-          )}
-          {!status && !statusError && (
-            <LoadingState className="h-60">Loading ChartMogul</LoadingState>
-          )}
-          {showSetup && (
-            <ConnectForm
-              error={changingKey ? undefined : status?.error}
-              onConnected={(next) => {
-                setChangingKey(false);
-                setStatus(next);
-                setReload(0);
-              }}
-            />
-          )}
-          {showSetup && changingKey && (
-            <div className="mt-2 flex justify-center">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setChangingKey(false)}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          data-page-scroll
+          className="chartmogul-scroll min-h-0 flex-1 overflow-y-auto"
+          // The Ask bar floats over the cards, so the last one scrolls clear
+          // of it instead of ending under it.
+          style={live ? { paddingBottom: askHeight } : undefined}
+        >
+          <div className={cn(COLUMN, "pb-10")}>
+            {statusError && (
+              <InlineAlert appearance="plain" className="mt-4">
+                {statusError}
+              </InlineAlert>
+            )}
+            {!status && !statusError && <DashboardSkeleton />}
+            {showSetup && (
+              <ConnectForm
+                error={changingKey ? undefined : status?.error}
+                onConnected={(next) => {
+                  setChangingKey(false);
+                  setStatus(next);
+                  setReload(0);
+                }}
+              />
+            )}
+            {showSetup && changingKey && (
+              <div className="mt-2 flex justify-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setChangingKey(false)}
+                >
+                  Keep the current key
+                </Button>
+              </div>
+            )}
+            {live && error && (
+              <InlineAlert
+                appearance="plain"
+                className="mt-4"
+                onRetry={() => setReload((n) => n + 1)}
               >
-                Keep the current key
-              </Button>
-            </div>
-          )}
-          {live && error && (
-            <InlineAlert
-              appearance="plain"
-              className="mt-4"
-              onRetry={() => setReload((n) => n + 1)}
-            >
-              {error}
-            </InlineAlert>
-          )}
-          {live && !summary && !error && (
-            <LoadingState className="h-60">Loading ChartMogul</LoadingState>
-          )}
-          {live && summary && (
-            <div className={cn("transition-opacity", loading && "opacity-60")}>
-              <Dashboard summary={summary} />
-            </div>
-          )}
+                {error}
+              </InlineAlert>
+            )}
+            {live && !summary && !error && <DashboardSkeleton />}
+            {live && summary && (
+              <div
+                className={cn("transition-opacity", loading && "opacity-60")}
+              >
+                <Dashboard summary={summary} />
+              </div>
+            )}
+          </div>
         </div>
-      </div>
 
-      {live && <AskBar summary={summary} connected={connected} onAsk={onAsk} />}
+        {live && (
+          <AskBar
+            summary={summary}
+            connected={connected}
+            onAsk={onAsk}
+            onHeight={setAskHeight}
+          />
+        )}
+      </div>
     </Page>
   );
 }

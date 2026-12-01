@@ -51,10 +51,10 @@ test("peer messages are one quiet row naming the other agent", () => {
   expect(html).not.toContain("Alex");
   expect(html).not.toContain("os:session-notice");
   expect(html).toContain('aria-expanded="false"');
-  expect(html).toContain("rotate-180");
+  expect(html).toContain("MessageBubble__styles.agentArrowIn");
   // A step row, not a chat bubble.
-  expect(html).not.toContain("max-w-[min(600px,90%)]");
-  expect(html).toContain("list-row__styles.row");
+  expect(html).not.toContain("msg-classes__msgStyles.bubble");
+  expect(html).toContain("transcript-rows__stepRowStyles.row");
 });
 
 test("old worker reports without an ID do not invent a sender", () => {
@@ -239,7 +239,7 @@ test("agent correspondence uses a single-line summary but normal replies do not"
     const html = renderToStaticMarkup(
       <MessageBubble entry={entry} sessionId="os-self" />,
     );
-    expect(html).toContain("min-w-0 truncate");
+    expect(html).toContain("MessageBubble__styles.truncate");
     expect(html).toContain("Expand message:");
   }
   const html = renderToStaticMarkup(

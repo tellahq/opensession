@@ -5,6 +5,7 @@ import { TranscriptSkeleton } from "../../ui/state";
 import { PageLoader } from "../../ui/page-loader";
 import { PulseDot } from "../../ui/status";
 import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../../ui/visually-hidden";
 import { sx } from "../../ui/sx";
 import {
   color,
@@ -13,8 +14,10 @@ import {
   text,
   weight,
   leading,
+  media,
   opacity,
 } from "../../ui/tokens.stylex";
+import { transcript } from "../../lib/viewer.stylex";
 import { TextShimmer } from "../../ui/text-shimmer";
 import { busyActivityStatus } from "../../lib/busy-activity";
 import type { RunActivity } from "@tellahq/opensession-protocol/events";
@@ -23,6 +26,14 @@ import { TRANSCRIPT_SYNC_SPOT } from "../../lib/session-viewer-classes";
 import type { LiveTurnStore } from "../../lib/live-turn-store";
 
 const styles = stylex.create({
+  /** The column steps aside with the workspace summary card, as the
+   *  transcript does (`VIEWER_SUMMARY_STEP`). */
+  summaryStep: {
+    translate: {
+      default: null,
+      [media.desktop]: `${transcript.summaryStep} 0`,
+    },
+  },
   title: {
     fontSize: text.itemTitle,
     fontWeight: weight.strong,
@@ -192,16 +203,13 @@ export function TranscriptSyncing() {
       }}
       className={TRANSCRIPT_SYNC_SPOT}
     >
-      <div
-        {...sx(
-          styles.syncColumn,
-          "desktop:translate-x-[var(--ws-summary-step,0px)]",
-        )}
-      >
+      <div {...stylex.props(styles.syncColumn, styles.summaryStep)}>
         <span {...stylex.props(styles.dotSlot)}>
           <PulseDot size={9} quiet />
         </span>
-        <span className="sr-only">Checking for new messages</span>
+        <span {...stylex.props(a11y.visuallyHidden)}>
+          Checking for new messages
+        </span>
       </div>
     </motion.div>
   );
@@ -261,7 +269,7 @@ function BusyWorking({
             {status.label}
           </TextShimmer>
         ) : (
-          <span className="sr-only">{status.spoken}</span>
+          <span {...stylex.props(a11y.visuallyHidden)}>{status.spoken}</span>
         )}
       </span>
       {status.detail && (

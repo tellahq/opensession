@@ -83,6 +83,7 @@ const styles = stylex.create({
     inset: space.s0,
     zIndex: layer.sheet,
     display: "flex",
+    alignItems: "center",
     justifyContent: "center",
     paddingInline: { default: space.s16, [media.desktop]: space.s48 },
     paddingBlock: { default: space.s16, [media.desktop]: space.s40 },
@@ -114,23 +115,25 @@ const styles = stylex.create({
     display: "flex",
     width: "100%",
     maxWidth: geometry.settingsModalMaxWidth,
+    // Sized to what it holds rather than to the window: on a big screen the
+    // window stops growing, so the nav and the page stay close together.
+    height: "100%",
+    maxHeight: geometry.settingsModalMaxHeight,
     minHeight: 0,
     flexDirection: "column",
     overflow: "hidden",
-    // A dialog's shell, at its size: Modal's corner, ring and lift.
-    borderRadius: radius.xxl,
+    // A window, not a dialog: rounder than Modal's corner, as macOS draws
+    // one.
+    borderRadius: radius.window,
     ["cornerShape"]: corner.squircle,
     "--smooth-ring-color": color.dialogRing,
     // Glass: the page shows through, blurred and a little more saturated,
-    // the way a macOS window takes the colour of what is behind it.
-    backgroundColor: `color-mix(in srgb, ${color.settingsCanvas} 70%, transparent)`,
+    // the way a macOS window takes the colour of what is behind it. Mostly
+    // the canvas, so the cards on it carry the light, not
+    // a wash of colour across the whole window.
+    backgroundColor: `color-mix(in srgb, ${color.settingsCanvas} 86%, transparent)`,
     backdropFilter: WINDOW_GLASS,
     WebkitBackdropFilter: WINDOW_GLASS,
-    // The window takes a wash of the accent, light pooling from the top left
-    // and the bottom right, the way a macOS window picks up the wallpaper
-    // behind it. The nav and the page are clear over it, so it reads as one
-    // tinted window with white cards on it rather than two grey slabs.
-    backgroundImage: `radial-gradient(70% 60% at 0% 0%, color-mix(in oklab, ${color.accent} 20%, transparent), transparent), radial-gradient(70% 70% at 100% 100%, color-mix(in oklab, ${color.accent} 15%, transparent), transparent)`,
     boxShadow: shadow.ringLg,
     animationName: { default: panelIn, [media.reducedMotion]: fadeIn },
     animationDuration: motion.standard,
@@ -144,12 +147,21 @@ const styles = stylex.create({
     minHeight: 0,
     flex: "1 1 0%",
   },
+  // The nav sits flush in the window, a shade darker than the page as
+  // Granola draws it, with one hairline down its right edge. Its gutter is
+  // wider than the app sidebar's so the rows keep clear of the window's
+  // round corners.
   nav: {
+    position: "relative",
     display: "flex",
     width: geometry.settingsNavWidth,
     flexShrink: 0,
     flexDirection: "column",
-    paddingInline: space.s12,
+    borderRightWidth: geometry.hairline,
+    borderRightStyle: "solid",
+    borderRightColor: color.divider,
+    backgroundColor: `color-mix(in srgb, ${color.settingsNav} 70%, transparent)`,
+    paddingInline: space.s16,
     paddingBlock: space.s16,
   },
   navList: {
@@ -161,6 +173,7 @@ const styles = stylex.create({
     overflowX: "hidden",
     overflowY: "auto",
     paddingTop: space.s8,
+    paddingBottom: space.s8,
     scrollbarWidth: "none",
     "::-webkit-scrollbar": { display: "none" },
   },
@@ -213,9 +226,6 @@ const styles = stylex.create({
     // Room for the scrollbar on both sides, so the centered column stays put
     // when moving between a short panel and one that scrolls.
     scrollbarGutter: "stable both-edges",
-    borderLeftWidth: geometry.hairline,
-    borderLeftStyle: "solid",
-    borderLeftColor: color.divider,
     paddingInline: space.s32,
     paddingTop: geometry.settingsContentTop,
   },
@@ -336,7 +346,7 @@ const styles = stylex.create({
   accountFooter: {
     position: "sticky",
     bottom: space.s0,
-    marginInline: `calc(-1 * ${space.s12})`,
+    marginInline: `calc(-1 * ${space.s16})`,
     marginBottom: `calc(-1 * ${space.s16})`,
     marginTop: "auto",
     display: "flex",
@@ -347,9 +357,9 @@ const styles = stylex.create({
     // Clear, like the nav above it: the section list scrolls in its own box,
     // so nothing passes under the footer, and a fill here cut a grey band
     // across the tinted window.
-    paddingInline: space.s6,
-    paddingBottom: space.s16,
-    paddingTop: space.s12,
+    paddingInline: space.s10,
+    paddingBottom: space.s10,
+    paddingTop: space.s10,
   },
   accountRow: {
     display: "flex",
@@ -432,7 +442,7 @@ export const SETTINGS_NAV = cn(
  */
 export const SETTINGS_NAV_SEARCH = cn(
   SCROLL_EDGE_DIVIDER,
-  "pb-2 after:-inset-x-3",
+  "pb-2 after:-inset-x-4",
 );
 
 /**
@@ -578,8 +588,9 @@ export const SETTINGS_SHEET_EMPTY = cn(SELECTABLE, sx(styles.sheetEmpty));
 
 /**
  * The desktop nav's account block: sticky at the bottom of the column, on the
- * nav's own surface. Its 6px gutter is the list's outdent spelled forwards,
- * so the account row and Sign out sit on the same rail as the sections.
+ * nav's own surface. Its 10px gutter is the list's outdent spelled
+ * forwards, so the account row and Sign out sit on the same rail as the
+ * sections.
  */
 export const SETTINGS_ACCOUNT_FOOTER = sx(styles.accountFooter);
 export const SETTINGS_ACCOUNT_ROW = sx(

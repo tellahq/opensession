@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { workspaceBranchList } from "../lib/pr-workspace";
 import { useWorkspaceRecord } from "../lib/workspace-records";
 import {
@@ -72,6 +72,8 @@ import { cn } from "../ui/cn";
 import {
   animateEmptyTabClose,
   animateEmptyTabOpen,
+  prepareEmptyTabOpen,
+  settleNewTabControl,
 } from "./session-tabs/empty-tab-morph";
 import { useTabReorder } from "./session-tabs/useTabReorder";
 import { SessionDraftIndicator } from "./session-tabs/SessionDraftIndicator";
@@ -273,6 +275,9 @@ export function SessionTabs({
   // touch for an easier hit.
   const isPhone = useIsPhone();
   const ctrlIconSize = isPhone ? 24 : 20;
+  // After every commit, before paint: a tab that just opened or closed has
+  // moved the +, which slides from where it was (empty-tab-morph).
+  useLayoutEffect(() => settleNewTabControl());
 
   // A lone unsplit tab has nowhere to move. Split bars remain draggable so their
   // final tab can cross into the other column.
@@ -475,6 +480,7 @@ export function SessionTabs({
               const rect = animate
                 ? event.currentTarget.getBoundingClientRect()
                 : null;
+              if (animate) prepareEmptyTabOpen(event.currentTarget);
               onNewSession(
                 "share",
                 rect
@@ -719,18 +725,11 @@ export function SessionTabs({
                   {session.title}
                 </TabTitle>
               );
-            const closeGlyph = emptyVisual ? (
-              <span className="inline-flex" data-empty-tab-glyph="">
-                <IconX size={16} dense aria-hidden="true" />
-              </span>
-            ) : (
-              <IconX size={16} dense aria-hidden="true" />
-            );
             const closeControl = (
               <Button
                 variant="ghost"
                 size="xs"
-                icon={closeGlyph}
+                icon={<IconX size={16} dense aria-hidden="true" />}
                 aria-label="Close session"
                 title="Close session"
                 onClick={(e) => {
@@ -774,8 +773,8 @@ export function SessionTabs({
                     render={
                       <SessionTab
                         ref={(node) => {
-                          if (!openingEmpty || !node || !morphOrigin) return;
-                          animateEmptyTabOpen(node, morphOrigin);
+                          if (!openingEmpty || !node) return;
+                          animateEmptyTabOpen(node);
                         }}
                         active={key === activeId}
                         waiting={waiting}
@@ -794,16 +793,7 @@ export function SessionTabs({
                     ) : (
                       session.isRunning && <StatusDot state="running" />
                     )}
-                    {emptyVisual ? (
-                      <span
-                        className="inline-flex min-w-0"
-                        data-empty-tab-title=""
-                      >
-                        {titleContent}
-                      </span>
-                    ) : (
-                      titleContent
-                    )}
+                    {titleContent}
                     {/* Who else is in this tab. The sidebar's workspace row shows
 							    the same faces for the whole strip, which says a teammate
 							    is in here somewhere; on the tab it says where. Shown on
@@ -844,14 +834,7 @@ export function SessionTabs({
                     )}
                     {menuInTab ? (
                       <span className={TAB_INLINE_CONTROLS}>
-                        {/* An empty tab's ⋯ fades in with its title while the
-                            + opens into the tab; close is that + turned. */}
-                        <span
-                          className="flex"
-                          data-empty-tab-title={emptyVisual ? "" : undefined}
-                        >
-                          <TabMenuSlot sessionId={key} />
-                        </span>
+                        <TabMenuSlot sessionId={key} />
                         {closeButton}
                       </span>
                     ) : (
