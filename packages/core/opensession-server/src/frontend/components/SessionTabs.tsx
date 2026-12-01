@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { workspaceBranchList } from "../lib/pr-workspace";
 import { useWorkspaceRecord } from "../lib/workspace-records";
 import {
@@ -72,6 +72,8 @@ import { cn } from "../ui/cn";
 import {
   animateEmptyTabClose,
   animateEmptyTabOpen,
+  prepareEmptyTabOpen,
+  settleNewTabControl,
 } from "./session-tabs/empty-tab-morph";
 import { useTabReorder } from "./session-tabs/useTabReorder";
 import { SessionDraftIndicator } from "./session-tabs/SessionDraftIndicator";
@@ -273,6 +275,9 @@ export function SessionTabs({
   // touch for an easier hit.
   const isPhone = useIsPhone();
   const ctrlIconSize = isPhone ? 24 : 20;
+  // After every commit, before paint: a tab that just opened or closed has
+  // moved the +, which slides from where it was (empty-tab-morph).
+  useLayoutEffect(() => settleNewTabControl());
 
   // A lone unsplit tab has nowhere to move. Split bars remain draggable so their
   // final tab can cross into the other column.
@@ -475,6 +480,7 @@ export function SessionTabs({
               const rect = animate
                 ? event.currentTarget.getBoundingClientRect()
                 : null;
+              if (animate) prepareEmptyTabOpen(event.currentTarget);
               onNewSession(
                 "share",
                 rect

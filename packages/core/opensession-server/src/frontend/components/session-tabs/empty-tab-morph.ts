@@ -1,157 +1,182 @@
 import { duration, ease } from "../../ui/motion";
 
-const MORPH_DURATION_MS = duration.base * 1000;
-const MORPH_EASING = `cubic-bezier(${ease.join(",")})`;
+/**
+ * How a new tab opens and an untouched one closes. Both run at the same
+ * moment as the heaviest render in the app, a session view mounting or
+ * switching, so they animate only transform and opacity: the compositor
+ * plays those while the main thread is busy, where an animated width or clip
+ * stalls with it and then skips ahead. The tabs take their final layout at
+ * once; what moves is the + (and the tab fading in or out), each from where
+ * it was on screen to where it now is.
+ */
 
-function morphTiming(
-  options: KeyframeAnimationOptions = {},
-): KeyframeAnimationOptions {
-  return {
-    duration: MORPH_DURATION_MS,
-    easing: MORPH_EASING,
-    fill: "both",
-    ...options,
+const EASING = `cubic-bezier(${ease.join(",")})`;
+/** The + travels a whole tab's width, so it takes the spatial duration. */
+const SLIDE_MS = duration.large * 1000;
+const FADE_MS = duration.base * 1000;
+/** How small a tab starts as it opens, and ends as it closes. */
+const TAB_SCALE = 0.96;
+
+/** Let go of an animation's last frame once it ends. The last frame is the
+ *  element at rest, so nothing changes on screen, but a filled transform,
+ *  even the identity, keeps a tab off the pixel grid and its border a
+ *  fraction of a pixel from everything drawn around it. */
+function release(animations: Animation[], done?: () => void): void {
+  void Promise.allSettled(
+    animations.map((animation) => animation.finished),
+  ).then(() => {
+    for (const animation of animations) animation.cancel();
+    done?.();
+  });
+}
+
+// ── The + ─────────────────────────────────────────────────────────────────
+
+let pendingSlide: { control: HTMLElement; left: number; at: number } | null =
+  null;
+
+/**
+ * Remember where the strip's + is on screen before a tab opens or closes in
+ * front of it. The next commit that moves it slides it from here
+ * (`settleNewTabControl`), so it travels with the tab instead of jumping.
+ */
+function holdNewTabControl(control: HTMLElement | null | undefined): void {
+  if (!control?.isConnected) return;
+  pendingSlide = {
+    control,
+    left: control.getBoundingClientRect().left,
+    at: performance.now(),
   };
 }
 
-/** The opening tab's width grows over the spatial duration: it pushes the +
- *  a whole tab's width along the strip. */
-const OPEN_DURATION_MS = duration.large * 1000;
+/**
+ * Run from the strip's layout effect, after React has moved the + and
+ * before the browser paints it there: put it back where it was with a
+ * transform, then let it slide home. Once per open or close, and only soon
+ * after one, so nothing else that moves the + (a resize, a scroll) animates.
+ */
+export function settleNewTabControl(): void {
+  const pending = pendingSlide;
+  if (!pending) return;
+  if (!pending.control.isConnected || performance.now() - pending.at > 1000) {
+    pendingSlide = null;
+    return;
+  }
+  const delta = pending.left - pending.control.getBoundingClientRect().left;
+  if (Math.abs(delta) < 1) return;
+  pendingSlide = null;
+  release([
+    pending.control.animate(
+      [
+        { transform: `translateX(${delta}px)` },
+        { transform: "translateX(0px)" },
+      ],
+      { duration: SLIDE_MS, easing: EASING, fill: "both" },
+    ),
+  ]);
+}
+
+// ── Opening ───────────────────────────────────────────────────────────────
+
+/** Call from the + click, before the new tab is added. */
+export function prepareEmptyTabOpen(control: HTMLElement): void {
+  holdNewTabControl(control);
+}
 
 /**
- * Open the new tab where it will stay: it grows from nothing at the strip's
- * end to its full width, and the + after it rides its right edge to its new
- * place. Nothing stands in for the +, so there is only ever one, and the tab's
- * real box is what grows, so the new layout's flares and the sheet's outline
- * follow its edges on every frame. Its contents wait until there is room for
- * them, then fade in at rest rather than sliding past a moving clip.
- *
- * This animates layout on purpose. It is one tab for a fraction of a second;
- * a clip over a box already at full size breaks the attached tab's outline,
- * and a + that jumps ahead while a copy of it opens is the effect this
- * replaces.
+ * The new tab, mounted at its full size where the + was: it fades in and
+ * settles from a touch smaller while the + slides out of its way. It waits a
+ * moment first, so the + has cleared most of it before it shows.
  */
 export function animateEmptyTabOpen(tab: HTMLElement): void {
   if (tab.dataset.emptyTabMorph === "opening") return;
   tab.dataset.emptyTabMorph = "opening";
-
-  const style = getComputedStyle(tab);
-  const width = tab.getBoundingClientRect().width;
-  const timing = morphTiming({ duration: OPEN_DURATION_MS });
-
-  const animations: Animation[] = [
-    tab.animate(
-      [
-        {
-          width: "0px",
-          minWidth: "0px",
-          paddingLeft: "0px",
-          paddingRight: "0px",
-        },
-        {
-          width: `${width}px`,
-          minWidth: "0px",
-          paddingLeft: style.paddingLeft,
-          paddingRight: style.paddingRight,
-        },
-      ],
-      timing,
-    ),
-  ];
-
-  // Title, ⋯ and close: hidden while the tab is too narrow to hold them, so
-  // a label never shows cut mid-word, then in over the rest of the growth.
-  for (const child of tab.children)
-    animations.push(
-      child.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: OPEN_DURATION_MS * 0.5,
-        delay: OPEN_DURATION_MS * 0.45,
-        easing: "ease-out",
-        fill: "both",
-      }),
-    );
-
-  void Promise.allSettled(
-    animations.map((animation) => animation.finished),
-  ).then(() => {
-    // The last frame is the tab at rest, so letting go of it changes nothing
-    // on screen. Holding it would: a filled transform, even the identity,
-    // keeps the tab off the pixel grid, and its border then sits a fraction
-    // of a pixel from everything drawn around it.
-    for (const animation of animations) animation.cancel();
-    delete tab.dataset.emptyTabMorph;
-  });
+  // The tab's slot carries the new layout's flares, which fade with it.
+  const slot = tab.closest<HTMLElement>("[data-tab-key]") ?? tab;
+  const timing: KeyframeAnimationOptions = {
+    duration: FADE_MS,
+    delay: SLIDE_MS * 0.2,
+    easing: EASING,
+    fill: "both",
+  };
+  release(
+    [
+      slot.animate([{ opacity: 0 }, { opacity: 1 }], timing),
+      tab.animate(
+        [{ transform: `scale(${TAB_SCALE})` }, { transform: "scale(1)" }],
+        timing,
+      ),
+    ],
+    () => delete tab.dataset.emptyTabMorph,
+  );
 }
 
+// ── Closing ───────────────────────────────────────────────────────────────
+
 /**
- * Close an empty tab the way it opened, in reverse: it shrinks away where it
- * stood and the + after it slides back along the strip. The session leaves
+ * Close an untouched tab the way it opened, in reverse. The session leaves
  * the list at once, so a pending create response cannot race the animation
- * and resurrect it. What shrinks is an inert copy of the tab's slot, put in
- * the strip beside the real one, which React then removes; the copy holds the
- * space and gives it back over the animation.
+ * and resurrect it, and the tab beside it takes over straight away. What
+ * fades is an inert copy of the tab laid over the spot it left, out of
+ * flow, while the + slides back into that spot.
  */
 export function animateEmptyTabClose(button: HTMLButtonElement): void {
   const tab = button.closest<HTMLElement>('[role="tab"]');
   const slot = tab?.closest<HTMLElement>("[data-tab-key]");
-  if (!tab || !slot?.parentElement) return;
+  const strip = slot?.closest<HTMLElement>("[data-tab-strip]");
+  // Slot, then Reorder.Group, then the tabs' scroll.
+  const scroll = slot?.parentElement?.parentElement;
+  if (!tab || !slot || !strip || !scroll) return;
 
-  const style = getComputedStyle(tab);
-  const width = tab.getBoundingClientRect().width;
-  const gap = getComputedStyle(slot.parentElement).columnGap;
+  holdNewTabControl(strip.querySelector<HTMLElement>("[data-tab-new]"));
+
   const ghost = slot.cloneNode(true);
   if (!(ghost instanceof HTMLElement)) return;
   const ghostTab = ghost.querySelector<HTMLElement>('[role="tab"]');
   if (!ghostTab) return;
   // Nothing may find the copy: not the strip's own lookups by tab key or
-  // selection, not assistive tech, not the keyboard.
+  // selection, not assistive tech, not the keyboard. Without its selection
+  // it also drops the new layout's flares, which belong to the tab that
+  // takes over.
   ghost.removeAttribute("data-tab-key");
   ghost.removeAttribute("data-next-active");
   ghostTab.removeAttribute("role");
   ghostTab.removeAttribute("aria-selected");
   ghost.setAttribute("aria-hidden", "true");
   ghost.inert = true;
-  Object.assign(ghost.style, { pointerEvents: "none", transition: "none" });
-  slot.after(ghost);
-
-  // Contents go first, so the narrowing tab never cuts a label mid-word.
-  const fade = MORPH_DURATION_MS * 0.25;
-  const timing = morphTiming({ delay: fade * 0.6 });
-  const animations: Animation[] = [
-    ghostTab.animate(
-      [
-        {
-          width: `${width}px`,
-          minWidth: "0px",
-          paddingLeft: style.paddingLeft,
-          paddingRight: style.paddingRight,
-        },
-        {
-          width: "0px",
-          minWidth: "0px",
-          paddingLeft: "0px",
-          paddingRight: "0px",
-        },
-      ],
-      timing,
-    ),
-    // The strip's gap after the slot closes with it, so the + lands flush.
-    ghost.animate(
-      [{ marginRight: "0px" }, { marginRight: gap ? `-${gap}` : "0px" }],
-      timing,
-    ),
-  ];
-  for (const child of ghostTab.children)
-    animations.push(
-      child.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: fade,
-        easing: "linear",
-        fill: "both",
-      }),
-    );
-  void Promise.allSettled(
-    animations.map((animation) => animation.finished),
-  ).then(() => {
-    ghost.remove();
+  // Over the strip rather than in the tabs' scroll, which hugs the tabs left
+  // in it: it no longer reaches the spot and would clip the copy away. The
+  // strip is positioned. The copy takes the scroll's layer, which lifts the
+  // new layout's tabs over the sheet's outline.
+  const at = slot.getBoundingClientRect();
+  const origin = strip.getBoundingClientRect();
+  Object.assign(ghost.style, {
+    position: "absolute",
+    left: `${at.left - origin.left - strip.clientLeft}px`,
+    top: `${at.top - origin.top - strip.clientTop}px`,
+    width: `${at.width}px`,
+    height: `${at.height}px`,
+    zIndex: getComputedStyle(scroll).zIndex,
+    margin: "0",
+    pointerEvents: "none",
+    transition: "none",
   });
+  ghostTab.style.transition = "none";
+  strip.append(ghost);
+
+  const timing: KeyframeAnimationOptions = {
+    duration: FADE_MS * 0.75,
+    easing: EASING,
+    fill: "both",
+  };
+  release(
+    [
+      ghost.animate([{ opacity: 1 }, { opacity: 0 }], timing),
+      ghostTab.animate(
+        [{ transform: "scale(1)" }, { transform: `scale(${TAB_SCALE})` }],
+        timing,
+      ),
+    ],
+    () => ghost.remove(),
+  );
 }
