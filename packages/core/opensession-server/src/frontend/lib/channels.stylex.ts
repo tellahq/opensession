@@ -94,6 +94,9 @@ export const channelScale = stylex.defineConsts({
   emojiGridMaxHeight: "320px",
   /** A workspace emoji's image in the picker: a standard glyph's size. */
   emojiPickerImage: "1em",
+  /** Bold in the composer's styled layer: drawn thicker without getting
+   *  wider, so the text still lines up with the caret above it. */
+  draftBold: "0.035em 0 0 currentColor",
   /** A person's presence dot hangs 2px off their photo's corner, cut out
    *  of the sidebar by a 2px ring. */
   presenceBleed: "-2px",

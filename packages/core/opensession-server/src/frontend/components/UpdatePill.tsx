@@ -69,7 +69,7 @@ const pillStyles = stylex.create({
   },
 });
 import { Tooltip } from "../ui/tooltip";
-import { IconArrowDownCircle } from "./icons";
+import { IconArrowDown } from "./icons";
 
 const styles = stylex.create({
   // The minibar's column gap is 4px; the update icon keeps a little more
@@ -301,10 +301,9 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
           variant="primary"
           size="md"
           icon={
-            // An arrow in a ring, the mark of an update rather than a
-            // direction. The arrow drops out of the ring and lands again
-            // each time the pointer enters; the ring clips it.
-            <IconArrowDownCircle size={22} arrowDrop />
+            // A plain arrow down. It drops out of its box and lands again
+            // each time the pointer enters.
+            <IconArrowDown size={22} arrowDrop />
           }
           onClick={refresh}
           disabled={refreshing}
