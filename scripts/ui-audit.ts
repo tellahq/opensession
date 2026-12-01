@@ -777,6 +777,21 @@ const SIGNALS: Signal[] = [
       ),
   },
   {
+    id: "accent-focus-edge",
+    instead:
+      "leave focus to the field (ui/input, field-styles): a field is a filled well that deepens while you type, with no outline and no accent edge or ring",
+    exempt: ["styles/"],
+    count: (source) => {
+      const code = stripComments(source);
+      return (
+        occurrences(
+          code,
+          /(?<![\w-])(?:focus|focus-within):(?:border|ring|outline)-(?:accent|blue)(?![\w-])/g,
+        ) + occurrences(code, /":focus(?:-within)?":\s*color\.accent\b/g)
+      );
+    },
+  },
+  {
     id: "hand-rolled-dot",
     instead:
       "StatusDot or PulseDot (ui/status), or a tone added there: a state dot drawn by hand picks its own size, colour and ring, so the same state reads differently from list to list",
