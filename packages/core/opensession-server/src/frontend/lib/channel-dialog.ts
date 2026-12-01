@@ -15,6 +15,7 @@ const styles = stylex.create({
     maxWidth: "100%",
   },
   narrow: { width: channelScale.dialogNarrowWidth },
+  compact: { width: channelScale.dialogCompactWidth },
   sheet: {
     gap: space.s16,
     paddingInline: space.s20,
@@ -31,3 +32,5 @@ export const CHANNEL_DIALOG_MODAL_TIGHT = [styles.modal, styles.tight];
 export const CHANNEL_DIALOG_SHEET_TIGHT = [styles.sheet, styles.tight];
 /** The link and status dialogs: 440px. */
 export const CHANNEL_DIALOG_MODAL_NARROW = [styles.modal, styles.narrow];
+/** The jump-to-date dialog: 360px. */
+export const CHANNEL_DIALOG_MODAL_COMPACT = [styles.modal, styles.compact];

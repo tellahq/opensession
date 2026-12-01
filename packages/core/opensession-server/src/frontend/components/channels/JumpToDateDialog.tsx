@@ -1,8 +1,14 @@
 import { useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { ResponsiveDialog } from "../../ui/sheet";
+import { color, space, text, weight } from "../../ui/tokens.stylex";
+import {
+  CHANNEL_DIALOG_MODAL_COMPACT,
+  CHANNEL_DIALOG_SHEET,
+} from "../../lib/channel-dialog";
 import { IconX } from "../icons";
 
 const CLOSE_GLYPH = <IconX size={22} />;
@@ -39,13 +45,11 @@ export function JumpToDateDialog({
       onClose={onClose}
       phone={phone}
       label="Jump to a date"
-      modalClassName="flex w-90 max-w-full flex-col gap-4 p-5"
-      sheetClassName="flex flex-col gap-4 px-5 pb-5"
+      modalXstyle={CHANNEL_DIALOG_MODAL_COMPACT}
+      sheetXstyle={CHANNEL_DIALOG_SHEET}
     >
-      <div className="flex items-center gap-2">
-        <h2 className="m-0 flex-1 text-dialog-title font-bold text-fg">
-          Jump to a date
-        </h2>
+      <div {...stylex.props(styles.head)}>
+        <h2 {...stylex.props(styles.title)}>Jump to a date</h2>
         <Button
           variant="ghost"
           size="md"
@@ -67,7 +71,7 @@ export function JumpToDateDialog({
           go();
         }}
       />
-      <div className="flex justify-end gap-2">
+      <div {...stylex.props(styles.actions)}>
         <Button variant="ghost" onClick={onClose}>
           Cancel
         </Button>
@@ -78,3 +82,15 @@ export function JumpToDateDialog({
     </ResponsiveDialog>
   );
 }
+
+const styles = stylex.create({
+  head: { display: "flex", alignItems: "center", gap: space.s8 },
+  title: {
+    margin: 0,
+    flex: "1 1 0%",
+    fontSize: text.dialogTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  actions: { display: "flex", justifyContent: "flex-end", gap: space.s8 },
+});

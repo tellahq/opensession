@@ -138,6 +138,8 @@ export const channelScale = stylex.defineConsts({
   /** A Channels dialog on a desktop, and the narrower link dialog. */
   dialogWidth: "480px",
   dialogNarrowWidth: "440px",
+  /** The jump-to-date dialog: one field and two buttons. */
+  dialogCompactWidth: "360px",
   /** A dialog's list: members, people, conversations. */
   dialogListMaxHeight: "360px",
   /** The details dialog's bookmarks and pins. */
