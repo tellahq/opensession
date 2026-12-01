@@ -159,8 +159,16 @@ export const PANEL_DROP_PREVIEW =
   "pointer-events-none absolute inset-2 z-7 rounded-lg border-2 border-accent " +
   "bg-accent/16";
 
-/** The panel's scrolling content. */
-export const PANEL_BODY = "min-h-0 flex-1 overflow-y-auto";
+/**
+ * The panel's scrolling content.
+ *
+ * `isolate` keeps whatever the pages stack inside it (the pinned PR band at
+ * `z-sticky`, the diff's sticky file headers) under the shell's own layers.
+ * Without it those pinned rows shared the shell's stacking context with
+ * PANEL_RESIZE and PANEL_DROP_PREVIEW and painted over them, so the drag
+ * line broke off at the PR band and at the diff.
+ */
+export const PANEL_BODY = "isolate min-h-0 flex-1 overflow-y-auto";
 
 /**
  * The panel's standing tab strip: the places this workspace can open, on one
