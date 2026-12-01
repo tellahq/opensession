@@ -1,6 +1,5 @@
 import type { TabStripPlacement } from "./split-tabs";
 import type { RefWebPanel } from "../components/FeedWebPane";
-import type { RelatedSession } from "../components/SessionRelations";
 import type { SubagentRef } from "../components/SubagentPane";
 import type { Lane } from "./lanes";
 import type { PortalTarget } from "./portals";
@@ -218,12 +217,20 @@ export interface SessionViewerViewTabsBinding {
   browserUrl?: string | null;
 }
 
+/** A session a header links to: the parent crumb on a worker's header. */
+export interface RelatedSession {
+  id: string;
+  title: string;
+  model?: string;
+  isRunning?: boolean;
+}
+
 export interface SessionViewerSubagentsBinding {
-  /** Orchestrator this session was delegated from (when it's a worker
-   * sub-session), and the worker sessions it in turn spawned. Powers the
-   * header relationship chips. */
+  /** Orchestrator this session was delegated from, when it is a worker
+   * sub-session: its header shows the parent as a crumb before the title.
+   * The workers it spawned in turn are listed in the sidebar, under the
+   * selected workspace (components/sidebar/WorkerRows.tsx). */
   parentSession?: RelatedSession | null;
-  workerSessions?: UnifiedSession[];
   /**
    * Whether the sub-agent pane (a Task drill-in from this session's transcript,
    * full-width) is foregrounded — driven by the top tab strip's sub-agent
