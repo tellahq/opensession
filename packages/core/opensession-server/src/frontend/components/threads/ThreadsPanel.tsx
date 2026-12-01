@@ -204,6 +204,9 @@ function ThreadsOverview({
 }
 
 const styles = stylex.create({
+  /** A tab with nothing in it sits closer to the tabs than a page's empty
+   *  state. Longhands, so they settle over EmptyState's own `paddingBlock`. */
+  empty: { paddingTop: space.s32, paddingBottom: space.s32 },
   overview: {
     display: "flex",
     flexDirection: "column",
@@ -332,7 +335,7 @@ function ThreadGroups({
   const [folded, setFolded] = useState(FOLDED_AT_FIRST);
   if (threads.length === 0)
     return (
-      <EmptyState className="py-8">
+      <EmptyState className={stylex.props(styles.empty).className}>
         No threads yet. In coordinator mode the agent starts one for each piece
         of work you give it.
       </EmptyState>
@@ -446,7 +449,7 @@ function CommentList({ threads }: { threads: CommentThread[] | null }) {
   if (threads === null) return null;
   if (threads.length === 0)
     return (
-      <EmptyState className="py-8">
+      <EmptyState className={stylex.props(styles.empty).className}>
         No comments yet. Hover a message and choose Comment, or select text to
         comment on part of it.
       </EmptyState>
@@ -508,7 +511,7 @@ function ArtifactList({
 }) {
   if (files.length === 0)
     return (
-      <EmptyState className="py-8">
+      <EmptyState className={stylex.props(styles.empty).className}>
         No artifacts yet. A coordinator keeps its summary here.
       </EmptyState>
     );
