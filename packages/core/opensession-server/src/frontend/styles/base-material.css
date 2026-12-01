@@ -10,9 +10,10 @@
        surface under it, the way a candy button does;
      · lit rims: every raised or floating surface gets a bright top edge,
        which is what reads as thickness on glass;
-     · coloured chrome: the minibar, sidebar and window row are one
-       gradient of the accent, as in Arc, with the workspace a plain card
-       on it.
+     · a tinted window: the minibar, sidebar and window row are one soft
+       gradient of the accent, and the workspace is a card on it with a
+       breath of the same hue, continuous corners and a soft shadow, as in
+       Dia.
 
    The primitives read these through `material.*` in ui/tokens.stylex.ts,
    whose fallbacks are the flat look. The hooks this file reaches through
@@ -107,17 +108,24 @@ html[data-material="glass"] {
 	   sidebar's text keeps its contrast. The workspace panel is an opaque
 	   card on it and takes none of it. A browser without relative colours
 	   drops the gradient and keeps the flat chrome. */
-  --glass-chrome:
-    radial-gradient(
-      120% 70% at 0% 0%,
-      rgb(255 255 255 / 0.07),
-      transparent 70%
+  --glass-chrome: linear-gradient(
+    170deg,
+    oklch(
+      from var(--glass-tint) 0.27 calc(c * 0.2) h / var(--glass-chrome-alpha, 1)
     ),
-    linear-gradient(
-      160deg,
-      oklch(from var(--glass-tint) 0.33 calc(c * 0.55) h),
-      oklch(from var(--glass-tint-2) 0.27 calc(c * 0.5) h)
-    );
+    oklch(
+      from var(--glass-tint-2) 0.23 calc(c * 0.12) h /
+        var(--glass-chrome-alpha, 1)
+    )
+  );
+  /* The panel's own colour: the page, with a breath of the chrome's hue,
+     so it reads as part of the same window (WORKSPACE below). */
+  --glass-panel: oklch(from var(--glass-tint) 0.215 calc(c * 0.06) h);
+  /* The panel's shadow on the chrome: a near-hairline edge and a short
+     soft fall below it. */
+  --glass-pane-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.35),
+    0 6px 16px -4px rgb(0 0 0 / 0.35);
   --glass-composer-sheen: linear-gradient(
     to bottom,
     rgb(255 255 255 / 0.06),
@@ -148,17 +156,21 @@ html[data-material="glass"][data-theme="light"] {
     0 2px 6px rgb(0 0 0 / 0.16), 0 0 0 0.5px rgb(0 0 0 / 0.08);
   --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.9);
   --glass-row-plate: #ffffff;
-  --glass-chrome:
-    radial-gradient(
-      120% 70% at 0% 0%,
-      rgb(255 255 255 / 0.55),
-      transparent 70%
+  --glass-chrome: linear-gradient(
+    170deg,
+    oklch(
+      from var(--glass-tint) 0.885 calc(c * 0.16) h /
+        var(--glass-chrome-alpha, 1)
     ),
-    linear-gradient(
-      160deg,
-      oklch(from var(--glass-tint) 0.9 calc(c * 0.42) h),
-      oklch(from var(--glass-tint-2) 0.86 calc(c * 0.5) h)
-    );
+    oklch(
+      from var(--glass-tint-2) 0.935 calc(c * 0.08) h /
+        var(--glass-chrome-alpha, 1)
+    )
+  );
+  --glass-panel: oklch(from var(--glass-tint) 0.975 calc(c * 0.05) h);
+  --glass-pane-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.05), 0 1px 3px rgb(0 0 0 / 0.08),
+    0 4px 12px -2px rgb(0 0 0 / 0.06);
   --glass-composer-sheen: linear-gradient(
     to bottom,
     rgb(255 255 255 / 0.6),
@@ -179,6 +191,143 @@ html[data-material="glass"]
   :is(.app-body, [data-pane-top-row]:not([data-in-panel])) {
   background-image: var(--glass-grain), var(--glass-chrome);
   background-attachment: fixed;
+}
+
+/* The workspace panel in the new layout (`[data-workspace-shell]` after the
+   minibar, lib/app-shell-classes), after Dia: a card that takes a breath of
+   the chrome's hue, rounded with continuous corners and set on the chrome
+   with a soft shadow. Desktop only; a phone has no panel. */
+@media (min-width: 721px) {
+  html[data-material="glass"] {
+    --glass-pane-r: 14px;
+    /* A quarter of the panel's corner, filled on the inside, for the mask
+       that cuts the top corners below the window row: a squircle where
+       the browser draws squircles, a circle where it does not. */
+    --glass-corner-tl: radial-gradient(
+      circle farthest-side at 100% 100%,
+      #000 calc(100% - 0.5px),
+      transparent
+    );
+    --glass-corner-tr: radial-gradient(
+      circle farthest-side at 0% 100%,
+      #000 calc(100% - 0.5px),
+      transparent
+    );
+  }
+
+  @supports (corner-shape: squircle) {
+    html[data-material="glass"] {
+      --glass-corner-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath d='M1 1L0 1L.001 .744L.004 .639L.010 .558L.017 .491L.027 .433L.039 .381L.053 .335L.069 .293L.088 .255L.109 .220L.133 .188L.159 .159L.188 .133L.220 .109L.255 .088L.293 .069L.335 .053L.381 .039L.433 .027L.491 .017L.558 .010L.639 .004L.744 .001L1 0Z'/%3E%3C/svg%3E");
+      --glass-corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath d='M0 1L1 1L.999 .744L.996 .639L.990 .558L.983 .491L.973 .433L.961 .381L.947 .335L.931 .293L.912 .255L.891 .220L.867 .188L.841 .159L.812 .133L.780 .109L.745 .088L.707 .069L.665 .053L.619 .039L.567 .027L.509 .017L.442 .010L.361 .004L.256 .001L0 0Z'/%3E%3C/svg%3E");
+    }
+  }
+
+  /* The page colour inside the panel is the tinted one, so every surface
+     in it that paints the page (the transcript, the composer's dock, the
+     active tab) takes it; colours derived from the page on <html>, like
+     the composer's paper, stay as they are. */
+  html[data-material="glass"] [data-minibar] ~ [data-workspace-shell] {
+    --bg: var(--glass-panel);
+    /* The first tab, while open, stands on the panel's left edge and
+       takes away its corner there: --panel-tl is 0 then, and the flat
+       look's 10px otherwise, which scales to --glass-pane-r. */
+    --glass-pane-tl: calc(var(--panel-tl) * 1.4);
+    anchor-name: --glass-pane;
+    border-bottom-left-radius: var(--glass-pane-r);
+    border-bottom-right-radius: var(--glass-pane-r);
+    corner-shape: squircle;
+  }
+
+  html[data-material="glass"]
+    [data-minibar]
+    ~ [data-workspace-shell]:not(
+      :has([data-pane-top-row]:not([data-in-panel]) > :not(:empty))
+    ) {
+    border-top-left-radius: var(--glass-pane-r);
+    border-top-right-radius: var(--glass-pane-r);
+  }
+
+  /* The outline, at the same corners. */
+  html[data-material="glass"] [data-minibar] ~ [data-workspace-shell]::before {
+    border-radius: var(--glass-pane-tl) var(--glass-pane-r) var(--glass-pane-r)
+      var(--glass-pane-r);
+    corner-shape: squircle;
+  }
+
+  /* Under a window row the top corners are inside the box. The flat look
+     paints the chrome's grey back over the content outside each arc
+     (::after), which cannot match a gradient, and the desktop shell cuts
+     them with a circular clip-path. Glass masks them instead, so the
+     chrome behind shows through at the panel's own corner shape. */
+  html:root[data-material="glass"]
+    [data-minibar]
+    ~ [data-workspace-shell]:has(
+      [data-pane-top-row]:not([data-in-panel]) > :not(:empty)
+    ) {
+    --glass-pane-top: calc(var(--desktop-header-h) - 1px);
+    clip-path: none;
+    mask:
+      linear-gradient(#000 0 0) left top / 100% var(--glass-pane-top) no-repeat,
+      linear-gradient(#000 0 0) left 0 top
+        calc(var(--glass-pane-top) + var(--glass-pane-r)) / 100% 100% no-repeat,
+      linear-gradient(#000 0 0) left var(--glass-pane-tl) top
+        var(--glass-pane-top) /
+        calc(100% - var(--glass-pane-tl) - var(--glass-pane-r))
+        var(--glass-pane-r) no-repeat,
+      var(--glass-corner-tl) left 0 top var(--glass-pane-top) /
+        var(--glass-pane-tl) var(--glass-pane-tl) no-repeat,
+      var(--glass-corner-tr) right 0 top var(--glass-pane-top) /
+        var(--glass-pane-r) var(--glass-pane-r) no-repeat;
+  }
+
+  html:root[data-material="glass"]
+    [data-minibar]
+    ~ [data-workspace-shell]:has(
+      [data-pane-top-row]:not([data-in-panel]) > :not(:empty)
+    )::after {
+    display: none;
+  }
+
+  /* The window row is what the panel hangs from: the shadow starts at its
+     foot. */
+  html[data-material="glass"] [data-pane-top-row]:not([data-in-panel]) {
+    anchor-name: --glass-row;
+  }
+
+  /* The shadow. The panel clips what is inside it and carries the window
+     row above its top edge, so it cannot cast its own; a layer anchored to
+     it, just under it, does. It covers the panel from the row's foot (or
+     its own top, on a page with no row) and paints only outside itself.
+     Without anchor positioning it has no box and draws nothing. */
+  html[data-material="glass"] .app-body:has(> [data-minibar])::after {
+    content: "";
+    position: fixed;
+    z-index: calc(var(--layer-shell-pane) - 1);
+    pointer-events: none;
+    top: anchor(--glass-row bottom, anchor(--glass-pane top));
+    right: anchor(--glass-pane right);
+    bottom: anchor(--glass-pane bottom);
+    left: anchor(--glass-pane left);
+    border-radius: var(--glass-pane-r);
+    corner-shape: squircle;
+    box-shadow: var(--glass-pane-shadow);
+  }
+
+  /* In the desktop shell the window behind is the macOS material, so the
+     chrome lets it through: the gradient thins and the solid grey under
+     it goes most of the way, and the window row paints nothing of its
+     own, or it would double over the body behind it. */
+  html.material-backdrop[data-material="glass"] {
+    --glass-chrome-alpha: 0.55;
+  }
+
+  html.material-backdrop.app-ready[data-material="glass"] .app-body {
+    background-color: color-mix(in srgb, var(--sidebar-bg) 35%, transparent);
+  }
+
+  html.material-backdrop[data-material="glass"] [data-pane-top-row] {
+    background-image: none;
+  }
 }
 
 /* The composer box (`.composer`, lib/composer-classes): the session input,
