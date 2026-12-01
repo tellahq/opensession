@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { Reorder, useDragControls } from "motion/react";
 import type { ActiveRowDrag } from "../../hooks/useActiveRowDrag";
-import { sidebarPinEntry } from "../../lib/sidebar-classes";
+import { sidebarPinContent, sidebarPinEntry } from "../../lib/sidebar-classes";
 import { cn } from "../../ui/cn";
 
 /**
@@ -50,7 +50,7 @@ export function ActiveReorderItem({
       })}
       onClickCapture={drag.onClickCapture}
     >
-      {children}
+      <div className={sidebarPinContent(!!drag.dragKey)}>{children}</div>
     </Reorder.Item>
   );
 }

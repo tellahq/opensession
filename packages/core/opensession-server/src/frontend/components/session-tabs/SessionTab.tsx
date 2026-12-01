@@ -1,6 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import React from "react";
-import { tabStyle, type TabState } from "../../lib/session-tab-classes";
+import {
+  tabStyle,
+  type TabState,
+  type TabWidth,
+} from "../../lib/session-tab-classes";
 import { sessionTabMarker } from "../../lib/shell.stylex";
 
 type SessionTabProps = TabState &
@@ -9,7 +13,7 @@ type SessionTabProps = TabState &
      *  is a hook: the phone strip and DETAIL_PANE read it. */
     view?: boolean;
     /** The new layout's session tab: one width, open or not. */
-    fixedWidth?: boolean;
+    width?: TabWidth;
     /** Keep room at the end for a close that is always shown (an empty tab). */
     closeRoom?: boolean;
   };
@@ -27,7 +31,7 @@ export const SessionTab = React.forwardRef<HTMLDivElement, SessionTabProps>(
       colored,
       attached,
       view,
-      fixedWidth,
+      width,
       closeRoom,
       style,
       ...rest
@@ -36,10 +40,7 @@ export const SessionTab = React.forwardRef<HTMLDivElement, SessionTabProps>(
   ) {
     const own = stylex.props(
       sessionTabMarker,
-      tabStyle(
-        { active, waiting, colored, attached },
-        { closeRoom, fixedWidth },
-      ),
+      tabStyle({ active, waiting, colored, attached }, { closeRoom, width }),
     );
     return (
       <div

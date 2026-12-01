@@ -8,12 +8,9 @@ import {
   SIDEBAR_PLACE_TITLE_GAP,
 } from "../../lib/sidebar-classes";
 import { cn } from "../../ui/cn";
-import { ListRow } from "../../ui/list-row";
-import { color, media, sidebarScale, space } from "../../ui/tokens.stylex";
-import {
-  SidebarToolRowBody,
-  sidebarToolRowClass,
-} from "../sidebar/SidebarToolsNav";
+import { sidebarScale, space } from "../../ui/tokens.stylex";
+import { SidebarToolRow } from "../sidebar/SidebarRowButton";
+import { SidebarToolRowBody } from "../sidebar/SidebarToolsNav";
 
 const styles = stylex.create({
   nav: {
@@ -36,21 +33,6 @@ const styles = stylex.create({
     paddingInline: sidebarScale.navXVar,
   },
   groupAfter: { marginTop: space.s12 },
-  // The row brings its own hover layer, which composites over the selected
-  // fill; ListRow's would replace it. `:enabled:hover` outranks ListRow's
-  // own wash.
-  rowActive: {
-    backgroundColor: {
-      default: null,
-      ":enabled:hover": { default: null, [media.hover]: color.selected },
-    },
-  },
-  rowIdle: {
-    backgroundColor: {
-      default: null,
-      ":enabled:hover": { default: null, [media.hover]: color.transparent },
-    },
-  },
 });
 
 export interface PlaceNavItem {
@@ -111,13 +93,9 @@ export function PlaceNav({
             {...stylex.props(styles.group, index > 0 && styles.groupAfter)}
           >
             {group.map((item) => (
-              <ListRow
+              <SidebarToolRow
                 key={item.id}
-                className={cn(
-                  sidebarToolRowClass(item.active),
-                  stylex.props(item.active ? styles.rowActive : styles.rowIdle)
-                    .className,
-                )}
+                active={item.active}
                 aria-current={item.active ? "page" : undefined}
                 onClick={() => item.onClick()}
               >
@@ -127,7 +105,7 @@ export function PlaceNav({
                   count={item.count}
                   active={item.active}
                 />
-              </ListRow>
+              </SidebarToolRow>
             ))}
           </div>
         ))}

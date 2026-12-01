@@ -1,8 +1,8 @@
 import type { PrTone } from "../../lib/pr-refs";
-import { PR_STATE_TEXT } from "../../lib/pr-tone-classes";
+import * as stylex from "@stylexjs/stylex";
+import { PR_STATE_INK } from "../../lib/pr-tone-classes";
 import type { PrDetails } from "../../lib/types";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 import { Tooltip } from "../../ui/tooltip";
 import { IconSidebarRight } from "../icons";
 import { PrStateIcon } from "./PrStateIcon";
@@ -38,7 +38,7 @@ export function PrSurfaceButton({
         icon={
           // `flex`, not an inline span: inline, the glyph rests on the
           // line's baseline and sits ~2px above the label's center.
-          <span className={cn("flex", PR_STATE_TEXT[tone])}>
+          <span {...stylex.props(styles.glyph, PR_STATE_INK[tone])}>
             <PrStateIcon state={pr.state} isDraft={pr.isDraft} size={14} />
           </span>
         }
@@ -52,3 +52,7 @@ export function PrSurfaceButton({
     </Tooltip>
   );
 }
+
+const styles = stylex.create({
+  glyph: { display: "flex" },
+});

@@ -8,9 +8,8 @@ import {
 import { useMediaZoomGesture } from "../hooks/useMediaZoomGesture";
 import { IconPencil, IconTrash } from "./icons";
 import { Button } from "../ui/button";
-import { focusStyles } from "../ui/focus-styles";
-import { ListRow } from "../ui/list-row";
 import { Dot } from "../ui/status";
+import { MediaButton } from "../ui/media-button";
 import {
   blur,
   color,
@@ -187,9 +186,8 @@ export function MediaLightboxViewer({
                 >
                   {/* The pin is the dot; the 40px around it is what the
                       pointer or finger gets. */}
-                  <ListRow
-                    variant="bare"
-                    {...stylex.props(styles.pin, focusStyles.ring)}
+                  <MediaButton
+                    xstyle={styles.pin}
                     onClick={() =>
                       setOpenAnnotation(open ? null : annotation.id)
                     }
@@ -197,7 +195,7 @@ export function MediaLightboxViewer({
                     aria-expanded={open}
                   >
                     <Dot tone="accent" size="badge" xstyle={styles.pinDot} />
-                  </ListRow>
+                  </MediaButton>
                   <div
                     {...stylex.props(
                       styles.note,
@@ -355,14 +353,9 @@ const styles = stylex.create({
     display: "grid",
     width: { default: controlHeight.xl, [media.phone]: controlHeight.touch },
     height: { default: controlHeight.xl, [media.phone]: controlHeight.touch },
-    flexShrink: 0,
     cursor: "pointer",
     placeItems: "center",
-    borderWidth: 0,
-    borderStyle: "none",
     borderRadius: radius.pill,
-    backgroundColor: color.transparent,
-    padding: space.s0,
   },
   pinDot: {
     boxShadow: lightbox.onMedia,

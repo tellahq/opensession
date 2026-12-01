@@ -802,6 +802,8 @@ export const geometry = stylex.defineConsts({
   contentEdgeShadow: "var(--content-edge-shadow)",
   /** A month grid: 36px day columns, 44px on a phone (still inside 390px). */
   monthWidth: "252px",
+  /** The named-range column beside a range calendar. */
+  rangeShortcuts: "148px",
   monthWidthPhone: "308px",
   /** The next card peeking out under a swipe deck's top one: a touch
    *  narrower, so its sides tuck in under the card. */

@@ -6,6 +6,10 @@ import {
   useState,
 } from "react";
 import { useIsPhone } from "../../hooks/useIsPhone";
+import { useEdgeSwipeBack } from "../../hooks/useEdgeSwipeBack";
+import { usePullToRefresh } from "../../hooks/usePullToRefresh";
+import { PULL_TRIGGER } from "../../lib/edge-swipe";
+import { Spinner } from "../../ui/spinner";
 import { useChannelMessages } from "../../hooks/useChannelMessages";
 import { useNavigation } from "../../hooks/useNavigation";
 import type { Route } from "../../lib/app-route";
@@ -18,7 +22,21 @@ import {
   type Conversation,
   type ConversationInfo,
 } from "../../lib/api/slack-channels";
-import { needsOlder, onJump, takeJump } from "../../lib/channel-jump";
+import {
+  dayTs,
+  jumpPresets,
+  landingTs,
+  needsOlder,
+  onJump,
+  takeJump,
+} from "../../lib/channel-jump";
+import {
+  heldBottom,
+  recallScroll,
+  rememberScroll,
+  topMark,
+  type ScrollMark,
+} from "../../lib/channel-scroll";
 import { sidebarGroups } from "../../lib/channel-section-model";
 import {
   useChannelSections,
@@ -36,9 +54,27 @@ import {
   channelsRoute,
   rememberChannel,
   useSlackConversations,
+  refreshConversations,
 } from "../../lib/slack-conversations";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  layer,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
 import { useConfirm } from "../../ui/confirm";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { toast } from "../../ui/toast";
@@ -71,20 +107,11 @@ import { FileDropZone } from "./FileDropZone";
 import { MeetingList, MeetingNotePanel } from "./MeetingsTab";
 import { ForwardDialog } from "./ForwardDialog";
 import { ImageViewer } from "./ImageViewer";
+import { JumpToDateDialog } from "./JumpToDateDialog";
+import { MuteButton } from "./MuteMenu";
 import { YouMenu } from "./YouMenu";
 import { UnreadsPage } from "./UnreadsPage";
 import { ThreadsPage } from "./ThreadsPage";
-
-/** A conversation's header and its thread's: the window row's height, the
- *  one every page's header row takes (ui/page.tsx), with the name at the
- *  page title's size. The conversation is a workspace, so the header spans
- *  it; its rule stays, since a chat is always scrolled to its newest line. */
-const CONVERSATION_HEADER =
-  "wco-chrome flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5 desktop:h-[var(--desktop-header-h)]";
-/** A conversation's own header: the Messages and Meetings tabs under it
- *  draw the divider instead. */
-const CONVERSATION_HEADER_ABOVE_TABS =
-  "wco-chrome flex h-12 shrink-0 items-center gap-2 px-5 desktop:h-[var(--desktop-header-h)]";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
@@ -127,6 +154,12 @@ function MessageList({
 }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const stick = useRef(anchor === "bottom");
+  // Switching back to a conversation opens where you were reading.
+  const saved = useRef(
+    anchor === "bottom" ? recallScroll(channelId) : undefined,
+  );
+  const restored = useRef(false);
+  const place = useRef<ScrollMark | null>(null);
   const items = layoutMessages(state.messages, undefined, state.unreadFrom);
   const [confirm, confirmDialog] = useConfirm();
   const [forwarding, setForwarding] = useState<ChannelMessage | null>(null);
@@ -169,6 +202,15 @@ function MessageList({
   const [jumpTo, setJumpTo] = useState(() => takeJump(channelId));
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const pagesLeft = useRef(10);
+  // Slack's Jump to on a day divider: a day's start, landing on the first
+  // message from then. Up to 20 older pages are read to get there.
+  const datedJump = useRef(false);
+  const [pickingDate, setPickingDate] = useState(false);
+  const jumpToDay = (ts: string) => {
+    datedJump.current = true;
+    pagesLeft.current = 20;
+    setJumpTo(ts);
+  };
   const stepJump = useEffectEvent(() => {
     if (!jumpTo || state.loading || state.loadingOlder) return;
     if (needsOlder(state.messages, jumpTo, state.hasMore, pagesLeft.current)) {
@@ -177,16 +219,22 @@ function MessageList({
       return;
     }
     setJumpTo(undefined);
-    const row = scrollRef.current?.querySelector(
-      `[data-ts="${CSS.escape(jumpTo)}"]`,
-    );
+    // A jump to a date lands on its first message.
+    const landing = landingTs(state.messages, jumpTo);
+    const row =
+      landing &&
+      scrollRef.current?.querySelector(`[data-ts="${CSS.escape(landing)}"]`);
     if (!row) {
-      toast("That message is too far back to show here");
+      toast(
+        datedJump.current
+          ? "No messages from then on here"
+          : "That message is too far back to show here",
+      );
       return;
     }
     stick.current = false;
-    row.scrollIntoView({ block: "center" });
-    setHighlighted(jumpTo);
+    row.scrollIntoView({ block: datedJump.current ? "start" : "center" });
+    setHighlighted(landing);
   });
   useEffect(() => {
     stepJump();
@@ -196,6 +244,7 @@ function MessageList({
     () =>
       onJump((key) => {
         if (key !== channelId) return;
+        datedJump.current = false;
         pagesLeft.current = 10;
         setJumpTo(takeJump(key));
       }),
@@ -206,7 +255,7 @@ function MessageList({
   const openAtNew = useEffectEvent(() => {
     if (openedAtNew.current || state.loading) return;
     openedAtNew.current = true;
-    if (jumpTo || !state.unreadFrom) return;
+    if (jumpTo || restored.current || !state.unreadFrom) return;
     const line = scrollRef.current?.querySelector("[data-new-line]");
     if (!line) return;
     stick.current = false;
@@ -244,6 +293,22 @@ function MessageList({
   const readScroll = (el: HTMLDivElement) => {
     const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     stick.current = atBottom;
+    if (anchor === "bottom") {
+      const viewTop = el.getBoundingClientRect().top;
+      place.current = atBottom
+        ? null
+        : topMark(
+            [...el.querySelectorAll<HTMLElement>("[data-ts]")].map((row) => {
+              const rect = row.getBoundingClientRect();
+              return {
+                ts: row.dataset.ts ?? "",
+                top: rect.top,
+                bottom: rect.bottom,
+              };
+            }),
+            viewTop,
+          );
+    }
     const nextAway = anchor === "bottom" && !atBottom;
     if (nextAway !== away) {
       setAway(nextAway);
@@ -264,6 +329,28 @@ function MessageList({
   };
   const previousFirst = useRef<string | undefined>(undefined);
   const previousLast = useRef<string | undefined>(undefined);
+  const restoreScroll = useEffectEvent(
+    (el: HTMLDivElement, first: string | undefined) => {
+      const mark = saved.current;
+      if (!mark || !first || jumpTo) return false;
+      saved.current = undefined;
+      const row = el.querySelector<HTMLElement>(
+        `[data-ts="${CSS.escape(mark.ts)}"]`,
+      );
+      if (!row) return false;
+      restored.current = true;
+      stick.current = false;
+      place.current = mark;
+      el.scrollTop +=
+        row.getBoundingClientRect().top -
+        el.getBoundingClientRect().top -
+        mark.offset;
+      previousHeight.current = el.scrollHeight;
+      previousFirst.current = first;
+      readScroll(el);
+      return true;
+    },
+  );
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -272,6 +359,8 @@ function MessageList({
     // Your own send shows, wherever you were reading.
     if (last?.pending && last.ts !== previousLast.current) stick.current = true;
     previousLast.current = last?.ts;
+    // Back where you were reading, the first time the messages show.
+    if (restoreScroll(el, first)) return;
     if (
       previousFirst.current &&
       first !== previousFirst.current &&
@@ -283,8 +372,13 @@ function MessageList({
     previousFirst.current = first;
   }, [state.messages]);
   useEffect(() => {
+    if (restored.current) return;
     stick.current = anchor === "bottom";
     previousFirst.current = undefined;
+  }, [channelId, anchor]);
+  useEffect(() => {
+    if (anchor !== "bottom") return;
+    return () => rememberScroll(channelId, place.current);
   }, [channelId, anchor]);
   // Images and files load after the messages lay out: keep the bottom in
   // view while you are there.
@@ -293,31 +387,36 @@ function MessageList({
     const el = scrollRef.current;
     const content = contentRef.current;
     if (!el || !content) return;
+    // The frame itself gets shorter when the phone keyboard opens or the
+    // composer grows: hold the bottom edge so the latest stays in view.
+    let frameHeight = el.clientHeight;
     const observer = new ResizeObserver(() => {
       if (stick.current) el.scrollTop = el.scrollHeight;
+      else if (el.clientHeight !== frameHeight)
+        el.scrollTop = heldBottom(el.scrollTop, frameHeight, el.clientHeight);
+      frameHeight = el.clientHeight;
       previousHeight.current = el.scrollHeight;
     });
     observer.observe(content);
+    observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
   return (
     <div
-      className={cn(
-        "relative flex min-h-0 flex-col",
+      {...stylex.props(
+        styles.listFrame,
         // Top: only as tall as the thread, so the composer follows it.
-        anchor === "bottom" ? "flex-1" : "flex-initial",
+        anchor === "top" && styles.scrollTop,
       )}
     >
       {pinnedDay && (
-        <div className="pointer-events-none absolute inset-x-0 top-2 z-sticky flex justify-center">
-          <span className="rounded-full border border-line bg-surface px-3.5 py-0.5 text-meta font-semibold text-fg">
-            {pinnedDay}
-          </span>
+        <div {...stylex.props(styles.floatRow, styles.pinnedDay)}>
+          <span {...stylex.props(styles.dayPill)}>{pinnedDay}</span>
         </div>
       )}
       {away && (
-        <div className="absolute inset-x-0 bottom-3 z-sticky flex justify-center">
+        <div {...stylex.props(styles.floatRow, styles.jumpLatest)}>
           <Button
             variant="default"
             size="md"
@@ -332,21 +431,18 @@ function MessageList({
       )}
       <div
         ref={scrollRef}
-        className={cn(
-          "min-h-0 overflow-y-auto",
-          anchor === "bottom" ? "flex-1" : "flex-initial",
-        )}
+        {...stylex.props(styles.scroll, anchor === "top" && styles.scrollTop)}
         onScroll={(event) => readScroll(event.currentTarget)}
       >
         <div
           ref={contentRef}
-          className={cn(
-            "flex min-h-full flex-col pt-4 pb-2",
-            anchor === "bottom" && "justify-end",
+          {...stylex.props(
+            styles.messages,
+            anchor === "bottom" && styles.messagesBottom,
           )}
         >
           {state.hasMore && onOpenThread && (
-            <div className="mb-2 flex justify-center">
+            <div {...stylex.props(styles.loadMore)}>
               <Button
                 size="sm"
                 variant="ghost"
@@ -359,17 +455,17 @@ function MessageList({
           )}
           {intro}
           {state.loading && !state.messages.length ? (
-            <LoadingState className="py-10" />
+            <LoadingState />
           ) : state.error && !state.messages.length ? (
             <InlineAlert
               appearance="plain"
               onRetry={state.reload}
-              className="mx-3 my-6"
+              xstyle={styles.listAlert}
             >
               {state.error}
             </InlineAlert>
           ) : !state.messages.length && !intro ? (
-            <EmptyState className="py-10" title="No messages yet" />
+            <EmptyState title="No messages yet" />
           ) : (
             items.map((item) =>
               item.kind === "new" ? (
@@ -379,21 +475,49 @@ function MessageList({
                   data-new-line
                   role="separator"
                   aria-label="New messages"
-                  className="my-1 flex scroll-mt-4 items-center gap-2 pr-5"
+                  {...stylex.props(styles.newLine)}
                 >
-                  <span className="h-px flex-1 bg-red" />
-                  <span className="text-meta font-semibold text-red">New</span>
+                  <span {...stylex.props(styles.newRule)} />
+                  <span {...stylex.props(styles.newWord)}>New</span>
                 </div>
               ) : item.kind === "day" ? (
                 // Slack's day divider: a rule across, the day in a pill on it.
                 <div
                   key={item.key}
                   data-day={item.label}
-                  className="relative my-3 flex justify-center before:absolute before:inset-x-0 before:top-1/2 before:h-px before:bg-divider"
+                  {...stylex.props(styles.day)}
                 >
-                  <span className="relative rounded-full border border-line bg-surface px-3.5 py-0.5 text-meta font-semibold text-fg">
-                    {item.label}
-                  </span>
+                  <Menu.Root>
+                    <Menu.Trigger
+                      render={
+                        <ListRow
+                          variant="bare"
+                          aria-label={`${item.label}, jump to a date`}
+                          className={classString(styles.dayPill)}
+                        />
+                      }
+                    >
+                      {item.label}
+                    </Menu.Trigger>
+                    <Menu.Popup align="center">
+                      <Menu.GroupLabel>Jump to</Menu.GroupLabel>
+                      <Menu.Item onClick={toLatest}>
+                        <Menu.Label>Most recent</Menu.Label>
+                      </Menu.Item>
+                      {jumpPresets().map((preset) => (
+                        <Menu.Item
+                          key={preset.label}
+                          onClick={() => jumpToDay(preset.ts)}
+                        >
+                          <Menu.Label>{preset.label}</Menu.Label>
+                        </Menu.Item>
+                      ))}
+                      <Menu.Separator />
+                      <Menu.Item onClick={() => setPickingDate(true)}>
+                        <Menu.Label>Jump to a specific date…</Menu.Label>
+                      </Menu.Item>
+                    </Menu.Popup>
+                  </Menu.Root>
                 </div>
               ) : (
                 <ChannelMessageRow
@@ -443,6 +567,14 @@ function MessageList({
           )}
         </div>
         {confirmDialog}
+        <JumpToDateDialog
+          open={pickingDate}
+          onClose={() => setPickingDate(false)}
+          onJump={(date) => {
+            setPickingDate(false);
+            jumpToDay(dayTs(date));
+          }}
+        />
         <ForwardDialog
           message={forwarding}
           from={conversationId}
@@ -485,10 +617,14 @@ function ThreadPanel({
   onOpenImage,
   quiet = false,
   onClose,
+  onSent,
   docked = false,
 }: {
   channelId: string;
   thread: string;
+  /** A reply went out: the channel reads its reply count, and a reply also
+   *  sent to the channel, again. */
+  onSent?: () => void;
   /** Opened beside a picture: leave the keys to the image viewer. */
   quiet?: boolean;
   onOpenImage: (message: ChannelMessage, index: number) => void;
@@ -507,30 +643,34 @@ function ThreadPanel({
   const replies = useChannelMessages(channelId, thread);
   const phone = useIsPhone();
   const composer = useRef<ComposerHandle>(null);
+  // On a phone the thread covers the channel: swipe in from the edge to go
+  // back to it.
+  const swipe = useEdgeSwipeBack(phone && !docked ? onClose : undefined);
   return (
     <aside
       aria-label="Thread"
-      className={cn(
-        "flex min-h-0 flex-col",
+      {...swipe}
+      {...stylex.props(
+        styles.thread,
         docked
-          ? "h-full"
+          ? styles.threadDocked
           : phone
-            ? "absolute inset-0 z-float bg-surface"
-            : "w-[min(420px,42%)] shrink-0 border-l border-divider",
+            ? styles.threadPhone
+            : styles.threadDesktop,
       )}
     >
       <FileDropZone
         label="Upload to this thread"
         disabled={!replies.asUser}
         onFiles={(files) => composer.current?.addFiles(files)}
-        className="flex min-h-0 flex-1 flex-col"
+        className={classString(styles.fill)}
       >
-        <header className={CONVERSATION_HEADER}>
-          <div className="min-w-0 flex-1">
-            <span className="text-label font-medium text-fg">Thread</span>
-            <span className="ml-2 truncate text-meta text-faint">
-              {channelLabel}
-            </span>
+        <header
+          className={`wco-chrome ${classString(styles.header, styles.headerRule)}`}
+        >
+          <div {...stylex.props(styles.threadTitle)}>
+            <span {...stylex.props(styles.threadWord)}>Thread</span>
+            <span {...stylex.props(styles.threadChannel)}>{channelLabel}</span>
           </div>
           {!phone && onClose && (
             <Tooltip label="Close thread">
@@ -552,7 +692,7 @@ function ThreadPanel({
           onOpenImage={onOpenImage}
           intro={
             parent && (
-              <div className="mb-1">
+              <div {...stylex.props(styles.parent)}>
                 <ChannelMessageRow
                   channelId={channelId}
                   message={parent}
@@ -567,7 +707,7 @@ function ThreadPanel({
                 {/* Slack's "15 replies" rule between the message and its
                   thread. */}
                 {!!parent.replyCount && (
-                  <div className="flex items-center gap-3 px-5 pt-3 pb-1 text-meta text-dim after:h-px after:flex-1 after:bg-divider">
+                  <div {...stylex.props(styles.repliesRule)}>
                     {parent.replyCount}{" "}
                     {parent.replyCount === 1 ? "reply" : "replies"}
                   </div>
@@ -576,7 +716,7 @@ function ThreadPanel({
             )
           }
         />
-        <div className="shrink-0 px-5 pt-1 pb-[max(16px,env(safe-area-inset-bottom))] phone:px-3">
+        <div {...stylex.props(styles.composer)}>
           <ChannelComposer
             key={thread}
             draftOf={{ channelId, thread }}
@@ -584,7 +724,12 @@ function ThreadPanel({
             disabled={!replies.asUser}
             disabledHint={NO_GRANT_HINT}
             broadcastLabel={`Also send to ${channelLabel}`}
-            onSend={replies.send}
+            onSend={(text, broadcast, files) =>
+              replies.send(text, broadcast, files).then((ok) => {
+                if (ok) onSent?.();
+                return ok;
+              })
+            }
             onSchedule={replies.schedule}
             onEditLast={() => editLast(replies)}
             autoFocus={!phone && !quiet}
@@ -633,7 +778,7 @@ export function SlackThreadPane({
     index: number;
   } | null>(null);
   return (
-    <div className="relative flex h-full min-h-0 flex-col">
+    <div {...stylex.props(styles.threadPane)}>
       <ThreadPanel
         key={`${channelId}:${thread}`}
         channelId={channelId}
@@ -675,6 +820,7 @@ export function ChannelsPage({
 }) {
   const phone = useIsPhone();
   const { payload, error } = useSlackConversations(!route.id || phone);
+  const pullToRefresh = usePullToRefresh(refreshConversations);
   const navigation = useNavigation();
 
   // Option+Up and Down step through the sidebar's conversations, as in
@@ -722,7 +868,7 @@ export function ChannelsPage({
     return (
       <EmptyState
         placement="page"
-        className="mx-auto"
+        xstyle={styles.centered}
         icon={<IconHash size={22} />}
         title="Connect Slack"
         action={
@@ -751,7 +897,25 @@ export function ChannelsPage({
   if (!route.id) {
     if (phone)
       return (
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-[var(--header-h,0px)] pb-6">
+        <div {...stylex.props(styles.phoneList)} {...pullToRefresh.handlers}>
+          {/* Pull down from the top to read the list from Slack again. */}
+          {pullToRefresh.pull > 0 && (
+            <div
+              aria-live="polite"
+              {...stylex.props(styles.pullSlot)}
+              style={{ height: pullToRefresh.pull }}
+            >
+              <Spinner
+                size="md"
+                aria-label={
+                  pullToRefresh.refreshing ? "Refreshing" : "Pull to refresh"
+                }
+                style={{
+                  opacity: Math.min(1, pullToRefresh.pull / PULL_TRIGGER),
+                }}
+              />
+            </div>
+          )}
           <YouMenu row />
           <ConversationList
             conversations={payload?.conversations ?? []}
@@ -764,11 +928,11 @@ export function ChannelsPage({
         </div>
       );
     return error ? (
-      <InlineAlert appearance="plain" className="m-auto">
+      <InlineAlert appearance="plain" xstyle={styles.mAuto}>
         {error}
       </InlineAlert>
     ) : (
-      <LoadingState className="m-auto" />
+      <LoadingState xstyle={styles.mAuto} />
     );
   }
 
@@ -917,49 +1081,53 @@ function ConversationView({
   };
 
   return (
-    <div className="relative flex min-h-0 flex-1">
+    <div {...stylex.props(styles.page)}>
       <FileDropZone
         label={label ? `Upload to ${label}` : "Upload"}
         disabled={!main.asUser || meetings}
         onFiles={(files) => composer.current?.addFiles(files)}
-        className="flex min-w-0 flex-1 flex-col"
+        className={classString(styles.main)}
       >
         <section
           aria-label={label || "Channel"}
-          className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+          {...stylex.props(styles.section)}
         >
-          <header className={CONVERSATION_HEADER_ABOVE_TABS}>
+          <header className={`wco-chrome ${classString(styles.header)}`}>
             {isChannel && head ? (
               // Slack opens a channel's details from its name.
               <ListRow
                 onClick={() => setDetailsTab("about")}
                 aria-label={`${label} details`}
-                className="-ml-1.5 w-auto shrink items-center gap-2 rounded-lg px-1.5 py-1"
+                variant="bare"
+                xstyle={[
+                  styles.headerRow,
+                  styles.nameRow,
+                  focusStyles.ringInset,
+                ]}
               >
                 <ConversationGlyph conversation={head} size={20} />
-                <h1 className="m-0 min-w-0 truncate text-label font-medium text-fg">
-                  {head.name}
-                </h1>
+                <h1 {...stylex.props(styles.title)}>{head.name}</h1>
               </ListRow>
             ) : (
               <>
                 {head && <ConversationGlyph conversation={head} size={20} />}
-                <h1 className="m-0 min-w-0 truncate text-label font-medium text-fg">
-                  {head?.name ?? ""}
-                </h1>
+                <h1 {...stylex.props(styles.title)}>{head?.name ?? ""}</h1>
               </>
             )}
             {info?.topic && (
-              <span className="ml-3 min-w-0 flex-1 truncate text-body text-dim phone:hidden">
-                {info.topic}
-              </span>
+              <span {...stylex.props(styles.topic)}>{info.topic}</span>
             )}
-            <div className="ml-auto flex shrink-0 items-center gap-1">
+            <div {...stylex.props(styles.tools)}>
               {info?.memberCount !== undefined &&
                 (info.kind === "channel" || info.kind === "private") && (
                   <ListRow
                     onClick={() => setDetailsTab("members")}
-                    className="w-auto items-center gap-1 rounded-lg px-1.5 py-1 text-body text-dim tabular-nums hover:text-fg"
+                    variant="bare"
+                    xstyle={[
+                      styles.headerRow,
+                      styles.membersRow,
+                      focusStyles.ringInset,
+                    ]}
                     aria-label={`${info.memberCount} ${info.memberCount === 1 ? "member" : "members"}`}
                   >
                     <IconPeople size={20} />
@@ -977,6 +1145,7 @@ function ConversationView({
                   />
                 </Tooltip>
               )}
+              {label && <MuteButton id={channelId} />}
               {label && (
                 <ChannelCallButton channelId={channelId} label={label} />
               )}
@@ -1005,7 +1174,7 @@ function ConversationView({
             </div>
           </header>
           {/* Slack's tabs under a conversation's name. */}
-          <div className="flex shrink-0 border-b border-divider-soft px-3.5">
+          <div {...stylex.props(styles.tabs)}>
             <UnderlineTabs.Root
               label="Conversation views"
               value={meetings ? "meetings" : "messages"}
@@ -1032,18 +1201,15 @@ function ConversationView({
               onOpenImage={viewImage}
             />
           )}
-          <div
-            hidden={meetings}
-            className="shrink-0 px-5 pt-1 pb-[max(16px,env(safe-area-inset-bottom))] phone:px-3"
-          >
+          <div hidden={meetings} {...stylex.props(styles.composer)}>
             {isChannel && info?.isMember === false ? (
               // Slack's preview of a channel you are not in: read it, then join.
-              <div className="flex flex-wrap items-center gap-3 rounded-xl bg-panel px-4 py-3">
-                <div className="flex min-w-0 flex-1 basis-60 flex-col">
-                  <span className="truncate text-item-title font-semibold text-fg">
+              <div {...stylex.props(styles.join)}>
+                <div {...stylex.props(styles.joinText)}>
+                  <span {...stylex.props(styles.joinTitle)}>
                     You're not in {label}
                   </span>
-                  <span className="text-meta text-dim">
+                  <span {...stylex.props(styles.joinBody)}>
                     Join to post, react and get its messages in your sidebar.
                   </span>
                 </div>
@@ -1119,6 +1285,7 @@ function ConversationView({
           channelLabel={label}
           parent={parent}
           onReactParent={main.react}
+          onSent={main.reload}
           onOpenImage={(message, index) => viewImage(message, index, true)}
           quiet={!!viewing}
           onClose={() => {
@@ -1130,3 +1297,317 @@ function ConversationView({
     </div>
   );
 }
+
+const styles = stylex.create({
+  scroll: { minHeight: 0, flex: "1 1 0%", overflowY: "auto" },
+  scrollTop: { flex: "0 1 auto" },
+  messages: {
+    display: "flex",
+    minHeight: "100%",
+    flexDirection: "column",
+    paddingTop: space.s16,
+    paddingBottom: space.s8,
+  },
+  /** Short conversations sit at the bottom, by the composer, as in Slack. */
+  messagesBottom: { justifyContent: "flex-end" },
+  /** The list and what floats over it: the day you are in, and the way
+   *  back down. */
+  listFrame: {
+    position: "relative",
+    display: "flex",
+    minHeight: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+  },
+  floatRow: {
+    position: "absolute",
+    insetInline: 0,
+    zIndex: layer.sticky,
+    display: "flex",
+    justifyContent: "center",
+  },
+  pinnedDay: { pointerEvents: "none", top: space.s8 },
+  jumpLatest: { bottom: space.s12 },
+  loadMore: {
+    marginBottom: space.s8,
+    display: "flex",
+    justifyContent: "center",
+  },
+  listAlert: { marginInline: space.s12, marginBlock: space.s24 },
+  /** Slack's "New" line: a red rule with the word at its end. */
+  newLine: {
+    marginBlock: space.s4,
+    display: "flex",
+    scrollMarginTop: space.s16,
+    alignItems: "center",
+    gap: space.s8,
+    paddingRight: space.s20,
+  },
+  newRule: {
+    height: stroke.hairline,
+    flex: "1 1 0%",
+    backgroundColor: color.red,
+  },
+  newWord: { fontSize: text.meta, fontWeight: weight.strong, color: color.red },
+  /** Slack's day divider: a rule across, the day in a pill on it. */
+  day: {
+    position: "relative",
+    marginBlock: space.s12,
+    display: "flex",
+    justifyContent: "center",
+    "::before": {
+      content: '""',
+      position: "absolute",
+      insetInline: 0,
+      top: "50%",
+      height: stroke.hairline,
+      backgroundColor: color.divider,
+    },
+  },
+  dayPill: {
+    position: "relative",
+    borderRadius: radius.pill,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: color.line,
+    backgroundColor: color.page,
+    paddingInline: space.s14,
+    paddingBlock: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  thread: { display: "flex", minHeight: 0, flexDirection: "column" },
+  /** A Slack thread in a session's side panel, with room for a picture
+   *  over it. */
+  threadPane: {
+    position: "relative",
+    display: "flex",
+    height: "100%",
+    minHeight: 0,
+    flexDirection: "column",
+  },
+  /** Filling a session's side panel, which brings its own edge. */
+  threadDocked: { height: "100%" },
+  /** A phone's thread covers the conversation. */
+  threadPhone: {
+    position: "absolute",
+    inset: 0,
+    zIndex: layer.float,
+    backgroundColor: color.page,
+  },
+  threadDesktop: {
+    width: channelScale.threadWidth,
+    flexShrink: 0,
+    borderLeftWidth: stroke.hairline,
+    borderLeftStyle: "solid",
+    borderLeftColor: color.divider,
+  },
+  fill: {
+    display: "flex",
+    minHeight: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+  },
+  /** A conversation's header and its thread's: the window row's height,
+   *  the one every page's header row takes (ui/page.tsx). */
+  header: {
+    display: "flex",
+    height: {
+      default: space.s48,
+      [media.desktop]: geometry.desktopHeaderHeight,
+    },
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s20,
+  },
+  /** The thread's keeps its rule; a conversation's tabs draw it instead. */
+  headerRule: {
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.dividerSoft,
+  },
+  /** Slack's Messages and Meetings tabs under a conversation's name. */
+  tabs: {
+    display: "flex",
+    flexShrink: 0,
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.dividerSoft,
+    paddingInline: space.s14,
+  },
+  threadTitle: { minWidth: 0, flex: "1 1 0%" },
+  threadWord: {
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  threadChannel: {
+    marginLeft: space.s8,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  parent: { marginBottom: space.s4 },
+  /** Slack's "15 replies" rule between a message and its thread. */
+  repliesRule: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s12,
+    paddingInline: space.s20,
+    paddingTop: space.s12,
+    paddingBottom: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+    "::after": {
+      content: '""',
+      height: stroke.hairline,
+      flex: "1 1 0%",
+      backgroundColor: color.divider,
+    },
+  },
+  composer: {
+    flexShrink: 0,
+    paddingInline: { default: space.s20, [media.phone]: space.s12 },
+    paddingTop: space.s4,
+    paddingBottom: geometry.pagePadBottom,
+  },
+  centered: { marginInline: "auto" },
+  phoneList: {
+    minHeight: 0,
+    flex: "1 1 0%",
+    overflowY: "auto",
+    paddingInline: space.s8,
+    paddingTop: channelScale.belowHeader,
+    paddingBottom: space.s24,
+  },
+  mAuto: { margin: "auto" },
+  pullSlot: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  page: {
+    position: "relative",
+    display: "flex",
+    minHeight: 0,
+    flex: "1 1 0%",
+  },
+  main: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+  },
+  section: {
+    position: "relative",
+    display: "flex",
+    minHeight: 0,
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+  },
+  /** A pressable part of the header (the name, the member count): a list
+   *  row's wash, hugging its content. */
+  headerRow: {
+    display: "flex",
+    width: "auto",
+    minWidth: 0,
+    alignItems: "center",
+    textAlign: "left",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s6,
+    paddingBlock: space.s4,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  nameRow: {
+    marginLeft: `calc(-1 * ${space.s6})`,
+    flexShrink: 1,
+    gap: space.s8,
+  },
+  membersRow: {
+    gap: space.s4,
+    fontSize: text.body,
+    fontVariantNumeric: "tabular-nums",
+    color: {
+      default: color.dim,
+      ":hover": { default: color.dim, [media.hover]: color.fg },
+    },
+  },
+  title: {
+    margin: 0,
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  topic: {
+    marginLeft: space.s12,
+    minWidth: 0,
+    flex: "1 1 0%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.body,
+    color: color.dim,
+    display: { default: null, [media.phone]: "none" },
+  },
+  tools: {
+    marginLeft: "auto",
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+  /** Slack's preview of a channel you are not in: read it, then join. */
+  join: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s12,
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    paddingInline: space.s16,
+    paddingBlock: space.s12,
+  },
+  joinText: {
+    display: "flex",
+    minWidth: 0,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: channelScale.joinTextBasis,
+    flexDirection: "column",
+  },
+  joinTitle: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  joinBody: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+});

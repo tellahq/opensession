@@ -273,15 +273,15 @@ export function MeetingList({
 
   if (error)
     return (
-      <InlineAlert appearance="plain" className={cls(styles.centered)}>
+      <InlineAlert appearance="plain" xstyle={styles.centered}>
         {error}
       </InlineAlert>
     );
-  if (!notes) return <LoadingState className={cls(styles.centered)} />;
+  if (!notes) return <LoadingState xstyle={styles.centered} />;
   if (!notes.length)
     return (
       <EmptyState
-        className={cls(styles.centered, styles.emptyWidth)}
+        xstyle={[styles.centered, styles.emptyWidth]}
         icon={<IconHeadphones size={22} />}
         title="No meeting notes yet"
       >
@@ -432,11 +432,11 @@ export function MeetingNotePanel({
         )}
       </header>
       {error ? (
-        <InlineAlert appearance="plain" className={cls(styles.centered)}>
+        <InlineAlert appearance="plain" xstyle={styles.centered}>
           {error}
         </InlineAlert>
       ) : !note ? (
-        <LoadingState className={cls(styles.centered)} />
+        <LoadingState xstyle={styles.centered} />
       ) : (
         <div {...stylex.props(styles.panelBody)}>
           <h2 {...stylex.props(styles.noteTitle)}>{note.title}</h2>

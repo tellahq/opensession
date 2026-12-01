@@ -1,3 +1,23 @@
+import * as stylex from "@stylexjs/stylex";
+import { channelState } from "../../lib/channel-page";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
+import {
+  CHANNEL_DIALOG_MODAL_TIGHT,
+  CHANNEL_DIALOG_SHEET_TIGHT,
+} from "../../lib/channel-dialog";
 import { useEffect, useState } from "react";
 import type { SlackMentionUser } from "../../../shared/slack-mentions";
 import { useIsPhone } from "../../hooks/useIsPhone";
@@ -5,6 +25,7 @@ import { fetchSlackUsers } from "../../lib/api/shipped-changes";
 import { startConversation } from "../../lib/channel-open";
 import { pickCandidates } from "../../lib/new-message-model";
 import { Button } from "../../ui/button";
+import { focusStyles } from "../../ui/focus-styles";
 import { Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { ResponsiveDialog } from "../../ui/sheet";
@@ -75,13 +96,11 @@ export function NewMessageDialog({
       onClose={close}
       phone={phone}
       label="New message"
-      modalClassName="flex w-120 max-w-full flex-col gap-3 p-5"
-      sheetClassName="flex flex-col gap-3 px-5 pb-5"
+      modalXstyle={CHANNEL_DIALOG_MODAL_TIGHT}
+      sheetXstyle={CHANNEL_DIALOG_SHEET_TIGHT}
     >
-      <div className="flex items-center gap-2">
-        <h2 className="m-0 flex-1 text-dialog-title font-bold text-fg">
-          New message
-        </h2>
+      <div {...stylex.props(styles.head)}>
+        <h2 {...stylex.props(styles.title)}>New message</h2>
         <Button
           variant="ghost"
           size="md"
@@ -91,7 +110,7 @@ export function NewMessageDialog({
         />
       </div>
       {!!picked.length && (
-        <div className="flex flex-wrap gap-1.5" aria-label="To">
+        <div {...stylex.props(styles.picked)} aria-label="To">
           {picked.map((person) => (
             <ListRow
               key={person.id}
@@ -99,16 +118,17 @@ export function NewMessageDialog({
               onClick={() =>
                 setPicked(picked.filter((p) => p.id !== person.id))
               }
-              className="w-auto items-center gap-1.5 rounded-md bg-hover py-0.5 pr-1.5 pl-0.5 text-label text-fg hover:bg-pressed"
+              variant="bare"
+              xstyle={[styles.chip, focusStyles.ringInset]}
             >
               <UserAvatar
                 name={person.realName || person.name}
                 image={person.image}
                 size={20}
-                className="rounded-sm"
+                style={{ borderRadius: radius.sm }}
               />
               {person.realName || person.name}
-              <span className="text-faint">{REMOVE_GLYPH}</span>
+              <span {...stylex.props(styles.faint)}>{REMOVE_GLYPH}</span>
             </ListRow>
           ))}
         </div>
@@ -139,11 +159,11 @@ export function NewMessageDialog({
             setPicked(picked.slice(0, -1));
         }}
       />
-      <div className="-mx-2 flex max-h-90 min-h-0 flex-col overflow-y-auto">
+      <div {...stylex.props(styles.list)}>
         {people === null ? (
-          <LoadingState className="py-8" />
+          <LoadingState xstyle={channelState.pad32} />
         ) : !candidates.length ? (
-          <p className="m-0 px-2 py-4 text-body text-faint">
+          <p {...stylex.props(styles.none)}>
             {query ? "No one by that name" : "Everyone's picked"}
           </p>
         ) : (
@@ -152,19 +172,21 @@ export function NewMessageDialog({
               key={person.id}
               disabled={full}
               onClick={() => pick(person)}
-              className="items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-hover phone:min-h-11"
+              variant="bare"
+              xstyle={[styles.person, focusStyles.ringInset]}
             >
               <UserAvatar
                 name={person.realName || person.name}
                 image={person.image}
                 size={32}
-                className="shrink-0 rounded-md"
+                className={classString(styles.shrink0)}
+                style={{ borderRadius: radius.md }}
               />
-              <span className="min-w-0 truncate text-body text-fg">
+              <span {...stylex.props(styles.truncate, styles.name)}>
                 {person.realName || person.name}
               </span>
               {person.realName && (
-                <span className="min-w-0 truncate text-meta text-faint">
+                <span {...stylex.props(styles.truncate, styles.handle)}>
                   {person.name}
                 </span>
               )}
@@ -172,7 +194,7 @@ export function NewMessageDialog({
           ))
         )}
       </div>
-      <div className="flex justify-end gap-2">
+      <div {...stylex.props(styles.footer)}>
         <Button variant="ghost" onClick={close}>
           Cancel
         </Button>
@@ -187,3 +209,94 @@ export function NewMessageDialog({
     </ResponsiveDialog>
   );
 }
+
+const COLORS =
+  "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke";
+
+const styles = stylex.create({
+  head: { display: "flex", alignItems: "center", gap: space.s8 },
+  title: {
+    margin: 0,
+    flex: "1 1 0%",
+    fontSize: text.dialogTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  footer: { display: "flex", justifyContent: "flex-end", gap: space.s8 },
+  picked: { display: "flex", flexWrap: "wrap", gap: space.s6 },
+  /** A picked person: a chip that removes them. */
+  chip: {
+    display: "flex",
+    width: "auto",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+    textAlign: "left",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: color.hover,
+      ":hover": { default: color.hover, [media.hover]: color.pressed },
+    },
+    paddingTop: space.s2,
+    paddingBottom: space.s2,
+    paddingRight: space.s6,
+    paddingLeft: space.s2,
+    fontSize: text.label,
+    color: color.fg,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    transitionProperty: COLORS,
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  faint: { color: color.faint },
+  list: {
+    marginInline: `calc(-1 * ${space.s8})`,
+    display: "flex",
+    maxHeight: channelScale.dialogListMaxHeight,
+    minHeight: 0,
+    flexDirection: "column",
+    overflowY: "auto",
+  },
+  none: {
+    margin: 0,
+    paddingInline: space.s8,
+    paddingBlock: space.s16,
+    fontSize: text.body,
+    color: color.faint,
+  },
+  person: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s12,
+    textAlign: "left",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    opacity: { default: null, ":disabled": channelScale.pendingOpacity },
+    transitionProperty: COLORS,
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  shrink0: { flexShrink: 0 },
+  truncate: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  name: { fontSize: text.body, color: color.fg },
+  handle: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});

@@ -75,3 +75,16 @@ describe("picker search", () => {
     expect(emojiSearch("  ")).toEqual([]);
   });
 });
+
+test("a workspace emoji you use counts toward Frequently used", async () => {
+  const { frequentEmoji } = await import("./emoji-frequent");
+  const custom = [
+    { name: "ship-it", char: ":ship-it:", url: "https://x.test/s.png" },
+  ];
+  expect(frequentEmoji(["ship-it", "ship-it"], 3, custom)[0]?.name).toBe(
+    "ship-it",
+  );
+  expect(frequentEmoji(["ship-it"], 3).some((e) => e.name === "ship-it")).toBe(
+    false,
+  );
+});

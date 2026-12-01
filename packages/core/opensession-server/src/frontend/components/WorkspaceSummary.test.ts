@@ -15,6 +15,9 @@ const addSource = await Bun.file(
 const rowSource = await Bun.file(
   new URL("./WorkspaceSummaryRow.tsx", import.meta.url),
 ).text();
+const classesSource = await Bun.file(
+  new URL("../lib/workspace-summary-classes.ts", import.meta.url),
+).text();
 const apiSource = await Bun.file(
   new URL("../lib/api/workspaces.ts", import.meta.url),
 ).text();
@@ -54,12 +57,18 @@ test("the Changes row lists files, and commits only when there is no file diff",
   expect(summarySource).toContain("(showDiffChanges ? (");
   expect(summarySource).not.toContain("<Segmented");
   expect(summarySource).toContain(
-    "<span className={WS_SUMMARY_LABEL}>Changes</span>",
+    "<span {...stylex.props(wsSummary.label)}>Changes</span>",
   );
   expect(summarySource).toContain("prCommits.map(prCommittedRow)");
   expect(summarySource).toContain("commits.map(committedRow)");
   expect(summarySource).not.toContain("<span>Committed</span>");
-  expect(summarySource).not.toContain(">Changes</div>");
+  // The only "Changes" block is a commit's patch header, not a section.
+  expect(
+    summarySource.match(/>Changes<\/div>/g)?.length ?? 0,
+  ).toBeLessThanOrEqual(1);
+  expect(summarySource).toContain(
+    "{...stylex.props(styles.commitPatchHead)}>Changes</div>",
+  );
 });
 
 test("a commit opens its details and code changes in a nested overlay", () => {
@@ -90,7 +99,7 @@ test("reviewers stay hidden until a pull request is connected", () => {
   expect(summarySource).toContain(
     "const hasConnectedPr = sessionHasConnectedPr(session)",
   );
-  expect(summarySource).toContain('!hasConnectedPr && "hidden!"');
+  expect(summarySource).toContain("!hasConnectedPr && styles.hidden");
 });
 
 test("an assigned reviewer can be changed or cleared from the summary", () => {
@@ -117,7 +126,7 @@ test("adding a reviewer is a + on the Review heading", () => {
   expect(collaboratorsSource).not.toContain("No collaborators");
   // An empty section is one row with its own glyph, never a bare heading.
   expect(summarySource).toContain('action="Ask for review"');
-  expect(summarySource).toContain('reviewEmpty && "hidden"');
+  expect(summarySource).toContain("reviewEmpty && styles.hidden");
 });
 
 test("collaborators are added from the ⋯ menu, and the summary card lists them once there are any", () => {
@@ -137,24 +146,25 @@ test("collaborators are added from the ⋯ menu, and the summary card lists them
 });
 
 test("popup review heading keeps a small gap after a lone PR band", () => {
-  expect(summarySource).toContain('"[&>.ws-summary-band:last-child]:mb-0"');
+  // The band drops its bottom margin as the flush group's last child
+  // (lib/workspace-summary-classes), and Review right under it keeps 4px.
+  expect(classesSource).toMatch(
+    /\[stylex\.when\.ancestor\(":is\(\[data-flush\]\)", wsGroupMarker\)\]: \{\s*default: space\.s4,\s*":last-child": space\.s0,/,
+  );
   expect(summarySource).toContain(
-    '"[.ws-summary-pr-group:has(>.ws-summary-band:last-child)+.ws-summary-review-group_&]:mt-1"',
+    '":is(.ws-summary-pr-group:has(> .ws-summary-band:last-child) + .ws-summary-review-group)"',
   );
 });
 
 test("an empty section's add row keeps a gap only right under the PR band", () => {
   // Flush under the PR band, an empty Collaborators row read as part of it.
   expect(addSource).toContain('render={<WorkspaceSummaryRow kind="add" />}');
-  expect(rowSource).toContain('kind === "add" && "ws-summary-add-row"');
-  expect(summarySource).toContain(
-    '"[&_.ws-summary-pr-group:has(>.ws-summary-band)+div_.ws-summary-add-row]:mt-2"',
-  );
-  expect(summarySource).toContain(
-    '"[&_.ws-summary-pr-group:has(>.ws-summary-band)+.ws-summary-review-off+div_.ws-summary-add-row]:mt-2"',
+  expect(rowSource).toContain('kind === "add" && styles.add');
+  expect(rowSource).toContain(
+    '":is(.ws-summary-pr-group:has(> .ws-summary-band) + div, .ws-summary-pr-group:has(> .ws-summary-band) + .ws-summary-review-off + div)"',
   );
   // After Review's rows it is one more row of the list, not a new gap.
-  expect(summarySource).not.toContain("~div_.ws-summary-add-row]");
+  expect(rowSource).not.toContain("~ div");
 });
 
 test("a stale automated review offers an inline re-review action", () => {
@@ -173,8 +183,6 @@ test("the review label opens the review with an adjacent arrow", () => {
   // A plain ghost Button with a trailing chevron: no restyle that strips
   // its padding, wash or press to pass for text.
   expect(summarySource).toContain("trailing={<IconChevronRight size={20} />}");
-  expect(summarySource).not.toContain("group-hover/review:translate-x-0.5");
-  expect(summarySource).not.toContain("w-[calc(100%+16px)]");
   expect(summarySource).not.toContain(
     ">\n              Open\n            </Button>",
   );

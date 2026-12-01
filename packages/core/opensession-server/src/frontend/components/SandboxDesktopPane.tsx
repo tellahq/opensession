@@ -1,3 +1,16 @@
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  controlHeight,
+  geometry,
+  layer,
+  leading,
+  opacity,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Dot } from "../ui/status";
 import { ApiError } from "../lib/api/request";
@@ -86,12 +99,12 @@ export function SandboxDesktopPane({ sessionId }: { sessionId: string }) {
   const live = Boolean(url || vnc);
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-panel">
-      <div className="flex min-h-11 items-center gap-2 border-b border-divider px-3 py-1.5">
+    <div {...stylex.props(styles.pane)}>
+      <div {...stylex.props(styles.toolbar)}>
         <Dot tone={live ? "green" : "line"} />
-        <div className="flex min-w-0 flex-1 items-center gap-2 text-supporting text-dim">
-          <IconBox size={20} className="shrink-0 opacity-60" />
-          <span className="truncate">
+        <div {...stylex.props(styles.heading)}>
+          <IconBox size={20} {...stylex.props(styles.glyph)} />
+          <span {...stylex.props(styles.title)}>
             Sandbox desktop
             {state.phase === "asleep" ? " · asleep" : ""}
           </span>
@@ -119,14 +132,14 @@ export function SandboxDesktopPane({ sessionId }: { sessionId: string }) {
           />
         )}
       </div>
-      <div className="relative min-h-0 flex-1 bg-surface">
+      <div {...stylex.props(styles.stage)}>
         {state.phase === "loading" || (url && frameLoading) ? (
           <div
             role="status"
             aria-label="Loading the desktop"
-            className="pointer-events-none absolute inset-0 z-sticky flex items-center justify-center bg-panel"
+            {...stylex.props(styles.loading)}
           >
-            <PageLoader className="text-dim" />
+            <PageLoader {...stylex.props(styles.loader)} />
           </div>
         ) : null}
         {state.phase === "asleep" ? (
@@ -164,7 +177,7 @@ export function SandboxDesktopPane({ sessionId }: { sessionId: string }) {
         ) : url ? (
           <iframe
             key={`${url}#${attempt}`}
-            className="block h-full w-full border-0 bg-surface"
+            {...stylex.props(styles.frame)}
             src={url}
             title="Sandbox desktop"
             onLoad={() => setFrameLoading(false)}
@@ -187,15 +200,109 @@ function DesktopNotice({
   action: ReactNode;
 }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
-      <IconBox size={40} className="text-dim" />
-      <div className="flex flex-col items-center gap-1">
-        <div className="text-base font-medium text-fg">{title}</div>
-        <div className="max-w-sm text-xs leading-relaxed text-dim">
-          {detail}
-        </div>
+    <div {...stylex.props(styles.notice)}>
+      <IconBox size={40} {...stylex.props(styles.noticeGlyph)} />
+      <div {...stylex.props(styles.noticeText)}>
+        <div {...stylex.props(styles.noticeTitle)}>{title}</div>
+        <div {...stylex.props(styles.noticeDetail)}>{detail}</div>
       </div>
       {action}
     </div>
   );
 }
+
+const styles = stylex.create({
+  loader: { color: color.dim },
+  pane: {
+    display: "flex",
+    height: "100%",
+    minHeight: 0,
+    flexDirection: "column",
+    backgroundColor: color.panel,
+  },
+  toolbar: {
+    display: "flex",
+    minHeight: controlHeight.touch,
+    alignItems: "center",
+    gap: space.s8,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.divider,
+    paddingInline: space.s12,
+    paddingBlock: space.s6,
+  },
+  heading: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  glyph: {
+    flexShrink: 0,
+    opacity: opacity.glyphMuted,
+  },
+  title: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  stage: {
+    position: "relative",
+    minHeight: 0,
+    flex: 1,
+    backgroundColor: color.page,
+  },
+  loading: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    zIndex: layer.sticky,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: color.panel,
+  },
+  frame: {
+    display: "block",
+    height: "100%",
+    width: "100%",
+    borderStyle: "solid",
+    borderWidth: 0,
+    backgroundColor: color.page,
+  },
+  notice: {
+    display: "flex",
+    height: "100%",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s16,
+    padding: space.s32,
+    textAlign: "center",
+  },
+  noticeGlyph: {
+    color: color.dim,
+  },
+  noticeText: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: space.s4,
+  },
+  noticeTitle: {
+    fontSize: text.body,
+    lineHeight: leading.body,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  noticeDetail: {
+    maxWidth: geometry.dialogSm,
+    fontSize: text.label,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+});

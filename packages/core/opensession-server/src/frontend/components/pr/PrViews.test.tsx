@@ -49,7 +49,7 @@ test("description previews retain complete markdown and links", () => {
   );
 
   expect(html).toContain(body);
-  expect(html).toContain("phone:max-h-80 phone:overflow-hidden");
+  expect(html).toContain("PrViews__styles.preview");
   expect(html).not.toContain("line-clamp");
 });
 

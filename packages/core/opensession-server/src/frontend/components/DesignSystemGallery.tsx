@@ -887,7 +887,7 @@ const styles = stylex.create({
     paddingBlock: space.s12,
     color: color.dim,
   },
-  accent: { color: color.accent },
+  accent: { color: color.accentInk },
   lined: {
     borderTopStyle: "solid",
     borderTopWidth: stroke.hairline,

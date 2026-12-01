@@ -34,18 +34,20 @@ export function ageLabel(ts: string | null): string {
 }
 
 /**
- * Fresh green, drifting yellow, stale red — the CLI's age tint. The thresholds
- * are per-deck (Support Tinder reads ticket age at 1/4 days), so each caller
- * passes its own.
+ * Fresh green, drifting yellow, stale red — the CLI's age tint, as a tone
+ * name the deck maps to a colour. The thresholds are per-deck (Support
+ * Tinder reads ticket age at 1/4 days), so each caller passes its own.
  */
+export type AgeTone = "faint" | "green" | "yellow" | "red";
+
 export function ageTone(
   ts: string | null,
   freshDays: number,
   staleDays: number,
-): string {
-  if (!ts) return "text-faint";
+): AgeTone {
+  if (!ts) return "faint";
   const d = ageDays(ts);
-  if (d < freshDays) return "text-green";
-  if (d < staleDays) return "text-yellow";
-  return "text-red";
+  if (d < freshDays) return "green";
+  if (d < staleDays) return "yellow";
+  return "red";
 }

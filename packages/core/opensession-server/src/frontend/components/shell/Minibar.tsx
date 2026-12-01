@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useNavigation } from "../../hooks/useNavigation";
 import { useChannelNotifications } from "../../hooks/useChannelNotifications";
+import { useChannelMutes } from "../../lib/channel-mute";
 import type { Route } from "../../lib/app-route";
 import {
   parseMinibarItems,
@@ -131,7 +132,7 @@ const styles = stylex.create({
     height: controlHeight.xl,
     flexShrink: 0,
     placeItems: "center",
-    color: color.accent,
+    color: color.accentInk,
     animationName: {
       default: "update-toast-in",
       [media.reducedMotion]: "none",
@@ -383,6 +384,7 @@ export function Minibar({
   const channelsUnread = hasUnreadConversation(
     useSlackConversations().payload?.conversations,
     useHiddenChannels(),
+    useChannelMutes(),
   );
   const unread = (item: MinibarItem) =>
     item.id === "channels" && channelsUnread;

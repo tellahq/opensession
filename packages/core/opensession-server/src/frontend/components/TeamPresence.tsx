@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React from "react";
 import type { UnifiedSession } from "../lib/types";
 import { PRODUCT_NAME } from "../lib/brand";
@@ -8,6 +9,8 @@ import { Menu, MenuLabel } from "../ui/menu";
 import { UserAvatar } from "./UserAvatar";
 import { Dot } from "../ui/status";
 import { clockOptions } from "../lib/time";
+import { color, sidebarScale, space, text, weight } from "../ui/tokens.stylex";
+import { presenceScale } from "../lib/sidebar.stylex";
 
 /**
  * The team, as a face row. One derivation (`useTeamPresence`) feeds every
@@ -49,6 +52,35 @@ export interface TeamMember {
 }
 
 export type PresenceState = "working" | "online" | "away";
+
+const styles = stylex.create({
+  statusDot: { position: "absolute", right: space.s0, bottom: space.s0 },
+  // The "+N" tail of a capped pile, in both its readings (plain count, menu).
+  overflow: {
+    marginLeft: space.s6,
+    display: "flex",
+    alignItems: "center",
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    fontVariantNumeric: "tabular-nums",
+  },
+  // `flex`, not `inline-flex`: an inline box sits on its parent's baseline
+  // and carries the descender space below it, which makes the face ride
+  // high against anything centred beside it (the pile's "+N").
+  face: { position: "relative", display: "flex" },
+  away: {
+    opacity: presenceScale.awayOpacity,
+    filter: presenceScale.awayFilter,
+  },
+  pile: { display: "flex", alignItems: "center" },
+  slot: { position: "relative" },
+  // Sized to the faces above so every label shares one edge.
+  spacer: {
+    width: sidebarScale.rail,
+    height: sidebarScale.rail,
+    flexShrink: 0,
+  },
+});
 
 export function presenceState(m: TeamMember): PresenceState {
   return m.working ? "working" : m.online ? "online" : "away";
@@ -161,7 +193,7 @@ export function StatusDot({
     <Dot
       tone="green"
       hollow={state !== "working"}
-      className="absolute right-0 bottom-0"
+      xstyle={styles.statusDot}
       style={{
         boxShadow: `0 0 0 1.5px ${ring}`,
         ...(state === "working" ? null : { background: ring }),
@@ -169,10 +201,6 @@ export function StatusDot({
     />
   );
 }
-
-/** The "+N" tail of a capped pile, in both its readings (plain count, menu). */
-const OVERFLOW_COUNT =
-  "ml-1.5 flex items-center text-meta font-semibold tabular-nums";
 
 /** A face. `status` adds the dim/dot presence reading; the accessible name
  *  says the same thing in words, so the colour isn't carrying it alone. */
@@ -193,14 +221,13 @@ function Face({
   const dotRing = ring || "var(--bg-panel)";
   const state = presenceState(member);
   return (
-    // `flex`, not `inline-flex`: an inline box sits on its parent's baseline
-    // and carries the descender space below it, which makes the face ride
-    // high against anything centred beside it (the pile's "+N").
-    <span className="relative flex">
+    <span {...stylex.props(styles.face)}>
       <UserAvatar
         name={member.person.name}
         size={size}
-        className={cn(status && state === "away" && "opacity-45 grayscale")}
+        className={
+          stylex.props(status && state === "away" && styles.away).className
+        }
         style={{
           // The ring paints the row's own colour just outside the picture,
           // so the face in front cuts a clean gap into the one behind it
@@ -264,7 +291,7 @@ export function TeamFacepile({
     : -1;
   const selectedTuck = Math.max(2, Math.round(size * 0.08));
   return (
-    <div className={cn("flex items-center", className)}>
+    <div className={cn(stylex.props(styles.pile).className, className)}>
       {shown.map((m, i) => {
         const selected = !!selectedKey && m.key === selectedKey;
         const label = status
@@ -282,7 +309,12 @@ export function TeamFacepile({
           zIndex: selected ? shown.length + 1 : shown.length - i,
         };
         return (
-          <span key={m.key} className="relative" style={style} title={label}>
+          <span
+            key={m.key}
+            {...stylex.props(styles.slot)}
+            style={style}
+            title={label}
+          >
             <Face
               member={m}
               size={size}
@@ -299,7 +331,7 @@ export function TeamFacepile({
         // doesn't need to be reachable — the menu this pile opens lists
         // everyone, capped or not.
         <span
-          className={OVERFLOW_COUNT}
+          {...stylex.props(styles.overflow)}
           style={{ height: size }}
           title={rest.map((m) => m.person.fullName).join(", ")}
         >
@@ -424,8 +456,7 @@ export function TeamLensMenu({
             ))}
             <Menu.Separator />
             <Menu.RadioItem value="everyone" closeOnClick>
-              {/* Sized to the faces above so every label shares one edge. */}
-              <span className="size-5.5 shrink-0" />
+              <span {...stylex.props(styles.spacer)} />
               {/* Not a person: it drops the filter entirely. Named for what
 						    you get, in the same words the sidebar header uses for it. */}
               <MenuLabel>All workspaces</MenuLabel>

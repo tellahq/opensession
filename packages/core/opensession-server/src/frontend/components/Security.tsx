@@ -23,8 +23,7 @@ import { MENU_ICON, Menu, MenuLabel } from "../ui/menu";
 import { StatusDot } from "../ui/status";
 import {
   LIBRARY_PAGE,
-  LIBRARY_PAGE_PANEL,
-  LIBRARY_PAGE_PANEL_STYLE,
+  libraryPanel,
   LIBRARY_PAGE_SCROLL,
 } from "../lib/library-classes";
 import { Page } from "../ui/page";
@@ -51,7 +50,6 @@ import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import * as stylex from "@stylexjs/stylex";
 import { SELECTABLE } from "../ui/dialog-styles";
 import { sx } from "../ui/sx";
-import { cn } from "../ui/cn";
 import { security } from "../lib/integrations.stylex";
 import {
   color,
@@ -343,13 +341,7 @@ export function Security({ onOpenSession, asPage = false }: Props) {
   );
   const body = (
     <div className={asPage ? LIBRARY_PAGE_SCROLL : LIBRARY_PAGE}>
-      <SettingsPanel
-        className={cn(
-          stylex.props(styles.top).className,
-          asPage && LIBRARY_PAGE_PANEL,
-        )}
-        style={asPage ? LIBRARY_PAGE_PANEL_STYLE : undefined}
-      >
+      <SettingsPanel xstyle={[styles.top, asPage && libraryPanel]}>
         {!asPage && (
           <SettingsHeader
             title="Security"

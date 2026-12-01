@@ -1,5 +1,20 @@
 import { useRef, useState, type ReactElement, type ReactNode } from "react";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { focusStyles } from "../../ui/focus-styles";
+import {
+  color,
+  controlHeight,
+  corner,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
 import { flushSync } from "react-dom";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import {
@@ -20,7 +35,9 @@ import {
   IconLeaf,
   IconLightbulb,
   IconSmile,
+  IconSparkle,
 } from "../icons";
+import { useCustomEmoji } from "../../lib/custom-emoji";
 
 const CATEGORY_ICON = {
   frequent: <IconClock size={20} />,
@@ -28,7 +45,8 @@ const CATEGORY_ICON = {
   nature: <IconLeaf size={20} />,
   objects: <IconLightbulb size={20} />,
   symbols: <IconHeart size={20} />,
-} satisfies Record<"frequent" | EmojiCategory["id"], ReactNode>;
+  custom: <IconSparkle size={20} />,
+} satisfies Record<"frequent" | "custom" | EmojiCategory["id"], ReactNode>;
 
 function EmojiGrid({
   entries,
@@ -40,16 +58,26 @@ function EmojiGrid({
   return (
     // Slack's size: a 24px glyph in a ~36px cell, nine to a row (eight on a
     // phone, so each cell stays near a 44px target).
-    <div className="grid grid-cols-9 gap-0.5 phone:grid-cols-8">
+    <div {...stylex.props(styles.grid)}>
       {entries.map((entry) => (
         <ListRow
           key={entry.name}
           title={`:${entry.name}:`}
           aria-label={`:${entry.name}:`}
-          className="aspect-square min-h-0 w-full items-center justify-center p-0 text-page-title leading-none"
+          variant="bare"
+          xstyle={[styles.cell, focusStyles.ringInset]}
           onClick={() => onPick(entry)}
         >
-          {entry.char}
+          {entry.url ? (
+            <img
+              src={entry.url}
+              alt=""
+              loading="lazy"
+              {...stylex.props(styles.custom)}
+            />
+          ) : (
+            entry.char
+          )}
         </ListRow>
       ))}
     </div>
@@ -84,13 +112,22 @@ export function EmojiPicker({
   const phone = useIsPhone();
   const history = useEmojiHistory();
   // Two full rows.
-  const frequent = frequentEmoji(parseHistory(history), phone ? 16 : 18);
+  // The workspace's own emoji: in Frequently used, and last, as in Slack.
+  const custom = useCustomEmoji();
+  const frequent = frequentEmoji(
+    parseHistory(history),
+    phone ? 16 : 18,
+    custom,
+  );
   const sections = [
     { id: "frequent" as const, label: "Frequently used", entries: frequent },
     ...EMOJI_CATEGORIES,
+    ...(custom.length
+      ? [{ id: "custom" as const, label: "Custom", entries: [...custom] }]
+      : []),
   ];
   const searching = !!query.trim();
-  const shown = searching ? emojiSearch(query) : frequent;
+  const shown = searching ? emojiSearch(query, custom) : frequent;
 
   function close() {
     setOpen(false);
@@ -145,7 +182,7 @@ export function EmojiPicker({
       <Popover.Popup
         side={side}
         align={align}
-        className="flex w-89 max-w-[calc(100vw-16px)] flex-col gap-2 p-2"
+        xstyle={styles.popup}
         aria-label="Emoji"
         initialFocus
       >
@@ -164,7 +201,7 @@ export function EmojiPicker({
         <div
           role="group"
           aria-label="Categories"
-          className="flex gap-0.5 border-b border-divider-soft pb-1.5"
+          {...stylex.props(styles.tabs)}
         >
           {sections.map((section) => (
             <Tooltip key={section.id} label={section.label}>
@@ -173,7 +210,8 @@ export function EmojiPicker({
                 aria-current={
                   !searching && active === section.id ? "true" : undefined
                 }
-                className="size-9 min-h-0 items-center justify-center p-0 text-dim aria-[current=true]:text-fg phone:size-11"
+                variant="bare"
+                xstyle={[styles.cell, styles.tab, focusStyles.ringInset]}
                 onClick={() => jump(section.id)}
               >
                 {CATEGORY_ICON[section.id]}
@@ -184,15 +222,13 @@ export function EmojiPicker({
         <div
           ref={scrollRef}
           onScroll={followScroll}
-          className="relative max-h-80 overflow-y-auto"
+          {...stylex.props(styles.scroll)}
         >
           {searching ? (
             shown.length ? (
               <EmojiGrid entries={shown} onPick={pick} />
             ) : (
-              <p className="py-6 text-center text-meta text-faint">
-                No emoji match
-              </p>
+              <p {...stylex.props(styles.none)}>No emoji match</p>
             )
           ) : (
             sections.map((section, index) => (
@@ -202,9 +238,9 @@ export function EmojiPicker({
                 aria-label={section.label}
               >
                 <h3
-                  className={cn(
-                    "px-1 pb-1 text-meta font-semibold text-dim",
-                    index ? "pt-2" : "pt-0",
+                  {...stylex.props(
+                    styles.heading,
+                    index > 0 && styles.headingAfter,
                   )}
                 >
                   {section.label}
@@ -218,3 +254,91 @@ export function EmojiPicker({
     </Popover.Root>
   );
 }
+
+const styles = stylex.create({
+  /** A workspace emoji's image, the size of the glyphs beside it. */
+  custom: {
+    width: channelScale.emojiPickerImage,
+    height: channelScale.emojiPickerImage,
+    objectFit: "contain",
+  },
+  /** Nine ~36px cells and their gaps, inside the window. */
+  popup: {
+    display: "flex",
+    width: channelScale.emojiPopupWidth,
+    maxWidth: channelScale.emojiPopupMax,
+    flexDirection: "column",
+    gap: space.s8,
+    padding: space.s8,
+  },
+  tabs: {
+    display: "flex",
+    gap: space.s2,
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.dividerSoft,
+    paddingBottom: space.s6,
+  },
+  scroll: {
+    position: "relative",
+    maxHeight: channelScale.emojiGridMaxHeight,
+    overflowY: "auto",
+  },
+  grid: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(9, minmax(0, 1fr))",
+      [media.phone]: "repeat(8, minmax(0, 1fr))",
+    },
+    gap: space.s2,
+  },
+  /** One emoji: a square of the list row's wash, at a glyph's size. */
+  cell: {
+    display: "flex",
+    width: "100%",
+    aspectRatio: "1 / 1",
+    minWidth: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    textAlign: "left",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    padding: 0,
+    fontSize: text.pageTitle,
+    lineHeight: leading.none,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+      ":is([aria-current])": color.selected,
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  /** A category: its glyph, lit while its section is in view. */
+  tab: {
+    width: { default: controlHeight.lg, [media.phone]: controlHeight.touch },
+    height: { default: controlHeight.lg, [media.phone]: controlHeight.touch },
+    aspectRatio: "auto",
+    fontSize: null,
+    color: { default: color.dim, ":is([aria-current=true])": color.fg },
+  },
+  /** Kept a bare `<p>` and `<h3>`: they keep their default margins. */
+  none: {
+    paddingBlock: space.s24,
+    textAlign: "center",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  heading: {
+    paddingInline: space.s4,
+    paddingBottom: space.s4,
+    paddingTop: 0,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  headingAfter: { paddingTop: space.s8 },
+});

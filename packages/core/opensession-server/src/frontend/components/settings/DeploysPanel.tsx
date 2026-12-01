@@ -17,6 +17,8 @@ import {
 } from "../../ui/settings";
 import { EmptyState, InlineAlert } from "../../ui/state";
 import { SettingRow } from "./shared";
+import * as stylex from "@stylexjs/stylex";
+import { space } from "../../ui/tokens.stylex";
 
 // ── Deploys: internal web apps agents published with opensession-publish.
 // They outlive the session that made them, so this is where a human sees what
@@ -71,7 +73,7 @@ export function DeploysPanel() {
                   {d.lastError ? ` · last error: ${d.lastError}` : ""}
                   <br />
                   <a
-                    className="underline"
+                    {...stylex.props(styles.link)}
                     href={`/d/${d.name}/`}
                     target="_blank"
                     rel="noreferrer"
@@ -81,7 +83,10 @@ export function DeploysPanel() {
                   {d.sessionId ? (
                     <>
                       {" · "}
-                      <a className="underline" href={`/session/${d.sessionId}`}>
+                      <a
+                        {...stylex.props(styles.link)}
+                        href={`/session/${d.sessionId}`}
+                      >
                         <AgentName sessionId={d.sessionId} />
                       </a>
                     </>
@@ -89,7 +94,7 @@ export function DeploysPanel() {
                 </>
               }
               control={
-                <div className="flex items-center gap-1">
+                <div {...stylex.props(styles.status)}>
                   {d.currentVersion > 1 && (
                     <Button
                       size="sm"
@@ -130,3 +135,14 @@ export function DeploysPanel() {
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  link: {
+    textDecorationLine: "underline",
+  },
+  status: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s4,
+  },
+});

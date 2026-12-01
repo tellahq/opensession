@@ -32,6 +32,10 @@ import {
   sidePanelTabMarker,
 } from "../../lib/transcript.stylex";
 import { stepRow, stepRowStyles } from "../../lib/transcript-rows";
+import { tabStyle, tabStyles } from "../../lib/session-tab-classes";
+import { tabScale } from "../../lib/shell.stylex";
+import { usePanelIsColumn } from "../../hooks/usePanelIsColumn";
+import { classString as sx } from "../../ui/sx";
 import { cn } from "../../ui/cn";
 import {
   color,
@@ -156,20 +160,40 @@ const TAB_LABELS: Record<SidePanelTab, string> = {
  * One tab's plate in the strip: its select button and its close ride on it.
  * The tab's context menu renders its trigger as this. `group/ptab` reveals
  * the close on hover.
+ *
+ * `attached`: while the panel is a column of the window, the main strip's
+ * tab (lib/session-tab-classes), so the window row has one kind of tab. The
+ * open one is a piece of the panel's page, its foot curving into the
+ * panel's top edge. The flares ride on the tab itself: it never clips, and
+ * its select button is the `[aria-selected]` child they key on. `lead`: the
+ * first tab stands on the panel's left edge, so it has no left flare.
  */
 const PanelTab = forwardRef<
   HTMLDivElement,
-  ComponentPropsWithoutRef<"div"> & { active: boolean }
->(function PanelTab({ active, className, ...props }, ref) {
+  ComponentPropsWithoutRef<"div"> & {
+    active: boolean;
+    attached?: boolean;
+    lead?: boolean;
+  }
+>(function PanelTab(
+  { active, attached = false, lead = false, className, ...props },
+  ref,
+) {
   return (
     <div
       ref={ref}
       {...props}
       className={cn(
-        PANEL_TAB,
+        attached
+          ? sx([
+              tabStyles.itemAttached,
+              tabStyle({ attached, active, waiting: false, colored: false }),
+              styles.tabAttachedShrink,
+              lead && styles.tabAttachedLead,
+            ])
+          : cn(PANEL_TAB, active && PANEL_TAB_ACTIVE),
         // Marks the tab for its close button's hover reveal.
         stylex.props(sidePanelTabMarker).className,
-        active && PANEL_TAB_ACTIVE,
         className,
       )}
     />
@@ -224,6 +248,9 @@ export function SidePanelHost({
     () => getSidePanelState().dropHover,
     () => false,
   );
+  // Only a column of the window has a row to attach to; from 920px down the
+  // panel floats over the conversation and keeps its pill tabs.
+  const attached = usePanelIsColumn() && !isPhone;
   if (hidden) return null;
 
   const shown = tabs.filter((tab) => availableTabs.includes(tab));
@@ -253,8 +280,14 @@ export function SidePanelHost({
       aria-label="Side panel"
       data-panel-tabs
     >
-      <div {...stylex.props(styles.tabs)}>
-        {shown.map((tab) => {
+      <div
+        {...stylex.props(
+          styles.tabs,
+          attached && tabStyles.scrollAttached,
+          attached && styles.tabsAttached,
+        )}
+      >
+        {shown.map((tab, index) => {
           const active = current === tab;
           const name = label(tab);
           // Changes is the overview the panel opens on, and a coordinator's
@@ -264,7 +297,15 @@ export function SidePanelHost({
           const movable = !!onMoveToMain && isDockable(tab);
           return (
             <ContextMenu.Root key={tab} disabled={!closable && !movable}>
-              <ContextMenu.Trigger render={<PanelTab active={active} />}>
+              <ContextMenu.Trigger
+                render={
+                  <PanelTab
+                    active={active}
+                    attached={attached}
+                    lead={index === 0}
+                  />
+                }
+              >
                 <TabSelect
                   selected={active}
                   className={PANEL_TAB_SELECT}
@@ -272,7 +313,15 @@ export function SidePanelHost({
                   title={name}
                 >
                   {tabIcon(tab)}
-                  <span {...stylex.props(styles.tabName)}>{name}</span>
+                  <span
+                    {...stylex.props(
+                      // An attached tab keeps its word in a narrow panel, as
+                      // the main strip's do.
+                      attached ? styles.tabNameAttached : styles.tabName,
+                    )}
+                  >
+                    {name}
+                  </span>
                   {count(tab)}
                 </TabSelect>
                 {closable && (
@@ -314,10 +363,21 @@ export function SidePanelHost({
           );
         })}
         {current === "new" && (
-          <PanelTab active>
-            <span role="tab" aria-selected className={PANEL_TAB_SELECT}>
+          <PanelTab active attached={attached} lead={shown.length === 0}>
+            <span
+              role="tab"
+              aria-selected
+              // Laid out like TabSelect: the + beside the word, centred.
+              className={cn(sx(styles.newTabSelect), PANEL_TAB_SELECT)}
+            >
               <IconPlus size={ICON} {...stylex.props(styles.tabIcon)} />
-              <span {...stylex.props(styles.tabName)}>New tab</span>
+              <span
+                {...stylex.props(
+                  attached ? styles.tabNameAttached : styles.tabName,
+                )}
+              >
+                New tab
+              </span>
             </span>
           </PanelTab>
         )}
@@ -328,6 +388,13 @@ export function SidePanelHost({
               size="sm"
               icon={<IconPlus size={ICON} />}
               aria-label="New tab"
+              // Centred on the row's line with the tab labels, as the main
+              // strip's + is.
+              xstyle={
+                attached
+                  ? [tabStyles.controlPlace, tabStyles.controlAttached]
+                  : undefined
+              }
               onClick={() => select("new")}
             />
           </Tooltip>
@@ -393,7 +460,7 @@ export function SidePanelHost({
       {!isPhone && available && open && (
         <>
           <div className={PANEL_OVERLAY} onClick={() => onOpenChange(false)} />
-          <PanelGap />
+          <PanelGap squareTopLeft={attached && current === shown[0]} />
         </>
       )}
       {!isPhone && available && open ? (
@@ -482,6 +549,35 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
     display: { default: null, [sidePanelQuery.narrow]: "none" },
+  },
+  tabNameAttached: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  /** Added to the scroll for attached tabs: from the tab's top to the row's
+   *  bottom line, so the open tab reaches it, starting on the panel's left
+   *  edge (the strip's own inset taken back). The open tab and its flares
+   *  fill with `--bg`, which here is the panel's page. */
+  tabsAttached: {
+    alignSelf: "stretch",
+    gap: space.s2,
+    marginInlineStart: `calc(-1 * ${space.s8})`,
+    paddingTop: "var(--tab-top)",
+    "--tab-top": tabScale.top,
+    "--bg": color.panelSurface,
+  },
+  /** Unlike the main strip's, these give way in a narrow panel (its new-tab
+   *  page is 320px), truncating their labels rather than scrolling the open
+   *  tab out of sight. */
+  tabAttachedShrink: { minWidth: 0, flexShrink: 1 },
+  /** The first tab stands on the panel's left edge: no flare before it. */
+  tabAttachedLead: { "::before": { display: "none" } },
+  newTabSelect: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
   },
   // Shown on hover, like the main strip's close, and keeping its slot
   // otherwise so tabs do not shift under the pointer. Always shown on the

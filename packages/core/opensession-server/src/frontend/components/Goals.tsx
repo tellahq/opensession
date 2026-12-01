@@ -1,3 +1,19 @@
+import * as stylex from "@stylexjs/stylex";
+import { automationsScale, pageMedia } from "../lib/pages.stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  font,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { AgentName } from "./AgentIdentity";
 import { repoLabel } from "../lib/repo-label";
 import { BASE_PATH } from "../lib/base";
@@ -23,7 +39,6 @@ import {
 import { getCurrentUser } from "./UserPicker";
 import { docTitle, DEFAULT_DOC_TITLE } from "../lib/brand";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { CheckStatusIcon } from "./CheckStatusIcon";
 import { IconChevronLeft, IconPlus, IconTarget, IconX } from "./icons";
 import { Field, FieldGrid, Input, Textarea } from "../ui/input";
@@ -42,8 +57,7 @@ import { ListRow } from "../ui/list-row";
 import { Badge, type BadgeProps } from "../ui/badge";
 import {
   LIBRARY_PAGE,
-  LIBRARY_PAGE_PANEL,
-  LIBRARY_PAGE_PANEL_STYLE,
+  libraryPanel,
   LIBRARY_PAGE_SCROLL,
 } from "../lib/library-classes";
 import { Page } from "../ui/page";
@@ -57,11 +71,6 @@ import { errorMessage } from "../lib/error-message";
 
 /** The two rules that reach in from the form to its fields: 16px on phones, so
     iOS doesn't zoom a focused field, and paragraph leading in a textarea. */
-const FORM_FIELDS = "[&_textarea]:leading-body";
-/** .automations-drawer-section-label */
-const SECTION_LABEL = "mb-1.5 text-label font-semibold text-faint";
-/** .automation-session-link */
-const LINK = "cursor-pointer text-link no-underline hover:underline";
 
 interface Props {
   onOpenSession: (sessionId: string) => void;
@@ -191,50 +200,49 @@ export function Goals({
     </Button>
   );
   const body = (
-    <div className="relative flex min-h-0 min-w-0 flex-1">
+    <div {...stylex.props(styles.goalsRow)}>
       {/* Drawer open: the list compresses to a narrow rail, and on phones it
         steps aside entirely — Back returns to it. */}
       <div
         className={
           sel
-            ? "flex min-w-0 flex-[0_0_340px] justify-center overflow-y-auto border-r border-line px-2.5 pt-4 pb-10 max-[900px]:hidden"
+            ? stylex.props(styles.rail).className
             : asPage
               ? LIBRARY_PAGE_SCROLL
               : LIBRARY_PAGE
         }
       >
-        <SettingsPanel
-          className={cn(
-            "self-start",
-            sel && "max-w-none",
-            asPage && !sel && LIBRARY_PAGE_PANEL,
-          )}
-          style={asPage && !sel ? LIBRARY_PAGE_PANEL_STYLE : undefined}
-        >
+        <SettingsPanel xstyle={[styles.panel, asPage && !sel && libraryPanel]}>
           {!asPage && (
             <SettingsHeader
-              title="Goals"
+              title={
+                sel ? (
+                  <span {...stylex.props(styles.railTitle)}>Goals</span>
+                ) : (
+                  "Goals"
+                )
+              }
               description={
                 sel
                   ? undefined
                   : "Long-running missions that pace themselves, keep a ledger, and stop when done."
               }
-              className={cn(
-                "phone:flex-col phone:items-start phone:gap-3",
-                sel && "mb-3 px-2 [&_h1]:text-item-title",
-              )}
+              // The rail's compact header is keyed on its own attribute, so
+              // it outranks the header's resting values rather than tying them.
+              data-rail={sel ? "" : undefined}
+              className={stylex.props(styles.header).className}
               actions={primary}
             />
           )}
 
           {error && (
-            <InlineAlert className="mb-3" onDismiss={() => setError(null)}>
+            <InlineAlert xstyle={styles.alert} onDismiss={() => setError(null)}>
               {error}
             </InlineAlert>
           )}
           {modelLoadError && (
             <InlineAlert
-              className="mb-3"
+              xstyle={styles.alert}
               onDismiss={() => setModelLoadError(null)}
             >
               {modelLoadError}
@@ -273,10 +281,7 @@ export function Goals({
                     key={g.id}
                     // A row of the card: square, its padding the card's.
                     align="center"
-                    className={cn(
-                      "gap-3 rounded-none px-5 py-3.5",
-                      sel && "gap-2.5 px-3 py-2.5",
-                    )}
+                    xstyle={[styles.goalRow, sel && styles.goalRowRail]}
                     aria-current={sel?.id === g.id || undefined}
                     onClick={() => onSelect(g.id)}
                   >
@@ -285,15 +290,18 @@ export function Goals({
                       title={g.pauseReason || g.doneReason || g.status}
                     />
                     <span
-                      className={cn(
-                        "flex min-w-0 flex-1 flex-col",
-                        g.status !== "active" && "opacity-55",
+                      {...stylex.props(
+                        styles.goalRowText,
+                        g.status !== "active" && styles.off,
                       )}
                     >
-                      <span className="truncate text-item-title font-medium text-fg">
+                      <span
+                        {...stylex.props(styles.goalsTitle)}
+                        data-setting-title
+                      >
                         {g.name}
                       </span>
-                      <span className="mt-0.5 truncate text-supporting text-dim">
+                      <span {...stylex.props(styles.goalsMuted)}>
                         {g.status}
                         {g.phase ? ` · ${g.phase}` : ""}
                         {` · wake #${g.wakeCount}${g.maxWakes ? ` / ${g.maxWakes}` : ""}`}
@@ -304,13 +312,15 @@ export function Goals({
                     ) : g.lastRunStatus === "ok" ||
                       g.lastRunStatus === "error" ? (
                       <span
-                        className={cn(
-                          "flex size-5 shrink-0 items-center justify-center [&_svg]:size-3.5",
-                          g.lastRunStatus === "ok" ? "text-green" : "text-red",
+                        {...stylex.props(
+                          styles.lastRun,
+                          g.lastRunStatus === "ok"
+                            ? styles.lastRunOk
+                            : styles.lastRunError,
                           // History, not state: it quiets with the rest of a
                           // goal that is not running, so a paused goal does
                           // not read as a success.
-                          g.status !== "active" && "opacity-55",
+                          g.status !== "active" && styles.off,
                         )}
                         title={
                           g.lastRunStatus === "ok"
@@ -318,21 +328,21 @@ export function Goals({
                             : g.lastRunError || "Last wake failed"
                         }
                       >
-                        <CheckStatusIcon
-                          kind={
-                            g.lastRunStatus === "ok" ? "success" : "failure"
-                          }
-                        />
+                        {/* The 16px status glyph drawn at 14. */}
+                        <span {...stylex.props(styles.lastRunGlyph)}>
+                          <CheckStatusIcon
+                            kind={
+                              g.lastRunStatus === "ok" ? "success" : "failure"
+                            }
+                          />
+                        </span>
                       </span>
                     ) : null}
                     {/* Only the next wake: the status itself is already the first
                     word of the line on the left, and saying it twice made a
                     paused goal read as two different facts. */}
                     <span
-                      className={cn(
-                        "w-21 shrink-0 text-right text-meta text-faint",
-                        sel ? "hidden" : "phone:hidden",
-                      )}
+                      {...stylex.props(styles.nextWake, sel && styles.hidden)}
                     >
                       {g.status === "active" && g.nextWakeAt
                         ? `next ${formatNext(g.nextWakeAt)}`
@@ -347,24 +357,26 @@ export function Goals({
       </div>
 
       {sel && (
-        <aside className="flex min-h-0 min-w-0 flex-auto flex-col border-l border-line bg-panel max-[900px]:border-l-0">
-          <div className="flex shrink-0 items-center gap-2.5 border-b border-divider px-4 py-3 phone:flex-wrap">
+        <aside {...stylex.props(styles.goalsStack)}>
+          <div {...stylex.props(styles.goalsRow2)}>
             {/* Phones get Back instead of Close: there the drawer is the page.
                 On a phone the actions take their own row, so the name is not
                 cut to a couple of letters beside them. */}
-            <Button
-              variant="ghost"
-              className="-mx-2 hidden shrink-0 max-[900px]:inline-flex"
-              icon={<IconChevronLeft size={20} />}
-              onClick={() => onSelect("")}
-              title="Back to goals"
-              aria-label="Back to goals"
-            />
-            <span className="min-w-0 truncate text-label font-semibold phone:flex-1">
+            <span {...stylex.props(styles.narrowOnly)}>
+              <Button
+                variant="ghost"
+                xstyle={styles.drawerBack}
+                icon={<IconChevronLeft size={20} />}
+                onClick={() => onSelect("")}
+                title="Back to goals"
+                aria-label="Back to goals"
+              />
+            </span>
+            <span {...stylex.props(styles.goalsTitle2)}>
               {editMode ? `Edit ${sel.name}` : sel.name}
             </span>
             {!editMode && (
-              <div className="ml-auto flex shrink-0 gap-1.5 phone:ml-0 phone:w-full">
+              <div {...stylex.props(styles.goalsRow3)}>
                 {sel.status === "active" && (
                   <Button
                     size="sm"
@@ -408,16 +420,18 @@ export function Goals({
                 </Button>
               </div>
             )}
-            <Button
-              variant="quiet"
-              className="-my-1 max-[900px]:hidden"
-              onClick={() => onSelect("")}
-              title="Close"
-              aria-label="Close"
-              icon={<IconX size={20} />}
-            />
+            <span {...stylex.props(styles.wideOnly)}>
+              <Button
+                variant="quiet"
+                xstyle={styles.drawerClose}
+                onClick={() => onSelect("")}
+                title="Close"
+                aria-label="Close"
+                icon={<IconX size={20} />}
+              />
+            </span>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto px-5 pt-4 pb-10">
+          <div {...stylex.props(styles.goalsStack2)}>
             {editMode ? (
               <GoalForm
                 key={sel.id}
@@ -431,14 +445,14 @@ export function Goals({
               />
             ) : (
               <>
-                <div className="flex items-center gap-2.5">
+                <div {...stylex.props(styles.goalsRow4)}>
                   <Badge tone={STATUS_BADGE[sel.status]}>{sel.status}</Badge>
                   {(sel.isRunning || sel.lastRunStatus === "running") && (
                     <WorkingPill />
                   )}
                   {sel.status === "active" && sel.nextWakeAt && (
                     <span
-                      className="text-faint text-label ml-auto shrink-0"
+                      {...stylex.props(styles.goalsMuted2)}
                       title={sel.nextWakeAt}
                     >
                       next wake {formatNext(sel.nextWakeAt)}
@@ -446,30 +460,30 @@ export function Goals({
                   )}
                 </div>
                 {sel.status === "paused" && sel.pauseReason && (
-                  <div className="text-dim text-supporting leading-snug">
+                  <div {...stylex.props(styles.goalsMuted3)}>
                     Paused: {sel.pauseReason}
                   </div>
                 )}
                 {(sel.status === "done" || sel.status === "failed") &&
                   sel.doneReason && (
-                    <div className="text-dim text-supporting leading-snug">
+                    <div {...stylex.props(styles.goalsMuted3)}>
                       {sel.status === "done" ? "Done" : "Failed"}:{" "}
                       {sel.doneReason}
                     </div>
                   )}
 
                 <div>
-                  <div className={SECTION_LABEL}>Mission</div>
-                  <div className="bg-surface border border-line rounded-lg px-3.5 py-3 text-label leading-relaxed text-dim whitespace-pre-wrap">
-                    {sel.mission}
-                  </div>
+                  <div {...stylex.props(styles.sectionLabel)}>Mission</div>
+                  <div {...stylex.props(styles.goalsChip)}>{sel.mission}</div>
                 </div>
 
                 <div>
-                  <div className={SECTION_LABEL}>Configuration</div>
-                  <div className="grid grid-cols-[max-content_1fr] items-baseline gap-x-5 gap-y-2 text-label">
+                  <div {...stylex.props(styles.sectionLabel)}>
+                    Configuration
+                  </div>
+                  <div {...stylex.props(styles.goalsGrid)}>
                     <DetailKey>Mode</DetailKey>
-                    <span className="text-dim">
+                    <span {...stylex.props(styles.goalsMuted4)}>
                       {sel.mode === "ask"
                         ? "Ask · read-only research and measurement"
                         : `Code · persistent worktree${sel.repo ? ` in ${repoLabel(sel.repo)}` : ""}, can open PRs`}
@@ -478,16 +492,18 @@ export function Goals({
                     {sel.phase && (
                       <>
                         <DetailKey>Phase</DetailKey>
-                        <span className="text-dim min-w-0">{sel.phase}</span>
+                        <span {...stylex.props(styles.goalsMuted5)}>
+                          {sel.phase}
+                        </span>
                       </>
                     )}
 
                     <DetailKey>Model</DetailKey>
-                    <span className="text-dim">
+                    <span {...stylex.props(styles.goalsMuted4)}>
                       {sel.model || `${defaultModel || "default"} (default)`}
                       {sel.fallbackModel && sel.fallbackModel !== "none" && (
                         <span
-                          className="text-faint"
+                          {...stylex.props(styles.goalsMuted6)}
                           title="Used only when every account for the primary model has hit its usage limit"
                         >
                           {" "}
@@ -497,13 +513,13 @@ export function Goals({
                     </span>
 
                     <DetailKey>Cadence</DetailKey>
-                    <span className="text-dim">
+                    <span {...stylex.props(styles.goalsMuted4)}>
                       at least {sel.minWakeMinutes}m between wakes
                       {sel.maxWakes ? ` · capped at ${sel.maxWakes} wakes` : ""}
                     </span>
 
                     <DetailKey>MCPs</DetailKey>
-                    <span className="text-dim min-w-0">
+                    <span {...stylex.props(styles.goalsMuted5)}>
                       {sel.mcpServers?.length
                         ? sel.mcpServers.join(", ")
                         : "all connectors"}
@@ -512,9 +528,9 @@ export function Goals({
                     {sel.bksSessionId && (
                       <>
                         <DetailKey>Session</DetailKey>
-                        <span className="min-w-0">
+                        <span {...stylex.props(styles.goalsText)}>
                           <a
-                            className={LINK}
+                            {...stylex.props(styles.link)}
                             onClick={(e) => {
                               e.preventDefault();
                               onOpenSession(sel.bksSessionId!);
@@ -528,13 +544,15 @@ export function Goals({
                     )}
 
                     <DetailKey>Created</DetailKey>
-                    <span className="text-dim">by {sel.createdBy}</span>
+                    <span {...stylex.props(styles.goalsMuted4)}>
+                      by {sel.createdBy}
+                    </span>
                   </div>
                 </div>
 
                 <div>
-                  <div className={SECTION_LABEL}>Activity</div>
-                  <div className="text-dim text-supporting mb-2">
+                  <div {...stylex.props(styles.sectionLabel)}>Activity</div>
+                  <div {...stylex.props(styles.goalsMuted7)}>
                     wake #{sel.wakeCount}
                     {sel.maxWakes ? ` of ${sel.maxWakes}` : ""}
                     {sel.lastRunAt && (
@@ -542,10 +560,13 @@ export function Goals({
                         {" · last wake "}
                         {relativeTime(sel.lastRunAt)}
                         {sel.lastRunStatus === "ok" && (
-                          <span className="text-green"> ✓</span>
+                          <span {...stylex.props(styles.goalsTone)}> ✓</span>
                         )}
                         {sel.lastRunStatus === "error" && (
-                          <span className="text-red" title={sel.lastRunError}>
+                          <span
+                            {...stylex.props(styles.goalsTone2)}
+                            title={sel.lastRunError}
+                          >
                             {" "}
                             ✗
                           </span>
@@ -577,11 +598,7 @@ export function Goals({
 
 /** Left column of the drawer's Configuration grid. */
 function DetailKey({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="text-faint text-label leading-relaxed whitespace-nowrap">
-      {children}
-    </span>
-  );
+  return <span {...stylex.props(styles.detailKeyMuted)}>{children}</span>;
 }
 
 /** Lazily fetch + show a goal's full mission + ledger. */
@@ -753,6 +770,7 @@ function GoalForm({
           value={mission}
           onChange={(e) => setMission(e.target.value)}
           rows={12}
+          xstyle={styles.brief}
           placeholder="The full mission brief: objective, strategy, operating loop, hard rules. It's restated to the agent every wake."
         />
       </Field>
@@ -833,7 +851,7 @@ function GoalForm({
           value={mcpServers}
           onChange={(e) => setMcpServers(e.target.value)}
           placeholder="ahrefs, slack"
-          className="font-mono"
+          xstyle={styles.mono}
         />
       </Field>
 
@@ -889,17 +907,274 @@ function GoalForm({
 
   // In the drawer the panel is already the surface, so the form drops the
   // plate and the title the drawer's own header carries.
-  if (inline)
-    return (
-      <div className={`flex flex-col gap-3.5 ${FORM_FIELDS}`}>{fields}</div>
-    );
+  if (inline) return <div {...stylex.props(styles.formInline)}>{fields}</div>;
 
   return (
-    <SettingsForm className={`mb-3 flex flex-col gap-3.5 ${FORM_FIELDS}`}>
-      <SettingsFormTitle className="mb-0">
+    <SettingsForm>
+      {/* Flush: the form's gap is the space under its title. */}
+      <SettingsFormTitle xstyle={styles.formTitle}>
         {initial ? `Edit "${initial.name}"` : "New goal"}
       </SettingsFormTitle>
       {fields}
     </SettingsForm>
   );
 }
+
+const styles = stylex.create({
+  // The list compressed to a rail beside the open goal.
+  rail: {
+    display: { default: "flex", [pageMedia.paneNarrow]: "none" },
+    minWidth: 0,
+    flex: automationsScale.railFlex,
+    justifyContent: "center",
+    overflowY: "auto",
+    borderRightStyle: "solid",
+    borderRightWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingInline: space.s10,
+    paddingTop: space.s16,
+    paddingBottom: space.s40,
+  },
+  panel: { alignSelf: "flex-start" },
+  header: {
+    flexDirection: { default: null, [media.phone]: "column" },
+    alignItems: { default: null, [media.phone]: "flex-start" },
+    gap: { default: null, [media.phone]: space.s12 },
+    marginBottom: { default: null, ":is([data-rail])": space.s12 },
+    paddingInline: { default: null, ":is([data-rail])": space.s8 },
+  },
+  // A block inside the page title's h1, so the h1's own line box does not
+  // hold the row to the page title's height.
+  railTitle: { display: "block", fontSize: text.itemTitle },
+  alert: { marginBottom: space.s12 },
+  // A row of the card: square, its padding the card's.
+  goalRow: {
+    gap: space.s12,
+    borderRadius: 0,
+    paddingInline: space.s20,
+    paddingBlock: space.s14,
+  },
+
+  goalRowRail: {
+    gap: space.s10,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+  },
+  goalRowText: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+  off: { opacity: automationsScale.offOpacity },
+  lastRun: {
+    display: "flex",
+    width: controlHeight.xs,
+    height: controlHeight.xs,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lastRunOk: { color: color.green },
+  lastRunError: { color: color.red },
+  lastRunGlyph: { display: "flex", scale: automationsScale.statusGlyphScale },
+  nextWake: {
+    display: { default: null, [media.phone]: "none" },
+    width: automationsScale.nextRunWidth,
+    flexShrink: 0,
+    textAlign: "right",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  hidden: { display: "none" },
+  narrowOnly: {
+    display: { default: "none", [pageMedia.paneNarrow]: "contents" },
+  },
+  wideOnly: {
+    display: { default: "contents", [pageMedia.paneNarrow]: "none" },
+  },
+  drawerBack: { marginInline: `-${space.s8}`, flexShrink: 0 },
+  drawerClose: { marginBlock: `-${space.s4}` },
+  sectionLabel: {
+    marginBottom: space.s6,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  link: {
+    cursor: "pointer",
+    color: color.link,
+    textDecorationLine: {
+      default: "none",
+      ":hover": { default: null, [media.hover]: "underline" },
+    },
+  },
+  mono: { fontFamily: font.mono },
+  // A mission brief keeps paragraph leading.
+  brief: { lineHeight: leading.body },
+  formInline: { display: "flex", flexDirection: "column", gap: space.s14 },
+  formTitle: { marginBottom: space.s0 },
+  goalsRow: {
+    position: "relative",
+    display: "flex",
+    minHeight: 0,
+    minWidth: 0,
+    flex: 1,
+  },
+  goalsTitle: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  goalsMuted: {
+    marginTop: space.s2,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  goalsStack: {
+    display: "flex",
+    minHeight: 0,
+    minWidth: 0,
+    flex: "auto",
+    flexDirection: "column",
+    borderLeftStyle: {
+      default: "solid",
+      [pageMedia.paneNarrow]: "solid",
+    },
+    borderLeftWidth: {
+      default: stroke.hairline,
+      [pageMedia.paneNarrow]: 0,
+    },
+    borderColor: color.line,
+    backgroundColor: color.panel,
+  },
+  goalsRow2: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s10,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.divider,
+    paddingInline: space.s16,
+    paddingBlock: space.s12,
+    flexWrap: {
+      default: null,
+      [media.phone]: "wrap",
+    },
+  },
+  goalsTitle2: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    flex: {
+      default: null,
+      [media.phone]: 1,
+    },
+  },
+  goalsRow3: {
+    marginLeft: {
+      default: "auto",
+      [media.phone]: 0,
+    },
+    display: "flex",
+    flexShrink: 0,
+    gap: space.s6,
+    width: {
+      default: null,
+      [media.phone]: "100%",
+    },
+  },
+  goalsStack2: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    gap: space.s14,
+    overflowY: "auto",
+    paddingInline: space.s20,
+    paddingTop: space.s16,
+    paddingBottom: space.s40,
+  },
+  goalsRow4: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s10,
+  },
+  goalsMuted2: {
+    marginLeft: "auto",
+    flexShrink: 0,
+    fontSize: text.label,
+    color: color.faint,
+  },
+  goalsMuted3: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.dim,
+  },
+  goalsChip: {
+    borderRadius: radius.lg,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    backgroundColor: color.page,
+    paddingInline: space.s14,
+    paddingBlock: space.s12,
+    fontSize: text.label,
+    lineHeight: leading.relaxed,
+    whiteSpace: "pre-wrap",
+    color: color.dim,
+    ["cornerShape"]: corner.squircle,
+  },
+  goalsGrid: {
+    display: "grid",
+    gridTemplateColumns: "max-content 1fr",
+    alignItems: "baseline",
+    columnGap: space.s20,
+    rowGap: space.s8,
+    fontSize: text.label,
+  },
+  goalsMuted4: {
+    color: color.dim,
+  },
+  goalsMuted5: {
+    minWidth: 0,
+    color: color.dim,
+  },
+  goalsMuted6: {
+    color: color.faint,
+  },
+  goalsText: {
+    minWidth: 0,
+  },
+  goalsMuted7: {
+    marginBottom: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  goalsTone: {
+    color: color.green,
+  },
+  goalsTone2: {
+    color: color.red,
+  },
+  detailKeyMuted: {
+    fontSize: text.label,
+    lineHeight: leading.relaxed,
+    whiteSpace: "nowrap",
+    color: color.faint,
+  },
+});

@@ -19,6 +19,8 @@ export const tabScale = stylex.defineConsts({
   /** The tabs' width cap, and in a split strip never past the column. */
   width: "200px",
   maxWidth: "min(200px, 100cqw)",
+  /** A workspace's only tab, wider so more of its title shows. */
+  widthSolo: "280px",
   /** An attached tab's fill: the page, or the page tinted by its swatch. */
   fill: "var(--bg)",
   fillColored: "color-mix(in srgb, var(--tab-color) 14%, var(--bg))",
@@ -132,9 +134,10 @@ export const paneScale = stylex.defineConsts({
   splitHole:
     "linear-gradient(#000 0 0) left var(--split-hole-x, -999px) top var(--split-hole-y, 0px) / var(--split-hole-w, 0px) var(--split-hole-h, 0px) no-repeat, var(--pane-corner-tr) left calc(var(--split-hole-x, -999px) - var(--pane-r)) top var(--split-hole-y, 0px) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-tl) left calc(var(--split-hole-x, -999px) + var(--split-hole-w, 0px)) top var(--split-hole-y, 0px) / var(--split-tl) var(--split-tl) no-repeat, var(--pane-corner-br) left calc(var(--split-hole-x, -999px) - var(--pane-r)) top calc(var(--split-hole-y, 0px) + var(--split-hole-h, 0px) - var(--pane-r)) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-bl) left calc(var(--split-hole-x, -999px) + var(--split-hole-w, 0px)) top calc(var(--split-hole-y, 0px) + var(--split-hole-h, 0px) - var(--pane-r)) / var(--pane-r) var(--pane-r) no-repeat",
   /** The side panel's gap (PanelGap): it runs up through the window row,
-   *  and its corners start on the row's bottom line. */
+   *  and its corners start on the row's bottom line. The panel's top-left
+   *  is `--panel-side-tl`: 0 while its first tab is the open one. */
   panelHole:
-    "linear-gradient(#000 0 0) left var(--panel-hole-x, -999px) top 0 / var(--panel-hole-w, 0px) var(--panel-hole-h, 0px) no-repeat, var(--pane-corner-tr) left calc(var(--panel-hole-x, -999px) - var(--pane-r)) top calc(var(--desktop-header-h) - 1px) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-tl) left calc(var(--panel-hole-x, -999px) + var(--panel-hole-w, 0px)) top calc(var(--desktop-header-h) - 1px) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-br) left calc(var(--panel-hole-x, -999px) - var(--pane-r)) top calc(var(--panel-hole-h, 0px) - var(--pane-r)) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-bl) left calc(var(--panel-hole-x, -999px) + var(--panel-hole-w, 0px)) top calc(var(--panel-hole-h, 0px) - var(--pane-r)) / var(--pane-r) var(--pane-r) no-repeat",
+    "linear-gradient(#000 0 0) left var(--panel-hole-x, -999px) top 0 / var(--panel-hole-w, 0px) var(--panel-hole-h, 0px) no-repeat, var(--pane-corner-tr) left calc(var(--panel-hole-x, -999px) - var(--pane-r)) top calc(var(--desktop-header-h) - 1px) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-tl) left calc(var(--panel-hole-x, -999px) + var(--panel-hole-w, 0px)) top calc(var(--desktop-header-h) - 1px) / var(--panel-side-tl, var(--pane-r)) var(--panel-side-tl, var(--pane-r)) no-repeat, var(--pane-corner-br) left calc(var(--panel-hole-x, -999px) - var(--pane-r)) top calc(var(--panel-hole-h, 0px) - var(--pane-r)) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-bl) left calc(var(--panel-hole-x, -999px) + var(--panel-hole-w, 0px)) top calc(var(--panel-hole-h, 0px) - var(--pane-r)) / var(--pane-r) var(--pane-r) no-repeat",
   /** The phone's docked tab strip: its 44px + and 2px of padding each way. */
   stripClearance: "48px",
   /** The collapsed desktop sidebar's floating controls the title clears. */

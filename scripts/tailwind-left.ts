@@ -10,12 +10,14 @@
  *   bun scripts/tailwind-left.ts --json       # { total, files: { path: n } }
  *   bun scripts/tailwind-left.ts --lines ui/  # each class string left, by line
  *
- * Literals inside `stylex.create` / `defineConsts` are StyleX values, not
- * class lists, and are skipped. A literal counts only when at least half its
+ * Literals come from the TypeScript parser. Those inside `stylex.create` /
+ * `defineConsts`, imports and literal types are StyleX values or module
+ * names, not class lists, and are skipped. A literal counts only when at least half its
  * words are utilities, so prose that happens to say "flex" does not.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import ts from "typescript";
 import { FRONTEND, validUtilities } from "./tw2sx/tailwind";
 
 function sourceFiles(dir: string, out: string[] = []): string[] {
@@ -28,23 +30,6 @@ function sourceFiles(dir: string, out: string[] = []): string[] {
 }
 
 /** [start, end) ranges of `stylex.create(...)` and friends' argument lists. */
-function stylexRanges(source: string): [number, number][] {
-  const ranges: [number, number][] = [];
-  const re =
-    /stylex\.(?:create|defineConsts|defineVars|createTheme|keyframes)\s*\(/g;
-  for (const m of source.matchAll(re)) {
-    let depth = 0;
-    let i = m.index! + m[0].length - 1;
-    for (; i < source.length; i++) {
-      const ch = source[i];
-      if (ch === "(") depth++;
-      else if (ch === ")" && --depth === 0) break;
-    }
-    ranges.push([m.index!, i]);
-  }
-  return ranges;
-}
-
 type Literal = { words: string[]; line: number; classContext: boolean };
 
 /**
@@ -102,25 +87,77 @@ const AMBIGUOUS = new Set([
   "ease-linear",
 ]);
 
-function literals(source: string): Literal[] {
-  const stripped = source.replace(
-    /\/\*[\s\S]*?\*\/|(?<![:"'`\\])\/\/[^\n]*/g,
-    (c) => c.replace(/[^\n]/g, " "),
+/** The stylex calls whose arguments are StyleX values, not class lists. */
+const STYLEX_CALL =
+  /^stylex\.(?:create|defineConsts|defineVars|createTheme|keyframes)$/;
+
+/**
+ * Every string and template literal, found with the TypeScript parser so an
+ * apostrophe in JSX text ("don't") or a `//` inside a string cannot throw
+ * the pairing off and hide the literals after it.
+ */
+function literals(source: string, path = "x.tsx"): Literal[] {
+  const file = ts.createSourceFile(
+    path,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   );
-  const skip = stylexRanges(stripped);
   const out: Literal[] = [];
-  for (const m of stripped.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/g)) {
-    const at = m.index!;
-    if (skip.some(([a, b]) => at > a && at < b)) continue;
-    if (/\b(?:from|import)\s*$/.test(stripped.slice(Math.max(0, at - 12), at)))
-      continue;
-    const text = m[1] === "`" ? m[2]!.replace(/\$\{[^}]*\}/g, " ") : m[2]!;
+  const visit = (node: ts.Node): void => {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return;
+    if (
+      ts.isCallExpression(node) &&
+      STYLEX_CALL.test(node.expression.getText(file))
+    )
+      return;
+    if (ts.isImportTypeNode(node) || ts.isLiteralTypeNode(node)) return;
+    let text: string | null = null;
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))
+      text = node.text;
+    else if (ts.isTemplateExpression(node))
+      text = [
+        node.head.text,
+        ...node.templateSpans.map((s) => s.literal.text),
+      ].join(" ");
+    if (text === null) {
+      ts.forEachChild(node, visit);
+      if (ts.isTemplateExpression(node)) return;
+      return;
+    }
+    const at = node.getStart(file);
     const words = text.split(/\s+/).filter(Boolean);
+    if (ts.isTemplateExpression(node))
+      for (const span of node.templateSpans) visit(span.expression);
+    // A prop value that is not a class list (`placement={x ? "block" :
+    // "page"}`), and a value written straight into an inline style
+    // (`el.style.overflowY = "hidden"`).
+    let parent = node.parent;
+    while (
+      ts.isConditionalExpression(parent) ||
+      ts.isParenthesizedExpression(parent) ||
+      ts.isJsxExpression(parent)
+    )
+      parent = parent.parent;
+    if (
+      ts.isJsxAttribute(parent) &&
+      !/^(?:className|class)$/.test(parent.name.getText(file))
+    )
+      return;
+    if (
+      ts.isBinaryExpression(parent) &&
+      parent.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      /\.style\.\w+$/.test(parent.left.getText(file))
+    )
+      return;
     // A CSS value (`transform 140ms ease-out`, `overflow: visible`), not a
     // class list.
     if (words.some((w) => /^-?[\d.]+(?:ms|s|px|%|deg)?$|:$|[;()]/.test(w)))
-      continue;
-    const before = stripped.slice(Math.max(0, at - 60), at);
+      return;
+    // A capitalised word is copy ("Modal container"); no utility is one.
+    if (words.some((w) => /^[A-Z][a-z]/.test(w))) return;
+    const before = source.slice(Math.max(0, at - 60), at);
     const classContext =
       !/[!=]==?\s*$|\w\??:\s*$/.test(before) &&
       /(?:className|class)\s*=\s*\{?\s*$|\b(?:cn|clsx|classString|sx)\([^)]*$|\?\s*$|:\s*$|&&\s*$/.test(
@@ -129,10 +166,11 @@ function literals(source: string): Literal[] {
     if (words.length)
       out.push({
         words,
-        line: stripped.slice(0, at).split("\n").length,
+        line: file.getLineAndCharacterOfPosition(at).line + 1,
         classContext,
       });
-  }
+  };
+  visit(file);
   return out;
 }
 
@@ -151,7 +189,7 @@ export async function tailwindHits(): Promise<Map<string, Hit[]>> {
   const perFile = new Map<string, Literal[]>();
   const all: string[] = [];
   for (const path of files) {
-    const lits = literals(readFileSync(path, "utf8"));
+    const lits = literals(readFileSync(path, "utf8"), path);
     perFile.set(relative(FRONTEND, path), lits);
     for (const l of lits) all.push(...l.words);
   }
@@ -163,7 +201,9 @@ export async function tailwindHits(): Promise<Map<string, Hit[]>> {
       const count = l.words.filter((w) => valid.has(w)).length;
       if (l.words.length === 1 && AMBIGUOUS.has(l.words[0]!) && !l.classContext)
         continue;
-      if (count && count * 2 >= l.words.length)
+      // Where a class list goes, half the words is enough; elsewhere (a
+      // label like "Modal container") it takes a strict majority.
+      if (count && count * 2 >= l.words.length + (l.classContext ? 0 : 1))
         list.push({ line: l.line, text: l.words.join(" "), count });
     }
     if (list.length) out.set(path, list);

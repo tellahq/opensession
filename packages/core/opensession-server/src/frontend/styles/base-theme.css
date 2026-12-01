@@ -523,6 +523,16 @@
 	   shell and the controls inside it move together whatever it is set to. */
   --rf: 0.771;
   --cs: round;
+  /* Lengths and faces other code reads by name. They used to come from
+	   Tailwind's @theme (as --font-*, --radius-*, --spacing-*, --container-*),
+	   which goes away with Tailwind; the names stay so their readers don't
+	   change. */
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+  --radius-tab: calc(14px * var(--rf));
+  --spacing-collapsed-nav: 148px;
+  --spacing-summary-card: 300px;
+  --container-page-wide: 920px;
   /* The same correction for a radius written as a PERCENTAGE of its box,
 	   which --rf cannot scale because the percentage is already relative: the
 	   32% avatar tile, and nothing else. Percentages are authored at the value
@@ -1154,8 +1164,6 @@ html[data-accent="green"] {
 	   `data-pulse` is the StyleX PulseDot (ui/status.tsx), which carries the
 	   attribute itself so no rename can orphan it. */
   [data-pulse],
-  .pr-check-mark-pending,
-  .prc-mark-pending,
   .rv-check-dot-pending {
     animation-duration: 1.4s !important;
     animation-iteration-count: infinite !important;
@@ -1166,10 +1174,6 @@ html[data-accent="green"] {
   }
   /* The caret below also has its animation in this file (see "Transcript
 	   liveness" further down), so this duration restates the rule's value. */
-  .pr-bar-checking {
-    animation-duration: 1.6s !important;
-    animation-iteration-count: infinite !important;
-  }
   .msg-streaming .msg-body-assistant::after {
     animation-duration: 1s !important;
     animation-iteration-count: infinite !important;
