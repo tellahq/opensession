@@ -482,7 +482,7 @@ export function SessionTabs({
           />
         }
       />
-      <ContextMenu.Popup className={stylex.props(t.menuWide).className}>
+      <ContextMenu.Popup xstyle={t.menuWide}>
         <ContextMenu.Item onClick={() => onNewSession("share")}>
           New session · share worktree
         </ContextMenu.Item>
@@ -547,11 +547,7 @@ export function SessionTabs({
           }
         />
       </span>
-      <Menu.Popup
-        align="end"
-        sideOffset={4}
-        className={stylex.props(t.menuWide).className}
-      >
+      <Menu.Popup align="end" sideOffset={4} xstyle={t.menuWide}>
         <ArchivedSessionItems
           sessions={archived}
           onSelect={onSelect}
@@ -698,7 +694,7 @@ export function SessionTabs({
               editKey === key ? (
                 <Input
                   size="inline"
-                  className={stylex.props(t.rename).className}
+                  xstyle={t.rename}
                   value={draft}
                   autoFocus
                   onChange={(e) => setDraft(e.target.value)}
@@ -846,10 +842,7 @@ export function SessionTabs({
                   {/* finalFocus=false: "Rename session" mounts the inline rename
 							    input (autoFocus) — the closing menu must not steal focus
 							    back to the tab. */}
-                  <ContextMenu.Popup
-                    className={stylex.props(t.menuWide).className}
-                    finalFocus={false}
-                  >
+                  <ContextMenu.Popup xstyle={t.menuWide} finalFocus={false}>
                     <ContextMenu.Item
                       onClick={() => {
                         setDraft(session.title);
@@ -919,9 +912,7 @@ export function SessionTabs({
                     <ContextMenu.Separator />
                     {/* Tab color. A swatch click bubbles to the Item, which
 								    closes the menu — the Item itself does nothing. */}
-                    <ContextMenu.Item
-                      className={stylex.props(t.swatchRow).className}
-                    >
+                    <ContextMenu.Item xstyle={t.swatchRow}>
                       {TAB_COLORS.map((c) => (
                         <Button
                           key={c.key}

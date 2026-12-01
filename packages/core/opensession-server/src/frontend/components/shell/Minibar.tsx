@@ -48,6 +48,7 @@ import {
   MenuSubmenuArrow,
 } from "../../ui/menu";
 import { Dot } from "../../ui/status";
+import { a11y } from "../../ui/visually-hidden";
 import { Tooltip } from "../../ui/tooltip";
 import {
   IconDotsHorizontal,
@@ -138,17 +139,6 @@ const styles = stylex.create({
     animationDuration: motion.long,
     animationTimingFunction: motion.ease,
   },
-  srOnly: {
-    position: "absolute",
-    width: stroke.hairline,
-    height: stroke.hairline,
-    padding: 0,
-    margin: `calc(-1 * ${stroke.hairline})`,
-    overflow: "hidden",
-    clip: "rect(0, 0, 0, 0)",
-    whiteSpace: "nowrap",
-    borderWidth: 0,
-  },
 });
 
 /** A glyph drawn at a menu row's size rather than the rail's. */
@@ -175,12 +165,7 @@ function PlaceGlyph({
   return (
     <span {...stylex.props(styles.glyph)}>
       {icon}
-      {unread && !badged && (
-        <Dot
-          tone="accent"
-          className={stylex.props(styles.unreadDot).className}
-        />
-      )}
+      {unread && !badged && <Dot tone="accent" xstyle={styles.unreadDot} />}
     </span>
   );
 }
@@ -304,11 +289,7 @@ function MinibarItemToggles({
     >
       <span className={MENU_ICON_SLOT}>{menuGlyph(item.icon)}</span>
       <MenuLabel>{item.label}</MenuLabel>
-      <Menu.Check
-        on={shown.has(item.id)}
-        size={20}
-        className={stylex.props(styles.check).className}
-      />
+      <Menu.Check on={shown.has(item.id)} size={20} xstyle={styles.check} />
     </Menu.CheckboxItem>
   );
   return (
@@ -541,7 +522,7 @@ function ConnectionStatusTile() {
     <Tooltip label={label} side="right">
       <span role="status" {...stylex.props(styles.status)}>
         <Spinner size="lg" />
-        <span {...stylex.props(styles.srOnly)}>{label}</span>
+        <span {...stylex.props(a11y.visuallyHidden)}>{label}</span>
       </span>
     </Tooltip>
   );

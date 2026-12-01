@@ -702,15 +702,15 @@ export const tabStyles = stylex.create({
   menuWide: { minWidth: tabScale.menuWide },
   /**
    * The row of colour chips. A swatch click bubbles to the item, which closes
-   * the menu; the item itself paints nothing. The `[role]` outranks the menu
-   * item's own gap and highlight, which this row has to replace.
+   * the menu; the item itself paints nothing. Passed as the item's `xstyle`,
+   * so it replaces the item's own gap and highlight.
    */
   swatchRow: {
     flexWrap: "wrap",
-    gap: { default: null, ":is([role])": 0 },
+    gap: 0,
     backgroundColor: {
       default: null,
-      ":is([data-highlighted]):is([role])": color.transparent,
+      ":is([data-highlighted])": color.transparent,
     },
   },
   /** One chip: a true circle, not a squircle, ringed by a hairline that reads

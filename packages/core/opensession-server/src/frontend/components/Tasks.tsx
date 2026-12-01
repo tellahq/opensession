@@ -326,7 +326,7 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
         <Input
           size="lg"
           // Placement only: the field's own styles set neither property.
-          className={stylex.props(styles.addField).className}
+          xstyle={styles.addField}
           value={draft}
           placeholder="Add a task"
           onChange={(event) => setDraft(event.target.value)}
