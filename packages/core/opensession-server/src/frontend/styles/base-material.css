@@ -67,10 +67,6 @@ html[data-material="glass"] {
     1
   );
   --glass-press-duration: 480ms;
-  /* Light under the pointer (lib/glass-light.ts): a faint lift on a
-	   neutral control, a brighter glint on a coloured plate. */
-  --glass-control-light: rgb(255 255 255 / 0.14);
-  --glass-plate-light: rgb(255 255 255 / 0.3);
   --glass-plate-gloss: linear-gradient(
     to bottom,
     rgb(255 255 255 / 0.3),
@@ -118,6 +114,9 @@ html[data-material="glass"] {
         var(--glass-chrome-alpha, 1)
     )
   );
+  /* A plate in the side panel: a veil of white over the tint. */
+  --glass-panel-plate: rgb(255 255 255 / 0.05);
+  --glass-composer-alpha: 88%;
   /* The panel's own colour: the page, with a breath of the chrome's hue,
      so it reads as part of the same window (WORKSPACE below). */
   --glass-panel: oklch(from var(--glass-tint) 0.215 calc(c * 0.06) h);
@@ -139,7 +138,6 @@ html[data-material="glass"] {
 
 html[data-material="glass"][data-theme="light"] {
   --glass-glow: 40%;
-  --glass-control-light: color-mix(in srgb, var(--accent) 16%, transparent);
   --glass-control-gloss: linear-gradient(
     to bottom,
     rgb(255 255 255 / 0),
@@ -155,7 +153,8 @@ html[data-material="glass"][data-theme="light"] {
     inset 0 -1px 1px rgb(0 0 0 / 0.05), 0 1px 1px rgb(0 0 0 / 0.08),
     0 2px 6px rgb(0 0 0 / 0.16), 0 0 0 0.5px rgb(0 0 0 / 0.08);
   --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.9);
-  --glass-row-plate: #ffffff;
+  /* Mostly white, letting a little of the chrome's tint through. */
+  --glass-row-plate: rgb(255 255 255 / 0.72);
   --glass-chrome: linear-gradient(
     170deg,
     oklch(
@@ -168,6 +167,8 @@ html[data-material="glass"][data-theme="light"] {
     )
   );
   --glass-panel: oklch(from var(--glass-tint) 0.975 calc(c * 0.05) h);
+  --glass-panel-plate: rgb(255 255 255 / 0.55);
+  --glass-composer-alpha: 72%;
   --glass-pane-shadow:
     0 0 0 0.5px rgb(0 0 0 / 0.05), 0 1px 3px rgb(0 0 0 / 0.08),
     0 4px 12px -2px rgb(0 0 0 / 0.06);
@@ -288,6 +289,52 @@ html[data-material="glass"]
     display: none;
   }
 
+  /* The side panel (`.viewer-panel`, lib/session-panel-classes) is the
+     same card as the conversation beside it: its tab strip
+     (`[data-panel-tabs]`) is chrome, carrying the window row across, and
+     below it the column takes the panel's tint instead of its own near
+     white. Its plates are a translucent veil over that tint rather than a
+     flat grey, so they keep the hue. The seam to the conversation starts
+     under the strip. */
+  html[data-material="glass"] [data-minibar] ~ [data-workspace-shell] {
+    --panel-surface: var(--bg);
+    --panel-plate: var(--glass-panel-plate);
+  }
+
+  html[data-material="glass"]
+    [data-minibar]
+    ~ [data-workspace-shell]
+    .viewer-panel {
+    border-left-color: transparent;
+    background:
+      linear-gradient(var(--divider), var(--divider)) left 0 top
+        var(--desktop-header-h) / 1px 100% no-repeat border-box,
+      linear-gradient(
+          transparent calc(var(--desktop-header-h) - 1px),
+          var(--panel-surface) 0
+        )
+        border-box;
+  }
+
+  html[data-material="glass"]
+    [data-minibar]
+    ~ [data-workspace-shell]
+    .viewer-panel
+    > [data-panel-tabs] {
+    /* Over the column's (transparent) left border too, or the card shows
+       through as a sliver in the row. */
+    margin-left: -1px;
+    border-bottom-color: transparent;
+    background-image: var(--glass-grain), var(--glass-chrome);
+    background-attachment: fixed;
+  }
+
+  html.material-backdrop[data-material="glass"]
+    .viewer-panel
+    > [data-panel-tabs] {
+    background-image: none;
+  }
+
   /* The window row is what the panel hangs from: the shadow starts at its
      foot. */
   html[data-material="glass"] [data-pane-top-row]:not([data-in-panel]) {
@@ -337,6 +384,13 @@ html[data-material="glass"]
    it would lose their own blur and show the transcript through. The box's
    hairline steps aside for the edge in the shadow stack. */
 html[data-material="glass"] .composer {
+  /* A little of the panel's tint comes through, so the box sits in the
+     card rather than on it. Translucent fill only: no backdrop-filter. */
+  background-color: color-mix(
+    in srgb,
+    var(--composer-surface) var(--glass-composer-alpha),
+    transparent
+  );
   background-image: var(--glass-composer-sheen);
   border-color: transparent;
   box-shadow: var(--glass-composer-shadow);
@@ -356,26 +410,14 @@ html[data-material="glass"] {
 html[data-material="glass"] button[data-sidebar-row][data-selected],
 html[data-material="glass"] [data-minibar] [aria-current="page"] {
   background-color: var(--glass-row-plate);
-  background-image:
-    radial-gradient(
-      circle 64px at var(--glass-x, -999px) var(--glass-y, -999px),
-      var(--glass-control-light),
-      transparent
-    ),
-    var(--glass-control-gloss);
+  background-image: var(--glass-control-gloss);
   box-shadow: var(--glass-control-shadow);
 }
 
 /* Quick replies (`.md-choice`, styles/blocks/choices.css): little raised
    bubbles rather than outlined pills. */
 html[data-material="glass"] .md-choice {
-  background-image:
-    radial-gradient(
-      circle 64px at var(--glass-x, -999px) var(--glass-y, -999px),
-      var(--glass-control-light),
-      transparent
-    ),
-    var(--glass-control-gloss);
+  background-image: var(--glass-control-gloss);
   box-shadow: var(--glass-control-shadow);
   transition:
     background-color 120ms ease,
@@ -384,28 +426,6 @@ html[data-material="glass"] .md-choice {
 
 html[data-material="glass"] .md-choice:active {
   scale: var(--glass-press-scale);
-}
-
-/* On paper a tint barely shows under the chip's grey hover wash, so in
-   light the wash itself takes the light: it clears to white where the
-   pointer is. The wash moves under the label, which a white glint over it
-   would fade. */
-html[data-material="glass"] .md-choice {
-  isolation: isolate;
-}
-
-html[data-material="glass"] .md-choice::before {
-  z-index: -1;
-}
-
-html[data-material="glass"][data-theme="light"] .md-choice:hover::before {
-  background:
-    radial-gradient(
-      circle 56px at var(--glass-x, -999px) var(--glass-y, -999px),
-      rgb(255 255 255 / 0.9),
-      transparent
-    ),
-    var(--hover);
 }
 
 /* Still for anyone who asked for less motion: the flat press, no spring. */

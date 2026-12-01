@@ -473,15 +473,6 @@ export const material = stylex.defineConsts({
   pressScale: "var(--glass-press-scale, 0.96)",
   pressEase: "var(--glass-press-ease, var(--ease))",
   pressDuration: "var(--glass-press-duration, var(--dur-micro))",
-  /** Light under the pointer: a soft spot at `--glass-x`/`--glass-y`, which
-   *  lib/glass-light.ts sets on the control the pointer is over. A neutral
-   *  control and a coloured plate take different light; both are
-   *  transparent when flat. Read at the element, so the position is its
-   *  own. */
-  controlLight:
-    "radial-gradient(circle 64px at var(--glass-x, -999px) var(--glass-y, -999px), var(--glass-control-light, transparent), transparent)",
-  plateLight:
-    "radial-gradient(circle 64px at var(--glass-x, -999px) var(--glass-y, -999px), var(--glass-plate-light, transparent), transparent)",
 });
 
 /**

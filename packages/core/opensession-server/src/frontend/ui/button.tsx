@@ -342,7 +342,7 @@ const styles = stylex.create({
       default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
     },
-    backgroundImage: `${material.controlLight}, ${material.controlGloss}`,
+    backgroundImage: material.controlGloss,
     boxShadow: material.controlShadow,
   },
   // Solid ink, for the one dominant action on a surface. The label is
@@ -356,7 +356,7 @@ const styles = stylex.create({
     },
     borderColor: color.transparent,
     color: color.onAccent,
-    backgroundImage: `${material.plateLight}, ${material.plateGloss}`,
+    backgroundImage: material.plateGloss,
     boxShadow: `${material.plateRim}, ${shadow.xs}, ${material.accentGlow}`,
   },
   // A plate with no hairline: the quiet neutral button. The step is
@@ -378,7 +378,6 @@ const styles = stylex.create({
     },
   },
   ghost: {
-    backgroundImage: material.controlLight,
     backgroundColor: {
       default: null,
       ":hover": { default: null, [media.hover]: color.hover },
@@ -489,7 +488,7 @@ const styles = stylex.create({
     backgroundColor: color.red,
     borderColor: color.transparent,
     color: color.onScrim,
-    backgroundImage: `${material.plateLight}, ${material.plateGloss}`,
+    backgroundImage: material.plateGloss,
     boxShadow: `${material.plateRim}, ${shadow.xs}, ${material.redGlow}`,
     filter: {
       default: null,
@@ -500,7 +499,7 @@ const styles = stylex.create({
     backgroundColor: color.green,
     borderColor: color.transparent,
     color: color.onScrim,
-    backgroundImage: `${material.plateLight}, ${material.plateGloss}`,
+    backgroundImage: material.plateGloss,
     boxShadow: `${material.plateRim}, ${shadow.xs}`,
     filter: {
       default: null,
@@ -511,7 +510,7 @@ const styles = stylex.create({
     backgroundColor: color.purple,
     borderColor: color.transparent,
     color: color.onScrim,
-    backgroundImage: `${material.plateLight}, ${material.plateGloss}`,
+    backgroundImage: material.plateGloss,
     boxShadow: `${material.plateRim}, ${shadow.xs}`,
     filter: {
       default: null,

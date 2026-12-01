@@ -30,7 +30,7 @@ export const sendDisc = stylex.create({
     cursor: { default: null, ":disabled": "default" },
     opacity: { default: null, ":disabled": opacity.disabled },
     scale: { default: null, ":enabled:active": material.pressScale },
-    backgroundImage: `${material.plateLight}, ${material.discGloss}`,
+    backgroundImage: material.discGloss,
     transitionProperty: "background-color, border-color, color, filter, scale",
     transitionDuration: `${motion.micro}, ${motion.micro}, ${motion.micro}, ${motion.micro}, ${material.pressDuration}`,
     transitionTimingFunction: `${motion.ease}, ${motion.ease}, ${motion.ease}, ${motion.ease}, ${material.pressEase}`,
