@@ -1699,7 +1699,11 @@ export function AppContent({
                       onOpenSession={(id) => navigate({ view: "session", id })}
                     />
                   ) : route.view === "channels" ? (
-                    <ChannelsPage route={route} navigate={navigate} />
+                    <ChannelsPage
+                      route={route}
+                      navigate={navigate}
+                      topbarEl={topbarEl}
+                    />
                   ) : route.view === "catchup" ? (
                     <CatchUpDeck
                       sessions={sessions}
