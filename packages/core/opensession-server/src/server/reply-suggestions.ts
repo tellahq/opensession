@@ -355,8 +355,13 @@ export function parseSuggestions(raw: string | null): ReplySuggestion[] {
  */
 const CLOSING_PARAGRAPHS = 2;
 
+/** A ```choices fence (frontend/lib/choices-block.ts): the info string's
+ *  first word, case-insensitive, as the fence upgrader reads it. */
+const INLINE_CHOICES_FENCE = /^[ \t]*(?:```|~~~)[ \t]*choices(?:\s|$)/im;
+
 /**
- * Did the turn's last assistant message literally END on a question? A
+ * Did the turn's last assistant message literally END on a question, without
+ * already offering its own reply chips? A
  * question mark is a crude test, but it is the agent's own punctuation rather
  * than a judgement call, and every false positive it lets through still has to
  * get past the model's own "quote the sentence where it asked" rule.
@@ -374,6 +379,10 @@ export function endsOnAQuestion(
     if (e.type !== "assistant") continue;
     const text = (e.content || "").trim();
     if (!text) continue;
+    // The agent already offered its own replies as a ```choices fence, which
+    // the transcript renders as chips under the message. A second row of
+    // chips above the composer would only repeat them in other words.
+    if (INLINE_CHOICES_FENCE.test(text)) return false;
     const prose = text
       .replace(/```[\s\S]*?```/g, " ")
       .replace(/`[^`\n]*`/g, " ")

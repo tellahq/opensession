@@ -375,6 +375,7 @@ export const TurnBlock = function TurnBlock({
                     ? toolResults.get(sec.entry.toolUseId)
                     : undefined
                 }
+                step
               />
             ) : sec.kind === "reasoning" ? (
               <ReasoningStep

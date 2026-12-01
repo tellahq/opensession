@@ -701,3 +701,78 @@ test("workspace read and marker-clear failures retain retry intent without renam
   expect(marker).toBeNull();
   expect(renames).toBe(1);
 });
+
+test("the first reply settles a vague title once", async () => {
+  const id = sessionId();
+  answer = async () => "Fix icon rendering";
+  await titles.ensureGeneratedTitle(id, "Can you fix these icons?");
+  answer = async () => "Fix blurry CPU and RAM icons";
+  expect(
+    await titles.settleGeneratedTitle(
+      id,
+      "Can you fix these icons?",
+      "The CPU and RAM icons in the health readout were blurry. Fixed.",
+      { user: "ada" },
+    ),
+  ).toBe("Fix blurry CPU and RAM icons");
+  expect(titles.getGeneratedTitle(id)).toBe("Fix blurry CPU and RAM icons");
+  const call = calls[1]!;
+  expect(call.label).toBe("generated-titles-settle");
+  expect(call.user).toBe("ada");
+  expect(call.prompt).toContain('titled "Fix icon rendering"');
+  expect(call.prompt).toContain("Can you fix these icons?");
+  expect(call.prompt).toContain("CPU and RAM icons in the health readout");
+  // Once per session, and a fresh title is not re-judged right away.
+  expect(
+    await titles.settleGeneratedTitle(id, "Can you fix these icons?", "Done"),
+  ).toBeNull();
+  expect(
+    await titles.refreshGeneratedTitle(
+      id,
+      "Switch to the flaky login integration test and find out why it fails",
+      { user: "ada", session },
+    ),
+  ).toBeNull();
+  expect(calls.length).toBe(2);
+});
+
+test("settling keeps the title on KEEP, a rename, a fixed-title session or an empty reply", async () => {
+  const keep = sessionId();
+  answer = async () => "Fix sidebar resize flicker";
+  await titles.ensureGeneratedTitle(
+    keep,
+    "When I resize the sidebar it flickers",
+  );
+  answer = async () => "KEEP";
+  expect(
+    await titles.settleGeneratedTitle(keep, "Resize flickers", "Fixed it."),
+  ).toBeNull();
+  expect(titles.getGeneratedTitle(keep)).toBe("Fix sidebar resize flicker");
+
+  const renamed = sessionId();
+  await overrides.setTitleOverride(renamed, "My chosen name");
+  try {
+    answer = async () => "Fix blurry icons";
+    expect(
+      await titles.settleGeneratedTitle(renamed, "Fix these", "Fixed icons."),
+    ).toBeNull();
+  } finally {
+    await overrides.setTitleOverride(renamed, null);
+  }
+
+  const automated = sessionId();
+  writeFileSync(
+    join(sessionsDir, `${automated}.json`),
+    JSON.stringify({ id: automated, automationId: "auto-1", title: "Nightly" }),
+  );
+  expect(
+    await titles.settleGeneratedTitle(automated, "Run it", "Ran it."),
+  ).toBeNull();
+
+  expect(
+    await titles.settleGeneratedTitle(sessionId(), "Fix these", "  "),
+  ).toBeNull();
+  expect(
+    calls.filter((c) => c.label === "generated-titles-settle").length,
+  ).toBe(1);
+});
