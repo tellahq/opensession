@@ -1072,6 +1072,7 @@ export function SessionViewer({
       },
       runtime: {
         isBusy,
+        workspacePreparing,
         effort,
         speed,
         pendingRef,
@@ -1719,7 +1720,7 @@ export function SessionViewer({
               ask,
               busySince,
               stopRequestedAt,
-              settingUpWorkspace,
+              workspacePreparing,
               transcriptIndexExpected,
               historyTruncated,
               atTop,
