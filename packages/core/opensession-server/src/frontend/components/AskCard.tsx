@@ -9,6 +9,7 @@ import { Dot } from "../ui/status";
 import { IconCheck, IconReturn, IconX } from "./icons";
 import { useMarkdownRepo } from "./MarkdownBody";
 import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../ui/visually-hidden";
 import { askCardStyles } from "../lib/ask-card-classes";
 import { askCardScale } from "../lib/transcript.stylex";
 import { SELECTABLE } from "../ui/dialog-styles";
@@ -433,7 +434,7 @@ export function AskCard({
                   }
                 >
                   <Questionnaire.ChoiceInput
-                    className={stylex.props(styles.srOnly).className}
+                    className={stylex.props(a11y.visuallyHidden).className}
                   />
                   {/* The letter leads the row, the way a lettered list does. It is
 									    how the options are named (in the transcript above, in Slack,
@@ -660,17 +661,6 @@ const styles = stylex.create({
     color: color.fg,
   },
   choices: { display: "flex", flexDirection: "column", gap: space.s6 },
-  srOnly: {
-    position: "absolute",
-    width: geometry.hairline,
-    height: geometry.hairline,
-    padding: 0,
-    margin: `-${geometry.hairline}`,
-    overflow: "hidden",
-    clipPath: "inset(50%)",
-    whiteSpace: "nowrap",
-    borderWidth: 0,
-  },
   letter: {
     marginRight: `-${space.s8}`,
     width: space.s14,
