@@ -103,13 +103,9 @@ const styles = stylex.create({
   add: { display: "flex", flexDirection: "column", gap: space.s8 },
   label: { fontSize: text.label, fontWeight: weight.medium, color: color.dim },
   /** Each half takes the 44px touch height on a phone, over the option's
-   *  own 40px. `:nth-child(n)` always matches; it ranks this above the
-   *  option's phone rule, which it would otherwise tie with. */
+   *  own 40px. */
   ownerOption: {
-    minHeight: {
-      default: null,
-      [media.phone]: { default: null, ":nth-child(n)": controlHeight.touch },
-    },
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
   },
   hint: {
     margin: 0,
@@ -521,16 +517,10 @@ export function GithubAccountApps({
           }}
           fill
         >
-          <SegmentedOption
-            value="personal"
-            className={stylex.props(styles.ownerOption).className}
-          >
+          <SegmentedOption value="personal" xstyle={styles.ownerOption}>
             Personal account
           </SegmentedOption>
-          <SegmentedOption
-            value="organization"
-            className={stylex.props(styles.ownerOption).className}
-          >
+          <SegmentedOption value="organization" xstyle={styles.ownerOption}>
             Organization
           </SegmentedOption>
         </Segmented>
