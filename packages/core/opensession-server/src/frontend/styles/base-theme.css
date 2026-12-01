@@ -195,14 +195,14 @@
 	   lifted here to hold contrast on --diagram-canvas; light mode darkens the
 	   same hues below. Hex rather than oklch() so a downloaded SVG opens
 	   anywhere. */
-  --chart-1: #73bdff;
-  --chart-2: #ffa659;
-  --chart-3: #6fd087;
-  --chart-4: #f786be;
-  --chart-5: #60dbd4;
-  --chart-6: #bd9ff2;
-  --chart-7: #eed059;
-  --chart-8: #f47a7d;
+  --chart-1: #6fb7ff;
+  --chart-2: #00d2af;
+  --chart-3: #bc9fff;
+  --chart-4: #71cd76;
+  --chart-5: #ff9555;
+  --chart-6: #00c7fb;
+  --chart-7: #f68bca;
+  --chart-8: #e0ab22;
   /* The session's right-hand panel: the fill of the column itself, and the
 	   plate its sections sit on. The column takes a hair off the page rather
 	   than a whole tier, the argument --sidebar-bg already makes at column
@@ -529,21 +529,21 @@
 	   `@supports` flip below stays the only place either one moves. */
   --rp: calc(var(--rf) / 1.35);
   /* The workspace panel's corner in the new layout (WORKSPACE_SHELL,
-	   lib/app-shell-classes): all four of its corners, a split's inner ones
-	   and the Glass look's. It sits inside the macOS window's corner
-	   (measured on macOS 26 as a ~30px squircle, the scale's 2xl step) with a
-	   4-6px gap, so it takes that corner less the gap, the xl step: the two
-	   curves run parallel instead of the inner one bulging toward the outer.
-	   Scaled by --rf like every other radius, so it is continuous (a
-	   squircle) wherever the browser can draw one, as the window's is, and
-	   it stays above the tab's own corner (--radius-tab).
+	   lib/app-shell-classes): all four of its corners, the inner ones at a
+	   split's or the side panel's gap, and the Glass look's. It is the open
+	   tab's corner: with the first tab open, the panel's top-left corner IS
+	   that tab's, so any other radius would give the panel two different
+	   corners down its left edge. It sits inside the macOS window's corner
+	   (a ~30px squircle on macOS 26) with a 4px gap. Scaled by --rf like
+	   every other radius, so it is continuous (a squircle) wherever the
+	   browser can draw one, as the window's is.
 
    The corners a box cannot round for itself (the panel's top ones sit
 	   under the window row, inside its box) are cut or painted with these
 	   quarter shapes, each the part of its corner square that the rounding
 	   takes away: a circle here, the squircle base-global.css swaps in
 	   where corner-shape is supported. */
-  --pane-r: calc(18px * var(--rf));
+  --pane-r: calc(14px * var(--rf));
   --pane-corner-tl: radial-gradient(
     circle farthest-side at 100% 100%,
     transparent calc(100% - 0.5px),
@@ -718,14 +718,14 @@ html[data-theme="light"] {
   --diagram-line: #c4c4c9;
   --diagram-edge: #737379;
   /* See :root. Same hues, taken down to hold on white. */
-  --chart-1: #0074ca;
-  --chart-2: #cc6600;
-  --chart-3: #2a904b;
-  --chart-4: #c34189;
-  --chart-5: #008c8d;
-  --chart-6: #7a53b4;
-  --chart-7: #c99f00;
-  --chart-8: #cf4040;
+  --chart-1: #4693f1;
+  --chart-2: #00b08d;
+  --chart-3: #9b7be9;
+  --chart-4: #47ab4f;
+  --chart-5: #dd6f23;
+  --chart-6: #00a4db;
+  --chart-7: #d465a8;
+  --chart-8: #be8800;
   /* See :root. Four units off white for the column, eleven for its plates:
 	   the page's own #f0f0f0 plate is right for one card on white and too heavy
 	   repeated six times down a 480px column. */
