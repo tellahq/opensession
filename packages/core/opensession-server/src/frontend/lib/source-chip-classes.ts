@@ -1,32 +1,53 @@
+import * as stylex from "@stylexjs/stylex";
+import { sourceChip } from "./composer.stylex";
 import type { SessionSource } from "./types";
+import { classString } from "../ui/sx";
+import {
+  color,
+  radius,
+  space,
+  text,
+  tracking,
+  weight,
+} from "../ui/tokens.stylex";
 
 /**
  * Source chips — the small pill naming where a session came from (slack,
  * linear, ask).
  *
- * The tone is a LOOKUP, not a built class name. The markup used to spell
- * `` `source-chip source-${session.source}` ``, which works for a stylesheet
- * but cannot work for utilities: Tailwind only compiles class names it can
- * find in the source, so a name assembled at runtime compiles to nothing at
- * all. Every tone below is a literal string for that reason — do not
- * reintroduce interpolation here.
+ * The tone is a lookup from the session's origin to a StyleX class string.
+ * The chip and its tone set different properties, so a caller joins the two.
  *
  * The tints themselves are tokens in base.css (`--chip-*`), so they re-tone
  * for the light theme on their own; see the note there.
  */
-export const SOURCE_CHIP =
-  "shrink-0 rounded-full px-2 py-0.5 text-meta font-bold tracking-tight";
-
-/** Neutral pill — the origins that get no hue of their own. */
-const NEUTRAL = "bg-active text-dim";
-
-const TONE = {
-  slack: "bg-[var(--chip-slack-bg)] text-[var(--chip-slack-fg)]",
-  linear: "bg-[var(--chip-linear-bg)] text-[var(--chip-linear-fg)]",
+const styles = stylex.create({
+  chip: {
+    flexShrink: 0,
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    paddingInline: space.s8,
+    paddingBlock: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.bold,
+    letterSpacing: tracking.tight,
+  },
+  /** Neutral pill: the origins that get no hue of their own. */
+  neutral: { backgroundColor: color.active, color: color.dim },
+  slack: { backgroundColor: sourceChip.slackBg, color: sourceChip.slackFg },
+  linear: { backgroundColor: sourceChip.linearBg, color: sourceChip.linearFg },
   // Green is what ask means across the product (the composer's Ask toggle,
   // the ask band in the sidebar), so the chip says it in the same colour.
-  ask: "bg-green-soft text-green",
-  cli: NEUTRAL,
+  ask: { backgroundColor: color.greenSoft, color: color.green },
+});
+
+export const SOURCE_CHIP = classString(styles.chip);
+
+const TONE = {
+  slack: classString(styles.slack),
+  linear: classString(styles.linear),
+  ask: classString(styles.ask),
+  cli: classString(styles.neutral),
 };
 
 const TONE_BY_SOURCE = new Map(Object.entries(TONE));
