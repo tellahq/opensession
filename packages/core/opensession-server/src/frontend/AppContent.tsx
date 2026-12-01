@@ -20,6 +20,7 @@ import {
   Analytics,
   Archived,
   ChartMogul,
+  Meetings,
   CatchUpDeck,
   Databases,
   Feed,
@@ -1262,6 +1263,8 @@ export function AppContent({
       ),
     openAnalytics: () => navigate({ view: "analytics" }),
     openChartMogul: () => navigate({ view: "chartmogul" }),
+    openMeetings: (id) =>
+      navigate(id ? { view: "meetings", id } : { view: "meetings" }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
     openChannels: (id, thread) =>
@@ -1625,6 +1628,8 @@ export function AppContent({
                     <Analytics />
                   ) : route.view === "chartmogul" ? (
                     <ChartMogul connected={connected} onAsk={askFromPage} />
+                  ) : route.view === "meetings" ? (
+                    <Meetings noteId={route.id} navigate={navigate} />
                   ) : !settingsActive && isToolView(route.view) ? (
                     // The new layout: these are pages of the app, not Settings.
                     <ToolPage

@@ -2,6 +2,7 @@
  * Meeting notes HTTP surface (store: src/server/meeting-notes.ts).
  *
  *   GET /api/meeting-notes?origin=channel:<id>   a place's notes, newest first
+ *   GET /api/meeting-notes                       every note the caller may read
  *   GET /api/meeting-notes/:id                   one note, transcript included
  *
  * A channel's notes are as private as the channel: the caller must be able
@@ -10,7 +11,11 @@
  */
 
 import type { RouteContext } from "./context";
-import { getMeetingNote, listMeetingNotes } from "../meeting-notes";
+import {
+  getMeetingNote,
+  listAllMeetingNotes,
+  listMeetingNotes,
+} from "../meeting-notes";
 import {
   isMeetingOrigin,
   MEETING_NOTE_ID,
@@ -19,12 +24,20 @@ import {
 
 const isDemo = () => process.env.OPENSESSION_DEMO === "1";
 
+/** Who may read which channel, briefly, so the Meetings page asks Slack once
+ *  per channel rather than once per note and per visit. */
+const READ_TTL_MS = 5 * 60_000;
+const readable = new Map<string, { ok: boolean; at: number }>();
+
 /** Whether the caller may read notes kept in `origin`. */
 async function canRead(ctx: RouteContext, origin: string): Promise<boolean> {
   if (isDemo()) return true;
   const caller = ctx.authUser?.login || ctx.authUser?.name;
   if (!caller) return false;
   if (!origin.startsWith("channel:")) return true;
+  const key = `${caller}\u0000${origin}`;
+  const known = readable.get(key);
+  if (known && Date.now() - known.at < READ_TTL_MS) return known.ok;
   const { mcpUserGrantToken } = await import("../mcp-oauth");
   const grantToken = mcpUserGrantToken("slack", caller);
   if (!grantToken) return false;
@@ -35,7 +48,29 @@ async function canRead(ctx: RouteContext, origin: string): Promise<boolean> {
     { channel: origin.slice("channel:".length) },
     grantToken,
   ).catch(() => null);
+  // An outage is not an answer: ask again next time.
+  if (info) {
+    if (readable.size > 2_000) readable.clear();
+    readable.set(key, { ok: info.ok === true, at: Date.now() });
+  }
   return info?.ok === true;
+}
+
+/** Every note the caller may read, newest first. */
+async function visibleNotes(ctx: RouteContext) {
+  const notes = [
+    ...(await listAllMeetingNotes()),
+    ...(isDemo() ? demoNotes() : []),
+  ].sort((a, b) => b.startedAt - a.startedAt);
+  const origins = [...new Set(notes.map((note) => note.origin))];
+  const allowed = new Set<string>();
+  // A handful of Slack checks at a time, cached above.
+  for (let i = 0; i < origins.length; i += 8) {
+    const batch = origins.slice(i, i + 8);
+    const answers = await Promise.all(batch.map((o) => canRead(ctx, o)));
+    batch.forEach((origin, index) => answers[index] && allowed.add(origin));
+  }
+  return notes.filter((note) => allowed.has(note.origin));
 }
 
 export async function handleMeetingNotesRoutes(
@@ -46,13 +81,17 @@ export async function handleMeetingNotesRoutes(
     return undefined;
 
   if (path === "/api/meeting-notes") {
+    if (!url.searchParams.has("origin"))
+      return Response.json({ notes: await visibleNotes(ctx) });
     const origin = url.searchParams.get("origin") || "";
     if (!isMeetingOrigin(origin))
       return Response.json({ error: "origin required" }, { status: 400 });
     if (!(await canRead(ctx, origin)))
       return Response.json({ error: "not found" }, { status: 404 });
     const notes = await listMeetingNotes(origin);
-    const demo = isDemo() ? demoNotes(origin) : [];
+    const demo = isDemo()
+      ? demoNotes().filter((note) => note.origin === origin)
+      : [];
     return Response.json({ notes: [...notes, ...demo] });
   }
 
@@ -85,6 +124,7 @@ const DEMO_NOTES: MeetingNote[] = [
     origin: "channel:CDEMO0002",
     sessionId: null,
     title: "Checkout launch plan",
+    place: "#engineering",
     startedAt: demoStart(0, 9),
     endedAt: demoStart(0, 9) + 24 * 60 * 1000,
     attendees: ["Ada Lovelace", "Grace Hopper", "Linus"],
@@ -119,6 +159,7 @@ const DEMO_NOTES: MeetingNote[] = [
     origin: "channel:CDEMO0002",
     sessionId: null,
     title: "On-call handover",
+    place: "#engineering",
     startedAt: demoStart(2, 15),
     endedAt: demoStart(2, 15) + 11 * 60 * 1000,
     attendees: ["Grace Hopper", "Linus"],
@@ -131,10 +172,32 @@ const DEMO_NOTES: MeetingNote[] = [
     ].join("\n"),
     transcript: [],
   },
+  {
+    id: "demo-meeting-onboarding",
+    origin: "channel:CDEMO0001",
+    sessionId: null,
+    title: "Onboarding flow crit",
+    place: "#design",
+    startedAt: demoStart(1, 14),
+    endedAt: demoStart(1, 14) + 32 * 60 * 1000,
+    attendees: ["Ada Lovelace", "Alan Turing"],
+    gist: "Step two drops the avatar upload; the welcome screen keeps one button.",
+    summary: [
+      "Step two drops the avatar upload; the welcome screen keeps one button.",
+      "",
+      "**Decisions**",
+      "- Avatar upload moves to settings",
+      "",
+      "**Action items**",
+      "- Alan: fix the Safari skip on step two",
+      "- Ada: update the onboarding mocks",
+    ].join("\n"),
+    transcript: [],
+  },
 ];
 
-function demoNotes(origin: string) {
-  return DEMO_NOTES.filter((note) => note.origin === origin).map(
+function demoNotes() {
+  return DEMO_NOTES.map(
     ({ summary: _summary, transcript: _transcript, sessionId: _s, ...rest }) =>
       rest,
   );

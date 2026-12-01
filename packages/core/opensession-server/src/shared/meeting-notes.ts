@@ -24,6 +24,8 @@ export interface MeetingNoteSummary {
   attendees: string[];
   /** The summary's first line, for the list row. */
   gist: string;
+  /** Where the call ran, as it was named then: `#design`, a session title. */
+  place: string;
 }
 
 export interface MeetingNote extends MeetingNoteSummary {

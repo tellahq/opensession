@@ -21,6 +21,7 @@ export type Route =
   | { view: "databases"; databaseId?: string; table?: string }
   | { view: "analytics" }
   | { view: "chartmogul" }
+  | { view: "meetings"; id?: string }
   | { view: "tasks" }
   | { view: "reviews"; id?: string }
   | { view: "supporttinder" }
@@ -231,6 +232,11 @@ export function parseRoute(pathname: string): Route {
 
   if (path === "/analytics") return { view: "analytics" };
   if (path === "/chartmogul") return { view: "chartmogul" };
+  const meetingsPage = path.match(/^\/meetings(?:\/([^/]+))?$/);
+  if (meetingsPage)
+    return meetingsPage[1]
+      ? { view: "meetings", id: decodeURIComponent(meetingsPage[1]) }
+      : { view: "meetings" };
   if (path === "/feed" || path === "/people") return { view: "feed" };
   if (path === "/tasks") return { view: "tasks" };
   if (path === "/issues") return { view: "issues" };
@@ -318,6 +324,10 @@ export function routePath(route: Route): string {
       return `${BASE_PATH}/analytics`;
     case "chartmogul":
       return `${BASE_PATH}/chartmogul`;
+    case "meetings":
+      return route.id
+        ? `${BASE_PATH}/meetings/${encodeURIComponent(route.id)}`
+        : `${BASE_PATH}/meetings`;
     case "feed":
       return `${BASE_PATH}/feed`;
     case "tasks":

@@ -14,6 +14,13 @@ export function fetchMeetingNotes(
   });
 }
 
+/** Every note you may read, across channels and sessions. */
+export function fetchAllMeetingNotes(): Promise<{
+  notes: MeetingNoteSummary[];
+}> {
+  return request("/meeting-notes", { label: "Couldn't load meeting notes" });
+}
+
 export function fetchMeetingNote(id: string): Promise<{ note: MeetingNote }> {
   return request(`/meeting-notes/${encodeURIComponent(id)}`, {
     label: "Couldn't load this meeting",

@@ -124,6 +124,7 @@ async function summarizeHuddle(
     endedAt,
     attendees: people,
     gist: gistOf(summary),
+    place: room.label,
     summary,
     transcript,
   };

@@ -1,7 +1,8 @@
 /**
  * Meeting notes store (shared/meeting-notes.ts has the shape). Notes live in
  * the central catalog: `n:<id>` holds a note, `o:<origin>` the newest-first
- * list of summaries for one place, so a channel's notes are one read.
+ * list of summaries for one place, so a channel's notes are one read, and
+ * `all` the newest across every place, for the Meetings page.
  */
 
 import { catalogDocuments } from "./catalog-documents";
@@ -10,6 +11,9 @@ import type { MeetingNote, MeetingNoteSummary } from "../shared/meeting-notes";
 export const MEETING_NOTES_NAMESPACE = "meeting-notes";
 /** Notes a place's list keeps; older ones stay readable by id. */
 export const MAX_NOTES_PER_ORIGIN = 200;
+/** Notes the Meetings page lists across every place. */
+export const MAX_NOTES_ALL = 500;
+const ALL_KEY = "all";
 
 const noteKey = (id: string) => `n:${id}`;
 const originKey = (origin: string) => `o:${origin}`;
@@ -25,6 +29,7 @@ export function summaryOf(note: MeetingNote): MeetingNoteSummary {
     endedAt: note.endedAt,
     attendees: note.attendees,
     gist: note.gist,
+    place: note.place,
   };
 }
 
@@ -51,14 +56,25 @@ export function fitNote(note: MeetingNote): MeetingNote {
 /** Keep a note and list it first in its place. */
 export async function saveMeetingNote(note: MeetingNote): Promise<void> {
   await documents().set(noteKey(note.id), fitNote(note));
-  await documents().update(originKey(note.origin), (current) => ({
+  const listed = (current: unknown, max: number) => ({
     notes: [
       summaryOf(note),
       ...summaries(current).filter((n) => n.id !== note.id),
     ]
       .sort((a, b) => b.startedAt - a.startedAt)
-      .slice(0, MAX_NOTES_PER_ORIGIN),
-  }));
+      .slice(0, max),
+  });
+  await documents().update(originKey(note.origin), (current) =>
+    listed(current, MAX_NOTES_PER_ORIGIN),
+  );
+  await documents().update(ALL_KEY, (current) =>
+    listed(current, MAX_NOTES_ALL),
+  );
+}
+
+/** The newest notes across every place, before any visibility filter. */
+export async function listAllMeetingNotes(): Promise<MeetingNoteSummary[]> {
+  return summaries(await documents().get(ALL_KEY));
 }
 
 export async function listMeetingNotes(

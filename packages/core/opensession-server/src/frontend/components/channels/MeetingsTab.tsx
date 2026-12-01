@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
 import {
   actionItems,
@@ -15,15 +16,219 @@ import {
 import { dayLabel, peopleLine, shortWhen } from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { renderMarkdown } from "../../lib/markdown";
+import { meetingsGeometry } from "../../lib/meetings.stylex";
 import { clockOptions } from "../../lib/time";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
+import type { Styles } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  layer,
+  leading,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import { Tooltip } from "../../ui/tooltip";
 import { IconArrowRight, IconHeadphones, IconX } from "../icons";
 import { MarkdownBody } from "../MarkdownBody";
 import { UserAvatar } from "../UserAvatar";
+
+const styles = stylex.create({
+  centered: { margin: "auto" },
+  emptyWidth: { maxWidth: meetingsGeometry.emptyWidth },
+  tabList: {
+    minHeight: 0,
+    flex: 1,
+    overflowY: "auto",
+    padding: { default: space.s12, [media.phone]: space.s8 },
+  },
+  rows: {
+    margin: 0,
+    padding: 0,
+    listStyle: "none",
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  row: {
+    flexDirection: "column",
+    gap: space.s4,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+  },
+  rowSelected: { backgroundColor: color.selected },
+  rowHead: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s12,
+  },
+  rowTitle: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  rowTime: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  rowGist: {
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  meta: { fontSize: text.meta, color: color.faint },
+  panel: { display: "flex", minHeight: 0, flexDirection: "column" },
+  panelBeside: {
+    width: meetingsGeometry.noteWidth,
+    flexShrink: 0,
+    borderLeftStyle: "solid",
+    borderLeftWidth: stroke.hairline,
+    borderLeftColor: color.divider,
+  },
+  panelOver: {
+    position: "absolute",
+    inset: 0,
+    zIndex: layer.float,
+    backgroundColor: color.page,
+  },
+  panelHeader: {
+    display: "flex",
+    height: space.s48,
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.dividerSoft,
+    paddingInline: space.s20,
+  },
+  // On the Meetings page the header lines up with the page's own bar.
+  panelHeaderPage: { height: geometry.desktopHeaderHeight },
+  panelTitle: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  panelBody: {
+    minHeight: 0,
+    flex: 1,
+    overflowY: "auto",
+    paddingInline: space.s20,
+    paddingTop: space.s16,
+    paddingBottom: meetingsGeometry.noteEndPad,
+  },
+  noteTitle: {
+    margin: 0,
+    fontSize: text.dialogTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  noteWhen: { marginTop: space.s4, fontSize: text.label, color: color.dim },
+  people: {
+    marginTop: space.s12,
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s12,
+    rowGap: space.s8,
+  },
+  person: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.label,
+    color: color.fg,
+  },
+  start: { marginTop: space.s16 },
+  summary: {
+    marginTop: space.s20,
+    fontSize: text.body,
+    lineHeight: leading.relaxed,
+    color: color.fg,
+  },
+  section: { marginTop: space.s20 },
+  sectionTitle: {
+    margin: 0,
+    marginBottom: space.s4,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  items: {
+    margin: 0,
+    marginInline: `calc(-1 * ${space.s8})`,
+    padding: 0,
+    listStyle: "none",
+    display: "flex",
+    flexDirection: "column",
+  },
+  item: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+  },
+  itemText: { minWidth: 0, flex: 1, fontSize: text.body, color: color.fg },
+  transcript: { marginTop: space.s24 },
+  lines: {
+    margin: 0,
+    marginTop: space.s8,
+    padding: 0,
+    listStyle: "none",
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+  },
+  line: { fontSize: text.label, lineHeight: leading.relaxed },
+  speaker: { fontWeight: weight.strong, color: color.fg },
+  lineTime: {
+    marginLeft: space.s8,
+    fontSize: text.meta,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  lineText: { color: color.dim },
+});
+
+/** A StyleX class string for a primitive that still takes `className`. */
+const cls = (...list: Styles[]) => stylex.props(list).className;
 
 /**
  * A conversation's Meetings tab: the notes its calls left behind, newest
@@ -58,15 +263,15 @@ export function MeetingList({
 
   if (error)
     return (
-      <InlineAlert appearance="plain" className="m-auto">
+      <InlineAlert appearance="plain" className={cls(styles.centered)}>
         {error}
       </InlineAlert>
     );
-  if (!notes) return <LoadingState className="m-auto" />;
+  if (!notes) return <LoadingState className={cls(styles.centered)} />;
   if (!notes.length)
     return (
       <EmptyState
-        className="m-auto max-w-sm"
+        className={cls(styles.centered, styles.emptyWidth)}
         icon={<IconHeadphones size={22} />}
         title="No meeting notes yet"
       >
@@ -75,32 +280,49 @@ export function MeetingList({
       </EmptyState>
     );
   return (
-    <ul className="m-0 flex min-h-0 flex-1 list-none flex-col gap-0.5 overflow-y-auto px-3 py-3 phone:px-2">
+    <div {...stylex.props(styles.tabList)}>
+      <MeetingRows notes={notes} selected={selected} onOpen={onOpen} />
+    </div>
+  );
+}
+
+/** Notes as rows: title and time, the gist, then length and people. With
+ *  `showPlace`, each row also says where its call ran. */
+export function MeetingRows({
+  notes,
+  selected,
+  onOpen,
+  showPlace = false,
+}: {
+  notes: MeetingNoteSummary[];
+  selected?: string;
+  onOpen: (id: string) => void;
+  showPlace?: boolean;
+}) {
+  return (
+    <ul {...stylex.props(styles.rows)}>
       {notes.map((note) => (
         <li key={note.id}>
           <ListRow
             onClick={() => onOpen(note.id)}
             aria-label={`${note.title}, ${shortWhen(new Date(note.startedAt))}`}
             aria-current={note.id === selected ? "true" : undefined}
-            className={cn(
-              "flex-col gap-1 rounded-control px-3 py-2.5 phone:min-h-11",
-              note.id === selected && "bg-selected",
+            className={cls(
+              styles.row,
+              note.id === selected && styles.rowSelected,
             )}
           >
-            <span className="flex w-full min-w-0 items-baseline gap-3">
-              <span className="min-w-0 flex-1 truncate text-item-title font-semibold text-fg">
-                {note.title}
-              </span>
-              <span className="shrink-0 text-meta text-faint tabular-nums">
+            <span {...stylex.props(styles.rowHead)}>
+              <span {...stylex.props(styles.rowTitle)}>{note.title}</span>
+              <span {...stylex.props(styles.rowTime)}>
                 {shortWhen(new Date(note.startedAt))}
               </span>
             </span>
             {note.gist && (
-              <span className="line-clamp-2 text-label text-dim">
-                {note.gist}
-              </span>
+              <span {...stylex.props(styles.rowGist)}>{note.gist}</span>
             )}
-            <span className="text-meta text-faint">
+            <span {...stylex.props(styles.meta)}>
+              {showPlace && note.place ? `${note.place} · ` : ""}
               {duration(note)} · {peopleLine(note.attendees)}
             </span>
           </ListRow>
@@ -120,22 +342,29 @@ function duration(note: Pick<MeetingNote, "startedAt" | "endedAt">): string {
     : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
-function when(at: number): string {
-  const date = new Date(at);
-  return `${dayLabel(date)} at ${date.toLocaleTimeString([], {
+function clock(at: number): string {
+  return new Date(at).toLocaleTimeString([], {
     hour: "numeric",
     minute: "2-digit",
     ...clockOptions(),
-  })}`;
+  });
+}
+
+function when(at: number): string {
+  return `${dayLabel(new Date(at))} at ${clock(at)}`;
 }
 
 /** One meeting's notes, in the column a thread opens in. */
 export function MeetingNotePanel({
   id,
   onClose,
+  showPlace = false,
 }: {
   id: string;
   onClose: () => void;
+  /** On the Meetings page rather than in its channel: say where the call
+   *  ran, and line the header up with the page's bar. */
+  showPlace?: boolean;
 }) {
   const phone = useIsPhone();
   const navigation = useNavigation();
@@ -166,17 +395,18 @@ export function MeetingNotePanel({
   return (
     <aside
       aria-label="Meeting notes"
-      className={cn(
-        "flex min-h-0 flex-col",
-        phone
-          ? "absolute inset-0 z-float bg-surface"
-          : "w-[min(480px,48%)] shrink-0 border-l border-divider",
+      {...stylex.props(
+        styles.panel,
+        phone ? styles.panelOver : styles.panelBeside,
       )}
     >
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5">
-        <span className="min-w-0 flex-1 truncate text-item-title font-bold text-fg">
-          Meeting notes
-        </span>
+      <header
+        {...stylex.props(
+          styles.panelHeader,
+          showPlace && !phone && styles.panelHeaderPage,
+        )}
+      >
+        <span {...stylex.props(styles.panelTitle)}>Meeting notes</span>
         {!phone && (
           <Tooltip label="Close meeting notes">
             <Button
@@ -190,31 +420,27 @@ export function MeetingNotePanel({
         )}
       </header>
       {error ? (
-        <InlineAlert appearance="plain" className="m-auto">
+        <InlineAlert appearance="plain" className={cls(styles.centered)}>
           {error}
         </InlineAlert>
       ) : !note ? (
-        <LoadingState className="m-auto" />
+        <LoadingState className={cls(styles.centered)} />
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-[max(24px,env(safe-area-inset-bottom))]">
-          <h2 className="m-0 text-dialog-title font-semibold text-fg">
-            {note.title}
-          </h2>
-          <div className="mt-1 text-label text-dim">
+        <div {...stylex.props(styles.panelBody)}>
+          <h2 {...stylex.props(styles.noteTitle)}>{note.title}</h2>
+          <div {...stylex.props(styles.noteWhen)}>
+            {showPlace && note.place ? `${note.place} · ` : ""}
             {when(note.startedAt)} · {duration(note)}
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div {...stylex.props(styles.people)}>
             {note.attendees.map((name) => (
-              <span
-                key={name}
-                className="flex items-center gap-1.5 text-label text-fg"
-              >
+              <span key={name} {...stylex.props(styles.person)}>
                 <UserAvatar name={name} size={20} />
                 {name}
               </span>
             ))}
           </div>
-          <div className="mt-4">
+          <div {...stylex.props(styles.start)}>
             <Button
               variant="primary"
               onClick={() => start()}
@@ -225,22 +451,19 @@ export function MeetingNotePanel({
           </div>
           <MarkdownBody
             html={renderMarkdown(withoutActionItems(note.summary))}
-            className="markdown mt-5 text-body leading-relaxed text-fg"
+            // `markdown` is the prose stylesheet's hook (styles/base.css).
+            className={cn("markdown", cls(styles.summary))}
           />
           {items.length > 0 && (
-            <section aria-label="Action items" className="mt-5">
-              <h3 className="m-0 mb-1 text-item-title font-semibold text-fg">
-                Action items
-              </h3>
-              <ul className="-mx-2 m-0 flex list-none flex-col p-0">
+            <section
+              aria-label="Action items"
+              {...stylex.props(styles.section)}
+            >
+              <h3 {...stylex.props(styles.sectionTitle)}>Action items</h3>
+              <ul {...stylex.props(styles.items)}>
                 {items.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-center gap-2 rounded-control px-2 py-1.5 hover:bg-hover phone:min-h-11"
-                  >
-                    <span className="min-w-0 flex-1 text-body text-fg">
-                      {item}
-                    </span>
+                  <li key={item} {...stylex.props(styles.item)}>
+                    <span {...stylex.props(styles.itemText)}>{item}</span>
                     <Tooltip label="Start a session on this">
                       <Button
                         variant="soft"
@@ -257,7 +480,10 @@ export function MeetingNotePanel({
             </section>
           )}
           {note.transcript.length > 0 && (
-            <section aria-label="Transcript" className="mt-6">
+            <section
+              aria-label="Transcript"
+              {...stylex.props(styles.transcript)}
+            >
               <Button
                 variant="ghost"
                 size="sm"
@@ -268,18 +494,14 @@ export function MeetingNotePanel({
                 {transcript ? "Hide transcript" : "Show transcript"}
               </Button>
               {transcript && (
-                <ol className="m-0 mt-2 flex list-none flex-col gap-2 p-0">
+                <ol {...stylex.props(styles.lines)}>
                   {note.transcript.map((line, index) => (
-                    <li key={index} className="text-label leading-relaxed">
-                      <span className="font-semibold text-fg">{line.user}</span>
-                      <span className="ml-2 text-meta text-faint tabular-nums">
-                        {new Date(line.at).toLocaleTimeString([], {
-                          hour: "numeric",
-                          minute: "2-digit",
-                          ...clockOptions(),
-                        })}
+                    <li key={index} {...stylex.props(styles.line)}>
+                      <span {...stylex.props(styles.speaker)}>{line.user}</span>
+                      <span {...stylex.props(styles.lineTime)}>
+                        {clock(line.at)}
                       </span>
-                      <div className="text-dim">{line.text}</div>
+                      <div {...stylex.props(styles.lineText)}>{line.text}</div>
                     </li>
                   ))}
                 </ol>
