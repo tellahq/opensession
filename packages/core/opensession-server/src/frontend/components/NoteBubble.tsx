@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useEffect, useRef, useState } from "react";
 import { markThreadSeenApi } from "../lib/api";
 import {
@@ -15,6 +16,87 @@ import { CommentThreadView, commentTime } from "./comments/CommentThreadView";
 import { IconCheck } from "./icons";
 import { UserAvatar } from "./UserAvatar";
 import { useCurrentUser } from "./UserPicker";
+import { transcriptRail } from "../lib/transcript.stylex";
+import {
+  color,
+  corner,
+  geometry,
+  leading,
+  opacity,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  /** A note is a transcript block like any other: the centered reading
+   *  column the turns and cards use, and the same 8px / 24px rhythm. */
+  note: {
+    position: "relative",
+    marginInline: "auto",
+    marginTop: space.s8,
+    marginBottom: space.s24,
+    width: "100%",
+    maxWidth: geometry.sessionColumn,
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s16,
+    paddingBlock: space.s14,
+  },
+  folded: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  foldedCheck: { flexShrink: 0, color: color.faint },
+  truncate: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  author: { fontWeight: weight.strong, color: color.fg },
+  meta: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
+  noShrink: { flexShrink: 0 },
+  show: { marginInlineStart: "auto", flexShrink: 0 },
+  /** A comment body sits under its author's name, past the avatar. */
+  indent: { paddingLeft: transcriptRail.avatarIndent },
+  column: { display: "flex", flexDirection: "column" },
+  seen: {
+    display: "flex",
+    width: "fit-content",
+    maxWidth: "100%",
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  faces: { display: "flex", flexShrink: 0 },
+  faceOverlap: { marginInlineEnd: `-${space.s4}` },
+  unseen: { opacity: opacity.disabled },
+  tag: { flexShrink: 0, fontSize: text.meta, fontWeight: weight.strong },
+  comments: { gap: space.s12 },
+  comment: { gap: space.s4 },
+  commentHead: { display: "flex", alignItems: "center", gap: space.s8 },
+  commentAuthor: {
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  commentText: {
+    whiteSpace: "pre-wrap",
+    overflowWrap: "break-word",
+    fontSize: text.body,
+    lineHeight: leading.relaxed,
+    color: color.fg,
+  },
+});
 
 /**
  * A team note in the session transcript: a comment thread with no passage,
@@ -48,20 +130,20 @@ export function NoteBubble({
       // A note is a transcript block like any other, so it takes the same
       // centered reading column the turns and cards use (mx-auto +
       // --session-col) and the same mt-2/mb-6 rhythm.
-      className="relative mx-auto mb-6 mt-2 w-full max-w-[var(--session-col)] rounded-2xl px-4 py-3.5"
+      {...stylex.props(styles.note)}
       style={{ background: noteSurface("transparent") }}
       data-note-thread={thread.id}
     >
       {folded ? (
-        <div className="flex min-w-0 items-center gap-2 text-supporting text-dim">
-          <IconCheck size={20} className="shrink-0 text-faint" />
+        <div {...stylex.props(styles.folded)}>
+          <IconCheck size={20} {...stylex.props(styles.foldedCheck)} />
           <UserAvatar name={root.user} size={18} />
-          <span className="min-w-0 truncate">
-            <span className="font-semibold text-fg">{root.user}</span>
+          <span {...stylex.props(styles.truncate)}>
+            <span {...stylex.props(styles.author)}>{root.user}</span>
             {" · "}
             {root.text.replace(/\s+/g, " ")}
           </span>
-          <span className="shrink-0 text-meta text-faint">
+          <span {...stylex.props(styles.meta, styles.noShrink)}>
             {commentTime(root.ts)}
             {thread.comments.length > 1
               ? ` · ${thread.comments.length - 1} ${thread.comments.length === 2 ? "reply" : "replies"}`
@@ -71,7 +153,7 @@ export function NoteBubble({
             size="sm"
             variant="ghost"
             onClick={() => setExpanded(true)}
-            className="ml-auto shrink-0"
+            xstyle={styles.show}
           >
             Show
           </Button>
@@ -170,13 +252,13 @@ function NoteSeen({ thread }: { thread: CommentThread }) {
     waiting.length ? `Not seen by ${seenByLabel(waiting)}` : "",
   ].filter(Boolean);
   return (
-    <div className="pl-avatar-indent">
+    <div {...stylex.props(styles.indent)}>
       <Tooltip
         multiline
         side="bottom"
         align="start"
         label={
-          <span className="flex flex-col">
+          <span {...stylex.props(styles.column)}>
             {receipts.map((r) => (
               <span key={r.name}>
                 {r.name} ·{" "}
@@ -187,21 +269,24 @@ function NoteSeen({ thread }: { thread: CommentThread }) {
         }
       >
         <div
-          className="flex w-fit max-w-full items-center gap-1.5 text-meta text-faint"
+          {...stylex.props(styles.seen)}
           tabIndex={0}
           aria-label={parts.join(". ")}
         >
-          <span className="flex shrink-0 -space-x-1">
-            {receipts.slice(0, 3).map((r) => (
+          <span {...stylex.props(styles.faces)}>
+            {receipts.slice(0, 3).map((r, i, shown) => (
               <span
                 key={r.name}
-                className={r.seenAt === undefined ? "opacity-40" : undefined}
+                {...stylex.props(
+                  i < shown.length - 1 && styles.faceOverlap,
+                  r.seenAt === undefined && styles.unseen,
+                )}
               >
                 <UserAvatar name={r.name} size={14} />
               </span>
             ))}
           </span>
-          <span className="truncate">{parts.join(" · ")}</span>
+          <span {...stylex.props(styles.truncate)}>{parts.join(" · ")}</span>
         </div>
       </Tooltip>
     </div>
@@ -211,7 +296,7 @@ function NoteSeen({ thread }: { thread: CommentThread }) {
 function NoteTag() {
   return (
     <span
-      className="shrink-0 text-meta font-semibold"
+      {...stylex.props(styles.tag)}
       style={{ color: "var(--yellow)" }}
       title="Only the team sees this note"
     >
@@ -222,20 +307,18 @@ function NoteTag() {
 
 function ReadOnlyNote({ thread }: { thread: CommentThread }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div {...stylex.props(styles.column, styles.comments)}>
       {thread.comments.map((comment, index) => (
-        <div key={comment.id} className="flex flex-col gap-1">
-          <div className="flex items-center gap-2">
+        <div key={comment.id} {...stylex.props(styles.column, styles.comment)}>
+          <div {...stylex.props(styles.commentHead)}>
             <UserAvatar name={comment.user} size={20} />
-            <span className="text-supporting font-semibold text-fg">
-              {comment.user}
-            </span>
+            <span {...stylex.props(styles.commentAuthor)}>{comment.user}</span>
             {index === 0 && <NoteTag />}
-            <span className="text-meta text-faint">
+            <span {...stylex.props(styles.meta)}>
               {commentTime(comment.ts)}
             </span>
           </div>
-          <div className="whitespace-pre-wrap break-words pl-avatar-indent text-body leading-relaxed text-fg">
+          <div {...stylex.props(styles.indent, styles.commentText)}>
             {comment.text}
           </div>
         </div>

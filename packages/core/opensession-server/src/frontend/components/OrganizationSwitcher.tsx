@@ -148,7 +148,8 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    fontSize: text.itemTitle,
+    // One rung above the rows (text.itemTitle) so the name still leads.
+    fontSize: text.body,
     color: color.fg,
   },
   headStatus: {

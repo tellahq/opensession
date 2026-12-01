@@ -36,8 +36,12 @@ const QUIET_DIFF_COLORS = {
     "color-mix(in srgb, var(--red) 16%, transparent)",
 };
 
-/* Review headers stay neutral while Pierre's omitted-context rows carry the
-   blue cue. Both follow the selected code theme, not the app theme. */
+/* The code canvas is the page it sits on, so a tinted page (Glass, an
+   accent) runs straight through the file header into the code. Only a code
+   theme pinned against the app's keeps a fixed canvas, the app's own base for
+   that scheme. Headers, borders and the omitted-context rows are neutral tones
+   of that canvas, like every other plate in the app. Variables resolve on the
+   element carrying this style, so `var(--bg)` picks up the panel's own page. */
 type DiffSurfaceStyle = CSSProperties & {
   [key: `--${string}`]: string;
   "--diffs-bg": string;
@@ -46,46 +50,72 @@ type DiffSurfaceStyle = CSSProperties & {
   "--review-file-header-bg": string;
   "--review-file-header-hover": string;
 };
-export const DIFF_SURFACE_STYLE: Record<"light" | "dark", DiffSurfaceStyle> = {
-  light: {
+type DiffTheme = "light" | "dark";
+
+function surface(
+  canvas: string,
+  ink: string,
+  // Ink on white reads lighter than the same share of white on charcoal, so
+  // dark takes a step more for the same visible edge.
+  plate: number,
+): DiffSurfaceStyle {
+  const tone = (percent: number) =>
+    `color-mix(in srgb, ${ink} ${percent}%, ${canvas})`;
+  const number = tone(60);
+  return {
     ...QUIET_DIFF_COLORS,
-    "--diffs-bg": "var(--review-code-light)",
-    "--diffs-fg-number-override":
-      "color-mix(in srgb, var(--review-code-dark) 60%, var(--review-code-light))",
-    "--diffs-fg-number-addition-override":
-      "color-mix(in srgb, var(--review-code-dark) 60%, var(--review-code-light))",
-    "--diffs-fg-number-deletion-override":
-      "color-mix(in srgb, var(--review-code-dark) 60%, var(--review-code-light))",
-    "--diffs-bg-separator-override":
-      "color-mix(in srgb, var(--blue) 12%, var(--review-code-light))",
-    "--review-file-border":
-      "color-mix(in srgb, var(--review-code-light) 90%, var(--review-code-dark))",
-    "--review-file-header-bg":
-      "color-mix(in srgb, var(--review-code-light) 96%, var(--review-code-dark))",
-    "--review-file-header-hover":
-      "color-mix(in srgb, var(--review-code-light) 92%, var(--review-code-dark))",
-    backgroundColor: "var(--review-code-light)",
-  },
-  dark: {
-    ...QUIET_DIFF_COLORS,
-    "--diffs-bg": "var(--review-code-dark)",
-    "--diffs-fg-number-override":
-      "color-mix(in srgb, var(--review-code-light) 60%, var(--review-code-dark))",
-    "--diffs-fg-number-addition-override":
-      "color-mix(in srgb, var(--review-code-light) 60%, var(--review-code-dark))",
-    "--diffs-fg-number-deletion-override":
-      "color-mix(in srgb, var(--review-code-light) 60%, var(--review-code-dark))",
-    "--diffs-bg-separator-override":
-      "color-mix(in srgb, var(--blue) 12%, var(--review-code-dark))",
-    "--review-file-border":
-      "color-mix(in srgb, var(--review-code-dark) 90%, var(--review-code-light))",
-    "--review-file-header-bg":
-      "color-mix(in srgb, var(--review-code-dark) 94%, var(--review-code-light))",
-    "--review-file-header-hover":
-      "color-mix(in srgb, var(--review-code-dark) 90%, var(--review-code-light))",
-    backgroundColor: "var(--review-code-dark)",
-  },
+    "--diffs-bg": canvas,
+    "--diffs-fg-number-override": number,
+    "--diffs-fg-number-addition-override": number,
+    "--diffs-fg-number-deletion-override": number,
+    "--diffs-bg-separator-override": tone(plate),
+    "--review-file-border": tone(10),
+    "--review-file-header-bg": tone(plate),
+    "--review-file-header-hover": tone(plate + 4),
+    backgroundColor: canvas,
+  };
+}
+
+const PLATE: Record<DiffTheme, number> = { light: 4, dark: 6 };
+
+const PAGE_SURFACE: Record<DiffTheme, DiffSurfaceStyle> = {
+  light: surface("var(--bg)", "var(--text)", PLATE.light),
+  dark: surface("var(--bg)", "var(--text)", PLATE.dark),
 };
+const PINNED_SURFACE: Record<DiffTheme, DiffSurfaceStyle> = {
+  light: surface(
+    "var(--review-code-light)",
+    "var(--review-code-dark)",
+    PLATE.light,
+  ),
+  dark: surface(
+    "var(--review-code-dark)",
+    "var(--review-code-light)",
+    PLATE.dark,
+  ),
+};
+
+/** The diff's surface for a code theme shown inside an app theme. */
+export function diffSurfaceStyle(
+  codeTheme: DiffTheme,
+  appTheme: DiffTheme,
+): DiffSurfaceStyle {
+  return codeTheme === appTheme
+    ? PAGE_SURFACE[codeTheme]
+    : PINNED_SURFACE[codeTheme];
+}
+
+/* The app's scrollbar inside the diff's shadow root. `scrollbar-color`
+   inherits through the shadow boundary and `scrollbar-width` does not, so
+   Chrome dropped Pierre's own ::-webkit-scrollbar styling for the platform's
+   full-width bar, arrows and all, under every file. This is base-global's
+   universal rule, which cannot reach in here. */
+export const DIFF_SCROLLBAR_CSS = `
+[data-code] {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+`;
 
 /* Phone and flush "unmodified lines" rows, closer to GitHub's app: one flat full-width
    band with a single expand icon and small type, instead of a rounded card
