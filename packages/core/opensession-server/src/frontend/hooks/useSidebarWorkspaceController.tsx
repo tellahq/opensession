@@ -7,7 +7,6 @@ import React, {
 } from "react";
 import { RowCardPopup } from "../components/SidebarRowCards";
 import { WsCardBody, WsMobileSheet } from "../components/sidebar/HoverCards";
-import { WorkerRows } from "../components/sidebar/WorkerRows";
 import { WsDetails } from "../components/sidebar/WsDetails";
 import { WorkspaceRow } from "../components/sidebar/WorkspaceRow";
 import { blockingOverlayOpen } from "../lib/blocking-overlay";
@@ -41,11 +40,7 @@ import {
 } from "../lib/sidebar-swipe";
 import type { Props, SidebarHandle, WsRow } from "../lib/sidebar-types";
 import { pickUnreadWorkspaceSession } from "../lib/sidebar-unread-session";
-import {
-  workerTreeOrder,
-  workspaceMainSession,
-  type WorkspaceSubagent,
-} from "../lib/sidebar-workspaces";
+import { workspaceMainSession } from "../lib/sidebar-workspaces";
 import { SNOOZE_SOMEDAY, clearSnooze, setSnooze } from "../lib/snoozes";
 import type { UnifiedSession, Workspace } from "../lib/types";
 import { useConfirm } from "../ui/confirm";
@@ -73,9 +68,6 @@ interface WorkspaceControllerData {
   reads: Record<string, string>;
   activeSnoozeKeys: Set<string>;
   snoozes: Record<string, string>;
-  /** Every workspace's unarchived workers, listed under its row while it is
-   *  selected. */
-  subagentsByWorkspaceId: ReadonlyMap<string, readonly WorkspaceSubagent[]>;
 }
 
 interface WorkspaceControllerState {
@@ -168,7 +160,6 @@ export function useSidebarWorkspaceController({
     reads,
     activeSnoozeKeys,
     snoozes,
-    subagentsByWorkspaceId,
   },
   state: {
     selectedId,
@@ -828,12 +819,6 @@ export function useSidebarWorkspaceController({
               : setEditingSessionId(null),
         }
       : null;
-    // The workers this workspace delegated to, nested under its row while it
-    // is the one open: the sidebar is where you hop down into one.
-    const workers =
-      active && row.workspace
-        ? workerTreeOrder(subagentsByWorkspaceId.get(row.workspace.id) ?? [])
-        : [];
 
     return (
       <React.Fragment key={row.key}>
@@ -964,11 +949,6 @@ export function useSidebarWorkspaceController({
             },
             onKeepInSidebar: () => onSetStatus(row.sessions, "mine"),
           }}
-        />
-        <WorkerRows
-          items={workers}
-          selectedId={selectedId}
-          onOpen={openSidebarSession}
         />
       </React.Fragment>
     );
