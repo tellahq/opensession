@@ -153,7 +153,7 @@ import { sessionlessWorkspacePanes } from "./lib/workspace-pane-tabs";
 import { Button } from "./ui/button";
 import { cn } from "./ui/cn";
 import { appBodyMarker } from "./ui/markers.stylex";
-import { useNewLayoutPref } from "./lib/new-layout-pref";
+import { sidebarStaysOpen } from "./lib/sidebar-stays-open";
 import { EmptyState, LoadingState } from "./ui/state";
 import { PageLoader } from "./ui/page-loader";
 import { ToastHost, toast } from "./ui/toast";
@@ -162,6 +162,7 @@ import { Tooltip } from "./ui/tooltip";
 import { TopBar, TopBarActions, TopBarTitle } from "./ui/top-bar";
 import { ChannelsPage } from "./components/channels/ChannelsPage";
 import { channelsRoute } from "./lib/slack-conversations";
+import { useSupportTicketTitle } from "./lib/support-ticket-title";
 
 interface PendingInitialPrompt {
   content: string;
@@ -201,9 +202,6 @@ export function AppContent({
   const goBack = () =>
     goBackRoute(currentSessionRef.current?.parentSessionId ?? undefined);
   const currentUser = useCurrentUser();
-  // The minibar shows on desktop only; the app body says so for StyleX
-  // (`appBodyMarker`), as `[data-minibar] ~ &` does for Tailwind.
-  const newLayout = useNewLayoutPref();
   const sidebarFilter = useSidebarFilter();
   const listFilter = useListFilter(sidebarFilter, places.current);
   const liveSessionsQueryInput: SidebarSessionsQueryOptions = {
@@ -264,8 +262,8 @@ export function AppContent({
   const {
     pane: { detailPaneRef, detailPaneEl, captureDetailPane },
     sidebar: {
-      sidebarCollapsed,
-      toggleSidebarCollapsed,
+      sidebarCollapsed: storedSidebarCollapsed,
+      toggleSidebarCollapsed: toggleStoredSidebar,
       sidebarWidth,
       sidebarColRef,
       startSidebarResize,
@@ -419,6 +417,13 @@ export function AppContent({
     setUnreadChats,
     openPrRef,
   } = documentInteractions;
+  // The stored choice, except where the sidebar stays open (Channels on
+  // desktop), which also takes the hide control away.
+  const sidebarLocked = sidebarStaysOpen(route, !isPhone);
+  const sidebarCollapsed = storedSidebarCollapsed && !sidebarLocked;
+  const toggleSidebarCollapsed = () => {
+    if (!sidebarLocked) toggleStoredSidebar();
+  };
 
   // The "new session" ⌘K palette. It's an overlay driven by its own state (not a
   // route), so it can open over any view; the <base>/new route still opens it
@@ -1008,7 +1013,16 @@ export function AppContent({
   // (a workspace, or the New session dialog over whatever page was already
   // open) reads true from the start and is labelled as it always was.
   const titleHandedOver = useLargeTitleHandoff(topbarEl, topbarTitle);
-  const phoneTitleHandedOver = useLargeTitleHandoff(appHeaderEl, topbarTitle);
+  // A phone names an open ticket in its bar, where a desktop gives the
+  // ticket a heading of its own (SupportInbox).
+  const supportTicketTitle = useSupportTicketTitle();
+  const phoneTopbarTitle =
+    topbarTitle ||
+    (route.view === "plain" && route.threadId ? supportTicketTitle : "");
+  const phoneTitleHandedOver = useLargeTitleHandoff(
+    appHeaderEl,
+    phoneTopbarTitle,
+  );
 
   // The "toggle left sidebar" panel glyph — a framed rectangle with a divider
   // marking the collapsible left column. Reused by the brand-row collapse button
@@ -1035,6 +1049,7 @@ export function AppContent({
     openNextChat,
     restorableArchived,
     sidebarCollapsed,
+    sidebarLocked,
     navigate,
     openPalette,
     handleNewSession,
@@ -1330,7 +1345,7 @@ export function AppContent({
                 navigate={navigate}
                 goBack={goBack}
                 returnsToSession={returnsToSession}
-                topbarTitle={topbarTitle}
+                topbarTitle={phoneTopbarTitle}
                 phoneTitleHandedOver={phoneTitleHandedOver}
                 commandMenuRef={commandMenuRef}
                 setAppHeaderEl={setAppHeaderEl}
@@ -1359,7 +1374,10 @@ export function AppContent({
             {(!settingsActive || isPhone) && (
               <div
                 inert={settingsModal || undefined}
-                data-new-layout={(newLayout && !isPhone) || undefined}
+                // The minibar shows on desktop only; the app body says so for
+                // StyleX (`appBodyMarker`), as `[data-minibar] ~ &` does for
+                // Tailwind.
+                data-new-layout={!isPhone || undefined}
                 data-sidebar-collapsed={sidebarCollapsed || undefined}
                 data-mobile-detail={mobileDetail || undefined}
                 className={cn(
@@ -1459,6 +1477,7 @@ export function AppContent({
                   <PaneTopRow
                     strip={tabStripShown && renderTabBar(null)}
                     pageRow={plainTitleRow}
+                    sidebarCollapsed={sidebarCollapsed}
                   >
                     <TopBar
                       className={cn(
@@ -1650,6 +1669,7 @@ export function AppContent({
                     <SupportInbox
                       threadId={route.threadId ?? null}
                       sessions={sessions}
+                      phoneActionsEl={headerActionsEl}
                       onSelectThread={(threadId) =>
                         navigate({ view: "plain", threadId })
                       }

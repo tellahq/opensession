@@ -8,19 +8,14 @@ import {
   saveBrowserTabUrls,
 } from "../lib/browser-tab-urls";
 import { dropKeptFrame, keptFrameKey } from "../lib/kept-frames";
-import { requestPanelBrowser } from "../lib/portal-pin";
 import type { PortalTarget } from "../lib/portals";
-import { addSidePanelTab, opensInSidePanel } from "../lib/side-panel-store";
 
 export function useOnDemandViewTabs({
   workspaceKey,
-  sessionId,
   activeViewTab,
   setActiveViewTab,
 }: {
   workspaceKey: string | null | undefined;
-  /** The open session, whose side panel can take a Portal of its own. */
-  sessionId?: string | null;
   activeViewTab: ActiveViewTab;
   setActiveViewTab: (tab: ActiveViewTab) => void;
 }) {
@@ -60,11 +55,6 @@ export function useOnDemandViewTabs({
   // the tab, leaving whatever is in front where it is.
   function openStaging(options?: { background?: boolean }) {
     const background = options?.background === true;
-    if (opensInSidePanel("browser")) {
-      if (background) addSidePanelTab("browser");
-      else requestPanelBrowser({ kind: "staging" });
-      return;
-    }
     if (!workspaceKey) return;
     const key = workspaceKey;
     setStagingOpen((prev) => {
@@ -75,10 +65,6 @@ export function useOnDemandViewTabs({
   }
   // Open a link in this workspace's Browser tab, adding the tab if absent.
   function openBrowser(url: string) {
-    if (opensInSidePanel("browser")) {
-      requestPanelBrowser({ kind: "url", url });
-      return;
-    }
     if (!workspaceKey) return;
     const key = workspaceKey;
     setBrowserUrls((prev) => {
@@ -93,10 +79,6 @@ export function useOnDemandViewTabs({
     setActiveViewTab("staging");
   }
   function openPortal(target: PortalTarget) {
-    if (target.sessionId === sessionId && opensInSidePanel("browser")) {
-      requestPanelBrowser({ kind: "portal", target });
-      return;
-    }
     if (!workspaceKey) return;
     setPortalTargets((prev) => ({ ...prev, [workspaceKey]: target }));
     setActiveViewTab("portal");

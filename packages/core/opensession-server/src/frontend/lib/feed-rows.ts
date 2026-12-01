@@ -129,37 +129,3 @@ export function buildFeedRows(
     (a, b) => new Date(b.shippedAt).getTime() - new Date(a.shippedAt).getTime(),
   );
 }
-
-/** How many blocks the feed's size bar has. */
-export const DIFF_BLOCKS = 5;
-
-/** How many of the size bar's blocks are lit green and red. */
-export interface DiffBlocks {
-  added: number;
-  removed: number;
-}
-
-/**
- * A change's size as a row of blocks, the way GitHub draws a diffstat: how
- * many are lit says how big it was, on a rough log scale so a one-line fix and
- * a thousand-line feature both read at a glance, and the lit ones split green
- * and red by what was added and removed. A side that moved any lines keeps at
- * least one block, so a small deletion in a large change still shows.
- */
-export function diffBlocks(additions = 0, deletions = 0): DiffBlocks {
-  const total = additions + deletions;
-  if (total <= 0) return { added: 0, removed: 0 };
-  const lit =
-    total < 10 ? 1 : total < 50 ? 2 : total < 200 ? 3 : total < 800 ? 4 : 5;
-  if (!deletions) return { added: lit, removed: 0 };
-  if (!additions) return { added: 0, removed: lit };
-  if (lit === 1)
-    return additions >= deletions
-      ? { added: 1, removed: 0 }
-      : { added: 0, removed: 1 };
-  const added = Math.min(
-    lit - 1,
-    Math.max(1, Math.round((lit * additions) / total)),
-  );
-  return { added, removed: lit - added };
-}

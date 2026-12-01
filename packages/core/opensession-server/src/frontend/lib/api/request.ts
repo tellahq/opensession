@@ -17,10 +17,13 @@ const inflightGets = new Map<string, Promise<Response>>();
  * `error` field when it sent one, else a "<label>: <status>" message. */
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  /** When the server knows the failure ends (a rate limit's reset), epoch ms. */
+  retryAt?: number;
+  constructor(message: string, status: number, retryAt?: number) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    if (retryAt) this.retryAt = retryAt;
   }
 }
 
@@ -70,12 +73,13 @@ export function request<T>(
   const pending = responsePending.then(async (sharedResponse) => {
     const res = share ? sharedResponse.clone() : sharedResponse;
     if (!res.ok) {
-      const body: { error?: string } | null = await res
+      const body: { error?: string; retryAt?: number } | null = await res
         .json()
         .catch(() => null);
       throw new ApiError(
         body?.error || `${opts.label || "Failed"}: ${res.status}`,
         res.status,
+        Number.isFinite(body?.retryAt) ? body?.retryAt : undefined,
       );
     }
     const body: T = await res.json().catch(() => null);
