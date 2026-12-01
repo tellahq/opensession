@@ -126,11 +126,13 @@ html[data-material="glass"] {
   /* The panel's own colour: the page, with a breath of the chrome's hue,
      so it reads as part of the same window (WORKSPACE below). */
   --glass-panel: oklch(from var(--glass-tint) 0.215 calc(c * 0.06) h);
-  /* The panel's shadow on the chrome: a near-hairline edge and a short
-     soft fall below it. */
+  /* The panel's shadow on the chrome, after Dia: no edge of its own (the
+     panel's outline is the edge), only light falling under it. Both
+     layers are pulled in and dropped, so the sides take a faint, wide
+     shade that fades in from the window row rather than a dark line, and
+     the weight gathers at the foot. */
   --glass-pane-shadow:
-    0 0 0 0.5px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.35),
-    0 6px 16px -4px rgb(0 0 0 / 0.35);
+    0 2px 3px -2px rgb(0 0 0 / 0.3), 0 14px 36px -12px rgb(0 0 0 / 0.55);
   --glass-composer-sheen: linear-gradient(
     to bottom,
     rgb(255 255 255 / 0.06),
@@ -171,8 +173,7 @@ html[data-material="glass"][data-theme="light"] {
   --glass-panel-plate: rgb(255 255 255 / 0.55);
   --glass-composer-alpha: 72%;
   --glass-pane-shadow:
-    0 0 0 0.5px rgb(0 0 0 / 0.05), 0 1px 3px rgb(0 0 0 / 0.08),
-    0 4px 12px -2px rgb(0 0 0 / 0.06);
+    0 2px 3px -2px rgb(0 0 0 / 0.1), 0 14px 36px -12px rgb(0 0 0 / 0.2);
   --glass-composer-sheen: linear-gradient(
     to bottom,
     rgb(255 255 255 / 0.6),

@@ -130,6 +130,33 @@ export function IconArrowDownShort(p: IconProps) {
   );
 }
 
+/** An arrow down in a ring: an update to take, where IconArrowDown is a
+ *  direction and IconDownload is a file. `arrowClassName` moves the arrow
+ *  alone, and the ring clips it, so it can drop out of the ring and land
+ *  again inside it. */
+export function IconArrowDownCircle({
+  arrowClassName,
+  ...p
+}: IconProps & { arrowClassName?: string }) {
+  const clipId = React.useId();
+  return (
+    <Svg {...p}>
+      <defs>
+        <clipPath id={clipId}>
+          <circle cx="12" cy="12" r="6.5" />
+        </clipPath>
+      </defs>
+      <circle {...stroke} cx="12" cy="12" r="7.25" />
+      <g clipPath={`url(#${clipId})`}>
+        <g className={arrowClassName}>
+          <path {...stroke} d="M9 12.75L12 15.75L15 12.75" />
+          <path {...stroke} d="M12 8.25v7" />
+        </g>
+      </g>
+    </Svg>
+  );
+}
+
 /** Arrow down into a tray: save a file, where IconArrowDown is a direction. */
 export function IconDownload(p: IconProps) {
   return (
