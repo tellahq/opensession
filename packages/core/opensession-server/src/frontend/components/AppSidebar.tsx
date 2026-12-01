@@ -402,6 +402,7 @@ export function AppSidebar({
           databasesActive={route.view === "databases"}
           analyticsActive={route.view === "analytics"}
           chartmogulActive={route.view === "chartmogul"}
+          meetingsActive={route.view === "meetings"}
           showDraftRow={productEmpty && githubConnectionState !== "loading"}
           draftRowActive={productEmpty && route.view === "prs"}
           onRenameWorkspace={renameWorkspaceFromSidebar}

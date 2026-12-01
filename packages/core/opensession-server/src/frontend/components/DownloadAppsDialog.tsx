@@ -1,8 +1,25 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState, type ReactNode } from "react";
 import { BASE_PATH } from "../lib/base";
 import { effectiveTheme, onThemeChanged } from "../lib/theme";
 import { Button } from "../ui/button";
 import { Modal } from "../ui/modal";
+import { downloadApps, onboardingText } from "../lib/onboarding.stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  layer,
+  leading,
+  media,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
 import { IconChevronLeft } from "./icons";
 
 const MAC_DOWNLOAD_URL =
@@ -42,16 +59,18 @@ export function DownloadAppsDialog({
         <Modal.Header
           title={
             showInstallHelp ? (
-              <span className="flex min-w-0 items-center gap-1">
+              <span {...stylex.props(styles.helpTitle)}>
                 <Button
                   variant="ghost"
                   size="sm"
                   icon={<IconChevronLeft size={20} />}
-                  className="-ml-1 shrink-0"
+                  xstyle={styles.back}
                   onClick={() => setShowInstallHelp(false)}
                   aria-label="Back to apps"
                 />
-                <span className="truncate">Install the web app</span>
+                <span {...stylex.props(styles.truncate)}>
+                  Install the web app
+                </span>
               </span>
             ) : (
               "Download apps"
@@ -86,7 +105,7 @@ export function DownloadAppsBody({
 
   if (showInstallHelp)
     return (
-      <div className="grid min-h-0 flex-1 gap-3 desktop:grid-cols-3">
+      <div {...stylex.props(styles.steps)}>
         <InstallStep number="1" title="Open in your browser">
           Use Safari on iPhone or iPad, or Chrome on Android and desktop.
         </InstallStep>
@@ -100,11 +119,11 @@ export function DownloadAppsBody({
     );
 
   return (
-    <div className="grid min-h-0 flex-1 gap-4 desktop:grid-cols-[3fr_2fr]">
+    <div {...stylex.props(styles.cards)}>
       <AppCard
         preview={
           <div
-            className="relative h-full overflow-hidden bg-cover bg-center pl-5 pt-5"
+            {...stylex.props(styles.preview, styles.macPreview)}
             style={{
               backgroundImage: `url(${BASE_PATH}/${backgroundName}.webp)`,
             }}
@@ -112,9 +131,9 @@ export function DownloadAppsBody({
             <img
               src={`${BASE_PATH}/download-mac.webp`}
               alt="Open Session running on Mac"
-              className="h-full w-full rounded-tl-lg object-cover object-left-top outline outline-1 -outline-offset-1 outline-black/10"
+              {...stylex.props(styles.macShot)}
             />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-b from-transparent to-surface" />
+            <div {...stylex.props(styles.fade)} />
           </div>
         }
         title="Open Session for Mac"
@@ -124,7 +143,7 @@ export function DownloadAppsBody({
           variant="primary"
           size="xl"
           icon={<IconApple size={20} />}
-          className="w-full"
+          xstyle={styles.fullWidth}
           render={<a href={MAC_DOWNLOAD_URL} />}
         >
           Download
@@ -134,7 +153,7 @@ export function DownloadAppsBody({
       <AppCard
         preview={
           <div
-            className="relative flex h-full justify-center overflow-hidden bg-cover bg-center px-3 pt-6"
+            {...stylex.props(styles.preview, styles.phonePreview)}
             style={{
               backgroundImage: `url(${BASE_PATH}/${backgroundName}.webp)`,
             }}
@@ -142,9 +161,9 @@ export function DownloadAppsBody({
             <img
               src={`${BASE_PATH}/download-phone.webp`}
               alt="Open Session installed as a phone web app"
-              className="relative z-sticky h-[130%] w-auto max-w-none origin-top rounded-2xl object-contain object-top smooth-shadow-lg"
+              {...stylex.props(styles.phoneShot)}
             />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-float h-1/3 bg-gradient-to-b from-transparent to-surface" />
+            <div {...stylex.props(styles.fade, styles.fadeOver)} />
           </div>
         }
         title="Web"
@@ -153,7 +172,7 @@ export function DownloadAppsBody({
         <Button
           variant="soft"
           size="xl"
-          className="w-full"
+          xstyle={styles.fullWidth}
           onClick={onShowInstallHelp}
         >
           How to install
@@ -175,13 +194,11 @@ function AppCard({
   children: ReactNode;
 }) {
   return (
-    <section className="flex h-80 flex-col overflow-hidden rounded-2xl bg-surface desktop:h-88">
-      <div className="min-h-0 flex-1">{preview}</div>
-      <div className="relative z-sticky flex shrink-0 flex-col px-4 pb-4 desktop:px-5 desktop:pb-5">
-        <h3 className="m-0 text-section-title font-semibold leading-tight text-fg">
-          {title}
-        </h3>
-        <p className="mb-4 mt-1 text-body font-medium text-dim">{subtitle}</p>
+    <section {...stylex.props(styles.card)}>
+      <div {...stylex.props(styles.cardPreview)}>{preview}</div>
+      <div {...stylex.props(styles.cardBody)}>
+        <h3 {...stylex.props(styles.cardTitle)}>{title}</h3>
+        <p {...stylex.props(styles.cardSubtitle)}>{subtitle}</p>
         {children}
       </div>
     </section>
@@ -198,16 +215,169 @@ function InstallStep({
   children: ReactNode;
 }) {
   return (
-    <section className="flex min-h-48 flex-col rounded-xl bg-panel p-5 desktop:min-h-60">
-      <div className="mb-auto flex size-10 items-center justify-center rounded-control bg-accent text-body font-semibold text-on-accent">
-        {number}
-      </div>
-      <h3 className="mb-1 mt-6 text-section-title font-semibold leading-tight text-fg">
-        {title}
-      </h3>
-      <p className="m-0 text-body font-normal leading-relaxed text-dim">
-        {children}
-      </p>
+    <section {...stylex.props(styles.step)}>
+      <div {...stylex.props(styles.stepNumber)}>{number}</div>
+      <h3 {...stylex.props(styles.stepTitle)}>{title}</h3>
+      <p {...stylex.props(styles.stepBody)}>{children}</p>
     </section>
   );
 }
+
+const styles = stylex.create({
+  helpTitle: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+  back: { marginInlineStart: onboardingText.bleed, flexShrink: 0 },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  steps: {
+    display: "grid",
+    minHeight: 0,
+    flex: 1,
+    gap: space.s12,
+    gridTemplateColumns: {
+      default: null,
+      [media.desktop]: "repeat(3, minmax(0, 1fr))",
+    },
+  },
+  cards: {
+    display: "grid",
+    minHeight: 0,
+    flex: 1,
+    gap: space.s16,
+    gridTemplateColumns: { default: null, [media.desktop]: "3fr 2fr" },
+  },
+  preview: {
+    position: "relative",
+    height: "100%",
+    overflow: "hidden",
+    backgroundSize: "cover",
+    backgroundPosition: "center",
+  },
+  macPreview: { paddingTop: space.s20, paddingLeft: space.s20 },
+  macShot: {
+    height: "100%",
+    width: "100%",
+    borderTopLeftRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    objectFit: "cover",
+    objectPosition: "left top",
+    outlineStyle: "solid",
+    outlineWidth: stroke.hairline,
+    outlineOffset: downloadApps.outlineInset,
+    outlineColor: tint.black10,
+  },
+  /** The preview fades into the card's own surface at the bottom. */
+  fade: {
+    pointerEvents: "none",
+    position: "absolute",
+    insetInline: 0,
+    bottom: 0,
+    height: "33.333%",
+    backgroundImage: downloadApps.fade,
+  },
+  fadeOver: { zIndex: layer.float },
+  fullWidth: { width: "100%" },
+  phonePreview: {
+    display: "flex",
+    justifyContent: "center",
+    paddingInline: space.s12,
+    paddingTop: space.s24,
+  },
+  phoneShot: {
+    position: "relative",
+    zIndex: layer.sticky,
+    height: downloadApps.phoneShotHeight,
+    width: "auto",
+    maxWidth: "none",
+    transformOrigin: "top",
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    objectFit: "contain",
+    objectPosition: "top",
+    boxShadow: shadow.lg,
+  },
+  card: {
+    display: "flex",
+    height: {
+      default: downloadApps.cardHeight,
+      [media.desktop]: downloadApps.cardHeightDesktop,
+    },
+    flexDirection: "column",
+    overflow: "hidden",
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.page,
+  },
+  cardPreview: { minHeight: 0, flex: 1 },
+  cardBody: {
+    position: "relative",
+    zIndex: layer.sticky,
+    display: "flex",
+    flexShrink: 0,
+    flexDirection: "column",
+    paddingInline: { default: space.s16, [media.desktop]: space.s20 },
+    paddingBottom: { default: space.s16, [media.desktop]: space.s20 },
+  },
+  cardTitle: {
+    margin: 0,
+    fontSize: text.sectionTitle,
+    lineHeight: leading.tight,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  cardSubtitle: {
+    marginTop: space.s4,
+    marginBottom: space.s16,
+    fontSize: text.body,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  step: {
+    display: "flex",
+    minHeight: {
+      default: downloadApps.stepMinHeight,
+      [media.desktop]: downloadApps.stepMinHeightDesktop,
+    },
+    flexDirection: "column",
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    padding: space.s20,
+  },
+  stepNumber: {
+    marginBottom: "auto",
+    display: "flex",
+    width: controlHeight.xl,
+    height: controlHeight.xl,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.accent,
+    fontSize: text.body,
+    fontWeight: weight.strong,
+    color: color.onAccent,
+  },
+  stepTitle: {
+    marginTop: space.s24,
+    marginBottom: space.s4,
+    fontSize: text.sectionTitle,
+    lineHeight: leading.tight,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  stepBody: {
+    margin: 0,
+    fontSize: text.body,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+});

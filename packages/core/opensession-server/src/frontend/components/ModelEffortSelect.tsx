@@ -12,7 +12,22 @@ import {
 } from "../lib/provider-account";
 import { Menu } from "../ui/menu";
 import { ModelPickerTrigger } from "./ModelPickerTrigger";
-import { cn } from "../ui/cn";
+import { RowCheck } from "./composer/RowCheck";
+import * as stylex from "@stylexjs/stylex";
+import { picker } from "../lib/composer.stylex";
+import { a11y } from "../ui/visually-hidden";
+import {
+  color,
+  corner,
+  leading,
+  media,
+  opacity,
+  radius,
+  shadow,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import {
   IconBolt,
   IconRocket,
@@ -32,7 +47,10 @@ import { UserAvatar } from "./UserAvatar";
 import { useCurrentUser } from "./UserPicker";
 import { useNavigation } from "../hooks/useNavigation";
 import { usePeople } from "../lib/people";
-import type { ModelEffortSelectProps } from "../lib/model-effort-select-types";
+import type {
+  ModelEffortAppearance,
+  ModelEffortSelectProps,
+} from "../lib/model-effort-select-types";
 import type { SessionSpeed } from "@tellahq/opensession-protocol/session";
 
 /** ChatGPT plan with Ultrafast access (Pro $500). */
@@ -333,9 +351,7 @@ export function splitModelOptions(models: ModelOption[]): SplitModelOptions {
  * a consequence of the rows under it, and is never a row itself.
  */
 function MenuHint({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="px-2 pt-0.5 pb-1.5 text-supporting text-faint">{children}</p>
-  );
+  return <p {...stylex.props(styles.hint)}>{children}</p>;
 }
 
 type ModelMenuOption = {
@@ -346,28 +362,239 @@ type ModelMenuOption = {
   engine: string;
 };
 
-const PICKER_ROW_GAP = "mb-0.5 last:mb-0";
 /** What the desktop side panel is showing. */
 type SidePanel = "model" | "effort" | "speed" | "more" | "account" | "options";
 /** How long a pointer rests on a row before the side panel follows it. */
 const HOVER_INTENT_MS = 110;
-/** A side-panel heading: what the rows under it choose. */
-const PANEL_HEADING = "m-0 px-2 pt-1.5 pb-2 text-label font-medium text-dim";
-/** The settings rows under the models (Effort, Speed, More models, Options):
- *  the models' title size, so the two groups read as one menu. */
-const SETTING_ROW = "justify-between gap-3 py-2 text-item-title";
-/** Popup widths: with notes docked under the list, with them in a card
- *  beside it, and a cap for a menu without notes. */
-const POPUP_WIDTH = "w-[min(376px,calc(100vw-1rem))]";
-const POPUP_WIDTH_ASIDE = "w-[min(620px,calc(100vw-1rem))]";
-const POPUP_WIDTH_CAP = "max-w-[min(376px,calc(100vw-1rem))]";
+/*
+ * Rows here are Base UI menu items, which own their row look (ui/menu). What
+ * a row changes about it is said on the row's children where the item sets
+ * the same property: a row's wider gap is the leading child's end margin on
+ * top of the item's 8px, and a settings row's title size is its words'.
+ * Two StyleX classes that set one property on one element would be settled
+ * by stylesheet order, which nobody chose.
+ */
+const styles = stylex.create({
+  /** A quiet line inside a submenu popup, in the shape of a group label. */
+  hint: {
+    margin: 0,
+    paddingInline: space.s8,
+    paddingTop: space.s2,
+    paddingBottom: space.s6,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  /** Label left, value or tick right. */
+  between: { justifyContent: "space-between" },
+  /** The top models sit 2px apart. */
+  pickerRow: { marginBottom: { default: space.s2, ":last-child": 0 } },
+  /** A row's taller pad: a model's two lines, a settings row. */
+  tallRow: { paddingBlock: space.s8 },
+  selected: { backgroundColor: color.hover },
+  quiet: { opacity: picker.quiet },
+  usedUp: { opacity: opacity.quiet },
+  /** The leading half of a label-and-value row: 4px past the item's own
+   *  8px gap, so the halves keep 12px between them. */
+  lead: { marginInlineEnd: space.s4 },
+  /** A settings row's words take the models' title size, so the two groups
+   *  read as one menu. */
+  settingText: { fontSize: text.itemTitle },
+  truncate: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  /** A row's value and its chevron, on the right. */
+  value: {
+    display: "flex",
+    flex: "none",
+    alignItems: "center",
+    gap: space.s4,
+    color: color.dim,
+  },
+  valueShrinks: { minWidth: 0 },
+  valueWide: { gap: space.s8 },
+  numeric: { fontVariantNumeric: "tabular-nums" },
+  dim: { color: color.dim },
+  faint: { color: color.faint },
+  fg: { color: color.fg },
+  red: { color: color.red },
+  yellow: { color: color.yellow },
+  green: { color: color.green },
+  glyph: { flexShrink: 0 },
+  glyphDim: { flexShrink: 0, color: color.dim },
+  glyphFaint: { flexShrink: 0, color: color.faint },
+  glyphNone: { flex: "none", color: color.faint },
+  /** A model row: mark, then its name over its one-line summary. */
+  modelLead: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    alignItems: "center",
+    gap: space.s12,
+  },
+  /** The slot stays fixed so rows without a mark keep their labels aligned. */
+  modelMark: {
+    display: "flex",
+    width: space.s20,
+    height: space.s20,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.fg,
+  },
+  modelWords: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  modelName: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    lineHeight: leading.tight,
+  },
+  modelSummary: {
+    fontSize: text.label,
+    lineHeight: leading.tight,
+    color: color.dim,
+  },
+  effortLabel: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s8,
+  },
+  note: { fontSize: text.label, color: color.faint },
+  stack: { display: "flex", minWidth: 0, flexDirection: "column" },
+  stackGap: { gap: space.s2 },
+  medium: { fontWeight: weight.medium },
+  accountLead: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  accountValue: {
+    display: "flex",
+    flex: "none",
+    alignItems: "center",
+    gap: space.s8,
+    fontVariantNumeric: "tabular-nums",
+  },
+  usageInPanel: { paddingInline: space.s8, paddingBottom: space.s6 },
+  usageInPopup: { padding: space.s6 },
+  /** The desktop side panel: a well beside the list. */
+  sidePanel: {
+    position: "relative",
+    marginBlock: space.s6,
+    marginRight: space.s6,
+    minHeight: picker.asideMinHeight,
+    width: picker.asideWidth,
+    flexShrink: 0,
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.hover,
+  },
+  /** Out of flow, so the list alone sets the popup's height and the panel
+   *  scrolls inside it whatever it shows. */
+  sidePanelScroll: {
+    position: "absolute",
+    inset: 0,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    padding: space.s6,
+  },
+  /** A side-panel heading: what the rows under it choose. */
+  panelHeading: {
+    margin: 0,
+    paddingInline: space.s8,
+    paddingTop: space.s6,
+    paddingBottom: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  /** The session-info row's two lines. */
+  menuRowWords: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+    gap: space.s2,
+    textAlign: "left",
+  },
+  menuRowLabel: {
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    lineHeight: leading.none,
+    color: color.faint,
+  },
+  menuRowValue: {
+    fontSize: text.label,
+    lineHeight: leading.tight,
+    color: color.fg,
+  },
+  /** The settings field's grid: mark, label, caret. */
+  fieldMark: {
+    gridColumnStart: "1",
+    gridRowStart: "1",
+    display: "flex",
+    width: space.s16,
+    height: space.s16,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.dim,
+  },
+  fieldLabel: { gridColumnStart: "2", gridRowStart: "1" },
+  fieldCaret: {
+    gridColumnStart: "3",
+    gridRowStart: "1",
+    flexShrink: 0,
+    color: color.faint,
+  },
+  effortSuffix: { flex: "none", color: color.faint },
+  /** The new-session footer lets the suffix step aside on a phone, so the
+   *  model name keeps the room. */
+  effortSuffixPhoneHidden: {
+    display: { default: null, [media.phone]: "none" },
+  },
+  /** A top model lifted off the list while it is dragged. */
+  reorderItem: {
+    position: "relative",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+  },
+  reorderDragging: {
+    backgroundColor: color.popup,
+    "--smooth-ring-color": color.popupRing,
+    boxShadow: shadow.ringSm,
+  },
+  /** Popup widths: with notes docked under the list, with them in a card
+   *  beside it, and a cap for a menu without notes. */
+  popupWidth: { width: picker.modelWidth },
+  popupWidthAside: { width: picker.modelWidthAside },
+  popupWidthCap: { maxWidth: picker.modelWidth },
+  submenu: { maxWidth: picker.maxWidth },
+  usagePopup: { width: picker.usageWidth, maxWidth: picker.maxWidth },
+  accountPopup: { width: picker.accountWidth, maxWidth: picker.maxWidth },
+});
+
+/** One StyleX class string, for a primitive that takes `className`. */
+const cx = (...s: stylex.StyleXStyles[]) => stylex.props(...s).className;
 
 /** Ink for a weekly-remaining figure: colour only once it is running out. */
-const REMAINING_TONE: Record<WeeklyRemainingRow["tone"], string> = {
-  low: "text-red",
-  warn: "text-yellow",
-  ok: "text-green",
-};
+const REMAINING_TONE: Record<WeeklyRemainingRow["tone"], stylex.StyleXStyles> =
+  {
+    low: styles.red,
+    warn: styles.yellow,
+    ok: styles.green,
+  };
 
 /**
  * Combined model + reasoning-effort menu: one trigger opens the five best
@@ -386,7 +613,16 @@ export function ModelEffortSelect({
   selection,
   appearance = {},
   actions,
-}: ModelEffortSelectProps) {
+}: Omit<ModelEffortSelectProps, "appearance"> & {
+  appearance?: Omit<ModelEffortAppearance, "className"> & {
+    /** The pill's own look, for the `pill` trigger: its caller's palette
+     *  pill and metrics, merged into the trigger's one StyleX call. */
+    xstyle?: stylex.StyleXStyles;
+    /** The new-session footer lets the effort suffix step aside on a phone,
+     *  so the model name keeps the room; the composer toolbar does not. */
+    hideEffortOnPhone?: boolean;
+  };
+}) {
   const {
     models,
     defaultModel,
@@ -406,7 +642,8 @@ export function ModelEffortSelect({
     showUsage = false,
     disabled,
     title,
-    className,
+    xstyle,
+    hideEffortOnPhone = false,
     triggerVariant = "pill",
     fallbackModelLabel,
   } = appearance;
@@ -847,30 +1084,31 @@ export function ModelEffortSelect({
               ? "Not available in this session"
               : (reuploadHint ?? undefined)
         }
-        className={cn(
-          PICKER_ROW_GAP,
-          "justify-between gap-3 py-2",
-          selected && "bg-hover",
-          disabled && "opacity-55",
-        )}
+        xstyle={[
+          styles.between,
+          styles.pickerRow,
+          styles.tallRow,
+          selected && styles.selected,
+          disabled && styles.quiet,
+        ]}
       >
-        <span className="flex min-w-0 flex-1 items-center gap-3">
+        <span {...stylex.props(styles.modelLead, styles.lead)}>
           {/* The slot stays fixed so rows without a mark keep their labels aligned. */}
-          <span className="flex size-5 shrink-0 items-center justify-center text-fg">
+          <span {...stylex.props(styles.modelMark)}>
             <ModelMark id={option.id} provider={option.engine} size={18} />
           </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="min-w-0 truncate text-item-title font-medium leading-tight">
+          <span {...stylex.props(styles.modelWords)}>
+            <span {...stylex.props(styles.truncate, styles.modelName)}>
               {option.label}
             </span>
             {guidance && (
-              <span className="min-w-0 truncate text-label leading-tight text-dim">
+              <span {...stylex.props(styles.truncate, styles.modelSummary)}>
                 {guidance.summary}
               </span>
             )}
           </span>
         </span>
-        <Menu.Check on={selected} className="text-dim" />
+        <RowCheck on={selected} />
       </Menu.Item>
     );
     return React.cloneElement(item, { key: option.value || option.id });
@@ -959,19 +1197,19 @@ export function ModelEffortSelect({
           <Menu.Item
             key={e.id}
             onClick={() => onEffortChange!(e.id)}
-            className={cn(
-              PICKER_ROW_GAP,
-              "justify-between gap-3",
-              selected && "bg-hover",
-            )}
+            xstyle={[
+              styles.between,
+              styles.pickerRow,
+              selected && styles.selected,
+            ]}
           >
-            <span className="flex min-w-0 items-baseline gap-2">
-              <span className="truncate">{e.label}</span>
+            <span {...stylex.props(styles.effortLabel, styles.lead)}>
+              <span {...stylex.props(styles.truncate)}>{e.label}</span>
               {e.id === modelDefaultEffort && (
-                <span className="text-label text-faint">Default</span>
+                <span {...stylex.props(styles.note)}>Default</span>
               )}
             </span>
-            <Menu.Check on={selected} className="text-dim" />
+            <RowCheck on={selected} />
           </Menu.Item>
         );
       })}
@@ -995,10 +1233,12 @@ export function ModelEffortSelect({
               }
               onSpeedChange!(o);
             }}
-            className={cn("justify-between gap-3", selected && "bg-hover")}
+            xstyle={[styles.between, selected && styles.selected]}
           >
-            <span className="min-w-0 truncate">{SPEED_LABELS[o]}</span>
-            <Menu.Check on={selected} className="text-dim" />
+            <span {...stylex.props(styles.truncate, styles.lead)}>
+              {SPEED_LABELS[o]}
+            </span>
+            <RowCheck on={selected} />
           </Menu.Item>
         );
       })}
@@ -1026,16 +1266,20 @@ export function ModelEffortSelect({
         <>
           {morePrimaryOptions.length > 0 && <Menu.Separator />}
           <Menu.SubmenuRoot>
-            <Menu.SubmenuTrigger className="justify-between gap-3 text-dim">
-              <span className="min-w-0 truncate">{LEGACY_GROUP_LABEL}</span>
-              <span className="flex flex-none items-center gap-1 text-dim">
+            <Menu.SubmenuTrigger xstyle={[styles.between, styles.dim]}>
+              <span {...stylex.props(styles.truncate, styles.lead)}>
+                {LEGACY_GROUP_LABEL}
+              </span>
+              <span {...stylex.props(styles.value)}>
                 {selectedLegacyLabel && (
-                  <span className="text-faint">{selectedLegacyLabel}</span>
+                  <span {...stylex.props(styles.faint)}>
+                    {selectedLegacyLabel}
+                  </span>
                 )}
-                <IconChevronRight className="shrink-0" size={20} />
+                <IconChevronRight className={cx(styles.glyph)} size={20} />
               </span>
             </Menu.SubmenuTrigger>
-            <Menu.Popup className="max-w-[min(360px,calc(100vw-1rem))]">
+            <Menu.Popup xstyle={[styles.submenu]}>
               {otherOptions.map((option) => renderModelOption(option))}
             </Menu.Popup>
           </Menu.SubmenuRoot>
@@ -1081,19 +1325,20 @@ export function ModelEffortSelect({
     <>
       <Menu.Item
         onClick={() => onAccountChange!("")}
-        className={cn(
-          PICKER_ROW_GAP,
-          "justify-between gap-3 py-2 phone:min-h-11",
-          !accountId && "bg-hover",
-        )}
+        xstyle={[
+          styles.between,
+          styles.pickerRow,
+          styles.tallRow,
+          !accountId && styles.selected,
+        ]}
       >
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate font-medium">Auto</span>
-          <span className="truncate text-label text-faint">
+        <span {...stylex.props(styles.stack, styles.stackGap, styles.lead)}>
+          <span {...stylex.props(styles.truncate, styles.medium)}>Auto</span>
+          <span {...stylex.props(styles.truncate, styles.note)}>
             Rotates accounts, yours first
           </span>
         </span>
-        <Menu.Check on={!accountId} className="text-dim" />
+        <RowCheck on={!accountId} />
       </Menu.Item>
       {providerAccounts.map((a) => {
         const selected = a.id === accountId;
@@ -1103,14 +1348,14 @@ export function ModelEffortSelect({
             key={a.id}
             onClick={() => onAccountChange!(a.id)}
             title={row?.resetTitle}
-            className={cn(
-              PICKER_ROW_GAP,
-              "justify-between gap-3 phone:min-h-11",
-              selected && "bg-hover",
-              !a.usable && "opacity-70",
-            )}
+            xstyle={[
+              styles.between,
+              styles.pickerRow,
+              selected && styles.selected,
+              !a.usable && styles.usedUp,
+            ]}
           >
-            <span className="flex min-w-0 flex-1 items-center gap-2">
+            <span {...stylex.props(styles.accountLead, styles.lead)}>
               {a.owner ? (
                 <UserAvatar
                   name={accountOwnerLabel(a.owner) ?? a.owner}
@@ -1121,25 +1366,25 @@ export function ModelEffortSelect({
               ) : (
                 <IconPeople
                   size={20}
-                  className="shrink-0 text-faint"
+                  className={cx(styles.glyphFaint)}
                   aria-label="Shared"
                 />
               )}
-              <span className="min-w-0 truncate">
+              <span {...stylex.props(styles.truncate)}>
                 {providerAccountLabel(a)}
               </span>
             </span>
-            <span className="flex flex-none items-center gap-2 tabular-nums">
+            <span {...stylex.props(styles.accountValue)}>
               {!a.usable ? (
-                <span className="text-faint">Used up</span>
+                <span {...stylex.props(styles.faint)}>Used up</span>
               ) : (
                 row && (
-                  <span className={REMAINING_TONE[row.tone]}>
+                  <span {...stylex.props(REMAINING_TONE[row.tone])}>
                     {row.remaining}%
                   </span>
                 )
               )}
-              <Menu.Check on={selected} className="text-dim" />
+              <RowCheck on={selected} />
             </span>
           </Menu.Item>
         );
@@ -1151,31 +1396,33 @@ export function ModelEffortSelect({
             checked={autoFallback}
             onCheckedChange={onAutoFallbackChange}
             closeOnClick={false}
-            className="justify-between gap-3"
+            xstyle={[styles.between]}
           >
-            <span className="flex min-w-0 flex-col">
+            <span {...stylex.props(styles.stack, styles.lead)}>
               <span>Auto-fallback</span>
-              <span className="text-label text-faint">
+              <span {...stylex.props(styles.note)}>
                 Switch models when quota runs out
               </span>
             </span>
-            <Menu.Check on={autoFallback} className="text-dim" />
+            <RowCheck on={autoFallback} />
           </Menu.CheckboxItem>
         </>
       )}
       <Menu.Separator />
       <Menu.Item
-        className="justify-between gap-3"
+        xstyle={[styles.between]}
         onClick={() => navigation.openSettings("providers")}
       >
-        <span className="min-w-0 truncate">Manage accounts</span>
-        <IconChevronRight className="shrink-0 text-dim" size={20} />
+        <span {...stylex.props(styles.truncate, styles.lead)}>
+          Manage accounts
+        </span>
+        <IconChevronRight className={cx(styles.glyphDim)} size={20} />
       </Menu.Item>
     </>
   );
   /** The pinned account's (or Auto's) weekly share left, for the row. */
   const accountReadout = weeklyReadout && (
-    <span className={cn("tabular-nums", REMAINING_TONE[weeklyReadout.tone])}>
+    <span {...stylex.props(styles.numeric, REMAINING_TONE[weeklyReadout.tone])}>
       {weeklyReadout.remaining}%
     </span>
   );
@@ -1186,22 +1433,23 @@ export function ModelEffortSelect({
           onClick={() => onSetAsDefault(effectiveModel, defaultEffortToSave)}
           disabled={isPreferredDefault}
           title={`Use ${modelLabel}${defaultEffortToSave && effortLabel ? ` at ${effortLabel.toLowerCase()} effort` : ""} for new sessions`}
-          className={cn(
-            "justify-between gap-3",
-            isPreferredDefault && "opacity-55",
-          )}
+          xstyle={[styles.between, isPreferredDefault && styles.quiet]}
         >
-          <span className="min-w-0 truncate">Set as default</span>
-          <Menu.Check on={isPreferredDefault} className="text-dim" />
+          <span {...stylex.props(styles.truncate, styles.lead)}>
+            Set as default
+          </span>
+          <RowCheck on={isPreferredDefault} />
         </Menu.Item>
       )}
       <Menu.Item
         onClick={resetToDefault}
         disabled={atDefault}
-        className={cn("justify-between gap-3", atDefault && "opacity-55")}
+        xstyle={[styles.between, atDefault && styles.quiet]}
       >
-        <span className="min-w-0 truncate">Reset to default</span>
-        <IconUndo className="shrink-0 text-dim" size={20} />
+        <span {...stylex.props(styles.truncate, styles.lead)}>
+          Reset to default
+        </span>
+        <IconUndo className={cx(styles.glyphDim)} size={20} />
       </Menu.Item>
     </>
   );
@@ -1215,19 +1463,21 @@ export function ModelEffortSelect({
           {inPanel ? (
             <Menu.Group>
               <Menu.GroupLabel>Conversation usage</Menu.GroupLabel>
-              <UsageDetails usage={usage} className="px-2 pb-1.5" />
+              <UsageDetails usage={usage} xstyle={styles.usageInPanel} />
             </Menu.Group>
           ) : (
             <Menu.SubmenuRoot>
-              <Menu.SubmenuTrigger className="justify-between gap-3">
-                <span className="min-w-0 truncate">Conversation usage</span>
-                <span className="flex flex-none items-center gap-1 text-dim">
+              <Menu.SubmenuTrigger xstyle={[styles.between]}>
+                <span {...stylex.props(styles.truncate, styles.lead)}>
+                  Conversation usage
+                </span>
+                <span {...stylex.props(styles.value)}>
                   <UsageCost usage={usage} />
-                  <IconChevronRight className="shrink-0" size={20} />
+                  <IconChevronRight className={cx(styles.glyph)} size={20} />
                 </span>
               </Menu.SubmenuTrigger>
-              <Menu.Popup className="w-64 max-w-[min(360px,calc(100vw-1rem))]">
-                <UsageDetails usage={usage} className="p-1.5" />
+              <Menu.Popup xstyle={[styles.usagePopup]}>
+                <UsageDetails usage={usage} xstyle={styles.usageInPopup} />
               </Menu.Popup>
             </Menu.SubmenuRoot>
           )}
@@ -1236,44 +1486,50 @@ export function ModelEffortSelect({
             checked={usageBarOn}
             onCheckedChange={setUsageBarPref}
             closeOnClick
-            className="justify-between gap-3"
+            xstyle={[styles.between]}
           >
-            <span className="min-w-0 truncate">Show usage bar</span>
-            <Menu.Check on={usageBarOn} className="text-dim" />
+            <span {...stylex.props(styles.truncate, styles.lead)}>
+              Show usage bar
+            </span>
+            <RowCheck on={usageBarOn} />
           </Menu.CheckboxItem>
         </>
       )}
     </>
   );
   const sidePanel = (
-    <div className="relative my-1.5 mr-1.5 min-h-60 w-72 shrink-0 rounded-lg bg-hover">
+    <div {...stylex.props(styles.sidePanel)}>
       {/* Out of flow, so the list alone sets the popup's height and the
           panel scrolls inside it whatever it shows. The floor keeps a model's
           notes whole when the list is short (one or two models). */}
-      <div className="absolute inset-0 overflow-y-auto overscroll-contain p-1.5">
+      <div {...stylex.props(styles.sidePanelScroll)}>
         {panel === "effort" && hasEffort ? (
           <>
-            <p className={PANEL_HEADING}>Effort for {modelLabel}</p>
+            <p {...stylex.props(styles.panelHeading)}>
+              Effort for {modelLabel}
+            </p>
             {effortItems}
           </>
         ) : panel === "speed" && showSpeedRow ? (
           <>
-            <p className={PANEL_HEADING}>Speed for {modelLabel}</p>
+            <p {...stylex.props(styles.panelHeading)}>Speed for {modelLabel}</p>
             {speedItems}
           </>
         ) : panel === "more" && hasMoreModels ? (
           <>
-            <p className={PANEL_HEADING}>More models</p>
+            <p {...stylex.props(styles.panelHeading)}>More models</p>
             {moreModelsContent()}
           </>
         ) : panel === "account" && hasAccount ? (
           <>
-            <p className={PANEL_HEADING}>Account for {modelLabel}</p>
+            <p {...stylex.props(styles.panelHeading)}>
+              Account for {modelLabel}
+            </p>
             {accountItems}
           </>
         ) : panel === "options" ? (
           <>
-            <p className={PANEL_HEADING}>Options</p>
+            <p {...stylex.props(styles.panelHeading)}>Options</p>
             {optionsItems(true)}
           </>
         ) : (
@@ -1314,9 +1570,7 @@ export function ModelEffortSelect({
           event.preventDefault();
           setMenuOpen(!open);
         }}
-        render={
-          <ModelPickerTrigger variant={triggerVariant} className={className} />
-        }
+        render={<ModelPickerTrigger variant={triggerVariant} xstyle={xstyle} />}
         title={title}
         disabled={
           disabled ||
@@ -1332,35 +1586,30 @@ export function ModelEffortSelect({
       >
         {menuRowTrigger ? (
           <>
-            <IconSparkle size={20} className="shrink-0 text-faint" />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-              <span className="text-meta font-semibold leading-none text-faint">
-                Model
-              </span>
-              <span className="truncate text-control-label leading-tight text-fg">
+            <IconSparkle size={20} className={cx(styles.glyphFaint)} />
+            <span {...stylex.props(styles.menuRowWords)}>
+              <span {...stylex.props(styles.menuRowLabel)}>Model</span>
+              <span {...stylex.props(styles.truncate, styles.menuRowValue)}>
                 {modelLabel}
               </span>
             </span>
-            <IconChevronRight size={20} className="shrink-0 text-faint" />
+            <IconChevronRight size={20} className={cx(styles.glyphFaint)} />
           </>
         ) : fieldTrigger ? (
           <>
-            <span className="col-start-1 row-start-1 flex size-4 shrink-0 items-center justify-center text-dim">
+            <span {...stylex.props(styles.fieldMark)}>
               <ModelMark id={effectiveModel} provider={modelInfo?.provider} />
             </span>
-            <span className="col-start-2 row-start-1 truncate">
+            <span {...stylex.props(styles.fieldLabel, styles.truncate)}>
               {modelLabel}
               {hasEffort && effortLabel && (
-                <span className="text-faint"> · {effortLabel}</span>
+                <span {...stylex.props(styles.faint)}> · {effortLabel}</span>
               )}
             </span>
-            <IconChevronDown
-              size={20}
-              className="col-start-3 row-start-1 shrink-0 text-faint"
-            />
+            <IconChevronDown size={20} className={cx(styles.fieldCaret)} />
           </>
         ) : heroTrigger ? (
-          <span className="truncate">{modelLabel}</span>
+          <span {...stylex.props(styles.truncate)}>{modelLabel}</span>
         ) : (
           <>
             {/* `data-effort` is a styling hook for the caller, not state: the
@@ -1368,19 +1617,27 @@ export function ModelEffortSelect({
 						    model name keeps the room, and the composer toolbar does not. */}
             {hasSpeed && effectiveSpeed === "fast" && (
               <>
-                <IconBolt className="flex-none text-faint" size={20} />
-                <span className="sr-only">Fast mode</span>
+                <IconBolt className={cx(styles.glyphNone)} size={20} />
+                <span {...stylex.props(a11y.visuallyHidden)}>Fast mode</span>
               </>
             )}
             {hasSpeed && effectiveSpeed === "ultrafast" && (
               <>
-                <IconRocket className="flex-none text-faint" size={20} />
-                <span className="sr-only">Ultrafast mode</span>
+                <IconRocket className={cx(styles.glyphNone)} size={20} />
+                <span {...stylex.props(a11y.visuallyHidden)}>
+                  Ultrafast mode
+                </span>
               </>
             )}
-            <span className="truncate">{modelLabel}</span>
+            <span {...stylex.props(styles.truncate)}>{modelLabel}</span>
             {hasEffort && (
-              <span data-effort className="flex-none text-faint">
+              <span
+                data-effort
+                {...stylex.props(
+                  styles.effortSuffix,
+                  hideEffortOnPhone && styles.effortSuffixPhoneHidden,
+                )}
+              >
                 {effortLabel}
               </span>
             )}
@@ -1394,13 +1651,13 @@ export function ModelEffortSelect({
         sideOffset={6}
         footer={guidanceAside ? undefined : topGuidanceFooter}
         aside={guidanceAside ? sidePanel : undefined}
-        className={cn(
+        xstyle={[
           guidanceAside
-            ? POPUP_WIDTH_ASIDE
+            ? styles.popupWidthAside
             : topGuidanceFooter
-              ? POPUP_WIDTH
-              : POPUP_WIDTH_CAP,
-        )}
+              ? styles.popupWidth
+              : styles.popupWidthCap,
+        ]}
       >
         {/* The best five sit right here; the rest are one hop away. A row
             drags straight away to put the five in the person's order. */}
@@ -1432,10 +1689,9 @@ export function ModelEffortSelect({
                 event.stopPropagation();
               }}
               whileDrag={{ scale: 1.02, zIndex: 1 }}
-              className={cn(
-                "relative rounded-md",
-                draggingTopId === option.id &&
-                  "bg-popup [--smooth-ring-color:var(--popup-ring)] smooth-shadow-ring-sm",
+              {...stylex.props(
+                styles.reorderItem,
+                draggingTopId === option.id && styles.reorderDragging,
               )}
             >
               {renderModelOption(option, (id) => {
@@ -1452,26 +1708,44 @@ export function ModelEffortSelect({
               closeOnClick={false}
               {...intentProps(() => setPanel("effort"))}
               onClick={() => setPanel("effort")}
-              className={cn(SETTING_ROW, panel === "effort" && "bg-hover")}
+              xstyle={[
+                styles.between,
+                styles.tallRow,
+                panel === "effort" && styles.selected,
+              ]}
             >
-              <span className="min-w-0 truncate">Effort</span>
-              <span className="flex flex-none items-center gap-1 text-dim">
+              <span
+                {...stylex.props(
+                  styles.truncate,
+                  styles.lead,
+                  styles.settingText,
+                )}
+              >
+                Effort
+              </span>
+              <span {...stylex.props(styles.value, styles.settingText)}>
                 {effortLabel}
-                <IconChevronRight className="shrink-0 text-dim" size={20} />
+                <IconChevronRight className={cx(styles.glyphDim)} size={20} />
               </span>
             </Menu.Item>
           ) : (
             <Menu.SubmenuRoot>
-              <Menu.SubmenuTrigger className={SETTING_ROW}>
-                <span className="min-w-0 truncate">Effort</span>
-                <span className="flex flex-none items-center gap-1 text-dim">
+              <Menu.SubmenuTrigger xstyle={[styles.between, styles.tallRow]}>
+                <span
+                  {...stylex.props(
+                    styles.truncate,
+                    styles.lead,
+                    styles.settingText,
+                  )}
+                >
+                  Effort
+                </span>
+                <span {...stylex.props(styles.value, styles.settingText)}>
                   {effortLabel}
-                  <IconChevronRight className="shrink-0 text-dim" size={20} />
+                  <IconChevronRight className={cx(styles.glyphDim)} size={20} />
                 </span>
               </Menu.SubmenuTrigger>
-              <Menu.Popup className="max-w-[min(360px,calc(100vw-1rem))]">
-                {effortItems}
-              </Menu.Popup>
+              <Menu.Popup xstyle={[styles.submenu]}>{effortItems}</Menu.Popup>
             </Menu.SubmenuRoot>
           ))}
         {showSpeedRow &&
@@ -1480,26 +1754,44 @@ export function ModelEffortSelect({
               closeOnClick={false}
               {...intentProps(() => setPanel("speed"))}
               onClick={() => setPanel("speed")}
-              className={cn(SETTING_ROW, panel === "speed" && "bg-hover")}
+              xstyle={[
+                styles.between,
+                styles.tallRow,
+                panel === "speed" && styles.selected,
+              ]}
             >
-              <span className="min-w-0 truncate">Speed</span>
-              <span className="flex flex-none items-center gap-1 text-dim">
+              <span
+                {...stylex.props(
+                  styles.truncate,
+                  styles.lead,
+                  styles.settingText,
+                )}
+              >
+                Speed
+              </span>
+              <span {...stylex.props(styles.value, styles.settingText)}>
                 {SPEED_LABELS[effectiveSpeed]}
-                <IconChevronRight className="shrink-0 text-dim" size={20} />
+                <IconChevronRight className={cx(styles.glyphDim)} size={20} />
               </span>
             </Menu.Item>
           ) : (
             <Menu.SubmenuRoot>
-              <Menu.SubmenuTrigger className={SETTING_ROW}>
-                <span className="min-w-0 truncate">Speed</span>
-                <span className="flex flex-none items-center gap-1 text-dim">
+              <Menu.SubmenuTrigger xstyle={[styles.between, styles.tallRow]}>
+                <span
+                  {...stylex.props(
+                    styles.truncate,
+                    styles.lead,
+                    styles.settingText,
+                  )}
+                >
+                  Speed
+                </span>
+                <span {...stylex.props(styles.value, styles.settingText)}>
                   {SPEED_LABELS[effectiveSpeed]}
-                  <IconChevronRight className="shrink-0 text-dim" size={20} />
+                  <IconChevronRight className={cx(styles.glyphDim)} size={20} />
                 </span>
               </Menu.SubmenuTrigger>
-              <Menu.Popup className="max-w-[min(360px,calc(100vw-1rem))]">
-                {speedItems}
-              </Menu.Popup>
+              <Menu.Popup xstyle={[styles.submenu]}>{speedItems}</Menu.Popup>
             </Menu.SubmenuRoot>
           ))}
         {/* The rest of the catalog, one hop away. */}
@@ -1509,14 +1801,34 @@ export function ModelEffortSelect({
               closeOnClick={false}
               {...intentProps(() => setPanel("more"))}
               onClick={() => setPanel("more")}
-              className={cn(SETTING_ROW, panel === "more" && "bg-hover")}
+              xstyle={[
+                styles.between,
+                styles.tallRow,
+                panel === "more" && styles.selected,
+              ]}
             >
-              <span className="min-w-0 truncate">More models</span>
-              <span className="flex min-w-0 flex-none items-center gap-1 text-dim">
-                {selectedMoreOption && (
-                  <span className="truncate">{selectedMoreOption.label}</span>
+              <span
+                {...stylex.props(
+                  styles.truncate,
+                  styles.lead,
+                  styles.settingText,
                 )}
-                <IconChevronRight className="shrink-0" size={20} />
+              >
+                More models
+              </span>
+              <span
+                {...stylex.props(
+                  styles.value,
+                  styles.valueShrinks,
+                  styles.settingText,
+                )}
+              >
+                {selectedMoreOption && (
+                  <span {...stylex.props(styles.truncate)}>
+                    {selectedMoreOption.label}
+                  </span>
+                )}
+                <IconChevronRight className={cx(styles.glyph)} size={20} />
               </span>
             </Menu.Item>
           ) : (
@@ -1525,18 +1837,36 @@ export function ModelEffortSelect({
                 if (!next) setHoveredMoreModelId(null);
               }}
             >
-              <Menu.SubmenuTrigger className={SETTING_ROW}>
-                <span className="min-w-0 truncate">More models</span>
-                <span className="flex min-w-0 flex-none items-center gap-1 text-dim">
-                  {selectedMoreOption && (
-                    <span className="truncate">{selectedMoreOption.label}</span>
+              <Menu.SubmenuTrigger xstyle={[styles.between, styles.tallRow]}>
+                <span
+                  {...stylex.props(
+                    styles.truncate,
+                    styles.lead,
+                    styles.settingText,
                   )}
-                  <IconChevronRight className="shrink-0" size={20} />
+                >
+                  More models
+                </span>
+                <span
+                  {...stylex.props(
+                    styles.value,
+                    styles.valueShrinks,
+                    styles.settingText,
+                  )}
+                >
+                  {selectedMoreOption && (
+                    <span {...stylex.props(styles.truncate)}>
+                      {selectedMoreOption.label}
+                    </span>
+                  )}
+                  <IconChevronRight className={cx(styles.glyph)} size={20} />
                 </span>
               </Menu.SubmenuTrigger>
               <Menu.Popup
                 footer={moreGuidanceFooter}
-                className={moreGuidanceFooter ? POPUP_WIDTH : POPUP_WIDTH_CAP}
+                xstyle={[
+                  moreGuidanceFooter ? styles.popupWidth : styles.popupWidthCap,
+                ]}
               >
                 {moreModelsContent(setHoveredMoreModelId)}
               </Menu.Popup>
@@ -1548,26 +1878,60 @@ export function ModelEffortSelect({
               closeOnClick={false}
               {...intentProps(() => setPanel("account"))}
               onClick={() => setPanel("account")}
-              className={cn(SETTING_ROW, panel === "account" && "bg-hover")}
+              xstyle={[
+                styles.between,
+                styles.tallRow,
+                panel === "account" && styles.selected,
+              ]}
             >
-              <span className="min-w-0 truncate">Account</span>
-              <span className="flex min-w-0 flex-none items-center gap-2 text-dim">
-                <span className="truncate">{accountLabel}</span>
+              <span
+                {...stylex.props(
+                  styles.truncate,
+                  styles.lead,
+                  styles.settingText,
+                )}
+              >
+                Account
+              </span>
+              <span
+                {...stylex.props(
+                  styles.value,
+                  styles.valueShrinks,
+                  styles.valueWide,
+                  styles.settingText,
+                )}
+              >
+                <span {...stylex.props(styles.truncate)}>{accountLabel}</span>
                 {accountReadout}
-                <IconChevronRight className="shrink-0" size={20} />
+                <IconChevronRight className={cx(styles.glyph)} size={20} />
               </span>
             </Menu.Item>
           ) : (
             <Menu.SubmenuRoot>
-              <Menu.SubmenuTrigger className={SETTING_ROW}>
-                <span className="min-w-0 truncate">Account</span>
-                <span className="flex min-w-0 flex-none items-center gap-2 text-dim">
-                  <span className="truncate">{accountLabel}</span>
+              <Menu.SubmenuTrigger xstyle={[styles.between, styles.tallRow]}>
+                <span
+                  {...stylex.props(
+                    styles.truncate,
+                    styles.lead,
+                    styles.settingText,
+                  )}
+                >
+                  Account
+                </span>
+                <span
+                  {...stylex.props(
+                    styles.value,
+                    styles.valueShrinks,
+                    styles.valueWide,
+                    styles.settingText,
+                  )}
+                >
+                  <span {...stylex.props(styles.truncate)}>{accountLabel}</span>
                   {accountReadout}
-                  <IconChevronRight className="shrink-0" size={20} />
+                  <IconChevronRight className={cx(styles.glyph)} size={20} />
                 </span>
               </Menu.SubmenuTrigger>
-              <Menu.Popup className="w-80 max-w-[min(360px,calc(100vw-1rem))]">
+              <Menu.Popup xstyle={[styles.accountPopup]}>
                 {accountItems}
               </Menu.Popup>
             </Menu.SubmenuRoot>
@@ -1579,18 +1943,38 @@ export function ModelEffortSelect({
             closeOnClick={false}
             {...intentProps(() => setPanel("options"))}
             onClick={() => setPanel("options")}
-            className={cn(SETTING_ROW, panel === "options" && "bg-hover")}
+            xstyle={[
+              styles.between,
+              styles.tallRow,
+              panel === "options" && styles.selected,
+            ]}
           >
-            <span className="min-w-0 truncate">Options</span>
-            <IconChevronRight className="shrink-0 text-dim" size={20} />
+            <span
+              {...stylex.props(
+                styles.truncate,
+                styles.lead,
+                styles.settingText,
+              )}
+            >
+              Options
+            </span>
+            <IconChevronRight className={cx(styles.glyphDim)} size={20} />
           </Menu.Item>
         ) : (
           <Menu.SubmenuRoot>
-            <Menu.SubmenuTrigger className={SETTING_ROW}>
-              <span className="min-w-0 truncate">Options</span>
-              <IconChevronRight className="shrink-0 text-dim" size={20} />
+            <Menu.SubmenuTrigger xstyle={[styles.between, styles.tallRow]}>
+              <span
+                {...stylex.props(
+                  styles.truncate,
+                  styles.lead,
+                  styles.settingText,
+                )}
+              >
+                Options
+              </span>
+              <IconChevronRight className={cx(styles.glyphDim)} size={20} />
             </Menu.SubmenuTrigger>
-            <Menu.Popup className="max-w-[min(360px,calc(100vw-1rem))]">
+            <Menu.Popup xstyle={[styles.submenu]}>
               {optionsItems(false)}
             </Menu.Popup>
           </Menu.SubmenuRoot>

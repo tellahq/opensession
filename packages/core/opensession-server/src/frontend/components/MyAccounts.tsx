@@ -30,6 +30,9 @@ import { useCurrentUser } from "./UserPicker";
 import { GithubAccounts } from "./Connections";
 import { ProfileSection } from "./settings/ProfileSection";
 import { errorMessage } from "../lib/error-message";
+import * as stylex from "@stylexjs/stylex";
+import { color, space } from "../ui/tokens.stylex";
+import { settingsMedia } from "../lib/settings.stylex";
 
 /**
  * Settings → Personal → Account: everything about you on this instance.
@@ -140,7 +143,7 @@ export function MyAccountsPanel() {
             const mine = s.users.some(isMe);
             const slack = s.name.toLowerCase() === "slack";
             return (
-              <SettingRow key={s.name} className="gap-3">
+              <SettingRow key={s.name} xstyle={styles.serviceRow}>
                 <IconTile name={s.name} size={30} />
                 <SettingRowText>
                   <SettingRowTitle>{displayName(s.name)}</SettingRowTitle>
@@ -157,7 +160,7 @@ export function MyAccountsPanel() {
                           : "Using the workspace key"}
                   </SettingRowDescription>
                 </SettingRowText>
-                <SettingRowControl className="flex items-center gap-2">
+                <SettingRowControl xstyle={styles.serviceControl}>
                   {mine ? (
                     // A connected row states that it is connected and keeps its
                     // actions in the ⋯ menu. Left as buttons, "Disconnect" sat
@@ -172,7 +175,10 @@ export function MyAccountsPanel() {
                         />
                         <Menu.Popup align="end" sideOffset={4}>
                           <Menu.Item onClick={() => connect(s.name)}>
-                            <IconPlug size={20} className="text-faint" />
+                            <IconPlug
+                              size={20}
+                              {...stylex.props(styles.menuGlyph)}
+                            />
                             Reconnect
                           </Menu.Item>
                           <Menu.Item
@@ -202,3 +208,18 @@ export function MyAccountsPanel() {
     </SettingsPanel>
   );
 }
+
+const styles = stylex.create({
+  serviceRow: {
+    columnGap: space.s12,
+    rowGap: space.s12,
+  },
+  serviceControl: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  menuGlyph: {
+    color: color.faint,
+  },
+});

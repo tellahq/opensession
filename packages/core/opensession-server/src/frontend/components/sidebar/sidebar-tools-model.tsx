@@ -13,6 +13,7 @@ import {
   IconIssue,
   IconListCircles,
   IconMail,
+  IconNote,
   IconPullRequest,
   IconStack,
 } from "../icons";
@@ -46,6 +47,7 @@ interface SidebarToolsModelOptions {
   databasesActive: boolean;
   analyticsActive: boolean;
   chartmogulActive: boolean;
+  meetingsActive: boolean;
   isPhone: boolean;
   toolOrder: SidebarToolId[];
   hiddenTools: Set<SidebarToolId>;
@@ -88,6 +90,7 @@ export function createSidebarToolsModel({
   databasesActive,
   analyticsActive,
   chartmogulActive,
+  meetingsActive,
   isPhone,
   toolOrder,
   hiddenTools,
@@ -195,6 +198,14 @@ export function createSidebarToolsModel({
       active: chartmogulActive,
       onClick: navigation.openChartMogul,
       title: "Revenue, customers and churn from ChartMogul",
+    },
+    {
+      id: "meetings",
+      label: SIDEBAR_TOOL_LABELS.meetings,
+      icon: <IconNote />,
+      active: meetingsActive,
+      onClick: () => navigation.openMeetings(),
+      title: "Notes from calls in channels and sessions",
     },
   ];
   // Tools this width offers at all — the switches below only choose among

@@ -82,7 +82,6 @@ export const archiveScale = stylex.defineConsts({
   phoneBottom: "calc(5.5rem + env(safe-area-inset-bottom, 0px))",
   /** With the keyboard up the dock rides on it, and the page clears less. */
   keyboardBottom: "5rem",
-  keyboardTop: "max(env(safe-area-inset-top, 0px), 8px)",
   /** The fade behind the dock, so rows thin out as they pass under it. */
   dockFade: "linear-gradient(to bottom, transparent 0%, var(--bg) 48%)",
   /** A row's restore swipe: its slide, and the action's width. */

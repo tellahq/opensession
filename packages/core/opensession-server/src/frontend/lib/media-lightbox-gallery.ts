@@ -12,17 +12,6 @@ import {
 export const GALLERY_SELECTOR =
   "img.md-image, video.md-video, .md-compare > img, .md-mermaid > svg, .md-chart-canvas > svg";
 
-/** The viewer frosts the page behind it in the page's own colour. Thin
- *  enough that the session still shows through, so the picture reads as
- *  lifted off the chat rather than opened on a blank page. */
-export const LIGHTBOX_SCRIM_CLASS =
-  "pointer-events-none absolute inset-0 bg-bg/55 backdrop-blur-md backdrop-saturate-150";
-
-/** Close, the page arrows and the desktop tools are Button `glass` at
- *  `size="xl"`: frosted discs, so the page shows through them the way it
- *  does through the scrim. This only lifts them over the stage. */
-export const LIGHTBOX_ROUND_BUTTON_CLASS = "relative z-sticky shrink-0";
-
 /** The session input a desktop viewer keeps above its scrim: the child of
  *  the marked host that holds Composer's box (`.composer`), lifted by
  *  VIEWER_INPUT while `html[data-lightbox-composer]` is set. */

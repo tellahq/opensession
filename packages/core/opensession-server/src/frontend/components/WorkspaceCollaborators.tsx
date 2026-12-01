@@ -1,4 +1,16 @@
 import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  leading,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { workspaceColor, wsRowMarker } from "../lib/workspace.stylex";
 import { section } from "../ui/section";
 import { useState } from "react";
 import {
@@ -7,21 +19,15 @@ import {
 } from "../lib/api";
 import { errorMessage } from "../lib/error-message";
 import { usePeople } from "../lib/people";
-import { GIT_LABEL, GIT_ROW } from "../lib/pr-tone-classes";
 
 import {
   publishWorkspaceRecord,
   useWorkspaceRecord,
 } from "../lib/workspace-records";
-import {
-  WS_SUMMARY_LABEL,
-  WS_SUMMARY_RAIL,
-  WS_SUMMARY_ROW,
-  WS_SUMMARY_SECTION,
-  WS_SUMMARY_STATE,
-} from "../lib/workspace-summary-classes";
+import { wsSummary } from "../lib/workspace-summary-classes";
+import { focusStyles } from "../ui/focus-styles";
+import type { Styles } from "../ui/sx";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { Menu, MENU_ICON, MenuLabel, MenuSubmenuArrow } from "../ui/menu";
 import { IconPeople } from "./icons";
 import { UserAvatar } from "./UserAvatar";
@@ -115,8 +121,8 @@ export function CollaboratorMenuItems({
   return candidates.map((name) => (
     <Menu.Item key={name} closeOnClick={false} onClick={() => toggle(name)}>
       <UserAvatar name={name} size={22} />
-      <span className="min-w-0 flex-1 truncate">{name}</span>
-      <Menu.Check on={isOn(name)} size={20} className="text-dim" />
+      <span {...stylex.props(styles.menuName)}>{name}</span>
+      <Menu.Check on={isOn(name)} size={20} />
     </Menu.Item>
   ));
 }
@@ -147,20 +153,23 @@ export function WorkspaceCollaborators({
         Collaborators
       </div>
       <div {...stylex.props(section.panelPlate)}>
-        <div className={`${GIT_ROW} rounded-md py-2`}>
+        <div {...stylex.props(styles.panelRow)}>
           {shown.length ? (
-            <span className="flex shrink-0 -space-x-1.5">
+            <span {...stylex.props(styles.panelFaces)}>
               {shown.map((c) => (
                 <UserAvatar key={c.name} name={c.name} size={20} />
               ))}
             </span>
           ) : (
-            <span className="inline-flex size-5 shrink-0 items-center justify-center text-dim">
+            <span {...stylex.props(styles.panelGlyph)}>
               <IconPeople size={20} />
             </span>
           )}
           <span
-            className={`${GIT_LABEL} ${collaborators.length ? "" : "text-dim"}`}
+            {...stylex.props(
+              styles.panelLabel,
+              !collaborators.length && styles.dim,
+            )}
             title={collaborators
               .map((c) => `${c.name}, added by ${c.by}`)
               .join("\n")}
@@ -181,7 +190,7 @@ export function WorkspaceCollaborators({
         </div>
       </div>
       {error && (
-        <InlineAlert appearance="plain" className="px-3">
+        <InlineAlert appearance="plain" xstyle={styles.panelAlert}>
           {error}
         </InlineAlert>
       )}
@@ -223,36 +232,26 @@ export function WorkspacePeoplePile({
     .map((p) => `${p.name} · ${p.here ? "here" : "away"}`)
     .join("\n");
   const faces = (
-    <span className="flex items-center">
+    <span {...stylex.props(styles.faces)}>
       {shown.map((p, index) => (
         <UserAvatar
           key={p.name}
           name={p.name}
           size={24}
-          // Faces overlap by 8px; the first keeps the row's edge.
-          className="-ml-2 first:ml-0"
+          {...stylex.props(styles.face)}
           style={facepileAvatarStyle(index, shown.length, "var(--bg)")}
         >
           {/* Away fades under a veil of the page colour rather than with
               opacity, so the face it overlaps never shows through. */}
-          {!p.here && (
-            <span
-              aria-hidden
-              className="absolute inset-0 rounded-[inherit] [corner-shape:inherit] bg-bg/60"
-            />
-          )}
+          {!p.here && <span aria-hidden {...stylex.props(styles.awayVeil)} />}
         </UserAvatar>
       ))}
-      {hidden > 0 && (
-        <span className="ml-1 text-xs font-medium text-dim tabular-nums">
-          +{hidden}
-        </span>
-      )}
+      {hidden > 0 && <span {...stylex.props(styles.more)}>+{hidden}</span>}
     </span>
   );
   if (!state) {
     return (
-      <span className="mx-1.5 flex items-center" title={title}>
+      <span {...stylex.props(styles.pile)} title={title}>
         {faces}
       </span>
     );
@@ -266,13 +265,13 @@ export function WorkspacePeoplePile({
       >
         {faces}
       </Menu.Trigger>
-      <Menu.Popup align="end" sideOffset={6} className="min-w-menu-wide">
+      <Menu.Popup align="end" sideOffset={6}>
         <Menu.Group>
           <Menu.GroupLabel>Collaborators</Menu.GroupLabel>
           <CollaboratorMenuItems {...state} />
         </Menu.Group>
         {state.error && (
-          <InlineAlert appearance="plain" className="px-3 py-1">
+          <InlineAlert appearance="plain" xstyle={styles.menuAlert}>
             {state.error}
           </InlineAlert>
         )}
@@ -316,16 +315,17 @@ export function CollaboratorsSubmenu({
  */
 export function WorkspaceSummaryCollaborators({
   state,
-  groupClass,
+  group,
 }: {
   state: WorkspaceCollaboratorsState;
-  groupClass: string;
+  /** The card's group box (WorkspaceSummary). */
+  group: Styles;
 }) {
   const { collaborators, error } = state;
   if (!collaborators.length) return null;
   return (
-    <div className={groupClass}>
-      <div className={cn(WS_SUMMARY_SECTION, "gap-2")}>
+    <div {...stylex.props(group)}>
+      <div {...stylex.props(wsSummary.section, styles.sectionHeading)}>
         <span>Collaborators</span>
         <WorkspaceSummaryAdd label="Add collaborator">
           <CollaboratorMenuItems {...state} />
@@ -334,21 +334,110 @@ export function WorkspaceSummaryCollaborators({
       {collaborators.map((c) => (
         <div
           key={c.name}
-          className={cn(WS_SUMMARY_ROW, "cursor-default hover:bg-transparent")}
+          {...stylex.props(
+            wsSummary.row,
+            focusStyles.ring,
+            wsRowMarker,
+            styles.stillRow,
+          )}
           title={`${c.name}, added by ${c.by}`}
         >
-          <span className={WS_SUMMARY_RAIL}>
+          <span {...stylex.props(wsSummary.rail)}>
             <UserAvatar name={c.name} size={16} edge={false} />
           </span>
-          <span className={WS_SUMMARY_LABEL}>{c.name}</span>
-          <span className={cn(WS_SUMMARY_STATE, "text-dim")}>added</span>
+          <span {...stylex.props(wsSummary.label)}>{c.name}</span>
+          <span {...stylex.props(wsSummary.state, styles.dim)}>added</span>
         </div>
       ))}
       {error && (
-        <InlineAlert appearance="plain" className="px-4 py-1">
+        <InlineAlert appearance="plain" xstyle={styles.summaryAlert}>
           {error}
         </InlineAlert>
       )}
     </div>
   );
 }
+
+const styles = stylex.create({
+  panelRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s8,
+    paddingBlock: space.s8,
+    fontSize: text.label,
+    color: color.fg,
+  },
+  panelLabel: {
+    flex: "1",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+  },
+  dim: { color: color.dim },
+  panelAlert: { paddingInline: space.s12 },
+  // Faces overlap by 8px; the first keeps the row's edge.
+  face: {
+    marginLeft: { default: `-${space.s8}`, ":first-child": space.s0 },
+  },
+  menuAlert: { paddingInline: space.s12, paddingBlock: space.s4 },
+  summaryAlert: { paddingInline: space.s16, paddingBlock: space.s4 },
+  menuName: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  panelFaces: {
+    display: "flex",
+    flexShrink: 0,
+  },
+  panelGlyph: {
+    display: "inline-flex",
+    width: controlHeight.xs,
+    height: controlHeight.xs,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.dim,
+  },
+  faces: {
+    display: "flex",
+    alignItems: "center",
+  },
+  awayVeil: {
+    position: "absolute",
+    inset: 0,
+    borderRadius: "inherit",
+    backgroundColor: workspaceColor.page60,
+    ["cornerShape"]: "inherit",
+  },
+  more: {
+    marginLeft: space.s4,
+    fontSize: text.label,
+    lineHeight: leading.small,
+    fontWeight: weight.medium,
+    color: color.dim,
+    fontVariantNumeric: "tabular-nums",
+  },
+  pile: {
+    marginInline: space.s6,
+    display: "flex",
+    alignItems: "center",
+  },
+  sectionHeading: {
+    gap: space.s8,
+  },
+  stillRow: {
+    cursor: "default",
+    backgroundColor: {
+      default: null,
+      ":hover": {
+        default: null,
+        [media.hover]: color.transparent,
+      },
+    },
+  },
+});

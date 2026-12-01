@@ -37,6 +37,9 @@ export interface NewSessionPromptConfig {
   /** Whether the send key has anything to create, so it can decline the key
    * and let the newline land instead. */
   canCreate: boolean;
+  /** The palette's phone sheet, where the field starts taller and takes the
+   * phone's 16px input type. The inline card keeps the desktop metrics. */
+  sheet?: boolean;
 }
 
 export interface NewSessionPromptRefs {

@@ -1,17 +1,21 @@
 // The model command-line tools the app's own server runs: Claude Code for
 // every Claude turn, Codex for ChatGPT sign-in and usage. The app does not
-// carry them. A copy already installed on the Mac is used as it is; otherwise
-// the app downloads the publisher's own build into its state folder:
+// carry them. It downloads the publisher's own build into its state folder:
 //
-//   tools/claude/<version>/claude     fetched before the first start
+//   tools/claude/<version>/claude     fetched before the server starts
 //   tools/claude/current -> <version>
 //   tools/codex/<version>/codex       fetched the first time something runs it
 //   tools/codex/current -> <version>
 //   tools/bin/codex                   a stand-in on PATH that asks for it
 //
+// Which version is fixed per app release (local-tools-pins.json, moved with
+// scripts/pin-local-tools.js), so the server always runs the tools it was
+// tested with and a new release from a publisher reaches nobody until an app
+// release adopts it.
+//
 // A download is the file the publisher serves, checked against the checksum
-// they publish and, on a Mac, against their Developer ID. It is never
-// modified or re-signed.
+// recorded with the version and, on a Mac, against their Developer ID. It is
+// never modified or re-signed.
 const childProcess = require("node:child_process");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -20,10 +24,11 @@ const path = require("node:path");
 const zlib = require("node:zlib");
 const { Readable, Transform } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
+const PINS = require("./local-tools-pins.json");
 
 const SOURCES = {
   claude: "https://downloads.claude.ai/claude-code-releases",
-  codex: "https://releases.openai.com/codex/channels/latest",
+  codex: "https://releases.openai.com/codex/releases",
 };
 // The computers both publishers build for, with Codex's name for each.
 const CODEX_TARGETS = {
@@ -34,89 +39,36 @@ const CODEX_TARGETS = {
 };
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/;
 const SHA256 = /^[a-f0-9]{64}$/;
-const METADATA_TIMEOUT_MS = 20_000;
 // A download that stops sending is given up on; one that keeps sending may
 // take as long as the connection needs.
 const STALL_MS = 60_000;
-const REFRESH_MS = 24 * 60 * 60_000;
 const RETRY_MS = 5 * 60_000;
-// Codex is only used to sign in and read usage, so it is not chased release
-// by release: a copy is replaced once it is this old.
-const CODEX_STALE_MS = 30 * 24 * 60 * 60_000;
 
 class LocalToolError extends Error {}
 
-function versionOf(value, label) {
-  const version = String(value || "").trim();
-  if (!VERSION.test(version))
-    throw new LocalToolError(`${label} did not say which version is current.`);
-  return version;
-}
-
-function checksumOf(value, label) {
-  const checksum = String(value || "");
-  if (!SHA256.test(checksum))
-    throw new LocalToolError(`${label} has no build for this computer.`);
-  return checksum;
-}
-
-/** What to fetch for each tool: where the publisher's installer gets it. */
+/** Each tool, and where its publisher's installer gets a given version. */
 const TOOLS = {
   claude: {
     label: "Claude Code",
     // Developer ID Application: Anthropic PBC
     teamId: "Q6L2SF6YDW",
-    async release(source, target, get) {
-      const version = versionOf(await get.text(`${source}/latest`), this.label);
-      const [packed, plain] = await Promise.all([
-        get.json(`${source}/${version}/manifest.zst.json`),
-        get.json(`${source}/${version}/manifest.json`),
-      ]);
-      const entry = packed?.platforms?.[target];
-      return {
-        version,
-        url: `${source}/${version}/${target}/claude.zst`,
-        sha256: checksumOf(entry?.checksum, this.label),
-        size: Number(entry?.size) || 0,
-        binarySha256: checksumOf(
-          plain?.platforms?.[target]?.checksum,
-          this.label,
-        ),
-      };
-    },
+    url: (source, version, target) =>
+      `${source}/${version}/${target}/claude.zst`,
   },
   codex: {
     label: "Codex",
     // Developer ID Application: OpenAI OpCo, LLC
     teamId: "2DC432GLL2",
     onDemand: true,
-    async release(source, target, get) {
-      const channel = await get.json(source);
-      const version = versionOf(
-        String(channel?.tag_name || "").replace(/^rust-v/, ""),
-        this.label,
-      );
-      const name = `codex-${CODEX_TARGETS[target]}.zst`;
-      const asset = (Array.isArray(channel?.assets) ? channel.assets : []).find(
-        (item) => item?.name === name,
-      );
-      const digest = /^sha256:([a-f0-9]{64})$/.exec(asset?.digest || "");
-      const url = String(asset?.browser_download_url || "");
-      // The channel names its own files. One that points anywhere else is
-      // not followed.
-      if (!url.startsWith(`${new URL(source).origin}/`))
-        throw new LocalToolError(
-          `${this.label} has no build for this computer.`,
-        );
-      return {
-        version,
-        url,
-        sha256: checksumOf(digest?.[1], this.label),
-        size: 0,
-      };
-    },
+    url: (source, version, target) =>
+      `${source}/${version}/codex-${CODEX_TARGETS[target]}.zst`,
   },
 };
+
+/** Where `version` of a tool is downloaded from for one kind of computer. */
+function toolUrl(name, source, version, target) {
+  return TOOLS[name].url(source, version, target);
+}
 
 /** The first executable called `name` in a PATH value, or null. */
 function findOnPath(name, pathValue) {
@@ -203,6 +155,7 @@ class LocalTools {
     fetch = globalThis.fetch,
     execFile = childProcess.execFile,
     sources = SOURCES,
+    pins = PINS,
     verify = null,
     log = () => {},
   }) {
@@ -210,12 +163,12 @@ class LocalTools {
     this.target = `${platform}-${arch}`;
     this.fetch = fetch;
     this.sources = sources;
+    this.pins = pins;
     this.verify =
       verify ||
       ((file, teamId) => verifySignature(file, teamId, { platform, execFile }));
     this.log = log;
     this.jobs = new Map();
-    this.managed = new Set();
     this.controller = new AbortController();
     this.watcher = null;
     this.timers = [];
@@ -231,6 +184,38 @@ class LocalTools {
 
   path(name) {
     return path.join(this.dir, name, "current", name);
+  }
+
+  /** The version this release of the app runs. */
+  pinned(name) {
+    return this.pins[name].version;
+  }
+
+  /** Whether the copy in use is the one this release runs. */
+  current(name) {
+    return this.installed(name) === this.pinned(name);
+  }
+
+  /** What to download for this computer, and what it must hash to. */
+  release(name) {
+    const { version, builds } = this.pins[name];
+    const build = CODEX_TARGETS[this.target] && builds?.[this.target];
+    if (
+      !build ||
+      !VERSION.test(version) ||
+      !SHA256.test(build.sha256) ||
+      (build.binarySha256 && !SHA256.test(build.binarySha256))
+    )
+      throw new LocalToolError(
+        `${TOOLS[name].label} has no build for this computer.`,
+      );
+    return {
+      version,
+      url: toolUrl(name, this.sources[name], version, this.target),
+      sha256: build.sha256,
+      size: Number(build.size) || 0,
+      binarySha256: build.binarySha256 || null,
+    };
   }
 
   /** The version in use, or null when the tool has not been fetched. */
@@ -259,12 +244,11 @@ class LocalTools {
     }
   }
 
-  /** Fetch a tool that is missing, or with `update` the current release when
-   * it differs from the one in use. Callers asking for the same tool share
-   * one download. Resolves with the path to run. */
-  ensure(name, { update = false, onProgress } = {}) {
-    if (!update && this.installed(name))
-      return Promise.resolve(this.path(name));
+  /** Fetch the version this release runs unless it is the one in use. An
+   * older copy stays in use until the new one is whole. Callers asking for
+   * the same tool share one download. Resolves with the path to run. */
+  ensure(name, { onProgress } = {}) {
+    if (this.current(name)) return Promise.resolve(this.path(name));
     let job = this.jobs.get(name);
     if (!job) {
       job = this.obtain(name, onProgress).finally(() => this.jobs.delete(name));
@@ -276,20 +260,9 @@ class LocalTools {
   async obtain(name, onProgress) {
     const tool = TOOLS[name];
     const { signal } = this.controller;
-    if (!CODEX_TARGETS[this.target])
-      throw new LocalToolError(`${tool.label} has no build for this computer.`);
-    const release = await tool.release(this.sources[name], this.target, {
-      text: (url) => this.metadata(url, signal).then((r) => r.text()),
-      json: (url) => this.metadata(url, signal).then((r) => r.json()),
-    });
+    const release = this.release(name);
     const home = path.join(this.dir, name);
     const previous = this.installed(name);
-    if (previous === release.version) {
-      // Still current: the next age check counts from now.
-      const now = new Date();
-      fs.utimesSync(path.join(home, previous), now, now);
-      return this.path(name);
-    }
     await this.install(name, release, { signal, onProgress });
     this.log(
       previous
@@ -302,20 +275,6 @@ class LocalTools {
         fs.rmSync(path.join(home, entry), { recursive: true, force: true });
     }
     return this.path(name);
-  }
-
-  async metadata(url, signal) {
-    const response = await this.fetch(url, {
-      signal: AbortSignal.any([
-        signal,
-        AbortSignal.timeout(METADATA_TIMEOUT_MS),
-      ]),
-    });
-    if (!response.ok)
-      throw new LocalToolError(
-        `${new URL(url).host} answered ${response.status}.`,
-      );
-    return response;
   }
 
   async install(name, release, { signal, onProgress }) {
@@ -333,7 +292,7 @@ class LocalTools {
       const sha256 = await this.download(release, packed, signal, onProgress);
       if (sha256 !== release.sha256)
         throw new LocalToolError(
-          `${tool.label} ${release.version} did not match its published checksum.`,
+          `${tool.label} ${release.version} did not match its checksum.`,
         );
       const binary = path.join(work, name);
       const unpacked = crypto.createHash("sha256");
@@ -354,7 +313,7 @@ class LocalTools {
         unpacked.digest("hex") !== release.binarySha256
       )
         throw new LocalToolError(
-          `${tool.label} ${release.version} did not match its published checksum.`,
+          `${tool.label} ${release.version} did not match its checksum.`,
         );
       fs.rmSync(packed);
       fs.chmodSync(binary, 0o755);
@@ -418,11 +377,10 @@ class LocalTools {
     }
   }
 
-  /** While the server runs: answer the stand-ins, and keep the tools named
-   * in `manage` current. */
-  watch({ manage = [] } = {}) {
+  /** While the server runs: answer the stand-ins, and fetch what a start
+   * left behind. */
+  watch() {
     this.stop();
-    this.managed = new Set(manage);
     fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
     try {
       this.watcher = fs.watch(this.dir, () => this.answer());
@@ -431,7 +389,6 @@ class LocalTools {
       this.every(2_000, () => this.answer());
     }
     this.answer();
-    this.every(REFRESH_MS, () => void this.refresh());
     void this.refresh();
   }
 
@@ -469,47 +426,35 @@ class LocalTools {
     }
   }
 
+  /** Move every tool to the version this release runs: the one a start
+   * could not download, and one fetched on demand under an older release. */
   async refresh() {
     const { signal } = this.controller;
-    let missing = false;
+    let failed = false;
     for (const [name, tool] of Object.entries(TOOLS)) {
-      const due = tool.onDemand
-        ? this.age(name) > CODEX_STALE_MS
-        : this.managed.has(name);
-      if (!due) continue;
+      // Never fetched and only wanted on demand: left until it is asked for.
+      if (tool.onDemand && !this.installed(name)) continue;
       try {
-        await this.ensure(name, { update: true });
+        await this.ensure(name);
       } catch (error) {
         if (signal.aborted) return;
         this.log(`${tool.label} could not be downloaded: ${error.message}`);
-        missing ||= !tool.onDemand && !this.installed(name);
+        failed = true;
       }
     }
-    // A tool the server cannot work without is tried again soon.
-    if (!missing || signal.aborted) return;
+    if (!failed || signal.aborted) return;
     const timer = setTimeout(() => void this.refresh(), RETRY_MS);
     timer.unref?.();
     this.timers.push(timer);
-  }
-
-  /** How long ago the version in use was fetched or last found current. */
-  age(name) {
-    const version = this.installed(name);
-    if (!version) return 0;
-    try {
-      return (
-        Date.now() - fs.statSync(path.join(this.dir, name, version)).mtimeMs
-      );
-    } catch {
-      return 0;
-    }
   }
 }
 
 module.exports = {
   LocalTools,
   LocalToolError,
+  CODEX_TARGETS,
   SOURCES,
   findOnPath,
+  toolUrl,
   verifySignature,
 };

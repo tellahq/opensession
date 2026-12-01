@@ -20,6 +20,7 @@ export const MINIBAR_ITEM_IDS = [
   "databases",
   "analytics",
   "chartmogul",
+  "meetings",
 ] as const;
 
 export type MinibarItemId = (typeof MINIBAR_ITEM_IDS)[number];

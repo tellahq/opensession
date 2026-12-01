@@ -493,13 +493,14 @@ as that user in the folders they are given. What it adds:
 - **It ends with the app.** Turns run inside the server process and the app
   stops the server on quit. If the app dies without doing so, the server
   notices its parent is gone and shuts down by itself.
-- **Downloaded tools are the publisher's.** When the Mac has no `claude` or
-  `codex`, the app downloads them from their publishers over HTTPS into its
-  state folder. A file is used only if it matches the checksum published
-  beside it and `codesign` confirms the publisher's Developer ID team. The
-  address of a Codex file comes from the release channel and is followed only
-  on that channel's own origin. Nothing is fetched from anywhere else, and the
-  files are never modified.
+- **Downloaded tools are the publisher's, at a version the app names.** The
+  app downloads `claude`, and `codex` unless the Mac has one, from their
+  publishers over HTTPS into its state folder. Each app release names the
+  exact version and the checksum of every build, so the app never asks a
+  publisher what is newest and the address it fetches is built from that
+  version alone. A file is used only if it matches that checksum and
+  `codesign` confirms the publisher's Developer ID team. Nothing is fetched
+  from anywhere else, and the files are never modified.
 
 Other macOS users on a shared computer can still reach a loopback port. Do not
 use "This Mac" on a computer shared with people you do not trust.

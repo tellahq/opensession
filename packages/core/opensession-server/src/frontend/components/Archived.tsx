@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { repoLabel } from "../lib/repo-label";
 import { cn } from "../ui/cn";
+import { Page } from "../ui/page";
 import { FALLBACK_REPO, sessionRepoOr } from "../lib/session-repo";
 import { sessionSourceLabel } from "../lib/brand";
 import { SOURCE_CHIP, sourceChipTone } from "../lib/source-chip-classes";
@@ -27,7 +28,6 @@ import {
   weight,
 } from "../ui/tokens.stylex";
 import React, { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
 import { z } from "zod";
 import type { UnifiedSession } from "../lib/types";
 import { relativeTime, archiveSessionApi } from "../lib/api";
@@ -67,8 +67,6 @@ interface Props {
   loaded: boolean;
   onSelect: (session: UnifiedSession) => void;
   onChanged: () => void;
-  /** The desktop pane's top bar, where this page's controls go. */
-  topbarActionsEl?: HTMLElement | null;
 }
 
 // Same key the sidebar persists its group/repo/sort choices under, so the
@@ -105,33 +103,14 @@ const KEYBOARD_OPEN = ":is(body.kb-open *)";
 const styles = stylex.create({
   // The page column. The archive top bar uses the same width so its search,
   // count, and filter align with the list below, the way Pull requests does.
-  scroller: { minHeight: 0, width: "100%", flex: "1 1 0%", overflowY: "auto" },
-  column: {
-    marginInline: "auto",
-    width: "100%",
-    maxWidth: geometry.pageDefault,
-    paddingLeft: { default: space.s24, [media.phone]: space.s14 },
-    paddingRight: { default: space.s24, [media.phone]: space.s14 },
-    paddingTop: {
-      default: space.s32,
-      [media.phone]: {
-        default: space.s8,
-        [KEYBOARD_OPEN]: archiveScale.keyboardTop,
-      },
-    },
+  dockRoom: {
     paddingBottom: {
-      default: space.s48,
+      default: null,
       [media.phone]: {
         default: archiveScale.phoneBottom,
         [KEYBOARD_OPEN]: archiveScale.keyboardBottom,
       },
     },
-  },
-  actions: {
-    marginBottom: space.s12,
-    display: "flex",
-    alignItems: "center",
-    gap: space.s8,
   },
   filters: {
     marginLeft: "auto",
@@ -139,16 +118,6 @@ const styles = stylex.create({
     flexShrink: 0,
     alignItems: "center",
     gap: space.s4,
-  },
-  phoneFilters: {
-    marginBottom: space.s12,
-    display: { default: "none", [media.phone]: "flex" },
-    minWidth: 0,
-    alignItems: "center",
-    gap: space.s4,
-    overflowX: "auto",
-    scrollbarWidth: "none",
-    "::-webkit-scrollbar": { display: "none" },
   },
   // Phone Search lives at the thumb edge instead of spending permanent room
   // under the navigation bar. The fade keeps rows legible as they pass behind
@@ -553,13 +522,7 @@ function originChip(s: UnifiedSession): { label: string; tone: string } | null {
   return null;
 }
 
-export function Archived({
-  sessions,
-  loaded,
-  onSelect,
-  onChanged,
-  topbarActionsEl,
-}: Props) {
+export function Archived({ sessions, loaded, onSelect, onChanged }: Props) {
   const currentUser = useCurrentUser();
   const isPhone = useIsPhone();
   const roster = usePeople();
@@ -944,18 +907,13 @@ export function Archived({
     </>
   );
 
-  const desktopPortaled = !!topbarActionsEl && !isPhone;
-
   return (
-    <div data-page-scroll {...stylex.props(styles.scroller)}>
-      {desktopPortaled ? createPortal(actions, topbarActionsEl) : null}
-      <div {...stylex.props(styles.column)}>
-        {!isPhone && !desktopPortaled ? (
-          <div {...stylex.props(styles.actions)}>{actions}</div>
-        ) : null}
-        <div {...stylex.props(styles.phoneFilters)}>
-          {renderFilters("start")}
-        </div>
+    <Page
+      title="Archived"
+      controls={isPhone ? renderFilters("start") : actions}
+    >
+      {/* Room at the bottom for the phone's docked search field. */}
+      <div {...stylex.props(styles.dockRoom)}>
         {archived.length === 0 && !loaded ? (
           // Not "nothing archived" — nothing YET. Claiming the list is empty
           // while it is still in flight is what makes a slow load read as data
@@ -1170,6 +1128,6 @@ export function Archived({
       {isPhone ? (
         <div {...stylex.props(styles.dock)}>{searchAction}</div>
       ) : null}
-    </div>
+    </Page>
   );
 }

@@ -79,6 +79,18 @@ export interface MessageFile {
   name: string;
   /** Root-relative API path of an image's preview, or a video's poster. */
   thumb?: string;
+  /** Root-relative API path of an audio clip or voice memo. */
+  audio?: string;
+  /** A voice memo's loudness over time, 0 to 100. */
+  waveform?: number[];
+  /** Root-relative API path of a PDF's or document's first page. */
+  preview?: string;
+  /** Root-relative API path that saves the file. */
+  download?: string;
+  /** Slack's name for the kind of file: "PDF", "Zip". */
+  kind?: string;
+  /** In bytes. */
+  size?: number;
   /** Root-relative API path of an image at full size, for the lightbox. */
   full?: string;
   /** Root-relative API path of a video, streamed. */
@@ -158,6 +170,23 @@ export function fetchMessages(
   return request(`${channelPath(id)}/messages${query}`, {
     label: "Couldn't load messages",
   });
+}
+
+/** A thread's first message, which a thread's own page leaves out. */
+export async function fetchThreadParent(
+  id: string,
+  thread: string,
+): Promise<ChannelMessage | null> {
+  const params = new URLSearchParams({
+    thread_ts: thread,
+    parent: "1",
+    limit: "1",
+  });
+  const page: MessagesPage = await request(
+    `${channelPath(id)}/messages?${params}`,
+    { label: "Couldn't load the thread" },
+  );
+  return page.messages.find((message) => message.ts === thread) ?? null;
 }
 
 /** A file uploaded to Slack, waiting for the message that shares it. */
