@@ -12,6 +12,15 @@
  *  title and trailing controls align with the list below. */
 export const PR_PAGE_COLUMN = "mx-auto w-full max-w-page-wide px-6";
 
+/** The list pages' scroller (Feed, Pull requests, Issues). The top bar centres
+ *  its title and controls in `PR_PAGE_COLUMN` across the full pane, while this
+ *  scroller loses a scrollbar's width wherever the platform draws one that
+ *  takes space, which pulled the list's centred column half a scrollbar left
+ *  of the bar above it. Reserving the same gutter on both edges keeps the two
+ *  columns on one axis; overlay scrollbars reserve nothing either way. */
+export const LIST_PAGE_SCROLL =
+  "min-h-0 w-full flex-1 overflow-y-auto bg-surface [scrollbar-gutter:stable_both-edges]";
+
 /** The list pages' own padding (Pull requests, Issues): one value, so the
  *  two pages open at the same height. Narrow windows tighten the sides and
  *  the top. */

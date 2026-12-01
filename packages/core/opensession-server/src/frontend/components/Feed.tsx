@@ -21,7 +21,12 @@ import {
   type FeedOwner,
   type FeedRow,
 } from "../lib/feed-rows";
-import { FEED_DAY_LABEL, FEED_ROW, PR_LIST } from "../lib/pr-list-classes";
+import {
+  FEED_DAY_LABEL,
+  FEED_ROW,
+  LIST_PAGE_SCROLL,
+  PR_LIST,
+} from "../lib/pr-list-classes";
 import { RepoTile, repoLabel } from "./RepoTile";
 import { useCurrentUser } from "./UserPicker";
 import { usePeople } from "../lib/people";
@@ -442,7 +447,7 @@ export function Feed({
           </div>,
           headerActionsEl,
         )}
-      <div data-page-scroll className="min-h-0 flex-1 overflow-y-auto">
+      <div data-page-scroll className={LIST_PAGE_SCROLL}>
         <div className="mx-auto w-full max-w-page-wide px-6 pb-12 pt-6 phone:px-4 phone:pb-12 phone:pt-[calc(var(--header-h)+18px)]">
           {(repoOptions.length > 1 || team.length > 0) && (
             <div className="mb-5 hidden min-w-0 items-center gap-1 overflow-x-auto phone:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
