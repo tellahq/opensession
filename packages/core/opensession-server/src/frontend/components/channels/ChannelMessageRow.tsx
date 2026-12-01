@@ -21,7 +21,6 @@ import { Tooltip } from "../../ui/tooltip";
 import {
   IconCopy,
   IconDotsVertical,
-  IconFile,
   IconArrowRight,
   IconLink,
   IconMail,
@@ -37,6 +36,7 @@ import {
 import { UserAvatar } from "../UserAvatar";
 import { ChannelComposer } from "./ChannelComposer";
 import { VideoPlayer } from "../media/VideoPlayer";
+import { AudioClip, FileCard } from "./MessageFileCards";
 import { EmojiPicker } from "./EmojiPicker";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
@@ -192,17 +192,10 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
               />
             </a>
           </div>
+        ) : file.audio ? (
+          <AudioClip key={index} file={file} audio={file.audio} />
         ) : (
-          <a
-            key={index}
-            href={file.permalink}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex w-fit max-w-full items-center gap-2 rounded-lg border border-line px-3 py-2 text-body text-fg no-underline hover:bg-hover"
-          >
-            <IconFile size={20} className="shrink-0 text-dim" />
-            <span className="truncate">{file.name}</span>
-          </a>
+          <FileCard key={index} file={file} />
         ),
       )}
     </div>
