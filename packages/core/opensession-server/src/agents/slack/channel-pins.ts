@@ -55,6 +55,11 @@ async function loadPins(
   return { bookmarks, pins, reconnect };
 }
 
+/** A pin changed: read the list again next time. */
+export function forgetChannelPins(caller: string, channelId: string): void {
+  cache.delete(`${caller}:${channelId}`);
+}
+
 export function slackChannelPins(
   caller: string,
   token: string,

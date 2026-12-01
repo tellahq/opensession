@@ -1,4 +1,4 @@
-// Glass (Settings → Appearance → Glass, default off): glossy controls and a
+// Glass (Settings → Appearance → Glass, default on): glossy controls and a
 // tinted window, the workspace a shaded card on it. A makeUserPref
 // instance, so the choice follows the person across devices. Applied as
 // `html[data-material="glass"]`, which styles/base-material.css reads.
@@ -13,7 +13,7 @@ const pref = userPref.makeUserPref<boolean>({
   localKey: "opensession-glass",
   prefKey: "glass",
   changeEvent: "opensession-glass-changed",
-  defaultValue: false,
+  defaultValue: true,
   perUser: true,
   decode: (v) => (v === "on" ? true : v === "off" ? false : null),
   encode: (on) => (on ? "on" : "off"),
@@ -22,7 +22,7 @@ const pref = userPref.makeUserPref<boolean>({
 export const setGlassPref = pref.set;
 
 export function useGlassPref(): boolean {
-  return useSyncExternalStore(pref.onChanged, pref.get, () => false);
+  return useSyncExternalStore(pref.onChanged, pref.get, () => true);
 }
 
 function apply() {

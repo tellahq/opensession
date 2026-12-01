@@ -48,7 +48,6 @@ import {
   setMinibarItemShown,
   useMinibarItems,
 } from "../lib/minibar-pref";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import type { PageAskRequest } from "../lib/page-ask";
 import {
   onSidebarToolsChanged,
@@ -105,9 +104,9 @@ function storedRange(): ChartMogulRange {
 }
 
 /** Whether ChartMogul has a place of its own in your navigation: the
- *  minibar in the new layout, the tools list in the old one. */
+ *  minibar on desktop, the tools list on phones. */
 function usePinned(): [boolean, (pinned: boolean) => void] {
-  const newLayout = useNewLayoutPref();
+  const minibarShown = !useIsPhone();
   const minibar = parseMinibarItems(useMinibarItems());
   const [toolShown, setToolShown] = useState(
     () => !readHiddenSidebarTools().has("chartmogul"),
@@ -119,9 +118,9 @@ function usePinned(): [boolean, (pinned: boolean) => void] {
       ),
     [],
   );
-  const pinned = newLayout ? minibar.has("chartmogul") : toolShown;
+  const pinned = minibarShown ? minibar.has("chartmogul") : toolShown;
   const setPinned = (next: boolean) => {
-    if (newLayout) setMinibarItemShown("chartmogul", next);
+    if (minibarShown) setMinibarItemShown("chartmogul", next);
     else setSidebarToolVisible("chartmogul", next);
   };
   return [pinned, setPinned];
@@ -158,7 +157,7 @@ function ConnectForm({
         question about them. One key connects it for everyone here.
       </p>
       <form
-        className="mx-auto mt-5 flex w-full max-w-100 gap-2 phone:flex-col"
+        className="mx-auto mt-6 flex w-full max-w-110 gap-2 phone:flex-col"
         onSubmit={(event) => {
           event.preventDefault();
           submit();
@@ -170,16 +169,22 @@ function ConnectForm({
           spellCheck={false}
           aria-label="ChartMogul API key"
           placeholder="API key"
+          size="lg"
           value={key}
           onChange={(event) => setKey(event.target.value)}
           className="min-w-0 flex-1"
         />
-        <Button type="submit" variant="primary" disabled={!key.trim() || busy}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          disabled={!key.trim() || busy}
+        >
           {busy ? "Connecting" : "Connect"}
         </Button>
       </form>
       {error && (
-        <InlineAlert appearance="plain" className="mx-auto mt-3 max-w-100">
+        <InlineAlert appearance="plain" className="mx-auto mt-3 max-w-110">
           {error}
         </InlineAlert>
       )}

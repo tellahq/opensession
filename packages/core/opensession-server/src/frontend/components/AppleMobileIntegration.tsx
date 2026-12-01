@@ -16,6 +16,127 @@ import { toast } from "../ui/toast";
 import { IconTile } from "./BrandTile";
 import { IconCheck } from "./icons";
 import { LinkChips, StateChip } from "./setup-shared";
+import * as stylex from "@stylexjs/stylex";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { sx } from "../ui/sx";
+import {
+  color,
+  controlHeight,
+  leading,
+  media,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { appleMobile } from "../lib/integrations.stylex";
+
+const styles = stylex.create({
+  readiness: {
+    display: "flex",
+    alignItems: "flex-start",
+    gap: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  readinessGlyph: {
+    display: "flex",
+    height: controlHeight.sm,
+    width: space.s16,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ready: { color: color.green },
+  dialogTitle: { display: "flex", alignItems: "center", gap: space.s10 },
+  body: { display: "flex", flexDirection: "column", gap: space.s16 },
+  /** A flat panel in the dialog rather than a settings plate: no edge, the
+   *  panel fill and a tighter pad. Stated per width (and padding as
+   *  longhands) so each outranks the plate's own value. */
+  panel: {
+    borderWidth: { default: 0, [media.phone]: 0, [media.desktop]: 0 },
+    backgroundColor: {
+      default: color.panel,
+      [media.phone]: color.panel,
+      [media.desktop]: color.panel,
+    },
+    paddingTop: space.s16,
+    paddingRight: space.s16,
+    paddingBottom: space.s16,
+    paddingLeft: space.s16,
+  },
+  panelStack: { display: "flex", flexDirection: "column", gap: space.s16 },
+  toggleRow: { display: "flex", alignItems: "center", gap: space.s16 },
+  toggleText: { minWidth: 0, flex: 1 },
+  title: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  supporting: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  toggleDescription: { marginTop: space.s2 },
+  fields: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(2, minmax(0, 1fr))",
+      [media.phone]: "repeat(1, minmax(0, 1fr))",
+    },
+    gap: space.s12,
+  },
+  wideField: {
+    gridColumn: {
+      default: "span 2 / span 2",
+      [media.phone]: "span 1 / span 1",
+    },
+  },
+  checklist: {
+    margin: 0,
+    marginTop: space.s8,
+    display: "grid",
+    listStyle: "none",
+    gap: space.s8,
+    padding: 0,
+  },
+  footnote: {
+    margin: 0,
+    marginTop: space.s12,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.faint,
+  },
+  row: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    gap: space.s12,
+    paddingInline: space.s20,
+    paddingBlock: space.s14,
+  },
+  rowText: { minWidth: appleMobile.rowTextMinWidth, flex: 1 },
+  rowHead: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  rowTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  rowDescription: {
+    margin: 0,
+    marginTop: space.s4,
+    lineHeight: leading.relaxed,
+  },
+  end: { marginInlineStart: "auto" },
+});
 
 function ReadinessRow({
   ready,
@@ -25,10 +146,10 @@ function ReadinessRow({
   children: string;
 }) {
   return (
-    <li className="flex items-start gap-2 text-supporting leading-relaxed text-dim">
-      <span className="flex h-6.5 w-4 shrink-0 items-center justify-center">
+    <li {...sx(styles.readiness, SELECTABLE)}>
+      <span {...stylex.props(styles.readinessGlyph)}>
         {ready === true ? (
-          <IconCheck size={16} dense className="text-green" />
+          <IconCheck size={16} dense {...stylex.props(styles.ready)} />
         ) : (
           <Dot tone="faint" size="sm" />
         )}
@@ -119,7 +240,7 @@ function AppleMobileSetupDialog({
       <Modal.Content width="2xl">
         <Modal.Header
           title={
-            <span className="flex items-center gap-2.5">
+            <span {...stylex.props(styles.dialogTitle)}>
               <IconTile name="apple-mobile" size={28} />
               Apple mobile
             </span>
@@ -127,16 +248,21 @@ function AppleMobileSetupDialog({
           description="Build Swift apps without credentials, then add a tightly restricted release connection when this Mac is ready."
         />
 
-        <div className="flex flex-col gap-4">
+        <div {...stylex.props(styles.body)}>
           {error ? <InlineAlert>{error}</InlineAlert> : null}
 
-          <SettingsSection className="flex flex-col gap-4 border-0 bg-panel p-4">
-            <div className="flex items-center gap-4">
-              <div className="min-w-0 flex-1">
-                <div className="text-item-title font-medium text-fg">
-                  Development builds
-                </div>
-                <div className="mt-0.5 text-supporting text-dim">
+          <SettingsSection
+            className={stylex.props(styles.panel, styles.panelStack).className}
+          >
+            <div {...stylex.props(styles.toggleRow)}>
+              <div {...stylex.props(styles.toggleText)}>
+                <div {...stylex.props(styles.title)}>Development builds</div>
+                <div
+                  {...sx(
+                    [styles.supporting, styles.toggleDescription],
+                    SELECTABLE,
+                  )}
+                >
                   Credential-free tests, unsigned builds, and xtool development
                   IPAs.
                 </div>
@@ -150,13 +276,20 @@ function AppleMobileSetupDialog({
             </div>
           </SettingsSection>
 
-          <SettingsSection className="flex flex-col gap-4 border-0 bg-panel p-4">
-            <div className="flex items-center gap-4">
-              <div className="min-w-0 flex-1">
-                <div className="text-item-title font-medium text-fg">
+          <SettingsSection
+            className={stylex.props(styles.panel, styles.panelStack).className}
+          >
+            <div {...stylex.props(styles.toggleRow)}>
+              <div {...stylex.props(styles.toggleText)}>
+                <div {...stylex.props(styles.title)}>
                   Ad-hoc and TestFlight releases
                 </div>
-                <div className="mt-0.5 text-supporting text-dim">
+                <div
+                  {...sx(
+                    [styles.supporting, styles.toggleDescription],
+                    SELECTABLE,
+                  )}
+                >
                   Xcode signing behind a reviewed, commit-bound release plan.
                 </div>
               </div>
@@ -176,7 +309,7 @@ function AppleMobileSetupDialog({
             ) : null}
 
             {releaseEnabled ? (
-              <div className="grid grid-cols-2 gap-3 phone:grid-cols-1">
+              <div {...stylex.props(styles.fields)}>
                 <SettingsField>
                   Apple Developer Team ID
                   <Input
@@ -217,7 +350,9 @@ function AppleMobileSetupDialog({
                     autoComplete="off"
                   />
                 </SettingsField>
-                <SettingsField className="col-span-2 phone:col-span-1">
+                <SettingsField
+                  className={stylex.props(styles.wideField).className}
+                >
                   People allowed to release
                   <Input
                     value={allowedUsers}
@@ -233,11 +368,11 @@ function AppleMobileSetupDialog({
             ) : null}
           </SettingsSection>
 
-          <SettingsSection className="border-0 bg-panel p-4">
-            <div className="text-item-title font-medium text-fg">
+          <SettingsSection className={stylex.props(styles.panel).className}>
+            <div {...stylex.props(styles.title)}>
               Before the first ad-hoc build
             </div>
-            <ul className="m-0 mt-2 grid list-none gap-2 p-0">
+            <ul {...stylex.props(styles.checklist)}>
               <ReadinessRow ready={status.host.releaseCapable}>
                 Xcode and its command-line tools are installed on this Mac.
               </ReadinessRow>
@@ -273,7 +408,7 @@ function AppleMobileSetupDialog({
                 },
               ]}
             />
-            <p className="m-0 mt-3 text-meta leading-relaxed text-faint">
+            <p {...stylex.props(styles.footnote)}>
               The private key must be mode 0600 and outside the app project.
               Releases run without a separate approval step. They cannot submit
               for App Review or publish an app.
@@ -336,20 +471,22 @@ export function AppleMobileIntegration({ teamNames }: { teamNames: string[] }) {
 
   return (
     <>
-      <div className="flex flex-wrap items-start gap-3 px-5 py-3.5">
+      <div {...stylex.props(styles.row)}>
         <IconTile name="apple-mobile" size={30} />
-        <div className="min-w-56 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="text-item-title font-semibold text-fg">
+        <div {...stylex.props(styles.rowText)}>
+          <div {...stylex.props(styles.rowHead)}>
+            {/* data-setting-title: Settings sets a title's compact leading
+                through it. */}
+            <div data-setting-title="" {...stylex.props(styles.rowTitle)}>
               Apple mobile
             </div>
             {tone !== "off" && <StateChip tone={tone} label={label} />}
           </div>
-          <p className="m-0 mt-1 text-supporting leading-relaxed text-dim">
+          <p {...sx([styles.supporting, styles.rowDescription], SELECTABLE)}>
             iOS builds and TestFlight releases.
           </p>
         </div>
-        <Button size="sm" className="ml-auto" onClick={() => setOpen(true)}>
+        <Button size="sm" xstyle={styles.end} onClick={() => setOpen(true)}>
           {tone === "off" ? "Set up" : "Configure"}
         </Button>
       </div>

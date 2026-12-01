@@ -16,6 +16,7 @@ import type {
 import type { RichAttachment, RichBlock } from "../../../shared/slack-rich";
 import type { RichTextBlock } from "../../../shared/slack-richtext";
 import type { ChannelBookmark } from "../../../shared/slack-pins";
+import type { SlackSelf, StatusBody } from "../../../shared/slack-status";
 import { BASE_PATH } from "../base";
 import { BASE, request } from "./request";
 
@@ -78,6 +79,8 @@ export interface MessageFile {
   name: string;
   /** Root-relative API path of an image's preview, or a video's poster. */
   thumb?: string;
+  /** Root-relative API path of an image at full size, for the lightbox. */
+  full?: string;
   /** Root-relative API path of a video, streamed. */
   video?: string;
   /** A video's length, in ms. */
@@ -100,6 +103,8 @@ export interface ChannelMessage {
   reactions?: MessageReaction[];
   files?: MessageFile[];
   edited?: boolean;
+  /** Pinned to the conversation. */
+  pinned?: boolean;
   /** A thread reply also sent to the channel. */
   broadcast?: boolean;
   /** An app's own layout, shown in place of the text. */
@@ -250,6 +255,7 @@ export type {
   ChannelDetails,
   ChannelMember,
 } from "../../../shared/slack-channel-details";
+export type { SlackSelf } from "../../../shared/slack-status";
 export type {
   SlackPerson,
   SlackPersonStatus,
@@ -503,5 +509,56 @@ export function createChannel(
     method: "POST",
     body,
     label: "Couldn't create the channel",
+  });
+}
+
+/** Pin a message to its conversation, or take the pin off. */
+export function pinMessage(
+  id: string,
+  ts: string,
+  unpin: boolean,
+): Promise<{ ok: boolean }> {
+  return request(`${channelPath(id)}/pin`, {
+    method: "POST",
+    body: { ts, unpin },
+    label: unpin ? "Couldn't unpin the message" : "Couldn't pin the message",
+  });
+}
+
+/** Have Slack remind the person of a message at `at` (Unix seconds). */
+export function remindMessage(
+  id: string,
+  ts: string,
+  at: number,
+): Promise<{ ok: boolean }> {
+  return request(`${channelPath(id)}/remind`, {
+    method: "POST",
+    body: { ts, at },
+    label: "Couldn't set the reminder",
+  });
+}
+
+/** You: your card, status, and whether you set yourself away. */
+export function fetchSelf(): Promise<SlackSelf> {
+  return request<SlackSelf>("/slack/me", {
+    label: "Couldn't load your status",
+  });
+}
+
+/** Set your Slack status; empty text and emoji clear it. */
+export function setStatus(body: StatusBody): Promise<{ ok: boolean }> {
+  return request("/slack/me/status", {
+    method: "POST",
+    body,
+    label: "Couldn't update your status",
+  });
+}
+
+/** Set yourself away, or back to active. */
+export function setAway(away: boolean): Promise<{ ok: boolean }> {
+  return request("/slack/me/presence", {
+    method: "POST",
+    body: { away },
+    label: away ? "Couldn't set you away" : "Couldn't set you active",
   });
 }
