@@ -973,6 +973,10 @@ export const media = stylex.defineConsts({
   /** Where a two-column form folds to one. */
   small: "@media (width < 40rem)",
   reducedMotion: "@media (prefers-reduced-motion: reduce)",
+  /** A strip that is itself a size container (`containerType: inline-size`)
+   *  narrower than its actions' labels: Button `collapseLabel` folds to its
+   *  icon here (the PR bar's strip). */
+  narrowStrip: "@container (max-width: 440px)",
 });
 
 /**

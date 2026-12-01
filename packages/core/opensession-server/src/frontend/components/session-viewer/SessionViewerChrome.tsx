@@ -43,7 +43,6 @@ import type {
 import type { NavigationActions } from "../../lib/navigation";
 import type { PortalTarget } from "../../lib/portals";
 import type { SidePanelPage } from "../../lib/side-panel-open";
-import { useNewLayoutPref } from "../../lib/new-layout-pref";
 import {
   setWorkspaceSummaryOpen,
   summaryToggleAction,
@@ -520,11 +519,11 @@ export function SessionViewerChrome({
     reviewPage,
   } = workspaceActions;
   const showReview = reviewPage !== null;
-  // The new layout's summary card and side panel are one surface at two
+  // On desktop the summary card and side panel are one surface at two
   // widths, opened from one header button (lib/workspace-summary-open).
-  const newLayoutRow = useNewLayoutPref() && !isPhone;
+  const newLayoutRow = !isPhone;
   const oneSummaryButton = newLayoutRow && !showReview;
-  // In the new layout Review is a tab of its own, so the row around it keeps
+  // On desktop Review is a tab of its own, so the row around it keeps
   // the controls a session tab's row has. The session's ⋯ belongs on the
   // session's tab, the strip's + already starts a session, and the side
   // panel button opens the summary's rows: none of them repeat in the bar.
