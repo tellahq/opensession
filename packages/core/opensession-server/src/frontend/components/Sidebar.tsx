@@ -134,7 +134,6 @@ import { PlaceNav } from "./shell/PlaceNav";
 import { SupportQueueList } from "./SupportQueueList";
 import { placeNavGroups } from "./shell/place-nav-model";
 import { ChannelsSidebar } from "./channels/ChannelsSidebar";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { DraftRow } from "./sidebar/DraftRow";
 import { DeskRow } from "./sidebar/DeskRow";
 import { ensureDesk, useDeskId } from "../lib/desk";
@@ -145,7 +144,6 @@ import { PeopleBand } from "./sidebar/PeopleBand";
 import { PersonalBand } from "./sidebar/PersonalBand";
 import { ProjectBands } from "./sidebar/ProjectBands";
 import { SetupWidget } from "./sidebar/SetupWidget";
-import { SidebarAccountFooter } from "./sidebar/SidebarAccountFooter";
 import { SidebarChrome } from "./sidebar/SidebarChrome";
 import { SidebarCustomizeDialog } from "./sidebar/SidebarCustomizeDialog";
 import { SidebarItem } from "./sidebar/SidebarItem";
@@ -265,7 +263,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     analyticsActive,
     chartmogulActive,
     showDraftRow,
-    footerAccessory,
     draftRowActive,
     onRenameWorkspace,
     onDeleteWorkspace,
@@ -287,14 +284,10 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   ref,
 ) {
   const navigation = useNavigation();
-  // The new layout's minibar holds the account, so this column loses its
-  // footer (components/shell/Minibar.tsx).
-  const newLayoutPref = useNewLayoutPref();
   const openSidebarSession = (session: UnifiedSession) => {
     navigation.openSession(session.id);
   };
   const isPhone = useIsPhone();
-  const newLayout = newLayoutPref && !isPhone;
   const [search, setSearch] = useState("");
   const peopleActivityNow = useSidebarPeopleActivityNow(sessions);
   // Groups are collapsed by default; the expanded set persists per browser
@@ -2008,12 +2001,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
           hasCreatedSession={sessions.length > 0}
           onOpenSettings={navigation.openSettings}
           onNewSession={navigation.openNewWorkspace}
-        />
-      )}
-      {!isPhone && !newLayout && (
-        <SidebarAccountFooter
-          onOpenSettings={navigation.openSettings}
-          accessory={footerAccessory}
         />
       )}
       <SidebarCustomizeDialog

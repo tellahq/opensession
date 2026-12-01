@@ -45,7 +45,6 @@ import {
 import { RepoFilterChip } from "./Filters";
 import type { SidebarToolsNavItem } from "./SidebarToolsNav";
 import { SidebarToolsNav } from "./SidebarToolsNav";
-import { useNewLayoutPref } from "../../lib/new-layout-pref";
 import { ListRow } from "../../ui/list-row";
 import { Button } from "../../ui/button";
 
@@ -193,9 +192,9 @@ export function SidebarChrome({
   refs: { headRef, titleRef, actionsRef, probeRef, setFilterButton },
   actions: { navigation, setFilterOpen, onToggleWorkspaces },
 }: SidebarChromeProps) {
-  // The new layout's minibar holds the organization and the places, so the
+  // On desktop the minibar holds the organization and the places, so the
   // strip that listed them goes and this heading names the one place left.
-  const newLayout = useNewLayoutPref() && !isPhone;
+  const newLayout = !isPhone;
   return (
     <div
       // Desktop lifts this strip out of the scrollport, so it sets the rail's

@@ -1,4 +1,3 @@
-import * as stylex from "@stylexjs/stylex";
 import {
   useCallback,
   useEffect,
@@ -97,7 +96,6 @@ import {
 import { useDeskShowNavigation } from "./hooks/useDeskShowNavigation";
 import { ensureDesk } from "./lib/desk";
 import {
-  APP_BODY,
   DETAIL_TOPBAR,
   DETAIL_TOPBAR_ACTIONS,
   DETAIL_TOPBAR_TITLE,
@@ -132,6 +130,7 @@ import {
   onPinsChanged,
   pin,
   receivePins,
+  stalePinKeys,
   unpin,
 } from "./lib/pins";
 import { resyncUserMap, resyncUserMaps } from "./lib/user-map";
@@ -152,8 +151,8 @@ import { getWorkspaceLastSession } from "./lib/workspace-last-session";
 import { sessionlessWorkspacePanes } from "./lib/workspace-pane-tabs";
 import { Button } from "./ui/button";
 import { cn } from "./ui/cn";
-import { appBodyMarker } from "./ui/markers.stylex";
-import { useNewLayoutPref } from "./lib/new-layout-pref";
+import { appBodyProps } from "./lib/app-body";
+import { sidebarStaysOpen } from "./lib/sidebar-stays-open";
 import { EmptyState, LoadingState } from "./ui/state";
 import { PageLoader } from "./ui/page-loader";
 import { ToastHost, toast } from "./ui/toast";
@@ -202,9 +201,6 @@ export function AppContent({
   const goBack = () =>
     goBackRoute(currentSessionRef.current?.parentSessionId ?? undefined);
   const currentUser = useCurrentUser();
-  // The minibar shows on desktop only; the app body says so for StyleX
-  // (`appBodyMarker`), as `[data-minibar] ~ &` does for Tailwind.
-  const newLayout = useNewLayoutPref();
   const sidebarFilter = useSidebarFilter();
   const listFilter = useListFilter(sidebarFilter, places.current);
   const liveSessionsQueryInput: SidebarSessionsQueryOptions = {
@@ -265,8 +261,8 @@ export function AppContent({
   const {
     pane: { detailPaneRef, detailPaneEl, captureDetailPane },
     sidebar: {
-      sidebarCollapsed,
-      toggleSidebarCollapsed,
+      sidebarCollapsed: storedSidebarCollapsed,
+      toggleSidebarCollapsed: toggleStoredSidebar,
       sidebarWidth,
       sidebarColRef,
       startSidebarResize,
@@ -375,29 +371,10 @@ export function AppContent({
     return unsub;
   }, []);
 
-  // Drop the pins made stale by archiving `justArchived`, mirroring the
-  // server's unpinArchivedSessions: each session's own id + alias ids, plus a
-  // `workspace:<id>` pin once none of that workspace's sessions are live anymore.
-  // The server already does this, but our pin cache is optimistic and never
-  // hears about that write — without this a later savePinsApi re-uploads the
-  // stale list and resurrects the archived pin as an unreachable ghost row.
+  // Drop the pins archiving `justArchived` made stale (see stalePinKeys).
   const dropStalePins = (justArchived: UnifiedSession[]) => {
-    if (!justArchived.length) return;
-    const archivedIds = new Set(justArchived.map((s) => s.id));
-    const all = sessionsRef.current;
-    const keys: string[] = [];
-    const workspaceIds = new Set<string>();
-    for (const s of justArchived) {
-      keys.push(s.id, ...(s.aliasIds || []));
-      if (s.workspaceId) workspaceIds.add(s.workspaceId);
-    }
-    for (const pid of workspaceIds) {
-      const hasLive = all.some(
-        (s) => s.workspaceId === pid && !s.archived && !archivedIds.has(s.id),
-      );
-      if (!hasLive) keys.push(`workspace:${pid}`);
-    }
-    setPins(unpin(keys));
+    if (justArchived.length)
+      setPins(unpin(stalePinKeys(justArchived, sessionsRef.current)));
   };
 
   const documentInteractions = useAppDocumentInteractions({
@@ -420,6 +397,13 @@ export function AppContent({
     setUnreadChats,
     openPrRef,
   } = documentInteractions;
+  // The stored choice, except where the sidebar stays open (Channels on
+  // desktop), which also takes the hide control away.
+  const sidebarLocked = sidebarStaysOpen(route, !isPhone);
+  const sidebarCollapsed = storedSidebarCollapsed && !sidebarLocked;
+  const toggleSidebarCollapsed = () => {
+    if (!sidebarLocked) toggleStoredSidebar();
+  };
 
   // The "new session" ⌘K palette. It's an overlay driven by its own state (not a
   // route), so it can open over any view; the <base>/new route still opens it
@@ -1045,6 +1029,7 @@ export function AppContent({
     openNextChat,
     restorableArchived,
     sidebarCollapsed,
+    sidebarLocked,
     navigate,
     openPalette,
     handleNewSession,
@@ -1369,19 +1354,11 @@ export function AppContent({
             {(!settingsActive || isPhone) && (
               <div
                 inert={settingsModal || undefined}
-                data-new-layout={(newLayout && !isPhone) || undefined}
-                data-sidebar-collapsed={sidebarCollapsed || undefined}
-                data-mobile-detail={mobileDetail || undefined}
-                className={cn(
-                  APP_BODY,
-                  stylex.props(appBodyMarker).className,
-                  /* `mobile-detail` / `mobile-root` and `sidebar-collapsed` stay as
-						   state hooks: the pane, the workspace shell and the session
-						   header all read them from an ancestor, and base.css hides the
-						   WCO nav pane by the same pair. */
-                  mobileDetail ? "mobile-detail" : "mobile-root",
-                  sidebarCollapsed && "sidebar-collapsed",
-                )}
+                {...appBodyProps({
+                  phone: isPhone,
+                  sidebarCollapsed,
+                  mobileDetail,
+                })}
               >
                 <AppSidebar
                   data={{
@@ -1711,11 +1688,7 @@ export function AppContent({
                       onOpenSession={(id) => navigate({ view: "session", id })}
                     />
                   ) : route.view === "channels" ? (
-                    <ChannelsPage
-                      route={route}
-                      navigate={navigate}
-                      topbarEl={topbarEl}
-                    />
+                    <ChannelsPage route={route} navigate={navigate} />
                   ) : route.view === "catchup" ? (
                     <CatchUpDeck
                       sessions={sessions}

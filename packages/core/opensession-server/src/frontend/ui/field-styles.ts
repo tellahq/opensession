@@ -21,8 +21,13 @@ const INPUT = ":where(input)";
 /**
  * The field well every text input, textarea, native select and select
  * trigger shares: the soft `control` corner (a field is a well, a button is a
- * capsule), the page's own surface, a hairline that turns accent on focus
- * instead of growing a ring, and Button's heights step for step.
+ * capsule), a filled well with no outline, and Button's heights step for step.
+ *
+ * The fill is the translucent hover ink, so one value reads as a well on the
+ * page, a card or a popup alike. It deepens under the pointer and while you
+ * type in it; focus draws no ring and no accent edge, since the deeper fill
+ * and the caret already say where typing goes. The border stays as a
+ * transparent hairline so a field's box is the same as it always was.
  */
 // At phone width every field is the 44px touch height, the same height
 // every Button takes there, so a field and its button sit level in a row,
@@ -35,8 +40,13 @@ export const field = stylex.create({
     ["cornerShape"]: corner.squircle,
     borderStyle: "solid",
     borderWidth: 1,
-    borderColor: { default: color.line, ":focus": color.accent },
-    backgroundColor: color.page,
+    borderColor: color.transparent,
+    backgroundColor: {
+      default: color.hover,
+      ":hover": { default: null, [media.hover]: color.pressed },
+      ":focus": color.pressed,
+      ":disabled": color.hover,
+    },
     color: { default: color.fg, "::placeholder": color.faint },
     outlineStyle: "none",
     cursor: { default: null, ":disabled": "default" },
@@ -100,14 +110,13 @@ export const field = stylex.create({
   },
   /**
    * A label renamed where it stands (a tab, a header title): no height of its
-   * own, the host's type and line, and an accent hairline that its negative
+   * own, the host's type and line, and the well's fill, which its negative
    * margin keeps from moving the row. The host sets the type and the width.
    */
   inline: {
     width: "auto",
     marginBlock: `calc(-1 * ${space.s2})`,
     borderRadius: radius.md,
-    borderColor: color.accent,
     paddingInline: space.s4,
     paddingBlock: geometry.hairline,
     font: "inherit",
@@ -122,7 +131,7 @@ export const field = stylex.create({
    * The field-shaped trigger `ui/select` and `ui/combobox` share. The chevron
    * sits in flow in its own grid column, so the field's padding is what
    * separates it from the edge. It lifts slightly under the pointer; an open
-   * popup reads like focus, with the border carrying that state.
+   * popup reads like focus, with the deeper fill carrying that state.
    */
   trigger: {
     display: "inline-grid",
@@ -132,18 +141,12 @@ export const field = stylex.create({
     paddingRight: space.s8,
     textAlign: "left",
     gridTemplateColumns: "minmax(0, 1fr) auto",
-    transitionProperty: "border-color, box-shadow",
-    // Hover is scoped off a focused or open trigger: StyleX emits the hover
-    // media query after every plain state, so a bare hover would grey the
-    // accent border under the pointer.
-    borderColor: {
-      default: color.line,
-      ":not([data-popup-open]):not(:focus):hover": {
-        default: null,
-        [media.hover]: color.lineStrong,
-      },
-      ":focus": color.accent,
-      ":is([data-popup-open])": color.accent,
+    transitionProperty: "background-color, box-shadow",
+    backgroundColor: {
+      default: color.hover,
+      ":enabled:hover": { default: null, [media.hover]: color.pressed },
+      ":focus": color.pressed,
+      ":is([data-popup-open])": color.pressed,
     },
     boxShadow: {
       default: null,

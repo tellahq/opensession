@@ -552,9 +552,10 @@ html[data-theme="light"] .composer-hl .cmp-fence {
   max-width: 100%;
   max-height: 360px;
   height: auto;
-  border-radius: calc(7px * var(--rf));
+  border-radius: var(--radius-media);
   corner-shape: var(--cs);
-  border: 1px solid rgba(127, 127, 127, 0.25);
+  outline: 0.5px solid var(--media-edge);
+  outline-offset: -0.5px;
   margin: 6px 0;
   display: block;
 }
@@ -633,7 +634,7 @@ html[data-theme="light"] .composer-hl .cmp-fence {
   vertical-align: middle;
   max-height: none;
   margin: 0;
-  border: 0;
+  outline: 0;
   border-radius: 0;
 }
 /* An image in a table cell is a badge, not a figure: bots put a status dot
@@ -643,7 +644,7 @@ html[data-theme="light"] .composer-hl .cmp-fence {
   display: inline-block;
   vertical-align: middle;
   margin: 0;
-  border: 0;
+  outline: 0;
   border-radius: 0;
 }
 /* Rendered ```mermaid diagram (MarkdownBody swaps the fence for the SVG).
@@ -758,9 +759,10 @@ html[data-theme="light"] .composer-hl .cmp-fence {
 .md-video {
   max-width: 100%;
   max-height: 480px;
-  border-radius: calc(7px * var(--rf));
+  border-radius: var(--radius-media);
   corner-shape: var(--cs);
-  border: 1px solid rgba(127, 127, 127, 0.25);
+  outline: 0.5px solid var(--media-edge);
+  outline-offset: -0.5px;
   margin: 6px 0;
   display: block;
   background: #000;
@@ -781,11 +783,12 @@ html[data-theme="light"] .composer-hl .cmp-fence {
   max-width: 720px;
   aspect-ratio: 16 / 9;
   margin: 6px 0;
-  border: 1px solid rgba(127, 127, 127, 0.25);
-  border-radius: calc(7px * var(--rf));
+  border: 0;
+  outline: 0.5px solid var(--media-edge);
+  outline-offset: -0.5px;
+  border-radius: var(--radius-media);
   corner-shape: var(--cs);
   background: #000;
-  background-clip: padding-box;
 }
 .md-figure .md-embed-frame {
   margin: 0;
@@ -1368,13 +1371,13 @@ a.person-chip:focus-visible {
 /* `.markdown img` ties this on class count and wins by being later, so inside
    a transcript it dragged the styling of a POSTED PICTURE onto the face: 6px
    of vertical margin, which stood a chip carrying a photo at 31px against the
-   initial fallback's 19px, plus a hairline and the 8px image corner. Reset
+   initial fallback's 19px, plus the media edge and the 8px image corner. Reset
    what that rule sets; same case as `.markdown img.md-inline-image`. */
 .markdown img.person-chip-face {
   height: 14px;
   max-height: none;
   margin: 0;
-  border: 0;
+  outline: 0;
   border-radius: calc(32% * var(--rp));
   corner-shape: var(--cs);
 }

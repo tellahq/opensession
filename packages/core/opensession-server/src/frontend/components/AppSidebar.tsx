@@ -13,12 +13,12 @@ import {
   renameSessionApi,
 } from "../lib/api";
 import { isToolView, type Route } from "../lib/app-route";
+import { sidebarStaysOpen } from "../lib/sidebar-stays-open";
 import { conversationExists, type Place } from "../lib/new-layout-place";
 import {
   NEW_LAYOUT_CHROME_CONTROLS,
   NEW_LAYOUT_ROW_HEIGHT,
 } from "../lib/app-shell-classes";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { Minibar } from "./shell/Minibar";
 import { UpdatePill } from "./UpdatePill";
 import type { UnifiedSession, Workspace } from "../lib/types";
@@ -130,7 +130,7 @@ const styles = stylex.create({
   },
 });
 
-/** In the new layout this column is part of the grey chrome the minibar and
+/** On desktop this column is part of the grey chrome the minibar and
  *  the window row are, so it paints nothing of its own. Inline, because the
  *  desktop shell's vibrancy rules paint `.sidebar-container` by name at a
  *  higher specificity than any class. */
@@ -258,16 +258,16 @@ export function AppSidebar({
     setSessionLanes,
   },
 }: AppSidebarProps) {
-  // The new layout leaves only the minibar on the chrome material. The
-  // sidebar takes the page's fill, and every pinned heading inside it reads
-  // its backing from the same two variables, so they are set once here.
-  const newLayout = useNewLayoutPref() && !isPhone;
+  // On desktop only the minibar sits on the chrome material. The sidebar
+  // takes the page's fill, and every pinned heading inside it reads its
+  // backing from the same two variables, so they are set once here.
+  const desktop = !isPhone;
   const sidebarStyle: CSSProperties & { "--sidebar-w": string } = {
     "--sidebar-w": `${sidebarWidth}px`,
   };
   return (
     <>
-      {newLayout && (
+      {desktop && (
         <Minibar
           place={places.current}
           route={route}
@@ -299,9 +299,9 @@ export function AppSidebar({
             isPhone ? styles.columnPhone : styles.columnDesktop,
             sidebarCollapsed && styles.collapsed,
           ).className,
-          newLayout && NEW_LAYOUT_ROW_HEIGHT,
+          desktop && NEW_LAYOUT_ROW_HEIGHT,
         )}
-        style={newLayout ? { ...sidebarStyle, ...NO_FILL } : sidebarStyle}
+        style={desktop ? { ...sidebarStyle, ...NO_FILL } : sidebarStyle}
       >
         {/* Desktop chrome row — identical on web and in the desktop shell
 						    (the shell additionally insets it past the traffic lights and
@@ -323,14 +323,14 @@ export function AppSidebar({
               styles.brand,
               // The minibar already covers its own width of the traffic
               // lights, so this row clears only what is left of them.
-              newLayout && styles.brandNewLayout,
+              desktop && styles.brandNewLayout,
               // Gated in JS rather than by width: the brand row is a
               // desktop affordance, and the top bar carries the brand on
               // phones.
               isPhone && styles.hidden,
             ).className,
             // One size for the row's controls, open or closed.
-            newLayout && NEW_LAYOUT_CHROME_CONTROLS,
+            desktop && NEW_LAYOUT_CHROME_CONTROLS,
             // No scroll hairline: the tools sit fixed below this row and
             // only the workspace list scrolls, so nothing passes under it.
           )}
@@ -341,18 +341,20 @@ export function AppSidebar({
               stylex.props(styles.brandActions).className,
             )}
           >
-            <Tooltip
-              label="Hide sidebar"
-              side="bottom"
-              shortcut={sidebarToggleKeys ?? undefined}
-            >
-              <Button
-                variant="ghost"
-                icon={panelIcon}
-                onClick={toggleSidebarCollapsed}
-                aria-label="Hide sidebar"
-              />
-            </Tooltip>
+            {!sidebarStaysOpen(route, desktop) && (
+              <Tooltip
+                label="Hide sidebar"
+                side="bottom"
+                shortcut={sidebarToggleKeys ?? undefined}
+              >
+                <Button
+                  variant="ghost"
+                  icon={panelIcon}
+                  onClick={toggleSidebarCollapsed}
+                  aria-label="Hide sidebar"
+                />
+              </Tooltip>
+            )}
           </div>
           {!isPhone && !sidebarCollapsed && (
             <div data-own-size="" {...stylex.props(styles.health)}>
@@ -401,11 +403,6 @@ export function AppSidebar({
           analyticsActive={route.view === "analytics"}
           chartmogulActive={route.view === "chartmogul"}
           showDraftRow={productEmpty && githubConnectionState !== "loading"}
-          footerAccessory={
-            newLayout ? undefined : (
-              <UpdatePill addHandler={addHandler} variant="footer" />
-            )
-          }
           draftRowActive={productEmpty && route.view === "prs"}
           onRenameWorkspace={renameWorkspaceFromSidebar}
           onDeleteWorkspace={deleteWorkspaceFromSidebar}
@@ -418,7 +415,7 @@ export function AppSidebar({
           catchUpActive={route.view === "catchup"}
           onUnreadChatsChange={setUnreadChats}
           archivedActive={route.view === "archived"}
-          place={newLayout ? places.current : undefined}
+          place={desktop ? places.current : undefined}
           toolPage={isToolView(route.view) ? route.view : undefined}
           channelId={
             route.view === "channels" ? (route.page ?? route.id) : undefined

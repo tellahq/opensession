@@ -34,7 +34,7 @@
   width: fit-content;
   max-width: 100%;
   overflow: hidden;
-  border-radius: calc(8px * var(--rf));
+  border-radius: var(--radius-media);
   corner-shape: var(--cs);
   background: var(--bg-panel);
   user-select: none;
@@ -48,9 +48,21 @@
   pointer-events: none;
 }
 /* A transcript image's margin (`.markdown img`) would leave a strip of the
-   box above and below the stills. */
+   box above and below the stills. Its edge goes too: with the stills stacked,
+   two would double up where the after still shows, so the box draws one over
+   both instead (the ::after below). */
 .md-compare .md-compare-img {
   margin: 0;
+  outline: 0;
+}
+.md-compare::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  box-shadow: inset 0 0 0 0.5px var(--media-edge);
+  pointer-events: none;
 }
 .md-compare-after {
   position: absolute;
@@ -178,11 +190,16 @@
   justify-self: start;
   width: auto;
   max-width: 100%;
-  border-radius: calc(8px * var(--rf));
+  border-radius: var(--radius-media);
   corner-shape: var(--cs);
+  outline: 0.5px solid var(--media-edge);
+  outline-offset: -0.5px;
   background: var(--bg-panel);
   pointer-events: auto;
   cursor: zoom-in;
+}
+.md-compare-wrap[data-mode="two-up"] .md-compare::after {
+  display: none;
 }
 .md-compare-wrap[data-mode="two-up"] .md-compare-before {
   grid-area: before;

@@ -2,13 +2,11 @@ import { describe, expect, test } from "bun:test";
 import {
   SIDE_PANEL_PAGE_KEY,
   SIDE_PANEL_TABS_KEY,
-  sidePanelDock,
   sidePanelViewFor,
   sidePanelViews,
   storeSidePanelViews,
   sidePanelPage,
   sidePanelTabs,
-  storeSidePanelDock,
   storeSidePanelPage,
   withSidePanelTab,
   withoutSidePanelTab,
@@ -113,18 +111,5 @@ describe("side panel tabs", () => {
       "changes",
       "review",
     ]);
-  });
-
-  test("Review and Browser open in the panel until moved", () => {
-    const storage = memoryStorage();
-    expect(sidePanelDock(storage)).toEqual({
-      review: "panel",
-      browser: "panel",
-    });
-    storeSidePanelDock({ review: "main", browser: "panel" }, storage);
-    expect(sidePanelDock(storage)).toEqual({
-      review: "main",
-      browser: "panel",
-    });
   });
 });

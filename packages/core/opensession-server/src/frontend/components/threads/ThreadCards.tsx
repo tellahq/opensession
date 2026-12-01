@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { useNavigation } from "../../hooks/useNavigation";
 import { openThreadTab } from "../../lib/thread-tabs";
@@ -11,16 +12,100 @@ import {
   threadStatusLine,
   type ThreadState,
 } from "../../lib/session-threads";
-import { cn } from "../../ui/cn";
+import { focusStyles } from "../../ui/focus-styles";
 import {
   MessageActionButtons,
   MessageThreadSummary,
 } from "../comments/MessageActions";
 import { ListRow } from "../../ui/list-row";
 import { IconRobot, IconTarget } from "../icons";
-import { THREAD_DOT, THREAD_DOT_WORKING } from "./thread-classes";
+import { THREAD_DOT, threadStyles } from "./thread-classes";
 import { Dot } from "../../ui/status";
 import { useThreadActivity } from "./useThreadActivity";
+import {
+  color,
+  corner,
+  leading,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { threadMark } from "../../lib/viewer.stylex";
+
+const styles = stylex.create({
+  cards: {
+    marginTop: space.s4,
+    display: "flex",
+    flexDirection: "column",
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    padding: space.s4,
+  },
+  card: { display: "flex", flexDirection: "column", gap: space.s4 },
+  cardLine: { display: "flex", alignItems: "center", gap: space.s2 },
+  actions: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s2,
+  },
+  /** The card's row: centred on its two lines, in the transcript's sans
+   *  even where the turn around it is set otherwise. */
+  row: {
+    alignItems: "center",
+    gap: space.s12,
+    borderRadius: radius.lg,
+    paddingBlock: space.s6,
+    paddingLeft: space.s8,
+    fontFamily: threadMark.sans,
+  },
+  /** A robot (a target for a goal) on a round tile. */
+  mark: {
+    position: "relative",
+    display: "flex",
+    width: threadMark.tile,
+    height: threadMark.tile,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: color.page,
+    color: color.dim,
+  },
+  /** The state dot on the tile's corner, cut out of the card's fill. */
+  markDot: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    boxShadow: threadMark.dotCutout,
+  },
+  text: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+  title: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    lineHeight: leading.box20,
+    color: color.fg,
+  },
+  status: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    lineHeight: leading.box16,
+    color: color.faint,
+  },
+  blocked: { color: color.blue },
+});
 
 /** A thread the turn started, and the prompt it was started on. */
 export interface SpawnedThread {
@@ -51,7 +136,7 @@ function useCardSession(spawned: SpawnedThread) {
  */
 export function ThreadCards({ threads }: { threads: SpawnedThread[] }) {
   return (
-    <div className="mt-1 flex flex-col rounded-xl bg-panel p-1">
+    <div {...stylex.props(styles.cards)}>
       {threads.map((thread) => (
         <ThreadCard key={thread.id} spawned={thread} />
       ))}
@@ -70,10 +155,10 @@ function ThreadCard({ spawned }: { spawned: SpawnedThread }) {
     text: `Thread: ${thread?.title || fallbackTitle}`,
   };
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-0.5">
+    <div {...stylex.props(styles.card)}>
+      <div {...stylex.props(styles.cardLine)}>
         <ThreadCardBody spawned={spawned} fallbackTitle={fallbackTitle} />
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div {...stylex.props(styles.actions)}>
           <MessageActionButtons message={message} />
         </div>
       </div>
@@ -97,7 +182,11 @@ function ThreadCardBody({
   const goal = !!spawned.goalId;
   return (
     <ListRow
-      className="items-center gap-3 rounded-lg py-1.5 pl-2 font-sans"
+      variant="bare"
+      className={
+        stylex.props(threadStyles.row, styles.row, focusStyles.ringInset)
+          .className
+      }
       aria-label={`Open ${goal ? "goal" : "thread"}: ${thread?.title || fallbackTitle}${thread ? `, ${cardStatus(thread)}` : ""}`}
       // A goal's session only exists from its first wake.
       disabled={!thread && goal}
@@ -135,18 +224,17 @@ function AgentMark({
   goal?: boolean;
 }) {
   return (
-    <span
-      aria-hidden="true"
-      className="relative flex size-7 shrink-0 items-center justify-center rounded-full bg-bg text-dim"
-    >
+    <span aria-hidden="true" {...stylex.props(styles.mark)}>
       {goal ? <IconTarget size={20} /> : <IconRobot size={20} />}
       <Dot
         tone={state ? THREAD_DOT[state] : "line"}
         size="badge"
-        className={cn(
-          "absolute right-0 bottom-0 ring-2 ring-panel",
-          state === "working" && THREAD_DOT_WORKING,
-        )}
+        className={
+          stylex.props(
+            styles.markDot,
+            state === "working" && threadStyles.dotWorking,
+          ).className
+        }
       />
     </span>
   );
@@ -164,12 +252,10 @@ function ThreadCardText({
   blocked?: boolean;
 }) {
   return (
-    <span className="flex min-w-0 flex-1 flex-col">
-      <span className="truncate text-label font-medium leading-5 text-fg">
-        {title}
-      </span>
-      <span className="truncate text-meta leading-4 text-faint">
-        <span className={cn(blocked && "text-blue")}>{status}</span>
+    <span {...stylex.props(styles.text)}>
+      <span {...stylex.props(styles.title)}>{title}</span>
+      <span {...stylex.props(styles.status)}>
+        <span {...stylex.props(blocked && styles.blocked)}>{status}</span>
         {activity && (
           <span aria-live="polite" title={activity}>
             {" "}
