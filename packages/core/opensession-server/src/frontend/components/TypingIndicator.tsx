@@ -1,4 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
 import { cn } from "../ui/cn";
+import { color, opacity, space, text } from "../ui/tokens.stylex";
 import { Tooltip } from "../ui/tooltip";
 import { isTouchPrimary } from "../lib/platform";
 import {
@@ -26,28 +28,28 @@ export function TypingIndicator({
     previews.length === 0 ? null : previews.length === 1 ? (
       previews[0]!.text
     ) : (
-      <span className="flex flex-col gap-1">
+      <span {...stylex.props(styles.previews)}>
         {previews.map(({ user, text }) => (
           <span key={user}>
-            <span className="opacity-70">{user}: </span>
+            <span {...stylex.props(styles.user)}>{user}: </span>
             {text}
           </span>
         ))}
       </span>
     );
   return (
-    <div className={cn("text-label text-faint", className)}>
+    <div className={cn(stylex.props(styles.root).className, className)}>
       <Tooltip
         label={preview}
         multiline
         align="start"
-        popupClassName="break-words"
+        popupClassName={stylex.props(styles.popup).className}
       >
         <span
           role="status"
           aria-live="polite"
           aria-atomic="true"
-          className="inline-block"
+          {...stylex.props(styles.label)}
         >
           {label}
         </span>
@@ -56,7 +58,7 @@ export function TypingIndicator({
         previews.length > 0 && (
           // Outside the live region on purpose: a preview that changes on every
           // keystroke must not be read aloud each time.
-          <div className="truncate">
+          <div {...stylex.props(styles.inlinePreview)}>
             {previews
               .map(({ user, text }) =>
                 previews.length > 1 ? `${user}: ${text}` : text,
@@ -67,3 +69,18 @@ export function TypingIndicator({
     </div>
   );
 }
+
+const styles = stylex.create({
+  root: { fontSize: text.label, color: color.faint },
+  previews: { display: "flex", flexDirection: "column", gap: space.s4 },
+  user: { opacity: opacity.quiet },
+  /** The tooltip's own surface sets no wrapping; a long unbroken preview
+   *  breaks rather than running out of it. */
+  popup: { overflowWrap: "break-word" },
+  label: { display: "inline-block" },
+  inlinePreview: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+});

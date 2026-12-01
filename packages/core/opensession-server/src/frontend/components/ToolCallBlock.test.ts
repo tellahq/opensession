@@ -107,8 +107,8 @@ test("path summaries truncate the complete left-aligned path", () => {
       path: "packages/core/protocol/src/tool-presentation.ts",
     }),
   );
-  expect(markup).toContain("truncate");
-  expect(markup).not.toContain("w-full");
+  // One block that truncates as a line, not a full-width flex row.
+  expect(markup).toContain("ToolCallBlock__styles.pathSummary");
 });
 
 test("bash, grep, find and glob summaries drop their plumbing", () => {

@@ -5,7 +5,7 @@
  * new dashboard is composition, not a fresh chart style.
  */
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { useElementWidth as useWidth } from "../../hooks/useElementWidth";
 import {
   fmt,
@@ -18,6 +18,47 @@ import { Button } from "../../ui/button";
 import { Card } from "../../ui/card";
 import { cn } from "../../ui/cn";
 import { Dot } from "../../ui/status";
+
+/** A dashboard's card: the raised plate, and under Glass the composer's
+ *  material (a translucent paper with a sheen and a lit rim, see
+ *  `[data-viz-card]` in styles/base-material.css), so the numbers sit in
+ *  the same glass as the input that asks about them. */
+export function VizCard({
+  className,
+  ...props
+}: React.ComponentProps<typeof Card>) {
+  return (
+    <Card
+      data-viz-card=""
+      className={cn("min-w-0 bg-raised", className)}
+      {...props}
+    />
+  );
+}
+
+/** A point's ring: the card's own fill, so a dot on its line still reads
+ *  as a point. Glass names the fill it paints (`--viz-card-fill`). */
+export const POINT_RING = "var(--viz-card-fill, var(--bg-raised))";
+
+/** Each series' bar fill: its colour lit at the top and thinning a little
+ *  toward the foot, the way a glass plate catches light. One gradient per
+ *  series, sized to each bar it fills. */
+export function BarGloss({ id, colors }: { id: string; colors: string[] }) {
+  return (
+    <defs>
+      {colors.map((color, j) => (
+        <linearGradient key={j} id={`${id}-${j}`} x1="0" x2="0" y1="0" y2="1">
+          <stop
+            offset="0%"
+            stopColor={`color-mix(in srgb, ${color} 78%, white)`}
+          />
+          <stop offset="40%" stopColor={color} />
+          <stop offset="100%" stopColor={color} stopOpacity={0.8} />
+        </linearGradient>
+      ))}
+    </defs>
+  );
+}
 
 /** The palette, once per dashboard. */
 export function VizStyle() {
@@ -89,6 +130,7 @@ export function BarChart({
   const tickLabel = formatTick ?? formatValue;
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
+  const gloss = useId();
 
   const gutter = 34;
   const bottom = 18;
@@ -135,6 +177,7 @@ export function BarChart({
       onMouseLeave={() => setHover(null)}
     >
       <svg width={width} height={height} role="img">
+        <BarGloss id={gloss} colors={series.map((s) => s.color)} />
         {ticks.map((t) => (
           <g key={t}>
             {/* Dashed gridlines, solid baseline: the value lines are a
@@ -218,7 +261,7 @@ export function BarChart({
                     j === topIdx ? r : 0,
                     j === botIdx ? r : 0,
                   )}
-                  fill={series[j].color}
+                  fill={`url(#${gloss}-${j})`}
                 />,
               );
               yCursor = y;
@@ -243,7 +286,7 @@ export function BarChart({
                     barW / 2,
                     barW / 2,
                   )}
-                  fill={series[j].color}
+                  fill={`url(#${gloss}-${j})`}
                 />,
               );
             });
@@ -406,7 +449,7 @@ export function ChartCard({
     </h3>
   );
   return (
-    <Card as="section" className="min-w-0 bg-raised p-5">
+    <VizCard as="section" className="p-5">
       {actions ? (
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
           {heading}
@@ -428,7 +471,7 @@ export function ChartCard({
         />
       )}
       {children}
-    </Card>
+    </VizCard>
   );
 }
 
@@ -450,7 +493,7 @@ export function StatTile({
   delta?: { label: string; good: boolean | null };
 }) {
   return (
-    <Card className="min-w-0 bg-raised px-5 py-4">
+    <VizCard className="px-5 py-4">
       <div className="text-label font-medium text-dim">{label}</div>
       <div className="mt-1 text-stat font-semibold text-fg">
         {value}
@@ -480,6 +523,6 @@ export function StatTile({
           {sub}
         </div>
       )}
-    </Card>
+    </VizCard>
   );
 }
