@@ -15,9 +15,18 @@ import * as stylex from "@stylexjs/stylex";
 import React, { useId, useState } from "react";
 import { Dot } from "../../ui/status";
 import { useElementWidth as useWidth } from "../../hooks/useElementWidth";
-import { fmt, niceRange, roundedBar, shortDate } from "../../lib/viz";
+import {
+  fmt,
+  niceRange,
+  roundedBar,
+  shortDate,
+  smoothPath,
+  capsuleRadius,
+  STACK_GAP,
+} from "../../lib/viz";
 import {
   BarGloss,
+  BarTrack,
   ChartTooltip,
   POINT_RING,
   readoutStyles,
@@ -201,10 +210,10 @@ export function LineChart({
   if (width === 0) return <div ref={ref} style={{ height }} />;
 
   const every = labelStep(n, plotW);
+  // Monotone curves: soft through every reading without overshooting one,
+  // so a smooth line still never draws a value that was not there.
   const pathOf = (j: number) =>
-    values
-      .map((row, i) => `${i === 0 ? "M" : "L"}${xOf(i)},${yOf(row[j] ?? 0)}`)
-      .join(" ");
+    smoothPath(values.map((row, i) => [xOf(i), yOf(row[j] ?? 0)]));
   const first = series[0];
   const areaPath =
     area && first && n > 1
@@ -229,8 +238,8 @@ export function LineChart({
         {first && (
           <defs>
             <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={first.color} stopOpacity={0.28} />
-              <stop offset="60%" stopColor={first.color} stopOpacity={0.08} />
+              <stop offset="0%" stopColor={first.color} stopOpacity={0.34} />
+              <stop offset="60%" stopColor={first.color} stopOpacity={0.1} />
               <stop offset="100%" stopColor={first.color} stopOpacity={0} />
             </linearGradient>
           </defs>
@@ -260,7 +269,7 @@ export function LineChart({
             d={pathOf(j)}
             fill="none"
             stroke={s.color}
-            strokeWidth={2}
+            strokeWidth={2.5}
             strokeLinejoin="round"
             strokeLinecap="round"
             // The line glows faintly in its own colour, lit like the
@@ -396,7 +405,7 @@ export function MovementChart({
 
   const every = labelStep(n, plotW);
   const barW = Math.max(3, Math.min(28, band * 0.66));
-  const r = Math.min(barW / 2, 6);
+  const r = capsuleRadius(barW);
   const all = [...gains, ...losses];
 
   return (
@@ -416,16 +425,6 @@ export function MovementChart({
           floor={0}
           format={tickLabel}
         />
-        {hover !== null && band > 0 && (
-          <rect
-            x={gutter + hover * band}
-            y={TOP - 2}
-            width={band}
-            height={plotH + 4}
-            rx={6}
-            fill="var(--hover)"
-          />
-        )}
         {labels.map((label, i) => {
           const x = gutter + i * band + (band - barW) / 2;
           const row = values[i] ?? [];
@@ -444,9 +443,9 @@ export function MovementChart({
               const top = Math.min(a, b);
               const h = Math.abs(b - a);
               const outer = k === idx.length - 1;
-              // A 2px gap where one segment meets the next, shaved off the
+              // A gap where one segment meets the next, shaved off the
               // inner one, as the stacked bars do.
-              const gap = outer ? 0 : Math.min(2, h);
+              const gap = outer ? 0 : Math.min(STACK_GAP, h);
               marks.push(
                 <path
                   key={j}
@@ -455,8 +454,8 @@ export function MovementChart({
                     sign > 0 ? top + gap : top,
                     barW,
                     Math.max(0, h - gap),
-                    sign > 0 && outer ? r : 0,
-                    sign < 0 && outer ? r : 0,
+                    r,
+                    r,
                   )}
                   fill={`url(#${gloss}-${j})`}
                 />,
@@ -469,7 +468,14 @@ export function MovementChart({
           const unfinished = lastInProgress && i === n - 1;
           return (
             <g key={label}>
-              <g opacity={dim ? 0.28 : unfinished ? 0.5 : 1}>
+              <g opacity={dim ? 0.35 : unfinished ? 0.5 : 1}>
+                <BarTrack
+                  x={x}
+                  y={TOP}
+                  width={barW}
+                  height={plotH}
+                  hot={hover === i}
+                />
                 {marks}
                 {/* A bucket where nothing moved has no net to mark. */}
                 {marks.length > 0 && (

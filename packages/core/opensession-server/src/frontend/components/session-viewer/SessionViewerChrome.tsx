@@ -47,7 +47,11 @@ import type { PortalTarget } from "../../lib/portals";
 import type { SidePanelPage } from "../../lib/side-panel-open";
 import type { SessionSocketSend } from "../../hooks/useSessionSocket";
 import type { WorkflowRunSnapshot } from "../../../server/workflow-types";
-import { DiffPanel, type SessionDiffState } from "../DiffPanel";
+import {
+  ChangesNotStarted,
+  DiffPanel,
+  type SessionDiffState,
+} from "../DiffPanel";
 import { SessionHeader } from "../session/SessionHeader";
 import { SidePanelToggle } from "../session/SidePanelToggle";
 import { ArchivedSessionItems } from "../ArchivedSessionItems";
@@ -69,7 +73,6 @@ import { WorkflowPanel } from "../WorkflowPanel";
 import type { PanelBrowserFrame } from "../../lib/panel-browser-frame";
 import { WorkspaceSummary, WorkspaceSummaryBody } from "../WorkspaceSummary";
 import { WorkspacePeoplePile } from "../WorkspaceCollaborators";
-import { WorkspaceWaiting } from "./busy-indicators";
 import { ThreadsDetailsSection } from "../threads/ThreadsPanel";
 import { CoordinatorOverflowItems } from "../threads/CoordinatorMenuItems";
 import {
@@ -1416,7 +1419,7 @@ export function SessionViewerChrome({
                     </TopBar>
                     {panelPage === "changes" ? (
                       waitingForWorkspace ? (
-                        <WorkspaceWaiting detail="This takes a moment." />
+                        <ChangesNotStarted />
                       ) : (
                         // The Changes toolbar clears this page's taller bar
                         // (52px plus the notch); file titles add its own height.

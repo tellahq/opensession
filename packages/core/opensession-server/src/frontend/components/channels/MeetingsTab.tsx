@@ -38,7 +38,12 @@ import {
   weight,
 } from "../../ui/tokens.stylex";
 import { Tooltip } from "../../ui/tooltip";
-import { IconArrowRight, IconHeadphones, IconX } from "../icons";
+import {
+  IconArrowRight,
+  IconArrowUpRight,
+  IconHeadphones,
+  IconX,
+} from "../icons";
 import { MarkdownBody } from "../MarkdownBody";
 import { UserAvatar } from "../UserAvatar";
 
@@ -168,7 +173,12 @@ const styles = stylex.create({
     fontSize: text.label,
     color: color.fg,
   },
-  start: { marginTop: space.s16 },
+  start: {
+    marginTop: space.s16,
+    display: "flex",
+    flexWrap: "wrap",
+    gap: space.s8,
+  },
   summary: {
     marginTop: space.s20,
     fontSize: text.body,
@@ -275,8 +285,9 @@ export function MeetingList({
         icon={<IconHeadphones size={22} />}
         title="No meeting notes yet"
       >
-        Start a call in {label || "this conversation"} and turn on Take notes.
-        The summary lands here when the call ends.
+        Start a call in {label || "this conversation"} and turn on Take notes,
+        or take AI notes in a Slack huddle here. The summary lands here when the
+        call ends.
       </EmptyState>
     );
   return (
@@ -323,6 +334,7 @@ export function MeetingRows({
             )}
             <span {...stylex.props(styles.meta)}>
               {showPlace && note.place ? `${note.place} · ` : ""}
+              {note.source?.kind === "slack" ? "Slack notes · " : ""}
               {duration(note)} · {peopleLine(note.attendees)}
             </span>
           </ListRow>
@@ -448,6 +460,23 @@ export function MeetingNotePanel({
             >
               Start session from notes
             </Button>
+            {note.source?.kind === "slack" &&
+              note.source.url && (
+                // Slack keeps the transcript; the notes here are its summary.
+                <Button
+                  variant="ghost"
+                  trailing={<IconArrowUpRight size={20} />}
+                  render={
+                    <a
+                      href={note.source.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    />
+                  }
+                >
+                  Open in Slack
+                </Button>
+              )}
           </div>
           <MarkdownBody
             html={renderMarkdown(withoutActionItems(note.summary))}
