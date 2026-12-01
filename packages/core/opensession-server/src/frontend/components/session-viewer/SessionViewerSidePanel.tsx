@@ -2,7 +2,7 @@ import { type ComponentProps, type CSSProperties, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color, space } from "../../ui/tokens.stylex";
 import type { PanelBrowserTarget } from "../../lib/portal-pin";
-import { DiffPanel } from "../DiffPanel";
+import { ChangesNotStarted, DiffPanel } from "../DiffPanel";
 import { PortalPane } from "../PortalPane";
 import { PortalsPage } from "../PortalsPanel";
 import { PrPanel } from "../PrPanel";
@@ -12,7 +12,6 @@ import { SidePanelHost } from "../session/SidePanelHost";
 import { sidePanelKey } from "../../lib/side-panel-store";
 import { WorkflowPanel } from "../WorkflowPanel";
 import { WorkspaceSummaryBody } from "../WorkspaceSummary";
-import { WorkspaceWaiting } from "./busy-indicators";
 import { ThreadsPanel } from "../threads/ThreadsPanel";
 import { SlackThreadPane } from "../channels/ChannelsPage";
 import { useSessionRecord } from "../../lib/session-records";
@@ -302,7 +301,7 @@ export function SessionViewerSidePanel({
             )}
             <div ref={changesContainerRef}>
               {changes.waitingForWorkspace ? (
-                <WorkspaceWaiting detail="This takes a moment." />
+                <ChangesNotStarted />
               ) : (
                 <DiffPanel
                   sessionId={changes.sessionId}

@@ -47,6 +47,7 @@ import {
   lastEditable,
   layoutMessages,
   newSince,
+  type ReactionLook,
 } from "../../lib/channel-messages";
 import { docTitle } from "../../lib/brand";
 import { changeMembership } from "../../lib/channel-membership";
@@ -634,7 +635,7 @@ function ThreadPanel({
   onReactParent?: (
     message: ChannelMessage,
     name: string,
-    emoji?: string,
+    look?: ReactionLook,
   ) => void;
   onClose?: () => void;
   /** Filling a session's side panel, which brings its own edge and close. */
@@ -700,7 +701,7 @@ function ThreadPanel({
                   onOpenImage={(index) => onOpenImage(parent, index)}
                   onReact={
                     replies.asUser && onReactParent
-                      ? (name, emoji) => onReactParent(parent, name, emoji)
+                      ? (name, look) => onReactParent(parent, name, look)
                       : undefined
                   }
                 />

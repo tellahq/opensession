@@ -226,6 +226,8 @@ export async function devTailwindCss(): Promise<string | null> {
  */
 export async function devStylexCss(): Promise<string | null> {
   if (!IS_DEV) return null;
+  // The plugin writes the sheet once a bundle's files settle; wait for it.
+  await (globalThis as { __stylexDevSheet?: Promise<void> }).__stylexDevSheet;
   const file = Bun.file(join(FRONTEND_DIST, ".stylex-dev.css"));
   return (await file.exists()) ? await file.text() : null;
 }
