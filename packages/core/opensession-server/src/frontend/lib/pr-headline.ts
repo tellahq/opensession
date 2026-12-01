@@ -18,6 +18,7 @@ export interface PrHeadline {
     | "behind-base"
     | "no-pr"
     | "unavailable"
+    | "rate-limited"
     | "clean";
   label: string;
   tone: "green" | "purple" | "red" | "yellow" | "muted";
@@ -59,11 +60,15 @@ export function summarizeChecks(pr: PrDetails | null): CheckSummary {
  * that already has one — the state the GitHub App's missing actions:read scope
  * put every PR surface into, and one that never corrects itself because
  * nothing about it looks like an error worth retrying.
+ *
+ * `"rate-limited"` is a failed read with a known end: GitHub's quota for the
+ * installation is spent and returns at its reset. It reads as a quiet wait,
+ * not a fault, because nothing the person does brings it closer.
  */
 export function deriveHeadline(
   pr: PrDetails | null,
   git: GitStatusInfo | null,
-  prUnavailable = false,
+  prUnavailable: boolean | "rate-limited" = false,
 ): PrHeadline {
   const sharedCheckout = git?.sharedCheckout ?? false;
   const ahead = git?.ahead ?? 0;
@@ -132,6 +137,12 @@ export function deriveHeadline(
   // PR status relevant here: shared checkouts do not create per-session PRs.
   if (sharedCheckout)
     return { key: "clean", label: "Up to date", tone: "muted" };
+  if (prUnavailable === "rate-limited")
+    return {
+      key: "rate-limited",
+      label: "GitHub rate limited",
+      tone: "muted",
+    };
   if (prUnavailable)
     return {
       key: "unavailable",

@@ -552,9 +552,10 @@ html[data-theme="light"] .composer-hl .cmp-fence {
   max-width: 100%;
   max-height: 360px;
   height: auto;
-  border-radius: calc(7px * var(--rf));
+  border-radius: var(--radius-media);
   corner-shape: var(--cs);
-  border: 1px solid rgba(127, 127, 127, 0.25);
+  outline: 0.5px solid var(--media-edge);
+  outline-offset: -0.5px;
   margin: 6px 0;
   display: block;
 }
@@ -633,7 +634,7 @@ html[data-theme="light"] .composer-hl .cmp-fence {
   vertical-align: middle;
   max-height: none;
   margin: 0;
-  border: 0;
+  outline: 0;
   border-radius: 0;
 }
 /* An image in a table cell is a badge, not a figure: bots put a status dot
@@ -643,7 +644,7 @@ html[data-theme="light"] .composer-hl .cmp-fence {
   display: inline-block;
   vertical-align: middle;
   margin: 0;
-  border: 0;
+  outline: 0;
   border-radius: 0;
 }
 /* Rendered ```mermaid diagram (MarkdownBody swaps the fence for the SVG).
@@ -658,7 +659,7 @@ html[data-theme="light"] .composer-hl .cmp-fence {
   padding: 12px;
   background: var(--diagram-canvas);
   border: 1px solid var(--border);
-  border-radius: calc(7px * var(--rf));
+  border-radius: calc(18px * var(--rf));
   corner-shape: var(--cs);
   overflow-x: auto;
   /* The whole chart opens the viewer, the way a picture in the transcript
@@ -671,6 +672,11 @@ html[data-theme="light"] .composer-hl .cmp-fence {
   margin: 0 auto;
   max-width: 100%;
   height: auto;
+  /* Mermaid sizes each box around its label measured off-page, at the face's
+	   own weight and tracking. Prose's heavier 450 would otherwise inherit in
+	   here and push the words past the box it drew for them. */
+  font-weight: 400;
+  letter-spacing: normal;
 }
 /* Rendered ```vega-lite chart (MarkdownBody swaps the fence for a live vega
    view, lib/vega-chart.ts). Same well as a diagram, with one difference: the
@@ -685,7 +691,7 @@ html[data-theme="light"] .composer-hl .cmp-fence {
   padding: 12px;
   background: var(--diagram-canvas);
   border: 1px solid var(--border);
-  border-radius: calc(7px * var(--rf));
+  border-radius: calc(18px * var(--rf));
   corner-shape: var(--cs);
   overflow-x: auto;
 }
@@ -753,9 +759,10 @@ html[data-theme="light"] .composer-hl .cmp-fence {
 .md-video {
   max-width: 100%;
   max-height: 480px;
-  border-radius: calc(7px * var(--rf));
+  border-radius: var(--radius-media);
   corner-shape: var(--cs);
-  border: 1px solid rgba(127, 127, 127, 0.25);
+  outline: 0.5px solid var(--media-edge);
+  outline-offset: -0.5px;
   margin: 6px 0;
   display: block;
   background: #000;
@@ -776,11 +783,12 @@ html[data-theme="light"] .composer-hl .cmp-fence {
   max-width: 720px;
   aspect-ratio: 16 / 9;
   margin: 6px 0;
-  border: 1px solid rgba(127, 127, 127, 0.25);
-  border-radius: calc(7px * var(--rf));
+  border: 0;
+  outline: 0.5px solid var(--media-edge);
+  outline-offset: -0.5px;
+  border-radius: var(--radius-media);
   corner-shape: var(--cs);
   background: #000;
-  background-clip: padding-box;
 }
 .md-figure .md-embed-frame {
   margin: 0;
@@ -812,6 +820,30 @@ html[data-theme="light"] .composer-hl .cmp-fence {
 .md-diagram-expand:hover {
   opacity: 1;
   background: rgba(0, 0, 0, 0.75);
+}
+/* On a diagram or chart the control sits in the well rather than over a
+   picture, so it takes the code block's quiet icon button instead of the
+   video's dark puck: same size, inset and corner as Copy beside a fence. The
+   canvas tint behind it keeps the glyph legible over a node drawn under it. */
+:is(.md-mermaid-wrap, .md-chart-wrap) > .md-diagram-expand {
+  right: 6px;
+  width: 32px;
+  height: 32px;
+  border-radius: calc(12px * var(--rf));
+  corner-shape: var(--cs);
+  background: color-mix(in srgb, var(--diagram-canvas) 85%, transparent);
+  color: var(--text-faint);
+  opacity: 1;
+}
+:is(.md-mermaid-wrap, .md-chart-wrap) > .md-diagram-expand:hover {
+  background:
+    linear-gradient(var(--hover), var(--hover)),
+    color-mix(in srgb, var(--diagram-canvas) 85%, transparent);
+  color: var(--text-dim);
+}
+:is(.md-mermaid-wrap, .md-chart-wrap) > .md-diagram-expand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* ── Controls on a rendered code fence ─────────────────────────
@@ -1339,13 +1371,13 @@ a.person-chip:focus-visible {
 /* `.markdown img` ties this on class count and wins by being later, so inside
    a transcript it dragged the styling of a POSTED PICTURE onto the face: 6px
    of vertical margin, which stood a chip carrying a photo at 31px against the
-   initial fallback's 19px, plus a hairline and the 8px image corner. Reset
+   initial fallback's 19px, plus the media edge and the 8px image corner. Reset
    what that rule sets; same case as `.markdown img.md-inline-image`. */
 .markdown img.person-chip-face {
   height: 14px;
   max-height: none;
   margin: 0;
-  border: 0;
+  outline: 0;
   border-radius: calc(32% * var(--rp));
   corner-shape: var(--cs);
 }
@@ -1553,10 +1585,36 @@ html[data-theme="light"] span.commit-ref:hover {
 
 /* The line-number gutter shiki writes into highlighted output
    (lib/shiki-engine.ts). Renderer-emitted, same as the chips above. The code
-   well overrides the colour for its own darker surface, from the markup. */
+   well (lib/tool-classes.ts) sets `--shiki-gutter-ink` for its own darker
+   surface. */
 .shiki-gutter {
-  color: var(--text-faint);
+  color: var(--shiki-gutter-ink, var(--text-faint));
   user-select: none;
+}
+
+/* A tool call's highlighted snippet (CodeHighlight, `TOOL_PRE_CODE`). Shiki
+   emits its own `pre.shiki` with a theme background and type of its own;
+   every declaration here undoes that so the snippet inherits the well. */
+.tool-pre-code pre.shiki {
+  margin: 0;
+  padding: 0;
+  background-color: transparent !important;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.tool-pre-code pre.shiki code {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+/* Reasoning is never answer emphasis: a provider's `**title**` stays
+   structurally intact for markdown but reads at body weight
+   (MessageBubble's reasoning body). */
+.msg-reasoning-body strong {
+  font-weight: 400;
 }
 
 /* ── Diff fences ────────────────────────────────────────────────

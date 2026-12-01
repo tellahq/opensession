@@ -3,12 +3,14 @@ import { useNotifications } from "../../hooks/useNotifications";
 import { useShortcutKeys } from "../../hooks/useShortcutBindings";
 import {
   INBOX_POPUP,
+  INBOX_POPUP_FOOTER,
   INBOX_POPUP_HEADER,
   INBOX_POPUP_LIST,
   INBOX_POPUP_FILTERS,
   INBOX_POPUP_TITLE,
 } from "../../lib/inbox-classes";
 import {
+  markAllNotificationsDone,
   markAllNotificationsRead,
   openInAppUrl,
   unreadNotificationCount,
@@ -17,8 +19,9 @@ import {
 import { matchesShortcut } from "../../lib/shortcuts";
 import { Button } from "../../ui/button";
 import { Popover } from "../../ui/popover";
+import { toast } from "../../ui/toast";
 import { Tooltip } from "../../ui/tooltip";
-import { IconCheckDouble, IconExpand, IconGear } from "../icons";
+import { IconExpand, IconGear } from "../icons";
 import { BellGlyph } from "./BellGlyph";
 import { InboxFilterPills, NotificationList } from "./NotificationList";
 
@@ -48,6 +51,12 @@ export function NotificationBell() {
   }, []);
 
   const label = unread ? `Notifications, ${unread} unread` : "Notifications";
+  const anyOpen = threads.some((thread) => !thread.done);
+  const markAllDone = () => {
+    const undo = markAllNotificationsDone();
+    if (undo)
+      toast("Marked all as done", { action: { label: "Undo", onClick: undo } });
+  };
 
   return (
     <Popover.Root
@@ -80,17 +89,6 @@ export function NotificationBell() {
       >
         <div className={INBOX_POPUP_HEADER}>
           <span className={INBOX_POPUP_TITLE}>Notifications</span>
-          {unread > 0 && (
-            <Tooltip label="Mark all as read" side="top">
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label="Mark all as read"
-                icon={<IconCheckDouble size={20} />}
-                onClick={markAllNotificationsRead}
-              />
-            </Tooltip>
-          )}
           <Tooltip label="Notification settings" side="top">
             <Button
               size="sm"
@@ -129,6 +127,24 @@ export function NotificationBell() {
             onOpen={() => setOpen(false)}
           />
         </div>
+        {(unread > 0 || anyOpen) && (
+          <div className={INBOX_POPUP_FOOTER}>
+            {unread > 0 && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={markAllNotificationsRead}
+              >
+                Mark all as read
+              </Button>
+            )}
+            {anyOpen && (
+              <Button size="sm" variant="ghost" onClick={markAllDone}>
+                Mark all as done
+              </Button>
+            )}
+          </div>
+        )}
       </Popover.Popup>
     </Popover.Root>
   );

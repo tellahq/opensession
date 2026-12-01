@@ -45,6 +45,9 @@ export const color = stylex.defineConsts({
   selected: "var(--selected)",
   /** Opaque track surface: switches, meters, neutral badges. */
   active: "var(--bg-active)",
+  /** The well code and logs sit in, and its ink. */
+  codeWell: "var(--code-well)",
+  codeWellInk: "var(--code-well-ink)",
   // Ink.
   fg: "var(--text)",
   dim: "var(--text-dim)",
@@ -81,6 +84,9 @@ export const color = stylex.defineConsts({
   onScrim: "#fff",
   /** Ink on a solid red or yellow plate (a phone row's swipe actions). */
   onRed: "#fff",
+  /** Ink on a solid blue, green or purple plate (an inbox row's kind badge):
+   *  white in both themes, as on red. */
+  onTone: "#fff",
   onYellow: "var(--on-yellow)",
   transparent: "transparent",
   /** The sidebar's hover wash pre-composited onto its surface: an action
@@ -190,7 +196,14 @@ export const radius = stylex.defineConsts({
   popupRow: "calc(10px * var(--rf))",
   xl: "calc(18px * var(--rf))",
   xxl: "calc(22px * var(--rf))",
+  /** A window-sized modal (Settings): rounder than a dialog, as a macOS
+   *  window is. */
+  window: "calc(30px * var(--rf))",
   pill: "calc(infinity * 1px)",
+  /** A person's picture (Tailwind's `rounded-avatar`): a share of the box,
+   *  so any avatar size keeps the same shape. A tile standing in a picture's
+   *  place takes it too. */
+  avatar: "calc(32% * var(--rp))",
   /** A bottom sheet's top corners, which a surface can override through
    *  `--sheet-radius`. */
   sheet: "calc(var(--sheet-radius, 34px) * var(--rf))",
@@ -422,6 +435,13 @@ export const shadow = stylex.defineConsts({
     "0px 10px 38px -10px rgba(14, 18, 22, 0.35), 0px 10px 20px -15px rgba(14, 18, 22, 0.2), 0 0 0 1px var(--tooltip-ring)",
   /** The switch knob: a tight contact shadow plus a hairline, on white. */
   knob: "0 1px 3px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.07)",
+  /** A small coloured bubble on a picture's corner (an inbox row's kind):
+   *  light caught on its top half and a lit top edge over a shaded floor, so
+   *  it reads as a raised drop rather than a flat disc. */
+  bubbleGloss:
+    "linear-gradient(to bottom, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 60%)",
+  bubbleRim:
+    "inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(0 0 0 / 0.12)",
   /** Top-down shading that gives a solid plate a face (Tailwind's `plate-sheen`). */
   plateSheen:
     "linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.035) 35%, rgb(255 255 255 / 0.01) 55%, rgb(0 0 0 / 0.05))",
@@ -617,6 +637,12 @@ export const geometry = stylex.defineConsts({
   pageBottom: "60px",
   pageTopNarrow: "18px",
   pageHeaderGap: "22px",
+  /** A Page's header row (ui/page.tsx): the window row's height, so the
+   *  page's name sits on the line the tabs and the sidebar's row do. */
+  pageHeaderRow: "var(--desktop-header-h)",
+  /** A Page's first line on a phone: under the app's top bar where it
+   *  floats over the pane (`--pane-header-h`), then 16px of air. */
+  pagePhoneTop: "calc(var(--pane-header-h, 0px) + 16px)",
   /** A page's empty state (EmptyState placement="page"): the plate its 40px
    *  glyph sits on, and the air above it, so an empty page reads as resting
    *  rather than as a list that failed to arrive. */
@@ -689,6 +715,13 @@ export const geometry = stylex.defineConsts({
   emptySheetPad: "11px",
   emptySheetBar: "4px",
   emptySheetBarGap: "5px",
+  /** The conversation picture (Support): two message bubbles, the reply
+   *  overlapping the message under it, in a box this wide. */
+  emptyChatArtWidth: "124px",
+  /** Short enough that the reply's top third overlaps the message's foot,
+   *  so the two read as one exchange rather than a stack. */
+  emptyChatArtHeight: "68px",
+  emptyBubbleWidth: "84px",
   emptyPageMeasure: "44ch",
   turnGap: "18px",
   /** A toast: as wide as its message, up to 480px, never past the window. */
@@ -747,9 +780,10 @@ export const geometry = stylex.defineConsts({
   logoStatusFeather: "0.5px",
   /** The settings page: its nav column, the air above its content, the
    *  catalog column the Library takes, and the bottom air under a panel. */
-  settingsNavWidth: "232px",
-  settingsModalMaxWidth: "1440px",
-  settingsContentTop: "44px",
+  settingsNavWidth: "244px",
+  settingsModalMaxWidth: "1180px",
+  settingsModalMaxHeight: "880px",
+  settingsContentTop: "40px",
   settingsColumnWide: "980px",
   settingsPanelBottom: "88px",
   /** The phone settings sheet: the list's bottom room for the search bar,
@@ -969,6 +1003,10 @@ export const media = stylex.defineConsts({
   /** Where a two-column form folds to one. */
   small: "@media (width < 40rem)",
   reducedMotion: "@media (prefers-reduced-motion: reduce)",
+  /** A strip that is itself a size container (`containerType: inline-size`)
+   *  narrower than its actions' labels: Button `collapseLabel` folds to its
+   *  icon here (the PR bar's strip). */
+  narrowStrip: "@container (max-width: 440px)",
 });
 
 /**

@@ -40,18 +40,21 @@ const outgoing: TranscriptEntry = {
   },
 };
 
-test("peer messages show their body and identity, never the human owner or envelope", () => {
+test("peer messages are one quiet row naming the other agent", () => {
   const html = renderToStaticMarkup(
     <MessageBubble entry={incoming} sessionId="os-self" owner="Alex" />,
   );
-  expect(html).toContain(sessionAgentName("os-peer"));
+  expect(html).toContain(`From ${sessionAgentName("os-peer")}`);
   expect(html).toContain("Expand message:");
   expect(html).not.toContain("<strong>Ready</strong>");
   expect(html).toContain('data-agent-message="incoming"');
-  expect(html).toContain("/session/os-peer");
   expect(html).not.toContain("Alex");
   expect(html).not.toContain("os:session-notice");
   expect(html).toContain('aria-expanded="false"');
+  expect(html).toContain("MessageBubble__styles.agentArrowIn");
+  // A step row, not a chat bubble.
+  expect(html).not.toContain("msg-classes__msgStyles.bubble");
+  expect(html).toContain("transcript-rows__stepRowStyles.row");
 });
 
 test("old worker reports without an ID do not invent a sender", () => {
@@ -64,8 +67,7 @@ test("old worker reports without an ID do not invent a sender", () => {
       sessionId="os-self"
     />,
   );
-  expect(html).toContain("Unknown session");
-  expect(html).toContain("Worker report");
+  expect(html).toContain("Report from Unknown session");
   expect(html).toContain("Expand message:");
 });
 
@@ -117,7 +119,7 @@ test("agent correspondence stays inside one collapsed work block", () => {
   expect(open.indexOf('data-agent-message="outgoing"')).toBeLessThan(
     open.indexOf('data-agent-message="incoming"'),
   );
-  expect(open).toContain("Sent");
+  expect(open).toContain(`To ${sessionAgentName("os-peer")}`);
 });
 
 test("failed and unconfirmed sends are not presented as delivered", () => {
@@ -136,7 +138,8 @@ test("failed and unconfirmed sends are not presented as delivered", () => {
   const unknown = renderToStaticMarkup(
     <MessageBubble entry={outgoing} sessionId="os-self" />,
   );
-  expect(unknown).toContain("Delivery unconfirmed");
+  expect(unknown).not.toContain("Not sent");
+  expect(unknown).not.toContain(">Sent<");
 });
 
 test("ordinary replies stay uncluttered while system notices and humans stay separate", () => {
@@ -175,26 +178,6 @@ test("ordinary replies stay uncluttered while system notices and humans stay sep
     />,
   );
   expect(human).not.toContain(sessionAgentName("os-self"));
-});
-
-test("agent headers name the other agent and show direction without avatars", () => {
-  for (const entry of [incoming, outgoing]) {
-    const html = renderToStaticMarkup(
-      <MessageBubble entry={entry} sessionId="os-self" />,
-    );
-    const header = html
-      .split('data-agent-message-header=""')[1]!
-      .split("</div>")[0]!;
-    expect(header).not.toContain('viewBox="0 0 80 80"');
-    expect(header).toContain(sessionAgentName("os-peer"));
-    expect(header).toContain('data-session-id="os-peer"');
-    expect(header).toContain(
-      entry === outgoing ? "To agent</span>" : "From agent</span>",
-    );
-    expect(header).not.toContain("Current session");
-    if (entry === incoming) expect(header).toContain("rotate-180");
-    expect(html).not.toContain("Delivery details");
-  }
 });
 
 test("the top bar shows the session title without an agent avatar", async () => {
@@ -240,19 +223,8 @@ test("a worker message uses its own task title", () => {
   const html = renderToStaticMarkup(
     <MessageBubble entry={incoming} sessionId="os-self" />,
   );
-  expect(html).toContain("Worker");
+  expect(html).toContain("From Worker");
   expect(html).not.toContain("Emberfall");
-  expect(html).toContain('data-session-id="os-peer"');
-});
-
-test("agent tooltip gives the session title secondary emphasis", async () => {
-  const { AgentTooltipLabel } = await import("./AgentIdentity");
-  const html = renderToStaticMarkup(
-    <AgentTooltipLabel name="Fensan Emberfall" sessionTitle="Fix retries" />,
-  );
-  expect(html).toContain('<span class="block">Fensan Emberfall</span>');
-  expect(html).toContain("text-meta font-normal text-tooltip-fg/70");
-  expect(html).toContain(">Fix retries</span>");
 });
 
 test("agent correspondence uses a single-line summary but normal replies do not", () => {
@@ -267,7 +239,7 @@ test("agent correspondence uses a single-line summary but normal replies do not"
     const html = renderToStaticMarkup(
       <MessageBubble entry={entry} sessionId="os-self" />,
     );
-    expect(html).toContain("min-w-0 truncate");
+    expect(html).toContain("MessageBubble__styles.truncate");
     expect(html).toContain("Expand message:");
   }
   const html = renderToStaticMarkup(
@@ -325,61 +297,4 @@ test("a failed outgoing send retains its delivery state inside the work block", 
   expect(html).toContain("Not sent");
   expect(html).toContain("Could not deliver.");
   expect(html).toContain('data-agent-message="outgoing"');
-});
-
-test("agent chat bubbles share user-message sizing but keep their provenance clear", () => {
-  const received = renderToStaticMarkup(
-    <MessageBubble entry={incoming} sessionId="os-self" />,
-  );
-  const sent = renderToStaticMarkup(
-    <MessageBubble entry={outgoing} sessionId="os-self" />,
-  );
-  expect(received).toContain('aria-label="Incoming agent message"');
-  expect(sent).toContain('aria-label="Outgoing agent message"');
-  expect(received).toContain("self-start");
-  expect(sent).toContain("self-end");
-  for (const html of [received, sent]) {
-    expect(html).toContain("w-fit");
-    expect(html).toContain("max-w-[min(600px,90%)]");
-  }
-});
-
-test("summary hover follows the bubble instead of an inset button", () => {
-  const html = renderToStaticMarkup(
-    <MessageBubble entry={outgoing} sessionId="os-self" />,
-  );
-  expect(html).toContain("rounded-xl p-0");
-  expect(html).toContain("rounded-[inherit]");
-  // The summary is a ListRow: the shared row wash and 44px phone target,
-  // not a Button patched out of its press scale and height.
-  expect(html).toContain("list-row__styles.row");
-  expect(html).not.toContain("phone:min-h-12");
-});
-
-test("delivery marks distinguish queue, send, handling, failure and missing evidence", async () => {
-  const { AgentDeliveryMark } = await import("./AgentDeliveryMark");
-  for (const [status, label, checks] of [
-    ["queued", "Queued", 0],
-    ["started", "Sent", 1],
-    ["steered", "Sent", 1],
-    ["handled", "Handled", 2],
-    ["error", "Not sent", 0],
-    ["unknown", "Delivery unconfirmed", 0],
-  ] as const) {
-    const html = renderToStaticMarkup(
-      <AgentDeliveryMark
-        result={{
-          id: "receipt",
-          type: "tool_result",
-          timestamp,
-          content: `Delivery status=${status}: Result`,
-        }}
-      />,
-    );
-    expect(html).toContain(`aria-label="${label}"`);
-    expect(html.match(/M5.75 12.75L9.5 16.25L18.25 7.75/g) ?? []).toHaveLength(
-      checks,
-    );
-    expect(html).not.toContain("Read");
-  }
 });

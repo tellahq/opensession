@@ -19,10 +19,15 @@ import { AGENT_NAME, docTitle, DEFAULT_DOC_TITLE } from "../lib/brand";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
-import { cn } from "../ui/cn";
 import { MENU_ICON, Menu, MenuLabel } from "../ui/menu";
 import { StatusDot } from "../ui/status";
-import { LIBRARY_PAGE, LIBRARY_PAGE_UNDER_BAR } from "../lib/library-classes";
+import {
+  LIBRARY_PAGE,
+  LIBRARY_PAGE_PANEL,
+  LIBRARY_PAGE_PANEL_STYLE,
+  LIBRARY_PAGE_SCROLL,
+} from "../lib/library-classes";
+import { Page } from "../ui/page";
 import { Modal } from "../ui/modal";
 import { CheckStatusIcon } from "./CheckStatusIcon";
 import { IconDotsHorizontal, IconPencil, IconPlus, IconTrash } from "./icons";
@@ -43,23 +48,163 @@ import {
   StatusChip,
 } from "../ui/settings";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
+import * as stylex from "@stylexjs/stylex";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { sx } from "../ui/sx";
+import { cn } from "../ui/cn";
+import { security } from "../lib/integrations.stylex";
+import {
+  color,
+  controlHeight,
+  leading,
+  media,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 
 /* Security is a tool surface hosted inside Settings, so it reads as one of its
    pages: the settings reading column, a SettingsHeader on top, and each group
    of rows on a SettingCard plate. Its two forms are real dialogs (ui/modal)
    rather than hand-rolled overlays, which is what gets them a focus trap. */
 
-/** 16px on phones, so iOS doesn't zoom a focused field; paragraph leading in a
-    textarea. Both reach in from a dialog's body to its fields. */
-const FORM_FIELDS = "[&_textarea]:leading-body";
-/** A link inside a row: the session an entry points at, the page that owns it. */
-const LINK = "cursor-pointer text-link no-underline hover:underline";
+const styles = stylex.create({
+  /** A link inside a row: the session an entry points at, the page that
+   *  owns it. */
+  link: {
+    cursor: "pointer",
+    color: color.link,
+    textDecorationLine: {
+      default: "none",
+      ":hover": { default: null, [media.hover]: "underline" },
+    },
+  },
+  linkEnd: { marginLeft: "auto", flexShrink: 0 },
+  /** Paragraph leading in a dialog's textarea. Stated per width: a media
+   *  rule outranks the field's own leading, which would otherwise win the
+   *  tie. */
+  textarea: {
+    lineHeight: {
+      default: leading.body,
+      [media.phone]: leading.body,
+      [media.desktop]: leading.body,
+    },
+  },
+  runGlyph: {
+    display: "flex",
+    width: controlHeight.xs,
+    height: controlHeight.xs,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  /** CheckStatusIcon draws a 16px glyph; the run list reads it at 14. */
+  runGlyphInk: { display: "flex", scale: security.runGlyphScale },
+  ok: { color: color.green },
+  failed: { color: color.red },
+  top: { alignSelf: "flex-start" },
+  header: {
+    flexDirection: { default: null, [media.phone]: "column" },
+    alignItems: { default: null, [media.phone]: "flex-start" },
+    gap: { default: null, [media.phone]: space.s12 },
+  },
+  tabs: { marginBottom: space.s16, paddingInline: space.s20 },
+  alert: { marginBottom: space.s12 },
+  /** Top-aligned. Stated per width: a media rule outranks the settings
+   *  row's own centring, which would otherwise tie with it. */
+  rowTop: {
+    alignItems: {
+      default: "flex-start",
+      [media.phone]: "flex-start",
+      [media.desktop]: "flex-start",
+    },
+  },
+  clamp: {
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+  },
+  meta: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  mt4: { marginTop: space.s4 },
+  mt8: { marginTop: space.s8 },
+  /** The first group label sits flush. Stated per width: a media rule
+   *  outranks the label's own top margin, which would otherwise win. */
+  flushTop: {
+    marginTop: { default: 0, [media.phone]: 0, [media.desktop]: 0 },
+  },
+  controls: { display: "flex", alignItems: "center", gap: space.s12 },
+  /** The ⋯ is a 44px box on a phone: pull the pair up so the status reads
+   *  on the title's line. */
+  scanControls: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    marginBlock: { default: null, [media.phone]: `calc(-1 * ${space.s12})` },
+  },
+  titleLine: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  runs: {
+    marginTop: space.s8,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s4,
+  },
+  run: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  runRepo: { flexShrink: 0, color: color.fg },
+  runError: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.red,
+  },
+  form: { display: "flex", flexDirection: "column", gap: space.s14 },
+  hint: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  interactive: {
+    display: "flex",
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: space.s10,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  interactiveOn: { cursor: "pointer" },
+  interactiveOff: { opacity: security.unavailableOpacity },
+  checkbox: { marginTop: space.s2 },
+  interactiveHint: {
+    marginTop: space.s2,
+    display: "block",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});
 
 interface Props {
   onOpenSession: (sessionId: string) => void;
-  /** The top bar's action slot when the page has a bar naming it (the new
-   *  layout's Library). Its header's button moves up there. */
-  topbarActionsEl?: HTMLElement | null;
+  /** Shown as a page of the app (the new layout's Library) rather than a
+   *  section of Settings: a `Page` heads it, with its button there. */
+  asPage?: boolean;
 }
 
 interface RecurringScan {
@@ -87,18 +232,17 @@ function scanStatus(status: SecurityScan["status"]) {
 function RunGlyph({ ok, title }: { ok: boolean; title?: string }) {
   return (
     <span
-      className={cn(
-        "flex size-5 shrink-0 items-center justify-center [&_svg]:size-3.5",
-        ok ? "text-green" : "text-red",
-      )}
+      {...stylex.props(styles.runGlyph, ok ? styles.ok : styles.failed)}
       title={title}
     >
-      <CheckStatusIcon kind={ok ? "success" : "failure"} />
+      <span {...stylex.props(styles.runGlyphInk)}>
+        <CheckStatusIcon kind={ok ? "success" : "failure"} />
+      </span>
     </span>
   );
 }
 
-export function Security({ onOpenSession, topbarActionsEl }: Props) {
+export function Security({ onOpenSession, asPage = false }: Props) {
   const [scans, setScans] = useState<SecurityScan[]>([]);
   const [profiles, setProfiles] = useState<ScanProfile[]>([]);
   const [repos, setRepos] = useState<Array<{ id: string }>>([]);
@@ -164,56 +308,67 @@ export function Security({ onOpenSession, topbarActionsEl }: Props) {
     }
   }
 
-  return (
-    <div className={topbarActionsEl ? LIBRARY_PAGE_UNDER_BAR : LIBRARY_PAGE}>
-      <SettingsPanel className="self-start">
-        <SettingsHeader
-          title="Security"
-          barEl={topbarActionsEl}
-          description="deepsec scans across your repos. Every confirmed finding lands as its own PR."
-          className="phone:flex-col phone:items-start phone:gap-3"
-          actions={
-            tab === "profiles" ? (
-              <Button
-                variant="primary"
-                icon={<IconPlus size={20} />}
-                onClick={() => setEditProfile("new")}
-              >
-                New profile
-              </Button>
-            ) : (
-              <Button
-                variant="primary"
-                icon={<IconPlus size={20} />}
-                onClick={() => setShowNewScan(true)}
-              >
-                New scan
-              </Button>
-            )
-          }
-        />
+  const primary =
+    tab === "profiles" ? (
+      <Button
+        variant="primary"
+        icon={<IconPlus size={20} />}
+        onClick={() => setEditProfile("new")}
+      >
+        New profile
+      </Button>
+    ) : (
+      <Button
+        variant="primary"
+        icon={<IconPlus size={20} />}
+        onClick={() => setShowNewScan(true)}
+      >
+        New scan
+      </Button>
+    );
+  const views = (
+    <Segmented
+      label="Security view"
+      size={asPage ? "sm" : undefined}
+      value={tab}
+      onValueChange={(next) =>
+        setTab(next === "profiles" ? "profiles" : "scans")
+      }
+    >
+      <SegmentedOption value="scans">Scans {scans.length}</SegmentedOption>
+      <SegmentedOption value="profiles">
+        Profiles {profiles.length}
+      </SegmentedOption>
+    </Segmented>
+  );
+  const body = (
+    <div className={asPage ? LIBRARY_PAGE_SCROLL : LIBRARY_PAGE}>
+      <SettingsPanel
+        className={cn(
+          stylex.props(styles.top).className,
+          asPage && LIBRARY_PAGE_PANEL,
+        )}
+        style={asPage ? LIBRARY_PAGE_PANEL_STYLE : undefined}
+      >
+        {!asPage && (
+          <SettingsHeader
+            title="Security"
+            description="deepsec scans across your repos. Every confirmed finding lands as its own PR."
+            className={stylex.props(styles.header).className}
+            actions={primary}
+          />
+        )}
 
         {/* The tab bar takes the card's own inset, so it sits over the rows it
-            switches rather than over the page. */}
-        <div className="mb-4 px-5">
-          <Segmented
-            label="Security view"
-            value={tab}
-            onValueChange={(next) =>
-              setTab(next === "profiles" ? "profiles" : "scans")
-            }
-          >
-            <SegmentedOption value="scans">
-              Scans {scans.length}
-            </SegmentedOption>
-            <SegmentedOption value="profiles">
-              Profiles {profiles.length}
-            </SegmentedOption>
-          </Segmented>
-        </div>
+            switches rather than over the page. As a page it sits in the
+            header row instead. */}
+        {!asPage && <div {...stylex.props(styles.tabs)}>{views}</div>}
 
         {error && (
-          <InlineAlert className="mb-3" onDismiss={() => setError(null)}>
+          <InlineAlert
+            className={stylex.props(styles.alert).className}
+            onDismiss={() => setError(null)}
+          >
             {error}
           </InlineAlert>
         )}
@@ -230,13 +385,18 @@ export function Security({ onOpenSession, topbarActionsEl }: Props) {
               </EmptyState>
             ) : (
               profiles.map((p) => (
-                <SettingRow key={p.id} className="items-start">
+                <SettingRow
+                  key={p.id}
+                  className={stylex.props(styles.rowTop).className}
+                >
                   <SettingRowText>
                     <SettingRowTitle>{p.name}</SettingRowTitle>
-                    <SettingRowDescription className="line-clamp-2">
+                    <SettingRowDescription
+                      className={stylex.props(styles.clamp).className}
+                    >
                       {p.prompt}
                     </SettingRowDescription>
-                    <div className="mt-1 text-meta text-faint">
+                    <div {...stylex.props(styles.meta, styles.mt4)}>
                       by {p.createdBy}
                     </div>
                   </SettingRowText>
@@ -275,7 +435,9 @@ export function Security({ onOpenSession, topbarActionsEl }: Props) {
           <>
             {recurring.length > 0 && (
               <>
-                <SettingsGroupLabel className="mt-0">
+                <SettingsGroupLabel
+                  className={stylex.props(styles.flushTop).className}
+                >
                   Recurring
                 </SettingsGroupLabel>
                 <SettingCard>
@@ -290,7 +452,9 @@ export function Security({ onOpenSession, topbarActionsEl }: Props) {
                             : ""}
                         </SettingRowDescription>
                       </SettingRowText>
-                      <SettingRowControl className="flex items-center gap-3">
+                      <SettingRowControl
+                        className={stylex.props(styles.controls).className}
+                      >
                         {r.lastRunStatus === "ok" ||
                         r.lastRunStatus === "error" ? (
                           <RunGlyph
@@ -306,7 +470,10 @@ export function Security({ onOpenSession, topbarActionsEl }: Props) {
                           label={r.enabled ? "On" : "Off"}
                           dot={r.enabled ? "var(--green)" : "var(--text-faint)"}
                         />
-                        <a className={LINK} href={`${BASE_PATH}/automations`}>
+                        <a
+                          {...stylex.props(styles.link)}
+                          href={`${BASE_PATH}/automations`}
+                        >
                           Manage
                         </a>
                       </SettingRowControl>
@@ -324,9 +491,12 @@ export function Security({ onOpenSession, topbarActionsEl }: Props) {
                 </EmptyState>
               ) : (
                 scans.map((s) => (
-                  <SettingRow key={s.id} className="items-start">
+                  <SettingRow
+                    key={s.id}
+                    className={stylex.props(styles.rowTop).className}
+                  >
                     <SettingRowText>
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div {...stylex.props(styles.titleLine)}>
                         <SettingRowTitle>
                           {s.interactive ? "Interactive scan" : "Scan"} ·{" "}
                           {s.repos.map(repoLabel).join(", ")}
@@ -339,16 +509,18 @@ export function Security({ onOpenSession, topbarActionsEl }: Props) {
                       </div>
 
                       {s.instructions && (
-                        <SettingRowDescription className="line-clamp-2">
+                        <SettingRowDescription
+                          className={stylex.props(styles.clamp).className}
+                        >
                           {s.instructions}
                         </SettingRowDescription>
                       )}
 
-                      <div className="mt-2 flex flex-col gap-1">
+                      <div {...stylex.props(styles.runs)}>
                         {s.sessions.map((ref) => (
                           <div
                             key={ref.repo + ref.sessionId}
-                            className="flex min-w-0 items-center gap-2 text-label text-dim"
+                            {...stylex.props(styles.run)}
                           >
                             {ref.status === "running" ? (
                               <StatusDot state="running" title="Running" />
@@ -358,12 +530,12 @@ export function Security({ onOpenSession, topbarActionsEl }: Props) {
                                 title={ref.error}
                               />
                             )}
-                            <span className="shrink-0 text-fg">
+                            <span {...stylex.props(styles.runRepo)}>
                               {repoLabel(ref.repo)}
                             </span>
                             {ref.error && (
                               <span
-                                className="truncate text-red"
+                                {...stylex.props(styles.runError)}
                                 title={ref.error}
                               >
                                 {ref.error}
@@ -371,7 +543,7 @@ export function Security({ onOpenSession, topbarActionsEl }: Props) {
                             )}
                             {ref.sessionId && (
                               <a
-                                className={cn(LINK, "ml-auto shrink-0")}
+                                {...stylex.props(styles.link, styles.linkEnd)}
                                 href={`${BASE_PATH}/session/${ref.sessionId}`}
                                 onClick={(e) => {
                                   e.preventDefault();
@@ -385,16 +557,16 @@ export function Security({ onOpenSession, topbarActionsEl }: Props) {
                         ))}
                       </div>
 
-                      <div className="mt-2 text-meta text-faint">
+                      <div {...stylex.props(styles.meta, styles.mt8)}>
                         started {relativeTime(s.createdAt)}
                         {s.finishedAt &&
                           ` · finished ${relativeTime(s.finishedAt)}`}
                         {` · by ${s.createdBy}`}
                       </div>
                     </SettingRowText>
-                    {/* The ⋯ is a 44px box on a phone: pull the pair up so
-                        the status reads on the title's line. */}
-                    <SettingRowControl className="flex items-center gap-2 phone:-my-3">
+                    <SettingRowControl
+                      className={stylex.props(styles.scanControls).className}
+                    >
                       <StatusChip {...scanStatus(s.status)} />
                       <Menu.Root>
                         <Menu.Trigger
@@ -450,6 +622,12 @@ export function Security({ onOpenSession, topbarActionsEl }: Props) {
         />
       </SettingsPanel>
     </div>
+  );
+  if (!asPage) return body;
+  return (
+    <Page title="Security" controls={views} action={primary} scroll={false}>
+      {body}
+    </Page>
   );
 }
 
@@ -526,18 +704,18 @@ function NewScanModal({
         if (!starting) onOpenChange(next);
       }}
     >
-      <Modal.Content width="xl" className={FORM_FIELDS} initialFocus={repoRef}>
+      <Modal.Content width="xl" initialFocus={repoRef}>
         <Modal.Header
           title="New scan"
           description="Start a search for findings across your repositories."
         />
 
-        <div className="flex flex-col gap-3.5">
+        <div {...stylex.props(styles.form)}>
           {/* self-start: the track hugs its two options. A flex column stretches
               its children, and a stretched segmented control is a full-width
               well with a knob sitting in one corner of it. */}
           <Segmented
-            className="self-start"
+            xstyle={styles.top}
             label="Scan scope"
             value={scope}
             onValueChange={(next) => {
@@ -577,7 +755,7 @@ function NewScanModal({
               onChange={setProfileId}
             />
             {profiles.length === 0 && (
-              <span className="text-supporting text-faint">
+              <span {...sx(styles.hint, SELECTABLE)}>
                 No profiles yet. A profile tells a scan how to read your code.
               </span>
             )}
@@ -585,6 +763,7 @@ function NewScanModal({
 
           <Field label="Instructions for this scan (optional)">
             <Textarea
+              xstyle={styles.textarea}
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               rows={3}
@@ -605,27 +784,27 @@ function NewScanModal({
               disabled={!canRecur}
             />
             {!singleRepo && (
-              <span className="text-supporting text-faint">
+              <span {...sx(styles.hint, SELECTABLE)}>
                 Recurring and interactive scans take one repository at a time.
               </span>
             )}
           </Field>
 
           <label
-            className={cn(
-              "flex flex-row items-start gap-2.5 text-label font-medium text-dim",
-              canInteractive ? "cursor-pointer" : "opacity-50",
+            {...stylex.props(
+              styles.interactive,
+              canInteractive ? styles.interactiveOn : styles.interactiveOff,
             )}
           >
             <Checkbox
-              className="mt-0.5"
+              xstyle={styles.checkbox}
               checked={canInteractive && interactive}
               disabled={!canInteractive}
               onCheckedChange={setInteractive}
             />
             <span>
               Interactive mode
-              <span className="mt-0.5 block text-label font-normal text-faint">
+              <span {...stylex.props(styles.interactiveHint)}>
                 Instead of scanning end to end, {AGENT_NAME} shapes the threat
                 model with you in a session first.
               </span>
@@ -714,13 +893,13 @@ function ProfileModal({
         if (!saving) onOpenChange(next);
       }}
     >
-      <Modal.Content width="xl" className={FORM_FIELDS} initialFocus={nameRef}>
+      <Modal.Content width="xl" initialFocus={nameRef}>
         <Modal.Header
           title={initial ? `Edit "${initial.name}"` : "New scan profile"}
           description="A profile tells every scan that uses it how to read your code."
         />
 
-        <div className="flex flex-col gap-3.5">
+        <div {...stylex.props(styles.form)}>
           <Field label="Name">
             <Input
               ref={nameRef}
@@ -732,6 +911,7 @@ function ProfileModal({
 
           <Field label="Threat model">
             <Textarea
+              xstyle={styles.textarea}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               rows={8}

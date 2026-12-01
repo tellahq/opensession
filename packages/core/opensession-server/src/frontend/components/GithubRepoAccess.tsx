@@ -1,4 +1,47 @@
+import * as stylex from "@stylexjs/stylex";
 import { Button } from "../ui/button";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { sx } from "../ui/sx";
+import { color, leading, space, text, weight } from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  section: {
+    marginTop: space.s12,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+  },
+  supporting: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  lead: { fontWeight: weight.medium, color: color.fg },
+  list: {
+    margin: 0,
+    marginTop: space.s4,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s4,
+    listStyle: "none",
+    padding: 0,
+  },
+  item: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    columnGap: space.s8,
+  },
+  login: { wordBreak: "break-all", color: color.fg },
+  kind: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
+  note: { margin: 0, lineHeight: leading.snug },
+  actions: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s8,
+  },
+});
 
 export function GithubRepoAccess({
   installations,
@@ -12,34 +55,37 @@ export function GithubRepoAccess({
   onRefresh: () => void;
 }) {
   return (
-    <section aria-label="GitHub repository access" className="mt-3 space-y-2">
-      <div className="text-supporting text-dim">
-        <span className="font-medium text-fg">Installed on</span>
+    <section
+      aria-label="GitHub repository access"
+      {...stylex.props(styles.section)}
+    >
+      <div {...sx(styles.supporting, SELECTABLE)}>
+        <span {...stylex.props(styles.lead)}>Installed on</span>
         {installations === undefined ? (
           <span>: Couldn’t check installed accounts.</span>
         ) : installations.length === 0 ? (
           <span>: No accounts yet.</span>
         ) : (
-          <ul className="m-0 mt-1 list-none space-y-1 p-0">
+          <ul {...stylex.props(styles.list)}>
             {installations.map(({ login, type }) => (
-              <li key={login} className="flex flex-wrap items-baseline gap-x-2">
-                <span className="break-all text-fg">{login}</span>
+              <li key={login} {...stylex.props(styles.item)}>
+                <span {...stylex.props(styles.login)}>{login}</span>
                 {type === "Organization" ? (
-                  <span className="text-meta text-faint">Organization</span>
+                  <span {...stylex.props(styles.kind)}>Organization</span>
                 ) : type === "User" ? (
-                  <span className="text-meta text-faint">Personal account</span>
+                  <span {...stylex.props(styles.kind)}>Personal account</span>
                 ) : null}
               </li>
             ))}
           </ul>
         )}
       </div>
-      <p className="m-0 text-supporting leading-snug text-dim">
+      <p {...sx([styles.supporting, styles.note], SELECTABLE)}>
         Missing repos? Grant the App access to more repositories. A private App
         installs only on the account that owns it, so to reach another account,
         add it under Settings, Integrations, GitHub.
       </p>
-      <div className="flex flex-wrap items-center gap-2">
+      <div {...stylex.props(styles.actions)}>
         {installUrl && (
           <Button
             size="sm"

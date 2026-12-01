@@ -19,6 +19,7 @@ import {
 } from "../lib/api";
 import type { PrReviewThread } from "../lib/api/prs";
 import { errorMessage } from "../lib/error-message";
+import { prLoadProblem, type PrLoadProblem } from "../lib/pr-load-problem";
 import { pollWhileVisible, PR_WEBHOOK_FALLBACK_POLL_MS } from "../lib/poll";
 import { reviewDiffLoadPolicy } from "../lib/review-diff";
 import type {
@@ -73,7 +74,7 @@ export function usePrData({
     pr?.changedFiles ?? 0,
   );
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadProblem, setLoadProblem] = useState<PrLoadProblem | null>(null);
   const [diffLoading, setDiffLoading] = useState(true);
   const [diffError, setDiffError] = useState<string | null>(null);
 
@@ -144,7 +145,7 @@ export function usePrData({
         prResult = data;
         if (isCurrent()) {
           setPr(data);
-          setLoadError(null);
+          setLoadProblem(null);
         }
         commitDiff();
       })
@@ -152,7 +153,9 @@ export function usePrData({
         prSettled = true;
         prResult = null;
         if (isCurrent()) {
-          setLoadError(errorMessage(error, "Failed to load the pull request."));
+          setLoadProblem(
+            prLoadProblem(error, "Failed to load the pull request."),
+          );
         }
         commitDiff();
       })
@@ -226,7 +229,7 @@ export function usePrData({
   const resetTargetState = useEffectEvent(onTargetReset);
   useEffect(() => {
     setLoading(true);
-    setLoadError(null);
+    setLoadProblem(null);
     setDiffLoading(true);
     setDiffError(null);
     setPr(null);
@@ -450,9 +453,21 @@ export function usePrData({
 
   const retryPr = () => {
     setLoading(true);
-    setLoadError(null);
+    setLoadProblem(null);
     void load(true);
   };
+  // A rate limit ends at a known time: read again the moment it lifts instead
+  // of waiting out the fallback poll.
+  const retryAt =
+    loadProblem?.kind === "rate-limited" ? loadProblem.retryAt : null;
+  useEffect(() => {
+    if (!retryAt) return;
+    const timer = setTimeout(
+      () => void loadForEffect(true),
+      Math.max(0, retryAt - Date.now()) + 1_000,
+    );
+    return () => clearTimeout(timer);
+  }, [retryAt]);
   const retryDiff = () => {
     setDiffLoading(true);
     setDiffError(null);
@@ -471,7 +486,8 @@ export function usePrData({
     diffOutOfDate,
     diffLoadPolicy,
     loading,
-    loadError,
+    loadError: loadProblem?.detail ?? null,
+    loadRateLimited: loadProblem?.kind === "rate-limited",
     diffLoading,
     diffError,
     load,

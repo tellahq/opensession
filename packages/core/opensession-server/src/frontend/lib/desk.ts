@@ -91,3 +91,80 @@ export const DESK_SUGGESTIONS = [
 export function deskSuggestionText(suggestion: string): string {
   return suggestion.endsWith("…") ? `${suggestion.slice(0, -1)} ` : suggestion;
 }
+
+/**
+ * The Desk shows one exchange at a time: your last message and what came
+ * after it. Earlier turns are already compacted out of the model's context
+ * (server desk.ts, DESK_COMPACTION), so the view drops them too, behind a
+ * "Show earlier" toggle. An indexed transcript is trimmed at the same point,
+ * and live entries the index does not know yet always stay.
+ */
+/** What the Desk renders of its transcript, and whether anything was cut. */
+export interface DeskExchange<E, I> {
+  entries: E[];
+  index: I[] | undefined;
+  trimmed: boolean;
+}
+
+export function deskLatestExchange<
+  E extends { id: string; type: string; turnBoundary?: boolean },
+  I extends { id: string; role: string },
+>(entries: readonly E[], index: readonly I[] | undefined): DeskExchange<E, I> {
+  if (index && index.length > 0) {
+    const cut = index.findLastIndex((entry) => entry.role === "user");
+    if (cut <= 0)
+      return { entries: [...entries], index: [...index], trimmed: false };
+    const kept = index.slice(cut);
+    const keptIds = new Set(kept.map((entry) => entry.id));
+    const indexed = new Set(index.map((entry) => entry.id));
+    return {
+      entries: entries.filter(
+        (entry) => keptIds.has(entry.id) || !indexed.has(entry.id),
+      ),
+      index: kept,
+      trimmed: true,
+    };
+  }
+  const cut = entries.findLastIndex(
+    (entry) => entry.type === "user" && !entry.turnBoundary,
+  );
+  if (cut <= 0)
+    return { entries: [...entries], index: undefined, trimmed: false };
+  return { entries: entries.slice(cut), index: undefined, trimmed: true };
+}
+
+const deskItemSchema = z.object({
+  sessionId: z.string(),
+  title: z.string(),
+  repo: z.string().optional(),
+  lastActivity: z.string(),
+  question: z.object({ text: z.string() }).optional(),
+  pr: z.object({ number: z.number() }).optional(),
+});
+
+const deskStateSchema = z.object({
+  waiting: z.array(deskItemSchema),
+  review: z.array(deskItemSchema),
+  running: z.array(deskItemSchema),
+  more: z.object({
+    waiting: z.number(),
+    review: z.number(),
+    running: z.number(),
+  }),
+});
+
+export type DeskBoardItem = z.infer<typeof deskItemSchema>;
+export type DeskBoardState = z.infer<typeof deskStateSchema>;
+
+/** Your sessions as the Desk sees them: waiting on you, finished and unread,
+ *  and running (server desk-state.ts). */
+export async function fetchDeskState(
+  signal?: AbortSignal,
+): Promise<DeskBoardState> {
+  const user = encodeURIComponent(getCurrentUser());
+  const body = await request<unknown>(`/desk/state?user=${user}`, {
+    signal,
+    label: "Couldn't load your sessions",
+  });
+  return deskStateSchema.parse(body);
+}

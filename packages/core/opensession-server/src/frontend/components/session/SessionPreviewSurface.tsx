@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { VIEWER_REVIEW_MAIN } from "../../lib/session-viewer-classes";
 import { IconArrowUpRight, IconCopy, IconGlobe } from "../icons";
 import { Button } from "../../ui/button";
@@ -6,6 +7,14 @@ import { BrowserPane } from "../BrowserPane";
 import { keptFrameKey } from "../../lib/kept-frames";
 import { LINK_FRAME, PREVIEW_FRAME } from "../../lib/preview-url";
 import { PortalPane } from "../PortalPane";
+import {
+  color,
+  geometry,
+  leading,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 
 interface StagingDeployment {
   status: string;
@@ -123,9 +132,7 @@ function SessionStagingPane({
           allow={PREVIEW_FRAME.allow}
           leading={
             deployment.status !== "Ready" ? (
-              <span className="mr-1 shrink-0 text-xs text-dim">
-                {deployment.status}…
-              </span>
+              <span {...stylex.props(styles.status)}>{deployment.status}…</span>
             ) : undefined
           }
           actions={
@@ -148,13 +155,11 @@ function SessionStagingPane({
   // than show a blocked frame.
   return (
     <div className={VIEWER_REVIEW_MAIN}>
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-        <IconGlobe size={40} className="text-dim" />
-        <div className="flex flex-col items-center gap-1">
-          <div className="text-base font-medium text-fg">
-            Preview environment
-          </div>
-          <div className="text-xs text-dim">
+      <div {...stylex.props(styles.fallback)}>
+        <IconGlobe size={40} {...stylex.props(styles.dim)} />
+        <div {...stylex.props(styles.heading)}>
+          <div {...stylex.props(styles.title)}>Preview environment</div>
+          <div {...stylex.props(styles.small, styles.dim)}>
             {deployment?.status === "Ready"
               ? "Test this PR on real infra"
               : `Deploy is ${(deployment?.status ?? "building").toLowerCase()}…`}
@@ -176,10 +181,45 @@ function SessionStagingPane({
         >
           Copy link
         </Button>
-        <div className="max-w-xs text-xs leading-relaxed text-dim">
+        <div {...stylex.props(styles.small, styles.note, styles.dim)}>
           Opens in a new tab. This deploy isn&apos;t set up to embed here yet.
         </div>
       </div>
     </div>
   );
 }
+
+const styles = stylex.create({
+  status: {
+    marginRight: space.s4,
+    flexShrink: 0,
+    fontSize: text.label,
+    lineHeight: leading.small,
+    color: color.dim,
+  },
+  fallback: {
+    display: "flex",
+    flex: 1,
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s16,
+    padding: space.s32,
+    textAlign: "center",
+  },
+  dim: { color: color.dim },
+  heading: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: space.s4,
+  },
+  title: {
+    fontSize: text.body,
+    lineHeight: leading.body,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  small: { fontSize: text.label, lineHeight: leading.small },
+  note: { maxWidth: geometry.measureNarrow, lineHeight: leading.relaxed },
+});
