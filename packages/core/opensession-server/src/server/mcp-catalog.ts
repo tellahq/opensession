@@ -65,6 +65,7 @@ import { createScriptsMcpServer } from "./scripts-mcp";
 import { createGpuMcpServer } from "./gpu-mcp";
 import { createPortalsMcpServer } from "./portals-mcp";
 import { createChartsMcpServer } from "./charts-mcp";
+import { createChartMogulMcpServer } from "./chartmogul-mcp";
 import { createHtmlMcpServer } from "./html-mcp";
 import { createCommentsMcpServer } from "./comments-mcp";
 import { createDesktopMcpServer } from "./desktop-mcp";
@@ -605,6 +606,17 @@ export const MCP_SERVER_CATALOG: McpServerCatalogEntry[] = [
     runClasses: ["interactive"],
     note: "The team space and the driver's private space. Writes go through the docs worker, so an open page updates live; automations get none.",
     build: () => createDocsMcpServer({ sessionId: SESSION_ID, user: USER }),
+  },
+  {
+    name: "opensession-chartmogul",
+    summary: INTERNAL_MCP_CAPABILITIES["opensession-chartmogul"].summary,
+    source: "packages/core/opensession-server/src/server/chartmogul-mcp.ts",
+    wiring: ["packages/core/opensession-server/src/server/interactive-mcp.ts"],
+    runClasses: ["interactive"],
+    condition:
+      "Only once the instance has a ChartMogul API key (the ChartMogul page in Library connects one).",
+    note: "Read-only: every tool is a GET with the instance key, which the agent never sees. Interactive-only because revenue and customer names are company data.",
+    build: () => createChartMogulMcpServer(),
   },
   {
     name: "opensession-turn",

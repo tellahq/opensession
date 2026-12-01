@@ -64,7 +64,7 @@ interface AppSidebarProps {
     panelIcon: ReactNode;
     sidebarToggleKeys: string[] | null;
     /** Feeds the Update nudge: beside Settings in the account footer, or an
-     *  icon above your account in the new layout's minibar. */
+     *  icon above Settings in the new layout's minibar. */
     addHandler: ComponentProps<typeof UpdatePill>["addHandler"];
   };
   shell: Pick<
@@ -259,7 +259,10 @@ export function AppSidebar({
             </Tooltip>
           </div>
           {!isPhone && !sidebarCollapsed && (
-            <div className="@container/server-health flex min-w-0 flex-1 items-center justify-center">
+            <div
+              data-own-size=""
+              className="@container/server-health flex min-w-0 flex-1 items-center justify-center"
+            >
               <ServerHealthMonitor />
             </div>
           )}
@@ -303,6 +306,7 @@ export function AppSidebar({
           reportsActive={route.view === "reports"}
           databasesActive={route.view === "databases"}
           analyticsActive={route.view === "analytics"}
+          chartmogulActive={route.view === "chartmogul"}
           showDraftRow={productEmpty && githubConnectionState !== "loading"}
           footerAccessory={
             newLayout ? undefined : (
@@ -319,7 +323,6 @@ export function AppSidebar({
           // the session's top bar.
           headerActionsEl={mobileDetail ? null : headerActionsEl}
           catchUpActive={route.view === "catchup"}
-          inboxActive={route.view === "inbox"}
           docsRoute={
             route.view === "docs"
               ? { space: route.space, path: route.path }

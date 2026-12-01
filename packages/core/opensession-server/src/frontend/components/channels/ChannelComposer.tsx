@@ -7,10 +7,7 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import {
-  encodeSlackMentions,
-  type SlackMentionUser,
-} from "../../../shared/slack-mentions";
+import { type SlackMentionUser } from "../../../shared/slack-mentions";
 import { fetchSlackUsers } from "../../lib/api/shipped-changes";
 import { SLACK_UPLOAD_MAX_BYTES } from "../../lib/api/slack-channels";
 import {
@@ -24,6 +21,15 @@ import {
 } from "../../lib/channel-format";
 import { noAutofill } from "../../lib/composer-autofill";
 import { readDraft, saveDraft } from "../../lib/channel-drafts";
+import {
+  broadcastMatches,
+  channelContextAt,
+  channelMatches,
+  encodeComposerText,
+  type Broadcast,
+} from "../../lib/channel-compose-tokens";
+import { peekConversations } from "../../lib/slack-conversations";
+import type { Conversation } from "../../lib/api/slack-channels";
 import { emojiContextAt, emojiMatches, type EmojiEntry } from "../../lib/emoji";
 import { pickFiles } from "../../lib/file-picker";
 import { isApple } from "../../lib/platform";
@@ -58,6 +64,8 @@ import { UserAvatar } from "../UserAvatar";
 import { schedulePresets } from "../../../shared/slack-scheduled";
 
 import { EmojiPicker } from "./EmojiPicker";
+import { ConversationGlyph } from "./ConversationList";
+import { LinkDialog } from "./LinkDialog";
 import { clockOptions } from "../../lib/time";
 
 const CLOCK_GLYPH = <IconClock size={22} />;
@@ -87,27 +95,74 @@ const FORMATS: (
     keys: [MOD, "⇧", "X"],
   },
   "|",
-  { kind: "link", label: "Link", icon: <IconLink size={20} /> },
+  {
+    kind: "link",
+    label: "Link",
+    icon: <IconLink size={20} />,
+    keys: [MOD, "⇧", "U"],
+  },
   "|",
   {
     kind: "ordered",
     label: "Ordered list",
     icon: <IconListOrdered size={20} />,
+    keys: [MOD, "⇧", "7"],
   },
   {
     kind: "bullet",
     label: "Bulleted list",
     icon: <IconListBullet size={20} />,
+    keys: [MOD, "⇧", "8"],
   },
   "|",
-  { kind: "quote", label: "Quote", icon: <IconQuote size={20} /> },
-  { kind: "code", label: "Code", icon: <IconCode size={20} /> },
-  { kind: "codeblock", label: "Code block", icon: <IconCodeBlock size={20} /> },
+  {
+    kind: "quote",
+    label: "Quote",
+    icon: <IconQuote size={20} />,
+    keys: [MOD, "⇧", "9"],
+  },
+  {
+    kind: "code",
+    label: "Code",
+    icon: <IconCode size={20} />,
+    keys: [MOD, "⇧", "C"],
+  },
+  {
+    kind: "codeblock",
+    label: "Code block",
+    icon: <IconCodeBlock size={20} />,
+    keys: [MOD, "⌥", "⇧", "C"],
+  },
 ];
 
 type Suggestion =
   | { kind: "person"; user: SlackMentionUser }
+  | { kind: "broadcast"; broadcast: Broadcast }
+  | { kind: "channel"; conversation: Conversation }
   | { kind: "emoji"; entry: EmojiEntry };
+
+/** Slack's formatting keys with Shift held, by the key's place on the
+ *  keyboard (Shift+7 types "&" on many layouts). */
+const SHIFT_FORMATS = new Map<string, FormatKind>([
+  ["KeyX", "strike"],
+  ["KeyC", "code"],
+  ["Digit7", "ordered"],
+  ["Digit8", "bullet"],
+  ["Digit9", "quote"],
+]);
+
+function suggestionKey(suggestion: Suggestion): string {
+  switch (suggestion.kind) {
+    case "person":
+      return suggestion.user.id;
+    case "broadcast":
+      return `@${suggestion.broadcast.name}`;
+    case "channel":
+      return suggestion.conversation.id;
+    case "emoji":
+      return suggestion.entry.name;
+  }
+}
 
 const ATTACH_GLYPH = <IconPaperclip size={22} />;
 
@@ -230,25 +285,35 @@ export function ChannelComposer({
   useEffect(() => focusAtEnd(), []);
 
   const mention = mentionContextAt(draft, caret);
-  const emoji = mention ? null : emojiContextAt(draft, caret);
-  const context = mention ?? emoji;
+  const channel = mention ? null : channelContextAt(draft, caret);
+  const emoji = mention || channel ? null : emojiContextAt(draft, caret);
+  const context = mention ?? channel ?? emoji;
   const suggestions: Suggestion[] =
-    context && context.start !== dismissedAt
-      ? mention
-        ? users
-            .filter((user) => {
-              const q = mention.query.toLowerCase();
-              return (
-                user.name.toLowerCase().includes(q) ||
-                !!user.realName?.toLowerCase().includes(q)
-              );
-            })
-            .slice(0, 6)
-            .map((user) => ({ kind: "person" as const, user }))
-        : emojiMatches(emoji!.query)
-            .slice(0, 6)
-            .map((entry) => ({ kind: "emoji" as const, entry }))
-      : [];
+    !context || context.start === dismissedAt
+      ? []
+      : mention
+        ? [
+            ...broadcastMatches(mention.query).map((broadcast) => ({
+              kind: "broadcast" as const,
+              broadcast,
+            })),
+            ...users
+              .filter((user) => {
+                const q = mention.query.toLowerCase();
+                return (
+                  user.name.toLowerCase().includes(q) ||
+                  !!user.realName?.toLowerCase().includes(q)
+                );
+              })
+              .map((user) => ({ kind: "person" as const, user })),
+          ].slice(0, 6)
+        : channel
+          ? channelMatches(peekConversations() ?? [], channel.query).map(
+              (conversation) => ({ kind: "channel" as const, conversation }),
+            )
+          : emojiMatches(emoji!.query)
+              .slice(0, 6)
+              .map((entry) => ({ kind: "emoji" as const, entry }));
   const active = suggestions[Math.min(highlight, suggestions.length - 1)];
 
   function setDraft(value: string, picked: Map<string, string> = mentions) {
@@ -298,12 +363,45 @@ export function ChannelComposer({
     setText(next.value, next.start, next.end);
   }
 
+  // The selection a link is being added over, while its dialog is open.
+  const [linking, setLinking] = useState<{
+    start: number;
+    end: number;
+    text: string;
+    url: string;
+  } | null>(null);
+  function openLink() {
+    const el = textRef.current;
+    const start = el?.selectionStart ?? draft.length;
+    const end = el?.selectionEnd ?? draft.length;
+    const selected = draft.slice(start, end);
+    const isUrl = /^https?:\/\/\S+$/.test(selected);
+    setLinking({
+      start,
+      end,
+      text: isUrl ? "" : selected,
+      url: isUrl ? selected : "",
+    });
+  }
+  function saveLink(text: string, url: string) {
+    if (!linking) return;
+    const link = text ? `<${url}|${text}>` : `<${url}>`;
+    const value =
+      draft.slice(0, linking.start) + link + draft.slice(linking.end);
+    setLinking(null);
+    setText(value, linking.start + link.length);
+  }
+
   function pick(suggestion: Suggestion) {
     if (!context) return;
     const replacement =
       suggestion.kind === "person"
         ? `@${suggestion.user.name} `
-        : suggestion.entry.char;
+        : suggestion.kind === "broadcast"
+          ? `@${suggestion.broadcast.name} `
+          : suggestion.kind === "channel"
+            ? `#${suggestion.conversation.name} `
+            : suggestion.entry.char;
     const picked =
       suggestion.kind === "person"
         ? new Map(mentions).set(suggestion.user.name, suggestion.user.id)
@@ -319,7 +417,10 @@ export function ChannelComposer({
     const text = draft.trim();
     if (!canSend || !onSchedule || attachments.length) return;
     setSending(true);
-    const done = await onSchedule(encodeSlackMentions(text, mentions), postAt);
+    const done = await onSchedule(
+      encodeComposerText(text, mentions, peekConversations() ?? []),
+      postAt,
+    );
     setSending(false);
     if (done) {
       setDraft("", new Map());
@@ -331,39 +432,50 @@ export function ChannelComposer({
   async function send() {
     const text = draft.trim();
     if (!canSend) return;
-    setSending(true);
+    // Clear at once, as Slack does: the message shows in the conversation
+    // while it sends. A failed send puts it all back.
+    const kept = { draft, attachments, broadcast, mentions };
+    setAttachments([]);
+    setDraft("", new Map());
+    setCaret(0);
+    setBroadcast(false);
+    setMentions(new Map());
     const sent = await onSend(
-      encodeSlackMentions(text, mentions),
+      encodeComposerText(text, mentions, peekConversations() ?? []),
       broadcast,
       attachments.map((attachment) => attachment.file),
     );
-    setSending(false);
     if (sent) {
-      for (const attachment of attachments)
+      for (const attachment of kept.attachments)
         if (attachment.url) URL.revokeObjectURL(attachment.url);
-      setAttachments([]);
-      setDraft("", new Map());
-      setCaret(0);
-      setBroadcast(false);
-      setMentions(new Map());
+      return;
     }
+    setAttachments(kept.attachments);
+    setDraft(kept.draft, kept.mentions);
+    setCaret(kept.draft.length);
+    setBroadcast(kept.broadcast);
+    setMentions(kept.mentions);
   }
 
   return (
     <div className="relative">
+      <LinkDialog
+        initial={linking}
+        onSave={saveLink}
+        onClose={() => {
+          setLinking(null);
+          textRef.current?.focus();
+        }}
+      />
       {suggestions.length > 0 && (
         <div
           role="listbox"
-          aria-label={mention ? "People" : "Emoji"}
+          aria-label={mention ? "People" : channel ? "Channels" : "Emoji"}
           className="absolute right-0 bottom-full left-0 z-float mb-1 flex flex-col gap-0.5 rounded-popup bg-panel p-1 shadow-ring-md"
         >
           {suggestions.map((suggestion, index) => (
             <ListRow
-              key={
-                suggestion.kind === "person"
-                  ? suggestion.user.id
-                  : suggestion.entry.name
-              }
+              key={suggestionKey(suggestion)}
               role="option"
               aria-selected={suggestion === active}
               className={cn(
@@ -390,6 +502,25 @@ export function ChannelComposer({
                         {suggestion.user.realName}
                       </span>
                     )}
+                </>
+              ) : suggestion.kind === "broadcast" ? (
+                <>
+                  <span className="font-medium text-fg">
+                    @{suggestion.broadcast.name}
+                  </span>
+                  <span className="truncate text-meta text-faint">
+                    {suggestion.broadcast.hint}
+                  </span>
+                </>
+              ) : suggestion.kind === "channel" ? (
+                <>
+                  <ConversationGlyph
+                    conversation={suggestion.conversation}
+                    size={20}
+                  />
+                  <span className="font-medium text-fg">
+                    {suggestion.conversation.name}
+                  </span>
                 </>
               ) : (
                 <>
@@ -433,7 +564,9 @@ export function ChannelComposer({
                     aria-label={item.label}
                     disabled={disabled}
                     onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => format(item.kind)}
+                    onClick={() =>
+                      item.kind === "link" ? openLink() : format(item.kind)
+                    }
                   />
                 </Tooltip>
               ),
@@ -514,9 +647,25 @@ export function ChannelComposer({
               format("italic");
               return;
             }
-            if (mod && event.shiftKey && event.key.toLowerCase() === "x") {
+            if (
+              mod &&
+              event.shiftKey &&
+              event.altKey &&
+              event.code === "KeyC"
+            ) {
               event.preventDefault();
-              format("strike");
+              format("codeblock");
+              return;
+            }
+            const shifted = SHIFT_FORMATS.get(event.code);
+            if (mod && event.shiftKey && !event.altKey && shifted) {
+              event.preventDefault();
+              format(shifted);
+              return;
+            }
+            if (mod && event.shiftKey && event.code === "KeyU") {
+              event.preventDefault();
+              openLink();
               return;
             }
             if (isSendCombo(event, sendKey)) {

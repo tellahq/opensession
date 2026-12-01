@@ -47,6 +47,8 @@ export interface NavigationActions {
   /** Docs: its home page, or a page in a space. */
   openDocs(target?: { space: string; path?: string }): void;
   openAnalytics(): void;
+  /** The company's subscription revenue (Library → ChartMogul). */
+  openChartMogul(): void;
   openArchived(): void;
   openCatchUp(): void;
   /** The Channels place: a conversation id, `threads` or `drafts`, or

@@ -231,7 +231,10 @@
 /* ── Callouts: md-callout's look, with an editable body ── */
 /* A React node view puts its content one div deeper. */
 .docs-callout .docs-callout-body > :last-child,
-.docs-callout .docs-callout-body > [data-node-view-content-react] > :last-child {
+.docs-callout
+  .docs-callout-body
+  > [data-node-view-content-react]
+  > :last-child {
   margin-bottom: 0;
 }
 

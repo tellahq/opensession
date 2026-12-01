@@ -50,6 +50,8 @@ export interface Props {
   databasesActive: boolean;
   /** True while the Analytics surface is open. */
   analyticsActive: boolean;
+  /** True while the ChartMogul page is open. */
+  chartmogulActive: boolean;
   /**
    * Show the row for the session that hasn't started yet: with nothing in the
    * list, the sidebar still has one entry, and the main panel is its input.
@@ -74,8 +76,6 @@ export interface Props {
   archivedActive: boolean;
   /** True while the catch-up deck is open — highlights its entry. */
   catchUpActive: boolean;
-  /** True while the Notifications page is open: Activity marks its row. */
-  inboxActive?: boolean;
   /** The Docs page open, if any: Library marks Docs and the page's row. */
   docsRoute?: { space?: string; path?: string } | null;
   /** The new layout's place, which decides what this column lists. Absent in

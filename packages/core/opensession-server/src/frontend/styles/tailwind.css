@@ -319,11 +319,11 @@
   /* The composer's own corner, and a sheet's (the new-session card). */
   --radius-composer: var(--composer-radius);
   --radius-sheet: calc(var(--sheet-radius, 34px) * var(--rf));
-  /* The new layout's tab corner: round, unscaled px, because it meets the
-	   hand-drawn 8px arcs at the tab's feet. Each call site sets
-	   `[corner-shape:round]` beside it. */
-  --radius-tab: 8px;
-  /* The workspace panel's corner, the window's own (--pane-r,
+  /* The new layout's tab corner, shared by its top corners and the curved
+	   feet where it meets the panel (lib/session-tab-classes.ts): continuous
+	   like the panel's own corners, and the size of the strip's end room. */
+  --radius-tab: calc(16px * var(--rf));
+  /* The workspace panel's corner, the window's less the gap to it (--pane-r,
 	   base-theme.css): continuous like every other `rounded-*`. */
   --radius-pane: var(--pane-r);
   /* Named shadows beside the smooth-shadow elevation tiers. A halo is a
@@ -515,6 +515,11 @@
 	   inset, its 28px glyph and the 12px gap, so the rule runs under the
 	   label rather than the glyph. `after:left-sheet-row-inset`. */
   --spacing-sheet-row-inset: 54px;
+  /* Where an Inbox page row's divider starts: the row's 12px inset (14px
+	   on a phone), its 32px avatar and the 12px gap, so the rule runs under
+	   the text rather than the picture. `after:left-inbox-rule`. */
+  --spacing-inbox-rule: 56px;
+  --spacing-inbox-rule-phone: 58px;
   /* Room a scrolling dialog body leaves under its content for an action
 	   bar pinned to the dialog's bottom edge, with its buttons in a row
 	   (desktop) or stacked (phone). `pb-pinned-actions`. */

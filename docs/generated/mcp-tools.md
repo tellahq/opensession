@@ -73,6 +73,7 @@ touches an in-process tool:
 | [`opensession-report`](#opensession-report) | 1 | automation | – |
 | [`opensession-databases`](#opensession-databases) | 8 | interactive, automation | Needs a session id. |
 | [`opensession-docs`](#opensession-docs) | 5 | interactive | – |
+| [`opensession-chartmogul`](#opensession-chartmogul) | 5 | interactive | Only once the instance has a ChartMogul API key (the ChartMogul page in Library connects one). |
 | [`opensession-turn`](#opensession-turn) | 2 | automation | – |
 | [`opensession-health`](#opensession-health) | 1 | automation | – |
 | [`opensession-usage`](#opensession-usage) | 1 | interactive, automation | – |
@@ -81,7 +82,7 @@ touches an in-process tool:
 | [`opensession-github`](#opensession-github) | 4 | Slack loop | – |
 | [`opensession-goal-self`](#opensession-goal-self) | 6 | goal wake | Only on a session that carries a goalId. |
 
-40 servers, 195 tools.
+41 servers, 200 tools.
 
 ## opensession-sessions
 
@@ -1460,6 +1461,46 @@ Replace a page's whole Markdown, or create the page at that path. Read it first 
 `mcp__opensession-docs__create_page` · input: `space` (string), `title` (string, required), `parent` (string), `markdown` (string)
 
 Create a new page with a title, optionally inside another page (as its subpage). The title becomes the file name; an existing name gets a number.
+
+## opensession-chartmogul
+
+Read the company's subscription revenue from ChartMogul: metrics, MRR movements, customers and plans.
+
+- **Source** `packages/core/opensession-server/src/server/chartmogul-mcp.ts`
+- **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
+- **Runs** interactive
+- **Condition** Only once the instance has a ChartMogul API key (the ChartMogul page in Library connects one).
+- **Note** Read-only: every tool is a GET with the instance key, which the agent never sees. Interactive-only because revenue and customer names are company data.
+
+### `chartmogul_metrics`
+
+`mcp__opensession-chartmogul__chartmogul_metrics` · input: `start_date` (string, required), `end_date` (string, required), `interval` ("day" | "week" | "month" | "quarter" | "year")
+
+The company's subscription metrics from ChartMogul for a date range: MRR, ARR, ARPA, ASP, customer count, customer and MRR churn rates (percent) and LTV per interval, plus MRR movements (new business, expansion, reactivation, contraction, churn, net). Amounts are in the account's currency units.
+
+### `chartmogul_activities`
+
+`mcp__opensession-chartmogul__chartmogul_activities` · input: `start_date` (string), `end_date` (string), `type` ("new_biz" | "expansion" | "contraction" | "churn" | "reactivation"), `limit` (integer)
+
+Customer-level MRR movements from ChartMogul, newest first: who started, expanded, contracted, churned or came back, with the MRR change and a description. Use it for questions like who churned this month or what the biggest expansions were.
+
+### `chartmogul_customers`
+
+`mcp__opensession-chartmogul__chartmogul_customers` · input: `email` (string), `status` (string), `cursor` (string)
+
+Find ChartMogul customers: by email, or a page of customers filtered by status (Active, Cancelled, Lead, Unpaid, New Lead, Working Lead, Qualified Lead, Past Due). Returns name, company, status, MRR, ARR and the customer's uuid for chartmogul_customer.
+
+### `chartmogul_customer`
+
+`mcp__opensession-chartmogul__chartmogul_customer` · input: `uuid` (string, required)
+
+One ChartMogul customer in full: profile, MRR, ARR, status and their own MRR movement history.
+
+### `chartmogul_plans`
+
+`mcp__opensession-chartmogul__chartmogul_plans` · input: none
+
+The plans ChartMogul knows, with their billing interval.
 
 ## opensession-turn
 

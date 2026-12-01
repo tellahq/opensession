@@ -225,9 +225,13 @@ function ThreadGroups({
   const [folded, setFolded] = useState(FOLDED_AT_FIRST);
   if (threads.length === 0)
     return (
-      <EmptyState className="py-8">
-        No threads yet. In coordinator mode the agent starts one for each piece
-        of work you give it.
+      <EmptyState
+        placement="page"
+        icon={<IconListCircles size={22} />}
+        title="No threads yet"
+      >
+        In coordinator mode the agent starts one for each piece of work you give
+        it.
       </EmptyState>
     );
   return (
@@ -330,9 +334,13 @@ function CommentList({ threads }: { threads: CommentThread[] | null }) {
   if (threads === null) return null;
   if (threads.length === 0)
     return (
-      <EmptyState className="py-8">
-        No comments yet. Hover a message and choose Comment, or select text to
-        comment on part of it.
+      <EmptyState
+        placement="page"
+        icon={<IconMessage size={22} />}
+        title="No comments yet"
+      >
+        Hover a message and choose Comment, or select text to comment on part of
+        it.
       </EmptyState>
     );
   const ordered = [...threads].sort(
@@ -389,8 +397,12 @@ function ArtifactList({
 }) {
   if (files.length === 0)
     return (
-      <EmptyState className="py-8">
-        No artifacts yet. A coordinator keeps its summary here.
+      <EmptyState
+        placement="page"
+        icon={<IconFile size={22} />}
+        title="No artifacts yet"
+      >
+        A coordinator keeps its summary here.
       </EmptyState>
     );
   return (

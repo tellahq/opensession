@@ -11,6 +11,7 @@ import { IconTile } from "../BrandTile";
 import {
   IconBolt,
   IconChart,
+  IconDollarCircle,
   IconCheckCircle,
   type IconComponent,
   IconInbox,
@@ -21,6 +22,7 @@ import {
   IconNote,
   IconPlug,
   IconPullRequest,
+  IconSearch,
   IconStack,
   IconStatusRing,
   IconWrench,
@@ -91,6 +93,7 @@ const TOOL_GLYPHS = new Map<string, Glyph>([
   ["supporttinder", { icon: IconMessages, tone: "coral" }],
   ["reports", { icon: IconStack, tone: "indigo" }],
   ["analytics", { icon: IconChart, tone: "sky" }],
+  ["chartmogul", { icon: IconDollarCircle, tone: "green" }],
 ]);
 
 /**
@@ -370,7 +373,13 @@ export function LibraryPanel() {
       </div>
 
       {groups.length === 0 && (
-        <EmptyState>Nothing in the library matches that.</EmptyState>
+        <EmptyState
+          placement="page"
+          icon={<IconSearch size={22} />}
+          title="No matches"
+        >
+          Nothing in the library matches that.
+        </EmptyState>
       )}
 
       {groups.map((group) => (

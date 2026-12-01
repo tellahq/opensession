@@ -11,45 +11,34 @@
  * gives a team note (lib/tinted-surface.ts), and the actions are the Button
  * primitive at its quiet weight.
  *
- * The two sides are deliberately not symmetrical, and a thread is read the way
- * a session transcript is. What you came here to read carries no surface at
- * all; your own half of the conversation is a bubble hugging the right edge.
- * Plating both sides put two facing walls of grey down the page and said who
- * spoke three times over — in the name, in the edge the message hugs, and
- * again in colour.
+ * Both sides read the way a Channels message does: an avatar, a name, then
+ * the words, with no surface. Plating both sides put two facing walls of grey
+ * down the page, and a bubble for our side made a support thread read as a
+ * chat between two people rather than as a record read top to bottom.
  */
 
-/** A message: the head, then the message under it. Full width on both sides —
- *  which edge a message hugs is decided by the block inside, not by this row. */
-export const plainEntryRow = "flex flex-col gap-1";
+/** A message: the speaker's avatar beside the head and the message, the way
+ *  a Channels message sits (components/channels/ChannelMessageRow.tsx). */
+export const plainEntryRow = "flex gap-3";
 
-/** A message from the customer. No surface: this is the page's content, not a
- *  card on it. */
-export const plainEntryIn = "flex flex-col gap-1";
+/** The speaker's picture, a squircle tile like a Channels message's, nudged
+ *  down so its top meets the name's cap height. */
+export const plainEntryAvatar = "mt-0.5 rounded-md";
 
-/** A message from our side: a teammate's reply, the autoresponder, an agent.
- *  The transcript's own reply bubble, at the same cap, corner and padding
- *  (`msgBubbleUser`, lib/msg-classes.ts). */
-export const plainEntryOut =
-  "flex max-w-[min(600px,90%)] flex-col gap-1 self-end rounded-lg bg-panel " +
-  "px-3.5 py-2.5";
-
-/** An internal note. Full width and washed rather than plated, so it reads as
- *  an aside on the thread instead of another message in it. The wash itself is
+/** An internal note's words. Washed rather than plated, so it reads as an
+ *  aside on the thread instead of another message in it. The wash itself is
  *  inline: `color-mix` on a token can't be a compiled utility. */
-export const plainEntryNote = "flex flex-col gap-1 rounded-2xl px-4 py-3";
+export const plainEntryNote = "flex flex-col gap-1 rounded-xl px-4 py-3";
 
-/** The name / channel / time line over a message. Mirrored on our own side so
- *  the name lands on the edge the message hugs — the transcript's own rule for
- *  a speaker label (lib/msg-classes.ts). */
+/** The name / channel / time line over a message. */
 export const plainEntryHead = "flex flex-wrap items-baseline gap-x-2 gap-y-0.5";
 
-/** Who spoke. */
-export const plainEntryName = "text-supporting font-semibold text-fg";
+/** Who spoke, at the reading size, bold: a Channels message's name. */
+export const plainEntryName = "text-body font-bold text-fg";
 
 /** Channel and time, in one faint run: two separate spans read as two facts
  *  when they are one aside. */
-export const plainEntryMeta = "text-meta text-faint";
+export const plainEntryMeta = "text-meta text-faint tabular-nums";
 
 /** The message itself, at the transcript's reading size — this is the page's
  *  content, not a preview of it. Rendered markdown, the same as a session

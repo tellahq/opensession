@@ -139,6 +139,7 @@ describe("sidebar tool order", () => {
       "databases",
       "docs",
       "issues",
+      "chartmogul",
     ]);
   });
 });

@@ -182,6 +182,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     reportsActive,
     databasesActive,
     analyticsActive,
+    chartmogulActive,
     showDraftRow,
     footerAccessory,
     draftRowActive,
@@ -189,7 +190,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     onDeleteWorkspace,
     archivedActive,
     catchUpActive,
-    inboxActive = false,
     docsRoute = null,
     place,
     toolPage,
@@ -969,6 +969,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     databasesActive,
     docsActive: !!docsRoute,
     analyticsActive,
+    chartmogulActive,
     isPhone,
     toolOrder,
     hiddenTools,
@@ -1413,7 +1414,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
         allTools,
         navigation,
         toolPage,
-        inboxActive,
         !!docsRoute && !docsRoute.path,
       )
     : null;

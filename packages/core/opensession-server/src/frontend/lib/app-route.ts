@@ -22,6 +22,7 @@ export type Route =
   /** Docs: the home page, or one page (`path` is its file, with `.md`). */
   | { view: "docs"; space?: string; path?: string }
   | { view: "analytics" }
+  | { view: "chartmogul" }
   | { view: "tasks" }
   | { view: "reviews"; id?: string }
   | { view: "supporttinder" }
@@ -54,6 +55,7 @@ export type ChannelsPageName =
   | "drafts"
   | "search"
   | "activity"
+  | "unreads"
   | "browse";
 
 export function isChannelsPage(value: string): value is ChannelsPageName {
@@ -62,6 +64,7 @@ export function isChannelsPage(value: string): value is ChannelsPageName {
     value === "drafts" ||
     value === "search" ||
     value === "activity" ||
+    value === "unreads" ||
     value === "browse"
   );
 }
@@ -227,6 +230,7 @@ export function parseRoute(pathname: string): Route {
   }
 
   if (path === "/analytics") return { view: "analytics" };
+  if (path === "/chartmogul") return { view: "chartmogul" };
   if (path === "/feed" || path === "/people") return { view: "feed" };
   if (path === "/tasks") return { view: "tasks" };
   if (path === "/issues") return { view: "issues" };
@@ -324,6 +328,8 @@ export function routePath(route: Route): string {
         : `${BASE_PATH}/docs`;
     case "analytics":
       return `${BASE_PATH}/analytics`;
+    case "chartmogul":
+      return `${BASE_PATH}/chartmogul`;
     case "feed":
       return `${BASE_PATH}/feed`;
     case "tasks":

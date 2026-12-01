@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import {
   useCallback,
   useEffect,
@@ -18,6 +19,7 @@ import { DeferredSettings as Settings } from "./components/DeferredSettings";
 import {
   Analytics,
   Archived,
+  ChartMogul,
   CatchUpDeck,
   Databases,
   Docs,
@@ -36,7 +38,12 @@ import {
 import { SessionVoiceHost } from "./components/SessionVoiceHost";
 import { DesktopLinkToast } from "./components/DesktopLinkToast";
 import { refWebPanel } from "./components/FeedWebPane";
-import { IconPlus, IconSidebarLeft } from "./components/icons";
+import {
+  IconFolder,
+  IconMessages,
+  IconPlus,
+  IconSidebarLeft,
+} from "./components/icons";
 import { BlockExpandHost } from "./components/BlockExpandDialog";
 import { MediaLightboxHost } from "./components/MediaLightbox";
 import { NavigationProvider } from "./components/NavigationProvider";
@@ -63,6 +70,7 @@ import { useAppViewState } from "./hooks/useAppViewState";
 import { useGithubConnectionState } from "./hooks/useGithubConnectionState";
 import { useLargeTitleHandoff } from "./hooks/useLargeTitle";
 import { useNewSessionCreateStart } from "./hooks/useNewSessionCreateStart";
+import { pageAskCreate, type PageAskRequest } from "./lib/page-ask";
 import { useNewSessionPalette } from "./hooks/useNewSessionPalette";
 import { useNewTabMorphTimer } from "./hooks/useNewTabMorphTimer";
 import { useOnboarding } from "./hooks/useOnboarding";
@@ -143,6 +151,8 @@ import { getWorkspaceLastSession } from "./lib/workspace-last-session";
 import { sessionlessWorkspacePanes } from "./lib/workspace-pane-tabs";
 import { Button } from "./ui/button";
 import { cn } from "./ui/cn";
+import { appBodyMarker } from "./ui/markers.stylex";
+import { useNewLayoutPref } from "./lib/new-layout-pref";
 import { EmptyState, LoadingState } from "./ui/state";
 import { ToastHost, toast } from "./ui/toast";
 import { PulseDot } from "./ui/status";
@@ -189,6 +199,9 @@ export function AppContent({
   const goBack = () =>
     goBackRoute(currentSessionRef.current?.parentSessionId ?? undefined);
   const currentUser = useCurrentUser();
+  // The minibar shows on desktop only; the app body says so for StyleX
+  // (`appBodyMarker`), as `[data-minibar] ~ &` does for Tailwind.
+  const newLayout = useNewLayoutPref();
   const sidebarFilter = useSidebarFilter();
   const listFilter = useListFilter(sidebarFilter, places.current);
   const liveSessionsQueryInput: SidebarSessionsQueryOptions = {
@@ -494,6 +507,17 @@ export function AppContent({
     setPendingNewWorkspace,
     setPendingSessionId,
   });
+
+  // A page's Ask bar (ChartMogul): a new scratch session that opens at once,
+  // through the same optimistic path as a create from the palette.
+  const askFromPage = (ask: PageAskRequest) => {
+    const { message, draft } = pageAskCreate({
+      ...ask,
+      user: getCurrentUser(),
+    });
+    send(message);
+    startNewSessionCreate(draft);
+  };
 
   const copyLinkPathRef = useAppGlobalHotkeys({
     commandMenuRef,
@@ -1225,6 +1249,7 @@ export function AppContent({
           : { view: "docs" },
       ),
     openAnalytics: () => navigate({ view: "analytics" }),
+    openChartMogul: () => navigate({ view: "chartmogul" }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
     openChannels: (id, thread) =>
@@ -1321,8 +1346,12 @@ export function AppContent({
             {(!settingsActive || isPhone) && (
               <div
                 inert={settingsModal || undefined}
+                data-new-layout={(newLayout && !isPhone) || undefined}
+                data-sidebar-collapsed={sidebarCollapsed || undefined}
+                data-mobile-detail={mobileDetail || undefined}
                 className={cn(
                   APP_BODY,
+                  stylex.props(appBodyMarker).className,
                   /* `mobile-detail` / `mobile-root` and `sidebar-collapsed` stay as
 						   state hooks: the pane, the workspace shell and the session
 						   header all read them from an ancestor, and base.css hides the
@@ -1523,7 +1552,13 @@ export function AppContent({
                         rightPanelEl={rightPanelEl}
                       />
                     ) : workspacesLoaded ? (
-                      <EmptyState>Workspace not found.</EmptyState>
+                      <EmptyState
+                        placement="page"
+                        icon={<IconFolder size={22} />}
+                        title="Workspace not found"
+                      >
+                        It may have been archived or deleted.
+                      </EmptyState>
                     ) : (
                       <LoadingState>Loading workspace…</LoadingState>
                     )
@@ -1589,6 +1624,8 @@ export function AppContent({
                     />
                   ) : route.view === "analytics" ? (
                     <Analytics />
+                  ) : route.view === "chartmogul" ? (
+                    <ChartMogul connected={connected} onAsk={askFromPage} />
                   ) : !settingsActive && isToolView(route.view) ? (
                     // The new layout: these are pages of the app, not Settings.
                     <ToolPage
@@ -1719,13 +1756,14 @@ export function AppContent({
                         )
                       )
                     ) : (
-                      <div className="flex flex-1 items-center justify-center">
+                      <div className="flex min-h-0 flex-1 flex-col">
                         {(() => {
                           const isLoading =
                             loading || route.id === pendingSessionId;
                           if (sessionsError && !isLoading) {
                             return (
                               <EmptyState
+                                className="flex-1"
                                 title="Couldn't load this session"
                                 action={
                                   <Button
@@ -1748,9 +1786,15 @@ export function AppContent({
                                 : "Starting a new session…"
                               : "Loading session…";
                           return isLoading ? (
-                            <LoadingState>{title}</LoadingState>
+                            <LoadingState className="flex-1">
+                              {title}
+                            </LoadingState>
                           ) : (
-                            <EmptyState title={title}>
+                            <EmptyState
+                              placement="page"
+                              icon={<IconMessages size={22} />}
+                              title={title}
+                            >
                               It may have been deleted.
                             </EmptyState>
                           );

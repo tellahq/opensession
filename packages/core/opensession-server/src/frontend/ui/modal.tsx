@@ -20,6 +20,19 @@ import {
   space,
 } from "./tokens.stylex";
 
+/** The close bubble, in the send button's terms (styles/base-material.css
+ *  `--glass-plate-gloss` / `--glass-plate-rim`): light pooled well down from
+ *  the top, a bright rim on the upper edge and a shade along the lower one,
+ *  but on grey frosted glass instead of the accent. Spelled here because
+ *  StyleX only takes values it can see in this file or in a .stylex.ts one,
+ *  and because the close is a bubble with or without the Glass look. */
+const BUBBLE_GLOSS =
+  "linear-gradient(to bottom, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.06) 55%, rgb(0 0 0 / 0.05))";
+const BUBBLE_RIM =
+  "inset 0 1px 0.5px rgb(255 255 255 / 0.5), inset 0 -1px 2px rgb(0 0 0 / 0.1), 0 0 0 0.5px rgb(0 0 0 / 0.06)";
+const BUBBLE_LIFT = "0 2px 6px -2px rgb(0 0 0 / 0.18)";
+const BUBBLE_GLASS = "blur(12px) saturate(1.6)";
+
 const STARTING = ":is([data-starting-style])";
 const ENDING = ":is([data-ending-style])";
 const HIDDEN = ":is([hidden])";
@@ -301,17 +314,28 @@ const styles = stylex.create({
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: { default: radius.pill, [media.desktop]: radius.control },
-    ["cornerShape"]: { default: null, [media.desktop]: corner.squircle },
+    // Round, like the send button it answers to: a bubble, not a toolbar
+    // squircle.
+    borderRadius: radius.pill,
+    borderStyle: "none",
     padding: space.s0,
     color: {
-      default: color.faint,
+      default: color.dim,
       ":hover": { default: null, [media.hover]: color.fg },
     },
+    // Grey frosted glass: a tone of whatever it sits on, blurred, under the
+    // send button's gloss and rim and a soft lift.
     backgroundColor: {
-      default: null,
-      ":hover": { default: null, [media.hover]: color.hover },
+      default: `color-mix(in srgb, ${color.fg} 9%, transparent)`,
+      ":hover": {
+        default: null,
+        [media.hover]: `color-mix(in srgb, ${color.fg} 14%, transparent)`,
+      },
     },
+    backgroundImage: BUBBLE_GLOSS,
+    boxShadow: `${BUBBLE_RIM}, ${BUBBLE_LIFT}`,
+    backdropFilter: BUBBLE_GLASS,
+    WebkitBackdropFilter: BUBBLE_GLASS,
     transitionProperty:
       "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
     transitionDuration: motion.micro,

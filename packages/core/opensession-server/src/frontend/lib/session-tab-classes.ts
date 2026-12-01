@@ -136,14 +136,14 @@ export const TAB_STRIP_ATTACHED =
  *  and above the panel's outline (WORKSPACE_SHELL, z 30) so the active tab
  *  covers it. The scroll masks itself when it overflows, which makes it a
  *  stacking context of its own, so the lift has to be here and not on the
- *  tab. The 10px at the end is room for the last tab's flare, which the
- *  scroll would otherwise clip. There is none at the start: the first tab
- *  stands on the panel's left edge (see the flares below). With the sidebar
- *  collapsed the strip starts further in, past the re-open control, and the
- *  first tab gets its flare and the room for it back. A split's right strip
- *  never does: it always stands on the divider. */
+ *  tab. The room at the end, as wide as the tab's corner, holds the last tab's
+ *  flare, which the scroll would otherwise clip. There is none at the start:
+ *  the first tab stands on the panel's left edge (see the flares below). With
+ *  the sidebar collapsed the strip starts further in, past the re-open
+ *  control, and the first tab gets its flare and the room for it back. A
+ *  split's right strip never does: it always stands on the divider. */
 export const TAB_SCROLL_ATTACHED =
-  "relative z-tab-strip items-stretch pr-2.5 [.app-body.sidebar-collapsed_[data-tab-strip]:not([data-trailing-strip])>&]:pl-2.5";
+  "relative z-tab-strip items-stretch pr-(--radius-tab) [.app-body.sidebar-collapsed_[data-tab-strip]:not([data-trailing-strip])>&]:pl-(--radius-tab)";
 
 /** The "+" and history controls after the tabs: lifted off the row's bottom
  *  by the same inset, so they centre on the row's middle line with the tab
@@ -159,22 +159,21 @@ export const TAB_GROUP_ATTACHED =
  * hairline square: it curves outward and becomes that hairline, so the tab
  * and the sheet under it read as one outlined shape.
  *
- * Each flare is an 8px box at the tab's foot, just outside it, painted by one
- * gradient: the row shows through inside the curve, the hairline is the
- * curve, and the tab's fill (`--tab-fill`) is the wedge under it. It overlaps
- * the tab's own border by that border's one pixel, and sits above it, so the
- * straight edge turns into the curve without a step.
+ * Each flare is a box at the tab's foot, just outside it, as wide and tall as
+ * the tab's corner (`--radius-tab`), rounded up to whole pixels: a fractional
+ * edge would let the clipped shadow below bleed a faint line along it. The box
+ * is the curve's inside: it is transparent, so the row shows through, and its
+ * one rounded corner, the one that faces the tab, is the curve. That corner's
+ * two borders are the hairline, and a spread shadow the size of the box fills
+ * the wedge outside it with the tab's fill (`--tab-fill`); `clip-path:
+ * inset(0)` keeps the shadow inside the box. The box overlaps the tab's own
+ * border by that border's one pixel and sits above it, so the straight edge
+ * turns into the curve without a step. All the strokes use the row's opaque
+ * `--tab-edge` (PANE_TOP_ROW), since they overlap at both ends.
  *
- * The curve is the band from 7px to 8px of the gradient, as wide as the
- * border it continues and on the same pixels where they meet. Each edge of
- * it is a half-pixel ramp centred on that edge, which is what smooths it.
- * All three strokes use the row's opaque `--tab-edge` (PANE_TOP_ROW), since
- * they overlap at both ends.
- *
- * One outline, one curve: a gradient can only draw a circular arc, so the
- * tab's top corners are circular arcs of the same 8px (`[corner-shape:round]`)
- * and not the app's squircle. A squircle at the top
- * of a tab whose feet are arcs reads as two different roundings.
+ * One outline, one curve: the flare's corner and the tab's top corners are
+ * the same radius in the same shape (`--cs`, the app's continuous squircle
+ * where the browser draws one), like the panel's corners under them.
  *
  * Every class here is spelled out in full. Tailwind reads this file as text,
  * so a class assembled from a constant is never generated.
@@ -191,17 +190,19 @@ export const TAB_GROUP_ATTACHED =
  */
 const TAB_ITEM_ATTACHED_FLARES =
   "[--tab-fill:var(--bg)] data-[colored]:[--tab-fill:color-mix(in_srgb,var(--tab-color)_14%,var(--bg))] " +
-  "before:pointer-events-none before:absolute before:bottom-0 before:right-full before:translate-x-px before:z-1 before:hidden before:size-2 before:content-[''] " +
-  "before:[background:radial-gradient(circle_at_0_0,transparent_6.75px,var(--tab-edge,var(--divider))_7.25px,var(--tab-edge,var(--divider))_7.75px,var(--tab-fill)_8.25px)] " +
-  "after:pointer-events-none after:absolute after:bottom-0 after:left-full after:-translate-x-px after:z-1 after:hidden after:size-2 after:content-[''] " +
-  "after:[background:radial-gradient(circle_at_100%_0,transparent_6.75px,var(--tab-edge,var(--divider))_7.25px,var(--tab-edge,var(--divider))_7.75px,var(--tab-fill)_8.25px)] " +
+  "before:pointer-events-none before:absolute before:bottom-0 before:right-full before:translate-x-px before:z-1 before:hidden before:size-[round(up,var(--radius-tab),1px)] before:content-[''] " +
+  "before:rounded-br-tab before:[corner-shape:var(--cs)] before:border-r before:border-b before:border-[color:var(--tab-edge,var(--divider))] " +
+  "before:[box-shadow:0_0_0_var(--radius-tab)_var(--tab-fill)] before:[clip-path:inset(0)] " +
+  "after:pointer-events-none after:absolute after:bottom-0 after:left-full after:-translate-x-px after:z-1 after:hidden after:size-[round(up,var(--radius-tab),1px)] after:content-[''] " +
+  "after:rounded-bl-tab after:[corner-shape:var(--cs)] after:border-l after:border-b after:border-[color:var(--tab-edge,var(--divider))] " +
+  "after:[box-shadow:0_0_0_var(--radius-tab)_var(--tab-fill)] after:[clip-path:inset(0)] " +
   "[&:has(>[aria-selected=true])]:before:block [&:has(>[aria-selected=true])]:after:block " +
   "[.app-body:not(.sidebar-collapsed)_&]:first:before:hidden! [[data-trailing-strip]_&]:first:before:hidden!";
 
 export const TAB_ITEM_ATTACHED = `session-tab-reorder relative inline-flex shrink-0 items-stretch ${TAB_ITEM_ATTACHED_FLARES}`;
 
 export const TAB_ITEM_ATTACHED_DRAGGING =
-  "cursor-grabbing rounded-t-tab [corner-shape:round] bg-panel smooth-shadow-ring-sm";
+  "cursor-grabbing rounded-t-tab bg-panel smooth-shadow-ring-sm";
 
 /**
  * The drag-to-reorder group wraps EVERY tab — sessions and view panes alike —
@@ -280,9 +281,9 @@ export type TabState = {
  */
 const TAB_ATTACHED_BASE =
   "relative inline-flex max-w-tab shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap " +
-  "[corner-shape:round] border px-2.5 text-label shadow-none transition-[background-color,color] " +
+  "border px-3 text-label shadow-none transition-[background-color,color] " +
   // Close sits as far in from the right edge as the label from the left.
-  "[--tab-close-inset:6px]";
+  "[--tab-close-inset:8px]";
 const TAB_ATTACHED_OUTLINE = {
   // The label centred between the tab's top and the row's line below it.
   active:
