@@ -11,6 +11,91 @@ import { Tooltip } from "../ui/tooltip";
 import { IconTile } from "./BrandTile";
 import { IconCheck, IconTrash } from "./icons";
 import { OrganizationAppIcon } from "./OrganizationAppIcon";
+import * as stylex from "@stylexjs/stylex";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { sx } from "../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { organizationSize } from "../lib/integrations.stylex";
+
+const styles = stylex.create({
+  form: { display: "flex", flexDirection: "column", gap: space.s12 },
+  list: {
+    margin: 0,
+    display: "flex",
+    listStyle: "none",
+    flexDirection: "column",
+    gap: space.s2,
+    padding: 0,
+  },
+  row: {
+    display: "flex",
+    minHeight: controlHeight.touch,
+    alignItems: "center",
+    gap: space.s12,
+    paddingBlock: space.s6,
+  },
+  markSlot: {
+    display: "flex",
+    width: organizationSize.dialogMark,
+    height: organizationSize.dialogMark,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mark: {
+    width: organizationSize.dialogMark,
+    height: organizationSize.dialogMark,
+    borderRadius: radius.md,
+    objectFit: "cover",
+    ["cornerShape"]: corner.squircle,
+  },
+  names: { minWidth: 0, flex: 1 },
+  name: {
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.body,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  host: {
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  current: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s4,
+    fontSize: text.label,
+    color: color.faint,
+  },
+  addForm: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderColor: color.line,
+    paddingTop: space.s12,
+  },
+  addRow: { display: "flex", alignItems: "flex-end", gap: space.s8 },
+  addField: { minWidth: 0, flex: 1 },
+});
 
 export type OrganizationAccount = {
   id: string;
@@ -189,7 +274,7 @@ function AddOrganizationBody({
   });
   return (
     <form
-      className="flex flex-col gap-3"
+      {...stylex.props(styles.form)}
       onSubmit={(event) => {
         event.preventDefault();
         void state.submit(true);
@@ -303,38 +388,28 @@ function ManageOrganizationsBody({
 
   return (
     <>
-      <ul
-        className="m-0 flex list-none flex-col gap-0.5 p-0"
-        aria-label="Organizations"
-      >
+      <ul {...stylex.props(styles.list)} aria-label="Organizations">
         {list.accounts.map((account) => {
           const active = account.id === list.activeId;
           const label = active ? name : account.label;
           const host = hostOf(account.url);
           return (
-            <li
-              key={account.id}
-              className="flex min-h-11 items-center gap-3 py-1.5"
-            >
-              <span className="flex size-7 shrink-0 items-center justify-center">
+            <li key={account.id} {...stylex.props(styles.row)}>
+              <span {...stylex.props(styles.markSlot)}>
                 {active ? (
-                  <OrganizationAppIcon className="size-7 rounded-md object-cover" />
+                  <OrganizationAppIcon xstyle={styles.mark} />
                 ) : (
                   <IconTile name={account.label} size={28} />
                 )}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-body font-medium text-fg">
-                  {label}
-                </span>
+              <span {...stylex.props(styles.names)}>
+                <span {...stylex.props(styles.name)}>{label}</span>
                 {host && host !== label && (
-                  <span className="block truncate text-supporting text-faint">
-                    {host}
-                  </span>
+                  <span {...sx(styles.host, SELECTABLE)}>{host}</span>
                 )}
               </span>
               {active ? (
-                <span className="flex items-center gap-1 text-label text-faint">
+                <span {...stylex.props(styles.current)}>
                   <IconCheck size={20} aria-hidden="true" />
                   Current
                 </span>
@@ -356,14 +431,17 @@ function ManageOrganizationsBody({
       </ul>
       {removeError && <InlineAlert>{removeError}</InlineAlert>}
       <form
-        className="flex flex-col gap-2 border-t border-line pt-3"
+        {...stylex.props(styles.addForm)}
         onSubmit={(event) => {
           event.preventDefault();
           void state.submit(true);
         }}
       >
-        <div className="flex items-end gap-2">
-          <Field label="Add organization" className="min-w-0 flex-1">
+        <div {...stylex.props(styles.addRow)}>
+          <Field
+            label="Add organization"
+            className={stylex.props(styles.addField).className}
+          >
             <AddOrganizationInput state={state} />
           </Field>
           <AddOrganizationButton state={state} />

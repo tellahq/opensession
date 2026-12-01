@@ -219,9 +219,14 @@ function Popup({
 function ContextPopup({
   className,
   finalFocus,
+  xstyle,
   children,
 }: {
   className?: string;
+  /** StyleX merged after the primitive's own styles in one call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
+
   /** Where focus goes on close — pass `false` when the menu opens an inline
    * editor that autofocuses itself (default restores focus to the trigger). */
   finalFocus?: React.ComponentProps<typeof BaseContextMenu.Popup>["finalFocus"];
@@ -240,7 +245,7 @@ function ContextPopup({
       >
         <BaseContextMenu.Popup
           {...sx(
-            [popup.surface, popup.menuMaxWidth],
+            [popup.surface, popup.menuMaxWidth, xstyle],
             cn(POPUP_HOOK, className),
           )}
           finalFocus={finalFocus}
@@ -420,17 +425,21 @@ export function MenuCheck({
   on,
   size = 20,
   className,
+  xstyle,
 }: {
   /** Whether this row is the picked one. */
   on: boolean;
   size?: IconSize;
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 }) {
   return (
     <IconCheck
       size={size}
       aria-hidden
-      {...sx([popup.check, !on && popup.checkOff], className)}
+      {...sx([popup.check, !on && popup.checkOff, xstyle], className)}
     />
   );
 }
@@ -441,13 +450,20 @@ function Separator({ className }: { className?: string }) {
 
 function GroupLabel({
   className,
+  xstyle,
   ...props
 }: {
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
   children?: React.ReactNode;
 }) {
   return (
-    <BaseMenu.GroupLabel {...props} {...sx(popup.groupLabel, className)} />
+    <BaseMenu.GroupLabel
+      {...props}
+      {...sx([popup.groupLabel, xstyle], className)}
+    />
   );
 }
 

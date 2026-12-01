@@ -45,6 +45,9 @@ export const color = stylex.defineConsts({
   selected: "var(--selected)",
   /** Opaque track surface: switches, meters, neutral badges. */
   active: "var(--bg-active)",
+  /** The well code and logs sit in, and its ink. */
+  codeWell: "var(--code-well)",
+  codeWellInk: "var(--code-well-ink)",
   // Ink.
   fg: "var(--text)",
   dim: "var(--text-dim)",
@@ -692,6 +695,10 @@ export const geometry = stylex.defineConsts({
   emptySheetPad: "11px",
   emptySheetBar: "4px",
   emptySheetBarGap: "5px",
+  /** The conversation picture (Support): two message bubbles, the reply
+   *  overlapping the message under it, in a box this wide. */
+  emptyChatArtWidth: "124px",
+  emptyBubbleWidth: "84px",
   emptyPageMeasure: "44ch",
   turnGap: "18px",
   /** A toast: as wide as its message, up to 480px, never past the window. */

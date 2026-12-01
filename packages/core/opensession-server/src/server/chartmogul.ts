@@ -203,13 +203,30 @@ export async function chartmogulGet<T>(
       429,
     );
   if (!res.ok) {
-    const detail = await res.text().catch(() => "");
+    const detail = errorDetail(await res.text().catch(() => ""));
     throw new ChartMogulError(
-      `ChartMogul answered ${res.status}${detail ? `: ${detail.slice(0, 200)}` : ""}`,
+      detail
+        ? `ChartMogul could not answer: ${detail}`
+        : `ChartMogul answered ${res.status}.`,
       502,
     );
   }
   return (await res.json()) as T;
+}
+
+/** The sentence in a ChartMogul error body (`{"message": …}`), not its
+ *  JSON, so a failure reads as words on the page. */
+export function errorDetail(body: string): string {
+  const text = body.trim();
+  if (!text) return "";
+  try {
+    const parsed = JSON.parse(text) as Raw;
+    const message = str(parsed.message) || str(parsed.error);
+    if (message) return message.endsWith(".") ? message : `${message}.`;
+  } catch {
+    // Not JSON: fall through to the text itself.
+  }
+  return text.startsWith("{") || text.startsWith("<") ? "" : text.slice(0, 200);
 }
 
 /** Check a key before it is stored: ChartMogul's own ping, then the account
@@ -327,6 +344,11 @@ export function rangeDates(
   return { from: isoDay(from), to };
 }
 
+/** The day after an ISO day. */
+export function nextDay(iso: string): string {
+  return isoDay(new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000));
+}
+
 export function monthStart(now = new Date()): string {
   return isoDay(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)));
 }
@@ -352,8 +374,13 @@ async function readAccount(
   return value;
 }
 
-/** Activities between two days, newest first, paging up to `limit`. Says
- *  whether it saw them all. */
+/** Activities between two days, both included, newest first, paging up to
+ *  `limit`. Says whether it saw them all.
+ *
+ *  ChartMogul's activities `end-date` is exclusive (and must be after
+ *  `start-date`), unlike the metrics endpoints: asking up to today drops
+ *  everything from today, and asking for one day is refused. So the day
+ *  after `to` is what is sent. */
 export async function listActivities(options: {
   from?: string;
   to?: string;
@@ -366,7 +393,7 @@ export async function listActivities(options: {
   for (let page = 0; page < 10; page++) {
     const raw = await chartmogulGet<Raw>("/activities", {
       "start-date": options.from,
-      "end-date": options.to,
+      "end-date": options.to && nextDay(options.to),
       type: options.type,
       order: "-date",
       // Both spellings: ChartMogul moved list endpoints to `per_page` with
@@ -452,14 +479,25 @@ async function buildSummary(
   const { interval } = CHARTMOGUL_RANGES[range];
   const { from, to } = rangeDates(range, now);
   const monthFrom = monthStart(now);
+  // The activity lists only add counts and names to the charts, so a
+  // failure there leaves the charts standing rather than blanking the page.
+  const activitiesOrNone = (
+    read: Promise<{ activities: ChartMogulActivity[]; complete: boolean }>,
+  ) =>
+    read.catch((error: unknown) => {
+      console.warn(`[chartmogul] activities read failed: ${String(error)}`);
+      return { activities: [] as ChartMogulActivity[], complete: false };
+    });
   const [account, points, movements, monthMovements, month, recent] =
     await Promise.all([
       readAccount(),
       readMetrics(from, to, interval),
       readMovements(from, to, interval),
       readMovements(monthFrom, to, "month"),
-      listActivities({ from: monthFrom, to, limit: MONTH_ACTIVITY_LIMIT }),
-      listActivities({ from, to, limit: 30 }),
+      activitiesOrNone(
+        listActivities({ from: monthFrom, to, limit: MONTH_ACTIVITY_LIMIT }),
+      ),
+      activitiesOrNone(listActivities({ from, to, limit: 30 })),
     ]);
   const monthMovement = monthMovements.at(-1);
   return {

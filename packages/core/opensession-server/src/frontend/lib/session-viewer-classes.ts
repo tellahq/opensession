@@ -1,474 +1,658 @@
 /**
- * The session viewer's own chrome, as finished utility classes — what used to
- * be the `viewer-*` family in legacy.css, plus the banner row and the
+ * The session viewer's own chrome, as StyleX class strings: what used to be
+ * the `viewer-*` family in legacy.css, plus the banner row and the
  * delete-in-flight label that sit with it.
  *
- * Everything that used to be keyed off an ancestor is an arbitrary variant on
- * the element itself, so the whole subtree moves in one step: a compound
- * legacy selector outranks a single utility, and a half-migrated element
- * quietly keeps its old styling.
+ * They stay strings because several surfaces outside this file compose them
+ * (SessionHeader, WorkspacePane, SessionPreviewSurface), and those still pass
+ * `className`. Every style one element wears is one `classString` call, so two
+ * values for one property are settled by argument order, not by the sheet.
+ *
+ * Ancestor state that is not this area's own markup (the phone app header the
+ * row is portaled into, the tab strip leading the window row, the keyboard
+ * class on `<body>`) is a condition on the element itself,
+ * `":is(<ancestor> *)"`: the element matches while it sits inside that
+ * ancestor. The app body's own state (`data-new-layout`,
+ * `data-sidebar-collapsed`) reads through `appBodyMarker`.
  *
  * Three class names stay on the markup as bare hooks with no styling of their
  * own, because things outside this family name them:
  *
- *   · `viewer-header` — base.css insets the row past the traffic lights and the
- *     floating nav cluster when the desktop sidebar is collapsed
- *     (`html.wco .app-body.sidebar-collapsed .viewer-header`), a rule about an
- *     element in a platform state that cannot be a utility. Dragging the window
- *     by the row comes from `wco-chrome` beside it, the one name every
- *     top-of-pane row wears;
+ *   · `viewer-header` — base-platform.css insets the row past the traffic
+ *     lights and the floating nav cluster when the desktop sidebar is
+ *     collapsed (`html.wco .app-body.sidebar-collapsed .viewer-header`), a rule
+ *     about an element in a platform state. base-global.css sizes the row's
+ *     controls in the new layout, a reach into buttons other components
+ *     render. Dragging the window by the row comes from `wco-chrome` beside
+ *     it, the one name every top-of-pane row wears;
  *   · `viewer-header-actions` — lib/pr-tone-classes.ts spaces the PR chip off
- *     the row with `[.viewer-header-actions_&]:mx-1.5`;
+ *     the row with `[.viewer-header-actions_&]:mx-1.5`, and base-global.css
+ *     gives the row's buttons their phone touch target;
  *   · `viewer-messages` — base.css's selection policy opts the whole transcript
- *     in, and MarkdownBody, VirtualTranscriptList and CodeHighlight all find
- *     their scroll container with `closest(".viewer-messages")`.
+ *     in, base-global.css sizes its rows, and MarkdownBody,
+ *     VirtualTranscriptList and CodeHighlight all find their scroll container
+ *     with `closest(".viewer-messages")`.
  *
- * One more joins them from the row's contents:
- *
- *   · `session-link` — lib/markdown.ts writes it into rendered agent output,
- *     where base.css styles the chip form (`.session-link[data-session-id]`).
- *     There is no JSX there to hang utilities on. The header's own links are a
- *     different element wearing the same name, and they carry their styling as
- *     utilities (SESSION_LINK below).
- *
- * `presence` used to be a fourth: the only rule that named it spaced the
- * facepile off the ⋯ cluster, and that margin now sits on VIEWER_PRESENCE
- * itself, so the name is gone from the markup rather than kept as a hook for
- * nothing.
+ * `viewer-input` joins them for base-global.css's reaches into the composer
+ * band's children (the summary step, the media viewer's lift).
  */
 
-import { RAIL_GUTTER_CLASS } from "./message-rail";
+import * as stylex from "@stylexjs/stylex";
+import { cn } from "../ui/cn";
+import { appBodyMarker } from "../ui/markers.stylex";
+import { classString } from "../ui/sx";
+import {
+  color,
+  geometry,
+  layer,
+  media,
+  space,
+  text,
+  tint,
+  tracking,
+  weight,
+} from "../ui/tokens.stylex";
+import {
+  clearance,
+  infoBar,
+  transcript,
+  viewerHeader,
+  viewerMedia,
+  viewerScrim,
+} from "./viewer.stylex";
 
-/* ── Top bar ────────────────────────────────────────────────────────────── */
+/* ── Ancestor conditions ────────────────────────────────────────────────── */
 
-/**
- * Fixed height so the bar lines up with the sidebar's brand row instead of
- * growing with its tallest button — including when a tab strip follows, where
- * trimming the row to pull the labels together cost that alignment. The session
- * body's colour rather than the lifted topbar tint keeps the whole top region
- * reading as one surface — the PR strip sharing the row takes the same one.
- *
- * Nothing divides the bar from the content. The two share one fill, so the
- * transcript simply runs up under the row as it scrolls instead of meeting a
- * line, and the top of the session reads as one surface. A drawn hairline used
- * to close the bar off, and a scroll-driven wash before that. Both marked a
- * seam that did not need marking. The tab strip, when it follows the bar, still
- * carries its own baseline rule: that line is what the active tab's underline
- * rests on.
- */
-export const VIEWER_HEADER =
-  "viewer-header wco-chrome flex h-[var(--desktop-header-h)] min-w-0 shrink-0 items-center justify-between gap-3 " +
-  "bg-surface px-4 new-layout:bg-transparent " +
-  // The new layout's window row is 40px, and a row of 32px controls with
-  // 20px glyphs filled it edge to edge, and 28px with 18px glyphs read too
-  // small. They are 30px with 20px glyphs, the window row's sidebar controls'
-  // box. Keyed off the row because the controls are a mix of shared
-  // primitives and one-off plates (the PR chip, Merge, the preview link),
-  // exactly as the phone rule on the actions below is.
-  // Only the row's own controls: the workspace summary card is portaled into
-  // the header's actions (`[data-side]` is Base UI's positioner and popup), and
-  // without the exclusion its screenshot and asset tiles, themselves buttons,
-  // were squashed to 30px and their filenames cut off.
-  "new-layout:[&_:is(button,a):not([data-side]_*)]:h-7.5 new-layout:[&_:is(button,a):not([data-side]_*)]:min-h-7.5 " +
-  "new-layout:[&_:is(button,a):not([data-side]_*):is(:has(>svg:only-child),:has(>:only-child_svg))]:w-7.5 " +
-  // A glyph drawn on another grid (the PR state octicon) sizes itself.
-  "new-layout:[&_svg:not([data-side]_*):not([data-own-size])]:size-5 " +
-  // Beside the tab strip the bar holds only its trailing controls, and the
-  // collapsed-sidebar inset belongs to the strip, which now leads the row.
-  "[[data-pane-top-row-tabs]~*_&]:pl-2 desktop:[.app-body.sidebar-collapsed_[data-pane-top-row-tabs]~*_&]:pl-2 " +
-  // Collapsed desktop sidebar: the floating re-open + nav cluster overlays the
-  // pane's left edge, so the row's text starts past it.
-  "desktop:[.app-body.sidebar-collapsed_&]:pl-collapsed-nav " +
-  // On phones the bar is a set of floating pills inside the app header, not a
-  // row of its own.
-  "phone:[.app-header-actions_&]:h-auto phone:[.app-header-actions_&]:gap-1.5 " +
-  "phone:[.app-header-actions_&]:bg-transparent " +
-  "phone:[.app-header-actions_&]:p-0";
+/** The new layout's tab strip leads the window row this element sits in. */
+const BESIDE_TABS = ":is([data-pane-top-row-tabs] ~ * *)";
+/** The collapsed desktop sidebar, when no tab strip leads the row. */
+const COLLAPSED_ALONE =
+  ":is([data-sidebar-collapsed] *):not([data-pane-top-row-tabs] ~ * *)";
+/** Portaled into the phone app header's actions (lib/app-header-classes). */
+const IN_APP_HEADER = ":is(.app-header-actions *)";
+/** The phone keyboard is up (hooks/useAppDocumentInteractions). */
+const KB_OPEN = ":is(body.kb-open *)";
+/** The media viewer keeps the composer above its scrim. */
+const LIGHTBOX_COMPOSER = ":is(html[data-lightbox-composer] *)";
 
-/**
- * Hidden while the new layout's tab strip leads the window row. The tabs name
- * the sessions there, so the header drops the name it would say again and
- * keeps the marks and controls around it.
- */
-export const HIDDEN_BESIDE_TABS = "[[data-pane-top-row-tabs]~*_&]:hidden";
+const styles = stylex.create({
+  /* ── Top bar ──────────────────────────────────────────────────────────── */
 
-/** Workspace name + origin chip + status. Hidden on phones, where the ⋯ menu
- *  carries what it holds. */
-export const VIEWER_TITLE =
-  "flex min-w-0 items-center gap-2.5 font-medium phone:hidden";
+  /**
+   * Fixed height so the bar lines up with the sidebar's brand row instead of
+   * growing with its tallest button, including when a tab strip follows. The
+   * session body's colour rather than the lifted topbar tint keeps the whole
+   * top region reading as one surface, and the PR strip sharing the row takes
+   * the same one.
+   *
+   * Nothing divides the bar from the content. The two share one fill, so the
+   * transcript simply runs up under the row as it scrolls instead of meeting
+   * a line. The tab strip, when it follows the bar, still carries its own
+   * baseline rule: that line is what the active tab's underline rests on.
+   *
+   * Beside the tab strip the bar holds only its trailing controls, and the
+   * collapsed-sidebar inset belongs to the strip, which leads the row. With the
+   * desktop sidebar collapsed and no strip, the floating re-open + nav cluster
+   * overlays the pane's left edge, so the row's text starts past it.
+   *
+   * On phones the bar is a set of floating pills inside the app header, not a
+   * row of its own.
+   */
+  header: {
+    display: "flex",
+    height: {
+      default: geometry.desktopHeaderHeight,
+      [media.phone]: {
+        default: geometry.desktopHeaderHeight,
+        [IN_APP_HEADER]: "auto",
+      },
+    },
+    minWidth: 0,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: {
+      default: space.s12,
+      [media.phone]: { default: space.s12, [IN_APP_HEADER]: space.s6 },
+    },
+    backgroundColor: {
+      default: color.page,
+      [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]:
+        color.transparent,
+      [media.phone]: {
+        default: color.page,
+        [IN_APP_HEADER]: color.transparent,
+      },
+    },
+    paddingRight: {
+      default: space.s16,
+      [media.phone]: { default: space.s16, [IN_APP_HEADER]: 0 },
+    },
+    paddingLeft: {
+      default: space.s16,
+      [BESIDE_TABS]: space.s8,
+      [media.desktop]: {
+        default: space.s16,
+        [BESIDE_TABS]: space.s8,
+        [COLLAPSED_ALONE]: viewerHeader.collapsedNav,
+      },
+      [media.phone]: { default: space.s16, [IN_APP_HEADER]: 0 },
+    },
+    paddingBlock: {
+      default: null,
+      [media.phone]: { default: null, [IN_APP_HEADER]: 0 },
+    },
+  },
 
-/**
- * The trailing controls. Icon buttons sit in a tight cluster so they read as
- * one group; the labelled items in the row (the Linear/Plain links, the
- * presence facepile, the PR chip) space themselves.
- *
- * `pwa-header-actions` lets base.css tune these controls only in an installed
- * PWA.
- */
-export const VIEWER_HEADER_ACTIONS =
-  // The tab strip overlaps the header's lower edge to tighten the two rows.
-  // Keep every header action above that overlap so its bottom edge and hit area
-  // remain intact. And above the chat's sticky prompt pill (z-float,
-  // StickyActivePrompt.tsx): the workspace summary card is portaled into this
-  // row and hangs over the top of the chat, so this row's step is the card's.
-  "viewer-header-actions pwa-header-actions relative z-header-actions flex shrink-0 items-center gap-0.5 phone:justify-end " +
-  // Phones give every control in the row a 44px touch target. Keyed off the
-  // row rather than written on each control because these are shared
-  // primitives (Button, and the source links below). A descendant selector also
-  // lets this outrank the primitive's own padding, exactly as the legacy rule
-  // did. `inline-flex` and `items-center` are not carried because the primitive
-  // is already both on every viewport.
-  "phone:[&_button]:min-h-11 phone:[&_button]:px-3 phone:[&_button]:py-2 " +
-  "phone:[&_button]:text-label";
+  /**
+   * Hidden while the new layout's tab strip leads the window row. The tabs
+   * name the sessions there, so the header drops the name it would say again
+   * and keeps the marks and controls around it.
+   */
+  hiddenBesideTabs: {
+    display: { default: null, [BESIDE_TABS]: "none" },
+  },
 
-/* ── Panes ──────────────────────────────────────────────────────────────── */
+  /** Workspace name + origin chip + status. Hidden on phones, where the ⋯
+   *  menu carries what it holds. Longhand gaps, so they settle over
+   *  TopBarLeading's own `gap`. */
+  title: {
+    display: { default: "flex", [media.phone]: "none" },
+    minWidth: 0,
+    alignItems: "center",
+    columnGap: space.s10,
+    rowGap: space.s10,
+    fontWeight: weight.medium,
+  },
 
-/**
- * Full-width review host: a flex child of the session column that stretches, so
- * the PrPanel (whose split is `height: 100%`) fills the whole area. Unlike the
- * transcript it doesn't self-pad for the phone's fixed header and docked tab
- * bar, so it is pushed below them instead.
- */
-export const VIEWER_REVIEW_MAIN =
-  "flex min-h-0 flex-1 flex-col " +
-  "phone:pt-[calc(var(--pane-header-h)+var(--strip-clearance,0px))]";
+  /**
+   * The trailing controls. Icon buttons sit in a tight cluster so they read
+   * as one group; the labelled items in the row (the Linear/Plain links, the
+   * presence facepile, the PR chip) space themselves.
+   *
+   * The tab strip overlaps the header's lower edge to tighten the two rows.
+   * Keep every header action above that overlap so its bottom edge and hit
+   * area remain intact, and above the chat's sticky prompt pill (`layer.float`,
+   * StickyActivePrompt.tsx): the workspace summary card is portaled into this
+   * row and hangs over the top of the chat, so this row's step is the card's.
+   */
+  headerActions: {
+    position: "relative",
+    zIndex: layer.headerActions,
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s2,
+    justifyContent: { default: null, [media.phone]: "flex-end" },
+  },
 
-/* ── Transcript ─────────────────────────────────────────────────────────── */
+  /* ── Panes ────────────────────────────────────────────────────────────── */
 
-/**
- * The scroll container.
- *
- * Never a sideways-pannable session: anything internally wide (code, tables)
- * scrolls inside its own pane. A flex column rather than block flow, because
- * WebKit paints cross-block selection as full-width bands across a block
- * container — it skips flex containers, so selection hugs the text. That is
- * also why the children need an explicit width: auto side margins centre them,
- * and in a flex container auto cross-axis margins disable `align-items:
- * stretch`, so they would size to their content and overflow sideways.
- *
- * Bottom padding pays for the composer's overlap plus the 32px fade above
- * it (VIEWER_INPUT), so the last row rests clear of the fade. Older rows can
- * still scroll directly underneath the input instead of stopping above it.
- *
- * `--suggestions-under` is the third term, and it is 0 almost always: the
- * quick-reply row floats on these last rows instead of taking flow height, so
- * while it is up the transcript keeps its own height clear of it (set on the
- * session column by SessionViewer, sized by SUGGESTIONS_CLEARANCE).
- */
-export const VIEWER_MESSAGES =
-  "viewer-messages flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain " +
-  // Keep the reader's place when content loads or expands above them.
-  "[overflow-anchor:auto] px-5 pt-0 " +
-  // Where the platform draws a scrollbar that takes space (Windows, Linux,
-  // a Mac set to always show them), reserve the same gutter on the left so
-  // the reading column stays centered under the composer, which spans the
-  // whole pane. Overlay scrollbars reserve nothing either way.
-  "[scrollbar-gutter:stable_both-edges] " +
-  "pb-[calc(var(--session-under)_+_var(--suggestions-under,0px)_+_32px)] " +
-  // A focused phone composer is fixed and no longer reserves flow height,
-  // while the transcript's layout viewport still extends behind the keyboard.
-  // Clear both measured obstructions so even a tall draft and the last live
-  // status row can scroll completely into the visible strip above them.
-  "phone:[body.kb-open_&]:pb-[calc(var(--kb-inset,0px)_+_var(--viewer-input-height,64px)_+_var(--suggestions-under,0px)_+_32px)] " +
-  // Wider side padding where the message rail lives, so its ticks have a
-  // gutter of their own instead of sitting on the bubbles (lib/message-rail.ts).
-  `${RAIL_GUTTER_CLASS} ` +
-  "[&>*]:w-full [&>*]:shrink-0 " +
-  // 12px of clear space under the bar so the first row starts below it rather
-  // than against it, and so a tab strip's baseline rule (the only line that
-  // still sits above the transcript) has nothing resting on it. Only at rest:
-  // scrolled content still runs right up under the chrome.
-  "desktop:pt-3 " +
-  // Phone: clear the floating pills at rest, then scroll under them.
-  // --strip-clearance is 0 by default and the docked tab bar's height on a
-  // multi-session workspace.
-  "phone:px-3 " +
-  "phone:pt-[calc(var(--pane-header-h)+var(--strip-clearance,0px)+8px)]";
-// No mask-image on the scroll container. The header's own wash
-// (APP_HEADER_OVERLAY's ::before: page-colour gradient plus backdrop blur) is
-// what dissolves the transcript as it scrolls under the pills. A mask on the
-// scroller used to sharpen that fade, and on iOS Safari 27 it left the top of
-// the viewport unpainted: a hard-edged, full-width band of page colour from
-// under the status bar to about 200pt down, cutting through the middle of a
-// heading, after scrolling into history while a session streamed. WebKit keeps
-// a masked scroller's mask in a backing store of its own, sized to the
-// scrolled contents, and a tile of it that misses a paint is a region where
-// the mask reads as fully transparent. Nothing else on the page can produce a
-// flat band with a hard bottom edge.
+  /**
+   * Full-width review host: a flex child of the session column that
+   * stretches, so the PrPanel (whose split is `height: 100%`) fills the whole
+   * area. Unlike the transcript it doesn't self-pad for the phone's fixed
+   * header and docked tab bar, so it is pushed below them instead.
+   */
+  reviewMain: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    paddingTop: { default: null, [media.phone]: geometry.belowPaneHeader },
+  },
+  relative: { position: "relative" },
+  /** Review with no tab strip on a phone clears only the status bar. */
+  reviewMainSafeTop: {
+    paddingTop: { default: null, [media.phone]: geometry.headerSafeTop },
+  },
 
-/**
- * The composer floats up over the transcript so the session scrolls UNDER it,
- * in normal flow — a negative top margin only shifts it visually, which is what
- * keeps the iOS keyboard handling untouched. Its top padding is deliberately
- * smaller than that margin, so the box rises a few px above where the
- * transcript ends and the last row tucks slightly under it.
- *
- * An eased page-colour fade (`::before`, styles/scrim.css) rises 32px above
- * the box and reaches solid at the composer's edge, so rows dissolve into the composer instead of
- * being cut at it. Below that edge the box itself is solid page colour, so
- * nothing shows around the composer's rounded corners. The fade sits at
- * `-z-1` inside the box's own stacking context: behind the composer and the
- * floating action band, over the transcript.
- */
-export const VIEWER_INPUT =
-  "relative z-1 -mt-[var(--session-under)] shrink-0 px-5 pt-1 pb-3.5 " +
-  // The same gutter the transcript keeps, so the input stays on the column's
-  // edges rather than reaching past them.
-  `${RAIL_GUTTER_CLASS} ` +
-  // The fade is a later sibling of the native scroller, so painting it edge to
-  // edge also fades an overlay scrollbar. Leave its narrow gutter unpainted;
-  // raising the scroller would incorrectly lift transcript content too.
-  "[background:linear-gradient(var(--bg),var(--bg))_left_bottom/calc(100%_-_14px)_calc(100%_-_var(--session-under))_no-repeat] " +
-  "before:pointer-events-none before:absolute before:left-0 before:right-3.5 before:-z-1 before:content-[''] " +
-  "before:-top-8 before:h-[calc(32px_+_var(--session-under))] " +
-  "before:scrim-to-b " +
-  // Phone: clear the home indicator rather than jamming the composer against
-  // the very bottom edge. That gap is also all the room the composer's shadow
-  // gets in mobile Safari, where there is no safe-area inset.
-  "phone:px-3 phone:pb-[max(16px,env(safe-area-inset-bottom,0px))] " +
-  // Keyboard up: pin the input to Safari's fixed viewport instead of relying on
-  // its focus pan, which can stop with the toolbar floating above the keyboard.
-  // Fixed bottom already follows the visible keyboard edge on iOS Safari, so do
-  // not add `--kb-inset` again: that double-counts the keyboard and lifts the
-  // composer by hundreds of pixels. The painted wrapper keeps the solid tail of
-  // the fade behind a compact 8px gap down to the keyboard.
-  "phone:[body.kb-open_&]:fixed phone:[body.kb-open_&]:inset-x-0 phone:[body.kb-open_&]:bottom-0 " +
-  "phone:[body.kb-open_&]:pb-2 " +
-  // An open media viewer keeps the input (Composer's root, with its queue
-  // flaps) above its scrim. Dropping this box's stacking context lets that
-  // one child out; the fade and the floating actions stay under the blur.
-  "[html[data-lightbox-composer]_&]:z-auto " +
-  "[html[data-lightbox-composer]_&>:has(.composer)]:relative " +
-  "[html[data-lightbox-composer]_&>:has(.composer)]:z-lightbox-composer";
+  /* ── Transcript ───────────────────────────────────────────────────────── */
+
+  /**
+   * The scroll container.
+   *
+   * Never a sideways-pannable session: anything internally wide (code,
+   * tables) scrolls inside its own pane. A flex column rather than block
+   * flow, because WebKit paints cross-block selection as full-width bands
+   * across a block container; it skips flex containers, so selection hugs the
+   * text. That is also why the children need an explicit width
+   * (base-global.css): auto side margins centre them, and in a flex container
+   * auto cross-axis margins disable `align-items: stretch`.
+   *
+   * Bottom padding pays for the composer's overlap plus the 32px fade above
+   * it (`input`), so the last row rests clear of the fade.
+   * `--suggestions-under` is the third term, and it is 0 almost always: the
+   * quick-reply row floats on these last rows instead of taking flow height.
+   *
+   * A focused phone composer is fixed and no longer reserves flow height,
+   * while the transcript's layout viewport still extends behind the keyboard,
+   * so the padding then clears both measured obstructions.
+   *
+   * Where the platform draws a scrollbar that takes space, the same gutter is
+   * reserved on the left so the reading column stays centred under the
+   * composer. Wider side padding where the message rail lives, so its ticks
+   * have a gutter of their own (lib/message-rail.ts).
+   *
+   * 12px of clear space under the bar at rest on desktop; on a phone, clear
+   * the floating pills (and the docked tab bar on a multi-session
+   * workspace), then scroll under them.
+   *
+   * No mask-image on the scroll container. The header's own wash is what
+   * dissolves the transcript as it scrolls under the pills. A mask on the
+   * scroller used to sharpen that fade, and on iOS Safari it left a hard-edged,
+   * full-width band of the viewport unpainted after scrolling into history
+   * while a session streamed.
+   */
+  messages: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    overflowX: "hidden",
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    // Keep the reader's place when content loads or expands above them.
+    overflowAnchor: "auto",
+    scrollbarGutter: "stable both-edges",
+    paddingInline: {
+      default: space.s20,
+      [viewerMedia.railGutter]: transcript.railGutter,
+      [media.phone]: space.s12,
+    },
+    paddingTop: {
+      default: 0,
+      [media.desktop]: space.s12,
+      [media.phone]: transcript.belowChrome,
+    },
+    paddingBottom: {
+      default: transcript.messagesPadBottom,
+      [media.phone]: {
+        default: transcript.messagesPadBottom,
+        [KB_OPEN]: transcript.messagesPadBottomKeyboard,
+      },
+    },
+  },
+
+  /**
+   * The composer floats up over the transcript so the session scrolls UNDER
+   * it, in normal flow: a negative top margin only shifts it visually, which
+   * keeps the iOS keyboard handling untouched. Its top padding is smaller
+   * than that margin, so the last row tucks slightly under it.
+   *
+   * An eased page-colour fade (`::before`) rises 32px above the box and
+   * reaches solid at the composer's edge. Below that edge the box itself is
+   * solid page colour, painted short of an overlay scrollbar's gutter (the
+   * fade is a later sibling of the native scroller, so painting it edge to
+   * edge would fade the scrollbar too). The fade sits at `z-index: -1` inside
+   * the box's own stacking context: behind the composer and the floating
+   * action band, over the transcript.
+   *
+   * Phone: clear the home indicator rather than jamming the composer against
+   * the very bottom edge. Keyboard up: pin the input to Safari's fixed
+   * viewport instead of relying on its focus pan. Fixed bottom already follows
+   * the visible keyboard edge on iOS Safari, so `--kb-inset` is not added
+   * again.
+   *
+   * An open media viewer keeps the input (Composer's root, with its queue
+   * flaps) above its scrim: dropping this box's stacking context lets that one
+   * child out (base-global.css lifts it); the fade and the floating actions
+   * stay under the blur.
+   */
+  input: {
+    position: {
+      default: "relative",
+      [media.phone]: { default: "relative", [KB_OPEN]: "fixed" },
+    },
+    insetInline: {
+      default: null,
+      [media.phone]: { default: null, [KB_OPEN]: 0 },
+    },
+    bottom: {
+      default: null,
+      [media.phone]: { default: null, [KB_OPEN]: 0 },
+    },
+    zIndex: { default: 1, [LIGHTBOX_COMPOSER]: "auto" },
+    marginTop: transcript.inputOverlap,
+    flexShrink: 0,
+    paddingInline: {
+      default: space.s20,
+      [viewerMedia.railGutter]: transcript.railGutter,
+      [media.phone]: space.s12,
+    },
+    paddingTop: space.s4,
+    paddingBottom: {
+      default: space.s14,
+      [media.phone]: { default: geometry.pagePadBottom, [KB_OPEN]: space.s8 },
+    },
+    background: transcript.inputFill,
+    "::before": {
+      content: "''",
+      pointerEvents: "none",
+      position: "absolute",
+      left: 0,
+      right: transcript.inputFadeRight,
+      top: transcript.inputFadeTop,
+      zIndex: -1,
+      height: transcript.inputFadeHeight,
+      backgroundImage: viewerScrim.toBottom,
+    },
+  },
+
+  /**
+   * The session's floating actions on the composer's own width. Desktop keeps
+   * quick replies and Next on one row. Phone stacks quick replies above a
+   * centred Next pill with the scroll arrow in a lane beside it, as the native
+   * app does.
+   *
+   * The band already repeats the input's side padding, so `--session-col` +
+   * 40px here is the composer's own box. Desktop keeps the input's 20px right
+   * inset.
+   */
+  actionRow: {
+    display: "flex",
+    width: "100%",
+    maxWidth: geometry.sessionColumnPadded,
+    alignItems: "center",
+    justifyContent: "flex-end",
+    flexDirection: { default: null, [media.phone]: "column" },
+    gap: { default: space.s12, [media.phone]: space.s8 },
+    paddingRight: { default: space.s20, [media.phone]: 0 },
+  },
+  /** Keep the reading action centred between replies and Next when all three
+   *  share the desktop row. Equal side tracks let either side yield and
+   *  scroll without moving the middle control off the conversation's centre
+   *  line. */
+  actionRowWithScroll: {
+    display: { default: "flex", [media.desktop]: "grid" },
+    gridTemplateColumns: {
+      default: null,
+      [media.desktop]: transcript.actionRowColumns,
+    },
+  },
+
+  /** The reading action is 32px against the chips' 28px, and it only appears
+   *  once you scroll away from the end. Taking the difference back in margin
+   *  keeps the row at the chips' height, so they stay put as it comes and
+   *  goes. The 2px it overhangs at each end stays inside the scroll action's
+   *  clearance. */
+  besideReplies: { marginBlock: `calc(-1 * ${space.s2})` },
+
+  /**
+   * The band the session's own offers hang in: the quick-reply chips and the
+   * Next action (`actionRow`).
+   *
+   * `bottom: 100%` lifts it off the top of the input box, so the band lies on
+   * the transcript's last rows and costs the input no height. The transcript
+   * pays for what it covers in bottom padding instead (`--suggestions-under`).
+   *
+   * It stands off the composer by 10px: 6px of its own plus the input's 4px
+   * of top padding, close enough to belong to the message you are being
+   * invited to write, far enough that the pills' cast shadow does not land on
+   * the composer's top edge.
+   *
+   * It repeats the input's own side padding rather than insetting by the 20px
+   * that padding reads as, because the rail gutter widens it on a pointer.
+   * Nothing here may take a click but the pills: the rest of the band is
+   * transcript you should still be able to select.
+   */
+  suggestions: {
+    pointerEvents: "none",
+    position: "absolute",
+    insetInline: 0,
+    bottom: "100%",
+    display: "flex",
+    justifyContent: "center",
+    paddingInline: {
+      default: space.s20,
+      [viewerMedia.railGutter]: transcript.railGutter,
+      [media.phone]: space.s12,
+    },
+    paddingBottom: space.s6,
+  },
+
+  /**
+   * The chips themselves, filling the action row beside Next.
+   *
+   * The 4px of padding, and the negative margins that pay it back, are for
+   * the pills' cast shadow: the row scrolls sideways, and a scroll container
+   * clips. The left side carries that allowance plus an indent, so the first
+   * pill starts on the composer's own content rail (15px in, 13px on a
+   * phone). ReplySuggestions.test.tsx holds the two together.
+   */
+  suggestionsRow: {
+    minWidth: 0,
+    flex: 1,
+    marginBlock: `calc(-1 * ${space.s4})`,
+    marginLeft: `calc(-1 * ${space.s4})`,
+    paddingBlock: space.s4,
+    paddingRight: space.s4,
+    paddingLeft: {
+      default: viewerHeader.suggestionsInset,
+      [media.phone]: viewerHeader.suggestionsInsetPhone,
+    },
+  },
+
+  /* `--suggestions-under`: the room the transcript keeps clear while the
+   * action band is up, set on the session column and 0 the rest of the time.
+   * The band floats ON the last rows of the transcript, so without this the
+   * answer's own last line ends underneath it. */
+
+  /** One reply pill tall (28px) plus the band's standoff. */
+  suggestionsClearance: { "--suggestions-under": clearance.replies },
+  /** A 32px reading action or Next pill plus the band's standoff. */
+  scrollActionClearance: { "--suggestions-under": clearance.scrollAction },
+  /** Next shares the band and gives it its height: a 40px button, or the
+   *  phone Next pill. The phone row hides while the keyboard is open, so its
+   *  clearance retires too. */
+  actionClearance: {
+    "--suggestions-under": {
+      default: clearance.next,
+      [media.phone]: {
+        default: clearance.nextPhone,
+        [KB_OPEN]: clearance.none,
+      },
+    },
+  },
+  /** Phone stacks quick replies above the Next pill. With the keyboard up,
+   *  only the 28px reply row and its standoff remain. */
+  actionWithRepliesClearance: {
+    "--suggestions-under": {
+      default: clearance.next,
+      [media.phone]: {
+        default: clearance.nextWithRepliesPhone,
+        [KB_OPEN]: clearance.replies,
+      },
+    },
+  },
+
+  /* ── Floating transcript pills ──────────────────────────────────────────
+   *
+   * The pills themselves ("Load all", "Scroll to the bottom", the support
+   * rail, the pinned prompt) are ui/floating-pill.ts. What stays here is
+   * where they float.
+   */
+
+  /**
+   * Centring for a pill that floats over the transcript, on the reading
+   * column rather than the pane: while the workspace summary card is up, the
+   * transcript and the composer step aside by `--ws-summary-step`, and these
+   * pills are siblings of the scroller. The variable is only ever set while
+   * the card is up, which never happens on a phone.
+   */
+  pillCentred: { translate: `${transcript.pillCentred} 0` },
+
+  /**
+   * Where the top pill ("Load all", and the loading state it swaps to)
+   * floats. A sibling of the scroll area, so on a phone it clears the same
+   * fixed chrome the transcript clears.
+   */
+  pillTop: {
+    pointerEvents: "none",
+    position: "absolute",
+    top: { default: space.s12, [media.phone]: transcript.belowChrome },
+    left: "50%",
+    zIndex: 5,
+  },
+
+  /**
+   * Where the catch-up dot floats while held entries wait for the watch
+   * handshake. A sibling of the scroll area like the top pill, so it never
+   * moves a row. It spans the pane with the scroller's own side padding, and
+   * sits in the clear resting space above the composer and any action band.
+   */
+  syncSpot: {
+    pointerEvents: "none",
+    position: "absolute",
+    insetInline: 0,
+    zIndex: 5,
+    paddingInline: {
+      default: space.s20,
+      [viewerMedia.railGutter]: transcript.railGutter,
+      [media.phone]: space.s12,
+    },
+    bottom: transcript.syncSpotBottom,
+  },
+
+  /* ── Session info page (phone) ──────────────────────────────────────────
+   *
+   * Tapping the top-bar title opens this as a deeper page: a full-screen sheet
+   * with the session identity up top and every action below. The page renders
+   * only when `useIsPhone()` is true, so none of it is a phone override.
+   * `session-info-topbar` stays on the markup as a bare hook: the scroll
+   * handler finds the bar with `querySelector`.
+   */
+  infoTopbar: {
+    position: "sticky",
+    top: 0,
+    zIndex: 4,
+    display: "flex",
+    alignItems: "center",
+    minHeight: geometry.infoBarClearance,
+    paddingTop: geometry.headerSafeTop,
+    paddingInline: space.s8,
+    paddingBottom: 0,
+    transitionProperty: "background-color",
+    transitionDuration: "var(--dur)",
+    transitionTimingFunction: "var(--ease)",
+    backgroundColor: color.transparent,
+  },
+  /** Scrolled: a frosted surface. The fill and blur separate the fixed chrome
+   *  without drawing a grey rule across it. */
+  infoTopbarScrolled: {
+    backgroundColor: tint.page92,
+    WebkitBackdropFilter: infoBar.frost,
+    backdropFilter: infoBar.frost,
+  },
+  infoTopbarTitle: {
+    pointerEvents: "none",
+    position: "absolute",
+    insetInline: space.s48,
+    bottom: 0,
+    display: "block",
+    height: infoBar.titleLine,
+    paddingInline: space.s8,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    textAlign: "center",
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    lineHeight: infoBar.titleLine,
+    letterSpacing: tracking.tight,
+    color: color.fg,
+    transitionProperty: "opacity, transform",
+    transitionDuration: "var(--dur)",
+    transitionTimingFunction: "var(--ease)",
+    opacity: 0,
+    transform: infoBar.titleRise,
+  },
+  infoTopbarTitleShown: { opacity: 1, transform: infoBar.titleRest },
+});
+
+/* ── Exports ────────────────────────────────────────────────────────────── */
+
+export const VIEWER_HEADER = cn(
+  "viewer-header wco-chrome",
+  classString(styles.header),
+);
+
+export const HIDDEN_BESIDE_TABS = classString(styles.hiddenBesideTabs);
+
+export const VIEWER_TITLE = classString(styles.title);
+
+/** `pwa-header-actions` lets base-platform.css tune these controls only in an
+ *  installed PWA. */
+export const VIEWER_HEADER_ACTIONS = cn(
+  "viewer-header-actions pwa-header-actions",
+  classString(styles.headerActions),
+);
+
+export const VIEWER_REVIEW_MAIN = classString(styles.reviewMain);
+/** The review host when something inside it positions against it. */
+export const VIEWER_REVIEW_MAIN_RELATIVE = classString(
+  styles.reviewMain,
+  styles.relative,
+);
+/** Review on a phone with no docked tab strip: only the status bar to clear. */
+export const VIEWER_REVIEW_MAIN_SAFE_TOP = classString(
+  styles.reviewMain,
+  styles.reviewMainSafeTop,
+);
+
+export const VIEWER_MESSAGES = cn(
+  "viewer-messages",
+  classString(styles.messages),
+);
+
+export const VIEWER_INPUT = cn("viewer-input", classString(styles.input));
 
 /**
  * The step the transcript and the composer take while the workspace summary
- * card is up.
- *
- * The distance is a variable rather than a fixed utility because it depends on
- * how much pane is left beside the card: on a wide window it is zero and the
- * reading column stays centred (`workspaceSummaryShift`).
- *
- * It moves the children, not the scroller, so the scroll container keeps its
- * own box, its padding and its overflow exactly where they were.
+ * card is up: a data attribute their children read (base-global.css), since
+ * the step moves the children, not the scroller, so the scroll container
+ * keeps its own box, padding and overflow exactly where they were.
  */
-export const VIEWER_SUMMARY_STEP =
-  "desktop:[&>*]:translate-x-[var(--ws-summary-step,0px)]";
+export const SUMMARY_STEP_ATTR = "data-summary-step";
 
-/**
- * The session's floating actions on the composer's own width. Desktop keeps
- * quick replies and Next on one row. Phone stacks quick replies above a centred
- * Next pill with the scroll arrow in a lane beside it, as the native app does.
- *
- * The band already repeats the input's side padding, so `--session-col` + 40px
- * here is the composer's own box. Desktop keeps the input's 20px right inset.
- */
-export const VIEWER_ACTION_ROW =
-  "flex w-full max-w-[calc(var(--session-col)+40px)] items-center justify-end gap-3 pr-5 " +
-  "phone:flex-col phone:gap-2 phone:pr-0";
+export const VIEWER_ACTION_ROW = classString(styles.actionRow);
+export const VIEWER_ACTION_ROW_WITH_SCROLL = classString(
+  styles.actionRow,
+  styles.actionRowWithScroll,
+);
+export const VIEWER_SUGGESTIONS = classString(styles.suggestions);
 
-/** Keep the reading action centred between replies and Next when all three
- * share the desktop row. Equal side tracks let either side yield and scroll
- * without moving the middle control off the conversation's centre line. */
-export const VIEWER_ACTION_ROW_WITH_SCROLL =
-  "desktop:grid desktop:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]";
+export const SUGGESTIONS_CLEARANCE = classString(styles.suggestionsClearance);
+export const SCROLL_ACTION_CLEARANCE = classString(
+  styles.scrollActionClearance,
+);
+export const ACTION_CLEARANCE = classString(styles.actionClearance);
+export const ACTION_WITH_REPLIES_CLEARANCE = classString(
+  styles.actionWithRepliesClearance,
+);
 
-/** The reading action is 32px against the chips' 28px, and it only appears
- * once you scroll away from the end. Taking the difference back in margin
- * keeps the row at the chips' height, so they stay put as it comes and goes
- * instead of the centred row lifting them 2px on every scroll. The 2px it
- * overhangs at each end stays inside SCROLL_ACTION_CLEARANCE. */
-export const SCROLL_ACTION_BESIDE_REPLIES = "-my-0.5";
+export const TRANSCRIPT_PILL_TOP = classString(
+  styles.pillTop,
+  styles.pillCentred,
+);
+export const TRANSCRIPT_SYNC_SPOT = classString(styles.syncSpot);
 
-/**
- * The band the session's own offers hang in: the quick-reply chips and the
- * Next action (VIEWER_ACTION_ROW).
- *
- * `bottom-full` lifts it off the top of the input box, so the band lies on the
- * transcript's last rows and costs the input no height: it arrives and retires
- * without moving the composer under your hands. The transcript pays for what it
- * covers in bottom padding instead (`--suggestions-under`, above).
- *
- * It stands off the composer by 10px: 6px of its own plus the input's 4px of
- * top padding. The row is an offer about the message you are being invited to
- * write, so it stays close enough to belong to it rather than opening a band
- * of empty page between the two. On the input's padding alone, though, the
- * pills' cast shadow landed on the composer's own top edge and the two rounded
- * shapes read as one stuck to the other. `--suggestions-under` pays the
- * transcript back for this standoff as well as for the row.
- *
- * It repeats the input's own side padding rather than insetting by the 20px
- * that padding reads as, because the rail gutter widens it to 37px on a
- * pointer. Measured, a hand-written `inset-x-5` put the pills 17px outside the
- * composer's left edge. Nothing here may take a click but the pills: the rest
- * of the band is transcript you should still be able to select.
- */
-export const VIEWER_SUGGESTIONS =
-  "pointer-events-none absolute inset-x-0 bottom-full flex justify-center px-5 pb-1.5 " +
-  `${RAIL_GUTTER_CLASS} phone:px-3`;
+/** Styles the viewer's own components compose with their own, in one
+ *  `stylex.props` call. */
+export const viewerStyles = {
+  suggestionsRow: styles.suggestionsRow,
+  besideReplies: styles.besideReplies,
+  pillCentred: styles.pillCentred,
+};
 
-/**
- * The room the transcript keeps clear while that band is up, set on the session
- * column as `--suggestions-under` and 0 the rest of the time.
- *
- * The band floats ON the last rows of the transcript rather than sitting in
- * flow above the composer, so it costs the conversation no height while it is
- * up and none of it back when it retires. What it does cost is cover: without
- * this the answer's own last line ends underneath it, and no amount of
- * scrolling brings it out. One pill tall (28px) plus the band's standoff, so
- * the reading stops the same 16px clear of the pills that it normally stops
- * clear of the input. ReplySuggestions.test.tsx holds the two together.
- */
-export const SUGGESTIONS_CLEARANCE = "[--suggestions-under:34px]";
-
-/** A 32px reading action or Next pill plus the action band's 6px standoff. */
-export const SCROLL_ACTION_CLEARANCE = "[--suggestions-under:38px]";
-
-/**
- * The same clearance once Next shares the band and gives it its height: a 40px
- * button, or the phone Next pill (44px plus its hairline) with room to spare,
- * plus the same standoff. The phone row hides while the keyboard is open, so
- * its clearance retires too.
- * Written out rather than derived, because Tailwind compiles the class names it
- * can find spelled in the source.
- */
-export const ACTION_CLEARANCE =
-  "[--suggestions-under:46px] phone:[--suggestions-under:54px] phone:[body.kb-open_&]:[--suggestions-under:0px]";
-
-/** Phone stacks quick replies above the Next pill. With the keyboard up,
- * only the 28px reply row and its 6px standoff remain. */
-export const ACTION_WITH_REPLIES_CLEARANCE =
-  "[--suggestions-under:46px] phone:[--suggestions-under:90px] phone:[body.kb-open_&]:[--suggestions-under:34px]";
-
-/**
- * The chips themselves, filling the action row beside Next.
- *
- * The 4px of padding, and the negative margins that pay it back, are for the
- * pills' cast shadow. The row scrolls sideways, and a scroll container clips:
- * `overflow-x: auto` forces the other axis to `auto` too, so at the row's own
- * height the lift under each pill was cut off square, and the first pill lost
- * the left edge of its hairline.
- *
- * The left side carries that allowance plus an indent, so the first pill
- * starts on the composer's own content rail rather than on its outer edge:
- * 15px in, where the draft you are being offered starts (13px on a phone).
- * Flush with the box, the row read as another edge of the input. Only the
- * left: the pills are a short row that never reaches the other side, so
- * padding that one too would just take room off the end of the scroll.
- *
- * Named measures (`--spacing-suggestions-inset`, styles/tailwind.css) rather
- * than the sum spelled out: `--composer-inset-left` is declared on the
- * composer box itself, so it is not in scope here. ReplySuggestions.test.tsx
- * holds the two together.
- */
-export const VIEWER_SUGGESTIONS_ROW =
-  "min-w-0 flex-1 -my-1 -ml-1 py-1 pr-1 pl-suggestions-inset phone:pl-suggestions-inset-phone";
-
-/* ── Floating transcript pills ──────────────────────────────────────────────
- *
- * The pills themselves ("Load all", "Scroll to the bottom", the support rail,
- * the pinned prompt) are ui/floating-pill.ts. What stays here is where they
- * float.
- */
-
-/**
- * Centring for a pill that floats over the transcript.
- *
- * `left-1/2` centres on the PANE, and the reading column is not always in the
- * middle of it: while the workspace summary card is up, the transcript and the
- * composer step left by `--ws-summary-step` (VIEWER_SUMMARY_STEP) while these
- * pills are siblings of the scroller, so a pane-centred pill is left hanging
- * over the card's side of the composition. Folding the step into the same
- * translate keeps the pill on the column it belongs to.
- *
- * One utility rather than `-translate-x-1/2` with an override beside it: two
- * translate utilities on one element resolve by Tailwind's output order, not
- * by the order they are written. The variable is only ever set while the card
- * is up, which never happens on a phone, so its default leaves every other
- * case at a plain -50%.
- */
-export const PILL_CENTRED =
-  "translate-x-[calc(-50%+var(--ws-summary-step,0px))]";
-
-/**
- * Where the top pill ("Load all", and the loading state it swaps to) floats.
- *
- * It is a sibling of the scroll area rather than a row inside it, so it does
- * not inherit the transcript's own top padding. On a phone that padding is the
- * only thing holding content clear of the chrome: the bar there is a fixed
- * `z-chrome` overlay across the top of the pane, with the docked tab strip under
- * it on a multi-session workspace. 12px therefore put the pill behind both,
- * rendered and covered and untappable at every scroll position. It clears the
- * same chrome the transcript clears.
- *
- * SessionViewer shows it only within a screenful of the head of the
- * transcript. Its phone position clears the fixed navigation and tab chrome.
- */
-export const TRANSCRIPT_PILL_TOP =
-  `pointer-events-none absolute top-3 left-1/2 z-5 ${PILL_CENTRED} ` +
-  "phone:top-[calc(var(--pane-header-h)+var(--strip-clearance,0px)+8px)]";
-
-/**
- * Where the catch-up dot floats while held entries wait for the watch
- * handshake. A sibling of the scroll area like the top pill, so it never
- * moves a row. It spans the pane with the scroller's own side padding, and
- * the dot inside sits on the reading column's left edge, where the busy row
- * puts its working dot.
- *
- * It sits in the 16px of clear resting space the scroller keeps above
- * everything that overlaps its bottom edge (VIEWER_MESSAGES): the composer's
- * overlap (`--session-under`) plus whatever action band is up
- * (`--suggestions-under`). This offset clears both and rides the band's own
- * clearance, so quick replies or the phone toolbar lift it out of the way
- * with them.
- */
-export const TRANSCRIPT_SYNC_SPOT =
-  // The scroller's own side padding, so the column inside matches its.
-  `pointer-events-none absolute inset-x-0 z-5 px-5 ${RAIL_GUTTER_CLASS} phone:px-3 ` +
-  "bottom-[calc(var(--session-under,0px)+var(--suggestions-under,0px)+8px)]";
-
-/* ── Session info page (phone) ──────────────────────────────────────────────
- *
- * Tapping the top-bar title opens this as a deeper page, WhatsApp-style: a
- * full-screen sheet with the session identity up top and every action below,
- * with its own chevron-back to the session.
- *
- * The whole page renders only when `useIsPhone()` is true, so none of it is
- * written as a `phone:` override — which also keeps it clear of the
- * one-pixel disagreement between Tailwind's `max-[720px]` (`width < 720px`)
- * and the `max-width: 720px` that `useIsPhone` and the old sheet mean.
- *
- * The page itself is StyleX in SessionViewerChrome; its bar stays here because
- * it styles the TopBar primitive through className. `session-info-topbar`
- * stays on the markup as a bare hook: the scroll handler finds the bar with
- * `querySelector`.
- */
-
-const INFO_TOPBAR =
-  "session-info-topbar sticky top-0 z-4 flex items-center " +
-  "min-h-[calc(env(safe-area-inset-top,0px)+52px)] " +
-  "pt-[env(safe-area-inset-top,0px)] px-2 pb-0 " +
-  "[transition:background-color_var(--dur)_var(--ease)]";
-
-/** Transparent until the page scrolls, then a frosted surface. The fill and
- *  blur separate the fixed chrome without drawing a grey rule across it. */
+/** Transparent until the page scrolls, then a frosted surface. */
 export const infoTopbarClass = (scrolled: boolean) =>
-  `${INFO_TOPBAR} ` +
-  (scrolled
-    ? "bg-bg/92 " + "backdrop-blur-[18px] backdrop-saturate-[1.35]"
-    : "bg-transparent");
-
-const INFO_TOPBAR_TITLE =
-  "pointer-events-none absolute inset-x-12 bottom-0 block h-13 px-2 " +
-  "overflow-hidden text-ellipsis whitespace-nowrap text-center text-item-title font-semibold leading-13 tracking-tight text-fg " +
-  // `transform`, not Tailwind's `translate` property: that is what the
-  // transition beside it names.
-  "[transition:opacity_var(--dur)_var(--ease),transform_var(--dur)_var(--ease)]";
+  cn(
+    "session-info-topbar",
+    classString(styles.infoTopbar, scrolled && styles.infoTopbarScrolled),
+  );
 
 /** The bar's own title can fade with a page hero or stay visible when the
  * compact summary starts immediately below it. */
 export const infoTopbarTitleClass = (scrolled: boolean) =>
-  `${INFO_TOPBAR_TITLE} ` +
-  (scrolled
-    ? "opacity-100 [transform:translateY(0)]"
-    : "opacity-0 [transform:translateY(5px)]");
+  classString(styles.infoTopbarTitle, scrolled && styles.infoTopbarTitleShown);
