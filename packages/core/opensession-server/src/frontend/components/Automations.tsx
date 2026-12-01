@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../ui/visually-hidden";
 import { automationsScale, pageMedia } from "../lib/pages.stylex";
-import { PAGE_ROW, pageRowStyles } from "../lib/reports-classes";
 import {
   color,
   controlHeight,
@@ -385,14 +385,11 @@ export function Automations({
                     Content above it is inert unless it has its own tooltip.
                     The row's wash and its selected fill are this button's. */}
                     <ListRow
-                      variant="bare"
-                      className={
-                        stylex.props(PAGE_ROW, styles.openTarget).className
-                      }
+                      xstyle={styles.openTarget}
                       aria-current={sel?.id === a.id || undefined}
                       onClick={() => onSelect(a.id)}
                     >
-                      <span {...stylex.props(styles.automationsText)}>
+                      <span {...stylex.props(a11y.visuallyHidden)}>
                         Open {a.name}
                       </span>
                     </ListRow>
@@ -1204,13 +1201,7 @@ function ChooserRow({
   onClick: () => void;
 }) {
   return (
-    <ListRow
-      variant="bare"
-      className={
-        stylex.props(PAGE_ROW, pageRowStyles.plain, styles.chooserRow).className
-      }
-      onClick={onClick}
-    >
+    <ListRow xstyle={styles.chooserRow} onClick={onClick}>
       {/* The glyph at the list rows' size. */}
       <span {...stylex.props(styles.chooserRowRow)}>
         <Icon size={22} />
@@ -2124,7 +2115,13 @@ function AutomationForm({
 const styles = stylex.create({
   // The open target under a list row's content: the row look, stretched
   // over the whole row, square and flat.
-  openTarget: { position: "absolute", inset: 0, minHeight: 0 },
+  openTarget: {
+    position: "absolute",
+    inset: 0,
+    minHeight: 0,
+    borderRadius: 0,
+    padding: 0,
+  },
   chooserRow: {
     gap: space.s12,
     paddingInline: space.s10,
@@ -2305,17 +2302,6 @@ const styles = stylex.create({
     borderTopStyle: "solid",
     borderTopWidth: stroke.hairline,
     borderColor: color.line,
-  },
-  automationsText: {
-    position: "absolute",
-    width: geometry.hairline,
-    height: geometry.hairline,
-    padding: 0,
-    margin: `-${geometry.hairline}`,
-    overflow: "hidden",
-    clipPath: "inset(50%)",
-    whiteSpace: "nowrap",
-    borderWidth: 0,
   },
   automationsTitle: {
     overflow: "hidden",

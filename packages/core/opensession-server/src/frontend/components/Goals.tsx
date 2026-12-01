@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 import { automationsScale, pageMedia } from "../lib/pages.stylex";
-import { PAGE_ROW, pageRowStyles } from "../lib/reports-classes";
 import {
   color,
   controlHeight,
@@ -279,15 +278,7 @@ export function Goals({
                     key={g.id}
                     // A row of the card: square, its padding the card's.
                     align="center"
-                    variant="bare"
-                    className={
-                      stylex.props(
-                        PAGE_ROW,
-                        pageRowStyles.center,
-                        styles.goalRow,
-                        sel && styles.goalRowRail,
-                      ).className
-                    }
+                    xstyle={[styles.goalRow, sel && styles.goalRowRail]}
                     aria-current={sel?.id === g.id || undefined}
                     onClick={() => onSelect(g.id)}
                   >
@@ -944,6 +935,7 @@ const styles = stylex.create({
   // A row of the card: square, its padding the card's.
   goalRow: {
     gap: space.s12,
+    borderRadius: 0,
     paddingInline: space.s20,
     paddingBlock: space.s14,
   },

@@ -12,7 +12,6 @@ import {
   weight,
 } from "../ui/tokens.stylex";
 import { catchUpScale } from "../lib/pages.stylex";
-import { PAGE_ROW } from "../lib/reports-classes";
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import type {
@@ -524,8 +523,7 @@ function CardBody({
   return (
     <>
       <ListRow
-        variant="bare"
-        className={stylex.props(PAGE_ROW, styles.cardHead).className}
+        xstyle={styles.cardHead}
         onClick={onOpen}
         title="Open the full session"
       >
@@ -667,6 +665,7 @@ const styles = stylex.create({
   // ListRow's row look on the card's own square, ruled header.
   cardHead: {
     flexShrink: 0,
+    borderRadius: 0,
     flexDirection: "column",
     gap: space.s2,
     borderBottomStyle: "solid",

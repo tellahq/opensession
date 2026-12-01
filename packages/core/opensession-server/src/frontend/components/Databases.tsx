@@ -70,11 +70,7 @@ import {
   IconPlus,
 } from "./icons";
 import { databasesStyles as ds } from "../lib/databases-classes";
-import {
-  PAGE_ROW,
-  pageRowStyles,
-  reportsStyles as rs,
-} from "../lib/reports-classes";
+import { reportsStyles as rs } from "../lib/reports-classes";
 import {
   databasesScale,
   reportsRowMarker,
@@ -507,15 +503,7 @@ export function Databases({
             {databases.map((meta) => (
               <ListRow
                 key={meta.id}
-                variant="bare"
-                className={
-                  stylex.props(
-                    PAGE_ROW,
-                    pageRowStyles.plain,
-                    rs.row,
-                    reportsRowMarker,
-                  ).className
-                }
+                xstyle={[rs.row, reportsRowMarker]}
                 data-active={
                   (!isPhone && selectedDatabaseId === meta.id) || undefined
                 }

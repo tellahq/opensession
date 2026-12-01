@@ -1,13 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
-import { focusStyles } from "../ui/focus-styles";
 import { classString } from "../ui/sx";
 import {
   color,
-  controlHeight,
-  corner,
   geometry,
   media,
-  motion,
   radius,
   space,
   stroke,
@@ -41,47 +37,6 @@ import { listScale, reportsRowMarker } from "./pages.stylex";
  * order. The time badge spells its own box rather than overriding the
  * sidebar row time (sidebarRowTime).
  */
-
-/**
- * A row's look as a `ListRow` draws it (its corner, hover wash, selected fill
- * and motion, a 44px target on a phone), for rows that pass `variant="bare"`
- * because they set their own box. Restated rather than layered on ListRow's
- * own class: two StyleX strings on one element are settled by stylesheet
- * order, which nobody chose.
- */
-export const pageRowStyles = stylex.create({
-  look: {
-    display: "flex",
-    width: "100%",
-    minWidth: 0,
-    alignItems: "flex-start",
-    gap: space.s10,
-    textAlign: "left",
-    minHeight: { default: null, [media.phone]: controlHeight.touch },
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: {
-      default: null,
-      ":hover": { default: null, [media.hover]: color.hover },
-      ":is([aria-current])": color.selected,
-    },
-    color: { default: null, ":is([aria-current])": color.fg },
-    transitionProperty:
-      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
-    transitionDuration: motion.micro,
-    transitionTimingFunction: motion.ease,
-  },
-  center: { alignItems: "center" },
-  /** ListRow's `plain` corner and padding. */
-  plain: {
-    borderRadius: radius.md,
-    paddingInline: space.s8,
-    paddingBlock: space.s6,
-  },
-});
-
-/** The row look plus the inset focus ring, ready to spread before a row's
- *  own box. */
-export const PAGE_ROW = [pageRowStyles.look, focusStyles.ringInset] as const;
 
 export const reportsStyles = stylex.create({
   /**

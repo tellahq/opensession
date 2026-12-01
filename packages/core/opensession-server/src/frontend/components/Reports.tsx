@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../ui/visually-hidden";
 import {
   color,
   geometry,
@@ -36,11 +37,7 @@ import { SIDEBAR_RAIL } from "../lib/sidebar-classes";
 import { reportUrgencyLabel, reportUrgencyTone } from "../lib/report-urgency";
 import { shortTime, clockOptions } from "../lib/time";
 import { errorMessage } from "../lib/error-message";
-import {
-  PAGE_ROW,
-  pageRowStyles,
-  reportsStyles as rs,
-} from "../lib/reports-classes";
+import { reportsStyles as rs } from "../lib/reports-classes";
 import { reportsRowMarker, reportsScale } from "../lib/pages.stylex";
 
 interface Props {
@@ -240,15 +237,7 @@ export function Reports({
               return (
                 <ListRow
                   key={group.automationId}
-                  variant="bare"
-                  className={
-                    stylex.props(
-                      PAGE_ROW,
-                      pageRowStyles.plain,
-                      rs.row,
-                      reportsRowMarker,
-                    ).className
-                  }
+                  xstyle={[rs.row, reportsRowMarker]}
                   data-active={
                     (!isPhone && selectedAutomationId === group.automationId) ||
                     undefined
@@ -272,7 +261,7 @@ export function Reports({
 											    rather than in the rail so the row reads "Cassandra,
 											    low urgency" instead of leading with it. */}
                       {urgency && (
-                        <span {...stylex.props(styles.reportsText2)}>
+                        <span {...stylex.props(a11y.visuallyHidden)}>
                           {urgency}
                         </span>
                       )}
@@ -524,17 +513,6 @@ const styles = stylex.create({
   reportsText: {
     minWidth: 0,
     flex: 1,
-  },
-  reportsText2: {
-    position: "absolute",
-    width: geometry.hairline,
-    height: geometry.hairline,
-    padding: 0,
-    margin: `-${geometry.hairline}`,
-    overflow: "hidden",
-    clipPath: "inset(50%)",
-    whiteSpace: "nowrap",
-    borderWidth: 0,
   },
   reportsStack3: {
     display: "flex",
