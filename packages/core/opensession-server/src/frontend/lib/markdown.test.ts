@@ -1350,8 +1350,8 @@ describe("renderMarkdown callouts", () => {
   it("renders a GitHub admonition as a titled callout", () => {
     const html = renderMarkdown("> [!NOTE]\n> Body with **bold**.");
     expect(html).toContain('<div class="md-callout md-callout-note">');
-    expect(html).toContain('<div class="md-callout-title"><svg');
-    expect(html).toContain("</svg>Note</div>");
+    expect(html).toContain('<span class="md-callout-icon"><svg');
+    expect(html).toContain('<div class="md-callout-title">Note</div>');
     expect(html).toContain("<p>Body with <strong>bold</strong>.</p>");
     expect(html).not.toContain("[!NOTE]");
     expect(html).not.toContain("<blockquote>");
@@ -1366,7 +1366,7 @@ describe("renderMarkdown callouts", () => {
     ]) {
       const html = renderMarkdown(`> ${marker}\n> Text`);
       expect(html).toContain(`md-callout-${kind}"`);
-      expect(html).toContain(`</svg>${title}</div>`);
+      expect(html).toContain(`<div class="md-callout-title">${title}</div>`);
       expect(html).toContain("<p>Text</p>");
     }
   });
@@ -1383,12 +1383,12 @@ describe("renderMarkdown callouts", () => {
   it("renders a marker with no body as just the title", () => {
     const html = renderMarkdown("> [!TIP]");
     expect(html).toBe(
-      '<div class="md-callout md-callout-tip"><div class="md-callout-title">' +
+      '<div class="md-callout md-callout-tip"><span class="md-callout-icon">' +
         html.slice(
           html.indexOf("<svg"),
           html.indexOf("</svg>") + "</svg>".length,
         ) +
-        "Tip</div></div>\n",
+        '</span><div class="md-callout-body"><div class="md-callout-title">Tip</div></div></div>\n',
     );
   });
 
