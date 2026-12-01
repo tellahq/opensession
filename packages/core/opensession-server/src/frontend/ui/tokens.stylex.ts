@@ -923,6 +923,11 @@ export const sidebarScale = stylex.defineConsts({
   reserve3: "98px",
   reserve4: "128px",
   reserveStandingPhone: "52px",
+  /** A standing add mark's reserve on desktop: its 10px edge plus its box
+   *  (the row chip plus 6px), less the 2px its glyph sits inside that box,
+   *  plus 6px of air, so the robot or origin mark beside the title keeps a
+   *  clear gap from the inbox glyph. */
+  reserveStanding: "calc(var(--sidebar-row-action, 26px) + 20px)",
   /** A row title: its leading, and where its trailing fade starts. */
   titleLeading: "1.35",
   titleFade: "calc(100% - 24px)",

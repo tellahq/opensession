@@ -2,13 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BASE_PATH } from "../../lib/base";
 import { relativeTime, type MemoryScopeDto } from "../../lib/api";
 import { errorMessage } from "../../lib/error-message";
-import {
-  markTileClass,
-  markTileGradient,
-  markTileInk,
-  markTileShadow,
-  type MarkTone,
-} from "../../lib/mark-tile";
+import type { MarkTone } from "../../lib/mark-tile";
+import { GlyphTile } from "../GlyphTile";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
 import { Checkbox } from "../../ui/checkbox";
@@ -124,22 +119,8 @@ const MEMORY_CATEGORIES: MemoryCategory[] = [
 ];
 
 function CategoryIcon({ category }: { category: MemoryCategory }) {
-  const size = 40;
   const Icon = category.icon;
-  return (
-    <span
-      className={markTileClass(size)}
-      style={{
-        width: size,
-        height: size,
-        backgroundImage: markTileGradient(category.tone),
-        color: "#fff",
-        boxShadow: markTileShadow(markTileInk(category.tone)),
-      }}
-    >
-      <Icon size={22} />
-    </span>
-  );
+  return <GlyphTile tone={category.tone} size={40} glyph={<Icon />} />;
 }
 
 function memoryCount(scopes: MemoryScopeSummaryDto[]): number {
