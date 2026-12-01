@@ -148,7 +148,7 @@ export function SearchPage({
           {error}
         </InlineAlert>
       ) : !results.length ? (
-        <EmptyState placement="page" icon={SEARCH_GLYPH} title="No matches">
+        <EmptyState icon={SEARCH_GLYPH} title="No matches">
           Try other words, or fewer of them.
         </EmptyState>
       ) : (
