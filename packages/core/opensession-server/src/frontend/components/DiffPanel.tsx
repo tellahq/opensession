@@ -743,6 +743,15 @@ export function DiffPanel({
 }
 
 /**
+ * The Changes tab while a new workspace is still being created. A fresh
+ * worktree has no changes, so it reads like any clean one: setup happens in
+ * the background and is not announced here.
+ */
+export function ChangesNotStarted() {
+  return <DiffEmptyState isRunning={false} />;
+}
+
+/**
  * Empty state for the Changes tab. Shown both before the first fetch resolves
  * with any changes and when the worktree is genuinely clean. A workspace that
  * shipped straight to its default branch is clean because of that ship, so

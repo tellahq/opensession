@@ -26,6 +26,17 @@ export interface MeetingNoteSummary {
   gist: string;
   /** Where the call ran, as it was named then: `#design`, a session title. */
   place: string;
+  /** Set when the notes came from somewhere else: Slack's own huddle notes. */
+  source?: MeetingNoteSource;
+}
+
+/** Notes another tool wrote, kept here with a link back to the original. */
+export interface MeetingNoteSource {
+  kind: "slack";
+  /** The original: a Slack canvas. */
+  url: string;
+  /** When the original last changed (ms), so an edit is read again. */
+  updated: number;
 }
 
 export interface MeetingNote extends MeetingNoteSummary {
