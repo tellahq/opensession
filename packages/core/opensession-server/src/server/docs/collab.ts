@@ -116,8 +116,8 @@ export class DocsCollab {
         this.applyExternal(space, path, markdown),
       onLinkRewrite: (space, path, edit) => this.rewrite(space, path, edit),
       onMove: (space, from, to) => this.move(space, from, to),
-      onMoveToSpace: (space, path, toSpace, toPath) =>
-        this.moveToSpace(space, path, toSpace, toPath),
+      onMoveToSpace: (space, path, toSpace, toPath, edit) =>
+        this.moveToSpace(space, path, toSpace, toPath, edit),
       onRemove: (space, path) => this.remove(space, path),
       fence: (space, paths) => this.fence(space, paths),
     };
@@ -607,27 +607,40 @@ export class DocsCollab {
     path: string,
     toSpace: string,
     toPath: string,
+    edit: (markdown: string) => string | null,
   ) {
     const room = this.rooms.get(roomKey(space, path));
     if (room && !room.closed) {
       await room.ready;
-      this.applyHeld(room);
-      if (room.saveTimer) clearTimeout(room.saveTimer);
-      room.saveTimer = null;
-      if (room.firstDirtyAt) {
-        const markdown = toMarkdown(
+      // Frames keep arriving while a batch is written, so write batches
+      // until none is left; the last check and the close share one tick.
+      for (;;) {
+        this.applyHeld(room);
+        if (room.saveTimer) clearTimeout(room.saveTimer);
+        room.saveTimer = null;
+        if (!room.firstDirtyAt) break;
+        room.firstDirtyAt = 0;
+        const current = toMarkdown(
           yDocJSON(room.doc),
           yDocFrontmatter(room.doc),
           room.preserved,
         );
-        await this.service
-          .savePage(toSpace, toPath, markdown, [...room.authors.values()])
-          .catch((error) =>
-            console.warn(
-              `[docs] moved edits lost for ${toSpace}/${toPath}:`,
-              error,
-            ),
+        const authors = [...room.authors.values()];
+        room.authors.clear();
+        try {
+          await this.service.savePage(
+            toSpace,
+            toPath,
+            edit(current) ?? current,
+            authors,
           );
+        } catch (error) {
+          // Keep the edits in the room and fail the move.
+          room.firstDirtyAt = Date.now();
+          for (const author of authors)
+            room.authors.set(author.email || author.name, author);
+          throw error;
+        }
       }
     }
     this.remove(space, path);

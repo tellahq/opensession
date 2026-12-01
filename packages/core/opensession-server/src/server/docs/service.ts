@@ -121,6 +121,8 @@ export interface DocsServiceHooks {
     path: string,
     toSpace: string,
     toPath: string,
+    /** Rebases the page's links on its new place. */
+    edit: (markdown: string) => string | null,
   ) => Promise<void>;
   /** A page went to the trash; its room closes. */
   onRemove?: (space: string, path: string) => void;
@@ -163,6 +165,20 @@ function walkLinks(
   if (node.type === "wikiLink" && typeof node.attrs?.target === "string")
     visit("wiki", node.attrs.target);
   for (const child of node.content ?? []) walkLinks(child, visit);
+}
+
+/** Every spelling of a page's extension that `isPagePath` accepts, so
+ *  `Plan.md` and `Plan.MD` are one name with one folder. */
+function pageSpellings(stem: string): string[] {
+  return [".md", ".MD", ".Md", ".mD"].map((ext) => `${stem}${ext}`);
+}
+
+/** Where wiki targets point before and after a move. */
+export interface WikiResolution {
+  before: (target: string, from: string) => string | null;
+  after: (target: string, from: string) => string | null;
+  /** A page in the layout after the move. */
+  exists: (path: string) => boolean;
 }
 
 function splitWikiTarget(target: string): string {
@@ -388,9 +404,30 @@ export class DocsService {
     else state.index.delete(path);
   }
 
+  /**
+   * Wiki resolution before and after `renames`: the index as it is, and
+   * `moving` pages at their new paths beside `staying` ones (the other
+   * space's pages, for a move into it).
+   */
+  private wikiResolution(
+    before: ReadonlyMap<string, unknown>,
+    renames: Map<string, string>,
+    moving: Iterable<string>,
+    staying: Iterable<string> = [],
+  ): WikiResolution {
+    const after = new Map<string, true>();
+    for (const path of staying) after.set(path, true);
+    for (const path of moving) after.set(renames.get(path) ?? path, true);
+    return {
+      before: (target, from) => this.resolveWiki(before, target, from),
+      after: (target, from) => this.resolveWiki(after, target, from),
+      exists: (path) => after.has(path),
+    };
+  }
+
   /** Obsidian's resolution: an exact path, else the shortest page by name. */
   resolveWiki(
-    index: Map<string, IndexedPage>,
+    index: ReadonlyMap<string, unknown>,
     target: string,
     from?: string,
   ): string | null {
@@ -816,12 +853,19 @@ export class DocsService {
           ? (/\.[^./]+$/.exec(wanted)?.[0] ?? "")
           : "";
     const stem = ext ? wanted.slice(0, -ext.length) : wanted;
+    const anyExists = async (paths: string[]) => {
+      for (const path of paths) if (await this.exists(space, path)) return true;
+      return false;
+    };
     const taken = async (candidate: string) =>
       (await this.exists(space, candidate)) ||
-      (kind === "page" && (await this.exists(space, pageFolder(candidate)))) ||
+      // A page is its name in every extension spelling, plus its folder.
+      (kind === "page" &&
+        ((await anyExists(pageSpellings(pageFolder(candidate)))) ||
+          (await this.exists(space, pageFolder(candidate))))) ||
       // A folder or file takes the slot a page's folder needs:
       // `Plan/diagram.png` is the folder of `Plan/diagram.png.md`.
-      (kind !== "page" && (await this.exists(space, `${candidate}.md`)));
+      (kind !== "page" && (await anyExists(pageSpellings(candidate))));
     let candidate = wanted;
     for (let n = 1; await taken(candidate); n++)
       candidate = `${stem} ${n + 1}${ext}`;
@@ -908,12 +952,14 @@ export class DocsService {
     await this.ensureSpace(space);
     await this.exclusive(space, async () => {
       // A new page at an exact path would adopt a plain folder of that
-      // name as its subpages.
-      if (
-        !(await this.exists(space, clean)) &&
-        (await this.exists(space, pageFolder(clean)))
-      )
-        throw new DocsError("A folder already has this name.", 409);
+      // name as its subpages, or share one with a page spelled `.MD`.
+      if (!(await this.exists(space, clean))) {
+        if (await this.exists(space, pageFolder(clean)))
+          throw new DocsError("A folder already has this name.", 409);
+        for (const other of pageSpellings(pageFolder(clean)))
+          if (other !== clean && (await this.exists(space, other)))
+            throw new DocsError("A page already has this name.", 409);
+      }
       await this.writeAtomic(this.abs(space, clean), markdown);
       await this.reindex(space, clean);
       await this.commitNow(
@@ -1032,8 +1078,12 @@ export class DocsService {
             [...index.keys()],
             renames,
             (text, oldPath, newPath) =>
-              rewriteLinks(text, oldPath, newPath, renames, (wiki, from) =>
-                this.resolveWiki(index, wiki, from),
+              rewriteLinks(
+                text,
+                oldPath,
+                newPath,
+                renames,
+                this.wikiResolution(index, renames, index.keys()),
               ),
           );
           const state = this.state(space);
@@ -1090,8 +1140,12 @@ export class DocsService {
             [...index.keys()],
             renames,
             (text, oldPath, newPath) =>
-              rewriteLinks(text, oldPath, newPath, renames, (wiki, from) =>
-                this.resolveWiki(index, wiki, from),
+              rewriteLinks(
+                text,
+                oldPath,
+                newPath,
+                renames,
+                this.wikiResolution(index, renames, index.keys()),
               ),
           );
           this.state(space).index = null;
@@ -1163,10 +1217,22 @@ export class DocsService {
     if (toSpace === space) throw new DocsError("The page is in that space.");
     await this.ensureSpace(toSpace);
     const index = await this.index(space);
+    const destIndex = await this.index(toSpace);
     const moved = [...index.keys()].filter(
       (p) => p === clean || p.startsWith(`${pageFolder(clean)}/`),
     );
-    return this.fenced(
+    // The moved pages' links into their own subtree, rebased on the paths
+    // they get in the other space; held edits get the same rewrite.
+    const renames = new Map<string, string>();
+    const rebase = (text: string, oldPath: string) =>
+      rewriteLinks(
+        text,
+        oldPath,
+        renames.get(oldPath) ?? oldPath,
+        renames,
+        this.wikiResolution(index, renames, moved, destIndex.keys()),
+      );
+    const done = await this.fenced(
       space,
       moved,
       async () => {
@@ -1202,6 +1268,19 @@ export class DocsService {
                 });
                 throw error;
               });
+            const from = pageFolder(clean);
+            const to = pageFolder(unique);
+            for (const p of moved)
+              renames.set(p, p === clean ? unique : to + p.slice(from.length));
+            for (const [oldPath, newPath] of renames) {
+              const text = await readFile(
+                this.abs(toSpace, newPath),
+                "utf8",
+              ).catch(() => null);
+              const next = text === null ? null : rebase(text, oldPath);
+              if (next !== null && next !== text)
+                await this.writeAtomic(this.abs(toSpace, newPath), next);
+            }
             this.state(toSpace).index = null;
             await this.commitNow(
               toSpace,
@@ -1223,20 +1302,20 @@ export class DocsService {
           }),
         );
       },
-      async (unique) => {
+      async () => {
         // Edits that arrived while the page moved go to its new copy; the
         // old rooms then close (people in them may not reach the other
         // space).
-        const from = pageFolder(clean);
-        const to = pageFolder(unique);
-        for (const p of moved) {
-          const dest = p === clean ? unique : to + p.slice(from.length);
+        for (const [p, dest] of renames) {
           if (this.hooks.onMoveToSpace)
-            await this.hooks.onMoveToSpace(space, p, toSpace, dest);
+            await this.hooks.onMoveToSpace(space, p, toSpace, dest, (text) =>
+              rebase(text, p),
+            );
           else this.hooks.onRemove?.(space, p);
         }
       },
     );
+    return done;
   }
 
   /** Move a page (and its subpages) or a folder to the trash. */
@@ -1535,8 +1614,7 @@ export function rewriteLinks(
   oldPath: string,
   newPath: string,
   renames: Map<string, string>,
-  /** Where a wiki target written in a page pointed before the move. */
-  resolveWiki: (target: string, from: string) => string | null,
+  wiki: WikiResolution,
 ): string | null {
   const page = loadMarkdown(source);
   let changed = false;
@@ -1583,19 +1661,25 @@ export function rewriteLinks(
       }
     }
     if (node.type === "wikiLink" && typeof node.attrs?.target === "string") {
-      // Only a target that resolved to a moved page changes, written the
-      // way it was: a bare name stays a bare name, a path stays a path.
+      // A target keeps pointing at the page it opened before the move.
+      // If its spelling now finds another page (or none), it is written the
+      // same way for the new path (a bare name stays bare, a path a path)
+      // and, when that still finds another page, as the page's full path.
       const target: string = node.attrs.target;
       const hashAt = target.indexOf("#");
       const name = (hashAt === -1 ? target : target.slice(0, hashAt)).trim();
       const rest = hashAt === -1 ? "" : target.slice(hashAt);
-      const resolved = resolveWiki(name, oldPath);
-      const moved = resolved ? mapTarget(resolved) : null;
-      if (resolved && moved && moved !== resolved) {
+      const resolved = wiki.before(name, oldPath);
+      const expected = resolved ? mapTarget(resolved) : null;
+      if (
+        expected &&
+        wiki.exists(expected) &&
+        wiki.after(name, newPath) !== expected
+      ) {
         const ext = /\.md$/i.test(name) ? ".md" : "";
-        const next = name.includes("/")
-          ? moved.replace(/\.md$/i, "") + ext
-          : pageTitle(moved) + ext;
+        const full = expected.replace(/\.md$/i, "") + ext;
+        const same = name.includes("/") ? full : pageTitle(expected) + ext;
+        const next = wiki.after(same, newPath) === expected ? same : full;
         if (next !== name) {
           node.attrs = { ...node.attrs, target: next + rest };
           changed = true;

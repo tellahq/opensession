@@ -392,6 +392,98 @@ describe("docs service", () => {
     );
   }, 30_000);
 
+  test("every batch held during a move to another space reaches the new copy", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("user-ada", { title: "Plan", markdown: "One\n" });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "user-ada", "Plan.md", { name: "Ada" });
+    a.hello();
+    const text = () =>
+      (a.doc.getXmlFragment("default").get(0) as Y.XmlElement).get(
+        0,
+      ) as Y.XmlText;
+    const release = await collab.fence("user-ada", ["Plan.md"]);
+    text().insert(3, " two");
+    // Ada types again while the first batch is being written.
+    const save = service.savePage.bind(service);
+    let typed = false;
+    service.savePage = async (...args: Parameters<typeof save>) => {
+      if (!typed && args[0] === "team") {
+        typed = true;
+        text().insert(7, " three");
+        await tick(10);
+      }
+      return save(...args);
+    };
+    const moved = await service.moveToSpace(
+      "user-ada",
+      "Plan.md",
+      "team",
+      null,
+    );
+    release();
+    expect(await readFile(join(base, "work", "team", moved), "utf8")).toBe(
+      "One two three\n",
+    );
+  }, 30_000);
+
+  test("links inside a page moved to another space follow its new name", async () => {
+    const { service } = await setup();
+    await service.createFolder("team", "Plan");
+    const plan = await service.createPage("user-ada", { title: "Plan" });
+    await service.createPage("user-ada", { parent: plan.path, title: "Q1" });
+    const image = await service.saveAttachment(
+      "user-ada",
+      plan.path,
+      "diagram.png",
+      new Uint8Array(1),
+    );
+    await service.writePage(
+      "user-ada",
+      plan.path,
+      `![d](${image.link})\n\n[Q1](Plan/Q1.md) and [[Q1]].\n`,
+    );
+    const moved = await service.moveToSpace(
+      "user-ada",
+      plan.path,
+      "team",
+      null,
+    );
+    expect(moved).toBe("Plan 2.md");
+    expect((await service.read("team", moved)).markdown).toBe(
+      "![d](Plan%202/diagram.png)\n\n[Q1](Plan%202/Q1.md) and [[Q1]].\n",
+    );
+  }, 30_000);
+
+  test("a wiki link that would find another page after a move gets its path", async () => {
+    const { service } = await setup();
+    await service.createFolder("team", "Design");
+    await service.createFolder("team", "Sales");
+    await service.createFolder("team", "Product");
+    await service.createPage("team", { folder: "Design", title: "Roadmap" });
+    await service.createPage("team", { folder: "Sales", title: "Roadmap" });
+    await service.createPage("team", {
+      folder: "Design",
+      title: "Index",
+      markdown: "See [[Roadmap]].\n",
+    });
+    await service.move("team", "Design/Roadmap.md", "Product/Roadmap.md");
+    expect((await service.read("team", "Design/Index.md")).markdown).toBe(
+      "See [[Product/Roadmap]].\n",
+    );
+  }, 30_000);
+
+  test("Plan.MD and Plan.md are one name", async () => {
+    const { service } = await setup();
+    await service.writePage("team", "Plan.MD", "Upper.\n");
+    const page = await service.createPage("team", { title: "Plan" });
+    expect(page.path).toBe("Plan 2.md");
+    await expect(
+      service.writePage("team", "Plan.md", "Lower.\n"),
+    ).rejects.toThrow("A page already has this name.");
+  }, 30_000);
+
   test("a reopened room keeps its document identity", async () => {
     const { service, collab, clients } = await setup();
     await service.createPage("team", { title: "Same", markdown: "One\n" });
