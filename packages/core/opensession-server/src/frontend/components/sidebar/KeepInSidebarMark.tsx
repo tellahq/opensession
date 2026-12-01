@@ -44,12 +44,15 @@ const styles = stylex.create({
     cursor: "pointer",
     alignItems: "center",
     justifyContent: "center",
-    // The badge hangs 4px past the glyph's right and bottom edges, and the
-    // inbox's ink starts ~4px inside its box. Padding the badge's sides by
-    // 8px centres the ink (glyph plus badge) in the hover wash, with an even
-    // ~6px around it, rather than the box.
+    // The badge hangs 4px past the glyph's right and bottom edges. Across,
+    // 8px on the badge's side centres glyph plus badge in the hover wash.
+    // Down, the inbox stays on the row's centre line, level with the title
+    // and the robot beside it: centring glyph plus badge lifted the inbox
+    // 4px above them. The 2px keeps a little of that balance in the wash,
+    // the badge sitting low in it, and puts the glyph's box where a 20px
+    // icon beside the title sits.
     paddingRight: space.s8,
-    paddingBottom: space.s8,
+    paddingBottom: space.s2,
     borderRadius: radius.md,
     ["cornerShape"]: corner.squircle,
     color: {
