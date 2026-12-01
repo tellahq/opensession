@@ -297,14 +297,8 @@ type SummaryChangeFile = {
 
 const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
 
-/** A review line's tone (`text-green`, from lib/review-lines) as its ink. */
-const isTextTone = (name: string): name is TextTone =>
-  Object.hasOwn(toneText, name);
-
 function reviewTone(line: ReviewLine) {
-  // lib/review-lines still names its tone as a Tailwind ink class.
-  const name = line.tone.replace(/^text-/, "");
-  return isTextTone(name) ? toneText[name] : toneText.dim;
+  return toneText[line.tone];
 }
 
 function ReviewerAvatar({ reviewer }: { reviewer: ReviewLine }) {

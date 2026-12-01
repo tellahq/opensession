@@ -1,6 +1,3 @@
-import * as stylex from "@stylexjs/stylex";
-import { classString } from "../ui/sx";
-import { color } from "../ui/tokens.stylex";
 import { isBotAuthor } from "./pr-comments";
 import {
   personNameForGithubLogin,
@@ -23,16 +20,13 @@ export function reviewerVerdict(state: PrReviewer["state"]) {
   }
 }
 
-const toneStyles = stylex.create({
-  green: { color: color.green },
-  red: { color: color.red },
-  yellow: { color: color.yellow },
-  dim: { color: color.dim },
-});
+/** The ink a review line's state word takes. */
+export type ReviewTone = "green" | "red" | "yellow" | "dim";
 
-/** A verdict tone as the class its state word wears. */
-function toneClass(tone: "green" | "red" | "yellow" | "muted" | "dim"): string {
-  return classString(toneStyles[tone === "muted" ? "dim" : tone]);
+function toneOf(
+  tone: "green" | "red" | "yellow" | "muted" | "dim",
+): ReviewTone {
+  return tone === "muted" ? "dim" : tone;
 }
 
 export type ReviewLine = {
@@ -40,8 +34,8 @@ export type ReviewLine = {
   name: string;
   login?: string;
   state: string;
-  /** The class the state word wears for its tone. */
-  tone: string;
+  /** The ink the state word takes. */
+  tone: ReviewTone;
   human: boolean;
   /** A GitHub team rather than one person; drawn with the team glyph. */
   team?: boolean;
@@ -92,7 +86,7 @@ export function reviewLines(
   // Whoever we asked, first: this is the row whose picker can change the
   // current request while the connected pull request is still visible.
   const requestState = request?.accepted ? "Signed off" : "Review asked";
-  const requestTone = toneClass(request?.accepted ? "green" : "dim");
+  const requestTone = toneOf(request?.accepted ? "green" : "dim");
   const requestTeam = request?.to ? teamFor(request.to) : undefined;
   if (request?.to && (requestTeam || request.recipients?.length)) {
     coverTeam(request.to);
@@ -126,7 +120,7 @@ export function reviewLines(
       key: teamKey(reviewer.login),
       name: teamFor(reviewer.login)?.name || reviewer.login,
       state: "Awaiting review",
-      tone: toneClass("dim"),
+      tone: toneOf("dim"),
       human: true,
       team: true,
       requested: true,
@@ -140,7 +134,7 @@ export function reviewLines(
       key: name.toLowerCase(),
       name,
       state: "Awaiting review",
-      tone: toneClass("dim"),
+      tone: toneOf("dim"),
       human: true,
       requested: true,
     });
@@ -168,7 +162,7 @@ export function reviewLines(
         name,
         login: reviewer.isTeam ? undefined : reviewer.login,
         state: meta.label,
-        tone: toneClass(meta.tone),
+        tone: toneOf(meta.tone),
         human: !reviewer.isTeam && !isBotAuthor(reviewer.login),
         requested: reviewer.state === "PENDING",
       });
@@ -176,7 +170,7 @@ export function reviewLines(
       // verdict once there is one to take.
       if (line.state !== meta.label && reviewer.state !== "PENDING") {
         line.state = meta.label;
-        line.tone = toneClass(meta.tone);
+        line.tone = toneOf(meta.tone);
         line.login = line.login || reviewer.login;
       }
       line.human ||= !reviewer.isTeam && !isBotAuthor(reviewer.login);
