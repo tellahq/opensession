@@ -138,7 +138,7 @@ test("the side panel shell stays mounted while another panel tab is active", asy
 
   expect(sidePanelHost).toContain("hasWorkspace && terminalMounted");
   expect(sidePanelHost).toMatch(
-    /current === "terminal"\s*\? "flex h-full min-h-0 flex-col"\s*: "hidden"/,
+    /current === "terminal"\s*\? styles\.terminal\s*: styles\.hidden/,
   );
   expect(sidePanelHost).toContain('visible={current === "terminal"}');
 });
