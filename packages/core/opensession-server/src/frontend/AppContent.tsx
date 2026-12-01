@@ -512,7 +512,7 @@ export function AppContent({
     openDesk,
   });
 
-  const { listedSession, currentSession } = useActiveSession({
+  const { listedSession, currentSession, splashUp } = useActiveSession({
     route,
     sessions,
     optimisticSession,
@@ -1751,10 +1751,17 @@ export function AppContent({
                             );
                           }
                           // Opening an existing session is the common wait
-                          // and it is short: a bare accent arc says enough.
+                          // and it is short: a bare accent arc, centred in
+                          // the pane, says enough. While the launch logo is
+                          // still up it already says it, so nothing joins it.
                           if (isLoading && route.id !== pendingSessionId) {
+                            if (splashUp) return null;
                             return (
-                              <div role="status" aria-label="Loading session">
+                              <div
+                                role="status"
+                                aria-label="Loading session"
+                                {...stylex.props(styles.sessionLoading)}
+                              >
                                 <PageLoader
                                   weight={3}
                                   xstyle={styles.sessionLoader}

@@ -1,3 +1,4 @@
+import type { EmojiEntry } from "./emoji";
 // How the Channels place lays out a run of Slack messages: a day divider
 // where the date changes, and a message from the same person within a few
 // minutes of their last one tucked under it without a second name and photo.
@@ -171,14 +172,31 @@ export function peopleLine(names: readonly string[]): string {
 }
 
 /** Reactions after the person toggled `name`. */
+/** How a reaction draws before Slack has it: a character, or a workspace
+ *  emoji's image. */
+export interface ReactionLook {
+  emoji?: string;
+  url?: string;
+}
+
+/** A picked emoji as a reaction: a workspace one by its image, since its
+ *  `char` is only its ":name:". */
+export function reactionLook(entry: EmojiEntry): ReactionLook {
+  return entry.url ? { url: entry.url } : { emoji: entry.char };
+}
+
 export function toggledReactions(
   message: ChannelMessage,
   name: string,
-  emoji?: string,
+  look?: ReactionLook,
 ): NonNullable<ChannelMessage["reactions"]> {
   const reactions = message.reactions ?? [];
   const existing = reactions.find((r) => r.name === name);
-  if (!existing) return [...reactions, { name, count: 1, emoji, mine: true }];
+  if (!existing)
+    return [
+      ...reactions,
+      { name, count: 1, emoji: look?.emoji, url: look?.url, mine: true },
+    ];
   if (existing.mine) {
     return existing.count <= 1
       ? reactions.filter((r) => r.name !== name)

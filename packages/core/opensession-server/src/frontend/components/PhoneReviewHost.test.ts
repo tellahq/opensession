@@ -67,7 +67,7 @@ test("direct PR preview retains a phone back action and safe-area inset", async 
   expect(preview).toContain("phoneNavigation={");
   expect(preview).toContain("onClick={onBack}");
   expect(preview).toContain('aria-label="Back"');
-  expect(preview).toContain("phone:pt-[env(safe-area-inset-top,0px)]");
+  expect(preview).toContain("[media.phone]: geometry.headerSafeTop");
 });
 
 test("PR route adapter keeps unresolved links outside the review canvas", async () => {

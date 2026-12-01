@@ -2,7 +2,7 @@ import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import { Button, type ButtonProps } from "./button";
 import { overlayActionMarker } from "./markers.stylex";
-import { color, layer, media, space } from "./tokens.stylex";
+import { color, layer, media, radius, space } from "./tokens.stylex";
 
 export type OverlayActionProps = Omit<ButtonProps, "size" | "variant">;
 
@@ -16,8 +16,11 @@ export const OVERLAY_ACTION_HOST =
 
 const styles = stylex.create({
   // White in both themes, so the action stays distinct from any image or
-  // colour under it.
+  // colour under it. A disc at every width: on desktop a small icon-only
+  // Button is a squircle, which on a thumbnail's corner read as a tile.
   action: {
+    borderRadius: radius.pill,
+    ["cornerShape"]: null,
     position: "absolute",
     right: `calc(-1 * ${space.s8})`,
     top: `calc(-1 * ${space.s8})`,
