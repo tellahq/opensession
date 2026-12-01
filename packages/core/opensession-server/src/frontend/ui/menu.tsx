@@ -10,13 +10,23 @@ import * as stylex from "@stylexjs/stylex";
 import { cn } from "./cn";
 import { POPUP_HOOK } from "./popup-classes";
 import { popup } from "./popup-styles";
-import { sx } from "./sx";
+import { classString, sx } from "./sx";
+import { focusStyles } from "./focus-styles";
+import { color } from "./tokens.stylex";
 import {
   DeferredPopupRootContext,
   useDeferredPopupRoot,
   useLazyPopupRoot,
 } from "./popup-arming";
 import { DeferredPopupTrigger } from "./popup-arming-region";
+
+const menuStyles = stylex.create({
+  /** A row's leading glyph, one step behind its label (see MENU_ICON). */
+  icon: { color: color.dim },
+});
+
+/** The keyboard ring a trigger wears, whatever it renders. */
+const FOCUS_RING = classString(focusStyles.ring);
 
 /**
  * Menu on Base UI parts, styled with Tailwind tokens. Composable shape —
@@ -78,13 +88,11 @@ function Trigger({
         onOpen={deferred.open}
         render={render}
         state={{ open: false, disabled: Boolean(domProps.disabled) }}
-        props={{ ...domProps, className: cn("focus-ring", className) }}
+        props={{ ...domProps, className: cn(FOCUS_RING, className) }}
       />
     );
   }
-  return (
-    <BaseMenu.Trigger {...props} className={cn("focus-ring", className)} />
-  );
+  return <BaseMenu.Trigger {...props} className={cn(FOCUS_RING, className)} />;
 }
 
 // The popup chrome, the scroller inside it, and the row live in
@@ -296,7 +304,7 @@ function CheckboxItem({
  * for a glyph that carries state in its colour (a running preview's green, a
  * pinned row's yellow).
  */
-export const MENU_ICON = "text-dim";
+export const MENU_ICON = classString(menuStyles.icon);
 
 /** A row's label: grows into the row's free width and truncates. Exported on
  * its own for the hand-rolled rows (the composer's "+" menu) as well. */

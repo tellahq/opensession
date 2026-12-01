@@ -6,6 +6,7 @@ import {
   controlHeight,
   focus,
   geometry,
+  layer,
   leading,
   media,
   motion,
@@ -43,7 +44,10 @@ export const appHeaderStyles = stylex.create({
     },
     paddingBottom: space.s0,
   },
-  inFlow: { position: phone("relative") },
+  // Over the page below it, as the floating face is: Back and the title pill
+  // cast their shadow past the band's foot, and a pane painted after the
+  // band would cut it off in a straight line.
+  inFlow: { position: phone("relative"), zIndex: phone(layer.chrome) },
   // A pushed page lets the content show through behind its controls. The
   // default restates the bar's: merged after it, this replaces the whole
   // property, desktop value included.
