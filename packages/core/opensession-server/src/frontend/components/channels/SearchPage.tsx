@@ -25,7 +25,7 @@ import { ConversationGlyph } from "./ConversationList";
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 type Sort = "score" | "timestamp";
 
-const SEARCH_GLYPH = <IconSearch size={22} />;
+const SEARCH_GLYPH = <IconSearch size={40} />;
 
 /**
  * Search: Slack's message search as the person, from the field at the top.
@@ -134,7 +134,7 @@ export function SearchPage({
   return (
     <PageLayout title="Search" filters={filters}>
       {!query ? (
-        <EmptyState className="py-12" icon={SEARCH_GLYPH} title="Search Slack">
+        <EmptyState placement="page" icon={SEARCH_GLYPH} title="Search Slack">
           Find messages in every conversation you can read. Slack's modifiers
           work too, like in:#design or from:@name.
         </EmptyState>
@@ -148,7 +148,7 @@ export function SearchPage({
           {error}
         </InlineAlert>
       ) : !results.length ? (
-        <EmptyState className="py-12" icon={SEARCH_GLYPH} title="No matches">
+        <EmptyState placement="page" icon={SEARCH_GLYPH} title="No matches">
           Try other words, or fewer of them.
         </EmptyState>
       ) : (

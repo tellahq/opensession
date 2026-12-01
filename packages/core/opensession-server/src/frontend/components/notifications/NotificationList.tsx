@@ -63,7 +63,11 @@ export function NotificationList({
   const rows = filterThreads(threads, filter);
   if (!rows.length)
     return (
-      <EmptyState icon={<IconInbox size={22} />} title={EMPTY[filter].title}>
+      <EmptyState
+        placement="page"
+        icon={<IconInbox size={40} />}
+        title={EMPTY[filter].title}
+      >
         {EMPTY[filter].body}
       </EmptyState>
     );
