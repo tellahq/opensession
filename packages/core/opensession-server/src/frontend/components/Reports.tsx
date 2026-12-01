@@ -21,6 +21,7 @@ import { IconChevronLeft, IconChevronRight, IconFile, IconLink } from "./icons";
 import { OptionSelect } from "../ui/select";
 import { Dot } from "../ui/status";
 import { TopBar, TopBarActions } from "../ui/top-bar";
+import { Page } from "../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { SIDEBAR_RAIL } from "../lib/sidebar-classes";
 import { reportUrgencyLabel, reportUrgencyTone } from "../lib/report-urgency";
@@ -176,10 +177,7 @@ export function Reports({
   // named in the same place with or without reports.
   if (!groups.length)
     return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <TopBar as="header" className={REPORTS_COLUMN_HEADER}>
-          <h1 className={REPORTS_COLUMN_TITLE}>Reports</h1>
-        </TopBar>
+      <Page title="Reports" width="full" scroll={false}>
         <div className="flex min-h-0 flex-1 flex-col items-center px-8 pb-8">
           <EmptyState
             placement="page"
@@ -193,7 +191,7 @@ export function Reports({
             <InlineAlert className="mt-2 max-w-105">{error}</InlineAlert>
           )}
         </div>
-      </div>
+      </Page>
     );
 
   // Phone: the two panes become separate pages — the list at bare /reports,
@@ -201,23 +199,74 @@ export function Reports({
   const showList = !isPhone || !selectedAutomationId;
   const showDetail = !isPhone || !!selectedAutomationId;
 
-  return (
+  // Desktop: the page's one header row names the page and, once a report is
+  // open, carries which one it is and what can be done with it.
+  const reportTitle = selected && (
+    <h2 className="m-0 min-w-0 flex-1 truncate text-item-title font-medium text-dim">
+      {selected.title}
+    </h2>
+  );
+  const reportActions = selected && (
+    <>
+      {!!selected.tasks?.length && (
+        <Button
+          size="md"
+          variant="primary"
+          className="shrink-0"
+          onClick={() => setFanOutId(selected.id)}
+        >
+          Fix each
+        </Button>
+      )}
+      <Button
+        size="md"
+        className="shrink-0"
+        icon={
+          <CopyCheck copied={copied} size={20} idle={<IconLink size={20} />} />
+        }
+        aria-label="Share report"
+        title="Share report"
+        onClick={shareSelected}
+      />
+      {selected.sessionId && (
+        <Button
+          size="md"
+          className="shrink-0"
+          onClick={() => onOpenSession(selected.sessionId!)}
+        >
+          Open run
+        </Button>
+      )}
+      <OptionSelect
+        label="Report history"
+        className="max-w-48 shrink-0"
+        value={selected.id}
+        options={historyOptions}
+        onChange={(id) => onSelect(selected.automationId, id)}
+      />
+    </>
+  );
+
+  const panes = (
     <div className="flex min-h-0 flex-1">
       {showList && (
         <aside className={REPORTS_COLUMN}>
           {/* The bar sits above the scroller, not in it, so it holds its
 					    place edge to edge while the rows travel out of sight
 					    beneath it. */}
-          <TopBar as="header" className={REPORTS_COLUMN_HEADER}>
-            <h1 className={REPORTS_COLUMN_TITLE}>Reports</h1>
-            {/* The right of the bar is the column's action slot. Today it
+          {/* On desktop the page's header row names the list (Page). */}
+          {isPhone && (
+            <TopBar as="header" className={REPORTS_COLUMN_HEADER}>
+              <h1 className={REPORTS_COLUMN_TITLE}>Reports</h1>
+              {/* The right of the bar is the column's action slot. Today it
 						    holds the one thing the column can say about itself: how
 						    many automations are reporting. A control that acts on the
 						    whole list belongs beside it. */}
-            <TopBarActions>
-              <span className={REPORTS_COLUMN_COUNT}>{groups.length}</span>
-            </TopBarActions>
-          </TopBar>
+              <TopBarActions>
+                <span className={REPORTS_COLUMN_COUNT}>{groups.length}</span>
+              </TopBarActions>
+            </TopBar>
+          )}
           <div className={REPORTS_LIST}>
             {groups.map((group) => {
               const urgency = reportUrgencyLabel(group.latest.urgency);
@@ -338,86 +387,7 @@ export function Reports({
                 </>
               )}
             </TopBar>
-          ) : (
-            selected && (
-              <TopBar
-                as="header"
-                className="wco-chrome h-[var(--desktop-header-h)] shrink-0 gap-4 border-b border-divider px-5"
-              >
-                {/* The name, and nothing else. Quiet on purpose: the report
-								    below opens with these same words as its own first
-								    heading, so a bold black copy of them an inch above was
-								    the page saying its name twice. This one is here to say
-								    WHICH report is open once the document has scrolled,
-								    which is a label's job.
-								    It carried a second line too: the date, the summary and
-								    an urgency pill. That is three more answers than the
-								    question "which report is this" has. The date is on the
-								    picker at the other end of this bar and on the row in
-								    the list, the urgency is that row's dot (the single
-								    mark language report-urgency.ts exists to hold), and
-								    the summary was a truncated copy of a document that is
-								    open directly underneath it.
-								    The height is `--desktop-header-h`, what the list
-								    column's header takes and the chat header beside it, so
-								    the two seams meet across the window instead of stepping
-								    down by the height of a line this no longer draws. */}
-                <h2 className="m-0 min-w-0 flex-1 truncate text-item-title font-medium text-dim">
-                  {selected.title}
-                </h2>
-                {/* The report's own proposal, so it sits with the actions
-								    rather than inside the document: a report is read in a
-								    sandboxed frame that cannot start anything itself. */}
-                <TopBarActions className="gap-4">
-                  {!!selected.tasks?.length && (
-                    <Button
-                      size="md"
-                      variant="primary"
-                      className="shrink-0"
-                      onClick={() => setFanOutId(selected.id)}
-                    >
-                      Fix each
-                    </Button>
-                  )}
-                  {/* No hand-set box on any of the three. They were pinned to
-								    30px, which is off the control scale in both directions:
-								    the buttons kept `size="sm"`'s 26px padding inside a 30px
-								    square, and the icon-only one fought the primitive's own
-								    square. One size for the row, from the scale. */}
-                  <Button
-                    size="md"
-                    className="shrink-0"
-                    icon={
-                      <CopyCheck
-                        copied={copied}
-                        size={20}
-                        idle={<IconLink size={20} />}
-                      />
-                    }
-                    aria-label="Share report"
-                    title="Share report"
-                    onClick={shareSelected}
-                  />
-                  {selected.sessionId && (
-                    <Button
-                      size="md"
-                      className="shrink-0"
-                      onClick={() => onOpenSession(selected.sessionId!)}
-                    >
-                      Open run
-                    </Button>
-                  )}
-                  <OptionSelect
-                    label="Report history"
-                    className="max-w-48 shrink-0"
-                    value={selected.id}
-                    options={historyOptions}
-                    onChange={(id) => onSelect(selected.automationId, id)}
-                  />
-                </TopBarActions>
-              </TopBar>
-            )
-          )}
+          ) : null}
           {selected && (
             <ReportFrame
               automationId={selected.automationId}
@@ -436,5 +406,18 @@ export function Reports({
         </section>
       )}
     </div>
+  );
+  if (isPhone) return panes;
+  return (
+    <Page
+      title="Reports"
+      count={groups.length}
+      width="full"
+      scroll={false}
+      controls={reportTitle}
+      action={reportActions}
+    >
+      {panes}
+    </Page>
   );
 }

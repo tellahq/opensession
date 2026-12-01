@@ -43,6 +43,7 @@ import { ListRow } from "../ui/list-row";
 import { OptionSelect } from "../ui/select";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { TopBar, TopBarActions } from "../ui/top-bar";
+import { Page } from "../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { Input, Textarea } from "../ui/input";
 import { ResponsiveDialog } from "../ui/sheet";
@@ -387,10 +388,7 @@ export function Databases({
   // named in the same place with or without databases.
   if (!databases.length)
     return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <TopBar as="header" className={DATABASES_COLUMN_HEADER}>
-          <h1 className={DATABASES_COLUMN_TITLE}>Databases</h1>
-        </TopBar>
+      <Page title="Databases" width="full" scroll={false}>
         <div className="flex min-h-0 flex-1 flex-col items-center px-8 pb-8">
           <EmptyState
             placement="page"
@@ -410,7 +408,7 @@ export function Databases({
           )}
           {formDialog}
         </div>
-      </div>
+      </Page>
     );
 
   // Phone: the two panes become separate pages, the list at bare
@@ -469,23 +467,28 @@ export function Databases({
     </>
   );
 
-  return (
+  const panes = (
     <div className="flex min-h-0 flex-1">
       {showList && (
         <aside className={DATABASES_COLUMN}>
-          <TopBar as="header" className={DATABASES_COLUMN_HEADER}>
-            <h1 className={DATABASES_COLUMN_TITLE}>Databases</h1>
-            <TopBarActions>
-              <span className={DATABASES_COLUMN_COUNT}>{databases.length}</span>
-              <Button
-                size="sm"
-                icon={<IconPlus size={20} />}
-                aria-label="New database"
-                title="New database"
-                onClick={openNewForm}
-              />
-            </TopBarActions>
-          </TopBar>
+          {/* On desktop the page's header row names the list (Page). */}
+          {isPhone && (
+            <TopBar as="header" className={DATABASES_COLUMN_HEADER}>
+              <h1 className={DATABASES_COLUMN_TITLE}>Databases</h1>
+              <TopBarActions>
+                <span className={DATABASES_COLUMN_COUNT}>
+                  {databases.length}
+                </span>
+                <Button
+                  size="sm"
+                  icon={<IconPlus size={20} />}
+                  aria-label="New database"
+                  title="New database"
+                  onClick={openNewForm}
+                />
+              </TopBarActions>
+            </TopBar>
+          )}
           <div className={DATABASES_LIST}>
             {databases.map((meta) => (
               <ListRow
@@ -553,19 +556,7 @@ export function Databases({
                 </>
               )}
             </TopBar>
-          ) : (
-            database && (
-              <TopBar
-                as="header"
-                className="wco-chrome h-[var(--desktop-header-h)] shrink-0 gap-4 border-b border-divider px-5"
-              >
-                <h2 className="m-0 min-w-0 flex-1 truncate text-item-title font-medium text-dim">
-                  {database.name}
-                </h2>
-                <TopBarActions className="gap-2">{actions}</TopBarActions>
-              </TopBar>
-            )
-          )}
+          ) : null}
 
           {detailError && (
             <InlineAlert className="m-4">{detailError}</InlineAlert>
@@ -754,5 +745,37 @@ export function Databases({
       )}
       {!showDetail && formDialog}
     </div>
+  );
+  if (isPhone) return panes;
+  // Desktop: the page's one header row names the page and, once a database
+  // is open, which one and what can be done with it.
+  return (
+    <Page
+      title="Databases"
+      count={databases.length}
+      width="full"
+      scroll={false}
+      controls={
+        database && (
+          <>
+            <h2 className="m-0 min-w-0 flex-1 truncate text-item-title font-medium text-dim">
+              {database.name}
+            </h2>
+            <div className="flex shrink-0 items-center gap-2">{actions}</div>
+          </>
+        )
+      }
+      action={
+        <Button
+          variant="primary"
+          icon={<IconPlus size={20} />}
+          onClick={openNewForm}
+        >
+          New database
+        </Button>
+      }
+    >
+      {panes}
+    </Page>
   );
 }

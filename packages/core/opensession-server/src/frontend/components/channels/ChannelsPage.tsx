@@ -66,6 +66,13 @@ import { YouMenu } from "./YouMenu";
 import { UnreadsPage } from "./UnreadsPage";
 import { ThreadsPage } from "./ThreadsPage";
 
+/** A conversation's header and its thread's: the window row's height, the
+ *  one every page's header row takes (ui/page.tsx), with the name at the
+ *  page title's size. The conversation is a workspace, so the header spans
+ *  it; its rule stays, since a chat is always scrolled to its newest line. */
+const CONVERSATION_HEADER =
+  "wco-chrome flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5 desktop:h-[var(--desktop-header-h)]";
+
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
 /** `#name` for a channel, the name alone for a person or a group. */
@@ -431,7 +438,7 @@ function ThreadPanel({
         onFiles={(files) => composer.current?.addFiles(files)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5">
+        <header className={CONVERSATION_HEADER}>
           <div className="min-w-0 flex-1">
             <span className="text-label font-medium text-fg">Thread</span>
             <span className="ml-2 truncate text-meta text-faint">
@@ -726,7 +733,7 @@ function ConversationView({
           aria-label={label || "Channel"}
           className="flex min-h-0 min-w-0 flex-1 flex-col"
         >
-          <header className="flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5">
+          <header className={CONVERSATION_HEADER}>
             {isChannel && head ? (
               // Slack opens a channel's details from its name.
               <ListRow

@@ -41,7 +41,7 @@ import {
 } from "../ui/tokens.stylex";
 import { Field, Input, Textarea } from "../ui/input";
 import { Menu } from "../ui/menu";
-import { PageLayout } from "../ui/page";
+import { Page } from "../ui/page";
 import { Popover } from "../ui/popover";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { OptionSelect } from "../ui/select";
@@ -145,11 +145,9 @@ export function DesignSystemGallery() {
 
   return (
     <main {...stylex.props(styles.main)}>
-      <PageLayout
+      <Page
         title="Design system"
-        description="Live reference for Open Session surfaces, type scale, radii, shadows, and Base UI primitives. Available in dev and demo builds."
-        contentWidth="wide"
-        actions={
+        action={
           <Segmented
             label="Theme"
             value={theme}
@@ -675,7 +673,7 @@ export function DesignSystemGallery() {
             ))}
           </div>
         </section>
-      </PageLayout>
+      </Page>
       {/* The gallery renders outside the app shell, so it hosts its own. */}
       <ToastHost />
     </main>
