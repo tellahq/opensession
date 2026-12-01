@@ -14,7 +14,7 @@ import {
 
 test("top bars share structure while keeping feature layout classes", () => {
   const html = renderToStaticMarkup(
-    <TopBar as="header" className="sticky">
+    <TopBar as="header" className="feature-bar">
       <TopBarLeading>Leading</TopBarLeading>
       <TopBarTitle>Title</TopBarTitle>
       <TopBarActions>Actions</TopBarActions>
@@ -23,19 +23,19 @@ test("top bars share structure while keeping feature layout classes", () => {
 
   expect(html).toContain("<header");
   expect(html).toContain('data-top-bar=""');
-  expect(html).toContain("sticky");
+  expect(html).toContain("feature-bar");
   expect(html).toContain("Leading");
   expect(html).toContain("Title");
   expect(html).toContain("Actions");
 });
 
-test("column hosts can stretch portaled top-bar rows", () => {
+test("column hosts can restyle portaled top-bar rows", () => {
   const html = renderToStaticMarkup(
-    <TopBar className="flex-col items-stretch">Hosted row</TopBar>,
+    <TopBar className="hosted-row">Hosted row</TopBar>,
   );
 
-  expect(html).toContain("items-stretch");
-  expect(html).not.toContain("items-center");
+  // The host's class lands after the bar's own, so it wins the merge.
+  expect(html).toMatch(/top-bar__styles\.bar[^"]* hosted-row"/);
 });
 
 test("phone pages and sheets share one bar and action rhythm", () => {

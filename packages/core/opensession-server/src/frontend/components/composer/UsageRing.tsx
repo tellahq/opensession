@@ -3,14 +3,53 @@ import { fmtTokens, fmtUsd } from "../../lib/usage-format";
 import { usageSummary, type UsageSummaryInput } from "../../lib/usage-summary";
 import { Button } from "../../ui/button";
 import { PaletteIconButton } from "../../ui/palette-icon-button";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
 import { Popover } from "../../ui/popover";
+import {
+  color,
+  leading,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { picker } from "../../lib/composer.stylex";
 import { ContextRing } from "../UsageMeter";
 import { useCurrentUser } from "../UserPicker";
 import { ACCOUNT_TITLE, AccountValue, LimitRows } from "./UsageParts";
 
-const row = "flex items-baseline justify-between gap-4";
-const value = "flex min-w-0 items-center gap-1.5 tabular-nums";
+const styles = stylex.create({
+  card: {
+    width: picker.usageWidth,
+    padding: space.s12,
+    fontSize: text.label,
+    lineHeight: leading.small,
+  },
+  rows: { display: "flex", flexDirection: "column", gap: space.s6 },
+  row: {
+    display: "flex",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: space.s16,
+  },
+  rowCentered: { alignItems: "center" },
+  value: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+    fontVariantNumeric: "tabular-nums",
+  },
+  dim: { color: color.dim },
+  strong: { fontWeight: weight.medium, color: color.fg },
+  red: { color: color.red },
+  rule: {
+    marginBlock: space.s10,
+    height: stroke.hairline,
+    backgroundColor: color.line,
+  },
+  show: { marginTop: space.s12, width: "100%" },
+});
 
 /**
  * The usage bar folded down to a small ring after the model pill, for when the bar
@@ -42,46 +81,45 @@ export function UsageRing({
       >
         <ContextRing
           frac={fill.frac}
-          tone={nearlyFull ? "stroke-red" : "stroke-faint"}
+          tone={nearlyFull ? "red" : "faint"}
           size={12}
         />
       </Popover.Trigger>
-      <Popover.Popup side="top" align="end" className="w-64 p-3 text-xs">
-        <div className="space-y-1.5">
+      <Popover.Popup side="top" align="end" xstyle={[styles.card]}>
+        <div {...stylex.props(styles.rows)}>
           {fill.limit > 0 && (
-            <div className={row}>
-              <span className="text-dim">Context</span>
-              <span className={value}>
-                <span className="text-dim">
+            <div {...stylex.props(styles.row)}>
+              <span {...stylex.props(styles.dim)}>Context</span>
+              <span {...stylex.props(styles.value)}>
+                <span {...stylex.props(styles.dim)}>
                   {fmtTokens(fill.tokens)} / {fmtTokens(fill.limit)}
                 </span>
                 <span
-                  className={cn(
-                    "font-medium",
-                    nearlyFull ? "text-red" : "text-fg",
-                  )}
+                  {...stylex.props(styles.strong, nearlyFull && styles.red)}
                 >
                   {pct}%
                 </span>
               </span>
             </div>
           )}
-          <div className={row}>
-            <span className="text-dim">Usage</span>
-            <span className={value}>
-              <span className="text-dim">{fmtTokens(tokens)} tokens</span>
-              <span className="font-medium text-fg">
+          <div {...stylex.props(styles.row)}>
+            <span {...stylex.props(styles.dim)}>Usage</span>
+            <span {...stylex.props(styles.value)}>
+              <span {...stylex.props(styles.dim)}>
+                {fmtTokens(tokens)} tokens
+              </span>
+              <span {...stylex.props(styles.strong)}>
                 {fmtUsd(input.usage.costUsd)}
               </span>
             </span>
           </div>
           {limits && (
             <div
-              className={cn(row, "items-center")}
+              {...stylex.props(styles.row, styles.rowCentered)}
               title={limits.auto ? ACCOUNT_TITLE.auto : ACCOUNT_TITLE.pinned}
             >
-              <span className="text-dim">Account</span>
-              <span className={value}>
+              <span {...stylex.props(styles.dim)}>Account</span>
+              <span {...stylex.props(styles.value)}>
                 <AccountValue account={limits.account} auto={limits.auto} />
               </span>
             </div>
@@ -89,14 +127,14 @@ export function UsageRing({
         </div>
         {limitRows.length > 0 && (
           <>
-            <div className="my-2.5 h-px bg-line" />
+            <div {...stylex.props(styles.rule)} />
             <LimitRows rows={limitRows} />
           </>
         )}
         <Button
           variant="soft"
           size="md"
-          className="mt-3 w-full"
+          xstyle={styles.show}
           onClick={() => setUsageBarPref(true)}
         >
           Show usage bar

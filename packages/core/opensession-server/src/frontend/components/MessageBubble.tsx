@@ -61,6 +61,12 @@ import { useAgentName } from "../hooks/useAgentName";
 import { PageCommentCard } from "./PageCommentCard";
 import { parseBrowserComment } from "../lib/browser-annotation";
 import {
+  parseSlackThreadPrompt,
+  placeThreadVideos,
+  stripSlackDeliveryNotes,
+} from "../lib/slack-thread-prompt";
+import { SlackThreadCard } from "./SlackThreadCard";
+import {
   agentDeliveryStatus,
   outgoingAgentMessage,
 } from "../lib/agent-message";
@@ -1561,7 +1567,11 @@ export const MessageBubble = function MessageBubble({
         <EntryImages images={e.images} sessionId={sessionId} right above />
         <ClampedBody
           className={bubbleClass(msgStyles.bubbleOther)}
-          content={displayContent}
+          content={
+            e.contentClamped
+              ? displayContent
+              : stripSlackDeliveryNotes(displayContent)
+          }
           entry={e}
           sessionId={sessionId}
         />
@@ -1610,6 +1620,22 @@ export const MessageBubble = function MessageBubble({
         : null;
     const commentShot =
       pageComment && e.images?.length === 1 ? e.images[0] : undefined;
+    // A Slack mention arrives as the thread it was asked in plus the ask:
+    // the thread shows as a card over the bubble, which keeps only the ask.
+    // The attachment note is for the agent; the files show under the bubble.
+    const slackThread =
+      !pageComment && displayContent && !e.contentClamped
+        ? parseSlackThreadPrompt(displayContent)
+        : null;
+    const threadVideos = slackThread
+      ? placeThreadVideos(slackThread, e.videos)
+      : null;
+    const bubbleText =
+      pageComment?.text ??
+      slackThread?.request ??
+      (displayContent && !e.contentClamped
+        ? stripSlackDeliveryNotes(displayContent)
+        : displayContent);
     // Your own settled messages skip the label entirely — the right-aligned
     // bubble already says "you". Turns sent by someone else keep the
     // attribution label.
@@ -1686,17 +1712,24 @@ export const MessageBubble = function MessageBubble({
             right
             above
           />
-          {displayContent && (
+          {slackThread ? (
+            <SlackThreadCard
+              thread={slackThread}
+              sessionId={sessionId}
+              videos={threadVideos?.placed}
+            />
+          ) : null}
+          {bubbleText && (
             <ClampedBody
               // Only your own words wear the accent; a teammate's stay neutral.
               className={bubbleClass(!!fromOther && msgStyles.bubbleOther)}
               pillWhenSingleLine
-              content={pageComment?.text ?? displayContent}
+              content={bubbleText}
               entry={bodyEntry}
               sessionId={sessionId}
             />
           )}
-          <EntryVideos videos={e.videos} right />
+          <EntryVideos videos={threadVideos?.rest ?? e.videos} right />
           <EntryFiles files={e.files} right />
           <EntryPastedTexts entry={e} sessionId={sessionId} right />
           {!optimistic && (

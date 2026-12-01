@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
 import { useIsPhone } from "../hooks/useIsPhone";
 import {
@@ -5,7 +6,12 @@ import {
   SHADOW_SPECIMENS,
   SURFACE_SPECIMENS,
   TYPE_SPECIMENS,
+  type RadiusToken,
+  type ShadowToken,
+  type SurfaceToken,
+  type TypeToken,
 } from "../lib/design-system-route";
+import { gallery } from "../lib/onboarding.stylex";
 import {
   effectiveTheme,
   onThemeChanged,
@@ -16,10 +22,26 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Card, CardList } from "../ui/card";
 import { Checkbox } from "../ui/checkbox";
-import { cn } from "../ui/cn";
+import { sx } from "../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  font,
+  geometry,
+  leading,
+  media,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+  tracking,
+  weight,
+} from "../ui/tokens.stylex";
 import { Field, Input, Textarea } from "../ui/input";
 import { Menu } from "../ui/menu";
-import { PageLayout } from "../ui/page";
+import { Page } from "../ui/page";
 import { Popover } from "../ui/popover";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { OptionSelect } from "../ui/select";
@@ -90,11 +112,7 @@ function toggleOngoing() {
 }
 
 function SectionLabel({ children }: { children: string }) {
-  return (
-    <h2 className="m-0 mb-3 mt-10 text-section-title font-title text-fg">
-      {children}
-    </h2>
-  );
+  return <h2 {...stylex.props(styles.sectionLabel)}>{children}</h2>;
 }
 
 export function DesignSystemGallery() {
@@ -126,12 +144,10 @@ export function DesignSystemGallery() {
   };
 
   return (
-    <main className="flex h-dvh flex-col overflow-hidden bg-surface text-fg">
-      <PageLayout
+    <main {...stylex.props(styles.main)}>
+      <Page
         title="Design system"
-        description="Live reference for Open Session surfaces, type scale, radii, shadows, and Base UI primitives. Available in dev and demo builds."
-        contentWidth="wide"
-        actions={
+        action={
           <Segmented
             label="Theme"
             value={theme}
@@ -144,20 +160,17 @@ export function DesignSystemGallery() {
       >
         <section aria-label="Surfaces and elevation">
           <SectionLabel>Surfaces and elevation</SectionLabel>
-          <div className="grid grid-cols-2 gap-3 desktop:grid-cols-5">
+          <div {...stylex.props(styles.surfaces)}>
             {SURFACE_SPECIMENS.map((item) => (
-              <div key={item.token} className="flex flex-col gap-1.5">
+              <div key={item.token} {...stylex.props(styles.specimen)}>
                 <div
-                  className={cn(
-                    "flex h-20 items-end rounded-xl p-3",
-                    item.swatchClass,
-                  )}
+                  {...stylex.props(styles.swatch, SURFACE_SWATCH[item.token])}
                 >
-                  <span className="truncate font-mono text-meta text-dim">
+                  <span {...stylex.props(styles.swatchToken)}>
                     {item.token}
                   </span>
                 </div>
-                <span className="px-1 text-meta text-faint">{item.role}</span>
+                <span {...stylex.props(styles.role)}>{item.role}</span>
               </div>
             ))}
           </div>
@@ -167,14 +180,13 @@ export function DesignSystemGallery() {
           <SectionLabel>Type scale</SectionLabel>
           <CardList>
             {TYPE_SPECIMENS.map((item) => (
-              <div
-                key={item.token}
-                className="flex flex-col gap-1 px-5 py-3.5 desktop:flex-row desktop:items-baseline desktop:justify-between desktop:gap-4"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className={item.sampleClass}>{item.sample}</div>
+              <div key={item.token} {...stylex.props(styles.typeRow)}>
+                <div {...stylex.props(styles.grow)}>
+                  <div {...stylex.props(TYPE_SAMPLE[item.token])}>
+                    {item.sample}
+                  </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2 font-mono text-meta text-faint">
+                <div {...stylex.props(styles.typeToken)}>
                   <span>{item.token}</span>
                   <span>·</span>
                   <span>{item.sizes}</span>
@@ -186,8 +198,8 @@ export function DesignSystemGallery() {
 
         <section aria-label="Buttons and badges">
           <SectionLabel>Buttons and badges</SectionLabel>
-          <Card className="flex flex-col gap-5 p-5">
-            <div className="flex flex-wrap items-center gap-2">
+          <Card className={CARD_COLUMN}>
+            <div {...stylex.props(styles.row)}>
               <Button variant="primary" icon={<IconPlus size={20} />}>
                 Create session
               </Button>
@@ -212,18 +224,18 @@ export function DesignSystemGallery() {
               </Button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div {...stylex.props(styles.row)}>
               <Button size="sm">Small</Button>
               <Button size="md">Medium</Button>
               <Button size="lg">Large</Button>
               <WorkingPill />
-              <span className="inline-flex items-center gap-1.5 text-label text-dim">
+              <span {...stylex.props(styles.live)}>
                 <PulseDot />
                 Live
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-divider pt-4">
+            <div {...stylex.props(styles.row, styles.ruled)}>
               <Badge tone="neutral">Neutral</Badge>
               <Badge tone="accent" dot>
                 Accent
@@ -252,8 +264,8 @@ export function DesignSystemGallery() {
 
         <section aria-label="Navigation and switching">
           <SectionLabel>Navigation and switching</SectionLabel>
-          <Card className="flex flex-col gap-5 p-5">
-            <div className="flex flex-wrap items-center gap-4">
+          <Card className={CARD_COLUMN}>
+            <div {...stylex.props(styles.row, styles.rowWide)}>
               <Segmented
                 label="Time range"
                 value={range}
@@ -274,7 +286,7 @@ export function DesignSystemGallery() {
               </Segmented>
             </div>
 
-            <div className="border-b border-divider">
+            <div {...stylex.props(styles.underlined)}>
               <UnderlineTabs.Root
                 label="Pull request views"
                 value={underlineTab}
@@ -361,7 +373,7 @@ export function DesignSystemGallery() {
               </SettingRowControl>
             </SettingRow>
 
-            <div className="flex flex-col gap-4 px-5 py-4">
+            <div {...stylex.props(styles.fields)}>
               <Field label="Display name" htmlFor="ds-name">
                 <Input
                   id="ds-name"
@@ -377,7 +389,7 @@ export function DesignSystemGallery() {
                   onChange={(event) => setNotesInput(event.target.value)}
                 />
               </Field>
-              <label className="inline-flex cursor-pointer items-center gap-2.5 text-label text-fg">
+              <label {...stylex.props(styles.check)}>
                 <Checkbox
                   checked={checked}
                   onCheckedChange={setChecked}
@@ -391,24 +403,19 @@ export function DesignSystemGallery() {
 
         <section aria-label="Smooth shadows and overlays">
           <SectionLabel>Smooth shadows and overlays</SectionLabel>
-          <div className="grid grid-cols-1 gap-4 desktop:grid-cols-4">
+          <div {...stylex.props(styles.shadows)}>
             {SHADOW_SPECIMENS.map((item) => (
               <div
                 key={item.token}
-                className={cn(
-                  "flex min-h-24 flex-col justify-between p-4",
-                  item.className,
-                )}
+                {...stylex.props(styles.shadow, SHADOW_SWATCH[item.token])}
               >
-                <span className="font-mono text-meta text-fg">
-                  {item.token}
-                </span>
-                <span className="text-meta text-dim">{item.role}</span>
+                <span {...stylex.props(styles.shadowToken)}>{item.token}</span>
+                <span {...stylex.props(styles.shadowRole)}>{item.role}</span>
               </div>
             ))}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
+          <div {...stylex.props(styles.row, styles.spaced)}>
             <Menu.Root>
               <Menu.Trigger
                 render={
@@ -429,11 +436,11 @@ export function DesignSystemGallery() {
               <Popover.Trigger
                 render={<Button variant="default">Open popover</Button>}
               />
-              <Popover.Popup align="start" className="w-64 p-3.5">
-                <div className="text-item-title font-medium text-fg">
+              <Popover.Popup align="start" xstyle={styles.popover}>
+                <div {...stylex.props(styles.popoverTitle)}>
                   Floating surface
                 </div>
-                <p className="m-0 mt-1 text-supporting text-dim">
+                <p {...stylex.props(styles.popoverBody)}>
                   Popovers use popup glass and smooth-shadow-ring-md with no
                   extra border.
                 </p>
@@ -450,19 +457,18 @@ export function DesignSystemGallery() {
             onClose={() => setDialogOpen(false)}
             phone={isPhone}
             label="Sample responsive dialog"
-            modalClassName="w-110 max-w-[calc(100vw-32px)] p-5"
-            sheetClassName="p-5"
+            modalXstyle={styles.dialog}
+            // The padding sits on the content, clear of the sheet's
+            // safe-area padding.
           >
             {(dismiss) => (
-              <div className="flex flex-col gap-3">
-                <h3 className="m-0 text-dialog-title font-title text-fg">
-                  Responsive dialog
-                </h3>
-                <p className="m-0 text-supporting text-dim">
+              <div {...stylex.props(styles.dialogBody)}>
+                <h3 {...stylex.props(styles.dialogTitle)}>Responsive dialog</h3>
+                <p {...stylex.props(styles.dialogText)}>
                   Renders as a centered modal on desktop and a bottom sheet with
                   safe-area clearance on phone.
                 </p>
-                <div className="mt-2 flex justify-end gap-2">
+                <div {...stylex.props(styles.dialogActions)}>
                   <Button variant="ghost" onClick={dismiss}>
                     Cancel
                   </Button>
@@ -477,7 +483,7 @@ export function DesignSystemGallery() {
 
         <section aria-label="States and feedback">
           <SectionLabel>States and feedback</SectionLabel>
-          <div className="mb-4 flex flex-wrap gap-2">
+          <div {...stylex.props(styles.toastActions)}>
             <Button size="sm" onClick={showToasts}>
               Show toasts
             </Button>
@@ -485,7 +491,7 @@ export function DesignSystemGallery() {
               Toggle live status
             </Button>
           </div>
-          <div className="flex flex-col gap-3">
+          <div {...stylex.props(styles.stack)}>
             <InlineAlert variant="info" title="Info">
               New semantic tokens live in styles/tailwind.css.
             </InlineAlert>
@@ -497,7 +503,7 @@ export function DesignSystemGallery() {
             </InlineAlert>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-4 desktop:grid-cols-2">
+          <div {...stylex.props(styles.pair, styles.spaced)}>
             <EmptyState
               placement="card"
               title="No open reviews"
@@ -505,21 +511,21 @@ export function DesignSystemGallery() {
             >
               Empty states reuse shared spacing and surface tokens.
             </EmptyState>
-            <Card className="overflow-hidden">
+            <Card className={stylex.props(styles.clip).className}>
               <LoadingState placement="row">Checking preview…</LoadingState>
-              <div className="flex items-center gap-4 border-t border-line px-4 py-3 text-dim">
+              <div {...stylex.props(styles.spinners)}>
                 <Spinner size="sm" />
                 <Spinner size="md" />
                 <Spinner size="lg" />
-                <Spinner size="lg" className="text-accent" />
+                <Spinner size="lg" xstyle={styles.accent} />
               </div>
-              <div className="border-t border-line">
+              <div {...stylex.props(styles.lined)}>
                 <ListSkeleton variant="rows" rows={2} />
               </div>
             </Card>
           </div>
 
-          <div className="mt-4 flex flex-col gap-3">
+          <div {...stylex.props(styles.stack, styles.spaced)}>
             <InlineAlert
               variant="info"
               title="Box with actions"
@@ -539,7 +545,7 @@ export function DesignSystemGallery() {
             </InlineAlert>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-4 desktop:grid-cols-2">
+          <div {...stylex.props(styles.pair, styles.spaced)}>
             <EmptyState
               icon={<IconChecklist size={22} />}
               title="Nothing archived yet"
@@ -554,7 +560,7 @@ export function DesignSystemGallery() {
             >
               A page stands in for the whole page: higher, with a picture.
             </EmptyState>
-            <div className="flex flex-col gap-4">
+            <div {...stylex.props(styles.skeletons)}>
               <ListSkeleton rows={2} />
               <ListSkeleton variant="bare" rows={2} />
             </div>
@@ -562,7 +568,7 @@ export function DesignSystemGallery() {
             <TranscriptSkeleton />
           </div>
 
-          <SettingCard className="mt-4">
+          <SettingCard xstyle={styles.spaced}>
             <SettingRow>
               <SettingRowText>
                 <SettingRowTitle>acme/web</SettingRowTitle>
@@ -570,7 +576,7 @@ export function DesignSystemGallery() {
                   A connected row carries its state and a quiet menu.
                 </SettingRowDescription>
               </SettingRowText>
-              <SettingRowControl className="flex items-center gap-3">
+              <SettingRowControl xstyle={styles.rowControls}>
                 <StatusChip label="Connected" dot="var(--green)" />
                 <Menu.Root>
                   <Menu.Trigger
@@ -585,7 +591,7 @@ export function DesignSystemGallery() {
             </SettingRow>
           </SettingCard>
 
-          <SettingsForm className="mt-4">
+          <SettingsForm xstyle={styles.spaced}>
             <SettingsFormTitle>New runner</SettingsFormTitle>
             <SettingsFormRow>
               <SettingsField>
@@ -611,9 +617,9 @@ export function DesignSystemGallery() {
           <SectionLabel>Overlay action</SectionLabel>
           <div
             data-overlay-demo=""
-            className={cn(OVERLAY_ACTION_HOST, "relative h-24 w-36")}
+            {...sx(styles.overlayDemo, OVERLAY_ACTION_HOST)}
           >
-            <div className="size-full rounded-md bg-accent-soft" />
+            <div {...stylex.props(styles.overlayPreview)} />
             <OverlayAction
               aria-label="Remove preview"
               icon={<IconPlus size={20} />}
@@ -623,10 +629,10 @@ export function DesignSystemGallery() {
 
         <section aria-label="Swipe decks">
           <SectionLabel>Swipe decks</SectionLabel>
-          <div className="grid grid-cols-1 gap-4 desktop:grid-cols-2">
-            <div className="relative h-56">
+          <div {...stylex.props(styles.pair)}>
+            <div {...stylex.props(styles.deck)}>
               <SwipeCard
-                className="absolute inset-0"
+                className={stylex.props(styles.fill).className}
                 custom={null}
                 exitFor={() => null}
                 exitDistance={400}
@@ -635,12 +641,12 @@ export function DesignSystemGallery() {
                 onSwipeLeft={() => undefined}
                 onSwipeRight={() => undefined}
               >
-                <div className="p-5 text-item-title text-fg">
+                <div {...stylex.props(styles.swipeText)}>
                   Drag the card to see its intent stamps.
                 </div>
               </SwipeCard>
             </div>
-            <Card className="flex h-56">
+            <Card className={stylex.props(styles.done).className}>
               <DeckDone
                 emoji="🎉"
                 title="All caught up"
@@ -654,30 +660,458 @@ export function DesignSystemGallery() {
 
         <section aria-label="Squircle radius scale">
           <SectionLabel>Squircle radius scale</SectionLabel>
-          <div className="grid grid-cols-3 gap-3 desktop:grid-cols-9">
+          <div {...stylex.props(styles.radii)}>
             {RADIUS_SPECIMENS.map((item) => (
-              <div
-                key={item.token}
-                className="flex flex-col items-center gap-1.5"
-              >
+              <div key={item.token} {...stylex.props(styles.radiusSpecimen)}>
                 <div
-                  className={cn(
-                    "grid h-14 w-full place-items-center bg-panel text-meta text-dim",
-                    item.radiusClass,
-                  )}
+                  {...stylex.props(styles.radius, RADIUS_SWATCH[item.token])}
                 >
                   {item.px}
                 </div>
-                <span className="truncate font-mono text-meta text-faint">
-                  {item.token}
-                </span>
+                <span {...stylex.props(styles.radiusToken)}>{item.token}</span>
               </div>
             ))}
           </div>
         </section>
-      </PageLayout>
+      </Page>
       {/* The gallery renders outside the app shell, so it hosts its own. */}
       <ToastHost />
     </main>
   );
 }
+
+const styles = stylex.create({
+  sectionLabel: {
+    margin: 0,
+    marginTop: space.s40,
+    marginBottom: space.s12,
+    fontSize: text.sectionTitle,
+    fontWeight: weight.title,
+    color: color.fg,
+  },
+  main: {
+    display: "flex",
+    height: geometry.fullHeight,
+    flexDirection: "column",
+    overflow: "hidden",
+    backgroundColor: color.page,
+    color: color.fg,
+  },
+  grow: { minWidth: 0, flex: 1 },
+  surfaces: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(2, minmax(0, 1fr))",
+      [media.desktop]: "repeat(5, minmax(0, 1fr))",
+    },
+    gap: space.s12,
+  },
+  specimen: { display: "flex", flexDirection: "column", gap: space.s6 },
+  swatch: {
+    display: "flex",
+    height: gallery.swatchHeight,
+    alignItems: "flex-end",
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    padding: space.s12,
+  },
+  swatchToken: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  role: {
+    paddingInline: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  typeRow: {
+    display: "flex",
+    flexDirection: { default: "column", [media.desktop]: "row" },
+    alignItems: { default: null, [media.desktop]: "baseline" },
+    justifyContent: { default: null, [media.desktop]: "space-between" },
+    gap: { default: space.s4, [media.desktop]: space.s16 },
+    paddingInline: space.s20,
+    paddingBlock: space.s14,
+  },
+  typeToken: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  cardColumn: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s20,
+    padding: space.s20,
+  },
+  row: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  rowWide: { gap: space.s16 },
+  ruled: {
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderTopColor: color.divider,
+    paddingTop: space.s16,
+  },
+  live: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  underlined: {
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.divider,
+  },
+  fields: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s16,
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+  },
+  check: {
+    display: "inline-flex",
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s10,
+    fontSize: text.label,
+    color: color.fg,
+  },
+  shadows: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(1, minmax(0, 1fr))",
+      [media.desktop]: "repeat(4, minmax(0, 1fr))",
+    },
+    gap: space.s16,
+  },
+  shadow: {
+    display: "flex",
+    minHeight: gallery.shadowMinHeight,
+    flexDirection: "column",
+    justifyContent: "space-between",
+    padding: space.s16,
+  },
+  shadowToken: {
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.fg,
+  },
+  shadowRole: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  spaced: { marginTop: space.s16 },
+  popover: { width: gallery.popoverWidth, padding: space.s14 },
+  popoverTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  popoverBody: {
+    margin: 0,
+    marginTop: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  dialog: { width: gallery.dialogWidth, maxWidth: gallery.dialogMaxWidth },
+  dialogBody: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s12,
+    padding: space.s20,
+  },
+  dialogTitle: {
+    margin: 0,
+    fontSize: text.dialogTitle,
+    fontWeight: weight.title,
+    color: color.fg,
+  },
+  dialogText: {
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  dialogActions: {
+    marginTop: space.s8,
+    display: "flex",
+    justifyContent: "flex-end",
+    gap: space.s8,
+  },
+  toastActions: {
+    marginBottom: space.s16,
+    display: "flex",
+    flexWrap: "wrap",
+    gap: space.s8,
+  },
+  stack: { display: "flex", flexDirection: "column", gap: space.s12 },
+  pair: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(1, minmax(0, 1fr))",
+      [media.desktop]: "repeat(2, minmax(0, 1fr))",
+    },
+    gap: space.s16,
+  },
+  clip: { overflow: "hidden" },
+  spinners: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s16,
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderTopColor: color.line,
+    paddingInline: space.s16,
+    paddingBlock: space.s12,
+    color: color.dim,
+  },
+  accent: { color: color.accent },
+  lined: {
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderTopColor: color.line,
+  },
+  skeletons: { display: "flex", flexDirection: "column", gap: space.s16 },
+  rowControls: { display: "flex", alignItems: "center", gap: space.s12 },
+  overlayDemo: {
+    position: "relative",
+    height: gallery.overlayHeight,
+    width: gallery.overlayWidth,
+  },
+  overlayPreview: {
+    width: "100%",
+    height: "100%",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.accentSoft,
+  },
+  deck: { position: "relative", height: gallery.deckHeight },
+  fill: { position: "absolute", inset: 0 },
+  swipeText: { padding: space.s20, fontSize: text.itemTitle, color: color.fg },
+  done: { display: "flex", height: gallery.deckHeight },
+  radii: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(3, minmax(0, 1fr))",
+      [media.desktop]: "repeat(9, minmax(0, 1fr))",
+    },
+    gap: space.s12,
+  },
+  radiusSpecimen: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: space.s6,
+  },
+  radius: {
+    display: "grid",
+    height: controlHeight.fab,
+    width: "100%",
+    placeItems: "center",
+    backgroundColor: color.panel,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  radiusToken: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontFamily: font.mono,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});
+
+const CARD_COLUMN = stylex.props(styles.cardColumn).className;
+
+const edge = {
+  borderStyle: "solid",
+  borderWidth: stroke.hairline,
+} as const;
+
+const surfaceSwatch = stylex.create({
+  page: { ...edge, backgroundColor: color.page, borderColor: color.divider },
+  raised: { backgroundColor: color.raised },
+  panel: { backgroundColor: color.panel },
+  panelSurface: {
+    ...edge,
+    backgroundColor: color.panelSurface,
+    borderColor: color.dividerSoft,
+  },
+  settingsPlate: {
+    ...edge,
+    backgroundColor: color.settingsPlate,
+    borderColor: color.dividerSoft,
+  },
+  control: { ...edge, backgroundColor: color.control, borderColor: color.line },
+  popup: {
+    backgroundColor: color.popup,
+    "--smooth-ring-color": color.popupRing,
+    boxShadow: shadow.ringMd,
+  },
+  popupGlass: {
+    backgroundColor: color.popupGlass,
+    backdropFilter: gallery.popupBlur,
+    "--smooth-ring-color": color.popupRing,
+    boxShadow: shadow.ringMd,
+  },
+  bubbleUser: { backgroundColor: color.bubbleUser },
+  codeWell: {
+    ...edge,
+    backgroundColor: gallery.codeWell,
+    borderColor: gallery.codeWellLine,
+    color: gallery.codeWellInk,
+  },
+});
+
+const SURFACE_SWATCH: Record<SurfaceToken, stylex.StyleXStyles> = {
+  "color.page": surfaceSwatch.page,
+  "color.raised": surfaceSwatch.raised,
+  "color.panel": surfaceSwatch.panel,
+  "color.panelSurface": surfaceSwatch.panelSurface,
+  "color.settingsPlate": surfaceSwatch.settingsPlate,
+  "color.control": surfaceSwatch.control,
+  "color.popup": surfaceSwatch.popup,
+  "color.popupGlass": surfaceSwatch.popupGlass,
+  "color.bubbleUser": surfaceSwatch.bubbleUser,
+  "code well": surfaceSwatch.codeWell,
+};
+
+const typeSample = stylex.create({
+  stat: {
+    fontSize: text.stat,
+    lineHeight: gallery.statLine,
+    letterSpacing: gallery.statTracking,
+    fontWeight: weight.title,
+    fontVariantNumeric: "tabular-nums",
+    color: color.fg,
+  },
+  pageDisplay: {
+    fontSize: text.pageDisplay,
+    fontWeight: weight.title,
+    letterSpacing: tracking.title,
+    color: color.fg,
+  },
+  pageTitle: {
+    fontSize: text.pageTitle,
+    fontWeight: weight.title,
+    letterSpacing: tracking.title,
+    color: color.fg,
+  },
+  sectionTitle: {
+    fontSize: text.sectionTitle,
+    fontWeight: weight.title,
+    color: color.fg,
+  },
+  dialogTitle: {
+    fontSize: text.dialogTitle,
+    fontWeight: weight.title,
+    color: color.fg,
+  },
+  body: { fontSize: text.body, color: color.fg },
+  itemTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  label: { fontSize: text.label, color: color.dim },
+  meta: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
+});
+
+const TYPE_SAMPLE: Record<TypeToken, stylex.StyleXStyles> = {
+  "text.stat": typeSample.stat,
+  "text.pageDisplay": typeSample.pageDisplay,
+  "text.pageTitle": typeSample.pageTitle,
+  "text.sectionTitle": typeSample.sectionTitle,
+  "text.dialogTitle": typeSample.dialogTitle,
+  "text.body": typeSample.body,
+  "text.itemTitle": typeSample.itemTitle,
+  "text.label": typeSample.label,
+  "text.meta": typeSample.meta,
+};
+
+const shadowSwatch = stylex.create({
+  xs: {
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    ...edge,
+    borderColor: color.line,
+    backgroundColor: color.button,
+    boxShadow: shadow.xs,
+  },
+  sm: {
+    borderRadius: radius.popup,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popup,
+    boxShadow: shadow.sm,
+  },
+  ringMd: {
+    borderRadius: radius.popup,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popup,
+    "--smooth-ring-color": color.popupRing,
+    boxShadow: shadow.ringMd,
+  },
+  ringLg: {
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popup,
+    "--smooth-ring-color": color.dialogRing,
+    boxShadow: shadow.ringLg,
+  },
+});
+
+const SHADOW_SWATCH: Record<ShadowToken, stylex.StyleXStyles> = {
+  "shadow.xs": shadowSwatch.xs,
+  "shadow.sm": shadowSwatch.sm,
+  "shadow.ringMd": shadowSwatch.ringMd,
+  "shadow.ringLg": shadowSwatch.ringLg,
+};
+
+const radiusSwatch = stylex.create({
+  sm: { borderRadius: radius.sm, ["cornerShape"]: corner.squircle },
+  md: { borderRadius: radius.md, ["cornerShape"]: corner.squircle },
+  control: { borderRadius: radius.control, ["cornerShape"]: corner.squircle },
+  lg: { borderRadius: radius.lg, ["cornerShape"]: corner.squircle },
+  popup: { borderRadius: radius.popup, ["cornerShape"]: corner.squircle },
+  xl: { borderRadius: radius.xl, ["cornerShape"]: corner.squircle },
+  xxl: { borderRadius: radius.xxl, ["cornerShape"]: corner.squircle },
+  capsule: { borderRadius: radius.capsule, ["cornerShape"]: corner.squircle },
+  pill: { borderRadius: radius.pill },
+});
+
+const RADIUS_SWATCH: Record<RadiusToken, stylex.StyleXStyles> = {
+  "radius.sm": radiusSwatch.sm,
+  "radius.md": radiusSwatch.md,
+  "radius.control": radiusSwatch.control,
+  "radius.lg": radiusSwatch.lg,
+  "radius.popup": radiusSwatch.popup,
+  "radius.xl": radiusSwatch.xl,
+  "radius.xxl": radiusSwatch.xxl,
+  "radius.capsule": radiusSwatch.capsule,
+  "radius.pill": radiusSwatch.pill,
+};

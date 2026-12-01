@@ -7,9 +7,66 @@ import {
   type LightboxItem,
 } from "../lib/media-lightbox";
 import { IconX } from "./icons";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { thumb } from "../lib/composer.stylex";
+import {
+  color,
+  corner,
+  motion,
+  radius,
+  space,
+  stroke,
+  tint,
+} from "../ui/tokens.stylex";
 import { MediaButton } from "../ui/media-button";
 import { OVERLAY_ACTION_HOST, OverlayAction } from "../ui/overlay-action";
+
+const breathe = stylex.keyframes({ "50%": { opacity: 0.5 } });
+
+const styles = stylex.create({
+  mediaCorner: {
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+  },
+  row: {
+    marginBottom: space.s8,
+    display: "flex",
+    flexWrap: "wrap",
+    gap: space.s8,
+  },
+  item: { position: "relative", lineHeight: 0 },
+  pending: { position: "relative" },
+  image: {
+    height: thumb.height,
+    width: "auto",
+    maxWidth: thumb.maxWidth,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: tint.line60,
+    objectFit: "cover",
+  },
+  /** The shape the picture will take, in the place it will take it. */
+  placeholder: {
+    height: thumb.height,
+    width: thumb.placeholderWidth,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.lineStrong,
+    backgroundColor: color.hover,
+    animationName: breathe,
+    animationDuration: motion.breath,
+    animationTimingFunction: motion.breathEase,
+    animationIterationCount: "infinite",
+  },
+});
+
+/** The preview spreads the overlay action's marker beside its own style. */
+const host = (style: stylex.StyleXStyles) =>
+  `${OVERLAY_ACTION_HOST} ${stylex.props(style).className ?? ""}`;
 
 interface Props {
   /** Attached images as `data:` URLs. */
@@ -52,13 +109,13 @@ export function ImageThumbs({
 }: Props) {
   if (images.length === 0 && pending < 1) return null;
   return (
-    <div className="mb-2 flex flex-wrap gap-2">
+    <div {...stylex.props(styles.row)}>
       {images.map((src, i) => (
-        <div key={i} className={cn(OVERLAY_ACTION_HOST, "relative leading-0")}>
+        <div key={i} className={host(styles.item)}>
           <MediaButton
             // The radius is only visible through the focus ring, which has to
             // follow the thumbnail's corner rather than cut across it.
-            className="rounded-control"
+            xstyle={styles.mediaCorner}
             onClick={(event) =>
               openLightbox(
                 images.map((image, imageIndex) => {
@@ -90,11 +147,7 @@ export function ImageThumbs({
             }
             aria-label="Open image preview"
           >
-            <img
-              src={src}
-              alt=""
-              className="h-14 w-auto max-w-30 rounded-control border border-line/60 object-cover"
-            />
+            <img src={src} alt="" {...stylex.props(styles.image)} />
           </MediaButton>
           <OverlayAction
             icon={<IconX size={20} />}
@@ -111,11 +164,8 @@ export function ImageThumbs({
           a 16:9 screenshot at this height, so the common paste barely moves
           when the real thumbnail lands. */}
       {Array.from({ length: pending }, (_, i) => (
-        <div
-          key={`staging-${i}`}
-          className={cn(OVERLAY_ACTION_HOST, "relative")}
-        >
-          <div className="h-14 w-25 animate-pulse rounded-control border border-line-strong bg-hover" />
+        <div key={`staging-${i}`} className={host(styles.pending)}>
+          <div {...stylex.props(styles.placeholder)} />
           {onRemovePending && (
             <OverlayAction
               icon={<IconX size={20} />}

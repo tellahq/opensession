@@ -8,7 +8,12 @@ import type {
 import { fetchSlackUsers } from "../../lib/api/shipped-changes";
 import { fetchPermalink, fileSrc } from "../../lib/api/slack-channels";
 import { openLightbox } from "../../lib/media-lightbox";
-import { messageTime, replySummary, timeAgo } from "../../lib/channel-messages";
+import {
+  fullDate,
+  messageTime,
+  replySummary,
+  timeAgo,
+} from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { copyToClipboard } from "../../lib/share-link";
 import { Button } from "../../ui/button";
@@ -21,7 +26,6 @@ import { Tooltip } from "../../ui/tooltip";
 import {
   IconCopy,
   IconDotsVertical,
-  IconFile,
   IconArrowRight,
   IconLink,
   IconMail,
@@ -37,7 +41,10 @@ import {
 import { UserAvatar } from "../UserAvatar";
 import { ChannelComposer } from "./ChannelComposer";
 import { VideoPlayer } from "../media/VideoPlayer";
+import { AudioClip, FileCard } from "./MessageFileCards";
 import { EmojiPicker } from "./EmojiPicker";
+import { emojiByChar } from "../../lib/emoji";
+import { noteEmojiUse } from "../../lib/emoji-frequent-pref";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
 import { SlackText } from "./SlackText";
@@ -138,7 +145,14 @@ function MessageVideo({
   );
 }
 
-function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
+function Files({
+  files,
+  onOpenImage,
+}: {
+  files: NonNullable<ChannelMessage["files"]>;
+  /** Opens the image viewer at the nth image; else the app's lightbox. */
+  onOpenImage?: (index: number) => void;
+}) {
   // The message's images, browsed together in the app's lightbox.
   const images = files.flatMap((file) =>
     !file.video && file.thumb
@@ -157,14 +171,12 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
       return;
     event.preventDefault();
     const src = fileSrc(file.full ?? file.thumb ?? "");
-    openLightbox(
-      images,
-      Math.max(
-        0,
-        images.findIndex((image) => image.src === src),
-      ),
-      event.currentTarget.querySelector("img"),
+    const index = Math.max(
+      0,
+      images.findIndex((image) => image.src === src),
     );
+    if (onOpenImage) onOpenImage(index);
+    else openLightbox(images, index, event.currentTarget.querySelector("img"));
   };
   return (
     <div className="mt-1 flex flex-col gap-1">
@@ -192,17 +204,10 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
               />
             </a>
           </div>
+        ) : file.audio ? (
+          <AudioClip key={index} file={file} audio={file.audio} />
         ) : (
-          <a
-            key={index}
-            href={file.permalink}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex w-fit max-w-full items-center gap-2 rounded-lg border border-line px-3 py-2 text-body text-fg no-underline hover:bg-hover"
-          >
-            <IconFile size={20} className="shrink-0 text-dim" />
-            <span className="truncate">{file.name}</span>
-          </a>
+          <FileCard key={index} file={file} />
         ),
       )}
     </div>
@@ -291,6 +296,7 @@ export function ChannelMessageRow({
   onPin,
   onRemind,
   onJump,
+  onOpenImage,
   inThread = false,
   highlight = false,
   className,
@@ -302,6 +308,8 @@ export function ChannelMessageRow({
   onReact?: (name: string, emoji?: string) => void;
   /** Absent inside a thread. */
   onOpenThread?: () => void;
+  /** Opens one of its images in the image viewer. */
+  onOpenImage?: (index: number) => void;
   threadOpen?: boolean;
   /** The person's own message is open in the editor. */
   editing?: boolean;
@@ -467,12 +475,14 @@ export function ChannelMessageRow({
               className="mt-0.5 rounded-md"
             />
           ) : (
-            <span
-              // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
-              className="invisible block text-right text-meta leading-5.5 text-faint tabular-nums group-hover:visible"
-            >
-              {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
-            </span>
+            <Tooltip label={fullDate(message.ts)}>
+              <span
+                // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
+                className="invisible block text-right text-meta leading-5.5 text-faint tabular-nums group-hover:visible"
+              >
+                {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
+              </span>
+            </Tooltip>
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -484,13 +494,13 @@ export function ChannelMessageRow({
                   name={message.userName}
                   avatarUrl={message.avatarUrl}
                   trigger={
-                    <ListRow className="min-h-0 w-auto p-0 text-body leading-body font-bold text-fg hover:underline" />
+                    <ListRow className="min-h-0 w-auto p-0 text-body leading-body font-semibold text-fg hover:underline" />
                   }
                 >
                   {message.userName}
                 </PersonPopover>
               ) : (
-                <span className="select-text text-body leading-body font-bold text-fg">
+                <span className="select-text text-body leading-body font-semibold text-fg">
                   {message.userName}
                 </span>
               )}
@@ -508,9 +518,11 @@ export function ChannelMessageRow({
                   {messageTime(message.ts)}
                 </ListRow>
               ) : (
-                <span className="text-meta text-faint tabular-nums">
-                  {messageTime(message.ts)}
-                </span>
+                <Tooltip label={fullDate(message.ts)}>
+                  <span className="text-meta text-faint tabular-nums">
+                    {messageTime(message.ts)}
+                  </span>
+                </Tooltip>
               )}
             </div>
           )}
@@ -543,7 +555,9 @@ export function ChannelMessageRow({
             </>
           )}
           {!!message.blocks?.length && <RichBlocks blocks={message.blocks} />}
-          {!!message.files?.length && <Files files={message.files} />}
+          {!!message.files?.length && (
+            <Files files={message.files} onOpenImage={onOpenImage} />
+          )}
           {!!message.attachments?.length && (
             <RichAttachments attachments={message.attachments} />
           )}
@@ -672,7 +686,11 @@ export function ChannelMessageRow({
               <ContextMenu.Item
                 key={name}
                 aria-label={`React with :${name}:`}
-                onClick={() => onReact(name, char)}
+                onClick={() => {
+                  onReact(name, char);
+                  const entry = emojiByChar(char);
+                  if (entry) noteEmojiUse(entry);
+                }}
                 className="size-8 justify-center p-0 text-item-title phone:size-11 phone:text-section-title"
               >
                 {char}

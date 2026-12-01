@@ -50,8 +50,9 @@ test("shared floating interactions paint above the workspace summary", () => {
   for (const source of floatingPrimitiveSources) {
     expect(source).toMatch(/popup\.(positioner|layer)/);
   }
+  // The floating layer, as its class string or its StyleX style.
   for (const source of floatingFeatureSources) {
-    expect(source).toContain("FLOATING_OVERLAY_LAYER");
+    expect(source).toMatch(/FLOATING_OVERLAY_LAYER|popupStyles\.layer/);
   }
 });
 

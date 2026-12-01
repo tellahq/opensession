@@ -71,6 +71,11 @@ export const DEMO_RENDER_TITLE = "Monitor arm clamp fit";
 /** The same page shown from a codemode script through `mcp_call`, the way
  *  pi agents usually reach `html_render`, then a screenshot marker. */
 export const DEMO_SCRIPT_RENDER_SESSION_ID = "bks-demo-render-script";
+/** The session a Slack mention started, and the demo thread it came from
+ *  (server/routes/slack-channels.ts serves a demo thread for any ts). */
+export const DEMO_SLACK_SESSION_ID = "bks-demo-slack";
+export const DEMO_SLACK_CHANNEL = "CDEMO0001";
+export const DEMO_SLACK_THREAD_TS = "1700000000.000100";
 
 const MODEL_FABLE = "pi/anthropic/claude-fable-5-2";
 const MODEL_SONNET = "pi/anthropic/claude-sonnet-5-5";
@@ -1811,6 +1816,58 @@ export function demoSessions(opts: {
       ),
     ],
   });
+
+  // A session a Slack mention started: the thread shows as a card over the
+  // ask, and the side panel's Slack tab opens the demo #design thread.
+  {
+    const t0 = now - 40 * min;
+    sessions.push({
+      id: DEMO_SLACK_SESSION_ID,
+      engineSessionId: "ses_demoslack",
+      file: base(DEMO_SLACK_SESSION_ID, "ses_demoslack", 40, 36, {
+        title: "Fix avatar upload on Safari",
+        slackOrigin: {
+          sessionKey: `${DEMO_SLACK_CHANNEL}-${DEMO_SLACK_THREAD_TS}`,
+          channel: DEMO_SLACK_CHANNEL,
+          threadTs: DEMO_SLACK_THREAD_TS,
+          messageTs: DEMO_SLACK_THREAD_TS,
+          cardTitle: "investigate",
+        },
+      }),
+      lines: [
+        transcriptLineUser(
+          [
+            "Alex asked in a Slack thread:",
+            "",
+            "---",
+            "",
+            "**Grace Hopper**: Found one thing: the second step of onboarding skips the avatar upload on Safari. Double-clicking the photo doesn't open the picker either. cc **@Alex** [attached: Safari onboarding.mp4]",
+            "",
+            "**Ada Lovelace**: Same here on Safari 18.",
+            "",
+            "**Alan Turing**: It's the file input's accept attribute, I think.",
+            "",
+            "**Alex**: **@Open Session** investigate",
+            "",
+            "---",
+            "",
+            "investigate",
+            "",
+            "Attached files:",
+            "- Safari onboarding.mp4 (video/quicktime) — saved to disk, path below",
+          ].join("\n"),
+          "demo-slack-u1",
+          iso(t0),
+        ),
+        transcriptLineAssistantText(
+          "The upload input only accepts `image/png`, so Safari hides HEIC photos from the picker. I widened `accept` to `image/*` and the second step uploads again.",
+          "demo-slack-a1",
+          iso(t0 + 4 * min),
+          MODEL_FABLE,
+        ),
+      ],
+    });
+  }
 
   return sessions;
 }

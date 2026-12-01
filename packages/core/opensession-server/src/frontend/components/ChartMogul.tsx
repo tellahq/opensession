@@ -14,10 +14,6 @@ import {
   type ModelOption,
 } from "../lib/api";
 import {
-  DETAIL_TOPBAR_TITLE_TEXT,
-  SCROLL_EDGE_DIVIDER,
-} from "../lib/app-shell-classes";
-import {
   bucketLabel,
   bucketTitle,
   CHARTMOGUL_EARLIEST,
@@ -69,19 +65,17 @@ import {
 import { viewerScrim } from "../lib/viewer.stylex";
 import { slot, VIZ_CLASS } from "../lib/viz";
 import { useIsPhone } from "../hooks/useIsPhone";
-import { useScrollEdge } from "../hooks/useScrollEdge";
 import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Input } from "../ui/input";
 import { MENU_ICON, Menu } from "../ui/menu";
-import { Segmented, SegmentedOption } from "../ui/segmented";
 import { EmptyState, InlineAlert, Skeleton, SkeletonBar } from "../ui/state";
 import { Dot } from "../ui/status";
 import { sx } from "../ui/sx";
 import { toast } from "../ui/toast";
 import { Tooltip } from "../ui/tooltip";
 import { blur, space } from "../ui/tokens.stylex";
-import { TopBar, TopBarActions, TopBarTitle } from "../ui/top-bar";
+import { Page } from "../ui/page";
 import { Composer } from "./Composer";
 import {
   IconArrowUpRight,
@@ -865,16 +859,11 @@ export function ChartMogul({
   const [changingKey, setChangingKey] = useState(false);
   const [pinned, setPinned] = usePinned();
   const isPhone = useIsPhone();
-  // A phone bar fits the interval, the range and one button: with the
-  // pickers up, the pin joins the other page actions under the dots.
-  const pinInMenu = isPhone && Boolean(status?.connected);
   const togglePinned = () => {
     setPinned(!pinned);
     toast(pinned ? "Removed from your sidebar" : "Added to your sidebar");
   };
-  const [barEl, setBarEl] = useState<HTMLElement | null>(null);
   const [askHeight, setAskHeight] = useState(0);
-  useScrollEdge(barEl, ".chartmogul-scroll");
 
   useEffect(() => {
     document.title = docTitle("ChartMogul");
@@ -949,138 +938,109 @@ export function ChartMogul({
     !!status && (!status.connected || !!status.error || changingKey);
 
   return (
-    <div className={cn(VIZ_CLASS, "flex min-h-0 flex-1 flex-col bg-bg")}>
-      <VizStyle />
-      {/* Built the way the Analytics bar is: a sibling above the scroller,
-			    the page's name on the cards' left edge and its controls on their
-			    right, a hairline only once the charts pass under it. */}
-      <TopBar
-        as="header"
-        ref={setBarEl}
-        className={cn(
-          "wco-chrome flex h-[var(--desktop-header-h)] shrink-0 items-center",
-          "phone:h-auto phone:py-2.5",
-          SCROLL_EDGE_DIVIDER,
-        )}
-      >
-        <div
-          className={cn(
-            COLUMN,
-            "flex flex-wrap items-center justify-between gap-x-3 gap-y-2",
-          )}
-        >
-          <TopBarTitle
-            className={cn(
-              "flex min-w-0 items-baseline gap-2 text-item-title font-semibold text-fg phone:text-section-title",
-              DETAIL_TOPBAR_TITLE_TEXT,
-            )}
-            data-shown=""
+    <Page
+      title="ChartMogul"
+      count={account && live ? account.name : null}
+      width="full"
+      scroll={false}
+      // A hook for VizStyle's rules.
+      className={VIZ_CLASS}
+      // What is charted: the bucket and the span, one row of pickers.
+      controls={
+        live && (
+          <div className="ml-auto flex min-w-0 items-center gap-1.5 phone:ml-0 phone:w-full">
+            <IntervalMenu
+              value={view.interval}
+              choices={intervalsFor(view.from, view.to)}
+              onChange={setInterval}
+              compact={isPhone}
+            />
+            <DateRangeField
+              label="Date range"
+              from={view.from}
+              to={view.to}
+              min={CHARTMOGUL_EARLIEST}
+              max={todayIsoDay()}
+              presets={RANGE_PRESETS}
+              shortcuts={RANGE_SHORTCUTS}
+              onRangeChange={setRange}
+              className="phone:flex-1"
+            />
+          </div>
+        )
+      }
+      // The page's own actions, at the row's end and, on a phone, beside the
+      // title, so the pickers keep the row under it to themselves.
+      action={
+        <>
+          <Tooltip
+            label={
+              pinned
+                ? "In your sidebar. Click to remove it."
+                : "Keep ChartMogul one click away"
+            }
           >
-            <span>ChartMogul</span>
-            {account && live && (
-              <span className="truncate text-label font-normal text-dim phone:hidden">
-                {account.name}
-              </span>
-            )}
-          </TopBarTitle>
-          <TopBarActions className="gap-1.5 phone:w-full">
-            {live && (
-              <IntervalMenu
-                value={view.interval}
-                choices={intervalsFor(view.from, view.to)}
-                onChange={setInterval}
-                compact={isPhone}
-              />
-            )}
-            {live && (
-              <DateRangeField
-                label="Date range"
-                from={view.from}
-                to={view.to}
-                min={CHARTMOGUL_EARLIEST}
-                max={todayIsoDay()}
-                presets={RANGE_PRESETS}
-                shortcuts={RANGE_SHORTCUTS}
-                onRangeChange={setRange}
-                className="phone:flex-1"
-              />
-            )}
-            {!pinInMenu && (
-              <Tooltip
-                label={
-                  pinned
-                    ? "In your sidebar. Click to remove it."
-                    : "Keep ChartMogul one click away"
+            <Button
+              variant="ghost"
+              size="md"
+              icon={pinned ? <IconCheck size={20} /> : <IconPin size={20} />}
+              aria-pressed={pinned}
+              aria-label={isPhone ? "Add to sidebar" : undefined}
+              onClick={togglePinned}
+            >
+              {isPhone ? null : pinned ? "In sidebar" : "Add to sidebar"}
+            </Button>
+          </Tooltip>
+          {status?.connected && (
+            <Menu.Root>
+              <Menu.Trigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="md"
+                    icon={<IconDotsHorizontal size={20} />}
+                    aria-label="ChartMogul options"
+                  />
                 }
-              >
-                <Button
-                  variant="ghost"
-                  size="md"
-                  icon={
-                    pinned ? <IconCheck size={20} /> : <IconPin size={20} />
-                  }
-                  aria-pressed={pinned}
-                  aria-label={isPhone ? "Add to sidebar" : undefined}
-                  onClick={togglePinned}
-                >
-                  {isPhone ? null : pinned ? "In sidebar" : "Add to sidebar"}
-                </Button>
-              </Tooltip>
-            )}
-            {status?.connected && (
-              <Menu.Root>
-                <Menu.Trigger
+              />
+              <Menu.Popup align="end">
+                <Menu.Item onClick={() => setReload((n) => n + 1)}>
+                  <IconRefresh size={20} className={MENU_ICON} />
+                  Refresh
+                </Menu.Item>
+                <Menu.Item
                   render={
-                    <Button
-                      variant="ghost"
-                      size="md"
-                      icon={<IconDotsHorizontal size={20} />}
-                      aria-label="ChartMogul options"
+                    <a
+                      href="https://app.chartmogul.com"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="no-underline"
                     />
                   }
-                />
-                <Menu.Popup align="end">
-                  {pinInMenu && (
-                    <Menu.Item onClick={togglePinned}>
-                      <IconPin size={20} className={MENU_ICON} />
-                      {pinned ? "Remove from sidebar" : "Add to sidebar"}
-                    </Menu.Item>
-                  )}
-                  <Menu.Item onClick={() => setReload((n) => n + 1)}>
-                    <IconRefresh size={20} className={MENU_ICON} />
-                    Refresh
-                  </Menu.Item>
-                  <Menu.Item
-                    render={
-                      <a
-                        href="https://app.chartmogul.com"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="no-underline"
-                      />
-                    }
-                  >
-                    <IconArrowUpRight size={20} className={MENU_ICON} />
-                    Open in ChartMogul
-                  </Menu.Item>
-                  <Menu.Separator />
-                  <Menu.Item onClick={() => setChangingKey(true)}>
-                    <IconKey size={20} className={MENU_ICON} />
-                    Change API key
-                  </Menu.Item>
-                  <Menu.Item onClick={() => void disconnect()} tone="danger">
-                    <IconLogOut size={20} />
-                    Disconnect
-                  </Menu.Item>
-                </Menu.Popup>
-              </Menu.Root>
-            )}
-          </TopBarActions>
-        </div>
-      </TopBar>
+                >
+                  <IconArrowUpRight size={20} className={MENU_ICON} />
+                  Open in ChartMogul
+                </Menu.Item>
+                <Menu.Separator />
+                <Menu.Item onClick={() => setChangingKey(true)}>
+                  <IconKey size={20} className={MENU_ICON} />
+                  Change API key
+                </Menu.Item>
+                <Menu.Item onClick={() => void disconnect()} tone="danger">
+                  <IconLogOut size={20} />
+                  Disconnect
+                </Menu.Item>
+              </Menu.Popup>
+            </Menu.Root>
+          )}
+        </>
+      }
+    >
+      <VizStyle />
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         <div
+          data-page-scroll
           className="chartmogul-scroll min-h-0 flex-1 overflow-y-auto"
           // The Ask bar floats over the cards, so the last one scrolls clear
           // of it instead of ending under it.
@@ -1143,6 +1103,6 @@ export function ChartMogul({
           />
         )}
       </div>
-    </div>
+    </Page>
   );
 }
