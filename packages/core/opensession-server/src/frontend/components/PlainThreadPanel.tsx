@@ -1741,6 +1741,8 @@ const styles = stylex.create({
     maxWidth: plainScale.phoneMenuMaxWidth,
   },
   /** A field's value beside it in the menu. */
+  /** Passed as MenuShortcut's className (it has no xstyle): no property
+   *  here collides with the shortcut's own styles. */
   shortcutValue: {
     maxWidth: plainScale.shortcutValue,
     overflow: "hidden",

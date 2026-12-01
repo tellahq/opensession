@@ -119,7 +119,7 @@ export function CreateChannelDialog({
         <Checkbox
           checked={isPrivate}
           onCheckedChange={(checked) => setPrivate(checked === true)}
-          className={classString(styles.check)}
+          xstyle={styles.check}
         />
         <span {...stylex.props(styles.optionText)}>
           <span {...stylex.props(styles.optionLabel)}>Make private</span>

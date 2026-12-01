@@ -724,7 +724,7 @@ export function ChannelMessageRow({
                   const entry = emojiByChar(char);
                   if (entry) noteEmojiUse(entry);
                 }}
-                className={classString(styles.quickReaction)}
+                xstyle={styles.quickReaction}
               >
                 {char}
               </ContextMenu.Item>
@@ -1050,24 +1050,15 @@ const styles = stylex.create({
     },
   },
   quickReactions: { display: "flex", justifyContent: "space-between" },
-  /** A quick reaction: a square glyph, larger on a phone. Longhands and an
-   *  attribute state, so they settle over the menu row's own padding and
-   *  type rather than racing them. */
+  /** A quick reaction: a square glyph, larger on a phone. Passed as the
+   *  menu item's xstyle, so it wins over the row's own padding and type. */
   quickReaction: {
     width: { default: controlHeight.md, [media.phone]: controlHeight.touch },
     height: { default: controlHeight.md, [media.phone]: controlHeight.touch },
     justifyContent: "center",
-    paddingTop: 0,
-    paddingRight: 0,
-    paddingBottom: 0,
-    paddingLeft: 0,
-    fontSize: {
-      default: null,
-      ":is([role])": {
-        default: text.itemTitle,
-        [media.phone]: text.sectionTitle,
-      },
-    },
+    paddingInline: 0,
+    paddingBlock: 0,
+    fontSize: { default: text.itemTitle, [media.phone]: text.sectionTitle },
   },
 });
 
