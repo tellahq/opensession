@@ -157,7 +157,7 @@ function ConnectForm({
         question about them. One key connects it for everyone here.
       </p>
       <form
-        className="mx-auto mt-5 flex w-full max-w-100 gap-2 phone:flex-col"
+        className="mx-auto mt-6 flex w-full max-w-110 gap-2 phone:flex-col"
         onSubmit={(event) => {
           event.preventDefault();
           submit();
@@ -169,16 +169,22 @@ function ConnectForm({
           spellCheck={false}
           aria-label="ChartMogul API key"
           placeholder="API key"
+          size="lg"
           value={key}
           onChange={(event) => setKey(event.target.value)}
           className="min-w-0 flex-1"
         />
-        <Button type="submit" variant="primary" disabled={!key.trim() || busy}>
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          disabled={!key.trim() || busy}
+        >
           {busy ? "Connecting" : "Connect"}
         </Button>
       </form>
       {error && (
-        <InlineAlert appearance="plain" className="mx-auto mt-3 max-w-100">
+        <InlineAlert appearance="plain" className="mx-auto mt-3 max-w-110">
           {error}
         </InlineAlert>
       )}
