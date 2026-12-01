@@ -14,6 +14,7 @@ import {
   IconIssue,
   IconLifebuoy,
   IconListCircles,
+  IconNote,
   IconPeople,
   IconPullRequest,
   IconShieldCheck,
@@ -150,5 +151,12 @@ export const MINIBAR_ITEMS: readonly MinibarItem[] = [
     icon: <IconDollarCircle size={24} />,
     open: (navigation) => navigation.openChartMogul(),
     onPage: onView("chartmogul"),
+  },
+  {
+    id: "meetings",
+    label: "Meetings",
+    icon: <IconNote size={24} />,
+    open: (navigation) => navigation.openMeetings(),
+    onPage: onView("meetings"),
   },
 ];
