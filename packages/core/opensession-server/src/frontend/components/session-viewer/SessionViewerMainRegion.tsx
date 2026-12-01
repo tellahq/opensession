@@ -56,6 +56,8 @@ import { PhoneTopBarAction } from "../../ui/top-bar";
 import { IconChevronLeft } from "../icons";
 import { NextUnreadButton } from "../NextUnreadButton";
 import { DeskEmptyState } from "../DeskEmptyState";
+import { DeskLead } from "../DeskLead";
+import { deskLatestExchange } from "../../lib/desk";
 import { TranscriptView } from "../session/TranscriptView";
 import { SessionSafetyNotice } from "../SessionSafetyNotice";
 import { AskCard } from "../AskCard";
@@ -715,6 +717,17 @@ export function SessionViewerMainRegion({
     !showTerminal;
   const autocompleteEnabled = useComposerAutocompleteEnabled();
   const [topFade, setTopFade] = useState<HTMLDivElement | null>(null);
+  // The Desk shows its latest exchange under the board; older turns are
+  // compacted out of its context and stay one click away (lib/desk).
+  const [deskShowAll, setDeskShowAll] = useState(false);
+  const deskExchange =
+    session.desk && !deskShowAll
+      ? deskLatestExchange(entries, transcriptIndex ?? undefined)
+      : {
+          entries,
+          index: transcriptIndex ?? undefined,
+          trimmed: false,
+        };
   useScrollEdge(topFade, ".viewer-messages");
   const sessionWorkspaceId = session.workspaceId;
   const linkToMessage = (entryId: string) =>
@@ -1002,15 +1015,17 @@ export function SessionViewerMainRegion({
                         No transcript available for this session
                       </EmptyState>
                     ) : session.desk ? (
-                      <DeskEmptyState
-                        onPick={(text) =>
-                          setComposerPrefill((p) => ({
-                            seq: (p?.seq ?? 0) + 1,
-                            text,
-                            replace: true,
-                          }))
-                        }
-                      />
+                      <DeskLead refreshKey={isBusy}>
+                        <DeskEmptyState
+                          onPick={(text) =>
+                            setComposerPrefill((p) => ({
+                              seq: (p?.seq ?? 0) + 1,
+                              text,
+                              replace: true,
+                            }))
+                          }
+                        />
+                      </DeskLead>
                     ) : (
                       // The composer below is the whole UI of a fresh session.
                       // The agent learns the workspace's other sessions on its
@@ -1023,6 +1038,19 @@ export function SessionViewerMainRegion({
                     <EmptyState>Empty transcript</EmptyState>
                   ) : (
                     <LiveRunStatusContext.Provider value={liveRunStatus}>
+                      {session.desk && (
+                        <DeskLead
+                          refreshKey={isBusy}
+                          history={
+                            deskExchange.trimmed || deskShowAll
+                              ? {
+                                  showing: deskShowAll,
+                                  onToggle: () => setDeskShowAll((on) => !on),
+                                }
+                              : undefined
+                          }
+                        />
+                      )}
                       <TranscriptView
                         openSettlePending={openSettlePending}
                         assetPaths={assetPaths}
@@ -1031,10 +1059,10 @@ export function SessionViewerMainRegion({
                         openAsset={openAssetFromTranscript}
                         messageLink={linkToMessage}
                         onRender={onTranscriptRender}
-                        entries={entries}
+                        entries={deskExchange.entries}
                         optimisticEntries={optimisticTranscriptEntries}
                         pendingDeliveryIds={pendingTranscriptDeliveryIds}
-                        transcriptIndex={transcriptIndex ?? undefined}
+                        transcriptIndex={deskExchange.index}
                         historyLoading={loadingHistory}
                         transcriptRangeRetryGeneration={
                           transcriptRangeRetryGeneration
