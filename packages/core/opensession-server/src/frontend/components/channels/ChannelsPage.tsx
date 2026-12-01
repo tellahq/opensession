@@ -19,7 +19,14 @@ import {
   type Conversation,
   type ConversationInfo,
 } from "../../lib/api/slack-channels";
-import { needsOlder, onJump, takeJump } from "../../lib/channel-jump";
+import {
+  dayTs,
+  jumpPresets,
+  landingTs,
+  needsOlder,
+  onJump,
+  takeJump,
+} from "../../lib/channel-jump";
 import {
   recallScroll,
   rememberScroll,
@@ -95,6 +102,7 @@ import { FileDropZone } from "./FileDropZone";
 import { MeetingList, MeetingNotePanel } from "./MeetingsTab";
 import { ForwardDialog } from "./ForwardDialog";
 import { ImageViewer } from "./ImageViewer";
+import { JumpToDateDialog } from "./JumpToDateDialog";
 import { MuteButton } from "./MuteMenu";
 import { YouMenu } from "./YouMenu";
 import { UnreadsPage } from "./UnreadsPage";
@@ -189,6 +197,15 @@ function MessageList({
   const [jumpTo, setJumpTo] = useState(() => takeJump(channelId));
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const pagesLeft = useRef(10);
+  // Slack's Jump to on a day divider: a day's start, landing on the first
+  // message from then. Up to 20 older pages are read to get there.
+  const datedJump = useRef(false);
+  const [pickingDate, setPickingDate] = useState(false);
+  const jumpToDay = (ts: string) => {
+    datedJump.current = true;
+    pagesLeft.current = 20;
+    setJumpTo(ts);
+  };
   const stepJump = useEffectEvent(() => {
     if (!jumpTo || state.loading || state.loadingOlder) return;
     if (needsOlder(state.messages, jumpTo, state.hasMore, pagesLeft.current)) {
@@ -197,16 +214,22 @@ function MessageList({
       return;
     }
     setJumpTo(undefined);
-    const row = scrollRef.current?.querySelector(
-      `[data-ts="${CSS.escape(jumpTo)}"]`,
-    );
+    // A jump to a date lands on its first message.
+    const landing = landingTs(state.messages, jumpTo);
+    const row =
+      landing &&
+      scrollRef.current?.querySelector(`[data-ts="${CSS.escape(landing)}"]`);
     if (!row) {
-      toast("That message is too far back to show here");
+      toast(
+        datedJump.current
+          ? "No messages from then on here"
+          : "That message is too far back to show here",
+      );
       return;
     }
     stick.current = false;
-    row.scrollIntoView({ block: "center" });
-    setHighlighted(jumpTo);
+    row.scrollIntoView({ block: datedJump.current ? "start" : "center" });
+    setHighlighted(landing);
   });
   useEffect(() => {
     stepJump();
@@ -216,6 +239,7 @@ function MessageList({
     () =>
       onJump((key) => {
         if (key !== channelId) return;
+        datedJump.current = false;
         pagesLeft.current = 10;
         setJumpTo(takeJump(key));
       }),
@@ -451,7 +475,37 @@ function MessageList({
                   data-day={item.label}
                   {...stylex.props(styles.day)}
                 >
-                  <span {...stylex.props(styles.dayPill)}>{item.label}</span>
+                  <Menu.Root>
+                    <Menu.Trigger
+                      render={
+                        <ListRow
+                          variant="bare"
+                          aria-label={`${item.label}, jump to a date`}
+                          className={classString(styles.dayPill)}
+                        />
+                      }
+                    >
+                      {item.label}
+                    </Menu.Trigger>
+                    <Menu.Popup align="center">
+                      <Menu.GroupLabel>Jump to</Menu.GroupLabel>
+                      <Menu.Item onClick={toLatest}>
+                        <Menu.Label>Most recent</Menu.Label>
+                      </Menu.Item>
+                      {jumpPresets().map((preset) => (
+                        <Menu.Item
+                          key={preset.label}
+                          onClick={() => jumpToDay(preset.ts)}
+                        >
+                          <Menu.Label>{preset.label}</Menu.Label>
+                        </Menu.Item>
+                      ))}
+                      <Menu.Separator />
+                      <Menu.Item onClick={() => setPickingDate(true)}>
+                        <Menu.Label>Jump to a specific date…</Menu.Label>
+                      </Menu.Item>
+                    </Menu.Popup>
+                  </Menu.Root>
                 </div>
               ) : (
                 <ChannelMessageRow
@@ -501,6 +555,14 @@ function MessageList({
           )}
         </div>
         {confirmDialog}
+        <JumpToDateDialog
+          open={pickingDate}
+          onClose={() => setPickingDate(false)}
+          onJump={(date) => {
+            setPickingDate(false);
+            jumpToDay(dayTs(date));
+          }}
+        />
         <ForwardDialog
           message={forwarding}
           from={conversationId}
