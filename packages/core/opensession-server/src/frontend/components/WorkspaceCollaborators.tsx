@@ -26,6 +26,7 @@ import { Menu, MENU_ICON, MenuLabel, MenuSubmenuArrow } from "../ui/menu";
 import { IconPeople } from "./icons";
 import { UserAvatar } from "./UserAvatar";
 import { getCurrentUser, TEAM } from "./UserPicker";
+import { facepileAvatarStyle, workspacePeople } from "../lib/presence";
 import { WorkspaceSummaryAdd } from "./WorkspaceSummaryAdd";
 import { InlineAlert } from "../ui/state";
 
@@ -188,9 +189,101 @@ export function WorkspaceCollaborators({
   );
 }
 
+/** Faces the header pile draws before folding the rest into a count. */
+const PILE_MAX = 5;
+
 /**
- * Collaborators in the header's ⋯ menu. The presence pile stays presence
- * only, so this submenu is where collaborators are seen and changed.
+ * The session header's people: whoever else has the session open, at full
+ * strength, then the workspace's other people (its creator and collaborators)
+ * faded while they are away. Clicking it opens the collaborator picker. Your
+ * own face never shows: you know you're here.
+ */
+export function WorkspacePeoplePile({
+  workspaceId,
+  sessionId,
+  viewers,
+}: {
+  workspaceId: string | null;
+  sessionId?: string;
+  /** Presence names minus your own devices (otherViewers). */
+  viewers: string[];
+}) {
+  const state = useWorkspaceCollaborators(workspaceId, sessionId);
+  const workspace = useWorkspaceRecord(workspaceId);
+  const collaborators = state?.collaborators ?? [];
+  // A workspace nobody was added to is one person's: only presence shows.
+  const members = collaborators.length
+    ? [workspace?.createdBy || "", ...collaborators.map((c) => c.name)]
+    : [];
+  const people = workspacePeople(viewers, members, getCurrentUser());
+  if (!people.length) return null;
+  const shown = people.slice(0, PILE_MAX);
+  const hidden = people.length - shown.length;
+  const title = people
+    .map((p) => `${p.name} · ${p.here ? "here" : "away"}`)
+    .join("\n");
+  const faces = (
+    <span className="flex items-center">
+      {shown.map((p, index) => (
+        <UserAvatar
+          key={p.name}
+          name={p.name}
+          size={24}
+          // Faces overlap by 8px; the first keeps the row's edge.
+          className="-ml-2 first:ml-0"
+          style={facepileAvatarStyle(index, shown.length, "var(--bg)")}
+        >
+          {/* Away fades under a veil of the page colour rather than with
+              opacity, so the face it overlaps never shows through. */}
+          {!p.here && (
+            <span
+              aria-hidden
+              className="absolute inset-0 rounded-[inherit] [corner-shape:inherit] bg-bg/60"
+            />
+          )}
+        </UserAvatar>
+      ))}
+      {hidden > 0 && (
+        <span className="ml-1 text-xs font-medium text-dim tabular-nums">
+          +{hidden}
+        </span>
+      )}
+    </span>
+  );
+  if (!state) {
+    return (
+      <span className="mx-1.5 flex items-center" title={title}>
+        {faces}
+      </span>
+    );
+  }
+  return (
+    <Menu.Root>
+      <Menu.Trigger
+        aria-label="Collaborators"
+        title={title}
+        render={<Button variant="ghost" size="sm" />}
+      >
+        {faces}
+      </Menu.Trigger>
+      <Menu.Popup align="end" sideOffset={6} className="min-w-menu-wide">
+        <Menu.Group>
+          <Menu.GroupLabel>Collaborators</Menu.GroupLabel>
+          <CollaboratorMenuItems {...state} />
+        </Menu.Group>
+        {state.error && (
+          <InlineAlert appearance="plain" className="px-3 py-1">
+            {state.error}
+          </InlineAlert>
+        )}
+      </Menu.Popup>
+    </Menu.Root>
+  );
+}
+
+/**
+ * Collaborators in the header's ⋯ menu, where phones (which have no header
+ * pile) see and change them.
  */
 export function CollaboratorsSubmenu({
   workspaceId,

@@ -1,9 +1,7 @@
-import { CountBadge } from "../../ui/badge";
 import { useNotifications } from "../../hooks/useNotifications";
 import { MOBILE_SEARCH_BTN } from "../../lib/app-header-classes";
-import { INBOX_BADGE_PHONE } from "../../lib/inbox-classes";
 import { unreadNotificationCount } from "../../lib/notifications";
-import { IconBell } from "../icons";
+import { BellGlyph } from "./BellGlyph";
 import { ListRow } from "../../ui/list-row";
 
 /** The phone top bar's bell: a segment beside Search that opens the Inbox. */
@@ -18,10 +16,7 @@ export function InboxBarButton({ onOpen }: { onOpen: () => void }) {
       onClick={onOpen}
       aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
     >
-      <IconBell size={22} />
-      {unread > 0 && (
-        <CountBadge count={unread} className={INBOX_BADGE_PHONE} />
-      )}
+      <BellGlyph unread={unread > 0} />
     </ListRow>
   );
 }
