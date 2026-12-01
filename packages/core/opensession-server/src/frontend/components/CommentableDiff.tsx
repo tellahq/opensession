@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../ui/visually-hidden";
 import { parsePatchFiles } from "@pierre/diffs";
 import { EditProvider, FileDiff } from "@pierre/diffs/react";
 import type {
@@ -838,13 +839,18 @@ export function CommentableDiff({ patch, options }: Props) {
                   checked={isViewed}
                   onCheckedChange={() => toggleViewed(file)}
                 />
-                <span {...stylex.props(styles.phoneSrOnly)}>Reviewed</span>
+                <span {...stylex.props(isPhone && a11y.visuallyHidden)}>
+                  Reviewed
+                </span>
               </label>
             )}
             {viewedEnabled && isChanged && (
               <Tooltip label="You reviewed this file before later commits changed it">
                 <span
-                  {...stylex.props(styles.changedSince, styles.phoneSrOnly)}
+                  {...stylex.props(
+                    styles.changedSince,
+                    isPhone && a11y.visuallyHidden,
+                  )}
                 >
                   Changed since review
                 </span>
@@ -1772,17 +1778,6 @@ const styles = stylex.create({
     width: { default: null, [media.phone]: controlHeight.touch },
     height: { default: null, [media.phone]: controlHeight.touch },
     justifyContent: { default: null, [media.phone]: "center" },
-  },
-  phoneSrOnly: {
-    position: { default: null, [media.phone]: "absolute" },
-    width: { default: null, [media.phone]: stroke.hairline },
-    height: { default: null, [media.phone]: stroke.hairline },
-    padding: { default: null, [media.phone]: 0 },
-    margin: { default: null, [media.phone]: `calc(-1 * ${stroke.hairline})` },
-    overflow: { default: null, [media.phone]: "hidden" },
-    clipPath: { default: null, [media.phone]: "inset(50%)" },
-    whiteSpace: { default: null, [media.phone]: "nowrap" },
-    borderWidth: { default: null, [media.phone]: 0 },
   },
   changedSince: {
     flexShrink: 0,

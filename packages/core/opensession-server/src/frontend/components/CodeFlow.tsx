@@ -1,5 +1,6 @@
 import React, { useId } from "react";
 import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../ui/visually-hidden";
 import type { CodeFlowNode, CodeFlowResult } from "../lib/types";
 import { Button } from "../ui/button";
 import { InlineAlert, LoadingState } from "../ui/state";
@@ -80,7 +81,7 @@ function FlowNode({
           {...stylex.props(styles.truncate, styles.label, tones[node.status])}
           title={node.label}
         >
-          <span {...stylex.props(styles.srOnly)}>{node.status}: </span>
+          <span {...stylex.props(a11y.visuallyHidden)}>{node.status}: </span>
           {node.label}
         </code>
         {location}
@@ -282,17 +283,6 @@ const styles = stylex.create({
     padding: 0,
     fontSize: text.label,
     lineHeight: leading.box20,
-  },
-  srOnly: {
-    position: "absolute",
-    width: stroke.hairline,
-    height: stroke.hairline,
-    padding: 0,
-    margin: `calc(-1 * ${stroke.hairline})`,
-    overflow: "hidden",
-    clip: "rect(0, 0, 0, 0)",
-    whiteSpace: "nowrap",
-    borderWidth: 0,
   },
   list: { margin: 0, padding: 0 },
   tall: { minHeight: reviewSize.codeFlowEmptyMin },

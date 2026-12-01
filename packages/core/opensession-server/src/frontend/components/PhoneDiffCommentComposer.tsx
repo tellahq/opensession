@@ -132,8 +132,12 @@ export function PhoneDiffCommentComposer({
             onValueChange={setMode}
             xstyle={styles.modes}
           >
-            <SegmentedOption value="write">Write</SegmentedOption>
-            <SegmentedOption value="preview">Preview</SegmentedOption>
+            <SegmentedOption value="write" xstyle={styles.mode}>
+              Write
+            </SegmentedOption>
+            <SegmentedOption value="preview" xstyle={styles.mode}>
+              Preview
+            </SegmentedOption>
           </Segmented>
           {disabled ? (
             <p {...stylex.props(styles.hint)}>
@@ -187,6 +191,8 @@ export function PhoneDiffCommentComposer({
 }
 
 const styles = stylex.create({
+  /** A full touch target, taller than the option's own phone height. */
+  mode: { minHeight: controlHeight.touch },
   // Full screen: the viewport clears the notch and the soft keyboard instead
   // of padding its popup, and the editor fills it edge to edge.
   viewport: {
