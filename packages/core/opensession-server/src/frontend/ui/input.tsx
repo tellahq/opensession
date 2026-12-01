@@ -59,11 +59,9 @@ const styles = stylex.create({
  * way macOS pairs a rounded text field with a capsule button. The shape is
  * what says which is a well you type into and which a plate you press.
  *
- * The fill is `bg-surface` — the page's own surface, so a field reads as a
- * well cut into the group it sits in rather than another raised card. Focus
- * moves the border to the accent instead of adding a ring: the accent is ink
- * now, so a full-strength border is legible in both themes and costs no
- * layout.
+ * The well is filled, not outlined: translucent ink that deepens under the
+ * pointer and while you type, with no border and no accent ring. See
+ * `field.base` in field-styles.ts.
  */
 
 /** `inline` renames a label in place: see `field.inline`. */
@@ -91,18 +89,27 @@ type InputProps = Omit<React.ComponentProps<"input">, "size"> & {
    *  surface that already is one, like a picker's search line; the size's
    *  height and type stay. */
   appearance?: "field" | "bare";
+  /** StyleX merged after the primitive's own styles in one call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 };
 
 export function Input({
   className,
   size = "md",
   appearance = "field",
+  xstyle,
   ...props
 }: InputProps) {
   return (
     <input
       {...sx(
-        [field.base, field[size], appearance === "bare" && styles.inputBare],
+        [
+          field.base,
+          field[size],
+          appearance === "bare" && styles.inputBare,
+          xstyle,
+        ],
         className,
       )}
       {...props}
@@ -147,6 +154,9 @@ export function Textarea({
 
 type SelectProps = Omit<React.ComponentProps<"select">, "size"> & {
   size?: Size;
+  /** StyleX merged after the primitive's own styles in one call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 };
 
 /** Native select in the field shape. `ui/select` is the default now: it wears
@@ -154,10 +164,15 @@ type SelectProps = Omit<React.ComponentProps<"select">, "size"> & {
  *  dropdown. Reach for this one only when you specifically want the OS picker
  *  or a native select's own keyboard behaviour (see `PaletteSelect`,
  *  `SessionSearch`). */
-export function Select({ className, size = "md", ...props }: SelectProps) {
+export function Select({
+  className,
+  size = "md",
+  xstyle,
+  ...props
+}: SelectProps) {
   return (
     <select
-      {...sx([field.base, field[size], field.select], className)}
+      {...sx([field.base, field[size], field.select, xstyle], className)}
       {...props}
     />
   );

@@ -85,6 +85,12 @@ export function personFromSlack(
   return person;
 }
 
+/** Their status or presence changed: read them again next time. */
+export function forgetPerson(caller: string, userId: string): void {
+  profiles.delete(`${caller}:${userId}`);
+  presences.delete(`${caller}:${userId}`);
+}
+
 /** `userId`'s profile and presence, as `caller` may see them. */
 export async function slackPerson(
   caller: string,

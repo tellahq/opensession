@@ -329,7 +329,6 @@ import {
   WS_SUMMARY_ROOM_W,
   workspaceSummaryShift,
 } from "../lib/workspace-summary-open";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { matchesShortcut } from "../lib/shortcuts";
 import { useComposerNoteShortcut } from "../hooks/useComposerNoteShortcut";
 import { PulseDot } from "../ui/status";
@@ -455,7 +454,6 @@ export function SessionViewer({
   },
   subagents: {
     parentSession,
-    workerSessions,
     showSubagent = false,
     subagentStack = NO_SUBAGENTS,
     onOpenSubagent,
@@ -1243,9 +1241,9 @@ export function SessionViewer({
     headerController.layout;
   const { desktopChangesRef, headerW, compactHeader } = headerController.layout;
   const { summaryOpen, setSummaryOpen, isPhone } = headerController.layout;
-  // The new layout's summary card and side panel are one surface: closing the
+  // On desktop the summary card and side panel are one surface: closing the
   // panel puts the card away too, and Changes can fold back into the card.
-  const oneSummarySurface = useNewLayoutPref() && !isPhone;
+  const oneSummarySurface = !isPhone;
   const openPortalInPreferredPlacement = useSimulatorPortalPlacement({
     sessionId: session.id,
     focused,
@@ -1514,7 +1512,6 @@ export function SessionViewer({
           hasWorkspace,
           workspaceName,
           parentSession,
-          workerSessions,
           archivedSessions,
           workspaceSessions,
           tabStripVisible,

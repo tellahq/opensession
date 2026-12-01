@@ -9,11 +9,13 @@ import {
   leading,
   motion,
   radius,
+  shadow,
   space,
   text,
   tracking,
   weight,
 } from "../../ui/tokens.stylex";
+import { viewerPopup } from "../../lib/viewer.stylex";
 import type { TabStripPlacement } from "../../lib/split-tabs";
 import type { useSessionModelWorkflowController } from "../../hooks/useSessionModelWorkflowController";
 import { HuddleButton, huddleTarget } from "../huddle/HuddleButton";
@@ -43,7 +45,6 @@ import type {
 import type { NavigationActions } from "../../lib/navigation";
 import type { PortalTarget } from "../../lib/portals";
 import type { SidePanelPage } from "../../lib/side-panel-open";
-import { useNewLayoutPref } from "../../lib/new-layout-pref";
 import {
   setWorkspaceSummaryOpen,
   summaryToggleAction,
@@ -134,7 +135,6 @@ interface ChromeIdentity {
   hasWorkspace: boolean;
   workspaceName: string | undefined;
   parentSession: React.ComponentProps<typeof SessionHeader>["parentSession"];
-  workerSessions: React.ComponentProps<typeof SessionHeader>["workerSessions"];
   archivedSessions: UnifiedSession[] | undefined;
   workspaceSessions: UnifiedSession[] | undefined;
   tabStripVisible: TabStripPlacement | undefined;
@@ -333,6 +333,12 @@ const infoPageIn = stylex.keyframes({
 });
 
 const styles = stylex.create({
+  /** A menu whose rows carry a second line or a submenu. */
+  menuWide: { minWidth: viewerPopup.menuWide },
+  /** Above the bar's centred title, which spans it. */
+  infoBarControl: { position: "relative", zIndex: 1 },
+  /** The hero's repo tile lifts off the page on a soft ring. */
+  heroTile: { boxShadow: shadow.ringSm },
   /** The phone workspace page: a full-screen scrolling column. Its children
    *  must not shrink (`[&>*]:shrink-0` at the call site): a column flex
    *  container still fits its children to its own height, and the one child
@@ -443,7 +449,6 @@ export function SessionViewerChrome({
     hasWorkspace,
     workspaceName,
     parentSession,
-    workerSessions,
     archivedSessions,
     workspaceSessions,
     tabStripVisible,
@@ -522,11 +527,11 @@ export function SessionViewerChrome({
     reviewPage,
   } = workspaceActions;
   const showReview = reviewPage !== null;
-  // The new layout's summary card and side panel are one surface at two
+  // On desktop the summary card and side panel are one surface at two
   // widths, opened from one header button (lib/workspace-summary-open).
-  const newLayoutRow = useNewLayoutPref() && !isPhone;
+  const newLayoutRow = !isPhone;
   const oneSummaryButton = newLayoutRow && !showReview;
-  // In the new layout Review is a tab of its own, so the row around it keeps
+  // On desktop Review is a tab of its own, so the row around it keeps
   // the controls a session tab's row has. The session's ⋯ belongs on the
   // session's tab, the strip's + already starts a session, and the side
   // panel button opens the summary's rows: none of them repeat in the bar.
@@ -728,7 +733,7 @@ export function SessionViewerChrome({
                   <MenuLabel>Archived sessions</MenuLabel>
                   <MenuSubmenuArrow />
                 </Menu.SubmenuTrigger>
-                <Menu.Popup className="min-w-menu-wide">
+                <Menu.Popup xstyle={styles.menuWide}>
                   <ArchivedSessionItems
                     sessions={archivedSessions}
                     onSelect={(s) => {
@@ -1143,7 +1148,7 @@ export function SessionViewerChrome({
                   // From the tab, the menu hangs below the tab's foot on
                   // the sheet rather than just under its ⋯.
                   sideOffset={menuInTab ? 8 : 6}
-                  className="min-w-menu-wide"
+                  xstyle={styles.menuWide}
                 >
                   {/* Quick session actions use the same focus, spacing, collision,
 								    and dismissal behavior as every other app menu. Each group is
@@ -1205,7 +1210,6 @@ export function SessionViewerChrome({
               hasWorkspace={hasWorkspace}
               workspaceName={workspaceName}
               parentSession={parentSession}
-              workerSessions={workerSessions}
               openSession={openSession}
               archiving={archiving}
               onArchive={() => void handleArchive()}
@@ -1407,7 +1411,10 @@ export function SessionViewerChrome({
             isPhone && infoPageOpen
               ? createPortal(
                   <div
-                    {...sx(styles.infoPage, "[&>*]:shrink-0")}
+                    // `session-info-page` is a hook base-global.css keeps the page's
+                    // rows at their own height by: a reach into children
+                    // several other components draw.
+                    {...sx(styles.infoPage, "session-info-page")}
                     ref={infoPageRef}
                     role="dialog"
                     aria-modal="true"
@@ -1431,7 +1438,9 @@ export function SessionViewerChrome({
                     >
                       <TopBarBack
                         floating
-                        className="relative z-1"
+                        className={
+                          stylex.props(styles.infoBarControl).className
+                        }
                         onClick={() =>
                           panelPage
                             ? setPanelPage(null)
@@ -1457,7 +1466,11 @@ export function SessionViewerChrome({
                       </TopBarTitle>
                       {/* The same session menu moves with the person into Workspace
 									    details instead of remaining behind the full-screen page. */}
-                      <TopBarActions className="relative z-1">
+                      <TopBarActions
+                        className={
+                          stylex.props(styles.infoBarControl).className
+                        }
+                      >
                         {overflowMenu}
                       </TopBarActions>
                     </TopBar>
@@ -1509,18 +1522,16 @@ export function SessionViewerChrome({
                       />
                     ) : (
                       <>
-                        <div
-                          {...sx(
-                            styles.infoHero,
-                            "[&_.repo-tile]:smooth-shadow-ring-sm",
-                          )}
-                        >
+                        <div {...stylex.props(styles.infoHero)}>
                           {session.desk ? (
                             <IconDesk size={40} {...stylex.props(styles.dim)} />
                           ) : (
                             <RepoTile
                               name={session.repo || "repository"}
                               size={40}
+                              className={
+                                stylex.props(styles.heroTile).className
+                              }
                             />
                           )}
                           <h1

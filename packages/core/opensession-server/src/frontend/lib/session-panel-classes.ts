@@ -68,6 +68,14 @@
 export const PANEL_SHELL =
   "viewer-panel @container relative flex min-h-0 w-[var(--panel-w,32%)] min-w-80 shrink-0 flex-col " +
   "max-w-[max(480px,calc(100vw-620px))] border-l border-divider bg-panel-surface [--bg-panel:var(--panel-plate)] " +
+  // The new layout parts it from the conversation with a gap of window
+  // chrome instead (PanelGap, lib/pane-gap-classes), and its tab strip is
+  // the window row carried across it (PANEL_TABS).
+  "min-[921px]:new-layout:border-l-0 " +
+  // Over the desktop shell's see-through material the strip paints nothing,
+  // so the panel's own fill starts on the row's bottom line (the workspace
+  // outline) rather than behind the strip, where it read as a white band.
+  "[html.material-backdrop_&]:min-[921px]:new-layout:[background:linear-gradient(transparent_calc(var(--desktop-header-h)-1px),var(--panel-surface)_0)] " +
   // A width change the person did not drag (opening Review or Browser, which
   // take half the window, or going back to a tool tab) glides rather than
   // jumps. The drag itself stays 1:1 with the pointer.
@@ -178,7 +186,12 @@ export const PANEL_BODY = "isolate min-h-0 flex-1 overflow-y-auto";
  * the strip as chrome (styles/base-material.css).
  */
 export const PANEL_TABS =
-  "flex h-[var(--desktop-header-h)] shrink-0 items-center gap-1 border-b border-divider px-2";
+  "flex h-[var(--desktop-header-h)] shrink-0 items-center gap-1 border-b border-divider px-2 " +
+  // The new layout: the window row carried across the panel, in the chrome
+  // (nothing of its own over the desktop shell's see-through material, as
+  // PANE_TOP_ROW). The panel's page starts on the row's bottom line, which
+  // is the workspace outline (WORKSPACE_SHELL).
+  "min-[921px]:new-layout:border-b-0 min-[921px]:new-layout:bg-sidebar [html.material-backdrop_&]:min-[921px]:new-layout:bg-transparent";
 
 /** One tab: an icon, a word, and whatever that destination wants to report. */
 export const PANEL_TAB =

@@ -246,6 +246,9 @@ export async function messageConverter(
       ...(rich.length ? { rich } : {}),
       ...(attachments.length ? { attachments } : {}),
       ...(m.edited ? { edited: true } : {}),
+      ...(Array.isArray(m.pinned_to) && m.pinned_to.length
+        ? { pinned: true }
+        : {}),
       ...(m.subtype === "thread_broadcast" ? { broadcast: true } : {}),
     };
     // User-first: app-relayed posts carry BOTH user and bot_id (a person's
