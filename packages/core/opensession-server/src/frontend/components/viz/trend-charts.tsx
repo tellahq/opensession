@@ -15,7 +15,7 @@ import React, { useId, useState } from "react";
 import { Dot } from "../../ui/status";
 import { useElementWidth as useWidth } from "../../hooks/useElementWidth";
 import { fmt, niceRange, roundedBar, shortDate } from "../../lib/viz";
-import { ChartTooltip, type Series } from "./chart-kit";
+import { BarGloss, ChartTooltip, POINT_RING, type Series } from "./chart-kit";
 
 const TOP = 8;
 const BOTTOM = 18;
@@ -219,7 +219,8 @@ export function LineChart({
         {first && (
           <defs>
             <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={first.color} stopOpacity={0.22} />
+              <stop offset="0%" stopColor={first.color} stopOpacity={0.28} />
+              <stop offset="60%" stopColor={first.color} stopOpacity={0.08} />
               <stop offset="100%" stopColor={first.color} stopOpacity={0} />
             </linearGradient>
           </defs>
@@ -252,6 +253,11 @@ export function LineChart({
             strokeWidth={2}
             strokeLinejoin="round"
             strokeLinecap="round"
+            // The line glows faintly in its own colour, lit like the
+            // glass it sits in rather than drawn on paper.
+            style={{
+              filter: `drop-shadow(0 3px 6px color-mix(in srgb, ${s.color} 35%, transparent))`,
+            }}
           />
         ))}
         {/* Where each line stands now, at rest; under the pointer, the
@@ -268,7 +274,7 @@ export function LineChart({
               cy={yOf(row[j] ?? 0)}
               r={hover === null ? 3 : 4}
               fill={s.color}
-              stroke="var(--bg-raised)"
+              stroke={POINT_RING}
               strokeWidth={2}
             />
           );
@@ -356,6 +362,7 @@ export function MovementChart({
   const tickLabel = formatTick ?? formatValue;
   const [ref, width] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
+  const gloss = useId();
 
   const up = values.map((row) =>
     row.slice(0, gains.length).reduce((a, v) => a + Math.max(0, v), 0),
@@ -390,6 +397,7 @@ export function MovementChart({
       onMouseLeave={() => setHover(null)}
     >
       <svg width={width} height={height} role="img" aria-label={name}>
+        <BarGloss id={gloss} colors={all.map((s) => s.color)} />
         <Grid
           ticks={ticks}
           yOf={yOf}
@@ -440,7 +448,7 @@ export function MovementChart({
                     sign > 0 && outer ? r : 0,
                     sign < 0 && outer ? r : 0,
                   )}
-                  fill={all[j]!.color}
+                  fill={`url(#${gloss}-${j})`}
                 />,
               );
             });
@@ -460,7 +468,7 @@ export function MovementChart({
                     cy={yOf(net[i] ?? 0)}
                     r={3.5}
                     fill={netColor}
-                    stroke="var(--bg-raised)"
+                    stroke={POINT_RING}
                     strokeWidth={2}
                   />
                 )}
