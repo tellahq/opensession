@@ -2,13 +2,16 @@
 // palette, number and date formats, tick scales and bar geometry. Kept apart
 // from the components so those files export components only.
 
-// Validated categorical palette (8 slots, CVD-safe adjacent order) — dark
-// values are the default theme, light overrides under html[data-theme].
-// Order matters: it's the CVD-safety mechanism, so series always take slots
-// in ascending order and a 9th series folds into "Other" (neutral gray).
+// Categorical palette (8 slots). Hues sit at one even lightness per theme,
+// so no series shouts over another, and they alternate warm and cool so
+// neighbours stay apart under colour-vision deficiency. Dark values are the
+// default theme, light overrides under html[data-theme]. Order matters:
+// series take slots in ascending order and a 9th folds into "Other"
+// (neutral gray). Slot 2 reads as good (merged, addressed), 4 as a warning
+// and 8 as bad (errors), so those keep green, amber and red.
 export const VIZ_STYLE = `
-.analytics-viz{--viz-1:#3987e5;--viz-2:#008300;--viz-3:#d55181;--viz-4:#c98500;--viz-5:#199e70;--viz-6:#d95926;--viz-7:#9085e9;--viz-8:#e66767;--viz-other:#757575;}
-html[data-theme="light"] .analytics-viz{--viz-1:#2a78d6;--viz-2:#008300;--viz-3:#e87ba4;--viz-4:#eda100;--viz-5:#1baf7a;--viz-6:#eb6834;--viz-7:#4a3aa7;--viz-8:#e34948;}
+.analytics-viz{--viz-1:#7b93ff;--viz-2:#45d08f;--viz-3:#f27aae;--viz-4:#f5bd4f;--viz-5:#b192fb;--viz-6:#ff9466;--viz-7:#52c7e8;--viz-8:#f2717a;--viz-other:#76767e;}
+html[data-theme="light"] .analytics-viz{--viz-1:#4f6ff5;--viz-2:#1fa56a;--viz-3:#dd4f93;--viz-4:#e39d1c;--viz-5:#8b63ef;--viz-6:#ef6c38;--viz-7:#1ba3cc;--viz-8:#e04b55;--viz-other:#a3a3ab;}
 `;
 /** The class that scopes the palette; put it on the dashboard's root. */
 export const VIZ_CLASS = "analytics-viz";
@@ -60,7 +63,57 @@ export function roundedBar(
   return `M${x},${y + h - b} L${x},${y + t} Q${x},${y} ${x + t},${y} L${x + w - t},${y} Q${x + w},${y} ${x + w},${y + t} L${x + w},${y + h - b} Q${x + w},${y + h} ${x + w - b},${y + h} L${x + b},${y + h} Q${x},${y + h} ${x},${y + h - b} Z`;
 }
 
-/** Evenly stepped ticks covering [min, max] on a 1/2/5 grid. */
+/** How a stacked bar is cut: every segment is its own capsule, parted from
+ *  the next by a small gap, so a day's mix reads as a stack of soft
+ *  pieces rather than slices of a rectangle. */
+export const STACK_GAP = 2;
+export const capsuleRadius = (barW: number) => barW / 2;
+
+/** A line through `points` (sorted by x) as monotone cubic segments
+ *  (Fritsch-Carlson): it bends softly between readings but never past one,
+ *  so a peak or a flat run is drawn exactly where the data puts it. */
+export function smoothPath(points: Array<[number, number]>): string {
+  const n = points.length;
+  if (n === 0) return "";
+  if (n < 3)
+    return points.map(([x, y], i) => `${i ? "L" : "M"}${x},${y}`).join(" ");
+  const dx: number[] = [];
+  const slope: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx.push(points[i + 1][0] - points[i][0]);
+    slope.push(dx[i] ? (points[i + 1][1] - points[i][1]) / dx[i] : 0);
+  }
+  const tangent = [slope[0]];
+  for (let i = 1; i < n - 1; i++)
+    tangent.push(
+      slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2,
+    );
+  tangent.push(slope[n - 2]);
+  for (let i = 0; i < n - 1; i++) {
+    if (slope[i] === 0) {
+      tangent[i] = 0;
+      tangent[i + 1] = 0;
+      continue;
+    }
+    const a = tangent[i] / slope[i];
+    const b = tangent[i + 1] / slope[i];
+    const len = a * a + b * b;
+    if (len > 9) {
+      const t = 3 / Math.sqrt(len);
+      tangent[i] = t * a * slope[i];
+      tangent[i + 1] = t * b * slope[i];
+    }
+  }
+  let d = `M${points[0][0]},${points[0][1]}`;
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = points[i];
+    const [x1, y1] = points[i + 1];
+    const h = dx[i] / 3;
+    d += ` C${x0 + h},${y0 + tangent[i] * h} ${x1 - h},${y1 - tangent[i + 1] * h} ${x1},${y1}`;
+  }
+  return d;
+}
+
 /** A scale's ends and the ticks between them, both ends included. */
 export interface NiceRange {
   lo: number;
