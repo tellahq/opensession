@@ -610,6 +610,11 @@ export const geometry = stylex.defineConsts({
   pageBottom: "60px",
   pageTopNarrow: "18px",
   pageHeaderGap: "22px",
+  /** A page's empty state (EmptyState placement="page"): the plate its 40px
+   *  glyph sits on, and the air above it, so an empty page reads as resting
+   *  rather than as a list that failed to arrive. */
+  emptyPageMark: "80px",
+  emptyPageTop: "72px",
   pageFiltersGap: "18px",
   /** The Running pill's block padding. */
   pillPadBlock: "3px",
