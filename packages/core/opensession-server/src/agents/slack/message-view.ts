@@ -274,10 +274,17 @@ export async function messageConverter(
     if (ids.channels.some((id) => !channels.has(id)))
       for (const [id, name] of await channelNames())
         if (!channels.has(id)) channels.set(id, name);
+    // A mention Slack sent without its handle: the workspace's groups.
+    const groups = new Map(spelled.groups);
+    if (caller && grantToken && ids.groups.some((id) => !groups.has(id)))
+      for (const [id, handle] of await import("./usergroups").then(
+        ({ slackUserGroups }) => slackUserGroups(caller, grantToken),
+      ))
+        if (!groups.has(id)) groups.set(id, handle);
     return richTextBlocks(raw, {
       users,
       channels,
-      groups: spelled.groups,
+      groups,
       custom,
       standard: standardEmoji,
     });
