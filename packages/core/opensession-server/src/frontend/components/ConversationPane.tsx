@@ -33,6 +33,7 @@ import {
   weight,
 } from "../ui/tokens.stylex";
 import { notice } from "../lib/viewer.stylex";
+import { supportPhone } from "../lib/support.stylex";
 
 const styles = stylex.create({
   /** The session's state, as the dot on its button. */
@@ -86,7 +87,7 @@ const styles = stylex.create({
   },
   /** Under the floating pills: the window row plus 8px. */
   columnFloating: { paddingTop: notice.belowDesktopHeader },
-  columnInPhoneBar: { paddingTop: space.s12 },
+  columnInPhoneBar: { paddingTop: supportPhone.belowBar },
   heading: {
     marginBottom: space.s12,
     display: "flex",
@@ -129,7 +130,12 @@ const styles = stylex.create({
     marginTop: space.s24,
     paddingTop: space.s24,
   },
-  entriesInPhoneBar: { marginTop: space.s4, paddingTop: space.s20 },
+  /** A phone drops the rule: the glass bar and spacing set the thread off. */
+  entriesInPhoneBar: {
+    marginTop: space.s16,
+    paddingTop: 0,
+    borderTopWidth: 0,
+  },
   empty: { textAlign: "center", fontSize: text.label, color: color.faint },
   /** The customer reply stays available while the ticket scrolls. */
   reply: {
@@ -139,6 +145,12 @@ const styles = stylex.create({
     flexShrink: 0,
     paddingInline: space.s20,
     paddingBottom: space.s20,
+  },
+  /** The phone composer is the session's: a capsule held in from the edges
+   *  by its own margin, clear of the home indicator. */
+  replyInPhoneBar: {
+    paddingInline: 0,
+    paddingBottom: supportPhone.replyPadBottom,
   },
 });
 
@@ -504,7 +516,9 @@ export function ConversationPane({
 
       {/* Keep the customer reply available while the ticket scrolls. */}
       {thread && (
-        <div {...stylex.props(styles.reply)}>
+        <div
+          {...stylex.props(styles.reply, inPhoneBar && styles.replyInPhoneBar)}
+        >
           <PlainReplyBox
             key={threadId}
             threadId={threadId}

@@ -1,9 +1,20 @@
 import React from "react";
+import * as stylex from "@stylexjs/stylex";
 import type { TranscriptEntry } from "@tellahq/opensession-protocol/session";
-import { cn } from "../ui/cn";
 import { ListRow } from "../ui/list-row";
 import { Spinner } from "../ui/spinner";
-import { WORK_HEADING_ROW } from "../lib/tool-classes";
+import {
+  color,
+  geometry,
+  leading,
+  media,
+  motion,
+  space,
+  text,
+} from "../ui/tokens.stylex";
+import { toolStyles, workHeadingRow } from "../lib/tool-classes";
+import { stepRowStyles } from "../lib/transcript-rows";
+import { transcriptRail } from "../lib/transcript.stylex";
 import {
   IconCheck,
   IconCheckCircle,
@@ -49,41 +60,41 @@ export function ProgressStatusRow({
   const work = React.Children.toArray(children).some(Boolean);
   const label = `${latest.topic}: ${latest.text}`;
   const status = (
-    <span className="flex min-w-0 items-start gap-1.5">
-      <span className="min-w-0 break-words">{label}</span>
-      {meta && <span className="flex-none">· {meta}</span>}
+    <span {...stylex.props(styles.status)}>
+      <span {...stylex.props(styles.statusText)}>{label}</span>
+      {meta && <span {...stylex.props(styles.fixed)}>· {meta}</span>}
     </span>
   );
   return (
     <section
-      className="mx-auto mb-3 w-full max-w-[var(--session-col)] text-label leading-5"
+      {...stylex.props(styles.section)}
       data-progress-topic={latest.topic}
     >
-      <span className="sr-only" role="status" aria-atomic="true">
+      <span {...stylex.props(styles.srOnly)} role="status" aria-atomic="true">
         {label}
       </span>
       {history.length || work ? (
         <ListRow
-          variant="step"
+          variant="bare"
           aria-expanded={open}
           aria-label={`${label}. Show ${work ? "work and earlier updates" : "update history"}`}
           onClick={toggle}
-          align="center"
-          className={WORK_HEADING_ROW}
+          {...workHeadingRow(stepRowStyles.center)}
         >
           {status}
           <span
             aria-hidden="true"
-            className={cn(
-              "grid size-5 flex-none place-items-center transition-transform duration-micro motion-reduce:transition-none",
-              open && "rotate-90",
-            )}
+            {...stylex.props(styles.chevron, open && styles.chevronOpen)}
           >
-            <IconChevronRight size={20} className="block" />
+            <IconChevronRight
+              size={20}
+              className={stylex.props(styles.block).className}
+            />
           </span>
           {live && (
             <Spinner
-              className="ml-1 text-dim"
+              // Placement and ink only: the spinner sets neither.
+              className={stylex.props(styles.spinner).className}
               role="img"
               aria-hidden={false}
               aria-label="Check-back in progress"
@@ -92,19 +103,16 @@ export function ProgressStatusRow({
         </ListRow>
       ) : (
         // The same line at rest: nothing earlier to open.
-        <div
-          className={cn(
-            WORK_HEADING_ROW,
-            "flex min-w-0 items-center px-1 py-0.5 hover:text-faint",
-          )}
-        >
+        <div {...stylex.props(toolStyles.workHeading, styles.restRow)}>
           {status}
         </div>
       )}
       {open && (
-        <div className="mt-0.5 [&>*:last-child]:mb-0">
+        // `data-progress-work`: base-global.css drops the last block's
+        // bottom margin, so the section's own margin closes it.
+        <div {...stylex.props(styles.work)} data-progress-work="">
           {history.length > 0 && (
-            <ol className="m-0 mb-2 list-none p-0" aria-label="Earlier updates">
+            <ol {...stylex.props(styles.history)} aria-label="Earlier updates">
               {history.map((entry) => {
                 const update = parseProgressUpdate(entry)!;
                 // Same topic reads as a step of the latest; a different one
@@ -159,15 +167,11 @@ function StatusStep({
   children: React.ReactNode;
 }) {
   return (
-    <Row className="-ml-1 flex min-w-0 items-start gap-2 py-0.5 text-item-title leading-5 text-dim">
-      <StatusIcon
-        topic={topic}
-        done={done}
-        className="size-step-glyph justify-center text-faint"
-      />
+    <Row {...stylex.props(styles.step)}>
+      <StatusIcon topic={topic} done={done} />
       {/* 1px each side centres a one-line status on the 22px glyph slot and
           still lets a long one wrap under itself. */}
-      <span className="min-w-0 break-words py-px">{children}</span>
+      <span {...stylex.props(styles.stepText)}>{children}</span>
     </Row>
   );
 }
@@ -176,21 +180,10 @@ function StatusStep({
  * check run's own marks instead, as GitHub draws them: a dashed ring while it
  * runs, a circled check once it passes, so it reads as CI at a glance rather
  * than as one more timer. */
-function StatusIcon({
-  topic,
-  done,
-  className,
-}: {
-  topic: string;
-  done: boolean;
-  className?: string;
-}) {
+function StatusIcon({ topic, done }: { topic: string; done: boolean }) {
   const checks = isCheckTopic(topic);
   return (
-    <span
-      className={cn("flex h-5 shrink-0 items-center", className)}
-      aria-hidden="true"
-    >
+    <span {...stylex.props(styles.stepIcon)} aria-hidden="true">
       {checks ? (
         done ? (
           <IconCheckCircle size={20} />
@@ -205,3 +198,94 @@ function StatusIcon({
     </span>
   );
 }
+
+const styles = stylex.create({
+  section: {
+    marginInline: "auto",
+    marginBottom: space.s12,
+    width: "100%",
+    maxWidth: geometry.sessionColumn,
+    fontSize: text.label,
+    lineHeight: leading.box20,
+  },
+  srOnly: {
+    position: "absolute",
+    width: geometry.hairline,
+    height: geometry.hairline,
+    padding: 0,
+    margin: `-${geometry.hairline}`,
+    overflow: "hidden",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
+    borderWidth: 0,
+  },
+  status: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "flex-start",
+    gap: space.s6,
+  },
+  statusText: { minWidth: 0, overflowWrap: "break-word" },
+  fixed: { flex: "none" },
+  chevron: {
+    display: "grid",
+    width: space.s20,
+    height: space.s20,
+    flex: "none",
+    placeItems: "center",
+    transitionProperty: {
+      default: "transform, translate, scale, rotate",
+      [media.reducedMotion]: "none",
+    },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  chevronOpen: { rotate: "90deg" },
+  block: { display: "block" },
+  spinner: { marginLeft: space.s4, color: color.dim },
+  /** The same line at rest, with nothing earlier to open: the heading's
+   *  type and inset, and no hover change. */
+  restRow: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    paddingInline: space.s4,
+    paddingBlock: space.s2,
+    color: { default: color.faint, ":hover": color.faint },
+  },
+  work: { marginTop: space.s2 },
+  history: {
+    marginTop: 0,
+    marginInline: 0,
+    marginBottom: space.s8,
+    listStyleType: "none",
+    padding: 0,
+  },
+  step: {
+    marginLeft: `-${space.s4}`,
+    display: "flex",
+    minWidth: 0,
+    alignItems: "flex-start",
+    gap: space.s8,
+    paddingBlock: space.s2,
+    fontSize: text.itemTitle,
+    lineHeight: leading.box20,
+    color: color.dim,
+  },
+  stepIcon: {
+    display: "flex",
+    width: transcriptRail.stepGlyph,
+    height: space.s20,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.faint,
+  },
+  /** 1px each side centres a one-line status on the 22px glyph slot and
+   *  still lets a long one wrap under itself. */
+  stepText: {
+    minWidth: 0,
+    overflowWrap: "break-word",
+    paddingBlock: geometry.hairline,
+  },
+});
