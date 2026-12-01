@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { z } from "zod";
 import {
@@ -10,6 +11,20 @@ import { simulatorPointer } from "../lib/simulator-viewer";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Spinner } from "../ui/spinner";
+import { simulator, touchCursorMarker } from "../lib/onboarding.stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  leading,
+  radius,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
 
 export function SimulatorViewer() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -184,18 +199,18 @@ export function SimulatorViewer() {
   }
 
   return (
-    <main className="flex h-dvh min-h-0 flex-col gap-2 bg-panel p-3 text-fg [box-sizing:border-box]">
-      <header className="flex min-h-11 shrink-0 items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h1 className="m-0 truncate text-sm font-medium">
+    <main {...stylex.props(styles.main)}>
+      <header {...stylex.props(styles.header)}>
+        <div {...stylex.props(styles.shrinkable)}>
+          <h1 {...stylex.props(styles.title)}>
             {state.phase === "ready" ? state.deviceName : "iOS simulator"}
           </h1>
-          <p className="m-0 text-xs text-dim">
+          <p {...stylex.props(styles.subtitle)}>
             {ready ? "Live simulator" : "Simulator Portal"}
           </p>
         </div>
         <Button
-          className="shrink-0"
+          xstyle={styles.noShrink}
           variant="ghost"
           disabled={!ready}
           onClick={() => send({ type: "home" })}
@@ -203,13 +218,13 @@ export function SimulatorViewer() {
           Home
         </Button>
       </header>
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg bg-surface">
+      <div {...stylex.props(styles.screen)}>
         <canvas
           ref={canvas}
           role="application"
           aria-label="Simulator screen. Click or swipe to interact. Type when focused."
           tabIndex={ready ? 0 : -1}
-          className="block h-full w-full touch-none object-contain outline-none data-[touch-cursor]:cursor-none focus-visible:outline-none"
+          {...stylex.props(styles.canvas)}
           onPointerEnter={(event) => updateTouchCursor(event, point(event))}
           onPointerLeave={hideTouchCursor}
           onPointerDown={(event) => {
@@ -286,21 +301,18 @@ export function SimulatorViewer() {
           hidden
           aria-hidden="true"
           data-simulator-touch-cursor
-          className="group pointer-events-none absolute top-0 left-0 transition-none"
+          {...stylex.props(styles.cursor, touchCursorMarker)}
         >
-          <span className="block size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-fg/80 bg-panel/25 ring-1 ring-panel/70 transition-none group-data-[pressed=true]:scale-75 group-data-[pressed=true]:bg-fg/30" />
+          <span {...stylex.props(styles.cursorDot)} />
         </div>
         {!ready ? (
-          <div
-            className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-surface p-4 text-center text-sm text-dim"
-            role="status"
-          >
+          <div {...stylex.props(styles.status)} role="status">
             {state.phase === "error" ? (
-              <p className="m-0">{state.message}</p>
+              <p {...stylex.props(styles.para)}>{state.message}</p>
             ) : (
               <>
                 <Spinner />
-                <p className="m-0">
+                <p {...stylex.props(styles.para)}>
                   {state.phase === "starting"
                     ? "Starting simulator…"
                     : connected
@@ -310,7 +322,7 @@ export function SimulatorViewer() {
               </>
             )}
             {state.phase === "error" ? (
-              <p className="m-0 text-xs">
+              <p {...stylex.props(styles.para, styles.small)}>
                 Fix the setup, then restart this Portal.
               </p>
             ) : null}
@@ -318,13 +330,13 @@ export function SimulatorViewer() {
         ) : null}
       </div>
       {error ? (
-        <div role="alert" className="shrink-0 text-sm text-dim">
+        <div role="alert" {...stylex.props(styles.error)}>
           {error}
         </div>
       ) : null}
       {!connected && error ? (
         <Button
-          className="shrink-0"
+          xstyle={styles.noShrink}
           onClick={() => {
             setError("");
             setAttempt((value) => value + 1);
@@ -334,7 +346,7 @@ export function SimulatorViewer() {
         </Button>
       ) : null}
       <form
-        className="flex shrink-0 items-center gap-2 pb-[env(safe-area-inset-bottom)]"
+        {...stylex.props(styles.form)}
         onSubmit={(event) => {
           event.preventDefault();
           if (text) {
@@ -344,7 +356,7 @@ export function SimulatorViewer() {
         }}
       >
         <Input
-          className="min-w-0 flex-1"
+          className={stylex.props(styles.field).className}
           aria-label="Text to type in the simulator"
           placeholder="Type in simulator"
           disabled={!ready}
@@ -359,3 +371,121 @@ export function SimulatorViewer() {
     </main>
   );
 }
+
+const styles = stylex.create({
+  main: {
+    boxSizing: "border-box",
+    display: "flex",
+    height: geometry.fullHeight,
+    minHeight: 0,
+    flexDirection: "column",
+    gap: space.s8,
+    backgroundColor: color.panel,
+    padding: space.s12,
+    color: color.fg,
+  },
+  header: {
+    display: "flex",
+    minHeight: controlHeight.touch,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s8,
+  },
+  shrinkable: { minWidth: 0 },
+  title: {
+    margin: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    lineHeight: leading.label,
+    fontWeight: weight.medium,
+  },
+  subtitle: {
+    margin: 0,
+    fontSize: text.label,
+    lineHeight: leading.small,
+    color: color.dim,
+  },
+  noShrink: { flexShrink: 0 },
+  screen: {
+    position: "relative",
+    minHeight: 0,
+    flex: 1,
+    overflow: "hidden",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.page,
+  },
+  canvas: {
+    display: "block",
+    height: "100%",
+    width: "100%",
+    touchAction: "none",
+    objectFit: "contain",
+    outlineStyle: "none",
+    cursor: { default: null, ":is([data-touch-cursor])": "none" },
+  },
+  cursor: {
+    pointerEvents: "none",
+    position: "absolute",
+    top: 0,
+    left: 0,
+    transitionProperty: "none",
+  },
+  /** The finger: a ring that shrinks and fills while pressed. */
+  cursorDot: {
+    display: "block",
+    width: space.s24,
+    height: space.s24,
+    translate: "-50% -50%",
+    borderRadius: radius.pill,
+    borderStyle: "solid",
+    borderWidth: stroke.double,
+    borderColor: tint.fg80,
+    backgroundColor: {
+      default: tint.panel25,
+      [stylex.when.ancestor(':is([data-pressed="true"])', touchCursorMarker)]:
+        tint.fg30,
+    },
+    boxShadow: simulator.cursorRing,
+    transitionProperty: "none",
+    scale: {
+      default: null,
+      [stylex.when.ancestor(':is([data-pressed="true"])', touchCursorMarker)]:
+        simulator.pressedScale,
+    },
+  },
+  status: {
+    position: "absolute",
+    inset: 0,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s12,
+    backgroundColor: color.page,
+    padding: space.s16,
+    textAlign: "center",
+    fontSize: text.label,
+    lineHeight: leading.label,
+    color: color.dim,
+  },
+  para: { margin: 0 },
+  small: { fontSize: text.label, lineHeight: leading.small },
+  error: {
+    flexShrink: 0,
+    fontSize: text.label,
+    lineHeight: leading.label,
+    color: color.dim,
+  },
+  form: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    paddingBottom: geometry.safeBottom,
+  },
+  field: { minWidth: 0, flex: 1 },
+});
