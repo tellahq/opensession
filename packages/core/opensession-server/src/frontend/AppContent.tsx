@@ -1272,12 +1272,7 @@ export function AppContent({
       navigate(
         databaseId ? { view: "databases", databaseId } : { view: "databases" },
       ),
-    openDocs: (target) =>
-      navigate(
-        target
-          ? { view: "docs", space: target.space, path: target.path }
-          : { view: "docs" },
-      ),
+    openDocs: (target) => navigate({ view: "docs", ...target }),
     openAnalytics: () => navigate({ view: "analytics" }),
     openChartMogul: () => navigate({ view: "chartmogul" }),
     openArchived: () => navigate({ view: "archived" }),
