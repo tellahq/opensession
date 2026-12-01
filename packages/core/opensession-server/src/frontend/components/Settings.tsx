@@ -218,8 +218,8 @@ function NavSearch({
         <IconSearch
           size={20}
           className={cn(
-            "pointer-events-none absolute top-1/2 -translate-y-1/2 text-faint",
-            sheet ? "left-3" : "left-2",
+            // z-1: the glass field blurs what is under it, the glyph included.
+            "pointer-events-none absolute top-1/2 left-3 z-1 -translate-y-1/2 text-faint",
           )}
         />
         <Input
@@ -246,7 +246,13 @@ function NavSearch({
                   "h-10 rounded-full border-transparent bg-raised pl-10 text-input-phone",
                   value && "pr-10",
                 )
-              : cn("pl-8", value && "pr-8"),
+              : // Glass on the tinted window: a frosted capsule with no
+                // outline, firming up when it takes focus instead of
+                // drawing an accent border around itself.
+                cn(
+                  "rounded-full border-transparent bg-bg/55 pl-10 smooth-shadow-xs backdrop-blur-md focus:border-transparent focus:bg-bg/90",
+                  value && "pr-8",
+                ),
           )}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
