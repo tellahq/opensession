@@ -117,7 +117,6 @@ export const customizeScale = stylex.defineConsts({
   modalMaxHeight: "80dvh",
 });
 
-
 /** The repository menu (components/RepoBar). */
 export const repoMenuScale = stylex.defineConsts({
   /** A menu whose rows carry a second line (Tailwind's `min-w-menu-wide`). */
