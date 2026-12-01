@@ -674,7 +674,7 @@ export const geometry = stylex.defineConsts({
   /** A page's empty state: it rests a little above the middle, under this
    *  much air, and leads with two sheets of paper this size, the back one
    *  peeking out to the left by `emptyArtWidth` less a sheet. */
-  emptyPageTop: "clamp(56px, 21vh, 210px)",
+  emptyPageTop: "clamp(64px, 27vh, 270px)",
   emptyArtWidth: "96px",
   emptyArtHeight: "92px",
   emptySheetWidth: "66px",
