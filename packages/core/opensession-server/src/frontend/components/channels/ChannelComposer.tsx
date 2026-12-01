@@ -58,6 +58,7 @@ import {
 } from "../../ui/tokens.stylex";
 import { channelScale } from "../../lib/channels.stylex";
 import { Textarea } from "../../ui/input";
+import { pasteMarkup, richPaste } from "../../lib/channel-paste";
 import { ListRow } from "../../ui/list-row";
 import { Menu } from "../../ui/menu";
 import { toast } from "../../ui/toast";
@@ -615,9 +616,25 @@ export function ChannelComposer({
           onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
           onPaste={(event) => {
             const files = Array.from(event.clipboardData.files);
-            if (!acceptFiles || !files.length) return;
+            if (acceptFiles && files.length) {
+              event.preventDefault();
+              addFiles(files);
+              return;
+            }
+            // Formatted text keeps its bold, links and lists, as in Slack.
+            const html = event.clipboardData.getData("text/html");
+            if (!html) return;
+            const body = new DOMParser().parseFromString(
+              html,
+              "text/html",
+            ).body;
+            const rich = richPaste(
+              pasteMarkup(body),
+              event.clipboardData.getData("text/plain"),
+            );
+            if (!rich) return;
             event.preventDefault();
-            addFiles(files);
+            insert(rich);
           }}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
