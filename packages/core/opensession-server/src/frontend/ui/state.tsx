@@ -67,7 +67,7 @@ import {
 
 /** Where the state sits — decides padding, alignment and whether it draws its
  * own surface. Never the meaning: the same state reads the same everywhere. */
-export type StatePlacement = "block" | "card" | "row" | "page";
+export type StatePlacement = "block" | "card" | "row" | "page" | "popup";
 
 /** A tone's ink at a fixed strength over whatever is behind it. */
 const ink = (c: string, pct: number) =>
@@ -118,6 +118,18 @@ const styles = stylex.create({
     alignItems: "center",
     paddingTop: geometry.emptyPageTop,
     paddingBottom: space.s40,
+    paddingInline: space.s20,
+    textAlign: "center",
+  },
+  // The page's picture in a popover (the bell's inbox): nothing above it
+  // to balance, so it sits in the middle of the box it fills.
+  popup: {
+    display: "flex",
+    flexGrow: 1,
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingBlock: space.s40,
     paddingInline: space.s20,
     textAlign: "center",
   },
@@ -408,6 +420,7 @@ const placements = {
   card: styles.card,
   row: styles.row,
   page: styles.page,
+  popup: styles.popup,
 } satisfies Record<StatePlacement, StyleXStyles>;
 
 const FRONT_BARS = ["72%", "52%", "80%", "38%"];
@@ -451,12 +464,16 @@ export function EmptyState({
   action?: React.ReactNode;
   /** `page` is for a state that IS the page (no reports, no databases): it
    *  sits higher and leads with a picture. Its parent should not centre it
-   *  vertically, or the picture lands in the middle after all. */
+   *  vertically, or the picture lands in the middle after all. `popup` is
+   *  the same picture filling a popover's body, centred in it. */
   placement?: StatePlacement;
 }) {
-  if (placement === "page")
+  if (placement === "page" || placement === "popup")
     return (
-      <div {...props} {...sx([styles.page, emptyArtMarker], className, style)}>
+      <div
+        {...props}
+        {...sx([placements[placement], emptyArtMarker], className, style)}
+      >
         <EmptyArt icon={icon} />
         {title && <div {...stylex.props(styles.pageTitle)}>{title}</div>}
         {children && <div {...sx(styles.pageBody, SELECTABLE)}>{children}</div>}
@@ -623,6 +640,7 @@ const SKELETON_WIDTHS = [
 export function ListSkeleton({
   rows = 6,
   variant = "cards",
+  lines = 1,
   rowClassName,
   label = "Loading",
   className,
@@ -637,6 +655,9 @@ export function ListSkeleton({
    * of lie — the placeholder should be the shape that replaces it.
    */
   variant?: "cards" | "rows" | "bare";
+  /** Rows that carry a second line (a subject under a name) stand in with
+   *  two bars. Cards always have two. */
+  lines?: 1 | 2;
   /** Match the geometry of the row this stands in for. */
   rowClassName?: string;
   label?: string;
@@ -669,7 +690,16 @@ export function ListSkeleton({
           )}
         >
           <SkeletonBar width={SKELETON_WIDTHS[i % SKELETON_WIDTHS.length]} />
-          {cards && <SkeletonBar width="26%" line="supporting" />}
+          {cards ? (
+            <SkeletonBar width="26%" line="supporting" />
+          ) : (
+            lines === 2 && (
+              <SkeletonBar
+                width={SKELETON_WIDTHS[(i + 3) % SKELETON_WIDTHS.length]}
+                line="supporting"
+              />
+            )
+          )}
         </div>
       ))}
     </Skeleton>

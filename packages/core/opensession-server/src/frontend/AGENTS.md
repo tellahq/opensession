@@ -130,13 +130,15 @@ The UI is migrating to StyleX primitives with closed scales; read
   with `variant` and `size`, or add a variant to the primitive. Do not pass
   visual utilities through `<Button className>`: `button-restyle` counts
   them and only goes down.
-- Feature code in `components/` still uses Tailwind for its own layout until
-  its area migrates.
-- Use Tailwind utilities for new and touched feature UI. `styles/legacy.css` is empty
-  and stays that way; component styling lives in a `lib/*-classes.ts` string
-  beside its component, or in a primitive in `ui/`. A class name left on the
-  markup is a hook for something else (base.css, a `closest()` call, another
-  module's `[.that-class_&]`) — say which, in a comment, or drop the name.
+- Tailwind is on its way out. Write new and touched UI in StyleX: a
+  `stylex.create` in the component, against the tokens. Do not add Tailwind
+  utilities, `lib/*-classes.ts` strings or component rules in `styles/`.
+  `bun scripts/tailwind-left.ts` counts what is left, and
+  `bun scripts/tw2sx.ts --file <path>` translates a file's class strings;
+  see "Porting a feature" in `docs/design-system.md`.
+- `styles/legacy.css` is empty and stays that way. A class name left on the
+  markup is a hook for something else (base.css, a `closest()` call, a test)
+  — say which, in a comment, or drop the name.
 - Use the semantic tokens from `styles/tailwind.css`, such as `bg-panel`,
   `text-fg`, `text-dim`, and `border-line`. Never add raw color values or stock
   Tailwind palette colors to product UI.

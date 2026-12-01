@@ -50,6 +50,10 @@ import { createTodosMcpServer } from "../agents/slack/todos-tools";
 import { createSearchMcpServer } from "../agents/slack/search-tools";
 import { createAssetsMcpServer } from "../agents/slack/assets-tools";
 import { createChartsMcpServer } from "./charts-mcp";
+import {
+  chartmogulToolsAvailable,
+  createChartMogulMcpServer,
+} from "./chartmogul-mcp";
 import { createHtmlMcpServer } from "./html-mcp";
 import { createCommentsMcpServer } from "./comments-mcp";
 import { createDatabasesMcpServer } from "../agents/slack/databases-tools";
@@ -141,6 +145,14 @@ export function editorFixtureGrantUser(
   session: { createdByLogin?: string | null } | undefined,
 ): string | undefined {
   return session?.createdByLogin || undefined;
+}
+
+/** ChartMogul's read-only tools, once the instance has a key (the
+ *  ChartMogul page in Library connects one). Absent otherwise, so a run
+ *  without ChartMogul is not told about tools that can only fail. */
+function chartmogulServerFor(): Record<string, () => unknown> {
+  if (!chartmogulToolsAvailable()) return {};
+  return { "opensession-chartmogul": () => createChartMogulMcpServer() };
 }
 
 function desktopServerFor(sessionId: string): Record<string, unknown> {
@@ -594,6 +606,10 @@ export function interactiveMcpServers(
           // Friction log — log_papercut/list_papercuts, per-repo toggle in
           // Settings → Papercuts (dropped here when the repo opted out).
           ...papercutsServerFor(sessionId, "prompt", createdBy),
+          // The company's subscription revenue, read-only. Interactive-only:
+          // revenue and customer names are company data, and automation
+          // input does not get to steer what is read out of them.
+          ...chartmogulServerFor(),
           // The Sandbox desktop for the agent: screenshot, mouse, keyboard.
           // Only a sandboxed session has one; the person watches the same
           // screen in the session's Desktop tab.

@@ -7,7 +7,6 @@
 export const MINIBAR_ITEM_IDS = [
   "channels",
   "team",
-  "activity",
   "support",
   "library",
   "prs",
@@ -20,6 +19,7 @@ export const MINIBAR_ITEM_IDS = [
   "reports",
   "databases",
   "analytics",
+  "chartmogul",
 ] as const;
 
 export type MinibarItemId = (typeof MINIBAR_ITEM_IDS)[number];
@@ -28,7 +28,6 @@ export type MinibarItemId = (typeof MINIBAR_ITEM_IDS)[number];
 export const DEFAULT_MINIBAR_ITEMS: readonly MinibarItemId[] = [
   "channels",
   "team",
-  "activity",
   "support",
   "library",
 ];
