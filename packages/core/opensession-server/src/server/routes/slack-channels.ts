@@ -327,8 +327,22 @@ function demoPerson(userId: string): SlackPerson | undefined {
       deleted: false,
     },
   };
-  return people[userId];
+  const person = people[userId];
+  if (userId !== "UDEMOYOU" || !person) return person;
+  if (demoSelf.statusText) person.statusText = demoSelf.statusText;
+  if (demoSelf.statusEmoji) person.statusEmoji = demoSelf.statusEmoji;
+  if (demoSelf.away) person.presence = "away";
+  return person;
 }
+
+/** The demo person's own status and presence, as they last set them. */
+const demoSelf = {
+  statusText: "",
+  statusEmoji: "",
+  statusCode: "",
+  statusExpiresAt: 0,
+  away: false,
+};
 
 /** The demo's scheduled messages, as the reader schedules and cancels. */
 const demoScheduled: ScheduledMessage[] = [];
@@ -1160,6 +1174,156 @@ export async function handleSlackChannelRoutes(
         { status: e?.message === "missing_scope" ? 403 : 502 },
       );
     }
+  }
+
+  // You: your card, status and whether you set yourself away.
+  if (path === "/api/slack/me" && req.method === "GET") {
+    if (process.env.OPENSESSION_DEMO === "1") {
+      if (
+        demoSelf.statusExpiresAt &&
+        demoSelf.statusExpiresAt * 1000 < Date.now()
+      )
+        Object.assign(demoSelf, {
+          statusText: "",
+          statusEmoji: "",
+          statusCode: "",
+          statusExpiresAt: 0,
+        });
+      return Response.json({
+        person: demoPerson("UDEMOYOU"),
+        away: demoSelf.away,
+        statusCode: demoSelf.statusCode,
+        statusExpiresAt: demoSelf.statusExpiresAt,
+      });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackSelfId } = await import("../../agents/slack/conversations");
+    const selfId = await slackSelfId(caller, grantToken);
+    if (!selfId)
+      return Response.json({ error: "Couldn't reach Slack" }, { status: 502 });
+    const { slackPerson } = await import("../../agents/slack/people");
+    const { slackApiGet } = await import("../../agents/slack/slack-api");
+    const [person, presence, profile] = await Promise.all([
+      slackPerson(caller, grantToken, selfId).catch(() => null),
+      slackApiGet("users.getPresence", {}, grantToken).catch(() => null),
+      slackApiGet("users.profile.get", {}, grantToken).catch(() => null),
+    ]);
+    if (!person)
+      return Response.json({ error: "Couldn't reach Slack" }, { status: 502 });
+    const raw = profile?.ok ? profile.profile : undefined;
+    return Response.json({
+      person,
+      away: presence?.manual_away === true,
+      statusCode: typeof raw?.status_emoji === "string" ? raw.status_emoji : "",
+      statusExpiresAt: Number(raw?.status_expiration) || 0,
+    });
+  }
+
+  // Set your Slack status, or clear it.
+  if (path === "/api/slack/me/status" && req.method === "POST") {
+    const { StatusBody, statusError } =
+      await import("../../shared/slack-status");
+    const parsed = StatusBody.safeParse(await req.json().catch(() => null));
+    if (!parsed.success)
+      return Response.json({ error: "Status not understood" }, { status: 400 });
+    const { text, emoji, expiresAt } = parsed.data;
+    const clearing = !text && !emoji;
+    if (process.env.OPENSESSION_DEMO === "1") {
+      const { standardEmoji } = await import("../../agents/slack/emoji");
+      const code = emoji || (text ? ":speech_balloon:" : "");
+      Object.assign(demoSelf, {
+        statusText: text,
+        statusEmoji: code ? (standardEmoji(code.slice(1, -1)) ?? "") : "",
+        statusCode: code,
+        statusExpiresAt: clearing ? 0 : expiresAt,
+      });
+      return Response.json({ ok: true });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall } = await import("../../agents/slack/slack-api");
+    const res = await slackApiCall(
+      "users.profile.set",
+      {
+        profile: {
+          status_text: text,
+          status_emoji: emoji,
+          status_expiration: clearing ? 0 : expiresAt,
+        },
+      },
+      grantToken,
+    ).catch(() => null);
+    if (!res?.ok)
+      return Response.json(
+        { error: statusError(res?.error) },
+        { status: res?.error === "missing_scope" ? 403 : 502 },
+      );
+    const { slackSelfId } = await import("../../agents/slack/conversations");
+    const selfId = await slackSelfId(caller, grantToken);
+    if (selfId) {
+      const { forgetPerson } = await import("../../agents/slack/people");
+      forgetPerson(caller, selfId);
+    }
+    return Response.json({ ok: true });
+  }
+
+  // Set yourself away, or back to active.
+  if (path === "/api/slack/me/presence" && req.method === "POST") {
+    const { PresenceBody, statusError } =
+      await import("../../shared/slack-status");
+    const parsed = PresenceBody.safeParse(await req.json().catch(() => null));
+    if (!parsed.success)
+      return Response.json({ error: "away required" }, { status: 400 });
+    const { away } = parsed.data;
+    if (process.env.OPENSESSION_DEMO === "1") {
+      demoSelf.away = away;
+      return Response.json({ ok: true });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall } = await import("../../agents/slack/slack-api");
+    const res = await slackApiCall(
+      "users.setPresence",
+      { presence: away ? "away" : "auto" },
+      grantToken,
+    ).catch(() => null);
+    if (!res?.ok)
+      return Response.json(
+        { error: statusError(res?.error) },
+        { status: res?.error === "missing_scope" ? 403 : 502 },
+      );
+    const { slackSelfId } = await import("../../agents/slack/conversations");
+    const selfId = await slackSelfId(caller, grantToken);
+    if (selfId) {
+      const { forgetPerson } = await import("../../agents/slack/people");
+      forgetPerson(caller, selfId);
+    }
+    return Response.json({ ok: true });
   }
 
   // The sidebar's direct messages: who is around, and their status emoji.
