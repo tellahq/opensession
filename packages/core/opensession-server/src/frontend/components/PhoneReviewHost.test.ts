@@ -31,9 +31,7 @@ test("focused phone Review replaces the title chrome and the workspace tabs", ()
   );
   // The shared bar is handed to the pane's top row; a split draws one bar per
   // column instead, which renderTabBar(null) answers with nothing.
-  expect(app).toContain(
-    "<PaneTopRow strip={tabStripShown && renderTabBar(null)}>",
-  );
+  expect(app).toContain("strip={tabStripShown && renderTabBar(null)}");
   expect(app).toContain("tabStripVisible: tabStripShown,");
   expect(app).toContain("tabStripVisible={tabStripShown}");
   expect(app).toContain("{renderTabBar(side)}");

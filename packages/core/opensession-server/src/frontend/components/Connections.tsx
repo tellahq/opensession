@@ -291,10 +291,7 @@ export function Connections() {
 
   return (
     <SettingsPanel>
-      <SettingsHeader
-        title="Connections"
-        description="Apps and MCP servers sessions can use."
-      />
+      <SettingsHeader title="Connections" />
       <IntegrationsSection />
 
       {removeError && (

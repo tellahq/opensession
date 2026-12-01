@@ -183,10 +183,12 @@ html[data-material="glass"][data-theme="light"] {
 
 /* The chrome: the body behind the minibar and sidebar (`.app-body`,
    lib/app-shell-classes) and the window row (`[data-pane-top-row]`,
-   PaneTopRow), the two that paint the chrome colour. The sidebar column is
+   PaneTopRow, unless it is a page's own title row inside the panel), the
+   two that paint the chrome colour. The sidebar column is
    see-through over the body, so it takes nothing, or the colour doubles
    there. Fixed to the window, so the pieces read as one sheet. */
-html[data-material="glass"] :is(.app-body, [data-pane-top-row]) {
+html[data-material="glass"]
+  :is(.app-body, [data-pane-top-row]:not([data-in-panel])) {
   background-image: var(--glass-grain), var(--glass-chrome);
   background-attachment: fixed;
 }

@@ -108,6 +108,28 @@ export function IconArrowDown(p: IconProps) {
   );
 }
 
+/** A stubby arrow, for a glyph beside a label inside a button (Push, Pull):
+ *  IconArrowUp/Down's long stem towers over the label there. The stem is
+ *  cut to the head's own width and the head drawn a little larger, so the
+ *  glyph reads as a square mark rather than a tall one. */
+export function IconArrowUpShort(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path {...stroke} d="M18 12L12 6L6 12" />
+      <path {...stroke} d="M12 18V7" />
+    </Svg>
+  );
+}
+
+export function IconArrowDownShort(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path {...stroke} d="M18 12L12 18L6 12" />
+      <path {...stroke} d="M12 6v11" />
+    </Svg>
+  );
+}
+
 /** Arrow down into a tray: save a file, where IconArrowDown is a direction. */
 export function IconDownload(p: IconProps) {
   return (

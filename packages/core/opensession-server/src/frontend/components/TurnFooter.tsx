@@ -125,9 +125,14 @@ export const TurnFooter = function TurnFooter({
   return (
     <div className={cn("w-full", className)}>
       {/* A little wider than the chat column: a page or picture reads better
-          with the room, and the column still caps it on a narrow window. */}
+          with the room, and the column still caps it on a narrow window.
+          While the summary card is up the column steps left by
+          --ws-summary-step (negative), so the asset gives up twice that: it
+          keeps the pane's left padding and stays clear of the card on the
+          right, scaling down as the pane narrows instead of running under
+          either edge. */}
       {sessionId && inline.length > 0 && (
-        <div className="mx-auto mb-2 flex w-full max-w-[calc(var(--session-col)+160px)] flex-col gap-3">
+        <div className="mx-auto mb-2 flex w-full max-w-[min(calc(var(--session-col)_+_160px),calc(100%_+_2_*_var(--ws-summary-step,0px)))] flex-col gap-3">
           {inline.map((path) => (
             <InlineAssetCard key={path} sessionId={sessionId} path={path} />
           ))}

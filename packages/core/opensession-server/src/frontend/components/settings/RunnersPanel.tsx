@@ -204,7 +204,6 @@ export function RunnersPanel() {
     <SettingsPanel>
       <SettingsHeader
         title="Runners"
-        description="Trusted computers for work that needs their hardware."
         actions={
           <Button size="sm" onClick={() => setConnectChoice("choices")}>
             Add Runner

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { createPortal } from "react-dom";
 import * as stylex from "@stylexjs/stylex";
 import { cn } from "./cn";
 import { SELECTABLE } from "./dialog-styles";
@@ -43,11 +44,16 @@ export function SettingsPanel({
  * optional actions on the right. Every panel opens with one, so pages share a
  * top rhythm no matter who wrote them. The h1 hides inside the phone sheet,
  * which already names the section in its own nav bar.
+ *
+ * `barEl` is the slot of a top bar that already names the page (a Library
+ * page in the new layout): the h1 is left out and the actions move up into
+ * that bar, so what stays here is the sentence of context, if any.
  */
 export function SettingsHeader({
   title,
   description,
   actions,
+  barEl,
   className,
   style,
   ...props
@@ -55,8 +61,23 @@ export function SettingsHeader({
   title: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
+  barEl?: HTMLElement | null;
 }) {
   const inSheet = React.useContext(SettingsInSheet);
+  if (barEl) {
+    const portaled = actions ? createPortal(actions, barEl) : null;
+    if (!description) return portaled;
+    return (
+      <>
+        {portaled}
+        <header {...props} {...sx(styles.header, className, style)}>
+          <p {...sx(styles.headerDescription, SELECTABLE)}>{description}</p>
+        </header>
+      </>
+    );
+  }
+  // In the sheet a header with only its title would be an empty gap.
+  if (inSheet && !description && !actions) return null;
   return (
     <header {...props} {...sx(styles.header, className, style)}>
       <div {...stylex.props(styles.shrinkable)}>
@@ -529,7 +550,8 @@ const styles = stylex.create({
   // above the next label is what separates the groups.
   groupLabel: {
     marginBottom: space.s8,
-    marginTop: geometry.settingsGroupGap,
+    // First on the page only in the phone sheet, which drops the header.
+    marginTop: { default: geometry.settingsGroupGap, ":first-child": 0 },
     display: "flex",
     minHeight: space.s24,
     flexWrap: "wrap",

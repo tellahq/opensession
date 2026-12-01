@@ -35,12 +35,7 @@ export function DeploysPanel() {
   const act = (p: Promise<unknown>) =>
     p.then(reload).catch((e) => setError(e.message));
 
-  const header = (
-    <SettingsHeader
-      title="Deploys"
-      description="Web apps published from sessions, served at /d/<name>/."
-    />
-  );
+  const header = <SettingsHeader title="Deploys" />;
 
   if (!deploys)
     return (

@@ -66,6 +66,7 @@ import type { SessionPrRef } from "../lib/types";
 import type { PortalTarget } from "../lib/portals";
 import { dropKeptFrame, keptFrameKey } from "../lib/kept-frames";
 import { sidePanelKey } from "../lib/side-panel-store";
+import { useRoomAfterResize } from "../lib/shell-resize";
 import type { SidePanelPage } from "../lib/side-panel-open";
 import {
   onPanelBrowserRequest,
@@ -632,10 +633,13 @@ export function useSessionHeaderLayoutController(
   // A split column is measured against the whole pane, and the card stands
   // at the window's right edge, over the other column, so neither column
   // makes room for it (or steps its conversation aside).
-  const summaryHasRoom =
-    (paneW === 0 || paneW >= WS_SUMMARY_ROOM_W) &&
-    !activePanelOpen &&
-    !sharesPane;
+  // Dragging the sidebar or the panel across that width hides the card once
+  // and brings it back on release, rather than flipping the card, the step
+  // and the header's PR controls on every pointer wobble.
+  const paneHasRoom = useRoomAfterResize(
+    paneW === 0 || paneW >= WS_SUMMARY_ROOM_W,
+  );
+  const summaryHasRoom = paneHasRoom && !activePanelOpen && !sharesPane;
   const summaryVisible =
     summaryOpen && summaryHasRoom && !isPhone && hasRepoWork;
   // Whether the card would have room with the side panel shut. The window's

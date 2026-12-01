@@ -95,8 +95,8 @@ import { PrHeadChip } from "./pr/PrHeadChip";
 import { PrSurfaceButton } from "./pr/PrSurfaceButton";
 import { useNewLayoutPref } from "../lib/new-layout-pref";
 import {
-  IconArrowDown,
-  IconArrowUp,
+  IconArrowDownShort,
+  IconArrowUpShort,
   IconArrowUpRight,
   IconPullRequest,
   IconRocket,
@@ -1056,7 +1056,7 @@ export function PrStatusBar({
         return (
           <PrBarButton
             variant="warning"
-            icon={<IconArrowUp size={20} />}
+            icon={<IconArrowUpShort size={20} />}
             disabled={!!busy}
             onClick={() => run("push", () => gitPushApi(sessionId, repo))}
           >
@@ -1070,7 +1070,7 @@ export function PrStatusBar({
             // The button wears its band's tone: yellow when the branch is
             // behind its upstream, neutral when only the base moved on.
             variant={headline.key === "behind" ? "warning" : "default"}
-            icon={<IconArrowDown size={20} />}
+            icon={<IconArrowDownShort size={20} />}
             disabled={!!busy}
             title={
               headline.key === "behind-base"
@@ -1451,16 +1451,15 @@ export function PrStatusBar({
             </a>
           </Tooltip>
         ) : (
-          <Tooltip
-            label={prLoadError || "Open the Review tab"}
-            side="bottom"
-            align="start"
-            multiline={Boolean(prLoadError)}
+          // Without a PR the headline is a plain statement: the action pill
+          // beside it is the thing to press, and a second control here only
+          // showed up as a stray grey plate on hover. A load error has its
+          // own line under the row.
+          <span
+            className={cn(WS_SUMMARY_LABEL, "flex flex-initial items-center")}
           >
-            <Button variant="ghost" size="sm" onClick={() => onOpenPrTab?.()}>
-              {headlineLabel}
-            </Button>
-          </Tooltip>
+            {headlineBody}
+          </span>
         )}
         {/* The number only takes the room left over (a zero basis that
             grows), so on a tight card it gives way before the headline is
@@ -1475,14 +1474,18 @@ export function PrStatusBar({
         </span>
       </>
     );
-    // Without a preview mark, give the headline a small step from the band's
-    // left edge. The row keeps the card's own pitch, and 4px gaps leave
+    // Without a preview mark, give the headline a small step from a tinted
+    // band's left edge. An untinted band has no edge to step from, so the
+    // headline lines up with the card's section headings and rows (16px in)
+    // instead. The row keeps the card's own pitch, and 4px gaps leave
     // "Ready to merge" whole beside a preview mark and Merge in the 300px
     // card.
     const summaryRowClass = cn(
       WS_SUMMARY_STATUS_ROW,
       "min-h-8 gap-1",
-      "[&&:not(:has([data-summary-preview]))]:pl-3",
+      headlineTone === "muted"
+        ? "[&&:not(:has([data-summary-preview]))]:pl-2"
+        : "[&&:not(:has([data-summary-preview]))]:pl-3",
     );
     const primarySummary = (
       <div

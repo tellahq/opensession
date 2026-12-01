@@ -10,6 +10,7 @@ import {
   storeSidebarCollapsed,
 } from "../lib/sidebar-collapse";
 import { trackPointerDrag } from "../lib/pointer-drag";
+import { beginShellResize } from "../lib/shell-resize";
 import { openWorkspaceSummary } from "../lib/workspace-summary-open";
 import { suppressLayoutAnimations } from "../ui/motion";
 import { useScrollEdge } from "./useScrollEdge";
@@ -115,6 +116,7 @@ export function useAppShell() {
     // Snap Motion layout morphs while dragging — the composer + sidebar rows
     // re-measure on every step, so springing them reads as funky text.
     const restoreMotion = suppressLayoutAnimations();
+    const endResize = beginShellResize();
     // Only the column reads the width mid-drag, and it reads it as a custom
     // property. Routing every pointer event through state instead re-ran the
     // whole shell (list filter + sort, command actions, every pane prop) at
@@ -130,6 +132,7 @@ export function useAppShell() {
       restoreMotion();
       if (frame) cancelAnimationFrame(frame);
       setSidebarWidth(width);
+      endResize();
       localStorage.setItem("opensession-sidebar-w", String(Math.round(width)));
     };
     trackPointerDrag({
