@@ -144,7 +144,7 @@ test("a review without a PR combines and aligns its controls", () => {
     "createPortal(toolbarContents, toolbarTarget)",
   );
   expect(diffPanelSource).toContain(
-    'toolbarTarget === undefined ? "pt-2.5" : "pt-0"',
+    "toolbarTarget === undefined && styles.diffUnderToolbar",
   );
   expect(diffPanelSource).toContain("flush: toolbarTarget === undefined");
 });
@@ -183,35 +183,30 @@ test("sidebar Changes shares Review's code display options", () => {
     "stickyFileHeaders: toolbarTarget === undefined",
   );
   expect(diffPanelSource).toContain("--review-file-header-top");
+  expect(commentableDiffSource).toContain("top: reviewSize.fileHeaderTop");
   expect(commentableDiffSource).toContain(
-    "top-[calc(var(--review-file-header-top,0px)-1px)]",
+    "stickyFileHeaders && styles.stickyHeader",
   );
-  expect(commentableDiffSource).toContain("z-6 bg-surface");
-  expect(commentableDiffSource).toContain("rounded-md bg-surface");
+  expect(commentableDiffSource).toContain(": styles.fileHeaderWell");
+  expect(commentableDiffSource).toContain("? styles.fileHeaderFlush");
   expect(commentableDiffSource).toContain(
-    ': "w-auto rounded-none bg-[var(--review-file-header-bg)] hover:bg-[var(--review-file-header-hover)]"',
+    "borderColor: reviewColor.fileBorder",
   );
+  expect(commentableDiffSource).not.toContain("codeWell");
   expect(commentableDiffSource).toContain(
-    "mt-1.5 max-w-full overflow-clip rounded-lg",
-  );
-  expect(commentableDiffSource).not.toContain("rounded-lg bg-code-well");
-  expect(commentableDiffSource).toContain(
-    '"mx-2 overflow-clip rounded-lg border border-[var(--review-file-border)]"',
-  );
-  expect(commentableDiffSource).toContain(
-    '(flush || !stickyFileHeaders) && "mt-0 rounded-none"',
+    "(flush || !stickyFileHeaders) && styles.fileBodyJoined",
   );
   expect(commentableDiffSource).toContain(
     "style={stickyFileHeaders ? undefined : DIFF_SURFACE_STYLE[theme]}",
   );
   expect(commentableDiffSource).toContain(
-    'stickyFileHeaders ? "gap-2.5" : "gap-4"',
+    "stickyFileHeaders ? styles.gap10 : styles.gap16",
   );
   expect(commentableDiffSource).toContain(
     "flatSeparators ? FLAT_SEPARATOR_CSS : undefined",
   );
   expect(commentableDiffSource).toContain(
-    'stickyFileHeaders ? "gap-2" : "gap-4"',
+    "stickyFileHeaders ? styles.gap8 : styles.gap16",
   );
   expect(commentableDiffSource).toContain(
     'from "../lib/commentable-diff-appearance"',

@@ -2,9 +2,21 @@ import {
   commentThumbCrop,
   type SentBrowserComment,
 } from "../lib/browser-annotation";
+import * as stylex from "@stylexjs/stylex";
 import { cn } from "../ui/cn";
+import { focusStyles } from "../ui/focus-styles";
 import { useOpenAsset } from "../lib/open-asset";
-import { ListRow, listRowClass } from "../ui/list-row";
+import { reviewRow } from "../lib/review-row";
+import { reviewSize } from "../lib/review.stylex";
+import { ListRow } from "../ui/list-row";
+import {
+  color,
+  corner,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { Tooltip } from "../ui/tooltip";
 import { IconGlobe } from "./icons";
 import { ExtBadge } from "./lang-marks";
@@ -46,33 +58,38 @@ export function PageCommentCard({
     : markLabel(comment);
   const crop = screenshot ? commentThumbCrop(comment, THUMB) : null;
   const body = (
-    <span className="flex min-w-0 flex-col">
-      <span className="flex min-w-0 items-center gap-1.5 text-label font-medium text-fg">
+    <span {...stylex.props(styles.body)}>
+      <span {...stylex.props(styles.name)}>
         {comment.asset ? (
           <ExtBadge name={name} />
         ) : (
-          <IconGlobe dense size={14} className="shrink-0 text-faint" />
+          <IconGlobe dense size={14} {...stylex.props(styles.globe)} />
         )}
-        <span className="truncate">{name}</span>
+        <span {...stylex.props(styles.truncate)}>{name}</span>
       </span>
-      <span className="truncate text-label text-dim">{detail}</span>
+      <span {...stylex.props(styles.truncate, styles.detail)}>{detail}</span>
     </span>
   );
   const where = (
-    <span className="flex flex-col gap-0.5">
+    <span {...stylex.props(styles.where)}>
       {comment.where.map((line) => (
         <span key={line}>{line}</span>
       ))}
     </span>
   );
-  const rowClass = "min-w-0 flex-1 rounded-control";
+  const rowProps = stylex.props(
+    reviewRow.row,
+    reviewRow.center,
+    styles.row,
+    focusStyles.ringInset,
+  );
   const opens = comment.asset ? asset.available : Boolean(comment.url);
   const row = !opens ? (
-    <div className="flex min-w-0 flex-1 items-center px-2 py-1.5">{body}</div>
+    <div {...stylex.props(styles.still)}>{body}</div>
   ) : comment.asset ? (
     <ListRow
-      align="center"
-      className={rowClass}
+      variant="bare"
+      className={rowProps.className}
       onClick={() => comment.asset && asset.open(comment.asset)}
       aria-label={`Open ${name}`}
     >
@@ -83,24 +100,30 @@ export function PageCommentCard({
       href={comment.url ?? undefined}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn(listRowClass("plain", "center"), rowClass, "no-underline")}
+      {...stylex.props(
+        reviewRow.row,
+        reviewRow.center,
+        styles.row,
+        styles.link,
+        focusStyles.ringInset,
+      )}
     >
       {body}
     </a>
   );
   return (
-    <div className="mb-1.5 flex min-w-0 max-w-88 items-center gap-1 self-end rounded-xl bg-panel p-1.5">
+    <div {...stylex.props(styles.card)}>
       {screenshot && crop && (
         <a
           href={screenshot}
           target="_blank"
           rel="noopener noreferrer"
-          className="md-image-link relative h-11 w-16 shrink-0 overflow-hidden rounded-control bg-control"
+          className={cn("md-image-link", stylex.props(styles.thumb).className)}
           aria-label="Open screenshot"
         >
           {/* md-image is what opens the lightbox (MediaLightbox.tsx). */}
           <img
-            className="md-image absolute m-0 max-h-none max-w-none rounded-none border-0"
+            className={cn("md-image", stylex.props(styles.shot).className)}
             src={screenshot}
             alt=""
             loading="lazy"
@@ -119,3 +142,67 @@ export function PageCommentCard({
     </div>
   );
 }
+
+const styles = stylex.create({
+  body: { display: "flex", minWidth: 0, flexDirection: "column" },
+  name: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  globe: { flexShrink: 0, color: color.faint },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  detail: { fontSize: text.label, color: color.dim },
+  where: { display: "flex", flexDirection: "column", gap: space.s2 },
+  row: { flex: 1, borderRadius: radius.control },
+  link: { textDecorationLine: "none" },
+  still: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    alignItems: "center",
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+  },
+  card: {
+    marginBottom: space.s6,
+    display: "flex",
+    maxWidth: reviewSize.pageCommentMax,
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s4,
+    alignSelf: "flex-end",
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    padding: space.s6,
+  },
+  // md-image-link and md-image are hooks: base-markdown.css shapes them and
+  // MediaLightbox opens any md-image. The crop undoes the markdown look.
+  thumb: {
+    position: "relative",
+    height: reviewSize.commentThumbHeight,
+    width: reviewSize.commentThumbWidth,
+    flexShrink: 0,
+    overflow: "hidden",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.control,
+  },
+  shot: {
+    position: "absolute",
+    margin: 0,
+    maxHeight: "none",
+    maxWidth: "none",
+    borderRadius: 0,
+    borderWidth: 0,
+  },
+});
