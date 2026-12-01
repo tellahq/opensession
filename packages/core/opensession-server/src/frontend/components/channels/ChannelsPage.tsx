@@ -46,6 +46,7 @@ import { errorMessage } from "../../lib/error-message";
 import { scheduledWhen } from "../../../shared/slack-scheduled";
 import { withPin } from "../../lib/channel-pin-overrides";
 import { ListRow } from "../../ui/list-row";
+import { UnderlineTabs } from "../../ui/tabs";
 import { Menu } from "../../ui/menu";
 import { Tooltip } from "../../ui/tooltip";
 import {
@@ -67,6 +68,7 @@ import { BrowseChannelsPage } from "./BrowseChannelsPage";
 import { DraftsPage } from "./DraftsPage";
 import { SearchPage } from "./SearchPage";
 import { FileDropZone } from "./FileDropZone";
+import { MeetingList, MeetingNotePanel } from "./MeetingsTab";
 import { ForwardDialog } from "./ForwardDialog";
 import { ImageViewer } from "./ImageViewer";
 import { YouMenu } from "./YouMenu";
@@ -79,6 +81,10 @@ import { ThreadsPage } from "./ThreadsPage";
  *  it; its rule stays, since a chat is always scrolled to its newest line. */
 const CONVERSATION_HEADER =
   "wco-chrome flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5 desktop:h-[var(--desktop-header-h)]";
+/** A conversation's own header: the Messages and Meetings tabs under it
+ *  draw the divider instead. */
+const CONVERSATION_HEADER_ABOVE_TABS =
+  "wco-chrome flex h-12 shrink-0 items-center gap-2 px-5 desktop:h-[var(--desktop-header-h)]";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
@@ -771,6 +777,8 @@ export function ChannelsPage({
       key={route.id}
       channelId={route.id}
       thread={route.thread}
+      meetings={!!route.meetings}
+      note={route.note}
       listed={payload?.conversations.find((c) => c.id === route.id)}
       navigate={navigate}
     />
@@ -780,11 +788,17 @@ export function ChannelsPage({
 function ConversationView({
   channelId,
   thread,
+  meetings,
+  note,
   listed,
   navigate,
 }: {
   channelId: string;
   thread?: string;
+  /** The Meetings tab instead of the messages. */
+  meetings: boolean;
+  /** On the Meetings tab, the open note. */
+  note?: string;
   listed?: Conversation;
   navigate: Navigate;
 }) {
@@ -856,6 +870,20 @@ function ConversationView({
   const parent = thread
     ? main.messages.find((m) => m.ts === thread)
     : undefined;
+  const showTab = (tab: string) =>
+    navigate(
+      tab === "meetings"
+        ? { view: "channels", id: channelId, meetings: true }
+        : { view: "channels", id: channelId },
+      { replace: true },
+    );
+  const openNote = (id?: string) =>
+    navigate(
+      id
+        ? { view: "channels", id: channelId, meetings: true, note: id }
+        : { view: "channels", id: channelId, meetings: true },
+      { replace: !!note && !!id },
+    );
   const openThread = (ts?: string) =>
     navigate(
       ts
@@ -892,7 +920,7 @@ function ConversationView({
     <div className="relative flex min-h-0 flex-1">
       <FileDropZone
         label={label ? `Upload to ${label}` : "Upload"}
-        disabled={!main.asUser}
+        disabled={!main.asUser || meetings}
         onFiles={(files) => composer.current?.addFiles(files)}
         className="flex min-w-0 flex-1 flex-col"
       >
@@ -900,7 +928,7 @@ function ConversationView({
           aria-label={label || "Channel"}
           className="relative flex min-h-0 min-w-0 flex-1 flex-col"
         >
-          <header className={CONVERSATION_HEADER}>
+          <header className={CONVERSATION_HEADER_ABOVE_TABS}>
             {isChannel && head ? (
               // Slack opens a channel's details from its name.
               <ListRow
@@ -976,15 +1004,38 @@ function ConversationView({
               )}
             </div>
           </header>
-          <MessageList
-            state={main}
-            channelId={channelId}
-            conversationId={channelId}
-            openThread={thread}
-            onOpenThread={(ts) => openThread(ts)}
-            onOpenImage={viewImage}
-          />
-          <div className="shrink-0 px-5 pt-1 pb-[max(16px,env(safe-area-inset-bottom))] phone:px-3">
+          {/* Slack's tabs under a conversation's name. */}
+          <div className="flex shrink-0 border-b border-divider-soft px-3.5">
+            <UnderlineTabs.Root
+              label="Conversation views"
+              value={meetings ? "meetings" : "messages"}
+              onValueChange={showTab}
+            >
+              <UnderlineTabs.Tab value="messages">Messages</UnderlineTabs.Tab>
+              <UnderlineTabs.Tab value="meetings">Meetings</UnderlineTabs.Tab>
+            </UnderlineTabs.Root>
+          </div>
+          {meetings ? (
+            <MeetingList
+              channelId={channelId}
+              label={label}
+              selected={note}
+              onOpen={openNote}
+            />
+          ) : (
+            <MessageList
+              state={main}
+              channelId={channelId}
+              conversationId={channelId}
+              openThread={thread}
+              onOpenThread={(ts) => openThread(ts)}
+              onOpenImage={viewImage}
+            />
+          )}
+          <div
+            hidden={meetings}
+            className="shrink-0 px-5 pt-1 pb-[max(16px,env(safe-area-inset-bottom))] phone:px-3"
+          >
             {isChannel && info?.isMember === false ? (
               // Slack's preview of a channel you are not in: read it, then join.
               <div className="flex flex-wrap items-center gap-3 rounded-xl bg-panel px-4 py-3">
@@ -1057,7 +1108,10 @@ function ConversationView({
           )}
         </section>
       </FileDropZone>
-      {thread && (
+      {meetings && note && (
+        <MeetingNotePanel key={note} id={note} onClose={() => openNote()} />
+      )}
+      {!meetings && thread && (
         <ThreadPanel
           key={thread}
           channelId={channelId}

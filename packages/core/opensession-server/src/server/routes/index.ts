@@ -13,6 +13,7 @@ import { handleStaticAssetsRoutes } from "./static-assets";
 import { handlePlainRoutes } from "./plain";
 import { handleFeedsRoutes } from "./feeds";
 import { handleSlackChannelRoutes } from "./slack-channels";
+import { handleMeetingNotesRoutes } from "./meeting-notes";
 import { handleSlackComposeRoutes } from "./slack-compose";
 import { handleSystemRoutes } from "./system";
 import { handleMemoryDiagnosticsRoutes } from "./memory-diagnostics";
@@ -88,6 +89,7 @@ export const routeHandlers: RouteHandler[] = [
   handlePlainRoutes,
   handleFeedsRoutes,
   handleSlackChannelRoutes,
+  handleMeetingNotesRoutes,
   handleSlackComposeRoutes,
   handleSystemRoutes,
   handleMemoryDiagnosticsRoutes,
