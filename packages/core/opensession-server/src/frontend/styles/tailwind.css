@@ -420,6 +420,7 @@
   --text-dialog-title: var(--type-dialog-title);
   --text-section-title: var(--type-section-title);
   --text-page-title: var(--type-page-title);
+  --text-page-display: var(--type-page-display);
   /* Not a step: iOS Safari zooms the page in when a focused input is under
 	   16px, so every text input a phone can reach has to be at least this. It
 	   is a size the platform picks, so it is spelled once here rather than as
