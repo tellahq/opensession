@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useEffect, useState } from "react";
 import {
   fetchInstanceIdentity,
@@ -6,7 +7,6 @@ import {
 } from "../lib/api";
 import { AGENT_NAME, PRODUCT_NAME } from "../lib/brand";
 import { errorMessage } from "../lib/error-message";
-import { cn } from "../ui/cn";
 import { Field, Input } from "../ui/input";
 import {
   SettingRow,
@@ -15,13 +15,10 @@ import {
   SettingRowTitle,
 } from "../ui/settings";
 import { toast } from "../ui/toast";
+import { color, geometry, text, weight } from "../ui/tokens.stylex";
 
 // What this instance and its agent are called. These rows sit inside the
 // organization card, so Setup and Workspace > General both show one section.
-
-/** The width every name field in a settings row takes (the organization
- *  name beside these is the same), so their edges line up down the card. */
-const IDENTITY_INPUT_CLASS = "w-55 max-w-full";
 
 /** One identity field: saves on blur or Enter, reverts on Escape or failure. */
 function IdentityInput({
@@ -29,13 +26,14 @@ function IdentityInput({
   value,
   placeholder,
   onSave,
-  className,
+  wide = false,
 }: {
   label: string;
   value: string;
   placeholder: string;
   onSave: (next: string) => Promise<void>;
-  className?: string;
+  /** Fill the field's column (onboarding) rather than the settings width. */
+  wide?: boolean;
 }) {
   const [draft, setDraft] = useState(value);
   const [saving, setSaving] = useState(false);
@@ -57,11 +55,10 @@ function IdentityInput({
     }
     setSaving(false);
   };
-  return (
+  const input = (
     <Input
-      className={cn(IDENTITY_INPUT_CLASS, className)}
-      // data-setup-field: FirstMile's onboarding wrapper widens these fields
-      // past their settings-page width; settings ignores the attribute.
+      // data-setup-field: FirstMile's onboarding wrapper promotes these to
+      // its large full-width field (base-global.css); settings ignores it.
       data-setup-field="identity"
       value={draft}
       disabled={saving}
@@ -75,6 +72,10 @@ function IdentityInput({
       aria-label={label}
     />
   );
+  // The settings width is a box around the field rather than a class on it:
+  // the field's own width is 100%, and two StyleX widths on one element
+  // would be settled by stylesheet order.
+  return wide ? input : <div {...stylex.props(styles.input)}>{input}</div>;
 }
 
 /** The instance's own names, as rows. They live inside the organization card
@@ -124,18 +125,15 @@ export function IdentityRows({
 
   if (compact) {
     return (
-      <Field label={<span className="text-fg">Agent name</span>}>
+      <Field label={<span {...stylex.props(styles.label)}>Agent name</span>}>
         <IdentityInput
           label="Agent name"
           value={identity?.personaName ?? AGENT_NAME}
           placeholder="Assistant"
           onSave={(next) => save({ personaName: next })}
-          className="h-12! min-h-12! w-full! px-3.5! text-base!"
+          wide
         />
-        <span
-          data-onboarding-caption=""
-          className="text-supporting font-normal text-dim"
-        >
+        <span data-onboarding-caption="" {...stylex.props(styles.caption)}>
           Shown in prompts, Slack messages, and the app.
         </span>
       </Field>
@@ -177,3 +175,15 @@ export function IdentityRows({
     </>
   );
 }
+
+const styles = stylex.create({
+  /** The width every name field in a settings row takes (the organization
+   *  name beside these is the same), so their edges line up down the card. */
+  input: { width: geometry.popupMinWidth, maxWidth: "100%" },
+  label: { color: color.fg },
+  caption: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+});

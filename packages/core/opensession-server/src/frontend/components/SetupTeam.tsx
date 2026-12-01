@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { BASE_PATH } from "../lib/base";
 import { githubLoginFromInput } from "../lib/github-login";
@@ -23,6 +24,7 @@ import {
   SettingsHint,
 } from "../ui/settings";
 import { toast } from "../ui/toast";
+import { color, font, space, text, weight } from "../ui/tokens.stylex";
 import { IconLink, IconPencil, IconTrash } from "./icons";
 import { setupRequest, type TeamMember } from "./setup-shared";
 import { UserAvatar } from "./UserAvatar";
@@ -126,7 +128,8 @@ export function TeamSection({
   return (
     <>
       <SettingsGroupLabel
-        className={title ? undefined : "mt-0"}
+        // A group with no page title above it sits flush at the top.
+        style={title ? undefined : { marginTop: 0 }}
         actions={
           <>
             <Button
@@ -242,7 +245,9 @@ function MemberRow({
       <SettingRowText>
         <SettingRowTitle>{member.name}</SettingRowTitle>
         {!compact && details.length > 0 && (
-          <SettingRowDescription className="truncate">
+          <SettingRowDescription
+            className={stylex.props(styles.truncate).className}
+          >
             {details.join(" · ")}
           </SettingRowDescription>
         )}
@@ -402,7 +407,7 @@ export function GithubMemberDialog({
               : "They can sign in with this GitHub account."
           }
         />
-        <form className="flex flex-col gap-3" onSubmit={submit}>
+        <form {...stylex.props(styles.form)} onSubmit={submit}>
           <Field label="GitHub username or profile link">
             <Input
               ref={githubRef}
@@ -419,24 +424,24 @@ export function GithubMemberDialog({
           <Button
             variant="primary"
             type="submit"
-            className="w-full"
+            xstyle={styles.fullWidth}
             disabled={!github.trim() || saving}
           >
             {saving ? "Adding…" : actionLabel}
           </Button>
           {inviteUrl && (
             <>
-              <div className="text-center text-supporting text-faint">Or</div>
+              <div {...stylex.props(styles.or)}>Or</div>
               <Button
                 variant="primary"
                 type="button"
-                className="w-full"
+                xstyle={styles.fullWidth}
                 icon={
                   <CopyCheck
                     copied={inviteCopy.copied}
                     idle={<IconLink size={20} />}
                     size={16}
-                    checkClassName="text-on-accent"
+                    checkClassName={stylex.props(styles.onAccent).className}
                   />
                 }
                 onClick={() =>
@@ -570,7 +575,7 @@ function MemberDialog({
               : "Commits, sessions, and access grants resolve through this person."
           }
         />
-        <form className="flex flex-col gap-3" onSubmit={submit}>
+        <form {...stylex.props(styles.form)} onSubmit={submit}>
           <Field label="Full name">
             <Input
               ref={nameRef}
@@ -604,7 +609,7 @@ function MemberDialog({
             </Field>
             <Field label="Slack member id">
               <Input
-                className="font-mono"
+                className={stylex.props(styles.mono).className}
                 value={slackId}
                 onChange={(e) => setSlackId(e.target.value)}
                 placeholder="U01ABCDEF"
@@ -644,3 +649,21 @@ function MemberDialog({
     </Modal.Root>
   );
 }
+
+const styles = stylex.create({
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  form: { display: "flex", flexDirection: "column", gap: space.s12 },
+  fullWidth: { width: "100%" },
+  or: {
+    textAlign: "center",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  onAccent: { color: color.onAccent },
+  mono: { fontFamily: font.mono },
+});

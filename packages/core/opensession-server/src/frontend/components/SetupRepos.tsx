@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../ui/button";
 import { Field, Input } from "../ui/input";
@@ -6,7 +7,24 @@ import { Popover } from "../ui/popover";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { Switch } from "../ui/switch";
 import { Menu } from "../ui/menu";
-import { cn } from "../ui/cn";
+import { focusStyles } from "../ui/focus-styles";
+import {
+  color,
+  controlHeight,
+  corner,
+  font,
+  geometry,
+  leading,
+  media,
+  motion,
+  opacity,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { setupRepos } from "../lib/onboarding.stylex";
 import { OptionSelect } from "../ui/select";
 import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { ListRow } from "../ui/list-row";
@@ -119,12 +137,11 @@ export function ReposSection({
       {/* The label is the count: the page and the wizard step are both
 			    already titled "Repositories", so repeating the word says
 			    nothing, while how many are registered is worth reading. */}
+      {/* The label already drops its top margin as a first child, which is
+          how it opens the setup wizard's repos step; there FirstMile also
+          sets its type (base-global.css). On the settings page it follows
+          the default-repository card and keeps the group's own gap. */}
       <SettingsGroupLabel
-        // first:mt-0 because this section opens the setup wizard's repos
-        // step, where the label needs no space above it. On the settings
-        // page it follows the default-repository card and keeps the
-        // group's own mt-9, which is what separates the two.
-        className={cn("first:mt-0", compact && "text-body text-fg/65")}
         actions={
           <Button
             size="sm"
@@ -146,7 +163,9 @@ export function ReposSection({
 			    pushing the registered repos down the page to browse a second
 			    list made the two read as one. Adding stays a detour. */}
       {pickerError && !pickerOpen && (
-        <InlineAlert className="mb-3">{pickerError}</InlineAlert>
+        <InlineAlert className={stylex.props(styles.alertBelow).className}>
+          {pickerError}
+        </InlineAlert>
       )}
       <Modal.Root open={pickerOpen} onOpenChange={setPickerOpen}>
         <Modal.Content width="xl" initialFocus={pickerInput}>
@@ -213,7 +232,8 @@ export function ReposSection({
           })
         )}
       </SettingCard>
-      <SettingsHint className={compact ? "text-fg/55" : undefined}>
+      {/* In the setup wizard FirstMile sets the hint's ink. */}
+      <SettingsHint>
         Commit <code>.agents/</code> scripts to set up worktrees and previews.
       </SettingsHint>
     </>
@@ -243,43 +263,49 @@ function RepositoryRow({
   if (onOpen)
     return (
       <ListRow
+        variant="bare"
         onClick={onOpen}
-        className="items-center gap-3 rounded-none px-5 py-3.5"
+        {...stylex.props(styles.openRow, focusStyles.ringInset)}
       >
         <RepoTile name={repo.id} size={28} />
-        <span
-          className="min-w-0 flex-1 truncate text-item-title font-medium text-fg"
-          title={repo.path}
-        >
+        <span {...stylex.props(styles.openRowTitle)} title={repo.path}>
           {repo.label}
         </span>
         <StateChip tone={lifecycle.tone} label={lifecycle.label} />
-        <IconChevronRight size={20} className="shrink-0 text-faint" />
+        <IconChevronRight
+          size={20}
+          className={stylex.props(styles.chevron).className}
+        />
       </ListRow>
     );
 
   return (
-    <SettingRow className="items-start">
+    <SettingRow style={ALIGN_START}>
       <RepoTileButton
         repo={appearance}
         id={repo.id}
         onChanged={onAppearanceChanged}
       />
       <SettingRowText>
-        <div className="flex items-center justify-between gap-2">
-          <SettingRowTitle className="min-w-0 truncate">
+        <div {...stylex.props(styles.titleRow)}>
+          <SettingRowTitle className={stylex.props(styles.truncate).className}>
             {repo.label}
           </SettingRowTitle>
-          <span className="hidden shrink-0 phone:inline-flex">
+          <span {...stylex.props(styles.chipPhone)}>
             <StateChip tone={lifecycle.tone} label={lifecycle.label} />
           </span>
         </div>
-        <SettingRowDescription className="truncate font-mono text-meta">
+        <SettingRowDescription
+          className={stylex.props(styles.truncate).className}
+          // The path in mono at the meta size: over the description's own
+          // type, which a class would only tie with.
+          style={PATH_TYPE}
+        >
           {repo.path}
         </SettingRowDescription>
       </SettingRowText>
-      <div className="flex shrink-0 items-center gap-2">
-        <span className="phone:hidden">
+      <div {...stylex.props(styles.rowEnd)}>
+        <span {...stylex.props(styles.chipDesktop)}>
           <StateChip tone={lifecycle.tone} label={lifecycle.label} />
         </span>
         <RepoActionsMenu
@@ -436,9 +462,12 @@ function RepoActionsMenu({
         />
         <Menu.Popup align="end" sideOffset={4}>
           <Menu.Item onClick={openBranchDialog}>
-            <IconBranches size={20} className="text-dim" />
-            <span className="min-w-0 flex-1 truncate">Default branch</span>
-            <Menu.Shortcut className="max-w-28 truncate font-mono">
+            <IconBranches
+              size={20}
+              className={stylex.props(styles.dim).className}
+            />
+            <span {...stylex.props(styles.menuLabel)}>Default branch</span>
+            <Menu.Shortcut className={stylex.props(styles.branch).className}>
               {defaultBranch}
             </Menu.Shortcut>
           </Menu.Item>
@@ -449,7 +478,7 @@ function RepoActionsMenu({
             onCheckedChange={(next) => void saveWorktreeMode(next)}
             closeOnClick
           >
-            <span className="min-w-0 flex-1 truncate">
+            <span {...stylex.props(styles.menuLabel)}>
               Use isolated worktrees
             </span>
             <Menu.Check on={isolatedWorktrees} />
@@ -461,7 +490,7 @@ function RepoActionsMenu({
             onClick={confirmRemove}
           >
             <IconTrash size={20} />
-            <span className="min-w-0 flex-1 truncate">
+            <span {...stylex.props(styles.menuLabel)}>
               {repo.isDefault
                 ? "Default repository can't be removed"
                 : "Remove repository"}
@@ -483,12 +512,12 @@ function RepoActionsMenu({
         disablePointerDismissal={saving === "branch"}
       >
         <Modal.Content initialFocus={branchInputRef}>
-          <form className="flex flex-col gap-4" onSubmit={saveBranch}>
+          <form {...stylex.props(styles.branchForm)} onSubmit={saveBranch}>
             <Modal.Header
               title={
-                <span className="flex items-center gap-2.5">
+                <span {...stylex.props(styles.branchTitle)}>
                   <RepoTile name={repo.id} size={28} />
-                  <span className="min-w-0 truncate">Default branch</span>
+                  <span {...stylex.props(styles.truncate)}>Default branch</span>
                 </span>
               }
               description={`Choose the branch new sessions use for ${repo.label}.`}
@@ -496,7 +525,7 @@ function RepoActionsMenu({
             <Field label="Branch">
               <Input
                 ref={branchInputRef}
-                className="font-mono"
+                className={stylex.props(styles.mono).className}
                 value={branch}
                 onChange={(event) => {
                   setBranch(event.target.value);
@@ -601,9 +630,10 @@ export function RepoTileButton({
   const tileButton = (
     <ListRow
       variant="bare"
-      className={cn(
-        "focus-ring flex shrink-0",
-        repo?.iconSource === "github" ? "rounded-full" : "rounded-sm",
+      {...stylex.props(
+        styles.tileButton,
+        focusStyles.ring,
+        repo?.iconSource === "github" ? styles.round : styles.squircle,
       )}
     />
   );
@@ -615,19 +645,19 @@ export function RepoTileButton({
           name={id}
           size={28}
           glow={glow}
-          className="ring-1 ring-inset ring-line"
+          className={stylex.props(styles.tileRing).className}
         />
       </Popover.Trigger>
-      <Popover.Popup className="w-62 p-3" initialFocus>
-        <div className="mb-2 text-meta font-medium text-dim">Icon</div>
+      <Popover.Popup
+        className={stylex.props(styles.iconPopup).className}
+        initialFocus
+      >
+        <div {...stylex.props(styles.iconHeading)}>Icon</div>
         {/* Faded while automatic is on: these choices aren't in effect.
 				    Still live, though — picking one is how you leave automatic,
 				    so the fade never becomes a mode you have to escape first. */}
         <div
-          className={cn(
-            "grid grid-cols-6 gap-2 transition-opacity duration-micro",
-            autoActive && "opacity-40",
-          )}
+          {...stylex.props(styles.choices, autoActive && styles.choicesAuto)}
         >
           {REPO_TILE_COLORS.map((color) => (
             <TileChoice
@@ -651,7 +681,7 @@ export function RepoTileButton({
           <img
             src={repoGithubAvatarUrl(id)}
             alt=""
-            className="hidden"
+            {...stylex.props(styles.hidden)}
             onLoad={() => setAvatarOk(true)}
             onError={() => setAvatarOk(false)}
           />
@@ -665,7 +695,7 @@ export function RepoTileButton({
               <img
                 src={repoGithubAvatarUrl(id)}
                 alt=""
-                className="h-full w-full rounded-control object-cover"
+                {...stylex.props(styles.choiceImage)}
               />
             </TileChoice>
           )}
@@ -681,7 +711,7 @@ export function RepoTileButton({
               )
             }
           >
-            <span className="flex h-full w-full items-center justify-center rounded-control border border-dashed border-line text-dim">
+            <span {...stylex.props(styles.upload)}>
               <IconArrowUpToLine size={20} />
             </span>
           </TileChoice>
@@ -689,13 +719,11 @@ export function RepoTileButton({
         {/* The default, as a switch: it's a mode, not a thirteenth
 				    choice. Off pins whatever it was giving, so leaving
 				    automatic never lands the repo somewhere it wasn't. */}
-        <label className="mt-3 flex cursor-pointer items-center gap-2 pt-1">
-          <span className="h-5 w-5 shrink-0">
+        <label {...stylex.props(styles.auto)}>
+          <span {...stylex.props(styles.autoTile)}>
             <LetterTile id={id} color={repo?.autoColor} />
           </span>
-          <span className="min-w-0 flex-1 text-control-label text-fg">
-            Automatic
-          </span>
+          <span {...stylex.props(styles.autoLabel)}>Automatic</span>
           <Switch
             checked={autoActive}
             disabled={busy}
@@ -708,14 +736,18 @@ export function RepoTileButton({
             }
           />
         </label>
-        <div className="mt-1.5 text-supporting leading-relaxed text-faint">
+        <div {...stylex.props(styles.autoHint)}>
           {busy
             ? "Working…"
             : avatarOk
               ? `Automatic keeps this repo on a color no other repo has. The avatar is ${repo?.ghRepo?.split("/")[0]}’s. Every repo that owner has shows the same picture.`
               : "Automatic keeps this repo on a color no other repo has."}
         </div>
-        {error && <InlineAlert className="mt-2">{error}</InlineAlert>}
+        {error && (
+          <InlineAlert className={stylex.props(styles.alertAbove).className}>
+            {error}
+          </InlineAlert>
+        )}
       </Popover.Popup>
     </Popover.Root>
   );
@@ -743,9 +775,10 @@ function TileChoice({
       aria-pressed={!!active}
       disabled={disabled}
       onClick={onClick}
-      className={cn(
-        "focus-ring size-7 rounded-control transition-transform hover:scale-grow",
-        active && "ring-2 ring-fg ring-offset-2 ring-offset-panel",
+      {...stylex.props(
+        styles.choice,
+        focusStyles.ring,
+        active && styles.choiceActive,
       )}
     >
       {children}
@@ -758,11 +791,10 @@ function TileChoice({
 function LetterTile({ id, color }: { id: string; color?: string }) {
   return (
     <span
-      className="flex h-full w-full items-center justify-center rounded-control text-item-title font-bold"
-      style={{
-        background: repoIconFill(color ?? repoColor(id)),
-        color: REPO_TILE_INK,
-      }}
+      {...stylex.props(
+        styles.letter,
+        styles.letterFill(repoIconFill(color ?? repoColor(id)), REPO_TILE_INK),
+      )}
     >
       {repoLetter(id)}
     </span>
@@ -901,16 +933,14 @@ function RepoPickRow({
   onAdd: () => void;
 }) {
   return (
-    <div className="flex items-center gap-3 border-b border-line px-1 py-2 last:border-b-0">
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate text-control-label font-medium text-fg">
-            {repo.fullName}
-          </span>
+    <div {...stylex.props(styles.pick)}>
+      <div {...stylex.props(styles.grow)}>
+        <div {...stylex.props(styles.pickTitle)}>
+          <span {...stylex.props(styles.pickName)}>{repo.fullName}</span>
           {repo.private && <Badge>private</Badge>}
         </div>
         {repo.description && (
-          <div className="mt-0.5 truncate text-supporting text-faint">
+          <div {...stylex.props(styles.pickDescription)}>
             {repo.description}
           </div>
         )}
@@ -999,22 +1029,28 @@ function AddRepoPicker({
     // No surface of its own: the dialog is already the card this sits on.
     <div>
       {pendingRepo && (
-        <div className="flex min-h-60 flex-col items-center justify-center text-center">
-          <LoadingState className="max-w-full [&>div]:max-w-full">
-            <span className="max-w-full break-all">
+        <div {...stylex.props(styles.pending)}>
+          <LoadingState
+            // Its label line keeps to the column (base-global.css).
+            data-setup-pending=""
+            className={stylex.props(styles.fullWidth).className}
+          >
+            <span {...stylex.props(styles.pendingName)}>
               {PENDING_VERB[pendingRepo.action].slice(0, -1)}{" "}
               {pendingRepo.label}…
             </span>
           </LoadingState>
-          <p className="m-0 mt-2 max-w-[38ch] text-supporting leading-relaxed text-dim">
+          <p {...stylex.props(styles.pendingNote)}>
             You can close this window. The repository will appear here when it
             is ready.
           </p>
         </div>
       )}
-      <div className={pendingRepo ? "hidden" : undefined}>
+      <div {...stylex.props(!!pendingRepo && styles.hidden)}>
         <Segmented
-          className={cn("mb-3 w-full", fixedMode && "hidden")}
+          fill
+          xstyle={styles.source}
+          style={fixedMode ? HIDDEN : undefined}
           label="Repository source"
           value={mode}
           onValueChange={(value) => {
@@ -1023,18 +1059,9 @@ function AddRepoPicker({
             setError(null);
           }}
         >
-          <SegmentedOption
-            value="remote"
-            className="flex flex-1 justify-center"
-          >
-            Remote
-          </SegmentedOption>
-          <SegmentedOption value="local" className="flex flex-1 justify-center">
-            Local folder
-          </SegmentedOption>
-          <SegmentedOption value="new" className="flex flex-1 justify-center">
-            New
-          </SegmentedOption>
+          <SegmentedOption value="remote">Remote</SegmentedOption>
+          <SegmentedOption value="local">Local folder</SegmentedOption>
+          <SegmentedOption value="new">New</SegmentedOption>
         </Segmented>
         {mode === "new" && (
           <NewRepoForm
@@ -1045,13 +1072,13 @@ function AddRepoPicker({
         )}
         {mode === "local" && (
           <>
-            <div className="text-supporting leading-relaxed text-dim">
+            <div {...stylex.props(styles.prose)}>
               Use a Git checkout on the server with a working origin remote.
             </div>
-            <div className="mt-2.5 flex items-center gap-2 phone:flex-col phone:items-stretch">
+            <div {...stylex.props(styles.entry, styles.stackOnPhone)}>
               <Input
                 ref={inputRef}
-                className="min-w-0 flex-1 font-mono"
+                className={stylex.props(styles.entryField).className}
                 value={localPath}
                 onChange={(e) => setLocalPath(e.target.value)}
                 placeholder="/srv/repos/repository"
@@ -1073,7 +1100,7 @@ function AddRepoPicker({
             </div>
           </>
         )}
-        <div className={mode === "remote" ? undefined : "hidden"}>
+        <div {...stylex.props(mode !== "remote" && styles.hidden)}>
           <RemoteRepoPicker
             active={mode === "remote" && !pendingRepo}
             inputRef={inputRef}
@@ -1081,7 +1108,11 @@ function AddRepoPicker({
           />
         </div>
       </div>
-      {error && <InlineAlert className="mt-2.5">{error}</InlineAlert>}
+      {error && (
+        <InlineAlert className={stylex.props(styles.alertAfter).className}>
+          {error}
+        </InlineAlert>
+      )}
     </div>
   );
 }
@@ -1224,12 +1255,12 @@ function RemoteRepoPicker({
       ) : browse && browse.source !== null ? (
         <>
           {browse.source === "app" && installations.length > 1 && (
-            <div className="mb-2 flex items-center gap-2 phone:flex-col phone:items-stretch">
-              <span className="shrink-0 text-supporting text-dim">
+            <div {...stylex.props(styles.installation, styles.stackOnPhone)}>
+              <span {...stylex.props(styles.installationLabel)}>
                 Default installation
               </span>
               <OptionSelect
-                className="min-w-0 flex-1"
+                className={stylex.props(styles.grow).className}
                 size="sm"
                 label="Default GitHub App installation"
                 value={selectedInstallation}
@@ -1246,10 +1277,12 @@ function RemoteRepoPicker({
             </div>
           )}
           {switchError && (
-            <InlineAlert className="mb-2">{switchError}</InlineAlert>
+            <InlineAlert className={stylex.props(styles.alertTight).className}>
+              {switchError}
+            </InlineAlert>
           )}
           {(browse.unavailableInstallations?.length ?? 0) > 0 && (
-            <InlineAlert className="mb-2">
+            <InlineAlert className={stylex.props(styles.alertTight).className}>
               Couldn&rsquo;t load repositories from{" "}
               {browse.unavailableInstallations?.join(", ")}.
             </InlineAlert>
@@ -1267,9 +1300,9 @@ function RemoteRepoPicker({
             autoCapitalize="none"
             spellCheck={false}
           />
-          <div className="mt-2 max-h-80 overflow-y-auto">
+          <div {...stylex.props(styles.list, styles.listTall)}>
             {filtered.length === 0 ? (
-              <EmptyState placement="row" className="px-1">
+              <EmptyState placement="row" style={EMPTY_INSET}>
                 {browse.repos.length > 0 || browse.source !== "app"
                   ? "No repositories match."
                   : emptyAppInstallationMessage(browse)}
@@ -1285,7 +1318,7 @@ function RemoteRepoPicker({
               ))
             )}
           </div>
-          <div className="mt-2 text-meta text-faint">
+          <div {...stylex.props(styles.listNote)}>
             {browse.source === "user"
               ? "Browsing the connected account."
               : "Only repositories shared with the GitHub App are listed."}
@@ -1293,7 +1326,7 @@ function RemoteRepoPicker({
         </>
       ) : (
         <>
-          <div className="text-supporting leading-relaxed text-dim">
+          <div {...stylex.props(styles.prose)}>
             {browseFailed ? (
               <>Couldn&rsquo;t load the GitHub repo list right now.</>
             ) : browse?.appConfigured ? (
@@ -1323,7 +1356,7 @@ function RemoteRepoPicker({
             You can still register a repo by name:
           </div>
           {browse?.appConfigured && installations.length > 0 && (
-            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <div {...stylex.props(styles.entry, styles.wrap)}>
               {installations.map((installation) => (
                 <Button
                   key={installation.login}
@@ -1336,12 +1369,14 @@ function RemoteRepoPicker({
             </div>
           )}
           {switchError && (
-            <InlineAlert className="mt-2">{switchError}</InlineAlert>
+            <InlineAlert className={stylex.props(styles.alertAbove).className}>
+              {switchError}
+            </InlineAlert>
           )}
-          <div className="mt-2.5 flex items-center gap-2">
+          <div {...stylex.props(styles.entry)}>
             <Input
               ref={inputRef}
-              className="flex-1 font-mono"
+              className={stylex.props(styles.manualField).className}
               value={manual}
               onChange={(e) => setManual(e.target.value)}
               placeholder="owner/name or GitHub URL"
@@ -1364,7 +1399,7 @@ function RemoteRepoPicker({
         </>
       )}
       {browse && browseFailed && (
-        <InlineAlert className="mt-2">
+        <InlineAlert className={stylex.props(styles.alertAbove).className}>
           Couldn’t refresh GitHub repositories. Try again.
         </InlineAlert>
       )}
@@ -1381,17 +1416,15 @@ function RemoteRepoPicker({
       )}
       {(csConfigured || csError) && (
         <>
-          <div className="mt-3 border-t border-line pt-3 text-meta font-medium text-dim">
-            code.storage
-          </div>
+          <div {...stylex.props(styles.codeStorage)}>code.storage</div>
           {csError ? (
-            <InlineAlert className="mt-1.5">
+            <InlineAlert className={stylex.props(styles.alertClose).className}>
               code.storage is configured but its repo list failed: {csError}
             </InlineAlert>
           ) : (
-            <div className="mt-1 max-h-60 overflow-y-auto">
+            <div {...stylex.props(styles.list, styles.listShort)}>
               {csFiltered.length === 0 ? (
-                <EmptyState placement="row" className="px-1">
+                <EmptyState placement="row" style={EMPTY_INSET}>
                   {filter.trim()
                     ? "No code.storage repositories match."
                     : "No repositories visible to the org's signing key."}
@@ -1415,3 +1448,295 @@ function RemoteRepoPicker({
     </>
   );
 }
+
+/** Over a primitive's own value, which a class would only tie with. */
+const ALIGN_START: React.CSSProperties = { alignItems: "flex-start" };
+const PATH_TYPE: React.CSSProperties = {
+  fontFamily: font.mono,
+  fontSize: text.meta,
+  fontWeight: weight.regular,
+};
+const EMPTY_INSET: React.CSSProperties = { paddingInline: space.s4 };
+const HIDDEN: React.CSSProperties = { display: "none" };
+
+const styles = stylex.create({
+  truncate: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  hidden: { display: "none" },
+  dim: { color: color.dim },
+  mono: { fontFamily: font.mono },
+  grow: { minWidth: 0, flex: 1 },
+  fullWidth: { maxWidth: "100%" },
+  alertBelow: { marginBottom: space.s12 },
+  alertTight: { marginBottom: space.s8 },
+  alertAbove: { marginTop: space.s8 },
+  alertAfter: { marginTop: space.s10 },
+  alertClose: { marginTop: space.s6 },
+  /** A repo row that opens its page: ListRow's row, edge to edge. */
+  openRow: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s12,
+    textAlign: "left",
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    borderRadius: 0,
+    paddingInline: space.s20,
+    paddingBlock: space.s14,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+      ":is([aria-current])": color.selected,
+    },
+    color: { default: null, ":is([aria-current])": color.fg },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  openRowTitle: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  chevron: { flexShrink: 0, color: color.faint },
+  titleRow: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s8,
+  },
+  /** The lifecycle chip sits by the title on a phone, by the menu otherwise. */
+  chipPhone: {
+    display: { default: "none", [media.phone]: "inline-flex" },
+    flexShrink: 0,
+  },
+  chipDesktop: { display: { default: null, [media.phone]: "none" } },
+  rowEnd: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  menuLabel: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  branch: {
+    maxWidth: setupRepos.branchMaxWidth,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontFamily: font.mono,
+  },
+  branchForm: { display: "flex", flexDirection: "column", gap: space.s16 },
+  branchTitle: { display: "flex", alignItems: "center", gap: space.s10 },
+  /** The tile is the control: a picture button cut to the tile's corner. */
+  tileButton: { display: "flex", flexShrink: 0 },
+  round: { borderRadius: radius.pill },
+  squircle: { borderRadius: radius.sm, ["cornerShape"]: corner.squircle },
+  tileRing: { boxShadow: setupRepos.tileRing },
+  iconPopup: { width: setupRepos.iconPopupWidth, padding: space.s12 },
+  iconHeading: {
+    marginBottom: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  /** Faded while automatic is on: these choices aren't in effect. */
+  choices: {
+    display: "grid",
+    gridTemplateColumns: "repeat(6, minmax(0, 1fr))",
+    gap: space.s8,
+    transitionProperty: "opacity",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  choicesAuto: { opacity: opacity.disabled },
+  choiceImage: {
+    height: "100%",
+    width: "100%",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    objectFit: "cover",
+  },
+  upload: {
+    display: "flex",
+    height: "100%",
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "dashed",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    color: color.dim,
+  },
+  auto: {
+    marginTop: space.s12,
+    display: "flex",
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s8,
+    paddingTop: space.s4,
+  },
+  autoTile: { height: space.s20, width: space.s20, flexShrink: 0 },
+  autoLabel: {
+    minWidth: 0,
+    flex: 1,
+    fontSize: text.label,
+    color: color.fg,
+  },
+  autoHint: {
+    marginTop: space.s6,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.faint,
+  },
+  choice: {
+    width: geometry.popupRow,
+    height: geometry.popupRow,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    transitionProperty: "transform, translate, scale, rotate",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    scale: {
+      default: null,
+      ":hover": { default: null, [media.hover]: setupRepos.choiceGrow },
+    },
+  },
+  choiceActive: { boxShadow: setupRepos.choiceRing },
+  letter: {
+    display: "flex",
+    height: "100%",
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    fontSize: text.itemTitle,
+    fontWeight: weight.bold,
+  },
+  letterFill: (background: string, ink: string) => ({
+    background,
+    color: ink,
+  }),
+  pick: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s12,
+    borderBottomStyle: "solid",
+    borderBottomWidth: { default: stroke.hairline, ":last-child": 0 },
+    borderBottomColor: color.line,
+    paddingInline: space.s4,
+    paddingBlock: space.s8,
+  },
+  pickTitle: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s8,
+  },
+  pickName: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  pickDescription: {
+    marginTop: space.s2,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  pending: {
+    display: "flex",
+    minHeight: setupRepos.pendingMinHeight,
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    textAlign: "center",
+  },
+  pendingName: { maxWidth: "100%", wordBreak: "break-all" },
+  pendingNote: {
+    margin: 0,
+    marginTop: space.s8,
+    maxWidth: setupRepos.noteMeasure,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  source: { marginBottom: space.s12 },
+  prose: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.relaxed,
+    color: color.dim,
+  },
+  entry: {
+    marginTop: space.s10,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  stackOnPhone: {
+    flexDirection: { default: null, [media.phone]: "column" },
+    alignItems: { default: "center", [media.phone]: "stretch" },
+  },
+  wrap: { flexWrap: "wrap" },
+  entryField: { minWidth: 0, flex: 1, fontFamily: font.mono },
+  manualField: { flex: 1, fontFamily: font.mono },
+  installation: {
+    marginBottom: space.s8,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+  installationLabel: {
+    flexShrink: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  list: { overflowY: "auto" },
+  listTall: { marginTop: space.s8, maxHeight: setupRepos.listMaxHeight },
+  listShort: { marginTop: space.s4, maxHeight: setupRepos.csListMaxHeight },
+  listNote: {
+    marginTop: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  codeStorage: {
+    marginTop: space.s12,
+    borderTopStyle: "solid",
+    borderTopWidth: stroke.hairline,
+    borderTopColor: color.line,
+    paddingTop: space.s12,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+});
