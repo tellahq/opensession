@@ -42,7 +42,11 @@ export function isChartMogulRange(value: unknown): value is ChartMogulRange {
 }
 
 export type ChartMogulActivityType =
-  "new_biz" | "expansion" | "contraction" | "churn" | "reactivation";
+  | "new_biz"
+  | "expansion"
+  | "contraction"
+  | "churn"
+  | "reactivation";
 
 export interface ChartMogulPoint {
   date: string;
