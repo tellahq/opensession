@@ -108,28 +108,6 @@ export function IconArrowDown(p: IconProps) {
   );
 }
 
-/** A short arrow, for a glyph that sits beside a label inside a button
- *  (Push, Pull): the full-height arrow towers over the cap height there.
- *  Same head angle as IconArrowUp/Down, about 60% of the length: a touch
- *  taller than the label's capitals. */
-export function IconArrowUpShort(p: IconProps) {
-  return (
-    <Svg {...p}>
-      <path {...stroke} d="M16 11.25L12 7.25L8 11.25" />
-      <path {...stroke} d="M12 16.5V8.25" />
-    </Svg>
-  );
-}
-
-export function IconArrowDownShort(p: IconProps) {
-  return (
-    <Svg {...p}>
-      <path {...stroke} d="M16 12.75L12 16.75L8 12.75" />
-      <path {...stroke} d="M12 7.5v8.25" />
-    </Svg>
-  );
-}
-
 /** Arrow down into a tray: save a file, where IconArrowDown is a direction. */
 export function IconDownload(p: IconProps) {
   return (
