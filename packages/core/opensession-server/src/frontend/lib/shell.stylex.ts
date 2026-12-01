@@ -19,6 +19,8 @@ export const tabScale = stylex.defineConsts({
   /** The tabs' width cap, and in a split strip never past the column. */
   width: "200px",
   maxWidth: "min(200px, 100cqw)",
+  /** A workspace's only tab, wider so more of its title shows. */
+  widthSolo: "280px",
   /** An attached tab's fill: the page, or the page tinted by its swatch. */
   fill: "var(--bg)",
   fillColored: "color-mix(in srgb, var(--tab-color) 14%, var(--bg))",
