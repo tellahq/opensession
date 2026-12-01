@@ -67,7 +67,6 @@ import { SessionReportsPanel } from "../SessionReportsPanel";
 import { SessionDatabasesPanel } from "../SessionDatabasesPanel";
 import { SpinOffDialog, SpinOffMenu, type SpinOffFlavor } from "../SpinOffMenu";
 import { StagingLink } from "../StagingLink";
-import { UsageMeter } from "../UsageMeter";
 import { UserAvatar } from "../UserAvatar";
 import { WorkflowPanel } from "../WorkflowPanel";
 import type { PanelBrowserFrame } from "../../lib/panel-browser-frame";
@@ -124,11 +123,6 @@ import { metadataModelLabel } from "./model-labels";
 import { SessionBanners } from "../SessionBanners";
 import { getCurrentUser } from "../UserPicker";
 import {
-  HEADER_SESSIONBAR,
-  HEADER_SESSIONBAR_MODEL,
-  HEADER_SESSIONBAR_SEP,
-} from "../../lib/app-header-classes";
-import {
   infoTopbarClass,
   infoTopbarTitleClass,
 } from "../../lib/session-viewer-classes";
@@ -157,7 +151,7 @@ interface ChromeLayout {
   topbarEl: HTMLElement | null | undefined;
   headerActionsEl: HTMLElement | null | undefined;
   headerRepoEl: HTMLElement | null | undefined;
-  headerModelEl: HTMLElement | null | undefined;
+  headerStatusEl: HTMLElement | null | undefined;
   headerRef: RefObject<HTMLDivElement | null>;
   headerActionsRef: RefObject<HTMLDivElement | null>;
   panelAvailable: boolean;
@@ -471,7 +465,7 @@ export function SessionViewerChrome({
     topbarEl,
     headerActionsEl,
     headerRepoEl,
-    headerModelEl,
+    headerStatusEl,
     headerRef,
     headerActionsRef,
     panelAvailable,
@@ -1748,64 +1742,13 @@ export function SessionViewerChrome({
           ),
           headerRepoEl,
         )}
-      {/* Compact "session bar" under the mobile top-bar title: it just *shows*
-			    the session's model (no per-item dropdowns) — tapping it (or the
-			    title above) opens the settings menu where they, and every other
-			    workspace/session setting, can be changed. */}
+      {/* The phone title is just the workspace name: the model and usage
+			    live with the composer at the bottom. The running dot rides the
+			    title row's trailing edge, so the name never shifts. */}
       {isPhone &&
-        headerModelEl &&
-        (hasWorkspace || effectiveModel || models.length > 0) &&
-        createPortal(
-          <span
-            className={`${HEADER_SESSIONBAR} session-settings-trigger`}
-            role="button"
-            tabIndex={0}
-            title="Workspace & session settings"
-            onClick={() =>
-              // The metadata line is a React portal, so its clicks bubble
-              // through this component's tree — not App's title button. Fire
-              // the same event so tapping repo/model/cost opens the info page.
-              window.dispatchEvent(
-                new Event("opensession:toggle-session-settings"),
-              )
-            }
-          >
-            {/* The engine-running status dot rides the metadata line on
-						    phones (it used to sit next to the title) so the name stays
-						    steady and the working state reads alongside model · cost. */}
-            {isRunningLive && <PulseDot size={7} />}
-            {/* Repo now leads the pill (portaled into headerRepoEl in front of
-						    the title), so the metadata line is just model · cost. The id
-						    has its own friendly fallback, so the optimistic shell can name
-						    it before this view's catalog fetch finishes. */}
-            {effectiveModel && (
-              <span className={HEADER_SESSIONBAR_MODEL}>
-                {/* Drop the "Claude " prefix — "Opus 4.8" reads fine in the
-								    thin subtitle and leaves room for the cost meter. */}
-                {metadataModelLabel(effectiveModel, models).replace(
-                  /^Claude[\s-]+/i,
-                  "",
-                )}
-              </span>
-            )}
-            {/* Cost/context stays in the phone session bar, after the model and
-						    restyled to the subtitle's size and colour. The cache rate stays
-						    off: the line
-						    is a pill capped by the screen, and "92% cached" was winning
-						    that fight against the model name — the thing you actually
-						    read to know what you are talking to. The full breakdown is
-						    one tap away in the meter's own popup. */}
-            {usage && usage.turns > 0 && (
-              <>
-                <span className={HEADER_SESSIONBAR_SEP} aria-hidden="true">
-                  ·
-                </span>
-                <UsageMeter usage={usage} />
-              </>
-            )}
-          </span>,
-          headerModelEl,
-        )}{" "}
+        headerStatusEl &&
+        isRunningLive &&
+        createPortal(<PulseDot size={7} />, headerStatusEl)}{" "}
       <SessionBanners
         session={session}
         onHeightChange={setBannerHeight}

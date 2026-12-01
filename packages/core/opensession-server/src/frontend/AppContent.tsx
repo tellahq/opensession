@@ -263,8 +263,8 @@ export function AppContent({
     mobileTopbar: {
       appHeaderEl,
       setAppHeaderEl,
-      headerModelEl,
-      setHeaderModelEl,
+      headerStatusEl,
+      setHeaderStatusEl,
       headerRepoEl,
       setHeaderRepoEl,
       headerActionsEl,
@@ -1134,7 +1134,7 @@ export function AppContent({
       portals={{
         topbarEl,
         headerActionsEl,
-        headerModelEl,
+        headerStatusEl,
         headerRepoEl,
         rightPanelEl,
       }}
@@ -1290,7 +1290,7 @@ export function AppContent({
                 commandMenuRef={commandMenuRef}
                 setAppHeaderEl={setAppHeaderEl}
                 setHeaderRepoEl={setHeaderRepoEl}
-                setHeaderModelEl={setHeaderModelEl}
+                setHeaderStatusEl={setHeaderStatusEl}
                 setHeaderActionsEl={setHeaderActionsEl}
               />
             )}

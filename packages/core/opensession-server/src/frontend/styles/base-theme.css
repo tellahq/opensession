@@ -1155,6 +1155,10 @@ html[data-accent="green"] {
   :root {
     --composer-shadow:
       0 2px 6px rgba(0, 0, 0, 0.16), 0 4px 20px rgba(0, 0, 0, 0.2);
+    /* Open on a phone, the field moves to its own line above the toolbar, and
+       the desktop corner made that two-row box read as a fat capsule. The
+       resting one-row pill stays fully round (Composer.tsx). */
+    --composer-radius: calc(18px * var(--rf));
   }
   html[data-theme="light"] {
     --composer-shadow:

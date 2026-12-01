@@ -4,19 +4,16 @@ import type {
   ContextBreakdown,
   ContextSectionKind,
 } from "@tellahq/opensession-protocol/events";
-import { Popover } from "../ui/popover";
-import { Button } from "../ui/button";
 import { cn } from "../ui/cn";
 import { Dot } from "../ui/status";
 import { fmtTokens, fmtUsd } from "../lib/usage-format";
 
 /**
- * Compact live cost + context readout for the mobile session bar. Shows the
- * running API-equivalent USD spend for the conversation and a ring gauge of
- * how close the context is to being compacted; tap for what fills it (system
- * prompt, tools, instructions, the conversation) and the token totals. Cost
- * comes directly from the engine's completed provider messages. Hidden until
- * the first run reports usage.
+ * Cost and context readouts shared by the composer's usage bar, its ring and
+ * the model menu: the running API-equivalent USD spend for the conversation,
+ * a ring gauge of how close the context is to being compacted, and what fills
+ * it (system prompt, tools, instructions, the conversation) with the token
+ * totals. Cost comes directly from the engine's completed provider messages.
  */
 
 /** Fill-level color: neutral under 85%, red once the window is nearly full. */
@@ -284,51 +281,5 @@ export function UsageDetails({
         />
       </div>
     </div>
-  );
-}
-
-export function UsageMeter({
-  usage,
-  showCacheRate = false,
-}: {
-  usage: SessionUsage | undefined;
-  showCacheRate?: boolean;
-}) {
-  if (!usage || usage.turns === 0) return null;
-
-  const fill = contextFill(usage);
-  const totalIn =
-    usage.inputTokens + usage.cacheReadTokens + usage.cacheCreationTokens;
-  const cacheHit =
-    totalIn > 0 ? Math.round((usage.cacheReadTokens / totalIn) * 100) : 0;
-
-  return (
-    <Popover.Root>
-      <Popover.Trigger
-        openOnHover
-        delay={200}
-        closeDelay={100}
-        // A quiet readout you can open, not a plate you press: a ghost
-        // Button set in the session subtitle's line, at its size and ink.
-        render={<Button variant="ghost" size="inline" />}
-        aria-label="Conversation cost & context"
-      >
-        <UsageCost usage={usage} />
-        {fill.limit > 0 && (
-          <ContextRing frac={fill.frac} tone={fill.tone.stroke} size={10} />
-        )}
-        {showCacheRate && (
-          // Off by default, and the phone header's meter leaves it off: there
-          // the meter rides in the title pill's subtitle next to the model
-          // name, and the cache rate is the one thing on that line nobody
-          // navigates by — it was pushing "Opus 5 + Fable oracle" down to
-          // "Opus 5 + …".
-          <span className="tabular-nums text-dim">{cacheHit}% cached</span>
-        )}
-      </Popover.Trigger>
-      <Popover.Popup side="top" align="end" className="w-64 p-3 text-xs">
-        <UsageDetails usage={usage} />
-      </Popover.Popup>
-    </Popover.Root>
   );
 }
