@@ -1415,6 +1415,7 @@ export function AppContent({
                   <PaneTopRow
                     strip={tabStripShown && renderTabBar(null)}
                     pageRow={plainTitleRow}
+                    sidebarCollapsed={sidebarCollapsed}
                   >
                     <TopBar
                       className={cn(
