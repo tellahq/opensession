@@ -7,6 +7,7 @@ import type {
 } from "../../lib/api/slack-channels";
 import { fetchSlackUsers } from "../../lib/api/shipped-changes";
 import { fetchPermalink, fileSrc } from "../../lib/api/slack-channels";
+import { openLightbox } from "../../lib/media-lightbox";
 import { messageTime, replySummary, timeAgo } from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { copyToClipboard } from "../../lib/share-link";
@@ -138,6 +139,33 @@ function MessageVideo({
 }
 
 function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
+  // The message's images, browsed together in the app's lightbox.
+  const images = files.flatMap((file) =>
+    !file.video && file.thumb
+      ? [
+          {
+            kind: "image" as const,
+            src: fileSrc(file.full ?? file.thumb),
+            description: file.name,
+          },
+        ]
+      : [],
+  );
+  const openImage = (event: React.MouseEvent, file: (typeof files)[number]) => {
+    // A modified click still opens the file in Slack, in a new tab.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey)
+      return;
+    event.preventDefault();
+    const src = fileSrc(file.full ?? file.thumb ?? "");
+    openLightbox(
+      images,
+      Math.max(
+        0,
+        images.findIndex((image) => image.src === src),
+      ),
+      event.currentTarget.querySelector("img"),
+    );
+  };
   return (
     <div className="mt-1 flex flex-col gap-1">
       {files.map((file, index) =>
@@ -150,7 +178,9 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
               href={file.permalink}
               target="_blank"
               rel="noreferrer"
-              className="block w-fit max-w-[min(100%,480px)] overflow-hidden rounded-lg border border-line"
+              aria-label={`Open ${file.name}`}
+              onClick={(event) => openImage(event, file)}
+              className="block w-fit max-w-[min(100%,480px)] cursor-zoom-in overflow-hidden rounded-lg border border-line"
             >
               <img
                 src={fileSrc(file.thumb)}

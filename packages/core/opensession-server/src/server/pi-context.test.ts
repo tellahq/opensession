@@ -87,3 +87,33 @@ describe("context breakdown", () => {
     expect(contextBreakdown({ fixed, contextTokens: 0 })).toBeUndefined();
   });
 });
+
+describe("a session that compacts early", () => {
+  test("lowers the threshold on a large window", () => {
+    expect(compactionThresholdTokens(1_000_000, 60_000)).toBe(60_000);
+    expect(piCompactionReserveTokens(1_000_000, 60_000)).toBe(940_000);
+  });
+
+  test("never raises it past the window's own ceiling", () => {
+    expect(compactionThresholdTokens(50_000, 60_000)).toBe(50_000 - 16_384);
+    expect(piCompactionReserveTokens(50_000, 60_000)).toBeUndefined();
+  });
+
+  test("the breakdown reports the session's own threshold", () => {
+    const fixed = {
+      systemPrompt: 1000,
+      instructions: 0,
+      tools: 0,
+      mcpTools: 0,
+      skills: 0,
+    };
+    expect(
+      contextBreakdown({
+        fixed,
+        contextTokens: 20_000,
+        contextWindow: 1_000_000,
+        compactAt: 60_000,
+      })?.compactAtTokens,
+    ).toBe(60_000);
+  });
+});
