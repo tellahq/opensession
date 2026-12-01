@@ -142,6 +142,13 @@ html[data-material="glass"] {
     inset 0 1px 0 rgb(255 255 255 / 0.1),
     inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 2px 8px rgb(0 0 0 / 0.25),
     0 16px 40px -18px rgb(0 0 0 / 0.5);
+  /* A dashboard card: the composer's paper, thinner, and a softer shadow,
+     since a page holds a dozen of them. */
+  --glass-card-alpha: 55%;
+  --glass-card-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    inset 0 0 0 1px rgb(255 255 255 / 0.035), 0 1px 3px rgb(0 0 0 / 0.18),
+    0 12px 32px -18px rgb(0 0 0 / 0.45);
 }
 
 html[data-material="glass"][data-theme="light"] {
@@ -182,6 +189,10 @@ html[data-material="glass"][data-theme="light"] {
   --glass-composer-shadow:
     inset 0 1px 0 rgb(255 255 255 / 1), 0 0 0 1px rgb(0 0 0 / 0.06),
     0 2px 6px -2px rgb(0 0 0 / 0.06), 0 16px 40px -18px rgb(0 0 0 / 0.12);
+  --glass-card-alpha: 62%;
+  --glass-card-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.95), 0 0 0 1px rgb(0 0 0 / 0.035),
+    0 1px 3px -1px rgb(0 0 0 / 0.05), 0 12px 32px -18px rgb(0 0 0 / 0.1);
 }
 
 /* The chrome: the body behind the minibar and sidebar (`.app-body`,
@@ -349,6 +360,22 @@ html[data-material="glass"] .composer {
   background-image: var(--glass-composer-sheen);
   border-color: transparent;
   box-shadow: var(--glass-composer-shadow);
+}
+
+/* Dashboard cards (`[data-viz-card]`, VizCard in components/viz/chart-kit:
+   ChartMogul and Analytics): the composer's material rather than a flat
+   tone of the panel, so the charts and the input that asks about them are
+   one glass. Translucent, so the window's light comes through; the dots on
+   a chart ring in the same paper (`--viz-card-fill`). */
+html[data-material="glass"] [data-viz-card] {
+  --viz-card-fill: var(--composer-surface);
+  background-color: color-mix(
+    in srgb,
+    var(--composer-surface) var(--glass-card-alpha),
+    transparent
+  );
+  background-image: var(--glass-composer-sheen);
+  box-shadow: var(--glass-card-shadow);
 }
 
 /* The plate under the place you are in: a sidebar row (`[data-sidebar-row]`,

@@ -433,7 +433,7 @@ function ThreadPanel({
       >
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-divider-soft px-5">
           <div className="min-w-0 flex-1">
-            <span className="text-item-title font-bold text-fg">Thread</span>
+            <span className="text-label font-medium text-fg">Thread</span>
             <span className="ml-2 truncate text-meta text-faint">
               {channelLabel}
             </span>
@@ -734,15 +734,15 @@ function ConversationView({
                 aria-label={`${label} details`}
                 className="-ml-1.5 w-auto shrink items-center gap-2 rounded-lg px-1.5 py-1"
               >
-                <ConversationGlyph conversation={head} size={22} />
-                <h1 className="m-0 min-w-0 truncate text-dialog-title font-bold text-fg">
+                <ConversationGlyph conversation={head} size={20} />
+                <h1 className="m-0 min-w-0 truncate text-label font-medium text-fg">
                   {head.name}
                 </h1>
               </ListRow>
             ) : (
               <>
-                {head && <ConversationGlyph conversation={head} size={22} />}
-                <h1 className="m-0 min-w-0 truncate text-dialog-title font-bold text-fg">
+                {head && <ConversationGlyph conversation={head} size={20} />}
+                <h1 className="m-0 min-w-0 truncate text-label font-medium text-fg">
                   {head?.name ?? ""}
                 </h1>
               </>

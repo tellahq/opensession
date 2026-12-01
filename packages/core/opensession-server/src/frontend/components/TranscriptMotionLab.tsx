@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { AnimatePresence } from "motion/react";
+import * as stylex from "@stylexjs/stylex";
 import type { RunActivity } from "@tellahq/opensession-protocol/events";
 import { LiveTurnStore } from "../lib/live-turn-store";
 import * as transcriptMotionScenarios from "../lib/transcript-motion-scenarios";
@@ -16,6 +17,19 @@ import type {
 import { VIEWER_MESSAGES } from "../lib/session-viewer-classes";
 import { useSessionScroll } from "../hooks/useSessionScroll";
 import { Button } from "../ui/button";
+import { motionLabScale } from "../lib/transcript.stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  media,
+  radius,
+  shadow,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { SessionTranscript } from "./SessionTranscript";
 import { BusyInline } from "./session-viewer/busy-indicators";
 
@@ -77,21 +91,21 @@ export function TranscriptMotionLab({
 
   return (
     <main
-      className="flex h-dvh min-h-0 flex-col bg-surface text-fg"
+      {...stylex.props(styles.page)}
       data-transcript-motion-state={status}
       data-transcript-motion-seed={seed}
       data-transcript-motion-speed={speed}
       data-transcript-motion-profile={profile}
       data-transcript-motion-events={scenario.events.length}
     >
-      <header className="flex min-h-14 shrink-0 items-center justify-between gap-4 px-4 desktop:px-6">
-        <div className="min-w-0">
-          <h1 className="truncate text-item-title font-semibold">
+      <header {...stylex.props(styles.header)}>
+        <div {...stylex.props(styles.heading)}>
+          <h1 {...stylex.props(styles.truncate, styles.title)}>
             {profile === "progress"
               ? "Open Session · Progress updates"
               : "Transcript motion lab"}
           </h1>
-          <p className="truncate text-label text-faint">
+          <p {...stylex.props(styles.truncate, styles.subtitle)}>
             No network ·{" "}
             {profile === "stream"
               ? "10k · 100 deltas/s"
@@ -103,7 +117,7 @@ export function TranscriptMotionLab({
             · {speed}×
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div {...stylex.props(styles.actions)}>
           <Button
             variant="soft"
             onClick={() => {
@@ -291,7 +305,7 @@ function TranscriptMotionPlayer({
 
   return (
     <section
-      className="flex min-h-0 flex-1 flex-col"
+      {...stylex.props(styles.stage)}
       data-transcript-motion-event={eventIndex}
       style={style}
     >
@@ -324,11 +338,67 @@ function TranscriptMotionPlayer({
         </AnimatePresence>
         <div ref={spacerRef} aria-hidden="true" />
       </div>
-      <div className="mx-auto flex min-h-16 w-full max-w-[var(--session-col)] shrink-0 items-center px-4">
-        <div className="flex min-h-11 w-full items-center rounded-control bg-panel px-3.5 text-body text-faint smooth-shadow-xs">
-          Synthetic composer
-        </div>
+      <div {...stylex.props(styles.composerBand)}>
+        <div {...stylex.props(styles.composer)}>Synthetic composer</div>
       </div>
     </section>
   );
 }
+
+const styles = stylex.create({
+  page: {
+    display: "flex",
+    height: geometry.fullHeight,
+    minHeight: 0,
+    flexDirection: "column",
+    backgroundColor: color.page,
+    color: color.fg,
+  },
+  header: {
+    display: "flex",
+    minHeight: motionLabScale.header,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s16,
+    paddingInline: { default: space.s16, [media.desktop]: space.s24 },
+  },
+  heading: { minWidth: 0 },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  title: { fontSize: text.itemTitle, fontWeight: weight.strong },
+  subtitle: { fontSize: text.label, color: color.faint },
+  actions: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  stage: { display: "flex", minHeight: 0, flex: 1, flexDirection: "column" },
+  composerBand: {
+    marginInline: "auto",
+    display: "flex",
+    minHeight: motionLabScale.composerBand,
+    width: "100%",
+    maxWidth: geometry.sessionColumn,
+    flexShrink: 0,
+    alignItems: "center",
+    paddingInline: space.s16,
+  },
+  composer: {
+    display: "flex",
+    minHeight: controlHeight.touch,
+    width: "100%",
+    alignItems: "center",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    paddingInline: space.s14,
+    fontSize: text.body,
+    color: color.faint,
+    boxShadow: shadow.xs,
+  },
+});

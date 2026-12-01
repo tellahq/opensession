@@ -79,7 +79,8 @@ export interface SessionTabsLayout {
   showHistory?: boolean;
   /** Client-minted tab id available in the same optimistic render as the click. */
   morphingSessionId?: string | null;
-  /** Pointer control rectangle that the opening tab grows from. */
+  /** The + a pointer clicked to open the tab. Present only when the opening
+   *  tab should grow in (a click, motion allowed, desktop). */
   morphOrigin?: NewTabMorphOrigin | null;
   /** Where `moveAcross` lands — it names the menu item. */
   moveAcrossSide?: "left" | "right";

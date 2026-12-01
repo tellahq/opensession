@@ -10,6 +10,7 @@ import { RAIL_EDGE, RAIL_GUTTER, RAIL_W } from "../lib/message-rail";
 import { relativeTime } from "../lib/api";
 import { IconGitCommit, IconPencil, IconPullRequest } from "./icons";
 import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../ui/visually-hidden";
 import { Popover } from "../ui/popover";
 import { focusStyles } from "../ui/focus-styles";
 import {
@@ -20,7 +21,6 @@ import {
   motion,
   radius,
   space,
-  stroke,
   text,
   weight,
 } from "../ui/tokens.stylex";
@@ -454,7 +454,7 @@ export function MessageRail({ messages, containerRef, leaveLatest }: Props) {
         {/* A scrubber has nothing to announce until someone arrives on the
 				    keyboard, and then it has to announce every step. */}
         {keyboard && shown && (
-          <span aria-live="polite" {...stylex.props(railStyles.srOnly)}>
+          <span aria-live="polite" {...stylex.props(a11y.visuallyHidden)}>
             {`Message ${active + 1} of ${count}: ${shown.preview}`}
           </span>
         )}
@@ -515,18 +515,6 @@ const railStyles = stylex.create({
     },
     transitionDuration: motion.standard,
     transitionTimingFunction: motion.ease,
-  },
-  /** Read by assistive tech, not drawn. */
-  srOnly: {
-    position: "absolute",
-    width: stroke.hairline,
-    height: stroke.hairline,
-    padding: 0,
-    margin: `calc(-1 * ${stroke.hairline})`,
-    overflow: "hidden",
-    clipPath: "inset(50%)",
-    whiteSpace: "nowrap",
-    borderWidth: 0,
   },
   /** The card answers a question, it does not take one: every target is on
    *  the rail, so the pointer never has to reach it and the transcript

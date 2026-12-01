@@ -21,7 +21,6 @@ import { Tooltip } from "../../ui/tooltip";
 import {
   IconCopy,
   IconDotsVertical,
-  IconFile,
   IconArrowRight,
   IconLink,
   IconMail,
@@ -37,6 +36,7 @@ import {
 import { UserAvatar } from "../UserAvatar";
 import { ChannelComposer } from "./ChannelComposer";
 import { VideoPlayer } from "../media/VideoPlayer";
+import { AudioClip, FileCard } from "./MessageFileCards";
 import { EmojiPicker } from "./EmojiPicker";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
@@ -192,17 +192,10 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
               />
             </a>
           </div>
+        ) : file.audio ? (
+          <AudioClip key={index} file={file} audio={file.audio} />
         ) : (
-          <a
-            key={index}
-            href={file.permalink}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex w-fit max-w-full items-center gap-2 rounded-lg border border-line px-3 py-2 text-body text-fg no-underline hover:bg-hover"
-          >
-            <IconFile size={20} className="shrink-0 text-dim" />
-            <span className="truncate">{file.name}</span>
-          </a>
+          <FileCard key={index} file={file} />
         ),
       )}
     </div>
@@ -484,13 +477,13 @@ export function ChannelMessageRow({
                   name={message.userName}
                   avatarUrl={message.avatarUrl}
                   trigger={
-                    <ListRow className="min-h-0 w-auto p-0 text-body leading-body font-bold text-fg hover:underline" />
+                    <ListRow className="min-h-0 w-auto p-0 text-body leading-body font-semibold text-fg hover:underline" />
                   }
                 >
                   {message.userName}
                 </PersonPopover>
               ) : (
-                <span className="select-text text-body leading-body font-bold text-fg">
+                <span className="select-text text-body leading-body font-semibold text-fg">
                   {message.userName}
                 </span>
               )}
@@ -589,7 +582,9 @@ export function ChannelMessageRow({
         {!editing && !message.pending && (
           <div
             className={cn(
-              "absolute -top-5 right-5 z-sticky flex items-center gap-0.5 rounded-lg border border-line bg-panel p-1 shadow-ring-sm",
+              // The floating popup's paper and ring, so a tinted theme tints
+              // it the way it tints menus.
+              "absolute -top-5 right-5 z-sticky flex items-center gap-0.5 rounded-lg bg-popup-glass p-1 [backdrop-filter:var(--popup-blur)] [--smooth-ring-color:var(--floating-ring)] smooth-shadow-ring-sm",
               // Hidden bars take no taps, or they would cover the text above.
               // ui-audit-keep: Slack's message hover bar; touch opens the same actions with a long press.
               "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 has-[[data-popup-open]]:pointer-events-auto has-[[data-popup-open]]:opacity-100",

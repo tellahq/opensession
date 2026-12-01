@@ -1,12 +1,27 @@
 import React from "react";
+import * as stylex from "@stylexjs/stylex";
 import type { SessionWalkthrough } from "../lib/types";
 import { renderMarkdown } from "../lib/markdown";
+import { walkthroughScale } from "../lib/transcript.stylex";
 import {
-  WALKTHROUGH_LABEL_CLASS,
   WALKTHROUGH_LABEL_TEXT,
-  WALKTHROUGH_LABEL_TONE,
+  walkthroughLabelStyles,
 } from "../lib/walkthrough-label";
-import { cn } from "../ui/cn";
+import {
+  color,
+  controlHeight,
+  corner,
+  leading,
+  media,
+  motion,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
 import { MediaButton } from "../ui/media-button";
 import { Dot } from "../ui/status";
 import { IconPlayRectangle } from "./icons";
@@ -35,10 +50,139 @@ const mediaUrl = (path: string) => `/media?path=${encodeURIComponent(path)}`;
  * is translucent ink, and painted straight onto the picture it is the wash
  * that let a white screenshot through in the first place.
  */
-const SHOT_LABEL = cn(
-  WALKTHROUGH_LABEL_CLASS,
-  "pointer-events-none absolute left-2 top-2",
-);
+const styles = stylex.create({
+  card: {
+    marginBottom: space.s16,
+    borderRadius: radius.xl,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: tint.line60,
+    backgroundColor: color.page,
+    padding: space.s16,
+    boxShadow: shadow.xs,
+    ["cornerShape"]: corner.squircle,
+  },
+  head: {
+    marginBottom: space.s8,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+  },
+  headIcon: { color: color.faint },
+  headLabel: {
+    fontSize: text.label,
+    lineHeight: leading.small,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  body: {
+    marginTop: space.s12,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s20,
+  },
+  summary: { paddingInline: space.s2 },
+  summaryTitle: {
+    margin: 0,
+    marginBottom: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    lineHeight: leading.box16,
+    color: color.faint,
+  },
+  summaryText: {
+    maxWidth: walkthroughScale.summaryMax,
+    fontSize: text.label,
+    lineHeight: leading.box20,
+    textWrap: "pretty",
+    overflowWrap: "anywhere",
+    color: color.dim,
+  },
+  figure: { margin: 0 },
+  demoCaption: {
+    marginBottom: space.s8,
+    display: "flex",
+    minHeight: controlHeight.xs,
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s2,
+    fontSize: text.label,
+    lineHeight: leading.small,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  demoLabel: { flexShrink: 0 },
+  demoTitle: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  video: {
+    width: "100%",
+    borderRadius: radius.md,
+    backgroundColor: color.mask,
+    boxShadow: walkthroughScale.videoRing,
+    ["cornerShape"]: corner.squircle,
+  },
+  shotCaption: {
+    margin: 0,
+    paddingInline: space.s2,
+    paddingBottom: space.s8,
+    fontSize: text.label,
+    lineHeight: leading.box20,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  shots: { display: "grid", gap: space.s10 },
+  shotsPaired: {
+    gridTemplateColumns: {
+      default: "repeat(2, minmax(0, 1fr))",
+      [media.phone]: "repeat(1, minmax(0, 1fr))",
+    },
+  },
+  shotsSingle: { gridTemplateColumns: "repeat(1, minmax(0, 1fr))" },
+  shot: { margin: 0, minWidth: 0 },
+  /** MediaButton sets neither, so this class collides with nothing. */
+  shotButton: { position: "relative", width: "100%" },
+  /** The picture's frame. It sits inside MediaButton rather than on it, since
+   *  the button's own border, corner and fill are not a caller's to change. */
+  shotFrame: {
+    position: "relative",
+    display: "flex",
+    width: "100%",
+    alignItems: "flex-start",
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: radius.md,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    backgroundColor: color.page,
+    transitionProperty: "filter",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    filter: {
+      default: null,
+      ":hover": { default: null, [media.hover]: "brightness(0.98)" },
+    },
+    ["cornerShape"]: corner.squircle,
+  },
+  shotImage: {
+    display: "block",
+    width: "100%",
+    objectFit: "contain",
+    objectPosition: "top",
+  },
+  shotLabel: {
+    pointerEvents: "none",
+    position: "absolute",
+    top: space.s8,
+    left: space.s8,
+  },
+});
 
 /**
  * The agent-published walkthrough (opensession-walkthrough): demo video +
@@ -90,39 +234,41 @@ export function WalkthroughCard({
     openLightbox(gallery.items, gallery.at.get(key) ?? 0, target);
 
   return (
-    <div className="mb-4 rounded-xl border border-line/60 bg-surface p-4 smooth-shadow-xs">
-      <div className="mb-2 flex items-center gap-1.5">
-        <IconPlayRectangle size={20} className="text-faint" />
-        <span className="text-xs font-semibold text-dim">Walkthrough</span>
+    <div {...stylex.props(styles.card)}>
+      <div {...stylex.props(styles.head)}>
+        <IconPlayRectangle
+          size={20}
+          className={stylex.props(styles.headIcon).className}
+        />
+        <span {...stylex.props(styles.headLabel)}>Walkthrough</span>
       </div>
 
       {/* No rule under the header: the card is already one surface, and
           the gap does the separating. */}
-      <div className="mt-3 space-y-5">
-        <section className="px-0.5">
-          <h3 className="m-0 mb-1.5 text-meta font-semibold leading-4 text-faint">
-            Summary
-          </h3>
+      <div {...stylex.props(styles.body)}>
+        <section {...stylex.props(styles.summary)}>
+          <h3 {...stylex.props(styles.summaryTitle)}>Summary</h3>
           <MarkdownBody
             html={summaryHtml}
             markdown={{ repo }}
-            className="markdown max-w-[68ch] text-label leading-5 text-dim [overflow-wrap:anywhere] [text-wrap:pretty]"
+            // `markdown` is the hook base-markdown.css styles it by.
+            className={`markdown ${stylex.props(styles.summaryText).className}`}
           />
         </section>
 
         {walkthrough.video && (
-          <figure className="m-0">
-            <figcaption className="mb-2 flex min-h-5 items-center gap-2 px-0.5 text-xs font-medium text-fg">
+          <figure {...stylex.props(styles.figure)}>
+            <figcaption {...stylex.props(styles.demoCaption)}>
               <Dot tone="blue" size="sm" />
-              <span className="flex-shrink-0">Demo</span>
+              <span {...stylex.props(styles.demoLabel)}>Demo</span>
               {walkthrough.videoTitle && (
-                <span className="min-w-0 truncate font-normal text-faint">
+                <span {...stylex.props(styles.demoTitle)}>
                   {walkthrough.videoTitle}
                 </span>
               )}
             </figcaption>
             <video
-              className="w-full rounded-md bg-black ring-1 ring-line"
+              {...stylex.props(styles.video)}
               src={mediaUrl(walkthrough.video)}
               controls
               preload="metadata"
@@ -136,43 +282,44 @@ export function WalkthroughCard({
           return (
             <section key={i}>
               {shot.caption && (
-                <h3 className="m-0 px-0.5 pb-2 text-xs font-medium leading-5 text-fg">
-                  {shot.caption}
-                </h3>
+                <h3 {...stylex.props(styles.shotCaption)}>{shot.caption}</h3>
               )}
               <div
-                className={cn(
-                  "grid gap-2.5",
-                  paired ? "grid-cols-2 phone:grid-cols-1" : "grid-cols-1",
+                {...stylex.props(
+                  styles.shots,
+                  paired ? styles.shotsPaired : styles.shotsSingle,
                 )}
               >
                 {(["before", "after"] as const).map(
                   (side) =>
                     shot[side] && (
-                      <figure className="m-0 min-w-0" key={side}>
+                      <figure {...stylex.props(styles.shot)} key={side}>
                         <MediaButton
-                          // The hairline is the edge of the picture, not a
-                          // frame around a section: a screenshot of a white
-                          // UI ends nowhere on a white card. The demo video
-                          // above carries the same one.
-                          className="relative flex w-full items-start justify-center overflow-hidden rounded-md border border-line bg-surface transition-[filter] hover:brightness-[0.98]"
+                          className={stylex.props(styles.shotButton).className}
                           onClick={(event) =>
                             open(`${i}:${side}`, event.currentTarget)
                           }
                         >
-                          <img
-                            className="block w-full object-contain object-top"
-                            src={mediaUrl(shot[side]!)}
-                            alt={`${shot.caption || "change"} · ${side}`}
-                            loading="lazy"
-                          />
-                          <span
-                            className={cn(
-                              SHOT_LABEL,
-                              WALKTHROUGH_LABEL_TONE[side],
-                            )}
-                          >
-                            {WALKTHROUGH_LABEL_TEXT[side]}
+                          {/* The hairline is the edge of the picture, not a
+                              frame around a section: a screenshot of a white
+                              UI ends nowhere on a white card. The demo video
+                              above carries the same one. */}
+                          <span {...stylex.props(styles.shotFrame)}>
+                            <img
+                              {...stylex.props(styles.shotImage)}
+                              src={mediaUrl(shot[side]!)}
+                              alt={`${shot.caption || "change"} · ${side}`}
+                              loading="lazy"
+                            />
+                            <span
+                              {...stylex.props(
+                                walkthroughLabelStyles.label,
+                                walkthroughLabelStyles[side],
+                                styles.shotLabel,
+                              )}
+                            >
+                              {WALKTHROUGH_LABEL_TEXT[side]}
+                            </span>
                           </span>
                         </MediaButton>
                       </figure>
