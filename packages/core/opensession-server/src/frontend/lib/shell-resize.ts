@@ -28,10 +28,20 @@ export function beginShellResize(): () => void {
   };
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+/** Whether a shell edge drag is running, for code outside React. */
+export function isShellResizing(): boolean {
+  return active > 0;
 }
+
+/** Hears the drag start and end. Returns the unsubscribe. */
+export function subscribeShellResize(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+const subscribe = subscribeShellResize;
 
 export function useShellResizing(): boolean {
   return useSyncExternalStore(
