@@ -112,6 +112,16 @@ export interface DocsServiceHooks {
   ) => void;
   /** A page moved; rooms re-key and their clients follow. */
   onMove?: (space: string, from: string, to: string) => void;
+  /**
+   * A page moved to another space: its room takes the edits it held during
+   * the move, writes them to the page's new copy, and closes.
+   */
+  onMoveToSpace?: (
+    space: string,
+    path: string,
+    toSpace: string,
+    toPath: string,
+  ) => Promise<void>;
   /** A page went to the trash; its room closes. */
   onRemove?: (space: string, path: string) => void;
   /**
@@ -809,7 +819,9 @@ export class DocsService {
     const taken = async (candidate: string) =>
       (await this.exists(space, candidate)) ||
       (kind === "page" && (await this.exists(space, pageFolder(candidate)))) ||
-      (kind === "folder" && (await this.exists(space, `${candidate}.md`)));
+      // A folder or file takes the slot a page's folder needs:
+      // `Plan/diagram.png` is the folder of `Plan/diagram.png.md`.
+      (kind !== "page" && (await this.exists(space, `${candidate}.md`)));
     let candidate = wanted;
     for (let n = 1; await taken(candidate); n++)
       candidate = `${stem} ${n + 1}${ext}`;
@@ -828,12 +840,12 @@ export class DocsService {
     space: string,
     paths: string[],
     task: () => Promise<T>,
-    after: (result: T) => void,
+    after: (result: T) => void | Promise<void>,
   ): Promise<T> {
     const release = (await this.hooks.fence?.(space, paths)) ?? (() => {});
     try {
       const result = await task();
-      after(result);
+      await after(result);
       return result;
     } finally {
       release();
@@ -928,12 +940,15 @@ export class DocsService {
     await this.ensureSpace(space);
     const title = safeFileName(input.title || "Untitled");
     let dir = "";
-    if (input.parent) {
-      const parent = normalizeDocPath(input.parent);
+    const parent = input.parent ? normalizeDocPath(input.parent) : null;
+    if (parent) {
       if (!isPagePath(parent)) throw new DocsError("Parent is not a page.");
       dir = pageFolder(parent);
     } else if (input.folder) dir = normalizeDocPath(input.folder);
     const path = await this.exclusive(space, async () => {
+      // The parent may have moved or gone while this waited for the lock.
+      if (parent && !(await this.exists(space, parent)))
+        throw new DocsError("Parent page not found.", 404);
       const unique = await this.uniquePath(
         space,
         joinPath(dir, `${title}.md`),
@@ -1012,15 +1027,14 @@ export class DocsService {
           await this.renamePage(space, source, target);
           // Rewrite links everywhere (and the moved pages' own relative links).
           const titleChanged = pageTitle(source) !== pageTitle(target);
-          const title = titleChanged
-            ? { from: pageTitle(source), to: pageTitle(target) }
-            : null;
           const rewritten = await this.rewriteAll(
             space,
             [...index.keys()],
             renames,
             (text, oldPath, newPath) =>
-              rewriteLinks(text, oldPath, newPath, renames, title),
+              rewriteLinks(text, oldPath, newPath, renames, (wiki, from) =>
+                this.resolveWiki(index, wiki, from),
+              ),
           );
           const state = this.state(space);
           state.index = null;
@@ -1076,7 +1090,9 @@ export class DocsService {
             [...index.keys()],
             renames,
             (text, oldPath, newPath) =>
-              rewriteLinks(text, oldPath, newPath, renames, null),
+              rewriteLinks(text, oldPath, newPath, renames, (wiki, from) =>
+                this.resolveWiki(index, wiki, from),
+              ),
           );
           this.state(space).index = null;
           await this.commitNow(
@@ -1144,6 +1160,7 @@ export class DocsService {
     const clean = normalizeDocPath(path);
     if (!isPagePath(clean))
       throw new DocsError("Only pages move between spaces.");
+    if (toSpace === space) throw new DocsError("The page is in that space.");
     await this.ensureSpace(toSpace);
     const index = await this.index(space);
     const moved = [...index.keys()].filter(
@@ -1153,55 +1170,71 @@ export class DocsService {
       space,
       moved,
       async () => {
-        const target = await this.exclusive(toSpace, async () => {
-          const wanted = joinPath(
-            toFolder ? normalizeDocPath(toFolder) : "",
-            basename(clean),
-          );
-          const unique = await this.uniquePath(toSpace, wanted, "page");
-          await mkdir(dirname(this.abs(toSpace, unique)) || "/", {
-            recursive: true,
-          });
-          await cp(this.abs(space, clean), this.abs(toSpace, unique));
-          if (await this.exists(space, pageFolder(clean)))
-            await cp(
-              this.abs(space, pageFolder(clean)),
-              this.abs(toSpace, pageFolder(unique)),
-              { recursive: true, errorOnExist: true, force: false },
-            ).catch(async (error) => {
-              // Leave the destination as it was: no page without its folder.
-              await rm(this.abs(toSpace, unique), { force: true });
-              await rm(this.abs(toSpace, pageFolder(unique)), {
-                recursive: true,
-                force: true,
-              });
-              throw error;
+        // Both spaces stay locked from the copy to the source's removal
+        // (in a fixed order, so two opposite moves cannot deadlock): an
+        // upload or save to the source in between would be deleted with it
+        // without reaching the destination.
+        const [first, second] = [space, toSpace].sort();
+        return this.exclusive(first, () =>
+          this.exclusive(second, async () => {
+            if (!(await this.exists(space, clean)))
+              throw new DocsError("Page not found.", 404);
+            const wanted = joinPath(
+              toFolder ? normalizeDocPath(toFolder) : "",
+              basename(clean),
+            );
+            const unique = await this.uniquePath(toSpace, wanted, "page");
+            await mkdir(dirname(this.abs(toSpace, unique)) || "/", {
+              recursive: true,
             });
-          this.state(toSpace).index = null;
-          await this.commitNow(
-            toSpace,
-            `Move ${pageTitle(unique)} here`,
-            author,
-          );
-          return unique;
-        });
-        await this.exclusive(space, async () => {
-          await rm(this.abs(space, clean), { force: true });
-          await rm(this.abs(space, pageFolder(clean)), {
-            recursive: true,
-            force: true,
-          });
-          this.state(space).index = null;
-          await this.commitNow(
-            space,
-            `Move ${pageTitle(clean)} to another space`,
-            author,
-          );
-        });
-        return target;
+            await cp(this.abs(space, clean), this.abs(toSpace, unique));
+            if (await this.exists(space, pageFolder(clean)))
+              await cp(
+                this.abs(space, pageFolder(clean)),
+                this.abs(toSpace, pageFolder(unique)),
+                { recursive: true, errorOnExist: true, force: false },
+              ).catch(async (error) => {
+                // Leave the destination as it was: no page without its folder.
+                await rm(this.abs(toSpace, unique), { force: true });
+                await rm(this.abs(toSpace, pageFolder(unique)), {
+                  recursive: true,
+                  force: true,
+                });
+                throw error;
+              });
+            this.state(toSpace).index = null;
+            await this.commitNow(
+              toSpace,
+              `Move ${pageTitle(unique)} here`,
+              author,
+            );
+            await rm(this.abs(space, clean), { force: true });
+            await rm(this.abs(space, pageFolder(clean)), {
+              recursive: true,
+              force: true,
+            });
+            this.state(space).index = null;
+            await this.commitNow(
+              space,
+              `Move ${pageTitle(clean)} to another space`,
+              author,
+            );
+            return unique;
+          }),
+        );
       },
-      () => {
-        for (const p of moved) this.hooks.onRemove?.(space, p);
+      async (unique) => {
+        // Edits that arrived while the page moved go to its new copy; the
+        // old rooms then close (people in them may not reach the other
+        // space).
+        const from = pageFolder(clean);
+        const to = pageFolder(unique);
+        for (const p of moved) {
+          const dest = p === clean ? unique : to + p.slice(from.length);
+          if (this.hooks.onMoveToSpace)
+            await this.hooks.onMoveToSpace(space, p, toSpace, dest);
+          else this.hooks.onRemove?.(space, p);
+        }
       },
     );
   }
@@ -1305,6 +1338,9 @@ export class DocsService {
         .replace(/[^a-z0-9._-]/g, "")
         .slice(0, 60) || "file";
     const path = await this.exclusive(space, async () => {
+      // The page may have moved or gone while this waited for the lock.
+      if (!(await this.exists(space, page)))
+        throw new DocsError("Page moved or deleted.", 404);
       const unique = await this.uniquePath(
         space,
         joinPath(pageFolder(page), `${stem}${ext}`),
@@ -1499,7 +1535,8 @@ export function rewriteLinks(
   oldPath: string,
   newPath: string,
   renames: Map<string, string>,
-  title: { from: string; to: string } | null,
+  /** Where a wiki target written in a page pointed before the move. */
+  resolveWiki: (target: string, from: string) => string | null,
 ): string | null {
   const page = loadMarkdown(source);
   let changed = false;
@@ -1545,20 +1582,24 @@ export function rewriteLinks(
         changed = true;
       }
     }
-    if (
-      node.type === "wikiLink" &&
-      title &&
-      typeof node.attrs?.target === "string"
-    ) {
-      const [name, ...rest] = node.attrs.target.split("#");
-      const base = name.split("/").pop() ?? name;
-      if (base.trim().toLowerCase() === title.from.toLowerCase()) {
-        const prefix = name.slice(0, name.length - base.length);
-        node.attrs = {
-          ...node.attrs,
-          target: [`${prefix}${title.to}`, ...rest].join("#"),
-        };
-        changed = true;
+    if (node.type === "wikiLink" && typeof node.attrs?.target === "string") {
+      // Only a target that resolved to a moved page changes, written the
+      // way it was: a bare name stays a bare name, a path stays a path.
+      const target: string = node.attrs.target;
+      const hashAt = target.indexOf("#");
+      const name = (hashAt === -1 ? target : target.slice(0, hashAt)).trim();
+      const rest = hashAt === -1 ? "" : target.slice(hashAt);
+      const resolved = resolveWiki(name, oldPath);
+      const moved = resolved ? mapTarget(resolved) : null;
+      if (resolved && moved && moved !== resolved) {
+        const ext = /\.md$/i.test(name) ? ".md" : "";
+        const next = name.includes("/")
+          ? moved.replace(/\.md$/i, "") + ext
+          : pageTitle(moved) + ext;
+        if (next !== name) {
+          node.attrs = { ...node.attrs, target: next + rest };
+          changed = true;
+        }
       }
     }
     for (const child of node.content ?? []) visit(child);

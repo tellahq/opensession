@@ -61,6 +61,14 @@ interface Conn {
   queue: Uint8Array[] | null;
 }
 
+/** A frame held while its page moved, with who sent it: it outlives the
+ *  socket, so an editor who closes the tab mid-move keeps the edit. */
+interface Held {
+  connId: string;
+  user: DocsAuthor;
+  data: Uint8Array;
+}
+
 interface Room {
   key: string;
   space: string;
@@ -80,7 +88,7 @@ interface Room {
   /** Moves and deletes under way on this page (`fence`). */
   fences: number;
   /** Frames that arrived while fenced, applied on release. */
-  held: Array<{ connId: string; data: Uint8Array }>;
+  held: Held[];
 }
 
 function roomKey(space: string, path: string): string {
@@ -108,6 +116,8 @@ export class DocsCollab {
         this.applyExternal(space, path, markdown),
       onLinkRewrite: (space, path, edit) => this.rewrite(space, path, edit),
       onMove: (space, from, to) => this.move(space, from, to),
+      onMoveToSpace: (space, path, toSpace, toPath) =>
+        this.moveToSpace(space, path, toSpace, toPath),
       onRemove: (space, path) => this.remove(space, path),
       fence: (space, paths) => this.fence(space, paths),
     };
@@ -324,7 +334,11 @@ export class DocsCollab {
     }
     if (conn.room.fences) {
       // The page is moving or being deleted: apply after, at its new path.
-      conn.room.held.push({ connId, data: new Uint8Array(data) });
+      conn.room.held.push({
+        connId,
+        user: conn.user,
+        data: new Uint8Array(data),
+      });
       return;
     }
     this.handle(conn, data);
@@ -375,7 +389,8 @@ export class DocsCollab {
   }
 
   private dispose(room: Room) {
-    if (room.conns.size) return;
+    // A fenced room winds down after its move (the fence's release).
+    if (room.conns.size || room.fences) return;
     if (this.rooms.get(room.key) === room) this.rooms.delete(room.key);
     room.closed = true;
     if (room.saveTimer) clearTimeout(room.saveTimer);
@@ -462,14 +477,48 @@ export class DocsCollab {
       for (const room of rooms) {
         room.fences--;
         if (room.fences) continue;
-        const held = room.held.splice(0);
-        if (room.closed) continue;
-        for (const { connId, data } of held) {
-          const conn = this.conns.get(connId);
-          if (conn?.room === room) this.handle(conn, data);
+        if (room.closed) {
+          room.held = [];
+          continue;
+        }
+        this.applyHeld(room);
+        // Everyone left during the move: save and wind down as on close.
+        if (!room.conns.size) {
+          void this.save(room)
+            .then(() => this.service.flushCommits(room.space))
+            .catch(() => {});
+          if (room.closeTimer) clearTimeout(room.closeTimer);
+          room.closeTimer = setTimeout(() => this.dispose(room), ROOM_GRACE_MS);
         }
       }
     };
+  }
+
+  /**
+   * Apply the frames held during a move. An editor still here gets the
+   * usual replies; one who left has their edits applied in their name
+   * (sync replies have nobody to go to).
+   */
+  private applyHeld(room: Room) {
+    for (const { connId, user, data } of room.held.splice(0)) {
+      const conn = this.conns.get(connId);
+      if (conn?.room === room) {
+        this.handle(conn, data);
+        continue;
+      }
+      try {
+        const decoder = decoding.createDecoder(data);
+        if (decoding.readVarUint(decoder) !== COLLAB_SYNC) continue;
+        syncProtocol.readSyncMessage(
+          decoder,
+          encoding.createEncoder(),
+          room.doc,
+          { id: connId, user },
+        );
+      } catch (error) {
+        console.warn("[docs] bad held frame:", error);
+      }
+    }
   }
 
   async flushAll() {
@@ -546,6 +595,42 @@ export class DocsCollab {
     this.rooms.set(room.key, room);
     const message = control({ t: "moved", path: to });
     for (const conn of room.conns.values()) this.sendTo(conn, message);
+  }
+
+  /**
+   * The page moved to another space: write the edits its room held during
+   * the move to the new copy, then close the room. People in it are not
+   * carried over, since they may not reach the other space.
+   */
+  async moveToSpace(
+    space: string,
+    path: string,
+    toSpace: string,
+    toPath: string,
+  ) {
+    const room = this.rooms.get(roomKey(space, path));
+    if (room && !room.closed) {
+      await room.ready;
+      this.applyHeld(room);
+      if (room.saveTimer) clearTimeout(room.saveTimer);
+      room.saveTimer = null;
+      if (room.firstDirtyAt) {
+        const markdown = toMarkdown(
+          yDocJSON(room.doc),
+          yDocFrontmatter(room.doc),
+          room.preserved,
+        );
+        await this.service
+          .savePage(toSpace, toPath, markdown, [...room.authors.values()])
+          .catch((error) =>
+            console.warn(
+              `[docs] moved edits lost for ${toSpace}/${toPath}:`,
+              error,
+            ),
+          );
+      }
+    }
+    this.remove(space, path);
   }
 
   remove(space: string, path: string) {

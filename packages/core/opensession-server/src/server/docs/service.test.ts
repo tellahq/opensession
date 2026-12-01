@@ -310,6 +310,88 @@ describe("docs service", () => {
     ).toBe(null);
   }, 30_000);
 
+  test("an edit held during a move survives its editor leaving", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "One\n" });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Plan.md", { name: "Ada" });
+    a.hello();
+    const release = await collab.fence("team", ["Plan.md"]);
+    const paragraph = a.doc.getXmlFragment("default").get(0) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(3, " two");
+    collab.close("a");
+    await service.move("team", "Plan.md", "Roadmap.md");
+    release();
+    await tick(50);
+    await collab.flush("team", []);
+    expect(
+      await readFile(join(base, "work", "team", "Roadmap.md"), "utf8"),
+    ).toBe("One two\n");
+  }, 30_000);
+
+  test("edits held while a page moves to another space reach its new copy", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("user-ada", { title: "Plan", markdown: "One\n" });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "user-ada", "Plan.md", { name: "Ada" });
+    a.hello();
+    const release = await collab.fence("user-ada", ["Plan.md"]);
+    const paragraph = a.doc.getXmlFragment("default").get(0) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(3, " two");
+    const moved = await service.moveToSpace(
+      "user-ada",
+      "Plan.md",
+      "team",
+      null,
+    );
+    release();
+    expect(await readFile(join(base, "work", "team", moved), "utf8")).toBe(
+      "One two\n",
+    );
+    expect(a.controls).toContainEqual({ t: "removed" });
+    // An upload to the old page after the move has nowhere to go.
+    await expect(
+      service.saveAttachment("user-ada", "Plan.md", "a.png", new Uint8Array(1)),
+    ).rejects.toThrow("Page moved or deleted.");
+  }, 30_000);
+
+  test("an upload leaves a subpage's folder slot free", async () => {
+    const { service } = await setup();
+    const plan = await service.createPage("team", { title: "Plan" });
+    await service.createPage("team", {
+      parent: plan.path,
+      title: "diagram.png",
+    });
+    const saved = await service.saveAttachment(
+      "team",
+      plan.path,
+      "diagram.png",
+      new Uint8Array(1),
+    );
+    expect(saved.path).toBe("Plan/diagram 2.png");
+  }, 30_000);
+
+  test("a wiki link follows a rename only when it points at the page", async () => {
+    const { service } = await setup();
+    await service.createFolder("team", "Design");
+    await service.createFolder("team", "Sales");
+    await service.createPage("team", { folder: "Design", title: "Roadmap" });
+    await service.createPage("team", { folder: "Sales", title: "Roadmap" });
+    // In Design, a bare [[Roadmap]] is its sibling.
+    await service.createPage("team", {
+      folder: "Design",
+      title: "Index",
+      markdown:
+        "[[Sales/Roadmap]], [[Design/Roadmap#Goals]] and [[Roadmap]].\n",
+    });
+    await service.move("team", "Design/Roadmap.md", "Design/Strategy.md");
+    expect((await service.read("team", "Design/Index.md")).markdown).toBe(
+      "[[Sales/Roadmap]], [[Design/Strategy#Goals]] and [[Strategy]].\n",
+    );
+  }, 30_000);
+
   test("a reopened room keeps its document identity", async () => {
     const { service, collab, clients } = await setup();
     await service.createPage("team", { title: "Same", markdown: "One\n" });
