@@ -3374,16 +3374,25 @@ async function* runPiAttempt(
     // A large context window is compacted at a fixed size instead of at pi's
     // default, which lets it fill to within 16K of the ceiling (pi-context.ts).
     // Scoped to this run's model so a mid-session model change keeps its own.
-    const compactionReserve = piCompactionReserveTokens(piModel.contextWindow);
+    // A session that asks to stay small (the Desk) compacts much earlier and
+    // keeps less of its recent history verbatim.
+    const compactionReserve = piCompactionReserveTokens(
+      piModel.contextWindow,
+      opts.compaction?.atTokens,
+    );
+    const keepRecentTokens = opts.compaction?.keepRecentTokens;
     const settingsManager = sdk.SettingsManager.inMemory({
       cacheWarming: "off",
       ...(binding.usesOpenaiOAuth ? { transport: "sse" as const } : {}),
-      ...(compactionReserve
+      ...(compactionReserve || keepRecentTokens
         ? {
             compaction: {
               modelOverrides: {
                 [`${piModel.provider}/${piModel.id}`]: {
-                  reserveTokens: compactionReserve,
+                  ...(compactionReserve
+                    ? { reserveTokens: compactionReserve }
+                    : {}),
+                  ...(keepRecentTokens ? { keepRecentTokens } : {}),
                 },
               },
             },
@@ -3868,6 +3877,7 @@ async function* runPiAttempt(
             summaryChars,
             compactions,
             contextWindow: piModel.contextWindow,
+            compactAt: opts.compaction?.atTokens,
           })
         : undefined;
     };

@@ -1,4 +1,16 @@
 import { Input, Textarea } from "../ui/input";
+import * as stylex from "@stylexjs/stylex";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { sx } from "../ui/sx";
+import {
+  color,
+  font,
+  leading,
+  media,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { useEffect, useState } from "react";
 import { displayName } from "../brand-logos";
 import { request } from "../lib/api/request";
@@ -17,6 +29,33 @@ import {
   SettingsFormRow,
   SettingsFormTitle,
 } from "../ui/settings";
+
+const styles = stylex.create({
+  body: { display: "flex", flexDirection: "column", gap: space.s16 },
+  supporting: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  snug: { lineHeight: leading.snug },
+  link: {
+    textDecorationLine: "underline",
+    color: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.fg },
+    },
+  },
+  scope: { display: "flex", flexDirection: "column", gap: space.s6 },
+  mono: { fontFamily: font.mono },
+  /** A little more room under the form than the settings form keeps. */
+  form: {
+    marginBottom: {
+      default: space.s16,
+      [media.phone]: space.s16,
+      [media.desktop]: space.s16,
+    },
+  },
+});
 
 /**
  * Paste-a-token connect for providers whose hosted MCP gates OAuth client
@@ -80,12 +119,12 @@ export function ConnectTokenDialog({
           title={`Connect ${displayName(server.name)} with an API token`}
           description="The token is checked with the provider, then stored for agent runs."
         />
-        <div className="flex flex-col gap-4">
+        <div {...stylex.props(styles.body)}>
           {tokenPage ? (
-            <div className="text-supporting leading-snug text-dim">
+            <div {...sx([styles.supporting, styles.snug], SELECTABLE)}>
               Create a token at{" "}
               <a
-                className="underline hover:text-fg"
+                {...stylex.props(styles.link)}
                 href={tokenPage.url}
                 target="_blank"
                 rel="noreferrer"
@@ -95,8 +134,8 @@ export function ConnectTokenDialog({
               , then paste it here.
             </div>
           ) : null}
-          <div className="flex flex-col gap-1.5">
-            <span className="text-supporting text-dim">Connect as</span>
+          <div {...stylex.props(styles.scope)}>
+            <span {...sx(styles.supporting, SELECTABLE)}>Connect as</span>
             <Segmented
               label="Connect as"
               size="sm"
@@ -111,7 +150,7 @@ export function ConnectTokenDialog({
           </div>
           <Input
             type="password"
-            className="font-mono"
+            xstyle={styles.mono}
             value={token}
             onChange={(e) => setToken(e.target.value)}
             placeholder="Paste API token"
@@ -191,7 +230,7 @@ export function AddMcpForm({
     name.trim() && (transport === "http" ? url.trim() : command.trim());
 
   return (
-    <SettingsForm className="mb-4 flex flex-col gap-3.5">
+    <SettingsForm className={stylex.props(styles.form).className}>
       <SettingsFormTitle>Add MCP server</SettingsFormTitle>
 
       <SettingsFormRow>
@@ -251,7 +290,7 @@ export function AddMcpForm({
           <SettingsField>
             Env (KEY=VALUE, one per line, stored in mcp-config.json)
             <Textarea
-              className="resize-y font-mono"
+              xstyle={styles.mono}
               value={env}
               onChange={(e) => setEnv(e.target.value)}
               rows={2}
