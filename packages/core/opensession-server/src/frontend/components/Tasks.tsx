@@ -49,7 +49,7 @@ function formatReminder(iso: string): string {
   if (Number.isNaN(date.getTime())) return iso;
   const now = new Date();
   const time = date.toLocaleTimeString([], {
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
     ...clockOptions(),
   });
