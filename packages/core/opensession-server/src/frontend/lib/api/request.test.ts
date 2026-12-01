@@ -88,4 +88,23 @@ describe("request", () => {
       expect(error.status).toBe(409);
     }
   });
+
+  test("carries a server-sent retry time on the error", async () => {
+    installFetch(() =>
+      Promise.resolve(
+        Response.json(
+          { error: "Rate limited", retryAt: 1_700_000_000_000 },
+          { status: 502 },
+        ),
+      ),
+    );
+
+    try {
+      await request("/rate-limited");
+      throw new Error("Expected request to fail");
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      expect(error.retryAt).toBe(1_700_000_000_000);
+    }
+  });
 });

@@ -410,7 +410,7 @@ function demoPins(channelId: string) {
       },
       { id: "BkDEMO2", title: "Crit notes", link: "https://example.test/crit" },
     ],
-    pins: [history[0], history[4]].filter(Boolean),
+    pins: history.filter((m) => m.pinned).reverse(),
     reconnect: false,
   };
 }
@@ -675,6 +675,120 @@ export async function handleSlackChannelRoutes(
       return new Response(res.body, { status: res.status, headers: out });
     }
     return new Response("Not found", { status: 404 });
+  }
+
+  // Pin a message to its conversation, or take the pin off.
+  const pinMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/pin$/);
+  if (pinMatch && req.method === "POST") {
+    const channelId = decodeURIComponent(pinMatch[1]!);
+    const { PinBody, messageActionError } =
+      await import("../../shared/slack-message-actions");
+    const parsed = PinBody.safeParse(await req.json().catch(() => null));
+    if (!parsed.success)
+      return Response.json({ error: "ts required" }, { status: 400 });
+    const { ts, unpin } = parsed.data;
+    if (process.env.OPENSESSION_DEMO === "1") {
+      const message = demoHistory(channelId).find((m) => m.ts === ts);
+      if (!message)
+        return Response.json({ error: "message_not_found" }, { status: 404 });
+      if (unpin) delete message.pinned;
+      else message.pinned = true;
+      return Response.json({ ok: true });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall } = await import("../../agents/slack/slack-api");
+    const res = await slackApiCall(
+      unpin ? "pins.remove" : "pins.add",
+      { channel: channelId, timestamp: ts },
+      grantToken,
+    ).catch(() => null);
+    if (res?.ok || res?.error === "already_pinned" || res?.error === "no_pin") {
+      const { forgetChannelPins } =
+        await import("../../agents/slack/channel-pins");
+      forgetChannelPins(caller, channelId);
+      return Response.json({ ok: true });
+    }
+    return Response.json(
+      { error: messageActionError("pin", res?.error) },
+      { status: res?.error === "missing_scope" ? 403 : 502 },
+    );
+  }
+
+  // Remind the person of a message later, as Slack's Remind me does.
+  const remindMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/remind$/);
+  if (remindMatch && req.method === "POST") {
+    const channelId = decodeURIComponent(remindMatch[1]!);
+    const { RemindBody, messageActionError, reminderText } =
+      await import("../../shared/slack-message-actions");
+    const parsed = RemindBody.safeParse(await req.json().catch(() => null));
+    if (!parsed.success || parsed.data.at <= Date.now() / 1000)
+      return Response.json(
+        { error: "Pick a time in the future" },
+        { status: 400 },
+      );
+    const { ts, at } = parsed.data;
+    if (process.env.OPENSESSION_DEMO === "1") {
+      if (!demoHistory(channelId).some((m) => m.ts === ts))
+        return Response.json({ error: "message_not_found" }, { status: 404 });
+      return Response.json({ ok: true });
+    }
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Account" },
+        { status: 403 },
+      );
+    const { slackApiCall, slackApiGet, resolveSlackUser } =
+      await import("../../agents/slack/slack-api");
+    const [link, history] = await Promise.all([
+      slackApiGet(
+        "chat.getPermalink",
+        { channel: channelId, message_ts: ts },
+        grantToken,
+      ).catch(() => null),
+      slackApiGet(
+        "conversations.history",
+        { channel: channelId, latest: ts, inclusive: true, limit: 1 },
+        grantToken,
+      ).catch(() => null),
+    ]);
+    if (!link?.ok || typeof link.permalink !== "string")
+      return Response.json(
+        { error: "Couldn't find that message" },
+        { status: 502 },
+      );
+    // A thread reply is not in the channel's history: name no author then.
+    const first = history?.ok ? history.messages?.[0] : undefined;
+    const raw = first?.ts === ts ? first : undefined;
+    const author = raw?.user
+      ? (await resolveSlackUser(raw.user).catch(() => null))?.name || "someone"
+      : raw?.username || "someone";
+    const res = await slackApiCall(
+      "reminders.add",
+      {
+        text: reminderText(author, String(raw?.text || ""), link.permalink),
+        time: at,
+      },
+      grantToken,
+    ).catch(() => null);
+    if (res?.ok) return Response.json({ ok: true });
+    return Response.json(
+      { error: messageActionError("remind", res?.error) },
+      { status: res?.error === "missing_scope" ? 403 : 502 },
+    );
   }
 
   const reactMatch = path.match(/^\/api\/slack\/channels\/([^/]+)\/reactions$/);
@@ -2004,6 +2118,10 @@ function demoHistory(channelId: string): any[] {
     reactions:
       index === 5 ? [{ name: "tada", count: 3, emoji: "🎉", mine: true }] : [],
   }));
+  // #design has two messages pinned, as its Pinned tab lists them.
+  if (channelId === "CDEMO0001")
+    for (const index of [0, 4])
+      if (history[index]) history[index].pinned = true;
   // #design carries one message in every rich text shape Slack draws.
   if (channelId === "CDEMO0001")
     history.push({

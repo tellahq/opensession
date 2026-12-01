@@ -183,6 +183,13 @@
 	   under a diagram it has opened: the chart's ink is themed to the page, so
 	   on the viewer's near-black scrim a light-theme one would be unreadable. */
   --diagram-canvas: #0c0c10;
+  /* A diagram's boxes, their outlines and the lines between them
+	   (lib/mermaid-theme.ts). Boxes sit one step up from the canvas, the way a
+	   panel sits on the page; outlines and connectors are drawn firmer than a
+	   divider so a box's edge and an arrow's path read at a glance. */
+  --diagram-node: #1d1d21;
+  --diagram-line: #46464c;
+  --diagram-edge: #8e8e94;
   /* Categorical chart palette (lib/vega-chart.ts reads --chart-1..8 for the
 	   category range). Eight OKLCH hues at one lightness so no series shouts,
 	   lifted here to hold contrast on --diagram-canvas; light mode darkens the
@@ -697,6 +704,9 @@ html[data-theme="light"] {
   --bg-active: #e0e0e0;
   /* See :root. */
   --diagram-canvas: #fbfbfc;
+  --diagram-node: #ffffff;
+  --diagram-line: #c4c4c9;
+  --diagram-edge: #737379;
   /* See :root. Same hues, taken down to hold on white. */
   --chart-1: #0074ca;
   --chart-2: #cc6600;
