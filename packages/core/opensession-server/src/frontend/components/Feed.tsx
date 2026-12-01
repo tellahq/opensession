@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import type { UnifiedSession } from "../lib/types";
 import {
   fetchRecentCommits,
@@ -21,13 +20,9 @@ import {
   type FeedOwner,
   type FeedRow,
 } from "../lib/feed-rows";
-import {
-  FEED_DAY_LABEL,
-  FEED_ROW,
-  LIST_PAGE_SCROLL,
-  PR_LIST,
-} from "../lib/pr-list-classes";
+import { FEED_DAY_LABEL, FEED_ROW, PR_LIST } from "../lib/pr-list-classes";
 import { RepoTile, repoLabel } from "./RepoTile";
+import { Page } from "../ui/page";
 import { useCurrentUser } from "./UserPicker";
 import { usePeople } from "../lib/people";
 import { UserAvatar } from "./UserAvatar";
@@ -62,8 +57,6 @@ interface Props {
   sessions: UnifiedSession[];
   /** Who's viewing what right now (global presence), for the face dots. */
   teamViewing?: Array<{ user: string; sessionId: string }>;
-  /** The app-level title bar's actions slot. */
-  headerActionsEl?: HTMLElement | null;
   /** By id, not by row: most of what the feed can open is archived, and an
    *  archived session is not in `sessions`. */
   onSelect: (sessionId: string) => void;
@@ -163,12 +156,7 @@ function FeedSize({
   );
 }
 
-export function Feed({
-  sessions,
-  teamViewing,
-  headerActionsEl,
-  onSelect,
-}: Props) {
+export function Feed({ sessions, teamViewing, onSelect }: Props) {
   const currentUser = useCurrentUser();
   const team = useTeamPresence({ sessions, teamViewing, currentUser });
   const people = usePeople();
@@ -437,49 +425,55 @@ export function Feed({
     dayGroups.length === 0 && (widening || personPrsLoading);
 
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col bg-surface">
-      {headerActionsEl &&
-        (repoOptions.length > 1 || team.length > 0) &&
-        createPortal(
-          <div className="flex min-w-0 items-center gap-1 phone:hidden">
+    <Page
+      title="Feed"
+      controls={
+        repoOptions.length > 1 || team.length > 0 ? (
+          <div className="ml-auto flex min-w-0 items-center gap-1">
             {repoOptions.length > 1 && renderRepoPicker("end")}
             {team.length > 0 && renderMemberPicker()}
-          </div>,
-          headerActionsEl,
-        )}
-      <div data-page-scroll className={LIST_PAGE_SCROLL}>
-        <div className="mx-auto w-full max-w-page-wide px-6 pb-12 pt-6 phone:px-4 phone:pb-12 phone:pt-[calc(var(--header-h)+18px)]">
-          {(repoOptions.length > 1 || team.length > 0) && (
-            <div className="mb-5 hidden min-w-0 items-center gap-1 overflow-x-auto phone:flex [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {repoOptions.length > 1 && renderRepoPicker("start")}
-              {team.length > 0 && renderMemberPicker()}
-            </div>
-          )}
-          {recentPrsError && (
-            <InlineAlert
-              className="mb-3"
-              onDismiss={() => setRecentPrsError(null)}
-            >
-              {recentPrsError}
-            </InlineAlert>
-          )}
-          {commitsError && (
-            <InlineAlert
-              className="mb-3"
-              onDismiss={() => setCommitsError(null)}
-            >
-              {commitsError}
-            </InlineAlert>
-          )}
-          {personPrsError && (
-            <InlineAlert
-              className="mb-3"
-              onDismiss={() => setPersonPrsError(null)}
-            >
-              {personPrsError}
-            </InlineAlert>
-          )}
-          {feedLoading ? (
+          </div>
+        ) : undefined
+      }
+    >
+      {recentPrsError && (
+        <InlineAlert className="mb-3" onDismiss={() => setRecentPrsError(null)}>
+          {recentPrsError}
+        </InlineAlert>
+      )}
+      {commitsError && (
+        <InlineAlert className="mb-3" onDismiss={() => setCommitsError(null)}>
+          {commitsError}
+        </InlineAlert>
+      )}
+      {personPrsError && (
+        <InlineAlert className="mb-3" onDismiss={() => setPersonPrsError(null)}>
+          {personPrsError}
+        </InlineAlert>
+      )}
+      {feedLoading ? (
+        <ListSkeleton
+          variant="bare"
+          rows={6}
+          label="Loading feed"
+          className={PR_LIST}
+          rowClassName="py-4"
+        />
+      ) : recentPrs.length === 0 && commits.length === 0 ? (
+        <EmptyState
+          placement="page"
+          icon={<IconFeed size={22} />}
+          title="Nothing yet"
+        >
+          Work shows up here as the team ships it.
+        </EmptyState>
+      ) : (
+        <>
+          {/* No "Shipped" heading over the list. The page is already
+						    called Feed and everything on it has shipped, so the day is
+						    the first heading, and a picked teammate is named by their
+						    own chip in the filter row rather than by a title. */}
+          {filteredFeedLoading ? (
             <ListSkeleton
               variant="bare"
               rows={6}
@@ -487,170 +481,144 @@ export function Feed({
               className={PR_LIST}
               rowClassName="py-4"
             />
-          ) : recentPrs.length === 0 && commits.length === 0 ? (
+          ) : dayGroups.length === 0 ? (
+            // A picked teammate or repo with nothing shipped is an answer,
+            // so the sentence names the filter that emptied it. Both are
+            // on screen, so a sentence that names neither reads as "there
+            // is nothing", which is the one thing it does not mean.
             <EmptyState
               placement="page"
               icon={<IconFeed size={22} />}
-              title="Nothing yet"
+              title="Nothing shipped yet"
             >
-              Work shows up here as the team ships it.
+              {scopeName && repo !== "all"
+                ? `${scopeName} hasn't shipped anything in ${repoLabel(repo)} recently.`
+                : scopeName
+                  ? `${scopeName} hasn't shipped anything recently.`
+                  : repo !== "all"
+                    ? `Nothing has shipped in ${repoLabel(repo)} recently.`
+                    : "Merged pull requests and commits show up here."}
             </EmptyState>
-          ) : (
-            <>
-              {/* No "Shipped" heading over the list. The page is already
-						    called Feed and everything on it has shipped, so the day is
-						    the first heading, and a picked teammate is named by their
-						    own chip in the filter row rather than by a title. */}
-              {filteredFeedLoading ? (
-                <ListSkeleton
-                  variant="bare"
-                  rows={6}
-                  label="Loading feed"
-                  className={PR_LIST}
-                  rowClassName="py-4"
-                />
-              ) : dayGroups.length === 0 ? (
-                // A picked teammate or repo with nothing shipped is an answer,
-                // so the sentence names the filter that emptied it. Both are
-                // on screen, so a sentence that names neither reads as "there
-                // is nothing", which is the one thing it does not mean.
-                <EmptyState
-                  placement="page"
-                  icon={<IconFeed size={22} />}
-                  title="Nothing shipped yet"
-                >
-                  {scopeName && repo !== "all"
-                    ? `${scopeName} hasn't shipped anything in ${repoLabel(repo)} recently.`
-                    : scopeName
-                      ? `${scopeName} hasn't shipped anything recently.`
-                      : repo !== "all"
-                        ? `Nothing has shipped in ${repoLabel(repo)} recently.`
-                        : "Merged pull requests and commits show up here."}
-                </EmptyState>
-              ) : null}
-              <div className={PR_LIST}>
-                {dayGroups.map(([label, rows]) => (
-                  <section key={label} className="mb-6" aria-label={label}>
-                    <h4 className={FEED_DAY_LABEL}>
-                      {label}
-                      <span className="text-label font-medium tabular-nums text-faint">
-                        {rows.length}
-                      </span>
-                    </h4>
-                    <div>
-                      {rows.map((row) => (
-                        <ListRow
-                          variant="bare"
-                          key={row.key}
-                          className={FEED_ROW}
-                          onClick={() =>
-                            row.sessionId
-                              ? onSelect(row.sessionId)
-                              : row.url &&
-                                window.open(row.url, "_blank", "noopener")
-                          }
-                          title={[
-                            repoLabel(row.repo),
-                            row.ref,
-                            row.owner && !row.owner.person
-                              ? row.owner.label
-                              : "",
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        >
-                          {/* Who shipped it. An automation is an owner too, so
+          ) : null}
+          <div className={PR_LIST}>
+            {dayGroups.map(([label, rows]) => (
+              <section key={label} className="mb-6" aria-label={label}>
+                <h4 className={FEED_DAY_LABEL}>
+                  {label}
+                  <span className="text-label font-medium tabular-nums text-faint">
+                    {rows.length}
+                  </span>
+                </h4>
+                <div>
+                  {rows.map((row) => (
+                    <ListRow
+                      variant="bare"
+                      key={row.key}
+                      className={FEED_ROW}
+                      onClick={() =>
+                        row.sessionId
+                          ? onSelect(row.sessionId)
+                          : row.url &&
+                            window.open(row.url, "_blank", "noopener")
+                      }
+                      title={[
+                        repoLabel(row.repo),
+                        row.ref,
+                        row.owner && !row.owner.person ? row.owner.label : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    >
+                      {/* Who shipped it. An automation is an owner too, so
 												    it gets the column rather than the repo standing in
 												    for a name. The bare tile is left for the older work
 												    that recorded no author at all. */}
-                          {row.owner ? (
-                            <FeedOwnerMark owner={row.owner} />
-                          ) : (
-                            <RepoTile name={row.repo} size={24} />
-                          )}
-                          <span className="flex min-w-0 flex-col gap-1">
-                            {/* The repo rides in front of the title as its mark
+                      {row.owner ? (
+                        <FeedOwnerMark owner={row.owner} />
+                      ) : (
+                        <RepoTile name={row.repo} size={24} />
+                      )}
+                      <span className="flex min-w-0 flex-col gap-1">
+                        {/* The repo rides in front of the title as its mark
 													    alone, and only while the feed mixes repos: once
 													    one is picked, or only one ships, the same tile on
 													    every row says nothing the filter does not. */}
-                            <span className="flex min-w-0 items-baseline gap-2">
-                              {showRepoMarks && (
-                                <RepoTile
-                                  name={row.repo}
-                                  size={16}
-                                  className="self-center phone:hidden"
-                                />
-                              )}
-                              <span className="truncate text-item-title font-medium leading-tight text-fg phone:line-clamp-2 phone:whitespace-normal">
-                                {row.title}
-                              </span>
-                              {row.ref && (
-                                <span
-                                  // ui-audit-keep: a reference, not an action. It
-                                  // waits for the pointer so a day of numbers does
-                                  // not sit beside every title; the row's tooltip
-                                  // names it too, and a phone shows it on the
-                                  // row's second line.
-                                  className="shrink-0 text-meta tabular-nums text-faint opacity-0 transition-opacity duration-micro ease-standard group-hover:opacity-100 group-focus-visible:opacity-100 phone:hidden"
-                                >
-                                  {row.ref}
-                                </span>
-                              )}
+                        <span className="flex min-w-0 items-baseline gap-2">
+                          {showRepoMarks && (
+                            <RepoTile
+                              name={row.repo}
+                              size={16}
+                              className="self-center phone:hidden"
+                            />
+                          )}
+                          <span className="truncate text-item-title font-medium leading-tight text-fg phone:line-clamp-2 phone:whitespace-normal">
+                            {row.title}
+                          </span>
+                          {row.ref && (
+                            <span
+                              // ui-audit-keep: a reference, not an action. It
+                              // waits for the pointer so a day of numbers does
+                              // not sit beside every title; the row's tooltip
+                              // names it too, and a phone shows it on the
+                              // row's second line.
+                              className="shrink-0 text-meta tabular-nums text-faint opacity-0 transition-opacity duration-micro ease-standard group-hover:opacity-100 group-focus-visible:opacity-100 phone:hidden"
+                            >
+                              {row.ref}
                             </span>
-                            {/* The phone's second line: where it shipped and
+                          )}
+                        </span>
+                        {/* The phone's second line: where it shipped and
 													    when, in the space the size and age columns hold
 													    on a desktop. */}
-                            <span className="hidden min-w-0 items-center gap-1.5 text-meta tabular-nums text-faint phone:flex">
-                              {showRepoMarks && (
-                                <RepoTile name={row.repo} size={14} />
-                              )}
-                              <span className="truncate">
-                                {[
-                                  showRepoMarks ? repoLabel(row.repo) : "",
-                                  row.ref,
-                                  compactAge(row.shippedAt),
-                                ]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                              </span>
-                            </span>
+                        <span className="hidden min-w-0 items-center gap-1.5 text-meta tabular-nums text-faint phone:flex">
+                          {showRepoMarks && (
+                            <RepoTile name={row.repo} size={14} />
+                          )}
+                          <span className="truncate">
+                            {[
+                              showRepoMarks ? repoLabel(row.repo) : "",
+                              row.ref,
+                              compactAge(row.shippedAt),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </span>
-                          <span className="phone:hidden">
-                            <FeedSize
-                              additions={row.additions}
-                              deletions={row.deletions}
-                            />
-                          </span>
-                          <span className="justify-self-end text-meta tabular-nums text-faint phone:hidden">
-                            {compactAge(row.shippedAt)}
-                          </span>
-                        </ListRow>
-                      ))}
-                    </div>
-                  </section>
-                ))}
-              </div>
-              {/* The end of the window, not the end of the work: the feed
+                        </span>
+                      </span>
+                      <span className="phone:hidden">
+                        <FeedSize
+                          additions={row.additions}
+                          deletions={row.deletions}
+                        />
+                      </span>
+                      <span className="justify-self-end text-meta tabular-nums text-faint phone:hidden">
+                        {compactAge(row.shippedAt)}
+                      </span>
+                    </ListRow>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+          {/* The end of the window, not the end of the work: the feed
 						    reaches back a few days by default so the first page stays
 						    cheap, and this walks it out. It goes when the server says
 						    it holds nothing older, so the last page ends in the list
 						    rather than in a button that would do nothing. */}
-              {canWiden && (
-                <div className="mt-1 flex justify-center">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => nextStep && setDays(nextStep)}
-                    disabled={widening}
-                  >
-                    {widening ? "Loading…" : "Show more"}
-                  </Button>
-                </div>
-              )}
-            </>
+          {canWiden && (
+            <div className="mt-1 flex justify-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => nextStep && setDays(nextStep)}
+                disabled={widening}
+              >
+                {widening ? "Loading…" : "Show more"}
+              </Button>
+            </div>
           )}
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    </Page>
   );
 }

@@ -14,6 +14,8 @@ import {
   type ProviderAccountOption,
 } from "../lib/api";
 import { Button } from "../ui/button";
+import { Page } from "../ui/page";
+import { useIsPhone } from "../hooks/useIsPhone";
 import { InlineAlert, TranscriptSkeleton } from "../ui/state";
 import { ListRow } from "../ui/list-row";
 import { getReads, isUnread, markRead } from "../lib/reads";
@@ -91,6 +93,7 @@ export function CatchUpDeck({
   onExit,
 }: Props) {
   const currentUser = useCurrentUser();
+  const isPhone = useIsPhone();
 
   // Model / subscription options for the reply composer (fetched once, shared
   // across cards). Empty until they load — the composer degrades gracefully.
@@ -250,7 +253,7 @@ export function CatchUpDeck({
   const done = index >= total;
   const next = cards[index + 1];
 
-  return (
+  const deck = (
     // `isolate` scopes the z-indexes the two bars use to hold the card stack
     // under them, so they cannot climb over the app's own chrome.
     <div className="isolate flex min-h-0 flex-1 flex-col items-center bg-surface">
@@ -267,27 +270,31 @@ export function CatchUpDeck({
 			    a desktop-width card), and the up-fling of Keep unread crosses the
 			    whole row. Cards pass UNDER the bar instead of over it, so the
 			    counter stays readable through every swipe. */}
-      <PhoneTopBar className="relative z-sticky w-full bg-surface px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))] phone:h-auto">
-        <PhoneTopBarAction
-          className="hidden phone:inline-flex"
-          onClick={onExit}
-          title="Back"
-          aria-label="Back"
-          icon={<IconChevronLeft size={24} />}
-        />
-        <PhoneTopBarTitle className="absolute left-1/2 -translate-x-1/2 text-sm font-semibold">
-          {done ? "All caught up" : `${remaining} Left`}
-        </PhoneTopBarTitle>
-        {/* ml-auto, not just justify-between: with Back hidden this is the
+      {/* On desktop the deck is a Page: its header row names it, counts what
+          is left and holds the + (below). */}
+      {isPhone && (
+        <PhoneTopBar className="relative z-sticky w-full bg-surface px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))] phone:h-auto">
+          <PhoneTopBarAction
+            className="hidden phone:inline-flex"
+            onClick={onExit}
+            title="Back"
+            aria-label="Back"
+            icon={<IconChevronLeft size={24} />}
+          />
+          <PhoneTopBarTitle className="absolute left-1/2 -translate-x-1/2 text-sm font-semibold">
+            {done ? "All caught up" : `${remaining} Left`}
+          </PhoneTopBarTitle>
+          {/* ml-auto, not just justify-between: with Back hidden this is the
 				    row's only in-flow child on desktop. */}
-        <PhoneTopBarAction
-          className="ml-auto"
-          onClick={onNewWorkspace}
-          title="New workspace"
-          aria-label="New workspace"
-          icon={<IconPlus size={24} />}
-        />
-      </PhoneTopBar>
+          <PhoneTopBarAction
+            className="ml-auto"
+            onClick={onNewWorkspace}
+            title="New workspace"
+            aria-label="New workspace"
+            icon={<IconPlus size={24} />}
+          />
+        </PhoneTopBar>
+      )}
 
       {!done && (modelLoadError || accountLoadError) && (
         <div className="flex w-full max-w-page flex-col gap-2 px-4">
@@ -389,6 +396,25 @@ export function CatchUpDeck({
         </div>
       )}
     </div>
+  );
+  if (isPhone) return deck;
+  return (
+    <Page
+      title="Catch up"
+      count={done ? null : remaining}
+      scroll={false}
+      action={
+        <Button
+          variant="primary"
+          icon={<IconPlus size={20} />}
+          onClick={onNewWorkspace}
+        >
+          New workspace
+        </Button>
+      }
+    >
+      {deck}
+    </Page>
   );
 }
 

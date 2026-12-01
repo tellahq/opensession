@@ -8,7 +8,7 @@ import {
   type InboxFilter,
 } from "../../lib/notifications";
 import { Button } from "../../ui/button";
-import { PageLayout } from "../../ui/page";
+import { Page } from "../../ui/page";
 import { InboxFilterControl, NotificationList } from "./NotificationList";
 
 /**
@@ -28,32 +28,28 @@ export function InboxPage() {
   }, []);
 
   return (
-    <PageLayout
+    <Page
       title="Notifications"
-      description={unread ? `${unread} unread` : "You're all caught up"}
-      actions={
-        unread ? (
-          <Button
-            size="md"
-            variant="default"
-            onClick={markAllNotificationsRead}
-            className="phone:w-full"
-          >
-            Mark all as read
-          </Button>
-        ) : undefined
-      }
-      filters={
+      count={unread || null}
+      controls={
         <InboxFilterControl
+          size="sm"
           value={filter}
           onChange={setFilter}
           unread={unread}
         />
       }
+      action={
+        unread ? (
+          <Button size="sm" variant="ghost" onClick={markAllNotificationsRead}>
+            Mark all as read
+          </Button>
+        ) : undefined
+      }
     >
       <div className={INBOX_PAGE_LIST}>
         <NotificationList filter={filter} />
       </div>
-    </PageLayout>
+    </Page>
   );
 }

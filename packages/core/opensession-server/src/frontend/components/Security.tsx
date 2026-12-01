@@ -22,7 +22,13 @@ import { Checkbox } from "../ui/checkbox";
 import { cn } from "../ui/cn";
 import { MENU_ICON, Menu, MenuLabel } from "../ui/menu";
 import { StatusDot } from "../ui/status";
-import { LIBRARY_PAGE, LIBRARY_PAGE_UNDER_BAR } from "../lib/library-classes";
+import {
+  LIBRARY_PAGE,
+  LIBRARY_PAGE_PANEL,
+  LIBRARY_PAGE_PANEL_STYLE,
+  LIBRARY_PAGE_SCROLL,
+} from "../lib/library-classes";
+import { Page } from "../ui/page";
 import { Modal } from "../ui/modal";
 import { CheckStatusIcon } from "./CheckStatusIcon";
 import { IconDotsHorizontal, IconPencil, IconPlus, IconTrash } from "./icons";
@@ -57,9 +63,9 @@ const LINK = "cursor-pointer text-link no-underline hover:underline";
 
 interface Props {
   onOpenSession: (sessionId: string) => void;
-  /** The top bar's action slot when the page has a bar naming it (the new
-   *  layout's Library). Its header's button moves up there. */
-  topbarActionsEl?: HTMLElement | null;
+  /** Shown as a page of the app (the new layout's Library) rather than a
+   *  section of Settings: a `Page` heads it, with its button there. */
+  asPage?: boolean;
 }
 
 interface RecurringScan {
@@ -98,7 +104,7 @@ function RunGlyph({ ok, title }: { ok: boolean; title?: string }) {
   );
 }
 
-export function Security({ onOpenSession, topbarActionsEl }: Props) {
+export function Security({ onOpenSession, asPage = false }: Props) {
   const [scans, setScans] = useState<SecurityScan[]>([]);
   const [profiles, setProfiles] = useState<ScanProfile[]>([]);
   const [repos, setRepos] = useState<Array<{ id: string }>>([]);
@@ -164,53 +170,58 @@ export function Security({ onOpenSession, topbarActionsEl }: Props) {
     }
   }
 
-  return (
-    <div className={topbarActionsEl ? LIBRARY_PAGE_UNDER_BAR : LIBRARY_PAGE}>
-      <SettingsPanel className="self-start">
-        <SettingsHeader
-          title="Security"
-          barEl={topbarActionsEl}
-          description="deepsec scans across your repos. Every confirmed finding lands as its own PR."
-          className="phone:flex-col phone:items-start phone:gap-3"
-          actions={
-            tab === "profiles" ? (
-              <Button
-                variant="primary"
-                icon={<IconPlus size={20} />}
-                onClick={() => setEditProfile("new")}
-              >
-                New profile
-              </Button>
-            ) : (
-              <Button
-                variant="primary"
-                icon={<IconPlus size={20} />}
-                onClick={() => setShowNewScan(true)}
-              >
-                New scan
-              </Button>
-            )
-          }
-        />
+  const primary =
+    tab === "profiles" ? (
+      <Button
+        variant="primary"
+        icon={<IconPlus size={20} />}
+        onClick={() => setEditProfile("new")}
+      >
+        New profile
+      </Button>
+    ) : (
+      <Button
+        variant="primary"
+        icon={<IconPlus size={20} />}
+        onClick={() => setShowNewScan(true)}
+      >
+        New scan
+      </Button>
+    );
+  const views = (
+    <Segmented
+      label="Security view"
+      size={asPage ? "sm" : undefined}
+      value={tab}
+      onValueChange={(next) =>
+        setTab(next === "profiles" ? "profiles" : "scans")
+      }
+    >
+      <SegmentedOption value="scans">Scans {scans.length}</SegmentedOption>
+      <SegmentedOption value="profiles">
+        Profiles {profiles.length}
+      </SegmentedOption>
+    </Segmented>
+  );
+  const body = (
+    <div className={asPage ? LIBRARY_PAGE_SCROLL : LIBRARY_PAGE}>
+      <SettingsPanel
+        className={cn("self-start", asPage && LIBRARY_PAGE_PANEL)}
+        style={asPage ? LIBRARY_PAGE_PANEL_STYLE : undefined}
+      >
+        {!asPage && (
+          <SettingsHeader
+            title="Security"
+            description="deepsec scans across your repos. Every confirmed finding lands as its own PR."
+            className="phone:flex-col phone:items-start phone:gap-3"
+            actions={primary}
+          />
+        )}
 
         {/* The tab bar takes the card's own inset, so it sits over the rows it
-            switches rather than over the page. */}
-        <div className="mb-4 px-5">
-          <Segmented
-            label="Security view"
-            value={tab}
-            onValueChange={(next) =>
-              setTab(next === "profiles" ? "profiles" : "scans")
-            }
-          >
-            <SegmentedOption value="scans">
-              Scans {scans.length}
-            </SegmentedOption>
-            <SegmentedOption value="profiles">
-              Profiles {profiles.length}
-            </SegmentedOption>
-          </Segmented>
-        </div>
+            switches rather than over the page. As a page it sits in the
+            header row instead. */}
+        {!asPage && <div className="mb-4 px-5">{views}</div>}
 
         {error && (
           <InlineAlert className="mb-3" onDismiss={() => setError(null)}>
@@ -450,6 +461,12 @@ export function Security({ onOpenSession, topbarActionsEl }: Props) {
         />
       </SettingsPanel>
     </div>
+  );
+  if (!asPage) return body;
+  return (
+    <Page title="Security" controls={views} action={primary} scroll={false}>
+      {body}
+    </Page>
   );
 }
 

@@ -15,7 +15,7 @@ import {
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
-import { PageLayout } from "../../ui/page";
+import { Page } from "../../ui/page";
 import { Segmented, SegmentedOption } from "../../ui/segmented";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { IconSearch } from "../icons";
@@ -132,7 +132,7 @@ export function SearchPage({
   );
 
   return (
-    <PageLayout title="Search" filters={filters}>
+    <Page title="Search" controls={filters}>
       {!query ? (
         <EmptyState placement="page" icon={SEARCH_GLYPH} title="Search Slack">
           Find messages in every conversation you can read. Slack's modifiers
@@ -203,6 +203,6 @@ export function SearchPage({
           )}
         </div>
       )}
-    </PageLayout>
+    </Page>
   );
 }

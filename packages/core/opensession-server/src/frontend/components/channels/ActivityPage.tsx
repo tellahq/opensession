@@ -12,7 +12,7 @@ import {
 } from "../../lib/slack-conversations";
 import { Dot } from "../../ui/status";
 import { ListRow } from "../../ui/list-row";
-import { PageLayout } from "../../ui/page";
+import { Page } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { IconBell } from "../icons";
 import { ChannelMessageRow } from "./ChannelMessageRow";
@@ -50,7 +50,7 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
   }
 
   return (
-    <PageLayout title="Activity">
+    <Page title="Activity">
       {items === null && !error ? (
         <LoadingState className="py-12" />
       ) : error && !items?.length ? (
@@ -113,6 +113,6 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
           })}
         </div>
       )}
-    </PageLayout>
+    </Page>
   );
 }

@@ -12,14 +12,9 @@ import { Card } from "../ui/card";
 import { Button } from "../ui/button";
 import { Segmented, SegmentedOption } from "../ui/segmented";
 import { DateRangeField } from "../ui/date-picker";
-import { TopBar, TopBarActions, TopBarTitle } from "../ui/top-bar";
+import { Page } from "../ui/page";
 import { cn } from "../ui/cn";
 import { listRowClass } from "../ui/list-row";
-import {
-  DETAIL_TOPBAR_TITLE_TEXT,
-  SCROLL_EDGE_DIVIDER,
-} from "../lib/app-shell-classes";
-import { useScrollEdge } from "../hooks/useScrollEdge";
 import { InlineAlert } from "../ui/state";
 import { Dot } from "../ui/status";
 
@@ -888,11 +883,6 @@ export function Analytics() {
   // falsy check.
   const [repoFilter, setRepoFilter] = useState<string | null>(null);
   const [repoMetric, setRepoMetric] = useState<RepoMetric>("outputTokens");
-  // The bar is a sibling above the scroller, so it can't know on its own when
-  // the charts have started travelling under it. The app's own chrome rows ask
-  // the same question the same way.
-  const [barEl, setBarEl] = useState<HTMLElement | null>(null);
-  useScrollEdge(barEl, ".analytics-scroll");
 
   useEffect(() => {
     document.title = docTitle("Analytics");
@@ -1144,71 +1134,35 @@ export function Analytics() {
   const metricMeta = REPO_METRICS.find((m) => m.key === repoMetric)!;
 
   return (
-    <div className="analytics-viz flex min-h-0 flex-1 flex-col bg-bg">
-      <style>{VIZ_STYLE}</style>
-      {/* The page's own title bar, built the way REPORTS_COLUMN_HEADER is: a
-			    sibling ABOVE the scroller rather than a sticky box inside it, so it
-			    is fixed by construction, spans the pane edge to edge, and the charts
-			    travel out of sight under it. `--desktop-header-h` is the height the
-			    chat header, the sidebar's brand row and the plain pane title all
-			    take, so this lines up with them across the top of the window, and
-			    `wco-chrome` makes that stretch a window drag region in the desktop
-			    shell (base.css exempts the controls in it).
-			    The fill is the page's own, so there is no seam to draw at rest;
-			    SCROLL_EDGE_DIVIDER grows the hairline once something is actually
-			    passing underneath. */}
-      <TopBar
-        as="header"
-        ref={setBarEl}
-        className={cn(
-          "wco-chrome flex h-[var(--desktop-header-h)] shrink-0 items-center",
-          "phone:h-auto phone:py-2.5",
-          SCROLL_EDGE_DIVIDER,
-        )}
-      >
-        {/* The bar's fill and hairline run the full pane; its contents keep to
-				    the exact column the cards below are centred in, padding included.
-				    The name therefore sits on the cards' left edge and the range
-				    control on their right. Analytics is a compact dashboard rather
-				    than a reading page, so its name lives here from the first frame
-				    instead of taking a second large-title row in the content. */}
-        <div
-          className={cn(
-            ANALYTICS_COLUMN,
-            "flex flex-wrap items-center justify-between gap-3",
-          )}
-        >
-          <TopBarTitle
-            className={cn(
-              // A phone page's own title takes the section-title step, as
-              // the Reports and Databases columns do.
-              "text-item-title font-semibold text-fg phone:text-section-title",
-              DETAIL_TOPBAR_TITLE_TEXT,
-            )}
-            data-shown=""
-          >
-            Analytics
-          </TopBarTitle>
-          {/* The presets and the span are one control: they set one value
-					    between them, and it carries the chrome tier the rest of the bar
-					    is on rather than a plate per end. */}
-          <TopBarActions>
-            <DateRangeField
-              label="Date range"
-              from={from}
-              to={to}
-              max={utcToday()}
-              presets={PRESETS}
-              onRangeChange={(start, end) => {
-                setFrom(start);
-                setTo(end);
-              }}
-            />
-          </TopBarActions>
+    <Page
+      title="Analytics"
+      width="full"
+      scroll={false}
+      // A hook for VIZ_STYLE's rules.
+      className="analytics-viz"
+      controls={
+        // The presets and the span are one control: they set one value
+        // between them.
+        <div className="ml-auto">
+          <DateRangeField
+            label="Date range"
+            from={from}
+            to={to}
+            max={utcToday()}
+            presets={PRESETS}
+            onRangeChange={(start, end) => {
+              setFrom(start);
+              setTo(end);
+            }}
+          />
         </div>
-      </TopBar>
-
-      <div className="analytics-scroll min-h-0 flex-1 overflow-y-auto">
+      }
+    >
+      <style>{VIZ_STYLE}</style>
+      <div
+        data-page-scroll
+        className="analytics-scroll min-h-0 flex-1 overflow-y-auto"
+      >
         {/* No top padding: every block in here opens with its own `mt-4`,
 				    which is the gap under the bar. */}
         <div className={cn(ANALYTICS_COLUMN, "pb-10")}>
@@ -1938,6 +1892,6 @@ export function Analytics() {
           )}
         </div>
       </div>
-    </div>
+    </Page>
   );
 }
