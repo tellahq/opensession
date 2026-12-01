@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { reminderPresets } from "../../../shared/slack-message-actions";
 import { decodeSlackMentions } from "../../../shared/slack-mentions";
 import type {
   ChannelMessage,
@@ -24,6 +25,8 @@ import {
   IconLink,
   IconMail,
   IconForward,
+  IconClock,
+  IconPin,
   IconMessage,
   IconPencil,
   IconReactionAdd,
@@ -39,6 +42,7 @@ import { RichAttachments, RichBlocks } from "./RichContent";
 import { SlackText } from "./SlackText";
 
 const JUMP_GLYPH = <IconArrowRight size={22} />;
+const PINNED_GLYPH = <IconPin size={14} dense className="text-yellow" />;
 /** Slack's quick reactions, first in a message's long-press menu. */
 const QUICK_REACTIONS: ReadonlyArray<readonly [name: string, char: string]> = [
   ["+1", "\u{1F44D}"],
@@ -254,6 +258,8 @@ export function ChannelMessageRow({
   onDelete,
   onMarkUnread,
   onForward,
+  onPin,
+  onRemind,
   onJump,
   inThread = false,
   highlight = false,
@@ -279,6 +285,10 @@ export function ChannelMessageRow({
   onMarkUnread?: () => void;
   /** Send it on to another conversation. */
   onForward?: () => void;
+  /** Pin it to the conversation, or take the pin off. */
+  onPin?: () => void;
+  /** Have Slack remind you of it at a time (Unix seconds). */
+  onRemind?: (at: number) => void;
   /** A search result: open its conversation at it. */
   onJump?: () => void;
   /** A search result that is a thread reply. */
@@ -329,6 +339,30 @@ export function ChannelMessageRow({
           <IconForward size={20} className={MENU_ICON} />
           <Menu.Label>Forward message</Menu.Label>
         </Menu.Item>
+      )}
+      {onPin && (
+        <Menu.Item onClick={onPin}>
+          <IconPin size={20} className={MENU_ICON} />
+          <Menu.Label>
+            {message.pinned ? "Unpin from channel" : "Pin to channel"}
+          </Menu.Label>
+        </Menu.Item>
+      )}
+      {onRemind && (
+        <Menu.SubmenuRoot>
+          <Menu.SubmenuTrigger>
+            <IconClock size={20} className={MENU_ICON} />
+            <Menu.Label>Remind me about this</Menu.Label>
+            <Menu.SubmenuArrow />
+          </Menu.SubmenuTrigger>
+          <Menu.Popup>
+            {reminderPresets().map((preset) => (
+              <Menu.Item key={preset.label} onClick={() => onRemind(preset.at)}>
+                <Menu.Label>{preset.label}</Menu.Label>
+              </Menu.Item>
+            ))}
+          </Menu.Popup>
+        </Menu.SubmenuRoot>
       )}
       {onMarkUnread && (
         <Menu.Item onClick={onMarkUnread}>
@@ -448,6 +482,12 @@ export function ChannelMessageRow({
                   {messageTime(message.ts)}
                 </span>
               )}
+            </div>
+          )}
+          {message.pinned && (
+            <div className="flex items-center gap-1 text-meta text-faint">
+              {PINNED_GLYPH}
+              Pinned
             </div>
           )}
           {inThread && (

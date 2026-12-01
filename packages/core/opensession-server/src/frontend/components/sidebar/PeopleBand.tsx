@@ -17,6 +17,7 @@ import { cn } from "../../ui/cn";
 import { UserAvatar } from "../UserAvatar";
 import { IconChevronDown } from "../icons";
 import { ListRow } from "../../ui/list-row";
+import { EmptyState } from "../../ui/state";
 import { SidebarHeaderButton } from "./SidebarRowButton";
 
 /**
@@ -48,15 +49,8 @@ export function PeopleBand({
 }) {
   if (groups.length === 0)
     return emptyHint ? (
-      <p
-        className={cn(
-          SIDEBAR_INDEPENDENT_SECTION,
-          // On the rail the band's heading starts on.
-          "mt-2 px-[calc(var(--sidebar-icon-left,16px)-var(--sidebar-nav-x,10px))] py-1 text-meta text-faint",
-        )}
-      >
-        {emptyHint}
-      </p>
+      // The same empty state Sessions shows with nothing to list.
+      <EmptyState className="mx-4 my-8 py-0">{emptyHint}</EmptyState>
     ) : null;
 
   return (
