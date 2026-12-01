@@ -95,8 +95,9 @@ export function SupportInbox({
               onTicketChanged={() => void reloadSupportQueue()}
             />
           ) : (
-            <div className="flex min-h-0 flex-1 items-center justify-center p-8">
+            <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-8 pb-8">
               <EmptyState
+                placement="page"
                 icon={<IconMail size={22} />}
                 title="No ticket selected"
               >

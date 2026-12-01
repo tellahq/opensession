@@ -464,7 +464,9 @@ export function ChannelMessageRow({
             />
           ) : (
             <>
-              {message.text && <SlackText text={message.text} />}
+              {(message.text || !!message.rich?.length) && (
+                <SlackText text={message.text} rich={message.rich} />
+              )}
               {message.edited && (
                 <span className="text-meta text-faint">(edited)</span>
               )}
