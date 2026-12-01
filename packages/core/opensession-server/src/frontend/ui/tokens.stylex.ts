@@ -225,6 +225,8 @@ export const text = stylex.defineConsts({
   dialogTitle: "var(--type-dialog-title)",
   sectionTitle: "var(--type-section-title)",
   pageTitle: "var(--type-page-title)",
+  /** A place's own page (ui/page.tsx), whose title is its only heading. */
+  pageDisplay: "var(--type-page-display)",
   stat: "var(--type-stat)",
   /** A lone emoji that is the whole illustration of a screen. */
   glyphHero: "2.25rem",
