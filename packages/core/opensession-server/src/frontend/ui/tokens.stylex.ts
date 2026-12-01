@@ -81,6 +81,9 @@ export const color = stylex.defineConsts({
   onScrim: "#fff",
   /** Ink on a solid red or yellow plate (a phone row's swipe actions). */
   onRed: "#fff",
+  /** Ink on a solid blue, green or purple plate (an inbox row's kind badge):
+   *  white in both themes, as on red. */
+  onTone: "#fff",
   onYellow: "var(--on-yellow)",
   transparent: "transparent",
   /** The sidebar's hover wash pre-composited onto its surface: an action
@@ -194,6 +197,10 @@ export const radius = stylex.defineConsts({
    *  window is. */
   window: "calc(30px * var(--rf))",
   pill: "calc(infinity * 1px)",
+  /** A person's picture (Tailwind's `rounded-avatar`): a share of the box,
+   *  so any avatar size keeps the same shape. A tile standing in a picture's
+   *  place takes it too. */
+  avatar: "calc(32% * var(--rp))",
   /** A bottom sheet's top corners, which a surface can override through
    *  `--sheet-radius`. */
   sheet: "calc(var(--sheet-radius, 34px) * var(--rf))",
@@ -425,6 +432,13 @@ export const shadow = stylex.defineConsts({
     "0px 10px 38px -10px rgba(14, 18, 22, 0.35), 0px 10px 20px -15px rgba(14, 18, 22, 0.2), 0 0 0 1px var(--tooltip-ring)",
   /** The switch knob: a tight contact shadow plus a hairline, on white. */
   knob: "0 1px 3px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.07)",
+  /** A small coloured bubble on a picture's corner (an inbox row's kind):
+   *  light caught on its top half and a lit top edge over a shaded floor, so
+   *  it reads as a raised drop rather than a flat disc. */
+  bubbleGloss:
+    "linear-gradient(to bottom, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 60%)",
+  bubbleRim:
+    "inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(0 0 0 / 0.12)",
   /** Top-down shading that gives a solid plate a face (Tailwind's `plate-sheen`). */
   plateSheen:
     "linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.035) 35%, rgb(255 255 255 / 0.01) 55%, rgb(0 0 0 / 0.05))",
