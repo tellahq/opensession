@@ -461,6 +461,10 @@
   --type-dialog-title: 17px;
   --type-section-title: 19px;
   --type-page-title: 24px;
+  /* The name a place's own page opens with (ui/page.tsx: Notifications,
+     Tasks, the Channels pages): larger than a Settings page's, since it is
+     the only heading the page has. */
+  --type-page-display: 30px;
   --type-stat: 28px;
   --type-stat-line: 32px;
   --type-input-phone: 16px;
@@ -1093,6 +1097,7 @@ html[data-accent="green"] {
     --type-dialog-title: 19px;
     --type-section-title: 24px;
     --type-page-title: 28px;
+    --type-page-display: 32px;
     --type-stat: 34px;
     --type-stat-line: 38px;
     --type-input-phone: 17px;

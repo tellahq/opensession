@@ -6,6 +6,7 @@ import { sx } from "./sx";
 import {
   color,
   geometry,
+  leading,
   media,
   space,
   text,
@@ -22,18 +23,20 @@ const styles = stylex.create({
     flexDirection: { default: null, [media.phone]: "column" },
     gap: { default: space.s16, [media.phone]: space.s10 },
   },
-  // One page title everywhere: the same 24px, weight and tracking as a
-  // Settings page's (ui/settings.tsx `pageTitle`).
+  // A place's page title: the weight and tracking of a Settings page's
+  // (ui/settings.tsx `pageTitle`), a size up, since it is the page's only
+  // heading. Tight leading so the line under it stays close.
   title: {
     margin: space.s0,
-    fontSize: text.pageTitle,
+    fontSize: text.pageDisplay,
+    lineHeight: leading.title,
     fontWeight: weight.title,
     letterSpacing: tracking.title,
     color: color.fg,
   },
   description: {
-    marginTop: space.s4,
-    fontSize: text.label,
+    marginTop: space.s6,
+    fontSize: text.itemTitle,
     fontWeight: weight.regular,
     color: color.faint,
   },

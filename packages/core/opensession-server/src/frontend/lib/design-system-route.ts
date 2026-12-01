@@ -81,6 +81,12 @@ export const TYPE_SPECIMENS: readonly TypeSpecimen[] = [
     sampleClass: "text-stat font-title tabular-nums text-fg",
   },
   {
+    token: "text-page-display font-title",
+    sizes: "30 / 32",
+    sample: "Notifications",
+    sampleClass: "text-page-display font-title tracking-title text-fg",
+  },
+  {
     token: "text-page-title font-title",
     sizes: "24 / 28",
     sample: "Design system",
