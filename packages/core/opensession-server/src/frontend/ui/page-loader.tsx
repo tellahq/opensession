@@ -24,6 +24,8 @@ import { Spinner } from "./spinner";
  * is right here: this mark is the only thing on an otherwise empty region saying
  * the app is still working, and a frozen one reads as hung.
  */
-export function PageLoader(props: React.ComponentPropsWithoutRef<"span">) {
+export function PageLoader(
+  props: Omit<React.ComponentPropsWithoutRef<typeof Spinner>, "size">,
+) {
   return <Spinner size="lg" {...props} />;
 }
