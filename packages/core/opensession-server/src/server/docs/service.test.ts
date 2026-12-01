@@ -406,16 +406,17 @@ describe("docs service", () => {
     const release = await collab.fence("user-ada", ["Plan.md"]);
     text().insert(3, " two");
     // Ada types again while the first batch is being written.
-    const save = service.savePage.bind(service);
+    const handOff = service.hooks.handOff!;
     let typed = false;
-    service.savePage = async (...args: Parameters<typeof save>) => {
-      if (!typed && args[0] === "team") {
-        typed = true;
-        text().insert(7, " three");
-        await tick(10);
-      }
-      return save(...args);
-    };
+    service.hooks.handOff = (space, paths, write) =>
+      handOff(space, paths, async (path, markdown) => {
+        if (!typed) {
+          typed = true;
+          text().insert(7, " three");
+          await tick(10);
+        }
+        await write(path, markdown);
+      });
     const moved = await service.moveToSpace(
       "user-ada",
       "Plan.md",
@@ -426,6 +427,39 @@ describe("docs service", () => {
     expect(await readFile(join(base, "work", "team", moved), "utf8")).toBe(
       "One two three\n",
     );
+    // Written before the source went: the commit that adds the page has it.
+    const log = await git(["log", "-1", "--format=%s", "--", moved], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(log.stdout.trim()).toBe("Move Plan here");
+  }, 30_000);
+
+  test("a failed hand-off leaves the page and its edits where they were", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("user-ada", { title: "Plan", markdown: "One\n" });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "user-ada", "Plan.md", { name: "Ada" });
+    a.hello();
+    const release = await collab.fence("user-ada", ["Plan.md"]);
+    const paragraph = a.doc.getXmlFragment("default").get(0) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(3, " two");
+    const handOff = service.hooks.handOff!;
+    service.hooks.handOff = (space, paths) =>
+      handOff(space, paths, async () => {
+        throw new Error("disk full");
+      });
+    await expect(
+      service.moveToSpace("user-ada", "Plan.md", "team", null),
+    ).rejects.toThrow("disk full");
+    release();
+    expect((await service.tree("team")).map((e) => e.path)).toEqual([
+      "Welcome.md",
+    ]);
+    await collab.flush("user-ada", []);
+    expect(
+      await readFile(join(base, "work", "user-ada", "Plan.md"), "utf8"),
+    ).toBe("One two\n");
   }, 30_000);
 
   test("links inside a page moved to another space follow its new name", async () => {
@@ -442,7 +476,7 @@ describe("docs service", () => {
     await service.writePage(
       "user-ada",
       plan.path,
-      `![d](${image.link})\n\n[Q1](Plan/Q1.md) and [[Q1]].\n`,
+      `![d](${image.link})\n\n![[Plan/diagram.png|300]]\n\n[Q1](Plan/Q1.md) and [[Q1]].\n`,
     );
     const moved = await service.moveToSpace(
       "user-ada",
@@ -452,7 +486,7 @@ describe("docs service", () => {
     );
     expect(moved).toBe("Plan 2.md");
     expect((await service.read("team", moved)).markdown).toBe(
-      "![d](Plan%202/diagram.png)\n\n[Q1](Plan%202/Q1.md) and [[Q1]].\n",
+      "![d](Plan%202/diagram.png)\n\n![[Plan 2/diagram.png|300]]\n\n[Q1](Plan%202/Q1.md) and [[Q1]].\n",
     );
   }, 30_000);
 
@@ -472,6 +506,30 @@ describe("docs service", () => {
     expect((await service.read("team", "Design/Index.md")).markdown).toBe(
       "See [[Product/Roadmap]].\n",
     );
+  }, 30_000);
+
+  test("a respelled wiki link that a sibling folder shadows is rooted", async () => {
+    const { service } = await setup();
+    for (const folder of ["Design", "Sales", "Product", "Design/Product"])
+      await service.createFolder("team", folder);
+    await service.createPage("team", { folder: "Design", title: "Roadmap" });
+    await service.createPage("team", { folder: "Sales", title: "Roadmap" });
+    await service.createPage("team", {
+      folder: "Design/Product",
+      title: "Roadmap",
+    });
+    await service.createPage("team", {
+      folder: "Design",
+      title: "Index",
+      markdown: "See [[Roadmap]].\n",
+    });
+    await service.move("team", "Design/Roadmap.md", "Product/Roadmap.md");
+    expect((await service.read("team", "Design/Index.md")).markdown).toBe(
+      "See [[/Product/Roadmap]].\n",
+    );
+    expect(
+      await service.resolve("team", "/Product/Roadmap", "Design/Index.md"),
+    ).toBe("Product/Roadmap.md");
   }, 30_000);
 
   test("Plan.MD and Plan.md are one name", async () => {

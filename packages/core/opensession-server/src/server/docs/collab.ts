@@ -116,8 +116,7 @@ export class DocsCollab {
         this.applyExternal(space, path, markdown),
       onLinkRewrite: (space, path, edit) => this.rewrite(space, path, edit),
       onMove: (space, from, to) => this.move(space, from, to),
-      onMoveToSpace: (space, path, toSpace, toPath, edit) =>
-        this.moveToSpace(space, path, toSpace, toPath, edit),
+      handOff: (space, paths, write) => this.handOff(space, paths, write),
       onRemove: (space, path) => this.remove(space, path),
       fence: (space, paths) => this.fence(space, paths),
     };
@@ -598,52 +597,55 @@ export class DocsCollab {
   }
 
   /**
-   * The page moved to another space: write the edits its room held during
-   * the move to the new copy, then close the room. People in it are not
-   * carried over, since they may not reach the other space.
+   * The pages moved to another space: write the edits their rooms hold to
+   * the new copies with `write`, until a pass finds none, then close the
+   * rooms in that same tick, so no frame lands in between. People in them
+   * are not carried over, since they may not reach the other space. A
+   * failed write marks every drained room dirty again and rethrows, so the
+   * edits stay and save to the page where it still is.
    */
-  async moveToSpace(
+  async handOff(
     space: string,
-    path: string,
-    toSpace: string,
-    toPath: string,
-    edit: (markdown: string) => string | null,
+    paths: string[],
+    write: (path: string, markdown: string) => Promise<void>,
   ) {
-    const room = this.rooms.get(roomKey(space, path));
-    if (room && !room.closed) {
-      await room.ready;
-      // Frames keep arriving while a batch is written, so write batches
-      // until none is left; the last check and the close share one tick.
-      for (;;) {
-        this.applyHeld(room);
-        if (room.saveTimer) clearTimeout(room.saveTimer);
-        room.saveTimer = null;
-        if (!room.firstDirtyAt) break;
-        room.firstDirtyAt = 0;
-        const current = toMarkdown(
-          yDocJSON(room.doc),
-          yDocFrontmatter(room.doc),
-          room.preserved,
-        );
-        const authors = [...room.authors.values()];
-        room.authors.clear();
-        try {
-          await this.service.savePage(
-            toSpace,
-            toPath,
-            edit(current) ?? current,
-            authors,
+    const rooms: Room[] = [];
+    for (const path of paths) {
+      const room = this.rooms.get(roomKey(space, path));
+      if (room && !room.closed) rooms.push(room);
+    }
+    await Promise.all(rooms.map((room) => room.ready));
+    const drained: Array<{ room: Room; authors: DocsAuthor[] }> = [];
+    try {
+      for (let wrote = true; wrote;) {
+        wrote = false;
+        for (const room of rooms) {
+          this.applyHeld(room);
+          if (room.saveTimer) clearTimeout(room.saveTimer);
+          room.saveTimer = null;
+          if (!room.firstDirtyAt) continue;
+          room.firstDirtyAt = 0;
+          const markdown = toMarkdown(
+            yDocJSON(room.doc),
+            yDocFrontmatter(room.doc),
+            room.preserved,
           );
-        } catch (error) {
-          // Keep the edits in the room and fail the move.
-          room.firstDirtyAt = Date.now();
-          for (const author of authors)
-            room.authors.set(author.email || author.name, author);
-          throw error;
+          const authors = [...room.authors.values()];
+          room.authors.clear();
+          drained.push({ room, authors });
+          await write(room.path, markdown);
+          wrote = true;
         }
       }
+    } catch (error) {
+      for (const { room, authors } of drained) {
+        for (const author of authors)
+          room.authors.set(author.email || author.name, author);
+        this.scheduleSave(room);
+      }
+      throw error;
     }
-    this.remove(space, path);
+    for (const path of paths) this.remove(space, path);
   }
 
   remove(space: string, path: string) {

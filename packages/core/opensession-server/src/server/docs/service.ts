@@ -113,16 +113,16 @@ export interface DocsServiceHooks {
   /** A page moved; rooms re-key and their clients follow. */
   onMove?: (space: string, from: string, to: string) => void;
   /**
-   * A page moved to another space: its room takes the edits it held during
-   * the move, writes them to the page's new copy, and closes.
+   * A page and its subpages are moving to another space: write the edits
+   * their open rooms hold (applying held frames, until none is left) with
+   * `write`, then close the rooms in the same tick as the last check. A
+   * failed write keeps every room open and dirty, and rethrows. Called with
+   * the move's locks held, so `write` must not take them again.
    */
-  onMoveToSpace?: (
+  handOff?: (
     space: string,
-    path: string,
-    toSpace: string,
-    toPath: string,
-    /** Rebases the page's links on its new place. */
-    edit: (markdown: string) => string | null,
+    paths: string[],
+    write: (path: string, markdown: string) => Promise<void>,
   ) => Promise<void>;
   /** A page went to the trash; its room closes. */
   onRemove?: (space: string, path: string) => void;
@@ -433,6 +433,17 @@ export class DocsService {
   ): string | null {
     const clean = splitWikiTarget(target);
     if (!clean) return null;
+    if (clean.startsWith("/")) {
+      // `[[/Product/Roadmap]]` names a path from the space's root, with no
+      // sibling or name lookup, so it cannot find another page.
+      const rooted = clean.replace(/^\/+/, "");
+      const exact = isPagePath(rooted) ? rooted : `${rooted}.md`;
+      if (index.has(exact)) return exact;
+      const lowerExact = exact.toLowerCase();
+      for (const path of index.keys())
+        if (path.toLowerCase() === lowerExact) return path;
+      return null;
+    }
     const withExt = isPagePath(clean) ? clean : `${clean}.md`;
     const lower = withExt.toLowerCase();
     if (from) {
@@ -1281,6 +1292,28 @@ export class DocsService {
               if (next !== null && next !== text)
                 await this.writeAtomic(this.abs(toSpace, newPath), next);
             }
+            // Edits the open pages hold go to the copy now, under both
+            // locks and before the source goes, and their rooms close in
+            // the same tick as the last check. If that fails, the copy goes
+            // and the source and its rooms stay as they were.
+            if (this.hooks.handOff)
+              await this.hooks
+                .handOff(space, moved, async (p, markdown) => {
+                  const dest = renames.get(p);
+                  if (!dest) return;
+                  await this.writeAtomic(
+                    this.abs(toSpace, dest),
+                    rebase(markdown, p) ?? markdown,
+                  );
+                })
+                .catch(async (error) => {
+                  await rm(this.abs(toSpace, unique), { force: true });
+                  await rm(this.abs(toSpace, pageFolder(unique)), {
+                    recursive: true,
+                    force: true,
+                  });
+                  throw error;
+                });
             this.state(toSpace).index = null;
             await this.commitNow(
               toSpace,
@@ -1302,17 +1335,10 @@ export class DocsService {
           }),
         );
       },
-      async () => {
-        // Edits that arrived while the page moved go to its new copy; the
-        // old rooms then close (people in them may not reach the other
-        // space).
-        for (const [p, dest] of renames) {
-          if (this.hooks.onMoveToSpace)
-            await this.hooks.onMoveToSpace(space, p, toSpace, dest, (text) =>
-              rebase(text, p),
-            );
-          else this.hooks.onRemove?.(space, p);
-        }
+      () => {
+        // With a hand-off the rooms already closed under the locks.
+        if (!this.hooks.handOff)
+          for (const p of moved) this.hooks.onRemove?.(space, p);
       },
     );
     return done;
@@ -1660,6 +1686,26 @@ export function rewriteLinks(
         changed = true;
       }
     }
+    if (
+      node.type === "image" &&
+      node.attrs?.wiki &&
+      typeof node.attrs?.src === "string" &&
+      node.attrs.src.includes("/")
+    ) {
+      // `![[Plan/diagram.png]]` is a path from the space's root (a bare
+      // name is looked up anywhere, so it needs nothing). Only the path
+      // changes: the embed stays a wiki embed with its size.
+      const src: string = node.attrs.src;
+      let resolved: string | null = null;
+      try {
+        resolved = normalizeDocPath(src);
+      } catch {}
+      const moved = resolved ? mapTarget(resolved) : null;
+      if (resolved && moved && moved !== resolved) {
+        node.attrs = { ...node.attrs, src: moved };
+        changed = true;
+      }
+    }
     if (node.type === "wikiLink" && typeof node.attrs?.target === "string") {
       // A target keeps pointing at the page it opened before the move.
       // If its spelling now finds another page (or none), it is written the
@@ -1679,7 +1725,15 @@ export function rewriteLinks(
         const ext = /\.md$/i.test(name) ? ".md" : "";
         const full = expected.replace(/\.md$/i, "") + ext;
         const same = name.includes("/") ? full : pageTitle(expected) + ext;
-        const next = wiki.after(same, newPath) === expected ? same : full;
+        // The shortest spelling that finds the page: as written, then its
+        // path (which a sibling folder can still shadow), then the path
+        // from the space's root, which nothing shadows.
+        const next =
+          wiki.after(same, newPath) === expected
+            ? same
+            : wiki.after(full, newPath) === expected
+              ? full
+              : `/${full}`;
         if (next !== name) {
           node.attrs = { ...node.attrs, target: next + rest };
           changed = true;
