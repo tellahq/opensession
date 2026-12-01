@@ -192,8 +192,13 @@ export class PromptOutbox {
     return () => this.observers.delete(observer);
   }
 
-  /** Persists synchronously before returning. Throws rather than evicting data. */
-  enqueue(input: PromptOutboxInput): PromptOutboxItem {
+  /** Persists synchronously before returning. Throws rather than evicting data.
+   *  A caller that registered the delivery id elsewhere first (the Desk's
+   *  browser navigation) passes it as `clientId`. */
+  enqueue(
+    input: PromptOutboxInput,
+    clientId: string = randomUUID(),
+  ): PromptOutboxItem {
     this.reload(false);
     if (this.items.length >= PROMPT_OUTBOX_MAX_ITEMS)
       throw new Error(
@@ -202,7 +207,7 @@ export class PromptOutbox {
     const now = this.now();
     const item: PromptOutboxItem = {
       ...input,
-      clientId: randomUUID(),
+      clientId,
       state: "pending",
       attempts: 0,
       createdAt: now,
