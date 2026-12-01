@@ -186,10 +186,8 @@ const styles = stylex.create({
     minWidth: searchField.min,
     flexShrink: 100,
   },
-  // Longhands, so they outrank the field's own padding.
   searchField: {
-    paddingLeft: { default: null, [media.phone]: space.s14 },
-    paddingRight: { default: null, [media.phone]: space.s14 },
+    paddingInline: { default: null, [media.phone]: space.s14 },
   },
   shrink0: { flexShrink: 0 },
   pickerLabel: {
@@ -768,7 +766,7 @@ export function Archived({
   const searchAction = (
     <div {...stylex.props(styles.search)}>
       <Input
-        className={stylex.props(styles.searchField).className}
+        xstyle={styles.searchField}
         type="search"
         aria-label="Search archived sessions"
         placeholder="Search archived…"

@@ -143,11 +143,8 @@ const styles = stylex.create({
     paddingBottom: space.s24,
   },
   sheet: { maxHeight: customizeScale.sheetMaxHeight },
+  modal: { maxHeight: customizeScale.modalMaxHeight, gap: space.s12 },
 });
-
-/** The desktop dialog's cap and its gap between header and sections. Inline,
- *  so they beat Modal.Content's own (it takes no StyleX of a caller's). */
-const MODAL_FIT: React.CSSProperties = { maxHeight: "80dvh", gap: "12px" };
 
 type OrderItem<T extends string> = {
   id: T;
@@ -365,7 +362,7 @@ export function SidebarCustomizeDialog({
 
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
-      <Modal.Content width="xl" style={MODAL_FIT}>
+      <Modal.Content width="xl" xstyle={styles.modal}>
         <Modal.Header title="Customize sidebar" />
         {sections}
       </Modal.Content>

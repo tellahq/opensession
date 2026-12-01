@@ -7,7 +7,6 @@ import {
   SIDEBAR_RAIL,
   SIDEBAR_ROW_TITLE,
   SIDEBAR_SWIPE_ROW,
-  SIDEBAR_RENAME_SIZE,
   SIDEBAR_WS_ACTION_STYLES,
   SIDEBAR_WS_FACE,
   SIDEBAR_WS_FACES,
@@ -440,10 +439,7 @@ export function WorkspaceRow({
         {editing ? (
           <Input
             size="sm"
-            // Input takes no StyleX of a caller's: the box is a separate
-            // class (no property collides), the title size inline.
-            className={stylex.props(sidebarStyles.rename).className}
-            style={isPhone ? undefined : SIDEBAR_RENAME_SIZE}
+            xstyle={sidebarStyles.rename}
             value={editing?.value ?? ""}
             autoFocus
             onChange={(e) => editing?.onChange(e.target.value)}
@@ -512,7 +508,7 @@ export function WorkspaceRow({
               <Dot
                 tone="accent"
                 size="badge"
-                className={stylex.props(sidebarStyles.mentionDot).className}
+                xstyle={sidebarStyles.mentionDot}
               />
             </span>
           )}

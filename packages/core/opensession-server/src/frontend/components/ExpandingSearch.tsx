@@ -28,22 +28,19 @@ const styles = stylex.create({
     minWidth: searchField.min,
     flexShrink: 100,
   },
-  // The field's box, laid over the glyph. A wrapper carries the fade, so
-  // the field keeps its own transitions.
-  fieldBox: {
+  // The field, laid over the glyph, fades in; its text starts just past
+  // the glyph.
+  field: {
     position: "absolute",
     inset: space.s0,
+    paddingLeft: { default: space.s32, [media.phone]: space.s40 },
+    "::-webkit-search-cancel-button": { display: "none" },
+    opacity: 1,
     transitionProperty: { default: "opacity", [media.reducedMotion]: "none" },
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
   fieldShut: { pointerEvents: "none", opacity: 0 },
-  // The text starts just past the glyph. A longhand, so it outranks the
-  // field's inline padding.
-  field: {
-    paddingLeft: { default: space.s32, [media.phone]: space.s40 },
-    "::-webkit-search-cancel-button": { display: "none" },
-  },
   // Placement the Button sets none of, so a separate class is safe.
   glyph: { position: "relative", zIndex: layer.sticky },
   glyphOpen: { pointerEvents: "none" },
@@ -79,28 +76,26 @@ export function ExpandingSearch({
 
   return (
     <div {...stylex.props(styles.root, expanded && styles.rootOpen)}>
-      <div {...stylex.props(styles.fieldBox, !expanded && styles.fieldShut)}>
-        <Input
-          ref={inputRef}
-          className={stylex.props(styles.field).className}
-          type="search"
-          aria-label={label}
-          placeholder={`${label}…`}
-          value={query}
-          tabIndex={expanded ? 0 : -1}
-          onFocus={() => setActive(true)}
-          onBlur={() => setActive(false)}
-          onChange={(event) => onQueryChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key !== "Escape") return;
-            event.preventDefault();
-            onQueryChange("");
-            setActive(false);
-            event.currentTarget.blur();
-          }}
-          spellCheck={false}
-        />
-      </div>
+      <Input
+        ref={inputRef}
+        xstyle={[styles.field, !expanded && styles.fieldShut]}
+        type="search"
+        aria-label={label}
+        placeholder={`${label}…`}
+        value={query}
+        tabIndex={expanded ? 0 : -1}
+        onFocus={() => setActive(true)}
+        onBlur={() => setActive(false)}
+        onChange={(event) => onQueryChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          onQueryChange("");
+          setActive(false);
+          event.currentTarget.blur();
+        }}
+        spellCheck={false}
+      />
       <Tooltip label="Search" side="bottom">
         <Button
           variant={expanded ? "quiet" : "ghost"}

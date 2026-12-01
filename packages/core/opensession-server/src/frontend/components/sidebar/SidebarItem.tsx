@@ -16,7 +16,6 @@ import {
   sidebarSwipeAction,
   SIDEBAR_ROW_META_INDENT,
   sidebarStyles,
-  SIDEBAR_RENAME_SIZE,
 } from "../../lib/sidebar-classes";
 import {
   isClaimed,
@@ -578,11 +577,7 @@ export function SidebarItem({
             {editing ? (
               <Input
                 size="sm"
-                // Input takes no StyleX of a caller's: the box is a separate
-                // class (no property collides), and the title size, which
-                // the field's own size sets, is inline.
-                className={stylex.props(sidebarStyles.rename).className}
-                style={isPhone ? undefined : SIDEBAR_RENAME_SIZE}
+                xstyle={sidebarStyles.rename}
                 value={draft}
                 autoFocus
                 onChange={(e) => setDraft(e.target.value)}
@@ -631,8 +626,7 @@ export function SidebarItem({
                   <Dot
                     tone="accent"
                     size="badge"
-                    // No property of the dot's own: position and the cut only.
-                    className={stylex.props(sidebarStyles.mentionDot).className}
+                    xstyle={sidebarStyles.mentionDot}
                   />
                 </span>
               )}

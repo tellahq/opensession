@@ -36,7 +36,6 @@ const styles = stylex.create({
   },
   // No position of the button's own, so a separate class is safe.
   back: { position: "absolute", left: space.s12 },
-  // The title's own size is the bar's: this step is set on its text.
   pageTitle: { fontSize: text.sectionTitle },
   check: { marginLeft: "auto", color: color.dim },
 });
@@ -98,9 +97,7 @@ export function SheetPageHeader({
       >
         <IconChevronLeft size={24} />
       </SheetIconButton>
-      <PhoneTopBarTitle>
-        <span {...stylex.props(styles.pageTitle)}>{title}</span>
-      </PhoneTopBarTitle>
+      <PhoneTopBarTitle xstyle={styles.pageTitle}>{title}</PhoneTopBarTitle>
     </PhoneTopBar>
   );
 }

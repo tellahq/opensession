@@ -114,6 +114,8 @@ export const customizeRowMarker = stylex.defineMarker();
 export const customizeScale = stylex.defineConsts({
   /** The phone sheet's cap, under the sheet's own. */
   sheetMaxHeight: "88dvh",
+  /** The desktop dialog's cap. */
+  modalMaxHeight: "80dvh",
 });
 
 /** Text for a screen reader only (Tailwind's `sr-only`): a 1px box pulled

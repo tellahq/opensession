@@ -54,7 +54,6 @@ export interface TeamMember {
 export type PresenceState = "working" | "online" | "away";
 
 const styles = stylex.create({
-  // Position only, none of the dot's own, so a separate class is safe.
   statusDot: { position: "absolute", right: space.s0, bottom: space.s0 },
   // The "+N" tail of a capped pile, in both its readings (plain count, menu).
   overflow: {
@@ -194,7 +193,7 @@ export function StatusDot({
     <Dot
       tone="green"
       hollow={state !== "working"}
-      className={stylex.props(styles.statusDot).className}
+      xstyle={styles.statusDot}
       style={{
         boxShadow: `0 0 0 1.5px ${ring}`,
         ...(state === "working" ? null : { background: ring }),

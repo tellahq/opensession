@@ -142,9 +142,13 @@ export const sidebarStyles = stylex.create({
   bandTop: { marginTop: space.s8 },
   bandEndTight: { paddingBottom: space.s8 },
   bandEnd: { paddingBottom: space.s32 },
-  // A row's rename field: the title's box (its size is the call site's,
-  // inline, since Input takes no StyleX of a caller's).
-  rename: { minWidth: 0, flex: "1 1 0%", fontWeight: weight.medium },
+  // A row's rename field: the title's box, at the title's size on desktop.
+  rename: {
+    minWidth: 0,
+    flex: "1 1 0%",
+    fontWeight: weight.medium,
+    fontSize: { default: null, [media.desktop]: text.itemTitle },
+  },
   // The face of whoever tagged you, in the slot the unread dot would use.
   mention: {
     position: "relative",
@@ -154,7 +158,7 @@ export const sidebarStyles = stylex.create({
     alignItems: "center",
   },
   mentionLink: { cursor: "pointer" },
-  // Its accent mark: position and the cut only, none of the dot's own.
+  // Its accent mark, cut out of the face in the panel colour.
   mentionDot: {
     position: "absolute",
     right: geometry.countBadgeOffset,
@@ -1849,10 +1853,6 @@ export function sidebarWsAction(
           : sidebarStyles.actionDanger,
   );
 }
-
-/** A row's rename field reads at the title's size on desktop. Inline, since
- *  the field's own size sets one. */
-export const SIDEBAR_RENAME_SIZE = { fontSize: text.itemTitle };
 
 /* A row's compact last-activity time (sidebarRowTime). It has no `display`
  * of its own at rest on purpose: as a
