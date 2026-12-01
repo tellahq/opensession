@@ -42,6 +42,7 @@ import { SetupRestart } from "../SetupRestart";
 import { DefaultRepoRow, SharedCheckoutSetting } from "./ReposPanel";
 import * as stylex from "@stylexjs/stylex";
 import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   controlHeight,
@@ -230,7 +231,7 @@ export function OrganizationProfileSection({
             styles.iconButton,
             onboarding ? styles.iconButtonLarge : styles.iconButtonSize,
           ],
-          "settings-title",
+          SETTINGS_TITLE,
         )}
         style={
           showIcon

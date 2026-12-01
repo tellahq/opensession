@@ -26,6 +26,7 @@ import { RepoTile } from "../RepoTile";
 import { Radio, RadioGroup } from "../../ui/radio";
 import * as stylex from "@stylexjs/stylex";
 import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   controlHeight,
@@ -58,7 +59,7 @@ export function SharedCheckoutSetting() {
 
   if (!settings) {
     return error ? (
-      <InlineAlert {...stylex.props(styles.notice)}>{error}</InlineAlert>
+      <InlineAlert xstyle={styles.notice}>{error}</InlineAlert>
     ) : (
       <SettingCardSkeleton
         rows={1}
@@ -110,7 +111,7 @@ export function SharedCheckoutSetting() {
           <label {...stylex.props(styles.choice)}>
             <Radio value="shared" {...stylex.props(styles.radio)} />
             <span {...stylex.props(styles.choiceText)}>
-              <span {...sx(styles.choiceTitle, "settings-title")}>
+              <span {...sx(styles.choiceTitle, SETTINGS_TITLE)}>
                 Local checkout
               </span>
               <span {...stylex.props(styles.choiceDescription)}>
@@ -121,7 +122,7 @@ export function SharedCheckoutSetting() {
           <label {...stylex.props(styles.choice, styles.choiceAfterFirst)}>
             <Radio value="worktree" {...stylex.props(styles.radio)} />
             <span {...stylex.props(styles.choiceText)}>
-              <span {...sx(styles.choiceTitle, "settings-title")}>
+              <span {...sx(styles.choiceTitle, SETTINGS_TITLE)}>
                 Separate pull request branch
               </span>
               <span {...stylex.props(styles.choiceDescription)}>

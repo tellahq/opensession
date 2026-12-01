@@ -71,6 +71,7 @@ import {
 } from "../../ui/tokens.stylex";
 import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
 
 const EMPTY_DRAFTS: Record<IngressExposure, string> = {
   cloudflare: "",
@@ -989,7 +990,7 @@ export function IngressPanel({
                     ) : (
                       <div {...stylex.props(styles.surfaces)}>
                         <SettingsForm xstyle={styles.surfaceRow}>
-                          <div {...sx(styles.surfaceTitle, "settings-title")}>
+                          <div {...sx(styles.surfaceTitle, SETTINGS_TITLE)}>
                             Connection method
                           </div>
                           <Segmented
@@ -1021,7 +1022,7 @@ export function IngressPanel({
 
                         <SettingsForm xstyle={styles.surfaceCard}>
                           <div {...stylex.props(styles.surfaceHead)}>
-                            <div {...sx(styles.surfaceName, "settings-title")}>
+                            <div {...sx(styles.surfaceName, SETTINGS_TITLE)}>
                               {method === "custom" ? "Caddy" : "Cloudflare"}
                             </div>
                             <div {...stylex.props(styles.noShrink)}>
@@ -1385,9 +1386,7 @@ export function IngressPanel({
                             </Button>
                           </SettingsFormActions>
                           <div {...stylex.props(styles.advanced)}>
-                            <div
-                              {...sx(styles.advancedTitle, "settings-title")}
-                            >
+                            <div {...sx(styles.advancedTitle, SETTINGS_TITLE)}>
                               Private by default
                             </div>
                             <p {...stylex.props(styles.advancedCopy)}>

@@ -34,6 +34,7 @@ import { Badge } from "../../ui/badge";
 import { EmptyState, InlineAlert, Skeleton, SkeletonBar } from "../../ui/state";
 import * as stylex from "@stylexjs/stylex";
 import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   controlHeight,
@@ -308,7 +309,7 @@ function EntryCard({ entry }: { entry: LibraryEntry }) {
         {/* No "Template" chip: a template's "Use" button already says it
             opens a form to edit rather than installing, and on a phone the
             chip cut the name to a few words. */}
-        <div {...sx(styles.entryName, "settings-title")}>{entry.name}</div>
+        <div {...sx(styles.entryName, SETTINGS_TITLE)}>{entry.name}</div>
         <div {...stylex.props(styles.entryDescription)}>
           {entry.description}
           {entry.requires?.length

@@ -33,6 +33,7 @@ import { IconServer } from "../icons";
 import { clockOptions } from "../../lib/time";
 import * as stylex from "@stylexjs/stylex";
 import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   controlHeight,
@@ -221,9 +222,7 @@ export function RunnersPanel() {
       />
       {connectChoice === "choices" && (
         <div {...stylex.props(styles.setupCard)}>
-          <div {...sx(styles.setupTitle, "settings-title")}>
-            Connect a Runner
-          </div>
+          <div {...sx(styles.setupTitle, SETTINGS_TITLE)}>Connect a Runner</div>
           <p {...stylex.props(styles.setupCopy)}>
             Choose the machine path first. Runners are trusted computers, not
             isolated Sandboxes.
@@ -259,7 +258,7 @@ export function RunnersPanel() {
       )}
       {(connectChoice === "ssh" || connectChoice === "kubernetes") && (
         <div {...stylex.props(styles.setupCard)}>
-          <div {...sx(styles.setupTitle, "settings-title")}>
+          <div {...sx(styles.setupTitle, SETTINGS_TITLE)}>
             {connectChoice === "ssh"
               ? "Migrate an SSH machine"
               : "Connect a Kubernetes GPU Runner"}
@@ -313,7 +312,7 @@ export function RunnersPanel() {
 
       {pairing && (
         <div {...stylex.props(styles.setupCard)}>
-          <div {...sx(styles.setupTitle, "settings-title")}>
+          <div {...sx(styles.setupTitle, SETTINGS_TITLE)}>
             Connect on this machine
           </div>
           <p {...stylex.props(styles.setupCopy)}>
@@ -358,7 +357,7 @@ export function RunnersPanel() {
       ) : !runners.length ? (
         <SettingCard>
           <div {...stylex.props(styles.intro)}>
-            <div {...sx(styles.introTitle, "settings-title")}>
+            <div {...sx(styles.introTitle, SETTINGS_TITLE)}>
               No Runners connected
             </div>
             <p {...stylex.props(styles.introCopy)}>
@@ -416,7 +415,7 @@ function RunnerRow({
             <RunnerIcon />
             <div {...stylex.props(styles.runnerText)}>
               <div {...stylex.props(styles.row)}>
-                <span {...sx(styles.setupTitle, "settings-title")}>
+                <span {...sx(styles.setupTitle, SETTINGS_TITLE)}>
                   {runner.label || runner.name}
                 </span>
                 <span {...stylex.props(styles.state, stateStyle[runner.state])}>

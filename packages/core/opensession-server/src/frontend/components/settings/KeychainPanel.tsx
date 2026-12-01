@@ -39,6 +39,7 @@ import { InlineAlert } from "../../ui/state";
 import { SettingRow } from "./shared";
 import * as stylex from "@stylexjs/stylex";
 import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   corner,
@@ -373,7 +374,7 @@ export function KeychainPanel() {
           <span {...stylex.props(styles.emptyGlyph)}>
             <IconKey size={24} />
           </span>
-          <div {...sx(styles.emptyTitle, "settings-title")}>
+          <div {...sx(styles.emptyTitle, SETTINGS_TITLE)}>
             No credentials yet
           </div>
           <p {...stylex.props(styles.emptyCopy)}>

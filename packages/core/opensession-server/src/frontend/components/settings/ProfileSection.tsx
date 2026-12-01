@@ -26,6 +26,7 @@ import { useCurrentUser } from "../UserPicker";
 import { UserAvatar } from "../UserAvatar";
 import * as stylex from "@stylexjs/stylex";
 import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   controlHeight,
@@ -273,7 +274,7 @@ function ProfileCard({
         {/* Your name and nothing under it. The GitHub login is already on
 				    the account row below, and a timezone is a setting rather than
 				    something you recognize yourself by. */}
-        <div {...sx(styles.name, "settings-title")}>{profile.name}</div>
+        <div {...sx(styles.name, SETTINGS_TITLE)}>{profile.name}</div>
       </SettingsForm>
       {/* An error from the picture has to be visible when the dialog is shut,
 			    since removing can be triggered from inside it and then reported
@@ -290,7 +291,7 @@ function ProfileCard({
       >
         {(dismiss) => (
           <form {...stylex.props(styles.form)} onSubmit={submit}>
-            <div {...sx(styles.formTitle, "settings-title")}>Edit profile</div>
+            <div {...sx(styles.formTitle, SETTINGS_TITLE)}>Edit profile</div>
             {/* The picture is the control: the whole square picks a file,
 						    and the glyph arrives over the middle of it on hover rather
 						    than riding a corner all the time. A picture glyph rather

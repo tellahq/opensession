@@ -60,6 +60,7 @@ import { RenameDialog } from "../RenameDialog";
 import { clockOptions } from "../../lib/time";
 import * as stylex from "@stylexjs/stylex";
 import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   corner,
@@ -810,7 +811,7 @@ function ClaudeAccountRows({ state }: { state: ClaudeAccountsState }) {
                     {account.usage?.error && (
                       <InlineAlert
                         appearance="plain"
-                        {...stylex.props(styles.accountError)}
+                        xstyle={styles.accountError}
                       >
                         {account.usage.error}
                       </InlineAlert>
@@ -996,7 +997,7 @@ function CodexUsageMeters({ account }: { account: CodexAccountInfo }) {
     return <div {...stylex.props(styles.accountHint)}>Checking usage…</div>;
   if (account.usage.error)
     return (
-      <InlineAlert appearance="plain" {...stylex.props(styles.accountError)}>
+      <InlineAlert appearance="plain" xstyle={styles.accountError}>
         {account.usage.error}
       </InlineAlert>
     );
@@ -1351,7 +1352,7 @@ function XaiUsageMeters({ account }: { account: XaiAccountInfo }) {
     return <div {...stylex.props(styles.accountHint)}>Checking usage…</div>;
   if (usage.error)
     return (
-      <InlineAlert appearance="plain" {...stylex.props(styles.accountError)}>
+      <InlineAlert appearance="plain" xstyle={styles.accountError}>
         {usage.error}
       </InlineAlert>
     );
@@ -1692,7 +1693,7 @@ export function ProviderAccountsSection({
 
       {claude.error && (
         <InlineAlert
-          {...stylex.props(styles.providerError)}
+          xstyle={styles.providerError}
           onDismiss={() => claude.setError(null)}
         >
           {claude.error}
@@ -1700,7 +1701,7 @@ export function ProviderAccountsSection({
       )}
       {codex.error && (
         <InlineAlert
-          {...stylex.props(styles.providerError)}
+          xstyle={styles.providerError}
           onDismiss={() => codex.setError(null)}
         >
           {codex.error}
@@ -1708,7 +1709,7 @@ export function ProviderAccountsSection({
       )}
       {xai.error && (
         <InlineAlert
-          {...stylex.props(styles.providerError)}
+          xstyle={styles.providerError}
           onDismiss={() => xai.setError(null)}
         >
           {xai.error}
@@ -2897,7 +2898,7 @@ function AddCodexAccountForm({ onAdded }: { onAdded: () => void }) {
                   <div {...stylex.props(styles.deviceCodeBox)}>
                     <DeviceCode
                       code={login.code}
-                      {...sx(styles.deviceCode, "settings-title")}
+                      {...sx(styles.deviceCode, SETTINGS_TITLE)}
                     />
                   </div>
                 )}
@@ -2918,7 +2919,7 @@ function AddCodexAccountForm({ onAdded }: { onAdded: () => void }) {
             )}
             {login.state === "error" && (
               <InlineAlert
-                {...stylex.props(styles.loginError)}
+                xstyle={styles.loginError}
                 onRetry={() => setLogin(null)}
                 retryLabel="Try again"
               >
@@ -3142,7 +3143,7 @@ function AddXaiAccountForm({ onAdded }: { onAdded: () => void }) {
                   <div {...stylex.props(styles.deviceCodeBox)}>
                     <DeviceCode
                       code={login.code}
-                      {...sx(styles.deviceCode, "settings-title")}
+                      {...sx(styles.deviceCode, SETTINGS_TITLE)}
                     />
                   </div>
                 )}
@@ -3163,7 +3164,7 @@ function AddXaiAccountForm({ onAdded }: { onAdded: () => void }) {
             )}
             {login.state === "error" && (
               <InlineAlert
-                {...stylex.props(styles.loginError)}
+                xstyle={styles.loginError}
                 onRetry={() => setLogin(null)}
                 retryLabel="Try again"
               >

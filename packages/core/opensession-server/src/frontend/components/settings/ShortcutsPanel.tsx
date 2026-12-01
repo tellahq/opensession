@@ -280,7 +280,7 @@ export function ShortcutsPanel() {
             </div>
           )}
           {problem?.id === id && (
-            <InlineAlert appearance="plain" {...stylex.props(styles.conflict)}>
+            <InlineAlert appearance="plain" xstyle={styles.conflict}>
               {problem.message}
             </InlineAlert>
           )}

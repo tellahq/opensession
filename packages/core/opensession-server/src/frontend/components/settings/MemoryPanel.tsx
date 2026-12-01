@@ -66,6 +66,7 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { a11y } from "../../ui/visually-hidden";
 import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   controlHeight,
@@ -1320,7 +1321,7 @@ export function MemoryPanel() {
         <SettingCard xstyle={styles.usageCard}>
           <div {...stylex.props(styles.usageRow)}>
             <div>
-              <div {...sx(styles.usageTitle, "settings-title")}>
+              <div {...sx(styles.usageTitle, SETTINGS_TITLE)}>
                 Prompt budget
               </div>
               <div {...stylex.props(styles.usageCopy)}>
@@ -1332,7 +1333,7 @@ export function MemoryPanel() {
               </div>
             </div>
             <div {...stylex.props(styles.usageNumbers)}>
-              <div {...sx(styles.usageValue, "settings-title")}>
+              <div {...sx(styles.usageValue, SETTINGS_TITLE)}>
                 {(stats.ambientUsedBytes || 0).toLocaleString()} /{" "}
                 {(stats.ambientBudgetBytes || 0).toLocaleString()} bytes
               </div>

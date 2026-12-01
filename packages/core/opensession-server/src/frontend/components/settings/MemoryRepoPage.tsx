@@ -40,6 +40,7 @@ import { toast } from "../../ui/toast";
 import { IconChevronLeft, IconChevronRight } from "../icons";
 import * as stylex from "@stylexjs/stylex";
 import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   corner,
@@ -194,7 +195,7 @@ function CommitRow({
             {...stylex.props(styles.chevron, open && styles.chevronOpen)}
           />
           <span {...stylex.props(styles.grow)}>
-            <span {...sx(styles.commitTitle, "settings-title")}>
+            <span {...sx(styles.commitTitle, SETTINGS_TITLE)}>
               {commit.subject}
             </span>
             <span {...stylex.props(styles.commitMeta)}>
@@ -268,7 +269,7 @@ function RemoteSection({
 
   return (
     <SettingsSection xstyle={styles.spaced}>
-      <div {...sx(styles.cardTitle, "settings-title")}>Remote</div>
+      <div {...sx(styles.cardTitle, SETTINGS_TITLE)}>Remote</div>
       <p {...stylex.props(styles.cardCopy)}>
         Optional. Syncs with a private git remote.
       </p>
@@ -315,9 +316,7 @@ function RemoteSection({
         </div>
       )}
       {status.error && (
-        <InlineAlert {...stylex.props(styles.change)}>
-          {status.error}
-        </InlineAlert>
+        <InlineAlert xstyle={styles.change}>{status.error}</InlineAlert>
       )}
       {status.conflict && (
         <div {...stylex.props(styles.remoteNote)}>
@@ -355,7 +354,7 @@ function FilesSection({ repo }: { repo: string }) {
   return (
     <SettingsSection xstyle={styles.spaced}>
       <div {...stylex.props(styles.filesHead)}>
-        <div {...sx(styles.cardTitle, "settings-title")}>Files</div>
+        <div {...sx(styles.cardTitle, SETTINGS_TITLE)}>Files</div>
         <OptionSelect
           label="File"
           value={path}

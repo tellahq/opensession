@@ -26,6 +26,7 @@ import { ProjectSandboxDefaults } from "./SandboxDefaults";
 import { SettingRow } from "./shared";
 import * as stylex from "@stylexjs/stylex";
 import { sx } from "../../ui/sx";
+import { SETTINGS_TITLE } from "../../lib/settings-title";
 import { color, font, space, text, weight } from "../../ui/tokens.stylex";
 import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
@@ -184,7 +185,7 @@ export function RepoPage({
         }
         description={
           inSheet && (
-            <span {...sx(styles.repoName, "settings-title")} title={repo.path}>
+            <span {...sx(styles.repoName, SETTINGS_TITLE)} title={repo.path}>
               <RepoTile name={repo.id} size={24} />
               <span {...stylex.props(styles.truncate)}>{label}</span>
             </span>
