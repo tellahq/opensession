@@ -20,7 +20,7 @@ import {
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
-import { PageLayout } from "../../ui/page";
+import { Page } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { UnderlineTabs } from "../../ui/tabs";
 import { Tooltip } from "../../ui/tooltip";
@@ -156,9 +156,9 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
     );
 
   return (
-    <PageLayout
+    <Page
       title="Drafts & sent"
-      filters={
+      controls={
         <UnderlineTabs.Root
           value={tab}
           onValueChange={(value) =>
@@ -311,6 +311,6 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
           Messages you send in Slack show here.
         </EmptyState>
       )}
-    </PageLayout>
+    </Page>
   );
 }

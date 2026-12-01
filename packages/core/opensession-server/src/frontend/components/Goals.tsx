@@ -40,7 +40,13 @@ import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { Dot, type DotTone, WorkingPill } from "../ui/status";
 import { ListRow } from "../ui/list-row";
 import { Badge, type BadgeProps } from "../ui/badge";
-import { LIBRARY_PAGE, LIBRARY_PAGE_UNDER_BAR } from "../lib/library-classes";
+import {
+  LIBRARY_PAGE,
+  LIBRARY_PAGE_PANEL,
+  LIBRARY_PAGE_PANEL_STYLE,
+  LIBRARY_PAGE_SCROLL,
+} from "../lib/library-classes";
+import { Page } from "../ui/page";
 import { errorMessage } from "../lib/error-message";
 
 /* Goals is a tool surface hosted inside Settings, so it reads as one of its
@@ -63,9 +69,9 @@ interface Props {
   selectedId?: string;
   /** Change the selection ("" closes the detail drawer). Routed by App. */
   onSelect: (id: string) => void;
-  /** The top bar's action slot when the page has a bar naming it (the new
-   *  layout's Library). Its header's button moves up there. */
-  topbarActionsEl?: HTMLElement | null;
+  /** Shown as a page of the app (the new layout's Library) rather than a
+   *  section of Settings: a `Page` heads it, with its button there. */
+  asPage?: boolean;
 }
 
 const STATUS_TONE: Record<GoalStatus, DotTone> = {
@@ -85,7 +91,7 @@ export function Goals({
   onOpenSession,
   selectedId,
   onSelect,
-  topbarActionsEl,
+  asPage = false,
 }: Props) {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [defaultModel, setDefaultModel] = useState("");
@@ -175,7 +181,16 @@ export function Goals({
     await act(() => deleteGoalApi(g.id), 100);
   }
 
-  return (
+  const primary = (
+    <Button
+      variant="primary"
+      icon={<IconPlus size={20} />}
+      onClick={() => setShowForm(true)}
+    >
+      New goal
+    </Button>
+  );
+  const body = (
     <div className="relative flex min-h-0 min-w-0 flex-1">
       {/* Drawer open: the list compresses to a narrow rail, and on phones it
         steps aside entirely — Back returns to it. */}
@@ -183,34 +198,34 @@ export function Goals({
         className={
           sel
             ? "flex min-w-0 flex-[0_0_340px] justify-center overflow-y-auto border-r border-line px-2.5 pt-4 pb-10 max-[900px]:hidden"
-            : topbarActionsEl
-              ? LIBRARY_PAGE_UNDER_BAR
+            : asPage
+              ? LIBRARY_PAGE_SCROLL
               : LIBRARY_PAGE
         }
       >
-        <SettingsPanel className={cn("self-start", sel && "max-w-none")}>
-          <SettingsHeader
-            title="Goals"
-            barEl={topbarActionsEl}
-            description={
-              sel
-                ? undefined
-                : "Long-running missions that pace themselves, keep a ledger, and stop when done."
-            }
-            className={cn(
-              "phone:flex-col phone:items-start phone:gap-3",
-              sel && "mb-3 px-2 [&_h1]:text-item-title",
-            )}
-            actions={
-              <Button
-                variant="primary"
-                icon={<IconPlus size={20} />}
-                onClick={() => setShowForm(true)}
-              >
-                New goal
-              </Button>
-            }
-          />
+        <SettingsPanel
+          className={cn(
+            "self-start",
+            sel && "max-w-none",
+            asPage && !sel && LIBRARY_PAGE_PANEL,
+          )}
+          style={asPage && !sel ? LIBRARY_PAGE_PANEL_STYLE : undefined}
+        >
+          {!asPage && (
+            <SettingsHeader
+              title="Goals"
+              description={
+                sel
+                  ? undefined
+                  : "Long-running missions that pace themselves, keep a ledger, and stop when done."
+              }
+              className={cn(
+                "phone:flex-col phone:items-start phone:gap-3",
+                sel && "mb-3 px-2 [&_h1]:text-item-title",
+              )}
+              actions={primary}
+            />
+          )}
 
           {error && (
             <InlineAlert className="mb-3" onDismiss={() => setError(null)}>
@@ -546,6 +561,17 @@ export function Goals({
         </aside>
       )}
     </div>
+  );
+  if (!asPage) return body;
+  return (
+    <Page
+      title="Goals"
+      width={sel ? "full" : "column"}
+      scroll={false}
+      action={primary}
+    >
+      {body}
+    </Page>
   );
 }
 

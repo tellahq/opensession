@@ -1,10 +1,22 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect } from "react";
 import { IconChevronLeft, IconChevronRight, IconSearch } from "./icons";
 import { Tooltip } from "../ui/tooltip";
 import { useShortcutKeys } from "../hooks/useShortcutBindings";
 import { matchesShortcut } from "../lib/shortcuts";
-import { WINDOW_ROW_NAV } from "../lib/window-row-classes";
 import { Button } from "../ui/button";
+import { media } from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  // Its buttons are ghost icon Buttons; the cluster opts out of the window's
+  // drag region so the desktop shell lets clicks through to them. Phones
+  // have no window row to put it in.
+  nav: {
+    WebkitAppRegion: "no-drag",
+    appRegion: "no-drag",
+    display: { default: null, [media.phone]: "none" },
+  },
+});
 
 /**
  * Back/forward cluster for Window Controls Overlay mode.
@@ -56,7 +68,9 @@ export function TitleBar({
 
   return (
     <div
-      className={`${pane ? "wco-nav wco-nav-pane" : "wco-nav"} ${WINDOW_ROW_NAV} phone:hidden`}
+      // `wco-nav` / `wco-nav-pane`: base-platform.css places and shows the
+      // cluster per platform (window controls overlay, the desktop shell).
+      className={`${pane ? "wco-nav wco-nav-pane" : "wco-nav"} ${stylex.props(styles.nav).className}`}
     >
       <Tooltip label="Back" side="bottom" shortcut={backKeys ?? undefined}>
         <Button

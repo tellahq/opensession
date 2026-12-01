@@ -23,7 +23,7 @@ import {
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
-import { PageLayout } from "../../ui/page";
+import { Page } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { toast } from "../../ui/toast";
 import { IconInbox } from "../icons";
@@ -166,11 +166,12 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
   }, []);
 
   return (
-    <PageLayout
+    <Page
       title="Unreads"
-      actions={
+      count={ids.length || null}
+      action={
         ids.length > 0 && (
-          <Button variant="soft" onClick={() => void markAllRead()}>
+          <Button size="sm" variant="ghost" onClick={() => void markAllRead()}>
             Mark all read
           </Button>
         )
@@ -272,6 +273,6 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
           })}
         </div>
       )}
-    </PageLayout>
+    </Page>
   );
 }
