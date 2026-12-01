@@ -294,7 +294,9 @@ export function ConversationPane({
             floating
               ? "pt-[calc(var(--desktop-header-h)+8px)]"
               : inPhoneBar
-                ? "pt-3"
+                ? // Under the floating glass bar, which the thread scrolls
+                  // beneath like a session's transcript.
+                  "pt-[calc(var(--header-h)+16px)]"
                 : "pt-6",
           )}
         >
@@ -361,8 +363,8 @@ export function ConversationPane({
 
               <div
                 className={cn(
-                  "flex flex-col gap-6 border-t border-divider",
-                  inPhoneBar ? "mt-1 pt-5" : "mt-6 pt-6",
+                  "flex flex-col gap-6",
+                  inPhoneBar ? "mt-4" : "mt-6 border-t border-divider pt-6",
                 )}
               >
                 {thread && thread.entries.length === 0 ? (
@@ -387,7 +389,14 @@ export function ConversationPane({
 
       {/* Keep the customer reply available while the ticket scrolls. */}
       {thread && (
-        <div className="mx-auto w-full max-w-page-narrow shrink-0 px-5 pb-5">
+        <div
+          className={cn(
+            "mx-auto w-full max-w-page-narrow shrink-0 px-5 pb-5",
+            // The phone composer is the session's: a capsule held in from
+            // the edges, clear of the home indicator.
+            inPhoneBar && "px-0 pb-[max(8px,env(safe-area-inset-bottom,0px))]",
+          )}
+        >
           <PlainReplyBox
             key={threadId}
             threadId={threadId}

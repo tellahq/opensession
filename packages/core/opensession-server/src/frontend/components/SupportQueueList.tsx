@@ -233,7 +233,9 @@ export function SupportQueueList({
   );
 
   const body =
-    threads === null || shown === null ? (
+    threads === null && error ? (
+      <InlineAlert className="mt-2">{error}</InlineAlert>
+    ) : threads === null || shown === null ? (
       <ListSkeleton
         variant="bare"
         lines={2}
@@ -307,6 +309,31 @@ export function SupportQueueList({
           {body}
         </div>
       </nav>
+    );
+
+  // A phone: one scroll under the app's floating glass bar, led by an iOS
+  // large title that the bar takes over once it scrolls out of sight
+  // (useLargeTitleHandoff, keyed by `data-large-title`).
+  if (isPhone)
+    return (
+      <div
+        className={cn(
+          SCROLL,
+          "pt-[calc(var(--header-h)+8px)] pb-[max(24px,env(safe-area-inset-bottom,0px))]",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-2 px-4 pt-1 pb-2">
+          <h1
+            data-large-title
+            className="m-0 text-page-title font-title text-fg"
+          >
+            Support
+          </h1>
+          {shown && <span className={COUNT}>{shown.length}</span>}
+          {labelMenu}
+        </div>
+        <div className="px-1.5">{body}</div>
+      </div>
     );
 
   return (

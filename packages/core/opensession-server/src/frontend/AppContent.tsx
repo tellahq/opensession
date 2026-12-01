@@ -1012,9 +1012,15 @@ export function AppContent({
   // A phone names an open ticket in its bar, where a desktop gives the
   // ticket a heading of its own (SupportInbox).
   const supportTicketTitle = useSupportTicketTitle();
+  // The queue's own large title hands "Support" to the bar once it has
+  // scrolled under it, the way an iOS list does.
   const phoneTopbarTitle =
     topbarTitle ||
-    (route.view === "plain" && route.threadId ? supportTicketTitle : "");
+    (route.view === "plain"
+      ? route.threadId
+        ? supportTicketTitle
+        : "Support"
+      : "");
   const phoneTitleHandedOver = useLargeTitleHandoff(
     appHeaderEl,
     phoneTopbarTitle,
