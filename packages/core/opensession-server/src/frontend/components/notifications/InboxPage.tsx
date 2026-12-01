@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
 import { useNotifications } from "../../hooks/useNotifications";
 import { docTitle, DEFAULT_DOC_TITLE } from "../../lib/brand";
@@ -10,6 +11,12 @@ import {
 import { Button } from "../../ui/button";
 import { PageLayout } from "../../ui/page";
 import { InboxFilterControl, NotificationList } from "./NotificationList";
+import { media } from "../../ui/tokens.stylex";
+
+const styles = stylex.create({
+  /** A phone page header stacks its action full width under the title. */
+  markAll: { width: { default: null, [media.phone]: "100%" } },
+});
 
 /**
  * Every notification, at full size: the phone's way in (the bell in the top
@@ -37,7 +44,7 @@ export function InboxPage() {
             size="md"
             variant="default"
             onClick={markAllNotificationsRead}
-            className="phone:w-full"
+            xstyle={styles.markAll}
           >
             Mark all as read
           </Button>

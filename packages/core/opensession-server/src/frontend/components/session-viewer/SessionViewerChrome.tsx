@@ -9,11 +9,13 @@ import {
   leading,
   motion,
   radius,
+  shadow,
   space,
   text,
   tracking,
   weight,
 } from "../../ui/tokens.stylex";
+import { viewerPopup } from "../../lib/viewer.stylex";
 import type { TabStripPlacement } from "../../lib/split-tabs";
 import type { useSessionModelWorkflowController } from "../../hooks/useSessionModelWorkflowController";
 import { HuddleButton, huddleTarget } from "../huddle/HuddleButton";
@@ -333,6 +335,12 @@ const infoPageIn = stylex.keyframes({
 });
 
 const styles = stylex.create({
+  /** A menu whose rows carry a second line or a submenu. */
+  menuWide: { minWidth: viewerPopup.menuWide },
+  /** Above the bar's centred title, which spans it. */
+  infoBarControl: { position: "relative", zIndex: 1 },
+  /** The hero's repo tile lifts off the page on a soft ring. */
+  heroTile: { boxShadow: shadow.ringSm },
   /** The phone workspace page: a full-screen scrolling column. Its children
    *  must not shrink (`[&>*]:shrink-0` at the call site): a column flex
    *  container still fits its children to its own height, and the one child
@@ -728,7 +736,7 @@ export function SessionViewerChrome({
                   <MenuLabel>Archived sessions</MenuLabel>
                   <MenuSubmenuArrow />
                 </Menu.SubmenuTrigger>
-                <Menu.Popup className="min-w-menu-wide">
+                <Menu.Popup className={stylex.props(styles.menuWide).className}>
                   <ArchivedSessionItems
                     sessions={archivedSessions}
                     onSelect={(s) => {
@@ -1143,7 +1151,7 @@ export function SessionViewerChrome({
                   // From the tab, the menu hangs below the tab's foot on
                   // the sheet rather than just under its ⋯.
                   sideOffset={menuInTab ? 8 : 6}
-                  className="min-w-menu-wide"
+                  className={stylex.props(styles.menuWide).className}
                 >
                   {/* Quick session actions use the same focus, spacing, collision,
 								    and dismissal behavior as every other app menu. Each group is
@@ -1407,7 +1415,10 @@ export function SessionViewerChrome({
             isPhone && infoPageOpen
               ? createPortal(
                   <div
-                    {...sx(styles.infoPage, "[&>*]:shrink-0")}
+                    // `session-info-page` is a hook base-global.css keeps the page's
+                    // rows at their own height by: a reach into children
+                    // several other components draw.
+                    {...sx(styles.infoPage, "session-info-page")}
                     ref={infoPageRef}
                     role="dialog"
                     aria-modal="true"
@@ -1431,7 +1442,9 @@ export function SessionViewerChrome({
                     >
                       <TopBarBack
                         floating
-                        className="relative z-1"
+                        className={
+                          stylex.props(styles.infoBarControl).className
+                        }
                         onClick={() =>
                           panelPage
                             ? setPanelPage(null)
@@ -1457,7 +1470,11 @@ export function SessionViewerChrome({
                       </TopBarTitle>
                       {/* The same session menu moves with the person into Workspace
 									    details instead of remaining behind the full-screen page. */}
-                      <TopBarActions className="relative z-1">
+                      <TopBarActions
+                        className={
+                          stylex.props(styles.infoBarControl).className
+                        }
+                      >
                         {overflowMenu}
                       </TopBarActions>
                     </TopBar>
@@ -1509,18 +1526,16 @@ export function SessionViewerChrome({
                       />
                     ) : (
                       <>
-                        <div
-                          {...sx(
-                            styles.infoHero,
-                            "[&_.repo-tile]:smooth-shadow-ring-sm",
-                          )}
-                        >
+                        <div {...stylex.props(styles.infoHero)}>
                           {session.desk ? (
                             <IconDesk size={40} {...stylex.props(styles.dim)} />
                           ) : (
                             <RepoTile
                               name={session.repo || "repository"}
                               size={40}
+                              className={
+                                stylex.props(styles.heroTile).className
+                              }
                             />
                           )}
                           <h1

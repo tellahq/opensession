@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
@@ -15,9 +16,118 @@ import {
   PlainThreadActions,
   PlainWaitingBanner,
 } from "./PlainThreadPanel";
-import { cn } from "../ui/cn";
 import { IconSparkle } from "./icons";
 import { errorMessage } from "../lib/error-message";
+import { sx } from "../ui/sx";
+import {
+  color,
+  geometry,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  /** The session's state, as the dot on its button. */
+  sessionDot: {
+    width: geometry.dotInline,
+    height: geometry.dotInline,
+    flexShrink: 0,
+    borderRadius: radius.pill,
+  },
+  pane: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+  /** The bar's subject line: the title, then who it is from. */
+  barTitle: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    alignItems: "baseline",
+    gap: space.s12,
+  },
+  barSubject: {
+    margin: 0,
+    minWidth: 0,
+    flexShrink: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.dialogTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  /** Gives way before the subject does. */
+  barFrom: {
+    minWidth: 0,
+    flexShrink: 2,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    color: color.dim,
+  },
+  noShrink: { flexShrink: 0 },
+  scroller: { minHeight: 0, flex: 1, overflowY: "auto" },
+  column: {
+    marginInline: "auto",
+    width: "100%",
+    maxWidth: geometry.pageNarrow,
+    paddingInline: space.s20,
+    paddingBottom: space.s20,
+  },
+  columnUnderBar: { paddingTop: space.s16 },
+  columnAlone: { paddingTop: space.s24 },
+  heading: {
+    marginBottom: space.s12,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s4,
+  },
+  subject: {
+    margin: 0,
+    fontSize: text.sectionTitle,
+    fontWeight: weight.title,
+    color: color.fg,
+  },
+  from: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    color: color.dim,
+  },
+  email: { color: color.faint },
+  waiting: { marginLeft: { default: null, [media.desktop]: space.s8 } },
+  commands: { marginTop: space.s12, flexWrap: "wrap" },
+  error: { marginTop: space.s12 },
+  entries: {
+    marginTop: space.s24,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s24,
+    borderTopWidth: stroke.hairline,
+    borderTopStyle: "solid",
+    borderTopColor: color.divider,
+    paddingTop: space.s24,
+  },
+  empty: { textAlign: "center", fontSize: text.label, color: color.faint },
+  /** The customer reply stays available while the ticket scrolls. */
+  reply: {
+    marginInline: "auto",
+    width: "100%",
+    maxWidth: geometry.pageNarrow,
+    flexShrink: 0,
+    paddingInline: space.s20,
+    paddingBottom: space.s20,
+  },
+});
 
 interface Props {
   /** The Plain thread id — the pane's key. */
@@ -168,7 +278,7 @@ export function ConversationPane({
         variant="default"
         icon={
           <span
-            className="size-dot-inline shrink-0 rounded-full"
+            {...stylex.props(styles.sessionDot)}
             style={{
               backgroundColor: sessionState?.dotColor || "var(--text-faint)",
             }}
@@ -197,7 +307,7 @@ export function ConversationPane({
   );
 
   return (
-    <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
+    <div {...sx(styles.pane, className)}>
       {headerInTopBar && (
         <div className={SUPPORT_COLUMN_BAR}>
           {/* Empty until the thread lands. The bar keeps its height, so
@@ -206,15 +316,15 @@ export function ConversationPane({
               what you do to it. */}
           {thread && (
             <>
-              <div className="flex min-w-0 flex-1 items-baseline gap-3">
+              <div {...stylex.props(styles.barTitle)}>
                 <h2
-                  className="m-0 min-w-0 shrink truncate text-dialog-title font-bold text-fg"
+                  {...stylex.props(styles.barSubject)}
                   title={thread.title || undefined}
                 >
                   {thread.title || "No subject"}
                 </h2>
                 <span
-                  className="min-w-0 shrink-[2] truncate text-label text-dim"
+                  {...stylex.props(styles.barFrom)}
                   title={customerEmail || undefined}
                 >
                   {customerLabel}
@@ -225,7 +335,7 @@ export function ConversationPane({
                 thread={thread}
                 onChanged={handleChanged}
                 layout="commands"
-                className="shrink-0"
+                className={stylex.props(styles.noShrink).className}
               >
                 {agentButton}
               </PlainThreadActions>
@@ -233,11 +343,11 @@ export function ConversationPane({
           )}
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div {...stylex.props(styles.scroller)}>
         <div
-          className={cn(
-            "mx-auto w-full max-w-page-narrow px-5 pb-5",
-            headerInTopBar ? "pt-4" : "pt-6",
+          {...stylex.props(
+            styles.column,
+            headerInTopBar ? styles.columnUnderBar : styles.columnAlone,
           )}
         >
           {loading && !thread ? (
@@ -247,17 +357,20 @@ export function ConversationPane({
           ) : (
             <>
               {!headerInTopBar && thread && (
-                <div className="mb-3 flex flex-col gap-1">
-                  <h2 className="m-0 text-section-title font-title text-fg">
+                <div {...stylex.props(styles.heading)}>
+                  <h2 {...stylex.props(styles.subject)}>
                     {thread.title || "No subject"}
                   </h2>
                   <span
-                    className="truncate text-label text-dim"
+                    {...stylex.props(styles.from)}
                     title={customerEmail || undefined}
                   >
                     {customerLabel}
                     {customerName && customerEmail && (
-                      <span className="text-faint"> · {customerEmail}</span>
+                      <span {...stylex.props(styles.email)}>
+                        {" "}
+                        · {customerEmail}
+                      </span>
                     )}
                   </span>
                 </div>
@@ -275,7 +388,7 @@ export function ConversationPane({
                 >
                   <PlainWaitingBanner
                     thread={thread}
-                    className="desktop:ml-2"
+                    className={stylex.props(styles.waiting).className}
                   />
                 </PlainThreadActions>
               )}
@@ -285,20 +398,23 @@ export function ConversationPane({
                   thread={thread}
                   onChanged={handleChanged}
                   layout="commands"
-                  className="mt-3 flex-wrap"
+                  className={stylex.props(styles.commands).className}
                 >
                   {agentButton}
                 </PlainThreadActions>
               )}
               {triageError && (
-                <InlineAlert appearance="plain" className="mt-3">
+                <InlineAlert
+                  appearance="plain"
+                  className={stylex.props(styles.error).className}
+                >
                   {triageError}
                 </InlineAlert>
               )}
 
-              <div className="mt-6 flex flex-col gap-6 border-t border-divider pt-6">
+              <div {...stylex.props(styles.entries)}>
                 {thread && thread.entries.length === 0 ? (
-                  <div className="text-center text-label text-faint">
+                  <div {...stylex.props(styles.empty)}>
                     No messages in this thread yet.
                   </div>
                 ) : (
@@ -319,7 +435,7 @@ export function ConversationPane({
 
       {/* Keep the customer reply available while the ticket scrolls. */}
       {thread && (
-        <div className="mx-auto w-full max-w-page-narrow shrink-0 px-5 pb-5">
+        <div {...stylex.props(styles.reply)}>
           <PlainReplyBox
             key={threadId}
             threadId={threadId}

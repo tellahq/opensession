@@ -1,9 +1,25 @@
+import * as stylex from "@stylexjs/stylex";
 import type { UnifiedSession } from "../lib/types";
 import { Button } from "../ui/button";
 import { Menu } from "../ui/menu";
 import { Tooltip } from "../ui/tooltip";
 import { IconArrowDownRight } from "./icons";
 import { ThreadCardSummary } from "./threads/ThreadCards";
+import { space } from "../ui/tokens.stylex";
+import { viewerPopup } from "../lib/viewer.stylex";
+
+const styles = stylex.create({
+  popup: { width: viewerPopup.workersMenu },
+  /** A thread card's summary row: wider and taller than a plain menu row.
+   *  Longhands, so they settle over the menu row's own `gap` and
+   *  `paddingBlock` whatever the sheet order. */
+  item: {
+    columnGap: space.s12,
+    rowGap: space.s12,
+    paddingTop: space.s6,
+    paddingBottom: space.s6,
+  },
+});
 
 /**
  * The DOWNWARD half of a session's orchestrator/executor tree: the workers this
@@ -58,7 +74,10 @@ export function SessionRelations({
           {workers.length}
         </Menu.Trigger>
       </Tooltip>
-      <Menu.Popup align="start" className="w-[min(360px,calc(100vw-24px))]">
+      <Menu.Popup
+        align="start"
+        className={stylex.props(styles.popup).className}
+      >
         {/* GroupLabel MUST live inside a Group: bare it throws Base UI
             error #31 and white-screens the app on open. */}
         <Menu.Group>
@@ -69,7 +88,7 @@ export function SessionRelations({
           {newestFirst.map((worker) => (
             <Menu.Item
               key={worker.id}
-              className="gap-3 py-1.5"
+              className={stylex.props(styles.item).className}
               onClick={() => onOpen(worker.id)}
             >
               <ThreadCardSummary thread={worker} />

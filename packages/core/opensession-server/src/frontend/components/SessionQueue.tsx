@@ -34,11 +34,16 @@ import { IconArrowUp, IconPencil, IconPullRequest, IconTrash } from "./icons";
 /** The label carries its own motion instead of standing next to a spinner:
  *  a highlight crosses the word, which reads as "not settled yet" without a
  *  second moving thing in the row. Settled states ("Queued") do not take it. */
-const sendingShimmer =
-  "text-faint [--text-shimmer-highlight:var(--text-dim)] " +
-  "[--text-shimmer-duration:1.8s] [--text-shimmer-easing:linear]";
 
 const styles = stylex.create({
+  /** The sending label's shimmer: faint ink, a dim highlight, an even
+   *  1.8s sweep. */
+  sending: {
+    color: color.faint,
+    "--text-shimmer-highlight": color.dim,
+    "--text-shimmer-duration": "1.8s",
+    "--text-shimmer-easing": "linear",
+  },
   list: { display: "flex", flexDirection: "column", gap: space.s8 },
   /** One queued row. Centred: the body is a single truncated line, so the
    *  tallest thing in it is the attachment preview, if any. */
@@ -352,7 +357,9 @@ export function SessionQueue({
               {settingUpWorkspace ? (
                 "Queued"
               ) : (
-                <TextShimmer className={sendingShimmer}>Queueing</TextShimmer>
+                <TextShimmer className={stylex.props(styles.sending).className}>
+                  Queueing
+                </TextShimmer>
               )}
             </span>
           </div>
@@ -378,7 +385,7 @@ export function SessionQueue({
           {item.state !== "failed" && (
             <div {...stylex.props(styles.actions)}>
               <span {...stylex.props(styles.status)} role="status">
-                <TextShimmer className={sendingShimmer}>
+                <TextShimmer className={stylex.props(styles.sending).className}>
                   {item.state === "sending" ? "Sending" : "Waiting to send"}
                 </TextShimmer>
               </span>
