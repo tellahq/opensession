@@ -8,7 +8,7 @@ import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Tooltip } from "../ui/tooltip";
 import { PulseDot } from "../ui/status";
-import { IconChevronLeft } from "./icons";
+import { IconChevronLeft, IconRobot } from "./icons";
 import { errorMessage } from "../lib/error-message";
 
 export interface SubagentRef {
@@ -184,7 +184,13 @@ export function SubagentPane({
             />
           </div>
         ) : (
-          <EmptyState>No transcript yet for this sub-agent.</EmptyState>
+          <EmptyState
+            placement="page"
+            icon={<IconRobot size={22} />}
+            title="Nothing yet"
+          >
+            This sub-agent hasn't written anything.
+          </EmptyState>
         )}
       </div>
     </div>

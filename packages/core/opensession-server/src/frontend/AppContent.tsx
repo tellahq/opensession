@@ -35,7 +35,12 @@ import {
 import { SessionVoiceHost } from "./components/SessionVoiceHost";
 import { DesktopLinkToast } from "./components/DesktopLinkToast";
 import { refWebPanel } from "./components/FeedWebPane";
-import { IconPlus, IconSidebarLeft } from "./components/icons";
+import {
+  IconFolder,
+  IconMessages,
+  IconPlus,
+  IconSidebarLeft,
+} from "./components/icons";
 import { BlockExpandHost } from "./components/BlockExpandDialog";
 import { MediaLightboxHost } from "./components/MediaLightbox";
 import { NavigationProvider } from "./components/NavigationProvider";
@@ -1516,7 +1521,13 @@ export function AppContent({
                         rightPanelEl={rightPanelEl}
                       />
                     ) : workspacesLoaded ? (
-                      <EmptyState>Workspace not found.</EmptyState>
+                      <EmptyState
+                        placement="page"
+                        icon={<IconFolder size={22} />}
+                        title="Workspace not found"
+                      >
+                        It may have been archived or deleted.
+                      </EmptyState>
                     ) : (
                       <LoadingState>Loading workspace…</LoadingState>
                     )
@@ -1699,13 +1710,14 @@ export function AppContent({
                         )
                       )
                     ) : (
-                      <div className="flex flex-1 items-center justify-center">
+                      <div className="flex min-h-0 flex-1 flex-col">
                         {(() => {
                           const isLoading =
                             loading || route.id === pendingSessionId;
                           if (sessionsError && !isLoading) {
                             return (
                               <EmptyState
+                                className="flex-1"
                                 title="Couldn't load this session"
                                 action={
                                   <Button
@@ -1728,9 +1740,15 @@ export function AppContent({
                                 : "Starting a new session…"
                               : "Loading session…";
                           return isLoading ? (
-                            <LoadingState>{title}</LoadingState>
+                            <LoadingState className="flex-1">
+                              {title}
+                            </LoadingState>
                           ) : (
-                            <EmptyState title={title}>
+                            <EmptyState
+                              placement="page"
+                              icon={<IconMessages size={22} />}
+                              title={title}
+                            >
                               It may have been deleted.
                             </EmptyState>
                           );

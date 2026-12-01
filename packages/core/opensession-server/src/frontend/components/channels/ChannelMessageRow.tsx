@@ -355,7 +355,8 @@ export function ChannelMessageRow({
   // the message and shows its actions. A long press there opens the menu, so
   // it does not also select text.
   return (
-    <ContextMenu.Root disabled={editing}>
+    // A message on its way has no actions yet: Slack has no copy of it.
+    <ContextMenu.Root disabled={editing || message.pending}>
       {/* A context menu's trigger is the content it is opened on, so it
           renders the message row itself rather than a control. Not a
           ListRow: that is a button, and a message holds controls of its
@@ -365,11 +366,13 @@ export function ChannelMessageRow({
           <div
             tabIndex={-1}
             data-ts={message.ts}
+            aria-busy={message.pending || undefined}
             className={cn(
               "group relative flex gap-2 px-5 outline-none transition-colors duration-long [-webkit-touch-callout:none] hover:bg-hover focus-within:bg-hover [@media(hover:none)]:select-none",
               head ? "mt-1 pt-2 pb-1" : "py-0.5",
               (threadOpen || editing || highlight) &&
                 "bg-yellow-soft hover:bg-yellow-soft",
+              message.pending && "opacity-60",
               className,
             )}
           />
@@ -511,7 +514,7 @@ export function ChannelMessageRow({
             </ListRow>
           )}
         </div>
-        {!editing && (
+        {!editing && !message.pending && (
           <div
             className={cn(
               "absolute -top-5 right-5 z-sticky flex items-center gap-0.5 rounded-lg border border-line bg-panel p-1 shadow-ring-sm",
