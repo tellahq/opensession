@@ -103,7 +103,15 @@ const styles = stylex.create({
   },
   tabs: { marginBottom: space.s16, paddingInline: space.s20 },
   alert: { marginBottom: space.s12 },
-  rowTop: { alignItems: "flex-start" },
+  /** Top-aligned. Stated per width: a media rule outranks the settings
+   *  row's own centring, which would otherwise tie with it. */
+  rowTop: {
+    alignItems: {
+      default: "flex-start",
+      [media.phone]: "flex-start",
+      [media.desktop]: "flex-start",
+    },
+  },
   clamp: {
     overflow: "hidden",
     display: "-webkit-box",
@@ -768,7 +776,7 @@ function NewScanModal({
             )}
           >
             <Checkbox
-              className={stylex.props(styles.checkbox).className}
+              xstyle={styles.checkbox}
               checked={canInteractive && interactive}
               disabled={!canInteractive}
               onCheckedChange={setInteractive}

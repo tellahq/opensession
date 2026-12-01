@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import * as stylex from "@stylexjs/stylex";
-import type { StyleXStyles } from "@stylexjs/stylex";
 import {
   DEFAULT_APP_ICON_URL,
   useOrganizationIcon,
 } from "../hooks/useOrganizationIcon";
+import type { Styles } from "../ui/sx";
 import { controlHeight, corner, radius } from "../ui/tokens.stylex";
 
 const styles = stylex.create({
@@ -21,7 +21,7 @@ const styles = stylex.create({
 });
 
 /** The organization mark when configured, with the bundled app mark as fallback. */
-export function OrganizationAppIcon({ xstyle }: { xstyle?: StyleXStyles }) {
+export function OrganizationAppIcon({ xstyle }: { xstyle?: Styles }) {
   const configuredSrc = useOrganizationIcon();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const usesOrganizationIcon =

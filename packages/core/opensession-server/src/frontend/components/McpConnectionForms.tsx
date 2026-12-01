@@ -48,7 +48,13 @@ const styles = stylex.create({
   scope: { display: "flex", flexDirection: "column", gap: space.s6 },
   mono: { fontFamily: font.mono },
   /** A little more room under the form than the settings form keeps. */
-  form: { marginBottom: space.s16 },
+  form: {
+    marginBottom: {
+      default: space.s16,
+      [media.phone]: space.s16,
+      [media.desktop]: space.s16,
+    },
+  },
 });
 
 /**

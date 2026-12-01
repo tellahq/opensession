@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useOrganizationName } from "../hooks/useOrganizationIcon";
 import { APP_LOGO_STATUS } from "../lib/app-header-classes";
+import { appHeaderStyles } from "../ui/app-header-styles";
 import { BASE_PATH } from "../lib/base";
 import { SidebarToolRow } from "./sidebar/SidebarRowButton";
 import { Button } from "../ui/button";
@@ -31,7 +32,7 @@ import {
 } from "./OrganizationsDialog";
 import * as stylex from "@stylexjs/stylex";
 import { SELECTABLE } from "../ui/dialog-styles";
-import { sx } from "../ui/sx";
+import { sx, type Styles } from "../ui/sx";
 import {
   color,
   controlHeight,
@@ -52,6 +53,15 @@ const styles = stylex.create({
   markBox: {
     position: "relative",
     display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  /** The picture's own box, which takes the notch the dot sits in. */
+  markNotch: {
+    display: "inline-flex",
+    width: "100%",
+    height: "100%",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -176,7 +186,7 @@ const styles = stylex.create({
     paddingBottom: { default: 0, [media.phone]: 0, [media.desktop]: 0 },
   },
   /** A small icon button on the Organizations label: the row's box,
-   *  squared. Longhand padding, so it outranks the menu row's shorthand. */
+   *  squared. */
   orgAction: {
     width: {
       default: organizationSize.labelAction,
@@ -184,8 +194,7 @@ const styles = stylex.create({
     },
     flexShrink: 0,
     justifyContent: "center",
-    paddingInlineStart: 0,
-    paddingInlineEnd: 0,
+    paddingInline: 0,
     color: { default: color.dim, ":is([data-highlighted])": color.fg },
   },
   accountMark: {
@@ -205,7 +214,10 @@ const styles = stylex.create({
     color: color.onAccent,
     fontVariantNumeric: "tabular-nums",
   },
-  check: { color: color.dim },
+  /** The tick in the quieter ink. `:nth-child(n)` always matches; it ranks
+   *  this above the tick's own accent, which it would otherwise tie with
+   *  (Menu.Check takes no xstyle). */
+  check: { color: { default: color.dim, ":nth-child(n)": color.dim } },
   link: {
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -219,6 +231,41 @@ const styles = stylex.create({
     ["cornerShape"]: corner.squircle,
   },
 });
+
+/**
+ * The organization's picture with its connection dot. The dot sits in a notch
+ * cut out of the picture, so the surface behind it shows as the dot's ring.
+ */
+function OrganizationMark({
+  connected,
+  status,
+  box,
+  icon,
+}: {
+  connected: boolean;
+  /** Hover title for the dot; omit where the dot is decorative. */
+  status?: string;
+  box: Styles;
+  icon: Styles;
+}) {
+  return (
+    <span {...stylex.props(styles.markBox, box)}>
+      <span
+        {...stylex.props(styles.markNotch, appHeaderStyles.logoStatusCutout)}
+      >
+        <OrganizationAppIcon xstyle={icon} />
+      </span>
+      <span
+        className={APP_LOGO_STATUS}
+        style={{
+          backgroundColor: connected ? "var(--green)" : "var(--red)",
+        }}
+        title={status}
+        aria-hidden={status ? undefined : true}
+      />
+    </span>
+  );
+}
 
 /** Active organization identity and account switcher. */
 export function OrganizationSwitcher({
@@ -299,28 +346,15 @@ export function OrganizationSwitcher({
   // The organization's picture with its connection dot, as the minibar's
   // tile (30px) or the phone top bar's (40px).
   const orgMark = (
-    <span
-      {...stylex.props(
-        styles.markBox,
-        variant === "minibar" ? styles.markBoxMinibar : styles.markBoxTopbar,
-      )}
-    >
-      <OrganizationAppIcon
-        xstyle={[
-          styles.markFill,
-          variant === "minibar"
-            ? styles.markFillMinibar
-            : styles.markFillTopbar,
-        ]}
-      />
-      <span
-        className={APP_LOGO_STATUS}
-        style={{
-          background: connected ? "var(--green)" : "var(--red)",
-        }}
-        title={status}
-      />
-    </span>
+    <OrganizationMark
+      connected={connected}
+      status={status}
+      box={variant === "minibar" ? styles.markBoxMinibar : styles.markBoxTopbar}
+      icon={[
+        styles.markFill,
+        variant === "minibar" ? styles.markFillMinibar : styles.markFillTopbar,
+      ]}
+    />
   );
 
   return (
@@ -347,16 +381,12 @@ export function OrganizationSwitcher({
             }
             aria-label={`Open organization menu, current: ${name}`}
           >
-            <span {...stylex.props(styles.rowMarkBox)}>
-              <OrganizationAppIcon xstyle={styles.smallMark} />
-              <span
-                className={APP_LOGO_STATUS}
-                style={{
-                  background: connected ? "var(--green)" : "var(--red)",
-                }}
-                title={status}
-              />
-            </span>
+            <OrganizationMark
+              connected={connected}
+              status={status}
+              box={styles.rowMarkBox}
+              icon={styles.smallMark}
+            />
             <span {...stylex.props(styles.rowName)}>{name}</span>
             <IconChevronsUpDown
               size={20}
@@ -371,19 +401,14 @@ export function OrganizationSwitcher({
           // At the foot of the rail the menu grows upward from the logo.
           align={variant === "minibar" ? "end" : "start"}
           sideOffset={5}
-          className={stylex.props(styles.popup).className}
+          xstyle={styles.popup}
         >
           <div {...stylex.props(styles.head)}>
-            <span {...stylex.props(styles.headMarkBox)}>
-              <OrganizationAppIcon xstyle={styles.headMark} />
-              <span
-                className={APP_LOGO_STATUS}
-                style={{
-                  background: connected ? "var(--green)" : "var(--red)",
-                }}
-                aria-hidden="true"
-              />
-            </span>
+            <OrganizationMark
+              connected={connected}
+              box={styles.headMarkBox}
+              icon={styles.headMark}
+            />
             <span {...stylex.props(styles.headText)}>
               <span {...stylex.props(styles.headName)}>{name}</span>
               <span {...sx(styles.headStatus, SELECTABLE)}>{subtitle}</span>
@@ -391,10 +416,7 @@ export function OrganizationSwitcher({
           </div>
           {/* The one action this menu exists to offer besides switching, so
               it is a plate rather than a row: a soft button under the name. */}
-          <Menu.Item
-            className={stylex.props(styles.invite).className}
-            onClick={() => setInviteOpen(true)}
-          >
+          <Menu.Item xstyle={styles.invite} onClick={() => setInviteOpen(true)}>
             <IconUserPlus size={20} className={MENU_ICON} />
             Invite member
           </Menu.Item>
@@ -411,7 +433,7 @@ export function OrganizationSwitcher({
                 <Tooltip label="Add organization">
                   <Menu.Item
                     aria-label="Add organization"
-                    className={stylex.props(styles.orgAction).className}
+                    xstyle={styles.orgAction}
                     onClick={() => setAddOpen(true)}
                   >
                     <IconPlus size={20} />
@@ -422,7 +444,7 @@ export function OrganizationSwitcher({
                 <Tooltip label="Manage organizations">
                   <Menu.Item
                     aria-label="Manage organizations"
-                    className={stylex.props(styles.orgAction).className}
+                    xstyle={styles.orgAction}
                     onClick={openManage}
                   >
                     <IconGear size={20} />

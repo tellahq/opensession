@@ -50,9 +50,15 @@ import {
 const styles = stylex.create({
   step: { position: "relative" },
   stepButton: { width: "100%" },
-  /** The step's label leads from the left edge. `flex-start` outranks the
-   *  button's centred default on value order. */
-  stepButtonStart: { justifyContent: "flex-start" },
+  /** The step's label leads from the left edge. Stated per width: a media
+   *  rule outranks the button's own centring, which would otherwise tie. */
+  stepButtonStart: {
+    justifyContent: {
+      default: "flex-start",
+      [media.phone]: "flex-start",
+      [media.desktop]: "flex-start",
+    },
+  },
   done: { color: color.green },
   pending: { color: color.faint },
   /** The chip's padding, as longhands so it outranks the tooltip's own. */
@@ -126,11 +132,14 @@ const styles = stylex.create({
   owner: { display: "flex", flexDirection: "column", gap: space.s8 },
   ownerOrganization: { gap: space.s20 },
   label: { fontSize: text.label, fontWeight: weight.medium, color: color.dim },
-  segmented: { width: "100%" },
-  /** Each half takes the 44px touch height on a phone. */
+  /** Each half takes the 44px touch height on a phone, over the option's
+   *  own 40px. `:nth-child(n)` always matches; it ranks this above the
+   *  option's phone rule, which it would otherwise tie with. */
   ownerOption: {
-    flex: 1,
-    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    minHeight: {
+      default: null,
+      [media.phone]: { default: null, ":nth-child(n)": controlHeight.touch },
+    },
   },
   orgField: { display: "flex", flexDirection: "column", gap: space.s4 },
   multi: { display: "flex", flexDirection: "column", gap: space.s6 },
@@ -391,7 +400,7 @@ export function GithubManifestSetup({
               setOwner(value);
             }
           }}
-          xstyle={styles.segmented}
+          fill
         >
           <SegmentedOption
             value="personal"

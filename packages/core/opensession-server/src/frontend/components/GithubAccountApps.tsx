@@ -102,11 +102,14 @@ const styles = stylex.create({
   code: { height: controlHeight.lg },
   add: { display: "flex", flexDirection: "column", gap: space.s8 },
   label: { fontSize: text.label, fontWeight: weight.medium, color: color.dim },
-  segmented: { width: "100%" },
-  /** Each half takes the 44px touch height on a phone. */
+  /** Each half takes the 44px touch height on a phone, over the option's
+   *  own 40px. `:nth-child(n)` always matches; it ranks this above the
+   *  option's phone rule, which it would otherwise tie with. */
   ownerOption: {
-    flex: 1,
-    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    minHeight: {
+      default: null,
+      [media.phone]: { default: null, ":nth-child(n)": controlHeight.touch },
+    },
   },
   hint: {
     margin: 0,
@@ -516,7 +519,7 @@ export function GithubAccountApps({
             if (value === "personal" || value === "organization")
               setOwner(value);
           }}
-          xstyle={styles.segmented}
+          fill
         >
           <SegmentedOption
             value="personal"

@@ -94,6 +94,8 @@ import {
   settingsSectionOf,
   type Route,
 } from "./lib/app-route";
+import { useDeskShowNavigation } from "./hooks/useDeskShowNavigation";
+import { ensureDesk } from "./lib/desk";
 import {
   APP_BODY,
   DETAIL_TOPBAR,
@@ -153,6 +155,7 @@ import { cn } from "./ui/cn";
 import { appBodyMarker } from "./ui/markers.stylex";
 import { useNewLayoutPref } from "./lib/new-layout-pref";
 import { EmptyState, LoadingState } from "./ui/state";
+import { PageLoader } from "./ui/page-loader";
 import { ToastHost, toast } from "./ui/toast";
 import { PulseDot } from "./ui/status";
 import { Tooltip } from "./ui/tooltip";
@@ -518,6 +521,13 @@ export function AppContent({
     startNewSessionCreate(draft);
   };
 
+  // The Desk heads the sessions list; ⌘J and the command menu open it too.
+  const openDesk = () => {
+    ensureDesk().then(
+      (id) => navigate({ view: "session", id }),
+      () => showToast("Couldn't open the Desk"),
+    );
+  };
   const copyLinkPathRef = useAppGlobalHotkeys({
     commandMenuRef,
     paletteOpenRef,
@@ -526,6 +536,7 @@ export function AppContent({
     toggleSidebarCollapsed,
     showToast,
     setShortcutsOpen,
+    openDesk,
   });
 
   const { listedSession, currentSession } = useActiveSession({
@@ -836,6 +847,14 @@ export function AppContent({
     openReviewForSession,
   } = workspacePanes;
 
+  useDeskShowNavigation({
+    sessions,
+    wsKeyFor,
+    openReviewForSession,
+    setActiveViewTabState,
+    navigate,
+  });
+
   const sessionTabs = useSessionTabs({
     routing: {
       route,
@@ -1024,6 +1043,7 @@ export function AppContent({
     reopenLastArchived,
     toggleSidebarCollapsed,
     showToast,
+    openDesk,
   });
   const openSession = (id: string, created?: UnifiedSession | null) => {
     // Opening a session means foregrounding its chat tab. Callers inside a
@@ -1758,13 +1778,23 @@ export function AppContent({
                               </EmptyState>
                             );
                           }
+                          // Opening an existing session is the common wait
+                          // and it is short: a bare accent arc says enough.
+                          if (isLoading && route.id !== pendingSessionId) {
+                            return (
+                              <div role="status" aria-label="Loading session">
+                                <PageLoader
+                                  weight={3}
+                                  className="size-8 text-accent"
+                                />
+                              </div>
+                            );
+                          }
                           const title = !isLoading
                             ? "Session not found"
-                            : route.id === pendingSessionId
-                              ? pendingNewWorkspace
-                                ? "Starting a new workspace…"
-                                : "Starting a new session…"
-                              : "Loading session…";
+                            : pendingNewWorkspace
+                              ? "Starting a new workspace…"
+                              : "Starting a new session…";
                           return isLoading ? (
                             <LoadingState className="flex-1">
                               {title}

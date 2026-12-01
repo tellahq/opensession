@@ -53,7 +53,15 @@ const styles = stylex.create({
       [media.desktop]: space.s12,
     },
   },
-  rowTop: { alignItems: "flex-start" },
+  /** Top-aligned. Stated per width: a media rule outranks the settings
+   *  row's own centring, which would otherwise tie with it. */
+  rowTop: {
+    alignItems: {
+      default: "flex-start",
+      [media.phone]: "flex-start",
+      [media.desktop]: "flex-start",
+    },
+  },
   link: { color: color.link, textDecorationLine: "underline" },
   form: {
     display: "flex",
@@ -115,7 +123,16 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     color: color.faint,
   },
-  formIntro: { marginTop: `calc(-1 * ${space.s8})`, marginBottom: space.s12 },
+  /** Pulled up under the form title. The top margin is stated per width so
+   *  it outranks the description's own. */
+  formIntro: {
+    marginTop: {
+      default: `calc(-1 * ${space.s8})`,
+      [media.phone]: `calc(-1 * ${space.s8})`,
+      [media.desktop]: `calc(-1 * ${space.s8})`,
+    },
+    marginBottom: space.s12,
+  },
   options: {
     display: "flex",
     flexDirection: "column",

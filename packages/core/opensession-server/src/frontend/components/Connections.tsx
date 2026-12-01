@@ -228,7 +228,15 @@ const styles = stylex.create({
       [media.desktop]: space.s12,
     },
   },
-  rowTop: { alignItems: "flex-start" },
+  /** Top-aligned. Stated per width: a media rule outranks the settings
+   *  row's own centring, which would otherwise tie with it. */
+  rowTop: {
+    alignItems: {
+      default: "flex-start",
+      [media.phone]: "flex-start",
+      [media.desktop]: "flex-start",
+    },
+  },
   rowShort: { paddingTop: space.s12, paddingBottom: space.s12 },
   rowMark: {
     display: "flex",
