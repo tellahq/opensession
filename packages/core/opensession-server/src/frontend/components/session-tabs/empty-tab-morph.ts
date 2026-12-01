@@ -1,14 +1,6 @@
 import { duration, ease } from "../../ui/motion";
 
-export const EMPTY_TAB_COLLAPSED_WIDTH = 32;
-
-export const emptyTabTransition = {
-  type: "tween" as const,
-  duration: duration.base,
-  ease,
-};
-
-const MORPH_DURATION_MS = emptyTabTransition.duration * 1000;
+const MORPH_DURATION_MS = duration.base * 1000;
 const MORPH_EASING = `cubic-bezier(${ease.join(",")})`;
 
 function morphTiming(
@@ -22,85 +14,61 @@ function morphTiming(
   };
 }
 
-/** The tab's own corners, for the clip that reveals it. All four, in
- *  clip-path order: an attached tab is square at its foot, and a clip that
- *  rounded every corner alike would cut that foot off the sheet. */
-function clipRadius(element: HTMLElement): string {
-  const style = getComputedStyle(element);
-  return [
-    style.borderTopLeftRadius,
-    style.borderTopRightRadius,
-    style.borderBottomRightRadius,
-    style.borderBottomLeftRadius,
-  ]
-    .map((radius) => radius || "8px")
-    .join(" ");
-}
+/** The opening tab's width grows over the spatial duration: it pushes the +
+ *  a whole tab's width along the strip. */
+const OPEN_DURATION_MS = duration.large * 1000;
 
 /**
- * Reveal the full-size tab from the + without changing layout on every frame.
- * The tab takes its final space immediately, then a FLIP translation keeps its
- * collapsed visual aligned with the old control while the clip opens.
+ * Open the new tab where it will stay: it grows from nothing at the strip's
+ * end to its full width, and the + after it rides its right edge to its new
+ * place. Nothing stands in for the +, so there is only ever one, and the tab's
+ * real box is what grows, so the new layout's flares and the sheet's outline
+ * follow its edges on every frame. Its contents wait until there is room for
+ * them, then fade in at rest rather than sliding past a moving clip.
+ *
+ * This animates layout on purpose. It is one tab for a fraction of a second;
+ * a clip over a box already at full size breaks the attached tab's outline,
+ * and a + that jumps ahead while a copy of it opens is the effect this
+ * replaces.
  */
-export function animateEmptyTabOpen(
-  tab: HTMLElement,
-  origin: Pick<DOMRectReadOnly, "left" | "top" | "width" | "height">,
-): void {
+export function animateEmptyTabOpen(tab: HTMLElement): void {
   if (tab.dataset.emptyTabMorph === "opening") return;
   tab.dataset.emptyTabMorph = "opening";
 
-  const rect = tab.getBoundingClientRect();
-  const collapsedWidth = Math.min(EMPTY_TAB_COLLAPSED_WIDTH, rect.width);
-  const clippedLeft = Math.max(0, rect.width - collapsedWidth);
-  const originCenterX = origin.left + origin.width / 2;
-  const originCenterY = origin.top + origin.height / 2;
-  const collapsedCenterX = rect.right - collapsedWidth / 2;
-  const collapsedCenterY = rect.top + rect.height / 2;
-  const deltaX = originCenterX - collapsedCenterX;
-  const deltaY = originCenterY - collapsedCenterY;
-  const radius = clipRadius(tab);
+  const style = getComputedStyle(tab);
+  const width = tab.getBoundingClientRect().width;
+  const timing = morphTiming({ duration: OPEN_DURATION_MS });
 
   const animations: Animation[] = [
     tab.animate(
       [
         {
-          transform: `translate(${deltaX}px, ${deltaY}px)`,
-          clipPath: `inset(0 0 0 ${clippedLeft}px round ${radius})`,
+          width: "0px",
+          minWidth: "0px",
+          paddingLeft: "0px",
+          paddingRight: "0px",
         },
         {
-          transform: "translate(0px, 0px)",
-          clipPath: `inset(0 0 0 0 round ${radius})`,
+          width: `${width}px`,
+          minWidth: "0px",
+          paddingLeft: style.paddingLeft,
+          paddingRight: style.paddingRight,
         },
       ],
-      morphTiming(),
+      timing,
     ),
   ];
 
-  // The title, and the ⋯ beside close on the new layout's open tab.
-  for (const title of tab.querySelectorAll<HTMLElement>(
-    "[data-empty-tab-title]",
-  ))
+  // Title, ⋯ and close: hidden while the tab is too narrow to hold them, so
+  // a label never shows cut mid-word, then in over the rest of the growth.
+  for (const child of tab.children)
     animations.push(
-      title.animate(
-        [
-          { opacity: 0, transform: "translateX(8px)" },
-          { opacity: 0, transform: "translateX(8px)", offset: 0.12 },
-          { opacity: 1, transform: "translateX(0px)" },
-        ],
-        morphTiming(),
-      ),
-    );
-
-  const glyph = tab.querySelector<HTMLElement>("[data-empty-tab-glyph]");
-  if (glyph)
-    animations.push(
-      glyph.animate(
-        [
-          { transform: "rotate(45deg) scale(1.25)" },
-          { transform: "rotate(0deg) scale(1)" },
-        ],
-        morphTiming(),
-      ),
+      child.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: OPEN_DURATION_MS * 0.5,
+        delay: OPEN_DURATION_MS * 0.45,
+        easing: "ease-out",
+        fill: "both",
+      }),
     );
 
   void Promise.allSettled(
@@ -116,85 +84,70 @@ export function animateEmptyTabOpen(
 }
 
 /**
- * Finish the empty tab's reverse morph without keeping the live session around.
- * The visual copy can collapse after the real tab closes, so a pending create
- * response cannot race the animation and resurrect the deleted session. The
- * strip's own + stays where it is: a workspace can hold several empty tabs, so
- * the ghost collapses into a + of its own and fades out beside it.
+ * Close an empty tab the way it opened, in reverse: it shrinks away where it
+ * stood and the + after it slides back along the strip. The session leaves
+ * the list at once, so a pending create response cannot race the animation
+ * and resurrect it. What shrinks is an inert copy of the tab's slot, put in
+ * the strip beside the real one, which React then removes; the copy holds the
+ * space and gives it back over the animation.
  */
 export function animateEmptyTabClose(button: HTMLButtonElement): void {
   const tab = button.closest<HTMLElement>('[role="tab"]');
-  if (!tab) return;
+  const slot = tab?.closest<HTMLElement>("[data-tab-key]");
+  if (!tab || !slot?.parentElement) return;
 
-  const rect = tab.getBoundingClientRect();
-  const collapsedWidth = Math.min(EMPTY_TAB_COLLAPSED_WIDTH, rect.width);
-  const clippedLeft = Math.max(0, rect.width - collapsedWidth);
-  const deltaX = -clippedLeft;
-  const radius = clipRadius(tab);
-  const surfaceColor = getComputedStyle(tab).backgroundColor;
-  const ghost = tab.cloneNode(true);
+  const style = getComputedStyle(tab);
+  const width = tab.getBoundingClientRect().width;
+  const gap = getComputedStyle(slot.parentElement).columnGap;
+  const ghost = slot.cloneNode(true);
   if (!(ghost instanceof HTMLElement)) return;
-  ghost.removeAttribute("role");
-  ghost.removeAttribute("aria-selected");
+  const ghostTab = ghost.querySelector<HTMLElement>('[role="tab"]');
+  if (!ghostTab) return;
+  // Nothing may find the copy: not the strip's own lookups by tab key or
+  // selection, not assistive tech, not the keyboard.
+  ghost.removeAttribute("data-tab-key");
+  ghost.removeAttribute("data-next-active");
+  ghostTab.removeAttribute("role");
+  ghostTab.removeAttribute("aria-selected");
   ghost.setAttribute("aria-hidden", "true");
-  Object.assign(ghost.style, {
-    position: "fixed",
-    left: `${rect.left}px`,
-    top: `${rect.top}px`,
-    width: `${rect.width}px`,
-    height: `${rect.height}px`,
-    overflow: "hidden",
-    pointerEvents: "none",
-    zIndex: "var(--layer-drag-ghost)",
-    transition: "none",
-  });
-  document.body.append(ghost);
+  ghost.inert = true;
+  Object.assign(ghost.style, { pointerEvents: "none", transition: "none" });
+  slot.after(ghost);
 
+  // Contents go first, so the narrowing tab never cuts a label mid-word.
+  const fade = MORPH_DURATION_MS * 0.25;
+  const timing = morphTiming({ delay: fade * 0.6 });
   const animations: Animation[] = [
-    ghost.animate(
+    ghostTab.animate(
       [
         {
-          transform: "translateX(0px)",
-          clipPath: `inset(0 0 0 0 round ${radius})`,
+          width: `${width}px`,
+          minWidth: "0px",
+          paddingLeft: style.paddingLeft,
+          paddingRight: style.paddingRight,
         },
         {
-          transform: `translateX(${deltaX}px)`,
-          clipPath: `inset(0 0 0 ${clippedLeft}px round ${radius})`,
+          width: "0px",
+          minWidth: "0px",
+          paddingLeft: "0px",
+          paddingRight: "0px",
         },
       ],
-      morphTiming(),
+      timing,
     ),
+    // The strip's gap after the slot closes with it, so the + lands flush.
     ghost.animate(
-      [
-        { backgroundColor: surfaceColor },
-        { backgroundColor: surfaceColor, offset: 0.65 },
-        { backgroundColor: "rgba(0, 0, 0, 0)" },
-      ],
-      morphTiming(),
+      [{ marginRight: "0px" }, { marginRight: gap ? `-${gap}` : "0px" }],
+      timing,
     ),
   ];
-  for (const title of ghost.querySelectorAll<HTMLElement>(
-    "[data-empty-tab-title]",
-  ))
+  for (const child of ghostTab.children)
     animations.push(
-      title.animate(
-        [
-          { opacity: 1, transform: "translateX(0px)" },
-          { opacity: 0, transform: "translateX(8px)" },
-        ],
-        morphTiming(),
-      ),
-    );
-  const glyph = ghost.querySelector<HTMLElement>("[data-empty-tab-glyph]");
-  if (glyph)
-    animations.push(
-      glyph.animate(
-        [
-          { transform: "rotate(0deg) scale(1)" },
-          { transform: "rotate(45deg) scale(1.25)" },
-        ],
-        morphTiming(),
-      ),
+      child.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: fade,
+        easing: "linear",
+        fill: "both",
+      }),
     );
   void Promise.allSettled(
     animations.map((animation) => animation.finished),
