@@ -132,6 +132,7 @@ import {
   onPinsChanged,
   pin,
   receivePins,
+  stalePinKeys,
   unpin,
 } from "./lib/pins";
 import { resyncUserMap, resyncUserMaps } from "./lib/user-map";
@@ -372,29 +373,10 @@ export function AppContent({
     return unsub;
   }, []);
 
-  // Drop the pins made stale by archiving `justArchived`, mirroring the
-  // server's unpinArchivedSessions: each session's own id + alias ids, plus a
-  // `workspace:<id>` pin once none of that workspace's sessions are live anymore.
-  // The server already does this, but our pin cache is optimistic and never
-  // hears about that write — without this a later savePinsApi re-uploads the
-  // stale list and resurrects the archived pin as an unreachable ghost row.
+  // Drop the pins archiving `justArchived` made stale (see stalePinKeys).
   const dropStalePins = (justArchived: UnifiedSession[]) => {
-    if (!justArchived.length) return;
-    const archivedIds = new Set(justArchived.map((s) => s.id));
-    const all = sessionsRef.current;
-    const keys: string[] = [];
-    const workspaceIds = new Set<string>();
-    for (const s of justArchived) {
-      keys.push(s.id, ...(s.aliasIds || []));
-      if (s.workspaceId) workspaceIds.add(s.workspaceId);
-    }
-    for (const pid of workspaceIds) {
-      const hasLive = all.some(
-        (s) => s.workspaceId === pid && !s.archived && !archivedIds.has(s.id),
-      );
-      if (!hasLive) keys.push(`workspace:${pid}`);
-    }
-    setPins(unpin(keys));
+    if (justArchived.length)
+      setPins(unpin(stalePinKeys(justArchived, sessionsRef.current)));
   };
 
   const documentInteractions = useAppDocumentInteractions({
