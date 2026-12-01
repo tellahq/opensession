@@ -17,6 +17,11 @@ import {
   type DiffPalette,
 } from "../../lib/diff-palette";
 import { setGlassPref, useGlassPref } from "../../lib/glass-pref";
+import {
+  setMinibarIconsPref,
+  useMinibarIconsPref,
+  type MinibarIconsPref,
+} from "../../lib/minibar-icons-pref";
 import { setNewLayoutPref, useNewLayoutPref } from "../../lib/new-layout-pref";
 import {
   setTimeFormatPref,
@@ -42,6 +47,12 @@ import { Tooltip } from "../../ui/tooltip";
 import { Select, SettingRow } from "./shared";
 
 // The look of the app, at the top of Settings → Preferences.
+
+const MINIBAR_ICON_OPTIONS: { value: MinibarIconsPref; label: string }[] = [
+  { value: "flat", label: "Flat" },
+  { value: "bubbly", label: "Bubbly" },
+  { value: "bubbly-open", label: "Bubbly when open" },
+];
 
 /** "System (24-hour)": which clock System gives here, so picking it is not a
  * guess. */
@@ -198,6 +209,7 @@ export function AppearanceSection() {
   useEffect(() => onAccentThemeChanged(() => setAccent(getAccentTheme())), []);
   const newLayout = useNewLayoutPref();
   const glass = useGlassPref();
+  const minibarIcons = useMinibarIconsPref();
   const timeFormat = useTimeFormatPref();
   const isPhone = useIsPhone();
   const [diffPalette, setDiffPaletteState] =
@@ -306,6 +318,20 @@ export function AppearanceSection() {
                   aria-label="New layout"
                   checked={newLayout}
                   onCheckedChange={setNewLayoutPref}
+                />
+              }
+            />
+          )}
+          {!isPhone && newLayout && (
+            <SettingRow
+              title="Minibar icons"
+              desc="Bubbly draws each place as a glossy bubble."
+              control={
+                <Select
+                  label="Minibar icons"
+                  value={minibarIcons}
+                  options={MINIBAR_ICON_OPTIONS}
+                  onChange={setMinibarIconsPref}
                 />
               }
             />

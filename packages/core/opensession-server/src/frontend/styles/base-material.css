@@ -416,6 +416,25 @@ html[data-material="glass"] [data-minibar] [aria-current="page"] {
   box-shadow: var(--glass-control-shadow);
 }
 
+/* Floating surfaces (menus, selects, popovers, hover cards; the
+   `--popup-surface` behind ui/popup-styles and friends) are made of the
+   chrome's material instead of the flat grey paper: the same hue, a step
+   lighter in dark and a breath of it in light, so a menu opened from the
+   minibar reads as part of the window it came from. --popup-glass and the
+   Mac app's solid menus (base-platform.css) both mix from this, so every
+   popup follows. A browser without relative colours keeps the flat paper. */
+@supports (color: oklch(from red l c h)) {
+  html[data-material="glass"] {
+    --popup-surface: oklch(from var(--glass-tint) 0.3 calc(c * 0.13) h);
+    --popup-ring: oklch(from var(--glass-tint) 0.42 calc(c * 0.14) h);
+  }
+
+  html[data-material="glass"][data-theme="light"] {
+    --popup-surface: oklch(from var(--glass-tint) 0.988 calc(c * 0.035) h);
+    --popup-ring: oklch(from var(--glass-tint) 0.86 calc(c * 0.08) h);
+  }
+}
+
 /* Quick replies (`.md-choice`, styles/blocks/choices.css): little raised
    bubbles rather than outlined pills. */
 html[data-material="glass"] .md-choice {

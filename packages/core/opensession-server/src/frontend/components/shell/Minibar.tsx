@@ -39,6 +39,8 @@ import { Dot } from "../../ui/status";
 import { Tooltip } from "../../ui/tooltip";
 import { IconDotsHorizontal, IconMessages, IconSliders } from "../icons";
 import { MINIBAR_ITEMS, type MinibarItem } from "./minibar-model";
+import { BubbleGlyph, type BubbleGlyphId } from "./BubbleGlyph";
+import { useMinibarIconsPref } from "../../lib/minibar-icons-pref";
 import { useHiddenChannels } from "../../lib/channel-sections";
 import {
   hasUnreadConversation,
@@ -117,6 +119,21 @@ function PlaceButton({
       />
     </Tooltip>
   );
+}
+
+// The places the Bubbly minibar icons setting draws as bubbles. Pinned
+// pages keep their stroked glyphs.
+const BUBBLE_PLACES: ReadonlySet<string> = new Set<BubbleGlyphId>([
+  "sessions",
+  "channels",
+  "team",
+  "activity",
+  "support",
+  "library",
+]);
+
+function isBubblePlace(id: string): id is BubbleGlyphId {
+  return BUBBLE_PLACES.has(id);
 }
 
 function useSupportIsPage(): boolean {
@@ -233,6 +250,14 @@ export function Minibar({
   const unreadNotifications = unreadNotificationCount(
     useNotifications().threads,
   );
+  const iconStyle = useMinibarIconsPref();
+  // A place's glyph, or its bubble under the Bubbly minibar icons setting.
+  const glyph = (id: string, flat: ReactNode) =>
+    iconStyle !== "flat" && isBubblePlace(id) ? (
+      <BubbleGlyph id={id} quiet={iconStyle === "bubbly-open"} />
+    ) : (
+      flat
+    );
   const stored = parseMinibarItems(useMinibarItems());
   // Support stands in the bar only while its queue is a page of its own;
   // placed as the band in the session list, or off, it waits in ⋯ until
@@ -286,7 +311,7 @@ export function Minibar({
               onOpenSessions();
               onRevealSidebar();
             }}
-            icon={<IconMessages size={24} />}
+            icon={glyph("sessions", <IconMessages size={24} />)}
           />
           {inBar.map((item) => (
             <PlaceButton
@@ -300,7 +325,7 @@ export function Minibar({
               // The inbox lives in Activity, so its unread notifications do.
               unread={unread(item)}
               onClick={() => open(item)}
-              icon={item.icon}
+              icon={glyph(item.id, item.icon)}
             />
           ))}
           <Menu.Root>

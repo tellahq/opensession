@@ -45,7 +45,11 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { ModalCloseButton } from "../ui/modal";
 import { ListRow } from "../ui/list-row";
-import { SETTINGS_PLATE, SettingsInSheet } from "../ui/settings";
+import {
+  SETTINGS_PLATE,
+  SettingsInSheet,
+  SettingsTitleMark,
+} from "../ui/settings";
 import { PhonePage, SheetIconButton } from "../ui/sheet";
 import { GlyphTile } from "./GlyphTile";
 import { PhoneTopBar, PhoneTopBarTitle } from "../ui/top-bar";
@@ -149,6 +153,16 @@ function filterGroups(groups: SectionGroup[], query: string): FilteredGroup[] {
  *  sheet's 28px glyph slot on a phone, as macOS and iOS settings draw them. */
 const NAV_TILE = 22;
 const SHEET_TILE = 28;
+
+/** The tile a page's title leads with: its nav row's, a size up. */
+const TITLE_TILE = 30;
+
+function titleMark(key: SettingsSectionKey): React.ReactNode {
+  const section = SECTIONS.find((entry) => entry.key === key);
+  return section ? (
+    <GlyphTile tone={section.tone} size={TITLE_TILE} glyph={section.icon} />
+  ) : null;
+}
 
 /** One row of the desktop nav. */
 function NavRow({
@@ -507,7 +521,9 @@ export function Settings({
                     : SETTINGS_PANEL_FRAME
                 }
               >
-                {panel(active)}
+                <SettingsTitleMark.Provider value={titleMark(active)}>
+                  {panel(active)}
+                </SettingsTitleMark.Provider>
               </div>
             )}
           </div>

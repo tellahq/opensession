@@ -39,7 +39,8 @@ export interface NavigationActions {
   openTasks(): void;
   openAutomation(name: string): void;
   openPrItem(item: ReviewQueueItem): Promise<void>;
-  openPlain(): void;
+  /** The Support page, with `threadId`'s ticket open when given. */
+  openPlain(threadId?: string): void;
   openSupportTinder(): void;
   openReports(target?: NavigationReportTarget): void;
   openDatabases(databaseId?: string): void;
