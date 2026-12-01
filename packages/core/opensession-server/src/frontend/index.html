@@ -615,7 +615,9 @@
           "  float h = dome(q);",
           "  vec2 n = vec2(dome(q + vec2(e, 0.0)) - h, dome(q + vec2(0.0, e)) - h) / e * -0.22;",
           // The mark inside, magnified a touch by the jelly.
-          "  vec2 c = q * mix(1.0, 0.88, K) + n * 0.05;",
+          // The dome is steepest at the rim, so the bend is held back there:
+          // otherwise the S hooks sideways where it meets the edge.
+          "  vec2 c = q * mix(1.0, 0.88, K) + clamp(n, -1.0, 1.0) * 0.05 * smoothstep(0.0, 0.12, -sd);",
           "  float ws = fwidth(c.x) * 1.2;",
           "  float dark = smoothstep(-ws, ws, sdS(c));",
           "  vec2 u = q / 0.42;",
@@ -635,8 +637,10 @@
           // tight occlusion where it rests, and a little of its colour.
           "  float fade = smoothstep(1.7, 0.6, length(p));",
           "  float r = max(sd, 0.0);",
-          "  vec2 sp = (q - vec2(0.0, -0.05)) * vec2(0.96, 1.16);",
-          "  float fall = 1.0 - smoothstep(-0.1, 0.2, length(sp) - 0.4);",
+          // The cast shadow is an ellipse under the bubble's lower half, so
+          // none of it rings the top.
+          "  vec2 sp = (q - vec2(0.0, -0.09)) * vec2(1.0, 1.4);",
+          "  float fall = 1.0 - smoothstep(-0.12, 0.14, length(sp) - 0.36);",
           "  float rest = exp(-r / 0.022) * smoothstep(0.25, -0.55, u.y);",
           "  float shade = fall * mix(0.34, 0.15, uLight) + rest * mix(0.28, 0.1, uLight);",
           "  float glow = exp(-r / 0.08) * smoothstep(0.2, -0.7, u.y) * mix(0.16, 0.09, uLight);",
