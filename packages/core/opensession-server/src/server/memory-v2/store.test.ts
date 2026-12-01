@@ -153,6 +153,43 @@ describe("memory v2 CRUD", () => {
   });
 });
 
+describe("scope sync", () => {
+  test("replaces a scope's search rows without duplicates or stale text", () => {
+    const store = fresh();
+    const kept = store.create(input("Deploys pin an immutable release."));
+    const dropped = store.create(input("Frontend bundles promote quietly."));
+    const moved = store.create(
+      input("Gateway restarts resume detached runs.", { scopeKey: "team" }),
+    );
+
+    expect(
+      store.syncScopes(
+        ["repo-opensession"],
+        [
+          { ...kept, summary: "Deploys pin an immutable checkout." },
+          { ...moved, scopeKey: "repo-opensession" },
+        ],
+      ),
+    ).toEqual({ active: 2, archived: 1 });
+
+    const hits = (query: string) =>
+      store
+        .search(query, { states: ["active", "archived"] })
+        .items.map((item) => item.id);
+    expect(hits("checkout")).toEqual([kept.id]);
+    expect(hits("release")).toEqual([]);
+    expect(hits("detached")).toEqual([moved.id]);
+    expect(hits("bundles")).toEqual([dropped.id]);
+    expect(store.get(moved.id)?.scopeKey).toBe("repo-opensession");
+    expect(store.get(dropped.id)?.state).toBe("archived");
+
+    // A second sync of the same records keeps exactly one row per record.
+    store.syncScopes(["repo-opensession"], [store.get(kept.id)!]);
+    expect(hits("checkout")).toEqual([kept.id]);
+    expect(hits("detached")).toEqual([moved.id]);
+  });
+});
+
 describe("search and retrieval", () => {
   test("searches summaries, details, and tags with paginated compact results", () => {
     const store = fresh();
