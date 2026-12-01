@@ -120,8 +120,6 @@ export const color = stylex.defineConsts({
   settingsPlateEdge: "var(--settings-plate-edge)",
   settingsCanvas: "var(--settings-canvas)",
   settingsNav: "var(--settings-nav)",
-  /** A card on the settings canvas, and the nav pane floating beside them. */
-  settingsCard: "var(--settings-card)",
   /** `line` at a third: closes a block's shape without reading as a rule. */
   dividerSoft: "var(--divider-soft)",
   /** A control over an image: white in both themes. */
@@ -193,9 +191,8 @@ export const radius = stylex.defineConsts({
   xl: "calc(18px * var(--rf))",
   xxl: "calc(22px * var(--rf))",
   /** A window-sized modal (Settings): rounder than a dialog, as a macOS
-   *  window is, and the pane inset 8px inside it runs concentric. */
+   *  window is. */
   window: "calc(30px * var(--rf))",
-  windowPane: "calc(22px * var(--rf))",
   pill: "calc(infinity * 1px)",
   /** A bottom sheet's top corners, which a surface can override through
    *  `--sheet-radius`. */
