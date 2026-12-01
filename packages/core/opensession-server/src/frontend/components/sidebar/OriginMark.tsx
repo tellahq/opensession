@@ -1,6 +1,19 @@
+import * as stylex from "@stylexjs/stylex";
 import { BrandMark } from "../BrandMark";
 import { brandLogo } from "../../brand-logos";
 import { sessionSourceName } from "../../lib/brand";
+
+import { color, space } from "../../ui/tokens.stylex";
+
+const styles = stylex.create({
+  mark: {
+    marginLeft: space.s4,
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    color: color.faint,
+  },
+});
 
 /**
  * Where this row came from, when it came from somewhere else: a Slack thread,
@@ -22,7 +35,7 @@ export function OriginMark({ source }: { source?: string | null }) {
   const label = `From ${sessionSourceName(source)}`;
   return (
     <span
-      className="ml-1 flex shrink-0 items-center text-faint"
+      {...stylex.props(styles.mark)}
       role="img"
       aria-label={label}
       title={label}

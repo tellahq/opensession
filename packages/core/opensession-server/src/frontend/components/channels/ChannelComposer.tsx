@@ -38,8 +38,27 @@ import { effectiveSendKey, isSendCombo } from "../../lib/send-key";
 import { Button } from "../../ui/button";
 import { SendButton } from "../../ui/send-button";
 import { Checkbox } from "../../ui/checkbox";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  layer,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
 import { Textarea } from "../../ui/input";
+import { pasteMarkup, richPaste } from "../../lib/channel-paste";
 import { ListRow } from "../../ui/list-row";
 import { Menu } from "../../ui/menu";
 import { toast } from "../../ui/toast";
@@ -168,17 +187,13 @@ function suggestionKey(suggestion: Suggestion): string {
 const ATTACH_GLYPH = <IconPaperclip size={22} />;
 
 // Slack's "Aa": the formatting row's show and hide toggle.
-const FORMATTING_GLYPH = (
-  <span className="text-body font-medium underline underline-offset-2">Aa</span>
-);
-
 /** What a conversation hands its composer: files dropped anywhere on it. */
 export interface ComposerHandle {
   addFiles: (files: File[]) => void;
 }
 
 function Divider() {
-  return <span className="mx-1 h-5 w-px shrink-0 bg-divider" aria-hidden />;
+  return <span {...stylex.props(styles.divider)} aria-hidden />;
 }
 
 /**
@@ -460,7 +475,7 @@ export function ChannelComposer({
   }
 
   return (
-    <div className="relative">
+    <div {...stylex.props(styles.root)}>
       <LinkDialog
         initial={linking}
         onSave={saveLink}
@@ -473,17 +488,19 @@ export function ChannelComposer({
         <div
           role="listbox"
           aria-label={mention ? "People" : channel ? "Channels" : "Emoji"}
-          className="absolute right-0 bottom-full left-0 z-float mb-1 flex flex-col gap-0.5 rounded-popup bg-panel p-1 shadow-ring-md"
+          {...stylex.props(styles.suggestions)}
         >
           {suggestions.map((suggestion, index) => (
             <ListRow
               key={suggestionKey(suggestion)}
               role="option"
               aria-selected={suggestion === active}
-              className={cn(
-                "min-h-0 items-center gap-2 px-2 py-1.5 text-body",
-                suggestion === active && "bg-hover",
-              )}
+              variant="bare"
+              xstyle={[
+                styles.suggestion,
+                suggestion === active && styles.suggestionActive,
+                focusStyles.ringInset,
+              ]}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => pick(suggestion)}
             >
@@ -493,24 +510,24 @@ export function ChannelComposer({
                     name={suggestion.user.name}
                     image={suggestion.user.image}
                     size={20}
-                    className="rounded-sm"
+                    style={{ borderRadius: radius.sm }}
                   />
-                  <span className="font-medium text-fg">
+                  <span {...stylex.props(styles.suggestionName)}>
                     {suggestion.user.name}
                   </span>
                   {suggestion.user.realName &&
                     suggestion.user.realName !== suggestion.user.name && (
-                      <span className="truncate text-meta text-faint">
+                      <span {...stylex.props(styles.suggestionHint)}>
                         {suggestion.user.realName}
                       </span>
                     )}
                 </>
               ) : suggestion.kind === "broadcast" ? (
                 <>
-                  <span className="font-medium text-fg">
+                  <span {...stylex.props(styles.suggestionName)}>
                     @{suggestion.broadcast.name}
                   </span>
-                  <span className="truncate text-meta text-faint">
+                  <span {...stylex.props(styles.suggestionHint)}>
                     {suggestion.broadcast.hint}
                   </span>
                 </>
@@ -520,16 +537,18 @@ export function ChannelComposer({
                     conversation={suggestion.conversation}
                     size={20}
                   />
-                  <span className="font-medium text-fg">
+                  <span {...stylex.props(styles.suggestionName)}>
                     {suggestion.conversation.name}
                   </span>
                 </>
               ) : (
                 <>
-                  <span className="text-dialog-title">
+                  <span {...stylex.props(styles.emojiChar)}>
                     {suggestion.entry.char}
                   </span>
-                  <span className="text-dim">:{suggestion.entry.name}:</span>
+                  <span {...stylex.props(styles.emojiName)}>
+                    :{suggestion.entry.name}:
+                  </span>
                 </>
               )}
             </ListRow>
@@ -539,16 +558,16 @@ export function ChannelComposer({
       {/* `composer` stays as a hook: base.css keys phone keyboard behaviour
           off the class name. */}
       <div
-        className={cn(
-          "composer flex flex-col rounded-lg border border-line bg-surface transition-colors focus-within:border-line-strong",
-          disabled && "opacity-60",
-        )}
+        className={`composer ${classString(
+          styles.box,
+          disabled && styles.boxDisabled,
+        )}`}
       >
         {formatting && (
           <div
             role="toolbar"
             aria-label="Formatting"
-            className="flex items-center gap-0.5 overflow-x-auto px-1.5 pt-1.5 [scrollbar-width:none]"
+            {...stylex.props(styles.formatBar)}
           >
             {FORMATS.map((item, index) =>
               item === "|" ? (
@@ -580,7 +599,8 @@ export function ChannelComposer({
           ref={textRef}
           // `composer-textarea` stays as a class name hook (the sidebar swipe
           // guard and SessionViewer's global keys look for it).
-          className="composer-textarea max-h-[40vh] min-h-11 px-3.5 py-2.5 leading-relaxed [field-sizing:content]"
+          className="composer-textarea"
+          xstyle={styles.field}
           placeholder={disabled && disabledHint ? disabledHint : placeholder}
           value={draft}
           disabled={disabled}
@@ -596,9 +616,25 @@ export function ChannelComposer({
           onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
           onPaste={(event) => {
             const files = Array.from(event.clipboardData.files);
-            if (!acceptFiles || !files.length) return;
+            if (acceptFiles && files.length) {
+              event.preventDefault();
+              addFiles(files);
+              return;
+            }
+            // Formatted text keeps its bold, links and lists, as in Slack.
+            const html = event.clipboardData.getData("text/html");
+            if (!html) return;
+            const body = new DOMParser().parseFromString(
+              html,
+              "text/html",
+            ).body;
+            const rich = richPaste(
+              pasteMarkup(body),
+              event.clipboardData.getData("text/plain"),
+            );
+            if (!rich) return;
             event.preventDefault();
-            addFiles(files);
+            insert(rich);
           }}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing) return;
@@ -678,7 +714,7 @@ export function ChannelComposer({
           {...noAutofill}
         />
         {attachments.length > 0 && (
-          <div className="flex flex-wrap items-start gap-x-2 px-3.5 pb-1">
+          <div {...stylex.props(styles.attachments)}>
             <ImageThumbs
               images={images.map(({ attachment }) => attachment.url!)}
               onRemove={(i) => removeAttachment(images[i]!.index)}
@@ -694,7 +730,7 @@ export function ChannelComposer({
             />
           </div>
         )}
-        <div className="flex items-center gap-0.5 px-1.5 pb-1.5">
+        <div {...stylex.props(styles.toolbar)}>
           {acceptFiles && (
             <Tooltip label="Attach files">
               <Button
@@ -746,9 +782,9 @@ export function ChannelComposer({
               }}
             />
           </Tooltip>
-          <div className="min-w-0 flex-1" />
+          <div {...stylex.props(styles.spacer)} />
           {editingMessage ? (
-            <div className="flex items-center gap-1.5">
+            <div {...stylex.props(styles.editActions)}>
               <Button variant="default" size="sm" onClick={onCancel}>
                 Cancel
               </Button>
@@ -762,7 +798,7 @@ export function ChannelComposer({
               </Button>
             </div>
           ) : (
-            <div className="flex items-center gap-0.5">
+            <div {...stylex.props(styles.sendActions)}>
               {onSchedule && (
                 <Menu.Root>
                   <Tooltip label="Schedule for later">
@@ -787,7 +823,7 @@ export function ChannelComposer({
                           onClick={() => void scheduleAt(preset.at)}
                         >
                           <Menu.Label>{preset.label}</Menu.Label>
-                          <span className="text-meta text-faint">
+                          <span {...stylex.props(styles.presetTime)}>
                             {new Date(preset.at * 1000).toLocaleTimeString([], {
                               hour: "numeric",
                               minute: "2-digit",
@@ -813,7 +849,7 @@ export function ChannelComposer({
         </div>
       </div>
       {broadcastLabel && (
-        <label className="mt-2 flex min-h-8 cursor-pointer items-center gap-2 pl-1 text-meta text-dim select-none phone:min-h-11">
+        <label {...stylex.props(styles.broadcast)}>
           <Checkbox
             checked={broadcast}
             onCheckedChange={(checked) => setBroadcast(checked === true)}
@@ -825,3 +861,149 @@ export function ChannelComposer({
     </div>
   );
 }
+
+const COLORS =
+  "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke";
+
+const styles = stylex.create({
+  /** Slack's "Aa": the formatting row's show and hide toggle. */
+  formattingGlyph: {
+    fontSize: text.body,
+    fontWeight: weight.medium,
+    textDecorationLine: "underline",
+    textUnderlineOffset: geometry.underlineOffset,
+  },
+  divider: {
+    marginInline: space.s4,
+    height: space.s20,
+    width: stroke.hairline,
+    flexShrink: 0,
+    backgroundColor: color.divider,
+  },
+  root: { position: "relative" },
+  /** People, channels or emoji to finish the word with, over the box. */
+  suggestions: {
+    position: "absolute",
+    right: 0,
+    bottom: "100%",
+    left: 0,
+    zIndex: layer.float,
+    marginBottom: space.s4,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s2,
+    borderRadius: radius.popup,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    padding: space.s4,
+  },
+  suggestion: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+    textAlign: "left",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+    fontSize: text.body,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty: COLORS,
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  suggestionActive: { backgroundColor: color.hover },
+  suggestionName: { fontWeight: weight.medium, color: color.fg },
+  suggestionHint: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  emojiChar: { fontSize: text.dialogTitle },
+  emojiName: { color: color.dim },
+  /** `composer` stays on the box as a hook: base.css keys phone keyboard
+   *  behaviour off the class name. */
+  box: {
+    display: "flex",
+    flexDirection: "column",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: { default: color.line, ":focus-within": color.lineStrong },
+    backgroundColor: color.page,
+    transitionProperty: COLORS,
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  boxDisabled: { opacity: channelScale.pendingOpacity },
+  formatBar: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
+    overflowX: "auto",
+    paddingInline: space.s6,
+    paddingTop: space.s6,
+    scrollbarWidth: "none",
+  },
+  /** The draft grows with its lines up to 40% of the window. */
+  field: {
+    maxHeight: channelScale.draftMaxHeight,
+    minHeight: controlHeight.touch,
+    paddingInline: space.s14,
+    paddingBlock: space.s10,
+    lineHeight: leading.relaxed,
+    fieldSizing: "content",
+  },
+  attachments: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    columnGap: space.s8,
+    paddingInline: space.s14,
+    paddingBottom: space.s4,
+  },
+  toolbar: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s2,
+    paddingInline: space.s6,
+    paddingBottom: space.s6,
+  },
+  spacer: { minWidth: 0, flex: "1 1 0%" },
+  editActions: { display: "flex", alignItems: "center", gap: space.s6 },
+  sendActions: { display: "flex", alignItems: "center", gap: space.s2 },
+  presetTime: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  broadcast: {
+    marginTop: space.s8,
+    display: "flex",
+    minHeight: {
+      default: controlHeight.md,
+      [media.phone]: controlHeight.touch,
+    },
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s8,
+    paddingLeft: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+    userSelect: "none",
+  },
+});
+
+const FORMATTING_GLYPH = (
+  <span {...stylex.props(styles.formattingGlyph)}>Aa</span>
+);

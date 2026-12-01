@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { cn } from "../../ui/cn";
 import { focusStyles } from "../../ui/focus-styles";
 import type { Styles } from "../../ui/sx";
+import { keepMarkScale } from "../../lib/sidebar.stylex";
 import {
   color,
   corner,
@@ -14,23 +15,39 @@ import {
 import { Tooltip } from "../../ui/tooltip";
 import { IconInbox, IconPlus } from "../icons";
 
+const iconStyles = stylex.create({
+  icon: { position: "relative", display: "inline-flex", flexShrink: 0 },
+  glyph: {
+    WebkitMaskImage: keepMarkScale.cutout,
+    maskImage: keepMarkScale.cutout,
+  },
+  badge: {
+    position: "absolute",
+    right: keepMarkScale.hang,
+    bottom: keepMarkScale.hang,
+    display: "flex",
+    width: keepMarkScale.badge,
+    height: keepMarkScale.badge,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: color.accent,
+    color: color.onAccent,
+  },
+});
+
 /** Inbox-plus mark shared by sidebar rows and the top bar. */
 export function KeepInSidebarIcon({ className }: { className?: string }) {
+  // `className` is a menu's icon ink (MENU_ICON), no property of these.
   return (
-    <span className={cn("relative inline-flex shrink-0", className)}>
+    <span className={cn(stylex.props(iconStyles.icon).className, className)}>
       {/* The gap around the badge is cut out of the glyph, not painted: a
 		    ring in one colour showed as a white halo on a selected, hovered or
 		    menu-highlighted row. The hole is centred on the badge (which hangs
 		    4px past the glyph's box, so its centre is 2px inside the corner)
 		    and 2px wider than it. */}
-      <IconInbox
-        size={20}
-        className="[-webkit-mask-image:radial-gradient(circle_at_calc(100%_-_2px)_calc(100%_-_2px),transparent_8px,#000_8.5px)] [mask-image:radial-gradient(circle_at_calc(100%_-_2px)_calc(100%_-_2px),transparent_8px,#000_8.5px)]"
-      />
-      <span
-        aria-hidden="true"
-        className="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full bg-accent text-on-accent"
-      >
+      <IconInbox size={20} {...stylex.props(iconStyles.glyph)} />
+      <span aria-hidden="true" {...stylex.props(iconStyles.badge)}>
         <IconPlus size={20} />
       </span>
     </span>

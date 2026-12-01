@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React from "react";
 import type { SidebarToolId } from "../../lib/sidebar-tools";
 import {
@@ -10,6 +11,9 @@ import { ContextMenu, Menu, MENU_ICON, MenuLabel } from "../../ui/menu";
 import { cn } from "../../ui/cn";
 import { IconDotsHorizontal, IconSliders } from "../icons";
 import { Button } from "../../ui/button";
+import { color, controlHeight, space } from "../../ui/tokens.stylex";
+import { DimCheck } from "./DimCheck";
+import { toolGlyph } from "./sidebar-tools-model";
 
 /**
  * The sidebar's own right-click menu: every tool and every source, ticked when
@@ -30,7 +34,35 @@ import { Button } from "../../ui/button";
  * own parent, which closes the parent the moment you reach for it.
  */
 
-const ICON_SLOT = "inline-flex shrink-0 [&_svg]:size-5";
+const styles = stylex.create({
+  iconSlot: { display: "inline-flex", flexShrink: 0 },
+  row: { position: "relative" },
+  surface: {
+    flexShrink: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.faint,
+  },
+  dotsGap: { width: controlHeight.sm, flexShrink: 0 },
+  // 40px in from the popup's right edge, just inside the tick.
+  dots: {
+    position: "absolute",
+    top: "50%",
+    right: space.s40,
+    translate: "0 -50%",
+  },
+});
+
+/** A tool glyph in the menu's 20px icon column, in the menu's icon ink
+ *  (MENU_ICON, no property of the slot's). */
+function IconSlot({ icon }: { icon: React.ReactNode }) {
+  return (
+    <span className={cn(stylex.props(styles.iconSlot).className, MENU_ICON)}>
+      {toolGlyph(icon, 20)}
+    </span>
+  );
+}
 
 export type SidebarMenuTool = {
   id: SidebarToolId;
@@ -50,9 +82,7 @@ export type SidebarMenuSource = {
   shown: boolean;
 };
 
-const check = (on: boolean) => (
-  <Menu.Check on={on} size={20} className="text-dim" />
-);
+const check = (on: boolean) => <DimCheck on={on} />;
 
 /**
  * The tool list itself, shared by the two menus that offer it: this one and
@@ -83,17 +113,17 @@ export function SidebarToolRows({
           // the same click. Out here each is its own target, and the row
           // keeps its tick at the trailing edge, in the column every other
           // row ticks in.
-          <div key={tool.id} className="relative">
+          <div key={tool.id} {...stylex.props(styles.row)}>
             <ContextMenu.CheckboxItem
               checked={tool.surface !== "off"}
               onCheckedChange={(shown) =>
                 onSetSupport(shown ? DEFAULT_SUPPORT_PLACEMENT : "off")
               }
             >
-              <span className={cn(ICON_SLOT, MENU_ICON)}>{tool.icon}</span>
+              <IconSlot icon={tool.icon} />
               <MenuLabel>{tool.label}</MenuLabel>
               {tool.surface !== "off" && (
-                <span className="shrink-0 truncate text-faint">
+                <span {...stylex.props(styles.surface)}>
                   {
                     SUPPORT_SURFACE_OPTIONS.find(
                       (option) => option.value === tool.surface,
@@ -105,7 +135,7 @@ export function SidebarToolRows({
 								    a control inside a menu item eats that item's click — so
 								    the row holds a place for it, and the tick keeps the
 								    trailing edge, in the column every other row ticks in. */}
-              <span className="w-7 shrink-0" aria-hidden="true" />
+              <span {...stylex.props(styles.dotsGap)} aria-hidden="true" />
               {check(tool.surface !== "off")}
             </ContextMenu.CheckboxItem>
             {/* A menu of its own rather than a submenu of this row: Base UI
@@ -124,7 +154,9 @@ export function SidebarToolRows({
                     variant="quiet"
                     size="sm"
                     icon={<IconDotsHorizontal size={20} />}
-                    className="absolute top-1/2 right-10 -translate-y-1/2"
+                    // Placement the Button's layout styles don't take; it
+                    // sets none of these, so a separate class is safe.
+                    className={stylex.props(styles.dots).className}
                     aria-label="Where support tickets live"
                   />
                 }
@@ -165,7 +197,7 @@ export function SidebarToolRows({
           >
             {/* The glyphs are drawn at the sidebar's 22px rail size; the
 							    menu's icon column is 20, the size every other row uses. */}
-            <span className={cn(ICON_SLOT, MENU_ICON)}>{tool.icon}</span>
+            <IconSlot icon={tool.icon} />
             <MenuLabel>{tool.label}</MenuLabel>
             {check(tool.shown)}
           </ContextMenu.CheckboxItem>
@@ -211,7 +243,9 @@ export function SidebarToolsMenu({
                 checked={source.shown}
                 onCheckedChange={(shown) => onToggleSource(source.id, shown)}
               >
-                <span className={ICON_SLOT}>{source.icon}</span>
+                <span {...stylex.props(styles.iconSlot)}>
+                  {toolGlyph(source.icon, 20)}
+                </span>
                 <MenuLabel>{source.label}</MenuLabel>
                 {check(source.shown)}
               </ContextMenu.CheckboxItem>

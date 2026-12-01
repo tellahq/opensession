@@ -743,7 +743,7 @@ describe("TranscriptBlocks compact tool runs", () => {
       '<span class="ProgressStatusRow__styles.fixed">· 11m</span>',
     );
     // A quiet gray line: no glyph or bold topic.
-    expect(html).not.toContain("font-medium text-fg");
+    expect(html).not.toContain("<strong");
     // No event row, Worked row or answer footer beside it.
     expect(html).not.toContain("now has merge conflicts");
     expect(html).not.toMatch(WORKED_TITLE);
@@ -2263,7 +2263,6 @@ describe("TranscriptBlocks review loops", () => {
     expect(html).toContain("Ready to merge");
     expect(html).not.toContain("5/5");
     expect(html).not.toContain("8 checks passed");
-    expect(html).not.toContain("border-l border-line pl-3");
   });
 
   test("keeps the verdict when a legacy user-shaped status notice follows", () => {

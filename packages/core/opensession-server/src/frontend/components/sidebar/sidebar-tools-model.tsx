@@ -1,4 +1,7 @@
+import React from "react";
+import * as stylex from "@stylexjs/stylex";
 import { RepoTile } from "../RepoTile";
+import { toolGlyphScale } from "../../lib/sidebar.stylex";
 import {
   IconArchive,
   IconChart,
@@ -16,13 +19,9 @@ import {
 } from "../icons";
 import type { SidebarToolsNavItem } from "./SidebarToolsNav";
 import type { SidebarMenuTool } from "./SidebarToolsMenu";
-import { cn } from "../../ui/cn";
 import type { NavigationActions } from "../../lib/navigation";
-import {
-  SIDEBAR_GROUP_NAME,
-  SIDEBAR_RAIL,
-  SIDEBAR_REPO_TILE,
-} from "../../lib/sidebar-classes";
+import { SIDEBAR_RAIL, sidebarStyles } from "../../lib/sidebar-classes";
+import { classString } from "../../ui/sx";
 import {
   mergeSidebarToolOrder,
   SIDEBAR_TOOL_LABELS,
@@ -57,6 +56,23 @@ interface SidebarToolsModelOptions {
   productEmpty: boolean;
   feeds: FeedDescriptor[];
   archivedActive: boolean;
+}
+
+const styles = stylex.create({
+  prGlyph: { translate: toolGlyphScale.prNudge },
+});
+
+/**
+ * A tool's glyph at the size its slot draws (a menu's 20, the rail's 22).
+ * The glyphs come unsized, at the icon default; a repo tile sizes itself.
+ */
+export function toolGlyph(
+  icon: React.ReactNode,
+  size: 20 | 22,
+): React.ReactNode {
+  return React.isValidElement<{ size?: number }>(icon) && icon.type !== RepoTile
+    ? React.cloneElement(icon, { size })
+    : icon;
 }
 
 export function createSidebarToolsModel({
@@ -102,7 +118,7 @@ export function createSidebarToolsModel({
     {
       id: "prs",
       label: SIDEBAR_TOOL_LABELS.prs,
-      icon: <IconPullRequest className="translate-x-px -translate-y-px" />,
+      icon: <IconPullRequest {...stylex.props(styles.prGlyph)} />,
       active: prsActive,
       onClick: navigation.openPrs,
       title: "Pull request worktrees",
@@ -252,7 +268,7 @@ export function createSidebarToolsModel({
     .map((feed) => ({
       id: feed.id,
       label: feed.title,
-      icon: <RepoTile name={feed.id} className={SIDEBAR_REPO_TILE} />,
+      icon: <RepoTile name={feed.id} />,
       shown: !hiddenFeeds.has(feed.id),
     }));
 
@@ -276,7 +292,11 @@ export function createSidebarToolsModel({
       <span className={SIDEBAR_RAIL}>
         <IconArchive size={20} />
       </span>
-      <span className={cn(SIDEBAR_GROUP_NAME, "font-semibold")}>Archived</span>
+      <span
+        className={classString(sidebarStyles.groupName, sidebarStyles.strong)}
+      >
+        Archived
+      </span>
     </SidebarHeaderButton>
   );
   return {

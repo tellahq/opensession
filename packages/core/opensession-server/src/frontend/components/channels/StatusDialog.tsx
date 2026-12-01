@@ -14,6 +14,23 @@ import { OptionSelect } from "../../ui/select";
 import { ResponsiveDialog } from "../../ui/sheet";
 import { IconSmile, IconX } from "../icons";
 import { EmojiPicker } from "./EmojiPicker";
+import * as stylex from "@stylexjs/stylex";
+import { focusStyles } from "../../ui/focus-styles";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  text as type,
+  weight,
+} from "../../ui/tokens.stylex";
+import {
+  CHANNEL_DIALOG_MODAL_NARROW,
+  CHANNEL_DIALOG_SHEET,
+} from "../../lib/channel-dialog";
 
 const CLOSE_GLYPH = <IconX size={22} />;
 const SMILE_GLYPH = <IconSmile size={22} />;
@@ -49,8 +66,8 @@ export function StatusDialog({
       onClose={onClose}
       phone={phone}
       label="Set a status"
-      modalClassName="flex w-110 max-w-full flex-col gap-4 p-5"
-      sheetClassName="flex flex-col gap-4 px-5 pb-5"
+      modalXstyle={CHANNEL_DIALOG_MODAL_NARROW}
+      sheetXstyle={CHANNEL_DIALOG_SHEET}
     >
       {current && (
         <StatusForm current={current} onSave={onSave} onClose={onClose} />
@@ -87,10 +104,8 @@ function StatusForm({
   const had = !!(current.text || current.code);
   return (
     <>
-      <div className="flex items-center gap-2">
-        <h2 className="m-0 flex-1 text-dialog-title font-bold text-fg">
-          Set a status
-        </h2>
+      <div {...stylex.props(styles.head)}>
+        <h2 {...stylex.props(styles.title)}>Set a status</h2>
         <Button
           variant="ghost"
           size="md"
@@ -99,7 +114,7 @@ function StatusForm({
           onClick={onClose}
         />
       </div>
-      <div className="flex items-center gap-2">
+      <div {...stylex.props(styles.head)}>
         <EmojiPicker
           align="start"
           side="bottom"
@@ -122,7 +137,7 @@ function StatusForm({
           autoFocus
           aria-label="Status"
           placeholder="What's your status?"
-          className="flex-1"
+          xstyle={styles.grow}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
@@ -132,32 +147,32 @@ function StatusForm({
         />
       </div>
       {empty ? (
-        <div className="flex flex-col">
-          <span className="px-1 pb-1 text-meta text-dim">Suggestions</span>
+        <div {...stylex.props(styles.presets)}>
+          <span {...stylex.props(styles.presetsLabel)}>Suggestions</span>
           {STATUS_PRESETS.map((preset) => (
             <ListRow
               key={preset.text}
-              align="center"
+              variant="bare"
               onClick={() => {
                 setText(preset.text);
                 setEmoji({ char: preset.emoji, code: preset.code });
                 setClearAfter(preset.clearAfter);
               }}
-              className="gap-3 rounded-lg px-2 py-2 hover:bg-hover phone:min-h-11"
+              xstyle={[styles.preset, focusStyles.ringInset]}
             >
-              <span aria-hidden className="w-6 text-center text-body">
+              <span aria-hidden {...stylex.props(styles.presetEmoji)}>
                 {preset.emoji}
               </span>
-              <span className="text-body text-fg">{preset.text}</span>
-              <span className="text-meta text-faint">
+              <span {...stylex.props(styles.presetText)}>{preset.text}</span>
+              <span {...stylex.props(styles.presetWhen)}>
                 {CLEAR_AFTER.find((c) => c.id === preset.clearAfter)?.label}
               </span>
             </ListRow>
           ))}
         </div>
       ) : (
-        <label className="flex items-center gap-3">
-          <span className="flex-1 text-label font-medium text-fg">
+        <label {...stylex.props(styles.clearAfter)}>
+          <span {...stylex.props(styles.grow, styles.clearLabel)}>
             Clear after
           </span>
           <OptionSelect
@@ -168,7 +183,7 @@ function StatusForm({
           />
         </label>
       )}
-      <div className="flex items-center gap-2">
+      <div {...stylex.props(styles.head)}>
         {had && (
           <Button
             variant="ghost"
@@ -177,7 +192,7 @@ function StatusForm({
             Clear status
           </Button>
         )}
-        <span className="flex-1" />
+        <span {...stylex.props(styles.grow)} />
         <Button variant="ghost" onClick={onClose}>
           Cancel
         </Button>
@@ -188,3 +203,57 @@ function StatusForm({
     </>
   );
 }
+
+const styles = stylex.create({
+  head: { display: "flex", alignItems: "center", gap: space.s8 },
+  title: {
+    margin: 0,
+    flex: "1 1 0%",
+    fontSize: type.dialogTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  grow: { flex: "1 1 0%" },
+  presets: { display: "flex", flexDirection: "column" },
+  presetsLabel: {
+    paddingInline: space.s4,
+    paddingBottom: space.s4,
+    fontSize: type.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  /** A suggested status: its emoji, its words and how long it lasts. */
+  preset: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s12,
+    textAlign: "left",
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    padding: space.s8,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  presetEmoji: { width: space.s24, textAlign: "center", fontSize: type.body },
+  presetText: { fontSize: type.body, color: color.fg },
+  presetWhen: {
+    fontSize: type.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  clearAfter: { display: "flex", alignItems: "center", gap: space.s12 },
+  clearLabel: {
+    fontSize: type.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+});

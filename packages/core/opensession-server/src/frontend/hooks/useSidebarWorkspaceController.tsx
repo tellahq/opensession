@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React, {
   useEffect,
   useEffectEvent,
@@ -53,6 +54,12 @@ import {
   setRowColor,
   useRowColors,
 } from "../lib/row-colors";
+import { space } from "../ui/tokens.stylex";
+
+// Stretched over the hover card's 12px padding (see the wrapper below).
+const styles = stylex.create({
+  cardBleed: { margin: `calc(-1 * ${space.s12})`, padding: space.s12 },
+});
 
 interface WorkspaceControllerIdentity {
   currentUser: string;
@@ -997,7 +1004,7 @@ export function useSidebarWorkspaceController({
                 inside it. */}
             <div
               ref={wsCardRef}
-              className="-m-3 p-3"
+              {...stylex.props(styles.cardBleed)}
               onMouseEnter={cancelWsHoverTimers}
               onMouseLeave={scheduleWsHoverClose}
             >

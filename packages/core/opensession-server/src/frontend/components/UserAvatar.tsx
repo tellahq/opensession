@@ -1,7 +1,57 @@
 import React, { useEffect, useState } from "react";
 import { albersAvatarUrl } from "../lib/albers-avatar";
 import { AVATAR_FONT } from "../lib/avatar-font";
+import * as stylex from "@stylexjs/stylex";
 import { cn } from "../ui/cn";
+import type { Styles } from "../ui/sx";
+import { corner, leading, space, weight } from "../ui/tokens.stylex";
+import { avatarFace } from "../lib/sidebar.stylex";
+
+const styles = stylex.create({
+  frame: {
+    position: "relative",
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: avatarFace.radius,
+    // A caller's `rounded-full` (still a Tailwind class) opts out, as
+    // base.css's squircle rule lets it.
+    ["cornerShape"]: {
+      default: corner.squircle,
+      ":is([class*='rounded-full'])": avatarFace.round,
+    },
+    fontWeight: weight.bold,
+    boxShadow: avatarFace.edge,
+    userSelect: "none",
+  },
+  // The hairline separates a photo from the surface behind it. The drawn
+  // fallback is flat colour to its edge, so it takes no edge; the variable
+  // stays defined (transparent) because callers compose it into a larger
+  // box-shadow (TeamPresence's pile ring).
+  edge: { "--avatar-edge": avatarFace.photoEdge },
+  noEdge: { "--avatar-edge": avatarFace.noEdge },
+  // `corner-shape` is not inherited, so the picture restates it: a frame a
+  // caller made round draws a round picture, always.
+  fill: {
+    position: "absolute",
+    inset: space.s0,
+    borderRadius: avatarFace.inherit,
+    ["cornerShape"]: avatarFace.inherit,
+  },
+  photo: {
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+    boxShadow: avatarFace.edge,
+  },
+  drawn: { backgroundSize: "cover", boxShadow: avatarFace.rim },
+  initial: {
+    position: "relative",
+    lineHeight: leading.none,
+    color: avatarFace.initialInk,
+  },
+});
 
 /**
  * GitHub logins for the team, keyed by lowercased first name — the shape of
@@ -63,6 +113,7 @@ export function UserAvatar({
   edge = true,
   glow = false,
   className,
+  xstyle,
   title,
   style,
   children,
@@ -77,7 +128,10 @@ export function UserAvatar({
   edge?: boolean;
   /** Add the lifted glow used by prominent setup tiles. */
   glow?: boolean;
+  /** A Tailwind caller's classes. They outrank the frame's own styles. */
   className?: string;
+  /** StyleX merged after the frame's own styles. */
+  xstyle?: Styles;
   title?: string;
   style?: React.CSSProperties;
   children?: React.ReactNode;
@@ -95,15 +149,11 @@ export function UserAvatar({
   return (
     <span
       className={cn(
-        // The hairline separates a photo from the surface behind it. The
-        // drawn fallback is flat colour to its edge, so it takes no edge —
-        // the variable stays defined (transparent) because callers compose
-        // it into a larger box-shadow (TeamPresence's pile ring).
-        picture && edge
-          ? "[--avatar-edge:inset_0_0_0_1px_color-mix(in_srgb,var(--text)_14%,transparent)]"
-          : "[--avatar-edge:0_0_0_0_transparent]",
-        "relative inline-flex shrink-0 items-center justify-center",
-        "rounded-avatar font-bold shadow-avatar select-none",
+        stylex.props(
+          styles.frame,
+          picture && edge ? styles.edge : styles.noEdge,
+          xstyle,
+        ).className,
         className,
       )}
       style={{
@@ -127,7 +177,7 @@ export function UserAvatar({
           // took the radius but kept the squircle, and only the frame's
           // clip hid it. Inheriting the shape as well as the radius is
           // what makes the picture the frame's shape, always.
-          className="absolute inset-0 size-full rounded-[inherit] [corner-shape:inherit] object-cover shadow-avatar"
+          {...stylex.props(styles.fill, styles.photo)}
           loading="lazy"
           draggable={false}
           onError={() => setFailed(true)}
@@ -139,11 +189,11 @@ export function UserAvatar({
               draws a round picture. */}
           <span
             aria-hidden
-            className="absolute inset-0 rounded-[inherit] [corner-shape:inherit] bg-cover shadow-avatar-rim"
+            {...stylex.props(styles.fill, styles.drawn)}
             style={{ backgroundImage: albersAvatarUrl(name) }}
           />
           <span
-            className="relative leading-none text-white"
+            {...stylex.props(styles.initial)}
             style={{ fontFamily: `"${AVATAR_FONT}", var(--sans)` }}
           >
             {name.charAt(0).toUpperCase()}

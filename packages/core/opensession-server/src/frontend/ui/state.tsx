@@ -12,7 +12,7 @@ import { focusStyles } from "./focus-styles";
 import { emptyArtMarker } from "./markers.stylex";
 import { PageLoader } from "./page-loader";
 import { Spinner } from "./spinner";
-import { sx, type Styles } from "./sx";
+import { sx, type LayoutStyles, type Styles } from "./sx";
 import {
   color,
   corner,
@@ -829,12 +829,15 @@ export function SkeletonBar({
   width,
   line = "title",
   className,
+  xstyle,
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & {
   /** How much of the row the line it stands in for takes, e.g. `"62%"`. */
   width?: string;
   line?: "title" | "supporting";
+  /** Placement only, merged last in the primitive's own stylex.props call. */
+  xstyle?: LayoutStyles;
 }) {
   return (
     <div
@@ -844,6 +847,7 @@ export function SkeletonBar({
           styles.bar,
           line === "supporting" && styles.barSupporting,
           width !== undefined && styles.barWidth(width),
+          xstyle,
         ],
         className,
         style,

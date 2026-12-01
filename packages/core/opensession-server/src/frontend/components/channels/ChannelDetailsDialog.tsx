@@ -10,7 +10,26 @@ import {
   type Conversation,
 } from "../../lib/api/slack-channels";
 import { errorMessage } from "../../lib/error-message";
+import * as stylex from "@stylexjs/stylex";
 import { Button } from "../../ui/button";
+import { classString } from "../../ui/sx";
+import { focusStyles } from "../../ui/focus-styles";
+import { channelPage } from "../../lib/channel-page";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
+import {
+  CHANNEL_DIALOG_MODAL,
+  CHANNEL_DIALOG_SHEET,
+} from "../../lib/channel-dialog";
 import { Input, Textarea } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { ResponsiveDialog } from "../../ui/sheet";
@@ -27,7 +46,6 @@ import { PersonPopover } from "./PersonCard";
 export type DetailsTab = "about" | "pins" | "members";
 
 const CLOSE_GLYPH = <IconX size={20} />;
-const LINK_GLYPH = <IconLink size={20} className="shrink-0 text-dim" />;
 const PIN_GLYPH = <IconPin size={40} />;
 
 /**
@@ -112,14 +130,12 @@ export function ChannelDetailsDialog({
       onClose={onClose}
       phone={phone}
       label={`${name} details`}
-      modalClassName="flex w-120 max-w-full flex-col gap-4 p-5"
-      sheetClassName="flex flex-col gap-4 px-5 pb-5"
+      modalXstyle={CHANNEL_DIALOG_MODAL}
+      sheetXstyle={CHANNEL_DIALOG_SHEET}
     >
-      <div className="flex items-center gap-2">
+      <div {...stylex.props(styles.head)}>
         <ConversationGlyph conversation={conversation} size={22} />
-        <h2 className="m-0 min-w-0 flex-1 truncate text-dialog-title font-bold text-fg">
-          {conversation.name}
-        </h2>
+        <h2 {...stylex.props(styles.title)}>{conversation.name}</h2>
         <Button
           variant="quiet"
           size="md"
@@ -158,7 +174,7 @@ export function ChannelDetailsDialog({
             {pinsError}
           </InlineAlert>
         ) : !pins ? (
-          <LoadingState className="py-10" />
+          <LoadingState />
         ) : (
           <PinsList
             channelId={channelId}
@@ -177,11 +193,11 @@ export function ChannelDetailsDialog({
           {error}
         </InlineAlert>
       ) : !details ? (
-        <LoadingState className="py-10" />
+        <LoadingState />
       ) : tab === "members" ? (
         <MemberList details={details} />
       ) : (
-        <div className="flex flex-col gap-2">
+        <div {...stylex.props(styles.about)}>
           <TextBlock
             label="Topic"
             empty="Add a topic"
@@ -197,7 +213,7 @@ export function ChannelDetailsDialog({
             onSave={(value) => save("purpose", value)}
           />
           {details.created !== undefined && (
-            <p className="m-0 px-4 pt-1 text-meta text-faint">
+            <p {...stylex.props(styles.created)}>
               Created{" "}
               {new Date(details.created * 1000).toLocaleDateString([], {
                 month: "long",
@@ -235,12 +251,9 @@ function TextBlock({
     if (ok) setDraft(null);
   }
   return (
-    <section
-      aria-label={label}
-      className="flex flex-col gap-1 rounded-xl bg-panel px-4 py-3"
-    >
-      <div className="flex items-center gap-2">
-        <h3 className="m-0 flex-1 text-label font-semibold text-fg">{label}</h3>
+    <section aria-label={label} {...stylex.props(styles.block)}>
+      <div {...stylex.props(styles.head)}>
+        <h3 {...stylex.props(styles.blockLabel)}>{label}</h3>
         {canEdit && draft === null && (
           <Button size="sm" variant="ghost" onClick={() => setDraft(value)}>
             Edit
@@ -271,7 +284,7 @@ function TextBlock({
               }
             }}
           />
-          <div className="flex justify-end gap-2 pt-1">
+          <div {...stylex.props(styles.editActions)}>
             <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
               Cancel
             </Button>
@@ -286,11 +299,9 @@ function TextBlock({
           </div>
         </>
       ) : value ? (
-        <p className="m-0 text-body break-words whitespace-pre-wrap text-fg">
-          {value}
-        </p>
+        <p {...stylex.props(styles.value)}>{value}</p>
       ) : (
-        <p className="m-0 text-body text-faint">
+        <p {...stylex.props(styles.value, styles.valueEmpty)}>
           {canEdit ? empty : "None yet"}
         </p>
       )}
@@ -302,7 +313,7 @@ function MemberList({ details }: { details: ChannelDetails }) {
   const [filter, setFilter] = useState("");
   const shown = filterMembers(details.members, filter);
   return (
-    <div className="flex min-h-0 flex-col gap-2">
+    <div {...stylex.props(styles.members)}>
       <Input
         type="search"
         aria-label="Find members"
@@ -310,34 +321,31 @@ function MemberList({ details }: { details: ChannelDetails }) {
         value={filter}
         onChange={(event) => setFilter(event.target.value)}
       />
-      <div className="-mx-2 flex max-h-90 flex-col overflow-y-auto">
+      <div {...stylex.props(styles.memberList)}>
         {shown.map((member) => (
           <PersonPopover
             key={member.id}
             userId={member.id}
             name={member.name}
             avatarUrl={member.image}
-            trigger={<ListRow className="items-center" />}
+            trigger={<ListRow align="center" />}
           >
             <UserAvatar
               name={member.name}
               image={member.image}
               size={32}
-              className="shrink-0 rounded-md"
+              className={classString(styles.shrink0)}
+              style={{ borderRadius: radius.md }}
             />
-            <span className="min-w-0 truncate text-body text-fg">
-              {member.name}
-            </span>
+            <span {...stylex.props(styles.memberName)}>{member.name}</span>
           </PersonPopover>
         ))}
         {!shown.length && (
-          <p className="m-0 px-2 py-4 text-body text-faint">
-            No one by that name
-          </p>
+          <p {...stylex.props(styles.noMatch)}>No one by that name</p>
         )}
       </div>
       {details.truncated && (
-        <p className="m-0 text-meta text-faint">
+        <p {...stylex.props(styles.truncated)}>
           Showing the first {details.members.length}. Open in Slack for the
           rest.
         </p>
@@ -357,52 +365,53 @@ function PinsList({
   onOpen: (ts: string) => void;
 }) {
   return (
-    <div className="-mx-1 flex max-h-110 min-h-0 flex-col gap-3 overflow-y-auto px-1">
+    <div {...stylex.props(styles.pins)}>
       {pins.reconnect && (
         <InlineAlert appearance="plain">
           Reconnect Slack in Settings, Account to see bookmarks and pins.
         </InlineAlert>
       )}
       {pins.bookmarks.length > 0 && (
-        <section aria-label="Bookmarks" className="flex flex-col gap-0.5">
-          <h3 className="m-0 px-1 pb-1 text-label font-semibold text-fg">
-            Bookmarks
-          </h3>
+        <section aria-label="Bookmarks" {...stylex.props(styles.pinGroup)}>
+          <h3 {...stylex.props(styles.pinHeading)}>Bookmarks</h3>
           {pins.bookmarks.map((bookmark) => (
             <a
               key={bookmark.id}
               href={bookmark.link}
               target="_blank"
               rel="noreferrer"
-              className="flex min-h-9 items-center gap-2 rounded-lg px-1 text-body text-fg no-underline hover:bg-hover phone:min-h-11"
+              {...stylex.props(styles.bookmark, focusStyles.ringInset)}
             >
               {bookmark.icon ? (
                 <img
                   src={bookmark.icon}
                   alt=""
-                  className="size-5 shrink-0 rounded-xs"
+                  {...stylex.props(styles.bookmarkIcon)}
                 />
               ) : (
                 LINK_GLYPH
               )}
-              <span className="min-w-0 truncate">{bookmark.title}</span>
+              <span {...stylex.props(styles.bookmarkTitle)}>
+                {bookmark.title}
+              </span>
             </a>
           ))}
         </section>
       )}
       {pins.pins.length > 0 ? (
-        <section aria-label="Pinned messages" className="flex flex-col gap-1">
-          <h3 className="m-0 px-1 pb-1 text-label font-semibold text-fg">
-            Pinned messages
-          </h3>
-          <div className="flex flex-col rounded-xl bg-panel p-1">
+        <section
+          aria-label="Pinned messages"
+          {...stylex.props(styles.pinGroup, styles.pinGroupMessages)}
+        >
+          <h3 {...stylex.props(styles.pinHeading)}>Pinned messages</h3>
+          <div {...stylex.props(channelPage.card)}>
             {pins.pins.map((message) => (
               <ChannelMessageRow
                 key={message.ts}
                 channelId={channelId}
                 message={message}
                 head
-                className="rounded-lg"
+                className={classString(channelPage.cardRow)}
                 onJump={() => onOpen(message.ts)}
               />
             ))}
@@ -419,3 +428,152 @@ function PinsList({
     </div>
   );
 }
+
+const styles = stylex.create({
+  head: { display: "flex", alignItems: "center", gap: space.s8 },
+  title: {
+    margin: 0,
+    minWidth: 0,
+    flex: "1 1 0%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.dialogTitle,
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  about: { display: "flex", flexDirection: "column", gap: space.s8 },
+  created: {
+    margin: 0,
+    paddingInline: space.s16,
+    paddingTop: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  block: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s4,
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.panel,
+    paddingInline: space.s16,
+    paddingBlock: space.s12,
+  },
+  blockLabel: {
+    margin: 0,
+    flex: "1 1 0%",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  editActions: {
+    display: "flex",
+    justifyContent: "flex-end",
+    gap: space.s8,
+    paddingTop: space.s4,
+  },
+  value: {
+    margin: 0,
+    fontSize: text.body,
+    overflowWrap: "break-word",
+    whiteSpace: "pre-wrap",
+    color: color.fg,
+  },
+  valueEmpty: { color: color.faint },
+  members: {
+    display: "flex",
+    minHeight: 0,
+    flexDirection: "column",
+    gap: space.s8,
+  },
+  memberList: {
+    marginInline: `calc(-1 * ${space.s8})`,
+    display: "flex",
+    maxHeight: channelScale.dialogListMaxHeight,
+    flexDirection: "column",
+    overflowY: "auto",
+  },
+  shrink0: { flexShrink: 0 },
+  memberName: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.body,
+    color: color.fg,
+  },
+  noMatch: {
+    margin: 0,
+    paddingInline: space.s8,
+    paddingBlock: space.s16,
+    fontSize: text.body,
+    color: color.faint,
+  },
+  /** Bookmarks, then the pinned messages, scrolling inside the dialog. The
+   *  4px each side keeps a row's focus ring clear of the scroller's clip. */
+  pins: {
+    marginInline: `calc(-1 * ${space.s4})`,
+    display: "flex",
+    maxHeight: channelScale.pinsMaxHeight,
+    minHeight: 0,
+    flexDirection: "column",
+    gap: space.s12,
+    overflowY: "auto",
+    paddingInline: space.s4,
+  },
+  pinGroup: { display: "flex", flexDirection: "column", gap: space.s2 },
+  pinGroupMessages: { gap: space.s4 },
+  pinHeading: {
+    margin: 0,
+    paddingInline: space.s4,
+    paddingBottom: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  bookmark: {
+    display: "flex",
+    minHeight: {
+      default: controlHeight.lg,
+      [media.phone]: controlHeight.touch,
+    },
+    alignItems: "center",
+    gap: space.s8,
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s4,
+    fontSize: text.body,
+    color: color.fg,
+    textDecoration: "none",
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+  },
+  bookmarkIcon: {
+    width: space.s20,
+    height: space.s20,
+    flexShrink: 0,
+    borderRadius: radius.xs,
+    ["cornerShape"]: corner.squircle,
+  },
+  bookmarkTitle: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  linkGlyph: { flexShrink: 0, color: color.dim },
+  truncated: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});
+
+const LINK_GLYPH = (
+  <IconLink size={20} className={classString(styles.linkGlyph)} />
+);

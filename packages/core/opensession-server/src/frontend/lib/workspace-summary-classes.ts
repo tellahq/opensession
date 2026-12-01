@@ -355,7 +355,7 @@ export const wsSummary = stylex.create({
       default: color.dim,
       [stylex.when.ancestor(":hover", wsRowMarker)]: {
         default: null,
-        [media.hover]: color.accent,
+        [media.hover]: color.accentInk,
       },
     },
   },
@@ -565,7 +565,7 @@ export const toneText = stylex.create({
   fg: { color: color.fg },
   dim: { color: color.dim },
   faint: { color: color.faint },
-  accent: { color: color.accent },
+  accent: { color: color.accentInk },
   blue: { color: color.blue },
   green: { color: color.green },
   purple: { color: color.purple },

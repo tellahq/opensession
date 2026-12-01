@@ -1,16 +1,25 @@
+import * as stylex from "@stylexjs/stylex";
 import React from "react";
 import type { ReviewQueueItem } from "../../lib/review-queue";
 import {
-  SIDEBAR_GROUP_COUNT,
-  SIDEBAR_GROUP_NAME,
   SIDEBAR_RAIL,
-  SIDEBAR_REPO_TILE,
   sidebarAttnCount,
   sidebarChevron,
+  sidebarStyles,
 } from "../../lib/sidebar-classes";
 import type { SidebarProjectBands } from "../../lib/sidebar-derived";
 import type { WsRow } from "../../lib/sidebar-types";
-import { cn } from "../../ui/cn";
+import { classString } from "../../ui/sx";
+import { focusStyles } from "../../ui/focus-styles";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+} from "../../ui/tokens.stylex";
 import { RepoTile, repoLabel } from "../RepoTile";
 import { IconChevronDown, IconEye, IconPlus } from "../icons";
 import { SidebarHeaderButton } from "./SidebarRowButton";
@@ -59,6 +68,63 @@ interface ProjectBandDrag {
   swallowClick: (event: React.MouseEvent) => void;
 }
 
+const styles = stylex.create({
+  scratch: { marginBottom: space.s8 },
+  band: { marginTop: { default: null, ":not(:first-child)": space.s16 } },
+  grab: { cursor: { default: "grab", ":active": "grabbing" } },
+  // The differently sized name and count share a baseline while the pair
+  // stays vertically centred against the tile.
+  nameRow: {
+    display: "flex",
+    minWidth: 0,
+    flex: "0 1 auto",
+    alignItems: "baseline",
+    gap: { default: space.s6, [media.desktop]: space.s8 },
+  },
+  faint: { color: color.faint },
+  rows: { marginTop: space.s2 },
+  // The wash sits under the glyph through `isolation`, so the glyph needs
+  // no lifting.
+  newSession: {
+    position: "relative",
+    isolation: "isolate",
+    marginLeft: "auto",
+    display: "inline-flex",
+    width: { default: controlHeight.sm, [media.phone]: controlHeight.touch },
+    height: { default: controlHeight.sm, [media.phone]: controlHeight.touch },
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    marginBlock: { default: null, [media.phone]: `calc(-1 * ${space.s8})` },
+    marginRight: { default: null, [media.phone]: `calc(-1 * ${space.s8})` },
+    color: {
+      default: color.faint,
+      ":hover": { default: null, [media.hover]: color.fg },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    "::before": {
+      content: "''",
+      position: "absolute",
+      inset: space.s2,
+      zIndex: -1,
+      borderRadius: radius.sm,
+      ["cornerShape"]: corner.squircle,
+      backgroundColor: {
+        default: null,
+        ":hover": { default: null, [media.hover]: color.hover },
+      },
+      transitionProperty: "background",
+      transitionDuration: motion.micro,
+      transitionTimingFunction: motion.ease,
+    },
+  },
+});
+
 export function ProjectBands({
   projects,
   askBand,
@@ -84,7 +150,7 @@ export function ProjectBands({
     <>
       {(projects.scratchRows.length > 0 ||
         projects.scratchSnoozedRows.length > 0) && (
-        <div className="mb-2" data-sidebar-scratch-workspaces>
+        <div {...stylex.props(styles.scratch)} data-sidebar-scratch-workspaces>
           {renderers.workspaceGrouping(
             projects.scratchRows,
             "scratch::",
@@ -98,7 +164,7 @@ export function ProjectBands({
           follow this list, making them read as another row in the prior band.
           The gap is wider than a band's rows and lane headers by enough to
           separate one project from the next. */}
-      <div className="[&:not(:first-child)]:mt-4">
+      <div {...stylex.props(styles.band)}>
         {projects.bands.map((project) => {
           // What a collapsed band must not swallow. A row waiting for input
           // and a review being asked of you are both blocked on you. A question
@@ -133,12 +199,7 @@ export function ProjectBands({
             : [...project.prs, ...project.requestedPrs].filter(selection.prRow);
           return (
             <div
-              className={cn(
-                "[&:not(:first-child)]:mt-4",
-                projects.canReorder && "cursor-grab active:cursor-grabbing",
-                drag.repoKey === project.repo &&
-                  "[&>[data-sticky-head]]:rounded-md [&>[data-sticky-head]]:bg-hover [&>[data-sticky-head]]:opacity-50 [&>[data-sticky-head]]:ring-1 [&>[data-sticky-head]]:ring-inset [&>[data-sticky-head]]:ring-line-strong",
-              )}
+              {...stylex.props(styles.band, projects.canReorder && styles.grab)}
               key={gkey}
               data-repo-id={project.repo}
               onDragOver={(event) =>
@@ -156,7 +217,11 @@ export function ProjectBands({
               onClickCapture={drag.swallowClick}
             >
               <SidebarHeaderButton
-                header={{ kind: "item", sticky: true }}
+                header={{
+                  kind: "item",
+                  sticky: true,
+                  dragging: drag.repoKey === project.repo,
+                }}
                 data-sticky-head
                 draggable={projects.canReorder && project.repo !== askBand}
                 title={
@@ -181,21 +246,18 @@ export function ProjectBands({
                     the band reads as Ask sessions rather than a project named Ask. */}
                 <span className={SIDEBAR_RAIL}>
                   {project.repo === askBand ? (
-                    <IconEye size={20} className="text-faint" />
+                    <IconEye size={20} {...stylex.props(styles.faint)} />
                   ) : (
-                    <RepoTile
-                      name={project.repo}
-                      className={SIDEBAR_REPO_TILE}
-                    />
+                    <RepoTile name={project.repo} />
                   )}
                 </span>
                 {/* The differently sized name and count share a baseline while
                     the pair stays vertically centred against the tile. */}
-                <span className="flex min-w-0 flex-[0_1_auto] items-baseline gap-1.5 desktop:gap-2">
+                <span {...stylex.props(styles.nameRow)}>
                   <span
-                    className={cn(
-                      SIDEBAR_GROUP_NAME,
-                      "flex-[0_1_auto] font-semibold",
+                    className={classString(
+                      sidebarStyles.groupName,
+                      sidebarStyles.groupNameStrong,
                     )}
                   >
                     {project.repo === askBand ? "Ask" : repoLabel(project.repo)}
@@ -203,7 +265,12 @@ export function ProjectBands({
                   {/* An empty band says so by having no rows; a "0" beside
                       its name is noise. */}
                   {total > 0 && (
-                    <span className={cn(SIDEBAR_GROUP_COUNT, "shrink-0")}>
+                    <span
+                      {...stylex.props(
+                        sidebarStyles.count,
+                        sidebarStyles.shrink0,
+                      )}
+                    >
                       {total}
                     </span>
                   )}
@@ -236,7 +303,7 @@ export function ProjectBands({
                   <span
                     role="button"
                     tabIndex={0}
-                    className="focus-ring-inset relative ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-faint transition-colors duration-micro hover:text-fg before:absolute before:inset-0.5 before:z-0 before:rounded-sm before:[corner-shape:var(--cs)] before:transition-[background] before:content-[''] hover:before:bg-hover phone:-my-2 phone:-mr-2 phone:size-11 [&>*]:relative [&>*]:z-1"
+                    {...stylex.props(styles.newSession, focusStyles.ringInset)}
                     title={
                       project.repo === askBand
                         ? "New Ask session, no repo"
@@ -258,7 +325,7 @@ export function ProjectBands({
                 )}
               </SidebarHeaderButton>
               {open ? (
-                <div className="mt-0.5">
+                <div {...stylex.props(styles.rows)}>
                   {renderers.labeledLane({
                     label: "Needs review",
                     name: "needsreview",
@@ -292,7 +359,7 @@ export function ProjectBands({
                 (selectedReviewRows.length > 0 ||
                   selectedRows.length > 0 ||
                   selectedPrs.length > 0) && (
-                  <div className="mt-0.5">
+                  <div {...stylex.props(styles.rows)}>
                     {selectedReviewRows.map(renderers.reviewWorkspaceRow)}
                     {selectedRows.map(renderers.workspaceRow)}
                     {selectedPrs.map(renderers.prRow)}
