@@ -1,4 +1,3 @@
-import * as stylex from "@stylexjs/stylex";
 import {
   useCallback,
   useEffect,
@@ -97,7 +96,6 @@ import {
 import { useDeskShowNavigation } from "./hooks/useDeskShowNavigation";
 import { ensureDesk } from "./lib/desk";
 import {
-  APP_BODY,
   DETAIL_TOPBAR,
   DETAIL_TOPBAR_ACTIONS,
   DETAIL_TOPBAR_TITLE,
@@ -153,7 +151,7 @@ import { getWorkspaceLastSession } from "./lib/workspace-last-session";
 import { sessionlessWorkspacePanes } from "./lib/workspace-pane-tabs";
 import { Button } from "./ui/button";
 import { cn } from "./ui/cn";
-import { appBodyMarker } from "./ui/markers.stylex";
+import { appBodyProps } from "./lib/app-body";
 import { sidebarStaysOpen } from "./lib/sidebar-stays-open";
 import { EmptyState, LoadingState } from "./ui/state";
 import { PageLoader } from "./ui/page-loader";
@@ -1356,22 +1354,11 @@ export function AppContent({
             {(!settingsActive || isPhone) && (
               <div
                 inert={settingsModal || undefined}
-                // The minibar shows on desktop only; the app body says so for
-                // StyleX (`appBodyMarker`), as `[data-minibar] ~ &` does for
-                // Tailwind.
-                data-new-layout={!isPhone || undefined}
-                data-sidebar-collapsed={sidebarCollapsed || undefined}
-                data-mobile-detail={mobileDetail || undefined}
-                className={cn(
-                  APP_BODY,
-                  stylex.props(appBodyMarker).className,
-                  /* `mobile-detail` / `mobile-root` and `sidebar-collapsed` stay as
-						   state hooks: the pane, the workspace shell and the session
-						   header all read them from an ancestor, and base.css hides the
-						   WCO nav pane by the same pair. */
-                  mobileDetail ? "mobile-detail" : "mobile-root",
-                  sidebarCollapsed && "sidebar-collapsed",
-                )}
+                {...appBodyProps({
+                  phone: isPhone,
+                  sidebarCollapsed,
+                  mobileDetail,
+                })}
               >
                 <AppSidebar
                   data={{

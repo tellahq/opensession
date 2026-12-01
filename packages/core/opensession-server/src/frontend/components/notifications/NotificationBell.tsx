@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, useState } from "react";
 import { useNotifications } from "../../hooks/useNotifications";
 import { useShortcutKeys } from "../../hooks/useShortcutBindings";
@@ -21,6 +22,12 @@ import { Menu, MENU_ICON } from "../../ui/menu";
 import { Popover } from "../../ui/popover";
 import { toast } from "../../ui/toast";
 import { Tooltip } from "../../ui/tooltip";
+import { viewerPopup } from "../../lib/viewer.stylex";
+
+const styles = stylex.create({
+  /** Its rows carry a glyph and a longer label than a plain menu's. */
+  menu: { minWidth: viewerPopup.menuWide },
+});
 import {
   IconCheckCircle,
   IconCheckDouble,
@@ -108,7 +115,7 @@ export function NotificationBell() {
                 }
               />
             </Tooltip>
-            <Menu.Popup align="end" className="min-w-menu-wide">
+            <Menu.Popup align="end" xstyle={styles.menu}>
               <Menu.Item
                 disabled={unread === 0}
                 onClick={markAllNotificationsRead}

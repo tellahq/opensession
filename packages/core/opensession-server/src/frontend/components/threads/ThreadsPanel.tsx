@@ -9,7 +9,16 @@ import { PR_DOT_TONE, PR_STATE_TEXT } from "../../lib/pr-tone-classes";
 import * as stylex from "@stylexjs/stylex";
 import { Button } from "../../ui/button";
 import { Dot } from "../../ui/status";
-import { space } from "../../ui/tokens.stylex";
+import {
+  color,
+  media,
+  motion,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { threadLinkMarker } from "../../lib/viewer.stylex";
 import {
   coordinatedPrs,
   groupThreads,
@@ -41,7 +50,7 @@ import {
   IconMessages,
 } from "../icons";
 import { UserAvatar } from "../UserAvatar";
-import { THREAD_CAPTION } from "./thread-classes";
+import { threadStyles } from "./thread-classes";
 import { openThreadTab } from "../../lib/thread-tabs";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { useIsCoordinating } from "../../lib/coordinator-mode";
@@ -137,7 +146,7 @@ function ThreadsOverview({
   const shipped = threads.filter((t) => threadState(t) === "shipped").length;
 
   return (
-    <div className="flex flex-col gap-3 px-3 pt-3 pb-6">
+    <div {...stylex.props(styles.overview)}>
       {workspace && (
         <WorkspaceCard
           workspace={workspace}
@@ -152,7 +161,7 @@ function ThreadsOverview({
         label="Threads panel"
         value={tab}
         onValueChange={setTab}
-        className="-mx-1"
+        className={stylex.props(styles.tabs).className}
       >
         <PlateTabs.Tab
           value="threads"
@@ -195,6 +204,107 @@ function ThreadsOverview({
 }
 
 const styles = stylex.create({
+  /** A tab with nothing in it sits closer to the tabs than a page's empty
+   *  state. Longhands, so they settle over EmptyState's own `paddingBlock`. */
+  empty: { paddingTop: space.s32, paddingBottom: space.s32 },
+  overview: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s12,
+    paddingInline: space.s12,
+    paddingTop: space.s12,
+    paddingBottom: space.s24,
+  },
+  tabs: { marginInline: `calc(-1 * ${space.s4})` },
+  list: { display: "flex", flexDirection: "column" },
+  count: { fontVariantNumeric: "tabular-nums", color: color.faint },
+  chevron: {
+    transitionProperty: "transform, translate, scale, rotate",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  chevronOpen: { rotate: "90deg" },
+  /** A PR row is a link: the list row's look, no underline. */
+  prLink: { textDecoration: "none" },
+  dot: { marginTop: space.s6 },
+  text: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  title: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  number: { fontVariantNumeric: "tabular-nums", color: color.dim },
+  meta: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    color: color.dim,
+  },
+  /** A decorative arrow on a row that is itself the link: it shows with the
+   *  row's hover or keyboard focus. */
+  outbound: {
+    marginTop: space.s2,
+    flexShrink: 0,
+    color: color.faint,
+    transitionProperty: "opacity",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(":hover", threadLinkMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
+      [stylex.when.ancestor(":focus-visible", threadLinkMarker)]: 1,
+    },
+  },
+  resolved: { opacity: 0.6 },
+  preview: {
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+    fontSize: text.label,
+    color: color.fg,
+  },
+  byline: { fontSize: text.meta, color: color.faint },
+  when: {
+    flexShrink: 0,
+    paddingTop: space.s2,
+    fontSize: text.meta,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
+  fileGlyph: {
+    marginTop: stroke.hairline,
+    flexShrink: 0,
+    color: color.dim,
+  },
+  fileName: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    color: color.fg,
+  },
+  fileNote: {
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+    fontSize: text.meta,
+    color: color.dim,
+  },
   // A group's caption is a quiet Button that folds the group. Pulled back by
   // the Button's own padding beyond the rows', so its word sits on the rows'
   // text column, and dropped a step so the groups read as separate.
@@ -205,7 +315,7 @@ const styles = stylex.create({
 });
 
 function Count({ n }: { n: number }) {
-  return <span className="tabular-nums text-faint">{n}</span>;
+  return <span {...stylex.props(styles.count)}>{n}</span>;
 }
 
 /** Groups that start folded: work that needs nothing more from anyone. */
@@ -225,13 +335,13 @@ function ThreadGroups({
   const [folded, setFolded] = useState(FOLDED_AT_FIRST);
   if (threads.length === 0)
     return (
-      <EmptyState className="py-8">
+      <EmptyState className={stylex.props(styles.empty).className}>
         No threads yet. In coordinator mode the agent starts one for each piece
         of work you give it.
       </EmptyState>
     );
   return (
-    <div className="flex flex-col">
+    <div {...stylex.props(styles.list)}>
       {groupThreads(threads).map((group) => (
         <section key={group.state} aria-label={THREAD_STATE_LABEL[group.state]}>
           <Button
@@ -249,9 +359,9 @@ function ThreadGroups({
             trailing={
               <IconChevronRight
                 size={20}
-                className={cn(
-                  "transition-transform duration-micro",
-                  !folded.has(group.state) && "rotate-90",
+                {...stylex.props(
+                  styles.chevron,
+                  !folded.has(group.state) && styles.chevronOpen,
                 )}
               />
             }
@@ -283,8 +393,11 @@ function PrList({
   primaryRepo?: string;
 }) {
   return (
-    <section className="flex flex-col" aria-label="This conversation's PRs">
-      <div className={THREAD_CAPTION}>
+    <section
+      {...stylex.props(styles.list)}
+      aria-label="This conversation's PRs"
+    >
+      <div {...stylex.props(threadStyles.caption)}>
         This conversation
         <Count n={prs.length} />
       </div>
@@ -297,16 +410,22 @@ function PrList({
             href={pr.url}
             target="_blank"
             rel="noreferrer"
-            className={cn(listRowClass(), "group no-underline")}
+            className={cn(
+              listRowClass(),
+              stylex.props(threadLinkMarker, styles.prLink).className,
+            )}
             title={pr.title}
           >
-            <Dot tone={PR_DOT_TONE[tone]} className="mt-1.5" />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="truncate text-label font-medium text-fg">
-                <span className="tabular-nums text-dim">#{pr.number}</span>{" "}
+            <Dot
+              tone={PR_DOT_TONE[tone]}
+              className={stylex.props(styles.dot).className}
+            />
+            <span {...stylex.props(styles.text)}>
+              <span {...stylex.props(styles.title)}>
+                <span {...stylex.props(styles.number)}>#{pr.number}</span>{" "}
                 {pr.title || pr.branch}
               </span>
-              <span className="truncate text-meta text-dim">
+              <span {...stylex.props(styles.meta)}>
                 <span className={PR_STATE_TEXT[tone]}>{refState(pr)}</span>
                 {otherRepo && ` · ${repoLabel(pr.repo)}`}
               </span>
@@ -315,7 +434,7 @@ function PrList({
               <IconArrowUpRight
                 size={20}
                 // ui-audit-keep: a decorative arrow on a row that is itself the link.
-                className="mt-0.5 shrink-0 text-faint opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                {...stylex.props(styles.outbound)}
               />
             )}
           </a>
@@ -330,7 +449,7 @@ function CommentList({ threads }: { threads: CommentThread[] | null }) {
   if (threads === null) return null;
   if (threads.length === 0)
     return (
-      <EmptyState className="py-8">
+      <EmptyState className={stylex.props(styles.empty).className}>
         No comments yet. Hover a message and choose Comment, or select text to
         comment on part of it.
       </EmptyState>
@@ -341,28 +460,31 @@ function CommentList({ threads }: { threads: CommentThread[] | null }) {
       b.updatedAt - a.updatedAt,
   );
   return (
-    <div className="flex flex-col">
+    <div {...stylex.props(styles.list)}>
       {ordered.map((thread) => {
         const replies = thread.comments.length - 1;
         return (
           <ListRow
             key={thread.id}
-            className={cn(thread.status === "resolved" && "opacity-60")}
+            className={
+              stylex.props(thread.status === "resolved" && styles.resolved)
+                .className
+            }
             onClick={() => revealCommentThread(thread.id)}
           >
             <UserAvatar name={thread.createdBy} size={18} edge={false} />
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="line-clamp-2 text-label text-fg">
+            <span {...stylex.props(styles.text)}>
+              <span {...stylex.props(styles.preview)}>
                 {threadPreview(thread, 140)}
               </span>
-              <span className="text-meta text-faint">
+              <span {...stylex.props(styles.byline)}>
                 {thread.createdBy}
                 {replies > 0 &&
                   ` · ${replies} ${replies === 1 ? "reply" : "replies"}`}
                 {thread.status === "resolved" && " · Resolved"}
               </span>
             </span>
-            <span className="shrink-0 pt-0.5 text-meta tabular-nums text-faint">
+            <span {...stylex.props(styles.when)}>
               {shortTime(new Date(thread.updatedAt).toISOString())}
             </span>
           </ListRow>
@@ -389,32 +511,28 @@ function ArtifactList({
 }) {
   if (files.length === 0)
     return (
-      <EmptyState className="py-8">
+      <EmptyState className={stylex.props(styles.empty).className}>
         No artifacts yet. A coordinator keeps its summary here.
       </EmptyState>
     );
   return (
-    <div className="flex flex-col">
+    <div {...stylex.props(styles.list)}>
       {files.map((file) => (
         <ListRow key={file.path} onClick={() => onOpen?.(file.path)}>
           {isSummary(file.path) ? (
-            <IconMessage size={20} className="mt-px shrink-0 text-dim" />
+            <IconMessage size={20} {...stylex.props(styles.fileGlyph)} />
           ) : (
-            <IconFile size={20} className="mt-px shrink-0 text-dim" />
+            <IconFile size={20} {...stylex.props(styles.fileGlyph)} />
           )}
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate text-label text-fg">
+          <span {...stylex.props(styles.text)}>
+            <span {...stylex.props(styles.fileName)}>
               {isSummary(file.path) ? "Summary" : file.path}
             </span>
             {file.description && (
-              <span className="line-clamp-2 text-meta text-dim">
-                {file.description}
-              </span>
+              <span {...stylex.props(styles.fileNote)}>{file.description}</span>
             )}
           </span>
-          <span className="shrink-0 pt-0.5 text-meta tabular-nums text-faint">
-            {shortTime(file.mtime)}
-          </span>
+          <span {...stylex.props(styles.when)}>{shortTime(file.mtime)}</span>
         </ListRow>
       ))}
     </div>
