@@ -558,15 +558,35 @@ export function SlackThreadPane({
     };
   }, [channelId, thread]);
   const head = info ?? listed;
+  const label = head ? displayName(head) : "";
+  // A picture opens over the thread itself: the panel has no channel
+  // column to show it in.
+  const [viewing, setViewing] = useState<{
+    message: ChannelMessage;
+    index: number;
+  } | null>(null);
   return (
-    <ThreadPanel
-      key={`${channelId}:${thread}`}
-      channelId={channelId}
-      thread={thread}
-      channelLabel={head ? displayName(head) : ""}
-      parent={parent}
-      docked
-    />
+    <div className="relative flex h-full min-h-0 flex-col">
+      <ThreadPanel
+        key={`${channelId}:${thread}`}
+        channelId={channelId}
+        thread={thread}
+        channelLabel={label}
+        parent={parent}
+        onOpenImage={(message, index) => setViewing({ message, index })}
+        quiet={!!viewing}
+        docked
+      />
+      {viewing && (
+        <ImageViewer
+          message={viewing.message}
+          index={viewing.index}
+          channelLabel={label}
+          onIndex={(index) => setViewing({ ...viewing, index })}
+          onClose={() => setViewing(null)}
+        />
+      )}
+    </div>
   );
 }
 
