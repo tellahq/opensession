@@ -5,7 +5,7 @@ import {
   INBOX_POPUP,
   INBOX_POPUP_HEADER,
   INBOX_POPUP_LIST,
-  INBOX_POPUP_TABS,
+  INBOX_POPUP_FILTERS,
   INBOX_POPUP_TITLE,
 } from "../../lib/inbox-classes";
 import {
@@ -20,7 +20,7 @@ import { Popover } from "../../ui/popover";
 import { Tooltip } from "../../ui/tooltip";
 import { IconCheckDouble, IconExpand, IconGear } from "../icons";
 import { BellGlyph } from "./BellGlyph";
-import { InboxFilterTabs, NotificationList } from "./NotificationList";
+import { InboxFilterPills, NotificationList } from "./NotificationList";
 
 /**
  * The bell in the sidebar's top row: a dot while anything is unread, and a
@@ -116,11 +116,11 @@ export function NotificationBell() {
             />
           </Tooltip>
         </div>
-        <InboxFilterTabs
+        <InboxFilterPills
           value={filter}
           onChange={setFilter}
           unread={unread}
-          className={INBOX_POPUP_TABS}
+          className={INBOX_POPUP_FILTERS}
         />
         <div className={INBOX_POPUP_LIST}>
           <NotificationList

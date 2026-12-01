@@ -1,11 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import * as stylex from "@stylexjs/stylex";
-// The transcript's floating pill: the same chrome over live content.
-import { floatingPill } from "../ui/floating-pill";
-import { FloatingPillButton } from "../ui/floating-pill-button";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "../ui/button";
 import { Spinner } from "../ui/spinner";
-import { sx } from "../ui/sx";
-import { color } from "../ui/tokens.stylex";
 import type { PlainThread, UnifiedSession } from "../lib/types";
 import { fetchPlainThreadById, startPlainTriageApi } from "../lib/api";
 import { useIsPhone } from "../hooks/useIsPhone";
@@ -13,8 +8,7 @@ import { InlineAlert, LoadingState } from "../ui/state";
 import { Tooltip } from "../ui/tooltip";
 import { mineStatus } from "../lib/sidebar-lanes";
 import { MINE_STATUS_META } from "../lib/sidebar-types";
-import { SUPPORT_COLUMN_BAR, SUPPORT_TOP_RAIL } from "../lib/support-classes";
-import { PlainStatusBadge } from "./PlainStatusBadge";
+import { SUPPORT_COLUMN_BAR } from "../lib/support-classes";
 import {
   PlainEntryRow,
   PlainReplyBox,
@@ -53,28 +47,6 @@ interface Props {
 }
 
 /**
- * The pane width at which the ticket's actions fit in the bar beside the
- * subject. Measured on a ticket carrying the widest of them (an assignee, a
- * named priority, two labels): the action row about 610px, the bar's own
- * padding and gaps 48. At this threshold that leaves the subject and the
- * customer under it about 140px, which is short but still reads as a title
- * rather than as an ellipsis; wider panes give it everything they gain. A
- * 1440pt window clears it, the app sidebar and the queue column taking about
- * 600 of whatever is left.
- *
- * It went up 50px when the status became a labelled picker and Mark done got
- * its word back (they were a bare badge, a check and a clock, which read as
- * three icons nobody could name). "Open in Plain" moved into the overflow
- * menu to pay for most of that.
- *
- * Narrower than this the actions stay at the top of the thread, where they have
- * a whole row to wrap into.
- */
-const ACTIONS_IN_BAR_MIN = 800;
-
-const styles = stylex.create({ dim: { color: color.dim } });
-
-/**
  * The support-ticket Conversation surface: the full thread straight from Plain
  * (no LLM involved) with ticket admin (status/priority/assign/labels/spam), a
  * customer-reply / internal-note box, and the one-click triage affordance.
@@ -98,13 +70,6 @@ export function ConversationPane({
   const [error, setError] = useState<string | null>(null);
   const [triaging, setTriaging] = useState(false);
   const [triageError, setTriageError] = useState<string | null>(null);
-  // The pane is much narrower than the window, because the app sidebar and the
-  // queue column take most of it, so a viewport query cannot say whether the
-  // actions fit in the bar beside the subject. Measure the pane instead. The
-  // node is held in state rather than a ref so the effect re-runs once it is
-  // attached.
-  const [paneEl, setPaneEl] = useState<HTMLDivElement | null>(null);
-  const [paneWidth, setPaneWidth] = useState(0);
   const aliveRef = useRef(true);
 
   useEffect(() => {
@@ -113,16 +78,6 @@ export function ConversationPane({
       aliveRef.current = false;
     };
   }, []);
-
-  useEffect(() => {
-    if (!paneEl) return;
-    setPaneWidth(paneEl.getBoundingClientRect().width);
-    const ro = new ResizeObserver(([entry]) => {
-      setPaneWidth(entry.contentRect.width);
-    });
-    ro.observe(paneEl);
-    return () => ro.disconnect();
-  }, [paneEl]);
 
   // Load on mount / thread change, then poll — the customer can reply while
   // the ticket is being read and there's no live push for Plain.
@@ -180,237 +135,186 @@ export function ConversationPane({
       });
   }
 
-  const status = thread?.status;
   const customerName = thread?.customer?.name || "";
   const customerEmail = thread?.customer?.email || "";
   const customerLabel = customerName || customerEmail || "Unknown customer";
   // Not on a phone: there the bar is where the app's own back control floats,
-  // so the ticket keeps its header at the top of the thread.
+  // so the ticket keeps its subject at the top of the thread.
   const headerInTopBar = !!headerInBar && !isPhone;
-  const actionsInBar = headerInTopBar && paneWidth >= ACTIONS_IN_BAR_MIN;
 
   // A ticket with a session on it is being worked; offering to start that
   // work again would be the wrong thing to put in front of the reader, so the
-  // two share one slot. Neither depends on the thread having loaded, and the
-  // rail is what the thread's top padding clears, so this must not change
-  // when the ticket lands.
-  const rail = session ? "session" : hideTriage ? null : "triage";
+  // two share one slot.
   const sessionState = session
     ? MINE_STATUS_META.find((m) => m.key === mineStatus(session))
     : null;
-  // What the pill says. Never the session's own title: a support session is
-  // named after the ticket, so the title would repeat the subject sitting in
-  // the bar directly above it and the pill would read as a second heading
-  // rather than as the way through to the run.
-  //
-  // It names its destination, except in the two states that are a reason to
-  // go there now — a run still working, or one stopped on a question. The
-  // rest of the lane vocabulary is about pull requests ("Ready to merge",
-  // "Done"), which says nothing on a ticket; that state stays in the dot,
-  // where the sidebar keeps it too.
+  // What the button says. Never the session's own title: a support session
+  // is named after the ticket, so the title would repeat the subject beside
+  // it. It names its destination, except in the two states that are a reason
+  // to go there now: a run still working, or one stopped on a question. The
+  // rest of the lane vocabulary is about pull requests, which says nothing
+  // on a ticket; that state stays in the dot, where the sidebar keeps it too.
   const sessionLabel =
     sessionState?.key === "needsinput" || sessionState?.key === "inprogress"
       ? sessionState.label
       : "Open session";
+  const agentButton = session ? (
+    <Tooltip
+      label={`Open the session on this ticket${
+        session.title ? ` · ${session.title}` : ""
+      }`}
+    >
+      <Button
+        variant="default"
+        icon={
+          <span
+            className="size-dot-inline shrink-0 rounded-full"
+            style={{
+              backgroundColor: sessionState?.dotColor || "var(--text-faint)",
+            }}
+            aria-hidden
+          />
+        }
+        onClick={() => onOpenSession(session.id)}
+      >
+        {sessionLabel}
+      </Button>
+    </Tooltip>
+  ) : hideTriage ? null : triaging ? (
+    <Button variant="default" icon={<Spinner />} disabled>
+      Starting triage…
+    </Button>
+  ) : (
+    <Tooltip label="Investigates, posts an internal note, and can open a PR for review.">
+      <Button
+        variant="default"
+        icon={<IconSparkle size={20} />}
+        onClick={handleTriage}
+      >
+        Triage
+      </Button>
+    </Tooltip>
+  );
 
   return (
-    <div
-      ref={setPaneEl}
-      className={cn("flex min-h-0 flex-1 flex-col", className)}
-    >
+    <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
       {headerInTopBar && (
         <div className={SUPPORT_COLUMN_BAR}>
           {/* Empty until the thread lands. The bar keeps its height, so
-					    nothing below it moves when the words arrive. */}
+              nothing below it moves when the words arrive. Like a channel's
+              header: the subject, then who it is from in the dim ink, then
+              what you do to it. */}
           {thread && (
             <>
-              {/* The state leads the row instead of trailing the subject.
-							    Trailing, it landed at a different x on every ticket and
-							    read as part of the name; leading, it reads as the
-							    ticket's state and the subject gets a fixed left edge to
-							    truncate against. When the actions share the bar, their
-							    status picker already names the state, so the badge
-							    would say it twice. */}
-              {status && !actionsInBar && <PlainStatusBadge status={status} />}
-              <div className="flex min-w-0 flex-1 flex-col justify-center">
-                {/* The actions beside it can leave this 200px on a
-								    laptop, so the full subject stays on hover. */}
+              <div className="flex min-w-0 flex-1 items-baseline gap-3">
                 <h2
-                  className="m-0 truncate text-item-title font-semibold text-fg"
+                  className="m-0 min-w-0 shrink truncate text-dialog-title font-bold text-fg"
                   title={thread.title || undefined}
                 >
                   {thread.title || "No subject"}
                 </h2>
-                {/* The customer sits at the bottom step, under a 14px
-								    subject. Who the ticket is from is read once on the way
-								    in and then lives in the queue row beside it, so it
-								    recedes here rather than competing with the subject. */}
-                <div className="flex min-w-0 items-center gap-1.5 text-meta">
-                  <span className="truncate text-dim">{customerLabel}</span>
-                  {customerName && customerEmail && (
-                    <>
-                      <span className="text-faint">·</span>
-                      <span className="truncate text-faint">
-                        {customerEmail}
-                      </span>
-                    </>
-                  )}
-                </div>
+                <span
+                  className="min-w-0 shrink-[2] truncate text-label text-dim"
+                  title={customerEmail || undefined}
+                >
+                  {customerLabel}
+                </span>
               </div>
-              {actionsInBar && (
-                <PlainThreadActions
-                  threadId={threadId}
-                  thread={thread}
-                  onChanged={handleChanged}
-                  layout="bar"
-                  className="shrink-0"
-                />
-              )}
+              <PlainThreadActions
+                threadId={threadId}
+                thread={thread}
+                onChanged={handleChanged}
+                layout="commands"
+                className="shrink-0"
+              >
+                {agentButton}
+              </PlainThreadActions>
             </>
           )}
         </div>
       )}
-      <div className="relative min-h-0 flex-1">
-        <div className="h-full overflow-y-auto">
-          <div
-            className={cn(
-              "mx-auto w-full max-w-page-narrow px-5 pb-5",
-              // The rail floats, so the thread owes it the space it sits in:
-              // 12px of offset plus a 32px pill, and 4px clear of it.
-              rail
-                ? "pt-12"
-                : // With the identity in the bar, the first block's own top
-                  // margin is the whole gap under it.
-                  headerInTopBar
-                  ? "pt-1"
-                  : "pt-6",
-            )}
-          >
-            {loading && !thread ? (
-              <LoadingState>Loading ticket…</LoadingState>
-            ) : error && !thread ? (
-              <InlineAlert>
-                Couldn't load this Plain thread: {error}
-              </InlineAlert>
-            ) : (
-              <>
-                {!headerInTopBar && (
-                  <>
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className="truncate text-item-title font-semibold text-fg"
-                        title={customerEmail}
-                      >
-                        {customerLabel}
-                      </span>
-                      {customerName && customerEmail && (
-                        <span className="text-faint text-label truncate">
-                          {customerEmail}
-                        </span>
-                      )}
-                      {/* No status badge here: the actions row below this
-                          header always leads with the status picker. */}
-                    </div>
-                    {thread?.title && (
-                      <div className="mt-2 text-section-title font-semibold text-fg">
-                        {thread.title}
-                      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div
+          className={cn(
+            "mx-auto w-full max-w-page-narrow px-5 pb-5",
+            headerInTopBar ? "pt-4" : "pt-6",
+          )}
+        >
+          {loading && !thread ? (
+            <LoadingState>Loading ticket…</LoadingState>
+          ) : error && !thread ? (
+            <InlineAlert>Couldn't load this Plain thread: {error}</InlineAlert>
+          ) : (
+            <>
+              {!headerInTopBar && thread && (
+                <div className="mb-3 flex flex-col gap-1">
+                  <h2 className="m-0 text-section-title font-title text-fg">
+                    {thread.title || "No subject"}
+                  </h2>
+                  <span
+                    className="truncate text-label text-dim"
+                    title={customerEmail || undefined}
+                  >
+                    {customerLabel}
+                    {customerName && customerEmail && (
+                      <span className="text-faint"> · {customerEmail}</span>
                     )}
-                  </>
-                )}
-
-                {/* Is anyone still owed an answer? Plain leads with this;
-							    so should we. */}
-                {thread && (
-                  <PlainWaitingBanner thread={thread} className="mt-3" />
-                )}
-
-                {/* One-click ticket admin, straight from here: status,
-							    priority, spam — no need to jump into Plain. Only when the
-							    bar could not take it. */}
-                {thread && !actionsInBar && (
-                  <PlainThreadActions
-                    threadId={threadId}
-                    thread={thread}
-                    onChanged={handleChanged}
-                    className="mt-3"
-                  />
-                )}
-
-                <div className="mt-5 flex flex-col gap-3">
-                  {thread && thread.entries.length === 0 ? (
-                    <div className="mt-5 text-center text-label text-faint">
-                      No messages in this thread yet.
-                    </div>
-                  ) : (
-                    thread?.entries.map((e) => (
-                      <PlainEntryRow
-                        key={e.id}
-                        entry={e}
-                        threadId={threadId}
-                        threadTitle={thread?.title}
-                      />
-                    ))
-                  )}
+                  </span>
                 </div>
-              </>
-            )}
-          </div>
-        </div>
-        {rail && (
-          <div className={SUPPORT_TOP_RAIL}>
-            {rail === "session" && session ? (
-              // The rail lets clicks through to the ticket; the pill takes
-              // them back.
-              <span className="pointer-events-auto">
-                <Tooltip
-                  label={`Open the session on this ticket${
-                    session.title ? ` · ${session.title}` : ""
-                  }`}
+              )}
+
+              {/* The ticket's fields, each a menu to change it, and whether
+                  anyone is still owed an answer: Plain leads with that, so
+                  this row does too. */}
+              {thread && (
+                <PlainThreadActions
+                  threadId={threadId}
+                  thread={thread}
+                  onChanged={handleChanged}
+                  layout="properties"
                 >
-                  <FloatingPillButton onClick={() => onOpenSession(session.id)}>
-                    <span
-                      className="size-dot-inline shrink-0 rounded-full"
-                      style={{
-                        backgroundColor:
-                          sessionState?.dotColor || "var(--text-faint)",
-                      }}
-                      aria-hidden
-                    />
-                    <span className="min-w-0 truncate">{sessionLabel}</span>
-                  </FloatingPillButton>
-                </Tooltip>
-              </span>
-            ) : triaging ? (
-              <div {...stylex.props(floatingPill.pill, floatingPill.loading)}>
-                <Spinner {...stylex.props(styles.dim)} />
-                <span>Starting triage…</span>
-              </div>
-            ) : (
-              <span className="pointer-events-auto">
-                <Tooltip label="Investigates, posts an internal note, and can open a PR for review.">
-                  <FloatingPillButton onClick={handleTriage}>
-                    <IconSparkle size={20} className="text-dim" aria-hidden />
-                    Triage this ticket
-                  </FloatingPillButton>
-                </Tooltip>
-              </span>
-            )}
-            {triageError && (
-              <div
-                {...sx(
-                  floatingPill.pill,
-                  "pointer-events-auto min-w-0 font-normal text-red",
-                )}
-                role="alert"
-              >
-                <span className="min-w-0 truncate" title={triageError}>
+                  <PlainWaitingBanner
+                    thread={thread}
+                    className="desktop:ml-2"
+                  />
+                </PlainThreadActions>
+              )}
+              {thread && !headerInTopBar && (
+                <PlainThreadActions
+                  threadId={threadId}
+                  thread={thread}
+                  onChanged={handleChanged}
+                  layout="commands"
+                  className="mt-3 flex-wrap"
+                >
+                  {agentButton}
+                </PlainThreadActions>
+              )}
+              {triageError && (
+                <InlineAlert appearance="plain" className="mt-3">
                   {triageError}
-                </span>
+                </InlineAlert>
+              )}
+
+              <div className="mt-6 flex flex-col gap-6 border-t border-divider pt-6">
+                {thread && thread.entries.length === 0 ? (
+                  <div className="text-center text-label text-faint">
+                    No messages in this thread yet.
+                  </div>
+                ) : (
+                  thread?.entries.map((e) => (
+                    <PlainEntryRow
+                      key={e.id}
+                      entry={e}
+                      threadId={threadId}
+                      threadTitle={thread?.title}
+                    />
+                  ))
+                )}
               </div>
-            )}
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </div>
 
       {/* Keep the customer reply available while the ticket scrolls. */}
