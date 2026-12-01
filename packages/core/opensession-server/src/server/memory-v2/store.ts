@@ -824,31 +824,50 @@ export class MemoryStore {
           .all(...keys) as RecordRow[]
       ).map(fromRow);
       const previous = new Map(existing.map((record) => [record.id, record]));
-      for (const record of existing) {
-        this.db.run("DELETE FROM memory_fts WHERE id = ?", [record.id]);
+      const present = new Set<string>();
+      const fingerprints = new Set<string>();
+      const accepted: MemoryRecord[] = [];
+      for (const record of records) {
+        const fpKey = `${record.scopeKey}\0${record.fingerprint}`;
+        if (present.has(record.id) || fingerprints.has(fpKey)) continue;
+        accepted.push(record);
+        present.add(record.id);
+        fingerprints.add(fpKey);
       }
+      // `id` is UNINDEXED in the FTS table, so a delete by id scans every
+      // row, and a DELETE that scans FTS5 is slow too. Find the rows in one
+      // read and delete them by rowid: per-record deletes made a large
+      // repository's reindex quadratic, minutes instead of about a second.
+      const stale = this.db
+        .query(
+          "SELECT rowid AS rowid FROM memory_fts WHERE id IN (SELECT value FROM json_each(?))",
+        )
+        .all(JSON.stringify([...previous.keys(), ...present])) as {
+        rowid: number;
+      }[];
+      const deleteFts = this.db.prepare(
+        "DELETE FROM memory_fts WHERE rowid = ?",
+      );
+      for (const row of stale) deleteFts.run(row.rowid);
       this.db.run(
         `DELETE FROM memory_records WHERE scope_key IN (${placeholders})`,
         keys,
       );
-      const present = new Set<string>();
-      const fingerprints = new Set<string>();
       let active = 0;
-      for (const record of records) {
-        const fpKey = `${record.scopeKey}\0${record.fingerprint}`;
-        if (present.has(record.id) || fingerprints.has(fpKey)) continue;
+      for (const record of accepted) {
         // Another scope may already hold this id (an entry moved between
         // repositories); the newest index wins.
-        this.db.run("DELETE FROM memory_fts WHERE id = ?", [record.id]);
         this.db.run("DELETE FROM memory_records WHERE id = ?", [record.id]);
         const before = previous.get(record.id);
-        this.insertPreparedUnsafe({
-          ...record,
-          retrievalCount: before?.retrievalCount ?? record.retrievalCount ?? 0,
-          lastRetrievedAt: before?.lastRetrievedAt ?? record.lastRetrievedAt,
-        });
-        present.add(record.id);
-        fingerprints.add(fpKey);
+        this.insertPreparedUnsafe(
+          {
+            ...record,
+            retrievalCount:
+              before?.retrievalCount ?? record.retrievalCount ?? 0,
+            lastRetrievedAt: before?.lastRetrievedAt ?? record.lastRetrievedAt,
+          },
+          { ftsCleared: true },
+        );
         if (record.state === "active") active++;
       }
       let archived = 0;
@@ -865,7 +884,7 @@ export class MemoryStore {
                 updatedAt: now.toISOString(),
               }
             : record;
-        this.insertPreparedUnsafe(retired);
+        this.insertPreparedUnsafe(retired, { ftsCleared: true });
         fingerprints.add(fpKey);
         archived++;
       }
@@ -928,7 +947,10 @@ export class MemoryStore {
     }
   }
 
-  private insertPreparedUnsafe(record: MemoryRecord): MemoryRecord {
+  private insertPreparedUnsafe(
+    record: MemoryRecord,
+    opts: { ftsCleared?: boolean } = {},
+  ): MemoryRecord {
     this.throwIfDuplicate(record.scopeKey, record.fingerprint);
     this.db.run(
       `INSERT INTO memory_records
@@ -958,7 +980,13 @@ export class MemoryStore {
         record.path ?? null,
       ],
     );
-    this.syncFts(record.id, record.summary, record.details, record.tags);
+    this.syncFts(
+      record.id,
+      record.summary,
+      record.details,
+      record.tags,
+      opts.ftsCleared,
+    );
     return record;
   }
 
@@ -967,8 +995,9 @@ export class MemoryStore {
     summary: string,
     details: string | undefined,
     tags: string[],
+    cleared = false,
   ): void {
-    this.db.run("DELETE FROM memory_fts WHERE id = ?", [id]);
+    if (!cleared) this.db.run("DELETE FROM memory_fts WHERE id = ?", [id]);
     this.db.run(
       "INSERT INTO memory_fts(id, summary, details, tags) VALUES (?, ?, ?, ?)",
       [id, summary, details ?? "", tags.join(" ")],

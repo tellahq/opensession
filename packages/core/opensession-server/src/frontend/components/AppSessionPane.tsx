@@ -372,9 +372,6 @@ export function AppSessionPane({
                   : null;
               })()
             : null,
-          workerSessions: sessions.filter(
-            (session) => session.parentSessionId === viewerSession.id,
-          ),
         }}
       />
     </SessionPaneProviders>

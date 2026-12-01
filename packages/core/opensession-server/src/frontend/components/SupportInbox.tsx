@@ -42,6 +42,8 @@ interface Props {
   onSelectThread: (threadId: string) => void;
   /** Navigate into a session: what the pane's triage button resolves to. */
   onOpenSession: (id: string) => void;
+  /** The phone top bar's action slot, where the open ticket puts its menu. */
+  phoneActionsEl?: HTMLElement | null;
 }
 
 export function SupportInbox({
@@ -49,6 +51,7 @@ export function SupportInbox({
   sessions,
   onSelectThread,
   onOpenSession,
+  phoneActionsEl,
 }: Props) {
   const isPhone = useIsPhone();
   const listInSidebar = useNewLayoutPref() && !isPhone;
@@ -75,13 +78,11 @@ export function SupportInbox({
 
       {showTicket && (
         <section className="flex min-w-0 flex-1 flex-col">
-          {/* An open ticket brings its own bar, with its subject and
-              customer in it. This is the one for when nothing is open, and
-              for phones, where the app's floating back control sits here
-              and the ticket keeps its header inline: a second back button
-              would be the same gesture twice. Either way the two columns
-              start on one line. */}
-          {(!threadId || isPhone) && <div className={SUPPORT_COLUMN_BAR} />}
+          {/* The bar over an empty page, so the window still has a top
+              edge to drag by and the queue column beside it starts on the
+              same line. An open ticket floats its actions over its own
+              top instead, and a phone has the app's bar. */}
+          {!threadId && !isPhone && <div className={SUPPORT_COLUMN_BAR} />}
           {threadId ? (
             <ConversationPane
               key={threadId}
@@ -91,13 +92,13 @@ export function SupportInbox({
                 latestSupportSessionsByThread(sessions).get(threadId) || null
               }
               headerInBar
+              phoneActionsEl={phoneActionsEl}
               refreshKey={edits}
               onTicketChanged={() => void reloadSupportQueue()}
             />
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-8 pb-8">
+            <div className="flex min-h-0 flex-1 items-center justify-center p-8">
               <EmptyState
-                placement="page"
                 icon={<IconMail size={22} />}
                 title="No ticket selected"
               >

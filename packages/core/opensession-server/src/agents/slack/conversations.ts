@@ -24,12 +24,19 @@ export interface SlackConversation {
   /** A direct message: the other person. */
   userId?: string;
   avatarUrl?: string;
+  /** A group message: the other people, by name and picture. */
+  members?: SlackConversationMember[];
   /** Something newer than the person's read cursor. Absent until known. */
   unread?: boolean;
   /** A direct or group message: how many unread messages. */
   unreadCount?: number;
   /** The newest message's ts, when known. */
   latestTs?: string;
+}
+
+export interface SlackConversationMember {
+  name: string;
+  avatarUrl?: string;
 }
 
 export interface SlackConversationsPayload {
@@ -60,6 +67,8 @@ const STATE_TTL_MS = 90 * 1000;
 /** Slack calls one request may spend refreshing state. */
 const REFRESH_BUDGET = 30;
 const REFRESH_CONCURRENCY = 5;
+/** Group messages one request may name from their members. */
+const GROUP_NAME_BUDGET = 20;
 const MAX_PAGES = 5;
 /** A direct message Slack no longer shows open still lists for this long
  *  after its last message. */
@@ -76,6 +85,68 @@ export function groupMessageName(raw: string): string {
   const inner = raw.replace(/^mpdm-/, "").replace(/-\d+$/, "");
   const names = inner.split("--").filter(Boolean);
   return names.length ? names.join(", ") : raw;
+}
+
+/** A group message's members never change (Slack makes a new one when
+ *  someone is added), so their ids are kept for good once read. */
+const groupMemberIds: Map<string, string[]> = ((
+  globalThis as { __slackGroupMemberIds?: Map<string, string[]> }
+).__slackGroupMemberIds ??= new Map());
+
+/** `names` as Slack writes a group message's title: everyone but you. */
+export function groupTitle(names: string[]): string {
+  return names.join(", ");
+}
+
+/**
+ * The people in group message `channelId` other than `selfId`, with their
+ * names and pictures, or undefined when Slack would not say.
+ */
+export async function groupMessageMembers(
+  channelId: string,
+  token: string,
+  selfId: string | undefined,
+): Promise<SlackConversationMember[] | undefined> {
+  let ids = groupMemberIds.get(channelId);
+  if (!ids) {
+    const data = await slackApiGet(
+      "conversations.members",
+      { channel: channelId, limit: 20 },
+      token,
+    ).catch(() => null);
+    if (!data?.ok || !Array.isArray(data.members)) return undefined;
+    ids = data.members.filter((id: unknown) => typeof id === "string");
+    groupMemberIds.set(channelId, ids!);
+  }
+  const others = ids!.filter((id) => id !== selfId);
+  if (!others.length) return undefined;
+  return Promise.all(
+    others.map(async (id) => {
+      const user = await resolveSlackUser(id).catch(() => ({
+        name: id,
+        avatarUrl: undefined,
+      }));
+      return {
+        name: user.name,
+        ...(user.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
+      };
+    }),
+  );
+}
+
+/** A group message's title and members, falling back to its Slack handle
+ *  (`mpdm-ada--grace--kent-1`) when the members can't be read. */
+export async function groupMessageView(
+  channelId: string,
+  rawName: string,
+  caller: string,
+  token: string,
+): Promise<{ name: string; members?: SlackConversationMember[] }> {
+  const selfId = await slackSelfId(caller, token);
+  const members = await groupMessageMembers(channelId, token, selfId);
+  return members
+    ? { name: groupTitle(members.map((m) => m.name)), members }
+    : { name: groupMessageName(rawName) };
 }
 
 export function conversationKind(channel: {
@@ -176,6 +247,8 @@ async function pageConversations(
 
 async function listConversations(
   token: string,
+  /** The last listing, so group messages keep the names already read. */
+  named?: Map<string, SlackConversation>,
 ): Promise<{ conversations: SlackConversation[]; directMessages: boolean }> {
   let directMessages = true;
   let listed = await pageConversations(
@@ -209,10 +282,17 @@ async function listConversations(
       continue;
     }
     if (typeof channel.name !== "string" || !channel.name) continue;
+    const previous =
+      kind === "group" ? named?.get(channel.id)?.members : undefined;
     conversations.push({
       id: channel.id,
-      name: kind === "group" ? groupMessageName(channel.name) : channel.name,
+      name: previous
+        ? groupTitle(previous.map((m) => m.name))
+        : kind === "group"
+          ? groupMessageName(channel.name)
+          : channel.name,
       kind,
+      ...(previous ? { members: previous } : {}),
     });
   }
   return { conversations, directMessages };
@@ -282,6 +362,37 @@ async function refreshStates(directory: Directory): Promise<void> {
   );
 }
 
+/** Name the group messages the sidebar shows from their members, the way
+ *  Slack titles them, instead of from the handle Slack lists them by. */
+async function nameGroups(directory: Directory, caller: string): Promise<void> {
+  const unnamed = visibleConversations(
+    directory.conversations,
+    directory.states,
+  )
+    .filter((c) => c.kind === "group" && !c.members)
+    .slice(0, GROUP_NAME_BUDGET);
+  if (!unnamed.length) return;
+  const selfId = await slackSelfId(caller, directory.token);
+  const byId = new Map(directory.conversations.map((c) => [c.id, c]));
+  let next = 0;
+  const worker = async () => {
+    while (next < unnamed.length) {
+      const id = unnamed[next++]!.id;
+      const members = await groupMessageMembers(id, directory.token, selfId);
+      const conversation = byId.get(id);
+      if (!members || !conversation) continue;
+      conversation.members = members;
+      conversation.name = groupTitle(members.map((m) => m.name));
+    }
+  };
+  await Promise.all(
+    Array.from(
+      { length: Math.min(REFRESH_CONCURRENCY, unnamed.length) },
+      worker,
+    ),
+  );
+}
+
 /**
  * `caller`'s conversations as their own Slack shows them. Coalesced per
  * caller, so two tabs polling at once share one round of Slack calls.
@@ -305,12 +416,16 @@ export async function slackConversationsForUser(
   if (!current.pending) {
     current.pending = (async () => {
       if (Date.now() - current.at > LIST_TTL_MS) {
-        const listed = await listConversations(token);
+        const listed = await listConversations(
+          token,
+          new Map(current.conversations.map((c) => [c.id, c])),
+        );
         current.conversations = listed.conversations;
         current.directMessages = listed.directMessages;
         current.at = Date.now();
       }
       await refreshStates(current);
+      await nameGroups(current, caller);
     })().finally(() => {
       current.pending = undefined;
     });
