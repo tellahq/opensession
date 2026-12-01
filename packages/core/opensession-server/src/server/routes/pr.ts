@@ -32,6 +32,7 @@ import {
 } from "../sessions";
 import { githubLoginToPersonKey } from "../shared/user-mappings";
 import { getRepo } from "../worktree";
+import { ghBackoffUntil, isGhRateLimitMsg } from "../github-limit";
 import { watch } from "fs";
 import { pathExists } from "../shared/path-exists";
 import {
@@ -64,16 +65,23 @@ export function mergeOptionsFromBody(
 async function prApiResponse(
   load: () => Promise<unknown>,
   fallback?: unknown,
+  ghRepo?: string,
 ): Promise<Response> {
   try {
     return Response.json(await load());
   } catch (e: any) {
     if (fallback !== undefined) return Response.json(fallback);
+    const error =
+      e?.message || "GitHub's pull request API is unavailable right now.";
+    // A rate limit has a known end. Send it, so the client can say when PR
+    // status comes back and reload then, instead of offering a Retry that
+    // cannot succeed before the reset.
+    const retryAt =
+      ghRepo && isGhRateLimitMsg(error)
+        ? await ghBackoffUntil("graphql", { repo: ghRepo })
+        : 0;
     return Response.json(
-      {
-        error:
-          e?.message || "GitHub's pull request API is unavailable right now.",
-      },
+      { error, ...(retryAt > Date.now() ? { retryAt } : {}) },
       { status: 502 },
     );
   }
@@ -328,6 +336,7 @@ export async function handlePrRoutes(
           ),
         ),
       (await withReview(fallback)) ?? undefined,
+      target.ghRepo,
     );
   }
 
