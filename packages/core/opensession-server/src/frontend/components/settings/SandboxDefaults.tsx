@@ -464,7 +464,7 @@ export function ProjectSandboxDefaults({ repoId }: { repoId?: string } = {}) {
 export function WorkspaceSandboxDefaults() {
   return (
     <>
-      <SettingsGroupLabel {...stylex.props(styles.firstLabel)}>
+      <SettingsGroupLabel xstyle={styles.firstLabel}>
         Session environment
       </SettingsGroupLabel>
       <SettingCard>
@@ -536,7 +536,6 @@ const styles = stylex.create({
     gap: space.s8,
   },
   firstLabel: {
-    // Over SettingsGroupLabel's own top margin (settingsMedia.over).
-    marginTop: { default: null, [settingsMedia.over]: 0 },
+    marginTop: 0,
   },
 });

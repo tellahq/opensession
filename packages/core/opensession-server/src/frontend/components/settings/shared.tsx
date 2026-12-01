@@ -39,9 +39,7 @@ export function SettingRow({
         <SettingRowTitle>{title}</SettingRowTitle>
         {desc != null && <SettingRowDescription>{desc}</SettingRowDescription>}
       </SettingRowText>
-      <SettingRowControl {...stylex.props(controlStyle)}>
-        {control}
-      </SettingRowControl>
+      <SettingRowControl xstyle={controlStyle}>{control}</SettingRowControl>
     </SettingsRow>
   );
 }

@@ -625,7 +625,7 @@ function MemoryTable({
   }
 
   return (
-    <SettingCard {...stylex.props(styles.tableCard)}>
+    <SettingCard xstyle={styles.tableCard}>
       <div {...stylex.props(styles.tableScroll)}>
         <table {...stylex.props(styles.table)}>
           <thead {...stylex.props(styles.tableHead)}>
@@ -1072,8 +1072,8 @@ function CategoryPage({
         </div>
       </div>
       {canAdd && (
-        <SettingCard {...stylex.props(styles.filterCard)}>
-          <SettingGroup {...stylex.props(styles.filterGroup)}>
+        <SettingCard xstyle={styles.filterCard}>
+          <SettingGroup xstyle={styles.filterGroup}>
             <div {...stylex.props(styles.filterRow)}>
               <label {...stylex.props(styles.searchField)}>
                 <span {...stylex.props(styles.srOnly)}>Search memories</span>
@@ -1314,7 +1314,7 @@ export function MemoryPanel() {
         <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
       )}
       {stats && (
-        <SettingCard {...stylex.props(styles.usageCard)}>
+        <SettingCard xstyle={styles.usageCard}>
           <div {...stylex.props(styles.usageRow)}>
             <div>
               <div {...sx(styles.usageTitle, "settings-title")}>
@@ -1635,8 +1635,7 @@ const styles = stylex.create({
     wordBreak: "break-all",
   },
   tableCard: {
-    // Over SettingCard's own value (settingsMedia.over).
-    borderColor: { default: null, [settingsMedia.over]: color.line },
+    borderColor: color.line,
   },
   tableScroll: {
     overflowX: "auto",
@@ -1850,8 +1849,7 @@ const styles = stylex.create({
   filterCard: {
     marginBottom: space.s12,
     padding: space.s16,
-    // Over SettingCard's own value (settingsMedia.over).
-    borderColor: { default: null, [settingsMedia.over]: color.line },
+    borderColor: color.line,
   },
   filterGroup: {
     gap: space.s8,

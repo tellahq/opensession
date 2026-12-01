@@ -143,7 +143,7 @@ export function MyAccountsPanel() {
             const mine = s.users.some(isMe);
             const slack = s.name.toLowerCase() === "slack";
             return (
-              <SettingRow key={s.name} {...stylex.props(styles.serviceRow)}>
+              <SettingRow key={s.name} xstyle={styles.serviceRow}>
                 <IconTile name={s.name} size={30} />
                 <SettingRowText>
                   <SettingRowTitle>{displayName(s.name)}</SettingRowTitle>
@@ -160,7 +160,7 @@ export function MyAccountsPanel() {
                           : "Using the workspace key"}
                   </SettingRowDescription>
                 </SettingRowText>
-                <SettingRowControl {...stylex.props(styles.serviceControl)}>
+                <SettingRowControl xstyle={styles.serviceControl}>
                   {mine ? (
                     // A connected row states that it is connected and keeps its
                     // actions in the ⋯ menu. Left as buttons, "Disconnect" sat
@@ -211,9 +211,8 @@ export function MyAccountsPanel() {
 
 const styles = stylex.create({
   serviceRow: {
-    // Over SettingRow's own gaps (settingsMedia.over).
-    columnGap: { default: null, [settingsMedia.over]: space.s12 },
-    rowGap: { default: null, [settingsMedia.over]: space.s12 },
+    columnGap: space.s12,
+    rowGap: space.s12,
   },
   serviceControl: {
     display: "flex",

@@ -94,10 +94,10 @@ export function MemoryReposCard({
             }
             onClick={() => onOpen(repo.name)}
           >
-            <SettingRowTitle {...stylex.props(styles.truncate)}>
+            <SettingRowTitle xstyle={styles.truncate}>
               {repo.label}
             </SettingRowTitle>
-            <SettingRowDescription {...stylex.props(styles.truncate)}>
+            <SettingRowDescription xstyle={styles.truncate}>
               {repo.name}
               {repo.remote.url ? ` · ${repo.remote.url}` : " · local only"}
             </SettingRowDescription>
@@ -267,7 +267,7 @@ function RemoteSection({
   }
 
   return (
-    <SettingsSection {...stylex.props(styles.spaced)}>
+    <SettingsSection xstyle={styles.spaced}>
       <div {...sx(styles.cardTitle, "settings-title")}>Remote</div>
       <p {...stylex.props(styles.cardCopy)}>
         Optional. Syncs with a private git remote.
@@ -353,7 +353,7 @@ function FilesSection({ repo }: { repo: string }) {
     label: file,
   }));
   return (
-    <SettingsSection {...stylex.props(styles.spaced)}>
+    <SettingsSection xstyle={styles.spaced}>
       <div {...stylex.props(styles.filesHead)}>
         <div {...sx(styles.cardTitle, "settings-title")}>Files</div>
         <OptionSelect
@@ -419,7 +419,7 @@ export function MemoryRepoPage({
       )}
       {info && <RemoteSection key={repo} repo={repo} initial={info.remote} />}
       <SettingsGroupLabel>Recent changes</SettingsGroupLabel>
-      <SettingCard {...stylex.props(styles.spaced)}>
+      <SettingCard xstyle={styles.spaced}>
         {commits === null ? (
           <SettingRow>
             <SettingRowText>

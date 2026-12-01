@@ -292,9 +292,7 @@ export function OrganizationProfileSection({
         <InlineAlert onRetry={() => void load()}>{loadError}</InlineAlert>
       ) : settings ? (
         <>
-          <SettingCard
-            {...stylex.props(onboarding ? styles.onboardingCard : null)}
-          >
+          <SettingCard xstyle={onboarding ? styles.onboardingCard : null}>
             {onboarding ? (
               <div {...stylex.props(styles.onboardingBody)}>
                 <div {...stylex.props(styles.onboardingIcon)}>{iconEditor}</div>
@@ -320,7 +318,7 @@ export function OrganizationProfileSection({
                       Also the app and browser tab icon.
                     </SettingRowDescription>
                   </SettingRowText>
-                  <SettingRowControl {...stylex.props(styles.iconControl)}>
+                  <SettingRowControl xstyle={styles.iconControl}>
                     {iconEditor}
                   </SettingRowControl>
                 </SettingRow>
@@ -525,8 +523,7 @@ const styles = stylex.create({
   onboardingCard: {
     marginInline: "auto",
     maxWidth: geometry.card,
-    // Over SettingCard's own value (settingsMedia.over).
-    backgroundColor: { default: null, [settingsMedia.over]: tint.popup76 },
+    backgroundColor: tint.popup76,
   },
   onboardingBody: {
     padding: {

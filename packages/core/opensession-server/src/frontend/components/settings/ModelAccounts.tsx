@@ -756,17 +756,17 @@ function ClaudeAccountRows({ state }: { state: ClaudeAccountsState }) {
         )
         .map((account) => (
           <React.Fragment key={account.id}>
-            <SettingRow {...stylex.props(styles.accountRow)}>
+            <SettingRow xstyle={styles.accountRow}>
               <AccountProviderMark name="claude" />
               <SettingRowText>
                 <div {...stylex.props(styles.accountTitle)}>
-                  <SettingRowTitle {...stylex.props(styles.truncate)}>
+                  <SettingRowTitle xstyle={styles.truncate}>
                     {providerAccountLabel(account)}
                   </SettingRowTitle>
                   <ClaudeAccountStatus a={account} />
                 </div>
                 <SettingRowDescription
-                  {...stylex.props(styles.accountMeta)}
+                  xstyle={styles.accountMeta}
                   title={[
                     "Anthropic",
                     account.plan?.replace("default_claude_", ""),
@@ -818,7 +818,7 @@ function ClaudeAccountRows({ state }: { state: ClaudeAccountsState }) {
                   </>
                 )}
               </SettingRowText>
-              <SettingRowControl {...stylex.props(styles.accountControl)}>
+              <SettingRowControl xstyle={styles.accountControl}>
                 <span {...stylex.props(styles.ownerLabel)}>Used by</span>
                 <OwnerSelect
                   value={account.owner || ""}
@@ -1188,17 +1188,17 @@ function CodexAccountRows({ state }: { state: CodexAccountsState }) {
             ) || left.id.localeCompare(right.id),
         )
         .map((account) => (
-          <SettingRow key={account.id} {...stylex.props(styles.accountRow)}>
+          <SettingRow key={account.id} xstyle={styles.accountRow}>
             <AccountProviderMark name="codex" />
             <SettingRowText>
               <div {...stylex.props(styles.accountTitle)}>
-                <SettingRowTitle {...stylex.props(styles.truncate)}>
+                <SettingRowTitle xstyle={styles.truncate}>
                   {providerAccountLabel(account)}
                 </SettingRowTitle>
                 <CodexAccountStatus account={account} />
               </div>
               <SettingRowDescription
-                {...stylex.props(styles.accountMeta)}
+                xstyle={styles.accountMeta}
                 title={account.valueMasked}
               >
                 OpenAI ·{" "}
@@ -1211,7 +1211,7 @@ function CodexAccountRows({ state }: { state: CodexAccountsState }) {
               </SettingRowDescription>
               <CodexUsageMeters account={account} />
             </SettingRowText>
-            <SettingRowControl {...stylex.props(styles.accountControl)}>
+            <SettingRowControl xstyle={styles.accountControl}>
               <span {...stylex.props(styles.ownerLabel)}>Used by</span>
               <OwnerSelect
                 value={account.owner || ""}
@@ -1492,16 +1492,16 @@ function XaiAccountRows({ state }: { state: XaiAccountsState }) {
             ) || left.id.localeCompare(right.id),
         )
         .map((account) => (
-          <SettingRow key={account.id} {...stylex.props(styles.accountRow)}>
+          <SettingRow key={account.id} xstyle={styles.accountRow}>
             <AccountProviderMark name="xai" />
             <SettingRowText>
               <div {...stylex.props(styles.accountTitle)}>
-                <SettingRowTitle {...stylex.props(styles.truncate)}>
+                <SettingRowTitle xstyle={styles.truncate}>
                   {providerAccountLabel(account)}
                 </SettingRowTitle>
                 <XaiAccountStatus account={account} />
               </div>
-              <SettingRowDescription {...stylex.props(styles.accountMeta)}>
+              <SettingRowDescription xstyle={styles.accountMeta}>
                 xAI · SuperGrok login
                 {renamedEmail(account)}
                 {account.usage?.subscriptionTier
@@ -1510,7 +1510,7 @@ function XaiAccountRows({ state }: { state: XaiAccountsState }) {
               </SettingRowDescription>
               <XaiUsageMeters account={account} />
             </SettingRowText>
-            <SettingRowControl {...stylex.props(styles.accountControl)}>
+            <SettingRowControl xstyle={styles.accountControl}>
               <span {...stylex.props(styles.ownerLabel)}>Used by</span>
               <OwnerSelect
                 value={account.owner || ""}
@@ -1582,7 +1582,7 @@ function ProviderSummaryRow({
               : `${total} account${total === 1 ? "" : "s"} · ${available} available`}
           </SettingRowDescription>
         </SettingRowText>
-        <SettingRowControl {...stylex.props(styles.keyControl)}>
+        <SettingRowControl xstyle={styles.keyControl}>
           {total > 0 && (
             <Button
               size="sm"
@@ -1641,7 +1641,7 @@ export function ProviderAccountsSection({
   return (
     <>
       <SettingsGroupLabel
-        {...stylex.props(onboarding && styles.onboardingLabel)}
+        xstyle={onboarding && styles.onboardingLabel}
         actions={
           <>
             {!onboarding && (
@@ -1758,7 +1758,7 @@ export function ProviderAccountsSection({
         </Modal.Content>
       </Modal.Root>
 
-      <SettingCard {...stylex.props(onboarding ? styles.onboardingCard : null)}>
+      <SettingCard xstyle={onboarding ? styles.onboardingCard : null}>
         {loading ? (
           <LoadingState placement="row">Loading accounts…</LoadingState>
         ) : empty ? (
@@ -1806,9 +1806,7 @@ export function ProviderAccountsSection({
           </>
         )}
       </SettingCard>
-      <SettingsHint
-        {...stylex.props(onboarding ? styles.onboardingHint : null)}
-      >
+      <SettingsHint xstyle={onboarding ? styles.onboardingHint : null}>
         Runs rotate through shared accounts. Personal accounts serve only their
         owner.
       </SettingsHint>
@@ -3357,9 +3355,8 @@ const styles = stylex.create({
       default: null,
       [media.phone]: space.s16,
     },
-    // Over SettingRow's own value (settingsMedia.over).
-    alignItems: { default: null, [settingsMedia.over]: "flex-start" },
-    columnGap: { default: null, [settingsMedia.over]: space.s12 },
+    alignItems: "flex-start",
+    columnGap: space.s12,
   },
   accountTitle: {
     display: "flex",
@@ -3453,8 +3450,7 @@ const styles = stylex.create({
     gap: space.s6,
   },
   onboardingLabel: {
-    // Over SettingsGroupLabel's own value (settingsMedia.over).
-    paddingInline: { default: null, [settingsMedia.over]: space.s24 },
+    paddingInline: space.s24,
   },
   providerError: {
     marginBottom: space.s8,
@@ -3463,9 +3459,8 @@ const styles = stylex.create({
     padding: space.s4,
   },
   onboardingHint: {
-    // Over SettingsHint's own values (settingsMedia.over).
-    marginTop: { default: null, [settingsMedia.over]: space.s16 },
-    paddingInline: { default: null, [settingsMedia.over]: space.s24 },
+    marginTop: space.s16,
+    paddingInline: space.s24,
   },
   form: {
     display: "flex",

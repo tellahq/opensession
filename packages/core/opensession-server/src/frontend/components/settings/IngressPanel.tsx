@@ -233,7 +233,7 @@ function PrivateAppSetup({
   return (
     <>
       {!onboarding && savedDomain && (
-        <SettingCard {...stylex.props(styles.ingressCard)}>
+        <SettingCard xstyle={styles.ingressCard}>
           <SettingRow>
             <SettingRowText>
               <SettingRowTitle>Current address</SettingRowTitle>
@@ -261,13 +261,13 @@ function PrivateAppSetup({
         </SettingCard>
       )}
       <SettingsForm
-        {...stylex.props(
+        xstyle={[
           styles.ingressCard,
           onboarding ? styles.formFlush : styles.formSpaced,
-        )}
+        ]}
       >
         {status === "ready" && !settings.app.domain.credentialConfigured && (
-          <SettingsHint {...stylex.props(styles.flush)}>
+          <SettingsHint xstyle={styles.flush}>
             This address is already working. Its certificate is managed outside
             Open Session.
           </SettingsHint>
@@ -277,7 +277,7 @@ function PrivateAppSetup({
             number={1}
             title="Choose the app domain"
             controls={
-              <SettingsField {...stylex.props(styles.fieldFlush)}>
+              <SettingsField xstyle={styles.fieldFlush}>
                 Domain
                 <Input
                   value={domain}
@@ -337,7 +337,7 @@ function PrivateAppSetup({
                     </SegmentedOption>
                   </Segmented>
                 </div>
-                <SettingsField {...stylex.props(styles.fieldFlush)}>
+                <SettingsField xstyle={styles.fieldFlush}>
                   Certificate email
                   <Input
                     type="email"
@@ -354,7 +354,7 @@ function PrivateAppSetup({
                     onChange={(event) => onEmailChange(event.target.value)}
                   />
                 </SettingsField>
-                <SettingsField {...stylex.props(styles.fieldFlush)}>
+                <SettingsField xstyle={styles.fieldFlush}>
                   {provider === "cloudflare" ? "Cloudflare" : "Vercel"} API
                   token
                   <Input
@@ -371,7 +371,7 @@ function PrivateAppSetup({
                   />
                 </SettingsField>
                 {provider === "vercel" && (
-                  <SettingsField {...stylex.props(styles.fieldFlush)}>
+                  <SettingsField xstyle={styles.fieldFlush}>
                     Team ID{" "}
                     <span {...stylex.props(styles.optional)}>Optional</span>
                     <Input
@@ -457,7 +457,7 @@ function PrivateAppSetup({
               Verify Caddy and the certificate, then try again.
             </InlineAlert>
           )}
-        <SettingsFormActions {...stylex.props(styles.stickyActions)}>
+        <SettingsFormActions xstyle={styles.stickyActions}>
           <Button
             variant="soft"
             disabled={busy || !savedDomain}
@@ -492,7 +492,7 @@ function PrivateAppSetup({
           <div {...stylex.props(styles.detailsBody)}>
             <SetupSteps>
               <SetupStep number={1} title="Choose the app domain">
-                <SettingsField {...stylex.props(styles.fieldFlush)}>
+                <SettingsField xstyle={styles.fieldFlush}>
                   Domain
                   <Input
                     value={domain}
@@ -832,9 +832,7 @@ export function IngressPanel({
     : pendingStatus;
 
   return (
-    <SettingsPanel
-      {...stylex.props(onboarding ? styles.onboardingPanel : styles.panel)}
-    >
+    <SettingsPanel xstyle={onboarding ? styles.onboardingPanel : styles.panel}>
       {!onboarding && !embedded && <SettingsHeader title="Domains" />}
 
       {error && !surface && (
@@ -852,7 +850,7 @@ export function IngressPanel({
                   {domainUrl || "None"}
                 </SettingRowDescription>
               </SettingRowText>
-              <SettingRowControl {...stylex.props(styles.rowActions)}>
+              <SettingRowControl xstyle={styles.rowActions}>
                 {domainSet && <StatusChip {...domainStatus} />}
                 <Button
                   size="sm"
@@ -870,7 +868,7 @@ export function IngressPanel({
                   {callbackUrl || "None"}
                 </SettingRowDescription>
               </SettingRowText>
-              <SettingRowControl {...stylex.props(styles.rowActions)}>
+              <SettingRowControl xstyle={styles.rowActions}>
                 {callbackSet && <StatusChip {...callbackStatus} />}
                 <Button
                   size="sm"
@@ -990,7 +988,7 @@ export function IngressPanel({
                       />
                     ) : (
                       <div {...stylex.props(styles.surfaces)}>
-                        <SettingsForm {...stylex.props(styles.surfaceRow)}>
+                        <SettingsForm xstyle={styles.surfaceRow}>
                           <div {...sx(styles.surfaceTitle, "settings-title")}>
                             Connection method
                           </div>
@@ -1021,7 +1019,7 @@ export function IngressPanel({
                           </Segmented>
                         </SettingsForm>
 
-                        <SettingsForm {...stylex.props(styles.surfaceCard)}>
+                        <SettingsForm xstyle={styles.surfaceCard}>
                           <div {...stylex.props(styles.surfaceHead)}>
                             <div {...sx(styles.surfaceName, "settings-title")}>
                               {method === "custom" ? "Caddy" : "Cloudflare"}
@@ -1091,9 +1089,7 @@ export function IngressPanel({
                                     number={2}
                                     title="Add the callback route"
                                   >
-                                    <SettingsField
-                                      {...stylex.props(styles.fieldFlush)}
-                                    >
+                                    <SettingsField xstyle={styles.fieldFlush}>
                                       Public URL
                                       <Input
                                         key={method}
@@ -1159,9 +1155,7 @@ export function IngressPanel({
                                       protects the token on this server and
                                       starts cloudflared for you.
                                     </p>
-                                    <SettingsField
-                                      {...stylex.props(styles.fieldFlush)}
-                                    >
+                                    <SettingsField xstyle={styles.fieldFlush}>
                                       Tunnel ID
                                       <Input
                                         value={tunnelId}
@@ -1173,9 +1167,7 @@ export function IngressPanel({
                                         }
                                       />
                                     </SettingsField>
-                                    <SettingsField
-                                      {...stylex.props(styles.fieldFlush)}
-                                    >
+                                    <SettingsField xstyle={styles.fieldFlush}>
                                       Tunnel token
                                       <Input
                                         type="password"
@@ -1210,9 +1202,7 @@ export function IngressPanel({
                                     number={1}
                                     title="Choose a separate public domain"
                                     controls={
-                                      <SettingsField
-                                        {...stylex.props(styles.fieldFlush)}
-                                      >
+                                      <SettingsField xstyle={styles.fieldFlush}>
                                         Domain
                                         <Input
                                           key={method}
@@ -1255,7 +1245,7 @@ export function IngressPanel({
                                     controls={
                                       <>
                                         <SettingsField
-                                          {...stylex.props(styles.fieldFlush)}
+                                          xstyle={styles.fieldFlush}
                                         >
                                           Public IPv4 or IPv6 address
                                           <Input
@@ -1356,9 +1346,7 @@ export function IngressPanel({
                               </InlineAlert>
                             )}
 
-                          <SettingsFormActions
-                            {...stylex.props(styles.formActions)}
-                          >
+                          <SettingsFormActions xstyle={styles.formActions}>
                             <Button
                               variant="soft"
                               disabled={
@@ -1579,13 +1567,9 @@ const styles = stylex.create({
     gap: space.s12,
   },
   ingressCard: {
-    // Over the plate's own fill (settingsMedia.over).
     backgroundColor: {
-      default: null,
-      [settingsMedia.over]: {
-        default: color.raised,
-        [media.desktop]: color.panel,
-      },
+      default: color.raised,
+      [media.desktop]: color.panel,
     },
   },
   address: {
@@ -1607,12 +1591,10 @@ const styles = stylex.create({
   },
   flush: {
     margin: 0,
-    // Over SettingsHint's own top margin (settingsMedia.over).
-    marginTop: { default: null, [settingsMedia.over]: 0 },
+    marginTop: 0,
   },
   fieldFlush: {
-    // Over SettingsField's own bottom margin (settingsMedia.over).
-    marginBottom: { default: null, [settingsMedia.over]: 0 },
+    marginBottom: 0,
   },
   modeField: {
     display: "flex",
@@ -1677,8 +1659,7 @@ const styles = stylex.create({
       default: null,
       [media.phone]: "column-reverse",
     },
-    // Over SettingsFormActions's own value (settingsMedia.over).
-    marginTop: { default: null, [settingsMedia.over]: 0 },
+    marginTop: 0,
   },
   actionPhoneFull: {
     width: {
@@ -1719,11 +1700,7 @@ const styles = stylex.create({
   },
   onboardingPanel: {
     marginInline: "auto",
-    // Over SettingsPanel's own value (settingsMedia.over).
-    maxWidth: {
-      default: null,
-      [settingsMedia.over]: settingsSize.onboardingWide,
-    },
+    maxWidth: settingsSize.onboardingWide,
   },
   panel: {
     position: "relative",
@@ -1808,20 +1785,13 @@ const styles = stylex.create({
       default: null,
       [media.desktop]: "space-between",
     },
-    // Over SettingsForm's own spacing, fill and padding (settingsMedia.over).
-    marginBottom: { default: null, [settingsMedia.over]: 0 },
-    gap: { default: null, [settingsMedia.over]: space.s16 },
+    marginBottom: 0,
+    gap: space.s16,
     backgroundColor: {
-      default: null,
-      [settingsMedia.over]: {
-        default: color.raised,
-        [media.desktop]: color.panel,
-      },
+      default: color.raised,
+      [media.desktop]: color.panel,
     },
-    padding: {
-      default: null,
-      [settingsMedia.over]: { default: space.s24, [media.phone]: space.s16 },
-    },
+    padding: { default: space.s24, [media.phone]: space.s16 },
   },
   surfaceTitle: {
     paddingInline: space.s4,
@@ -1846,20 +1816,13 @@ const styles = stylex.create({
   surfaceCard: {
     margin: 0,
     minWidth: 0,
-    // Over SettingsForm's own spacing, fill and padding (settingsMedia.over).
-    marginBottom: { default: null, [settingsMedia.over]: 0 },
-    gap: { default: null, [settingsMedia.over]: space.s16 },
+    marginBottom: 0,
+    gap: space.s16,
     backgroundColor: {
-      default: null,
-      [settingsMedia.over]: {
-        default: color.raised,
-        [media.desktop]: color.panel,
-      },
+      default: color.raised,
+      [media.desktop]: color.panel,
     },
-    padding: {
-      default: null,
-      [settingsMedia.over]: { default: space.s24, [media.phone]: space.s16 },
-    },
+    padding: { default: space.s24, [media.phone]: space.s16 },
   },
   surfaceHead: {
     display: "flex",

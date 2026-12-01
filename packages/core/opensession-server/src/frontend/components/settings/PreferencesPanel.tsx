@@ -461,7 +461,7 @@ function PersonalPromptPanel() {
           // ten-row grey slab, which is the editor's box rather than its
           // contents and reads as a field you have been locked out of.
           <Skeleton label="Loading your prompt">
-            <SettingsSection {...stylex.props(styles.ghostSection)}>
+            <SettingsSection xstyle={styles.ghostSection}>
               <SkeletonBar width="72%" {...stylex.props(styles.ghostLine)} />
               <SkeletonBar width="88%" {...stylex.props(styles.ghostLine)} />
               <SkeletonBar width="46%" {...stylex.props(styles.ghostLine)} />
@@ -475,7 +475,7 @@ function PersonalPromptPanel() {
   return (
     <>
       {label}
-      <SettingsSection {...stylex.props(styles.columnSection)}>
+      <SettingsSection xstyle={styles.columnSection}>
         <Textarea
           rows={10}
           placeholder='e.g. "Keep answers short. Prefer tables."'
@@ -772,7 +772,7 @@ function DictationVocabularySection() {
   return (
     <>
       <SettingsGroupLabel>Dictation words</SettingsGroupLabel>
-      <SettingsSection {...stylex.props(styles.ghostSection)}>
+      <SettingsSection xstyle={styles.ghostSection}>
         <Textarea
           aria-label="Dictation custom vocabulary"
           rows={2}

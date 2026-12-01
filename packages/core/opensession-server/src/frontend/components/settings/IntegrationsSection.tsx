@@ -15,9 +15,7 @@ export function IntegrationsSection() {
   const { status, failed } = setup;
   return (
     <div {...stylex.props(styles.section)}>
-      <SettingsGroupLabel {...stylex.props(styles.firstLabel)}>
-        Apps
-      </SettingsGroupLabel>
+      <SettingsGroupLabel xstyle={styles.firstLabel}>Apps</SettingsGroupLabel>
       {!status ? (
         failed ? (
           <InlineAlert>Couldn&rsquo;t load the integrations.</InlineAlert>
@@ -48,7 +46,6 @@ const styles = stylex.create({
     position: "relative",
   },
   firstLabel: {
-    // Over SettingsGroupLabel's own top margin (settingsMedia.over).
-    marginTop: { default: null, [settingsMedia.over]: 0 },
+    marginTop: 0,
   },
 });

@@ -216,7 +216,7 @@ export function NotificationsPanel() {
           />
         ))}
       </SettingCard>
-      <SettingsHint {...stylex.props(alertError ? styles.hintError : null)}>
+      <SettingsHint xstyle={alertError ? styles.hintError : null}>
         {alertError || "Everything still lands in your inbox."}
       </SettingsHint>
     </SettingsPanel>
@@ -233,7 +233,6 @@ const styles = stylex.create({
     flexShrink: 0,
   },
   hintError: {
-    // Over SettingsHint's own value (settingsMedia.over).
-    color: { default: null, [settingsMedia.over]: color.red },
+    color: color.red,
   },
 });

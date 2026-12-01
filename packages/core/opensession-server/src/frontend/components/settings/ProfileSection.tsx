@@ -84,7 +84,7 @@ export function ProfileSection() {
 
   return (
     <>
-      <SettingsGroupLabel {...stylex.props(styles.firstLabel)}>
+      <SettingsGroupLabel xstyle={styles.firstLabel}>
         Profile
       </SettingsGroupLabel>
       {loadError ? (
@@ -115,7 +115,7 @@ export function ProfileSection() {
 function ProfileSkeleton() {
   return (
     <Skeleton label="Loading your profile">
-      <SettingsForm {...stylex.props(styles.profileCard)}>
+      <SettingsForm xstyle={styles.profileCard}>
         <SkeletonBar {...stylex.props(styles.ghostPicture)} />
         <SkeletonBar {...stylex.props(styles.ghostName)} />
       </SettingsForm>
@@ -240,7 +240,7 @@ function ProfileCard({
 
   return (
     <>
-      <SettingsForm {...stylex.props(styles.profileCard)}>
+      <SettingsForm xstyle={styles.profileCard}>
         {/* The whole portrait opens the editor, with the badge as the mark
 				    that says so. A badge that is the only target makes a 28px hit
 				    area out of a 80px one, and the picture is what the eye goes to
@@ -457,14 +457,12 @@ const styles = stylex.create({
     width: "max-content",
   },
   firstLabel: {
-    // Over SettingsGroupLabel's own top margin (settingsMedia.over).
-    marginTop: { default: null, [settingsMedia.over]: 0 },
+    marginTop: 0,
   },
   profileCard: {
     alignItems: "center",
     paddingBlock: space.s32,
-    // Over SettingsForm's own value (settingsMedia.over).
-    gap: { default: null, [settingsMedia.over]: 0 },
+    gap: 0,
   },
   ghostPicture: {
     width: settingsSize.profilePicture,

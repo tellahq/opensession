@@ -257,7 +257,7 @@ export function ShortcutsPanel() {
     const conflicted = conflict?.id === id ? conflict : null;
 
     return (
-      <SettingRow key={id} {...stylex.props(styles.row)}>
+      <SettingRow key={id} xstyle={styles.row}>
         <SettingRowText>
           <SettingRowTitle>{command.title}</SettingRowTitle>
           <SettingRowDescription>{command.description}</SettingRowDescription>
@@ -285,7 +285,7 @@ export function ShortcutsPanel() {
             </InlineAlert>
           )}
         </SettingRowText>
-        <SettingRowControl {...stylex.props(styles.control)}>
+        <SettingRowControl xstyle={styles.control}>
           {keys.length === 0 && recording?.id !== id && (
             <div {...stylex.props(styles.chordRow)}>
               <span {...stylex.props(styles.unassigned)}>Unassigned</span>
@@ -516,8 +516,7 @@ const styles = stylex.create({
     gap: space.s4,
   },
   row: {
-    // Over SettingRow's own value (settingsMedia.over).
-    alignItems: { default: null, [settingsMedia.over]: "flex-start" },
+    alignItems: "flex-start",
   },
   meta: {
     // Supporting copy: selectable, as base.css makes .text-supporting.
@@ -575,11 +574,15 @@ const styles = stylex.create({
     color: color.faint,
   },
   searchInput: {
-    // The edge still takes the accent on focus.
     borderRadius: radius.pill,
     ["cornerShape"]: "round",
-    borderColor: { default: color.transparent, ":focus": color.accent },
-    backgroundColor: color.settingsPlate,
+    // The plate at rest; hover and focus still deepen it as Input's own do.
+    backgroundColor: {
+      default: color.settingsPlate,
+      ":hover": { default: null, [media.hover]: color.pressed },
+      ":focus": color.pressed,
+      ":disabled": color.hover,
+    },
     paddingLeft: space.s40,
     "::-webkit-search-cancel-button": { display: "none" },
   },

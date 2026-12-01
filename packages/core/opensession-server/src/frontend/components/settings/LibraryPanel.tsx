@@ -355,7 +355,7 @@ export function LibraryPanel() {
 
   if (error)
     return (
-      <SettingsPanel {...stylex.props(styles.widePanel)}>
+      <SettingsPanel xstyle={styles.widePanel}>
         {header}
         <InlineAlert>{error}</InlineAlert>
       </SettingsPanel>
@@ -363,14 +363,14 @@ export function LibraryPanel() {
 
   if (!entries)
     return (
-      <SettingsPanel {...stylex.props(styles.widePanel)}>
+      <SettingsPanel xstyle={styles.widePanel}>
         {header}
         <CatalogSkeleton />
       </SettingsPanel>
     );
 
   return (
-    <SettingsPanel {...stylex.props(styles.widePanel)}>
+    <SettingsPanel xstyle={styles.widePanel}>
       {header}
       <div {...stylex.props(styles.search)}>
         <Input
@@ -401,7 +401,7 @@ export function LibraryPanel() {
               ))}
             </div>
           </div>
-          <SettingsHint {...stylex.props(styles.hint)}>
+          <SettingsHint xstyle={styles.hint}>
             {TYPE_BLURB[group.type]}
           </SettingsHint>
         </section>
@@ -504,15 +504,13 @@ const styles = stylex.create({
     color: color.dim,
   },
   widePanel: {
-    // Over SettingsPanel's own value (settingsMedia.over).
-    maxWidth: { default: null, [settingsMedia.over]: "none" },
+    maxWidth: "none",
   },
   search: {
     paddingInline: space.s20,
   },
   hint: {
-    // Over SettingsHint's own values (settingsMedia.over).
-    marginTop: { default: null, [settingsMedia.over]: space.s16 },
-    paddingInline: { default: null, [settingsMedia.over]: 0 },
+    marginTop: space.s16,
+    paddingInline: 0,
   },
 });
