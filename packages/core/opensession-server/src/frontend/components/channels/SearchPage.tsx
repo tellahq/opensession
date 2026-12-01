@@ -25,7 +25,7 @@ import { ConversationGlyph } from "./ConversationList";
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 type Sort = "score" | "timestamp";
 
-const SEARCH_GLYPH = <IconSearch size={40} />;
+const SEARCH_GLYPH = <IconSearch size={22} />;
 
 /**
  * Search: Slack's message search as the person, from the field at the top.

@@ -632,6 +632,7 @@ export function Prs({
         </div>
         {sections.length === 0 ? (
           <EmptyState
+            placement="page"
             icon={<IconPullRequest size={22} />}
             title={
               query

@@ -486,7 +486,8 @@ export function ChannelsPage({
   if (payload && !payload.connected)
     return (
       <EmptyState
-        className="m-auto max-w-sm"
+        placement="page"
+        className="mx-auto"
         icon={<IconHash size={22} />}
         title="Connect Slack"
         action={
