@@ -59,11 +59,9 @@ const styles = stylex.create({
  * way macOS pairs a rounded text field with a capsule button. The shape is
  * what says which is a well you type into and which a plate you press.
  *
- * The fill is `bg-surface` — the page's own surface, so a field reads as a
- * well cut into the group it sits in rather than another raised card. Focus
- * moves the border to the accent instead of adding a ring: the accent is ink
- * now, so a full-strength border is legible in both themes and costs no
- * layout.
+ * The well is filled, not outlined: translucent ink that deepens under the
+ * pointer and while you type, with no border and no accent ring. See
+ * `field.base` in field-styles.ts.
  */
 
 /** `inline` renames a label in place: see `field.inline`. */

@@ -266,10 +266,12 @@ export function SlackText({
   /** Type size and ink, for text smaller than a message's. */
   className?: string;
 }) {
+  // Regular, as Slack sets message text: the app's medium reads as bold
+  // across a column of running text.
   return (
     <div
       className={cn(
-        "select-text whitespace-pre-wrap break-words text-body leading-body text-fg",
+        "select-text whitespace-pre-wrap break-words text-body leading-body font-normal text-fg",
         className,
       )}
     >

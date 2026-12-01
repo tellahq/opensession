@@ -165,4 +165,36 @@ describe("notification inbox on this device", () => {
       "session:c",
     ]);
   });
+
+  test("mark all as done moves every open row, and undo puts them back", async () => {
+    serverThreads = [
+      thread("a"),
+      thread("b", { unread: false }),
+      thread("c", { done: true, unread: false }),
+    ];
+    store.refreshNotifications();
+    await settle();
+    const undo = store.markAllNotificationsDone();
+    const state = () =>
+      store.getNotificationState().threads.map((t) => [t.id, t.done, t.unread]);
+    expect(state()).toEqual([
+      ["session:a", true, false],
+      ["session:b", true, false],
+      ["session:c", true, false],
+    ]);
+    expect(marks).toContainEqual({
+      user: "Ada",
+      ids: ["session:a", "session:b"],
+      done: true,
+    });
+    undo?.();
+    expect(state()).toEqual([
+      ["session:a", false, true],
+      ["session:b", false, false],
+      ["session:c", true, false],
+    ]);
+    expect(store.markAllNotificationsDone()).not.toBeNull();
+    store.markAllNotificationsDone();
+    expect(store.markAllNotificationsDone()).toBeNull();
+  });
 });

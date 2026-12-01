@@ -19,6 +19,7 @@ import {
   IconCopy,
   IconFeed,
   IconDatabase,
+  IconDesk,
   IconFile,
   IconGear,
   IconInbox,
@@ -45,6 +46,8 @@ interface BuildAppCommandActionsOptions {
   openNextChat: () => void;
   restorableArchived: UnifiedSession[];
   sidebarCollapsed: boolean;
+  /** The sidebar cannot be hidden here (lib/sidebar-stays-open.ts). */
+  sidebarLocked: boolean;
   navigate: ReturnType<typeof useAppRoute>["navigate"];
   openPalette: () => void;
   handleNewSession: ReturnType<
@@ -61,6 +64,7 @@ interface BuildAppCommandActionsOptions {
   >["archive"]["reopenLastArchived"];
   toggleSidebarCollapsed: () => void;
   showToast: (message: string) => void;
+  openDesk: () => void;
 }
 
 export function buildAppCommandActions({
@@ -72,6 +76,7 @@ export function buildAppCommandActions({
   openNextChat,
   restorableArchived,
   sidebarCollapsed,
+  sidebarLocked,
   navigate,
   openPalette,
   handleNewSession,
@@ -80,6 +85,7 @@ export function buildAppCommandActions({
   reopenLastArchived,
   toggleSidebarCollapsed,
   showToast,
+  openDesk,
 }: BuildAppCommandActionsOptions): CommandPaletteAction[] {
   // Same target as the ⌘G/⌘⇧G chords: the primary branch's PR, else the
   // first linked repo PR on a multi-repo session.
@@ -228,6 +234,16 @@ export function buildAppCommandActions({
         ]
       : []),
     {
+      id: "desk",
+      label: "Open Desk",
+      description: "Coordinate your other sessions from one place",
+      category: "Navigate",
+      keywords: ["coordinator", "concierge", "assistant"],
+      shortcut: shortcutPrimaryKeys("desk") ?? undefined,
+      icon: <IconDesk size={20} />,
+      run: openDesk,
+    },
+    {
       id: "tasks",
       label: "Tasks",
       description: "Open your task list",
@@ -236,16 +252,20 @@ export function buildAppCommandActions({
       icon: <IconListCircles size={20} />,
       run: () => navigate({ view: "tasks" }),
     },
-    {
-      id: "toggle-sidebar",
-      label: sidebarCollapsed ? "Show sidebar" : "Hide sidebar",
-      description: "Toggle the workspace sidebar",
-      category: "Actions",
-      keywords: ["toggle", "panel", "navigation"],
-      shortcut: shortcutPrimaryKeys("sidebar-toggle") ?? undefined,
-      icon: <IconSidebarLeft size={20} />,
-      run: toggleSidebarCollapsed,
-    },
+    ...(sidebarLocked
+      ? []
+      : [
+          {
+            id: "toggle-sidebar",
+            label: sidebarCollapsed ? "Show sidebar" : "Hide sidebar",
+            description: "Toggle the workspace sidebar",
+            category: "Actions",
+            keywords: ["toggle", "panel", "navigation"],
+            shortcut: shortcutPrimaryKeys("sidebar-toggle") ?? undefined,
+            icon: <IconSidebarLeft size={20} />,
+            run: toggleSidebarCollapsed,
+          } satisfies CommandPaletteAction,
+        ]),
     {
       id: "toggle-theme",
       label: `Switch to ${currentTheme === "dark" ? "light" : "dark"} mode`,
