@@ -29,11 +29,9 @@ describe("context fill", () => {
     const fill = contextFill(usage);
     expect(fill.limit).toBe(440_000);
     expect(fill.frac).toBe(0.25);
-    expect(fill.tone.text).toBe("text-dim");
+    expect(fill.tone).toBe("dim");
     // Nearly at the compaction point is routine, not an alarm.
-    expect(contextFill({ ...usage, contextTokens: 430_000 }).tone.text).toBe(
-      "text-dim",
-    );
+    expect(contextFill({ ...usage, contextTokens: 430_000 }).tone).toBe("dim");
   });
 
   test("falls back to the window when nothing compacts earlier", () => {
@@ -45,7 +43,7 @@ describe("context fill", () => {
     });
     expect(fill.limit).toBe(200_000);
     expect(fill.compacts).toBe(false);
-    expect(fill.tone.text).toBe("text-red");
+    expect(fill.tone).toBe("red");
   });
 });
 

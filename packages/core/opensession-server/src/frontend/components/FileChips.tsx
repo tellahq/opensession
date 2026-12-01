@@ -2,10 +2,51 @@ import React from "react";
 import { extBadge, formatBytes, type FileAttachment } from "../lib/images";
 import type { PendingFileProgress } from "../lib/attachments";
 import * as stylex from "@stylexjs/stylex";
+import { media } from "../ui/tokens.stylex";
 import { fileChip, FileChipRemove } from "../ui/file-chip";
-import { cn } from "../ui/cn";
 import { SkeletonBar } from "../ui/state";
-import { sx } from "../ui/sx";
+import {
+  color,
+  motion,
+  opacity,
+  space,
+  stroke,
+  tint,
+} from "../ui/tokens.stylex";
+
+const breathe = stylex.keyframes({ "50%": { opacity: 0.5 } });
+
+const styles = stylex.create({
+  /** A card still being read: it breathes like every skeleton. */
+  pulse: {
+    animationName: breathe,
+    animationDuration: motion.breath,
+    animationTimingFunction: motion.breathEase,
+    animationIterationCount: "infinite",
+  },
+  clip: { overflow: "hidden" },
+  badgeLoading: { backgroundColor: color.hover },
+  badgeUploading: { opacity: opacity.glyphMuted },
+  numeric: { fontVariantNumeric: "tabular-nums" },
+  /** The bar along the card's foot, so the chip keeps its resting height. */
+  track: {
+    position: "absolute",
+    insetInline: 0,
+    bottom: 0,
+    height: stroke.bar,
+    backgroundColor: tint.fg8,
+  },
+  fill: {
+    display: "block",
+    height: "100%",
+    backgroundColor: color.accent,
+    transitionProperty: { default: "width", [media.reducedMotion]: "none" },
+    transitionDuration: motion.long,
+    transitionTimingFunction: motion.ease,
+  },
+  /** Before the first byte lands: a fifth of the bar, breathing. */
+  fillWaiting: { width: "20%" },
+});
 
 interface Props {
   files: FileAttachment[];
@@ -70,12 +111,12 @@ export function FileChips({
           return (
             <div
               key={`staging-${i}`}
-              {...sx([fileChip.card, fileChip.removable], "animate-pulse")}
+              {...stylex.props(fileChip.card, fileChip.removable, styles.pulse)}
             >
-              <span {...sx(fileChip.badge, "bg-hover")} />
+              <span {...stylex.props(fileChip.badge, styles.badgeLoading)} />
               <span {...stylex.props(fileChip.meta)}>
-                <SkeletonBar className="w-24" />
-                <SkeletonBar line="supporting" className="w-12" />
+                <SkeletonBar width="6rem" />
+                <SkeletonBar line="supporting" width="3rem" />
               </span>
               {cancelButton(i)}
             </div>
@@ -84,15 +125,15 @@ export function FileChips({
         return (
           <div
             key={`staging-${i}`}
-            {...sx([fileChip.card, fileChip.removable], "overflow-hidden")}
+            {...stylex.props(fileChip.card, fileChip.removable, styles.clip)}
             title={upload.name}
           >
-            <span {...sx(fileChip.badge, "opacity-60")}>
+            <span {...stylex.props(fileChip.badge, styles.badgeUploading)}>
               {extBadge(upload.name)}
             </span>
             <span {...stylex.props(fileChip.meta)}>
               <span {...stylex.props(fileChip.name)}>{upload.name}</span>
-              <span {...sx(fileChip.sub, "tabular-nums")}>
+              <span {...stylex.props(fileChip.sub, styles.numeric)}>
                 {percent > 0
                   ? `${percent}% of ${formatBytes(upload.size)}`
                   : `Uploading ${formatBytes(upload.size)}…`}
@@ -104,12 +145,12 @@ export function FileChips({
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={percent}
-              className="absolute inset-x-0 bottom-0 h-1 bg-fg/8"
+              {...stylex.props(styles.track)}
             >
               <span
-                className={cn(
-                  "block h-full bg-accent transition-[width] duration-long ease-standard motion-reduce:transition-none",
-                  percent === 0 && "w-1/5 animate-pulse",
+                {...stylex.props(
+                  styles.fill,
+                  percent === 0 && [styles.fillWaiting, styles.pulse],
                 )}
                 style={percent > 0 ? { width: `${percent}%` } : undefined}
               />
