@@ -6,6 +6,7 @@ import { errorMessage } from "../../lib/error-message";
 import { localTime, timeDifference, viewerOffset } from "../../lib/person-time";
 import { useSlackConversations } from "../../lib/slack-conversations";
 import * as stylex from "@stylexjs/stylex";
+import { channelState } from "../../lib/channel-page";
 import { Button } from "../../ui/button";
 import { classString } from "../../ui/sx";
 import { color, radius, space, text, weight } from "../../ui/tokens.stylex";
@@ -123,7 +124,7 @@ function PersonCardBody({
       {error ? (
         <p {...stylex.props(styles.note)}>{error}</p>
       ) : !person ? (
-        <LoadingState style={{ paddingBlock: space.s8 }} />
+        <LoadingState xstyle={channelState.pad8} />
       ) : (
         <>
           {person.deleted ? (

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  MIN_CLAUDE_CODE_VERSION,
   claudeCodeVersionSatisfies,
   ensureClaudeCodeVersion,
   parseClaudeCodeVersion,
@@ -34,6 +35,22 @@ describe("Claude Code version", () => {
     expect(claudeCodeVersionSatisfies("2.1.1000", "2.1.280")).toBe(true);
     expect(claudeCodeVersionSatisfies("2.2.0", "2.1.280")).toBe(true);
     expect(claudeCodeVersionSatisfies("garbage", "2.1.280")).toBeNull();
+  });
+
+  // The Mac app runs its own server with the Claude Code named in this file,
+  // and turns off `claude update` for it. Raising the minimum past that
+  // version would leave "This Mac" with a CLI the server refuses: move the
+  // app forward first (packages/clients/mac/scripts/pin-local-tools.js).
+  test("the Mac app downloads a version this release supports", async () => {
+    const pins: { claude: { version: string } } = await Bun.file(
+      new URL(
+        "../../../../clients/mac/src/local-tools-pins.json",
+        import.meta.url,
+      ),
+    ).json();
+    expect(
+      claudeCodeVersionSatisfies(pins.claude.version, MIN_CLAUDE_CODE_VERSION),
+    ).toBe(true);
   });
 
   test("leaves a current CLI alone", async () => {

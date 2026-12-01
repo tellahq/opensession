@@ -293,10 +293,10 @@ export function SlackText({
 }
 
 const styles = stylex.create({
-  // Regular, as Slack sets message text: the app's medium reads as bold
-  // across a column of running text.
+  // The weight a session's chat prose takes (.markdown, 450): the app's
+  // medium reads as bold across a column of running text.
   text: {
-    fontWeight: weight.regular,
+    fontWeight: channelScale.proseWeight,
     userSelect: "text",
     whiteSpace: "pre-wrap",
     overflowWrap: "break-word",
@@ -304,7 +304,7 @@ const styles = stylex.create({
     lineHeight: leading.body,
     color: color.fg,
   },
-  bold: { fontWeight: weight.bold },
+  bold: { fontWeight: weight.strong },
   /** Inline code: Slack's red monospace on a soft well. */
   code: {
     borderRadius: radius.sm,

@@ -22,7 +22,7 @@ import {
 } from "../../lib/slack-conversations";
 import { Button } from "../../ui/button";
 import * as stylex from "@stylexjs/stylex";
-import { channelPage } from "../../lib/channel-page";
+import { channelPage, channelState } from "../../lib/channel-page";
 import { focusStyles } from "../../ui/focus-styles";
 import { classString } from "../../ui/sx";
 import {
@@ -36,7 +36,7 @@ import {
   text,
 } from "../../ui/tokens.stylex";
 import { ListRow } from "../../ui/list-row";
-import { PageLayout } from "../../ui/page";
+import { Page } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { toast } from "../../ui/toast";
 import { IconInbox } from "../icons";
@@ -179,18 +179,19 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
   }, []);
 
   return (
-    <PageLayout
+    <Page
       title="Unreads"
-      actions={
+      count={ids.length || null}
+      action={
         ids.length > 0 && (
-          <Button variant="soft" onClick={() => void markAllRead()}>
+          <Button size="sm" variant="ghost" onClick={() => void markAllRead()}>
             Mark all read
           </Button>
         )
       }
     >
       {!payload && !error ? (
-        <LoadingState style={{ paddingBlock: space.s48 }} />
+        <LoadingState xstyle={channelState.pad48} />
       ) : error && !payload ? (
         <InlineAlert appearance="plain">{error}</InlineAlert>
       ) : !shown.length ? (
@@ -251,11 +252,11 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
                 </div>
                 <div {...stylex.props(channelPage.card)}>
                   {!slice ? (
-                    <LoadingState style={{ paddingBlock: space.s24 }} />
+                    <LoadingState xstyle={channelState.pad24} />
                   ) : "error" in slice ? (
                     <InlineAlert
                       appearance="plain"
-                      style={{ padding: space.s12 }}
+                      xstyle={channelState.inCard}
                     >
                       {slice.error}
                     </InlineAlert>
@@ -293,7 +294,7 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
           })}
         </div>
       )}
-    </PageLayout>
+    </Page>
   );
 }
 

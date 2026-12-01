@@ -8,7 +8,12 @@ import type {
 import { fetchSlackUsers } from "../../lib/api/shipped-changes";
 import { fetchPermalink, fileSrc } from "../../lib/api/slack-channels";
 import { openLightbox } from "../../lib/media-lightbox";
-import { messageTime, replySummary, timeAgo } from "../../lib/channel-messages";
+import {
+  fullDate,
+  messageTime,
+  replySummary,
+  timeAgo,
+} from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { copyToClipboard } from "../../lib/share-link";
 import { Button } from "../../ui/button";
@@ -43,7 +48,6 @@ import { Tooltip } from "../../ui/tooltip";
 import {
   IconCopy,
   IconDotsVertical,
-  IconFile,
   IconArrowRight,
   IconLink,
   IconMail,
@@ -59,7 +63,10 @@ import {
 import { UserAvatar } from "../UserAvatar";
 import { ChannelComposer } from "./ChannelComposer";
 import { VideoPlayer } from "../media/VideoPlayer";
+import { AudioClip, FileCard } from "./MessageFileCards";
 import { EmojiPicker } from "./EmojiPicker";
+import { emojiByChar } from "../../lib/emoji";
+import { noteEmojiUse } from "../../lib/emoji-frequent-pref";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
 import { SlackText } from "./SlackText";
@@ -160,7 +167,14 @@ function MessageVideo({
   );
 }
 
-function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
+function Files({
+  files,
+  onOpenImage,
+}: {
+  files: NonNullable<ChannelMessage["files"]>;
+  /** Opens the image viewer at the nth image; else the app's lightbox. */
+  onOpenImage?: (index: number) => void;
+}) {
   // The message's images, browsed together in the app's lightbox.
   const images = files.flatMap((file) =>
     !file.video && file.thumb
@@ -179,14 +193,12 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
       return;
     event.preventDefault();
     const src = fileSrc(file.full ?? file.thumb ?? "");
-    openLightbox(
-      images,
-      Math.max(
-        0,
-        images.findIndex((image) => image.src === src),
-      ),
-      event.currentTarget.querySelector("img"),
+    const index = Math.max(
+      0,
+      images.findIndex((image) => image.src === src),
     );
+    if (onOpenImage) onOpenImage(index);
+    else openLightbox(images, index, event.currentTarget.querySelector("img"));
   };
   return (
     <div {...stylex.props(styles.files)}>
@@ -214,17 +226,10 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
               />
             </a>
           </div>
+        ) : file.audio ? (
+          <AudioClip key={index} file={file} audio={file.audio} />
         ) : (
-          <a
-            key={index}
-            href={file.permalink}
-            target="_blank"
-            rel="noreferrer"
-            {...stylex.props(styles.fileChip)}
-          >
-            <IconFile size={20} className={classString(styles.fileGlyph)} />
-            <span {...stylex.props(styles.truncate)}>{file.name}</span>
-          </a>
+          <FileCard key={index} file={file} />
         ),
       )}
     </div>
@@ -313,6 +318,7 @@ export function ChannelMessageRow({
   onPin,
   onRemind,
   onJump,
+  onOpenImage,
   inThread = false,
   highlight = false,
   className,
@@ -324,6 +330,8 @@ export function ChannelMessageRow({
   onReact?: (name: string, emoji?: string) => void;
   /** Absent inside a thread. */
   onOpenThread?: () => void;
+  /** Opens one of its images in the image viewer. */
+  onOpenImage?: (index: number) => void;
   threadOpen?: boolean;
   /** The person's own message is open in the editor. */
   editing?: boolean;
@@ -495,12 +503,14 @@ export function ChannelMessageRow({
               style={{ borderRadius: radius.md }}
             />
           ) : (
-            <span
-              // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
-              {...stylex.props(styles.gutterTime)}
-            >
-              {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
-            </span>
+            <Tooltip label={fullDate(message.ts)}>
+              <span
+                // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
+                {...stylex.props(styles.gutterTime)}
+              >
+                {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
+              </span>
+            </Tooltip>
           )}
         </div>
         <div {...stylex.props(styles.body)}>
@@ -545,9 +555,11 @@ export function ChannelMessageRow({
                   {messageTime(message.ts)}
                 </ListRow>
               ) : (
-                <span {...stylex.props(styles.time)}>
-                  {messageTime(message.ts)}
-                </span>
+                <Tooltip label={fullDate(message.ts)}>
+                  <span {...stylex.props(styles.time)}>
+                    {messageTime(message.ts)}
+                  </span>
+                </Tooltip>
               )}
             </div>
           )}
@@ -580,7 +592,9 @@ export function ChannelMessageRow({
             </>
           )}
           {!!message.blocks?.length && <RichBlocks blocks={message.blocks} />}
-          {!!message.files?.length && <Files files={message.files} />}
+          {!!message.files?.length && (
+            <Files files={message.files} onOpenImage={onOpenImage} />
+          )}
           {!!message.attachments?.length && (
             <RichAttachments attachments={message.attachments} />
           )}
@@ -705,7 +719,11 @@ export function ChannelMessageRow({
               <ContextMenu.Item
                 key={name}
                 aria-label={`React with :${name}:`}
-                onClick={() => onReact(name, char)}
+                onClick={() => {
+                  onReact(name, char);
+                  const entry = emojiByChar(char);
+                  if (entry) noteEmojiUse(entry);
+                }}
                 className={classString(styles.quickReaction)}
               >
                 {char}
@@ -813,28 +831,6 @@ const styles = stylex.create({
     maxWidth: "100%",
     objectFit: "contain",
   },
-  fileChip: {
-    display: "inline-flex",
-    width: "fit-content",
-    maxWidth: "100%",
-    alignItems: "center",
-    gap: space.s8,
-    borderRadius: radius.lg,
-    ["cornerShape"]: corner.squircle,
-    borderWidth: stroke.hairline,
-    borderStyle: "solid",
-    borderColor: color.line,
-    paddingInline: space.s12,
-    paddingBlock: space.s8,
-    fontSize: text.body,
-    color: color.fg,
-    textDecoration: "none",
-    backgroundColor: {
-      default: null,
-      ":hover": { default: null, [media.hover]: color.hover },
-    },
-  },
-  fileGlyph: { flexShrink: 0, color: color.dim },
   truncate: {
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -926,14 +922,14 @@ const styles = stylex.create({
   author: {
     fontSize: text.body,
     lineHeight: leading.body,
-    fontWeight: weight.bold,
+    fontWeight: weight.strong,
     color: color.fg,
   },
   authorText: {
     userSelect: "text",
     fontSize: text.body,
     lineHeight: leading.body,
-    fontWeight: weight.bold,
+    fontWeight: weight.strong,
     color: color.fg,
   },
   app: {

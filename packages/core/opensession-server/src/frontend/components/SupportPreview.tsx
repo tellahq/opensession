@@ -1,5 +1,4 @@
 import * as stylex from "@stylexjs/stylex";
-import { classString } from "../ui/sx";
 import { geometry, space } from "../ui/tokens.stylex";
 import { AGENT_NAME } from "../lib/brand";
 import React, { useEffect, useRef, useState } from "react";
@@ -185,7 +184,7 @@ export function SupportPreview({
         {startError && (
           <InlineAlert
             appearance="plain"
-            className={classString(styles.alert)}
+            xstyle={styles.alert}
             onRetry={() => handleStart(prompt, lastStartOpts.current)}
             onDismiss={() => setStartError(null)}
           >

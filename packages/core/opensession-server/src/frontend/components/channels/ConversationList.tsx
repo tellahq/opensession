@@ -662,7 +662,7 @@ export function ConversationList({
           mentions={activity.items ?? []}
           unreads={unreads}
         />
-        <InlineAlert appearance="plain" className={classString(styles.alert)}>
+        <InlineAlert appearance="plain" xstyle={styles.alert}>
           {error}
         </InlineAlert>
       </div>

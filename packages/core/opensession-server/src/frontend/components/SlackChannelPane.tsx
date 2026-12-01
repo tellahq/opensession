@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { Button } from "../ui/button";
 import { focusStyles } from "../ui/focus-styles";
-import { classString, sx } from "../ui/sx";
+import { sx } from "../ui/sx";
 import {
   color,
   corner,
@@ -323,7 +323,7 @@ export function SlackChannelPane({
         </div>
       </div>
       {error && (
-        <InlineAlert appearance="plain" className={classString(styles.alert)}>
+        <InlineAlert appearance="plain" xstyle={styles.alert}>
           {error}
         </InlineAlert>
       )}

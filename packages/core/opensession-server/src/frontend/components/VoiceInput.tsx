@@ -12,7 +12,22 @@ import { IconMic, IconStopSquare, IconX } from "./icons";
 import { Tooltip } from "../ui/tooltip";
 import { Spinner } from "../ui/spinner";
 import { PRODUCT_NAME } from "../lib/brand";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../ui/visually-hidden";
+import { voice } from "../lib/composer.stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
 import { duration, ease } from "../ui/motion";
 import { PaletteIconButton } from "../ui/palette-icon-button";
 import { Button } from "../ui/button";
@@ -45,31 +60,117 @@ const BAR_COUNT = 9;
  *  the oldest on the left. */
 const WIDE_BAR_COUNT = 64;
 
-/* While live, the mic becomes a solid red pill beside the host's send
-   control: discard ×, the meter, then stop (keeps the text). The microphone
-   is picked in Settings, not here. The field stays visible and editable above:
-   the transcript is appended to the draft when the clip ends. */
-const LIVE = "inline-flex shrink-0 items-center gap-1";
-/** A phone has no room beside the model pill, so there the row takes the
- *  whole toolbar instead (the host hides its other controls). */
-const LIVE_WIDE = "flex min-w-0 flex-1 items-center gap-1";
-/* Red is the recording light. White on --red clears 4.5:1 in both themes,
-   the same pairing as the danger-strong button. */
-const RECORD_PILL =
-  "inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-red px-1 text-white plate-sheen phone:h-11";
-const RECORD_PILL_WIDE = "min-w-0 flex-1";
+const styles = stylex.create({
+  /* While live, the mic becomes a solid red pill beside the host's send
+     control: discard ×, the meter, then stop (keeps the text). The microphone
+     is picked in Settings, not here. The field stays visible and editable
+     above: the transcript is appended to the draft when the clip ends. */
+  live: {
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+  /** A phone has no room beside the model pill, so there the row takes the
+   *  whole toolbar instead (the host hides its other controls). */
+  liveWide: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    alignItems: "center",
+    gap: space.s4,
+  },
+  /* Red is the recording light. White on --red clears 4.5:1 in both themes,
+     the same pairing as the danger-strong button. */
+  recordPill: {
+    display: "inline-flex",
+    height: { default: controlHeight.xl, [media.phone]: controlHeight.touch },
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    backgroundColor: color.red,
+    backgroundImage: shadow.plateSheen,
+    paddingInline: space.s4,
+    color: color.onRed,
+  },
+  recordPillWide: { minWidth: 0, flex: "1 1 0%" },
+  /* The meter: oldest samples on the left, the newest by the stop button. */
+  meter: {
+    display: "flex",
+    height: space.s20,
+    alignItems: "center",
+    gap: space.s4,
+    paddingInline: space.s4,
+  },
+  meterWide: {
+    minWidth: 0,
+    flex: "1 1 0%",
+    justifyContent: "flex-end",
+    overflow: "hidden",
+  },
+  /* Waveform bars. Bars without a sample yet are a 4px dot; live ones get
+     their height inline from the level meter. */
+  bar: {
+    width: space.s4,
+    height: space.s4,
+    flexShrink: 0,
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    backgroundColor: tint.white70,
+  },
+  barLive: {
+    backgroundColor: color.onRed,
+    transitionProperty: "height",
+    transitionDuration: voice.meter,
+    transitionTimingFunction: "linear",
+  },
+  spinnerSlot: {
+    display: "inline-flex",
+    width: { default: controlHeight.md, [media.phone]: controlHeight.lg },
+    height: { default: controlHeight.md, [media.phone]: controlHeight.lg },
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  /** The idle mic's glyph on a phone: 20px, or 22px where the host's other
+   *  glyphs keep theirs (an expanded composer). */
+  glyphSm: {
+    width: { default: null, [media.phone]: space.s20 },
+    height: { default: null, [media.phone]: space.s20 },
+  },
+  /** Errors show as a small bubble above the control. */
+  error: {
+    position: "absolute",
+    bottom: `calc(100% + ${space.s8})`,
+    right: 0,
+    zIndex: voice.errorLayer,
+    whiteSpace: "nowrap",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: tint.red40,
+    backgroundColor: color.redSoft,
+    paddingInline: space.s10,
+    paddingBlock: space.s6,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.red,
+  },
+});
+
 /* The × and stop inside the red pill: full white glyphs on a white wash (the
    media variant; the overlay's 60% ink is too faint on red), drawn as circles
-   so the wash sits concentric with the pill's round ends. */
-const PILL_BUTTON = "rounded-full [corner-shape:round]";
-
-/* Waveform bars. Colour lives on the variant, never alongside a second colour
-   utility on the same element. Two of those don't compose, the sheet's order
-   decides the winner. Bars without a sample yet are a 4px dot; live ones get
-   their height inline from the level meter. */
-const WAVE_BAR_IDLE = "size-1 shrink-0 rounded-full bg-white/70";
-const WAVE_BAR_LIVE =
-  "size-1 shrink-0 rounded-full bg-white transition-[height] duration-meter ease-linear";
+   so the wash sits concentric with the pill's round ends. Inline, because
+   Button owns its corner and an icon-only one is a squircle on a desktop. */
+// SAFETY: `corner-shape` is a real CSS property React passes through
+// unchanged; only its typings predate it.
+const PILL_BUTTON = {
+  borderRadius: "calc(infinity * 1px)",
+  ["cornerShape"]: "round",
+} as React.CSSProperties;
 
 /** The pill arrives through a short blur rather than sliding. */
 const PILL_MOTION = {
@@ -93,6 +194,7 @@ export function VoiceInput({
   onTextSend,
   disabled,
   className,
+  phoneGlyph = "sm",
   touch = false,
   editTargetRef,
   onActiveChange,
@@ -105,9 +207,11 @@ export function VoiceInput({
    *  stops the clip. */
   onTextSend?: (text: string) => void;
   disabled?: boolean;
-  /** Placement and glyph size for the idle mic, a PaletteIconButton like
-   *  its neighbours. */
+  /** Placement for the idle mic, a PaletteIconButton like its neighbours. */
   className?: string;
+  /** The idle mic's glyph on a phone: `sm` (20px), or `md` (22px) beside a
+   *  host's 22px glyphs. */
+  phoneGlyph?: "sm" | "md";
   /** The idle mic is a 44px target on a phone (a row of touch targets). */
   touch?: boolean;
   /** The draft field to restore after keeping, cancelling, or an error. */
@@ -483,30 +587,46 @@ export function VoiceInput({
           <PaletteIconButton
             ref={idleButtonRef}
             touch={touch}
-            className={cn("phone:[&_svg]:size-5", className)}
+            className={className}
             onClick={start}
             disabled={disabled}
             aria-label="Dictate"
           >
-            <IconMic size={22} />
+            <IconMic
+              size={22}
+              className={
+                phoneGlyph === "sm"
+                  ? stylex.props(styles.glyphSm).className
+                  : undefined
+              }
+            />
           </PaletteIconButton>
         </Tooltip>
       ) : (
-        <motion.div className={wide ? LIVE_WIDE : LIVE} {...PILL_MOTION}>
-          <span className="sr-only" role="status" aria-live="polite">
+        <motion.div
+          {...stylex.props(wide ? styles.liveWide : styles.live)}
+          {...PILL_MOTION}
+        >
+          <span
+            {...stylex.props(a11y.visuallyHidden)}
+            role="status"
+            aria-live="polite"
+          >
             {phase === "requesting"
               ? "Starting dictation"
               : phase === "transcribing"
                 ? "Transcribing"
                 : "Recording"}
           </span>
-          <div className={cn(RECORD_PILL, wide && RECORD_PILL_WIDE)}>
+          <div
+            {...stylex.props(styles.recordPill, wide && styles.recordPillWide)}
+          >
             <Tooltip label="Discard" shortcut={["Esc"]}>
               <Button
                 variant="media"
                 icon={<IconX size={20} />}
                 // ui-audit-keep: a circle inside the round record pill, concentric with it.
-                className={PILL_BUTTON}
+                style={PILL_BUTTON}
                 onClick={() => stop(false)}
                 disabled={phase === "transcribing"}
                 aria-label="Discard dictation"
@@ -514,10 +634,7 @@ export function VoiceInput({
             </Tooltip>
             {/* Oldest samples on the left, the newest by the stop button. */}
             <span
-              className={cn(
-                "flex h-5 items-center gap-1 px-1",
-                wide && "min-w-0 flex-1 justify-end overflow-hidden",
-              )}
+              {...stylex.props(styles.meter, wide && styles.meterWide)}
               aria-hidden="true"
             >
               {Array.from({ length: bars }, (_, i) => {
@@ -527,7 +644,10 @@ export function VoiceInput({
                 return (
                   <span
                     key={i}
-                    className={l === undefined ? WAVE_BAR_IDLE : WAVE_BAR_LIVE}
+                    {...stylex.props(
+                      styles.bar,
+                      l !== undefined && styles.barLive,
+                    )}
                     style={
                       l === undefined
                         ? undefined
@@ -538,7 +658,7 @@ export function VoiceInput({
               })}
             </span>
             {phase === "transcribing" ? (
-              <span className="inline-flex size-8 shrink-0 items-center justify-center phone:size-9">
+              <span {...stylex.props(styles.spinnerSlot)}>
                 <Spinner size="md" />
               </span>
             ) : (
@@ -547,7 +667,7 @@ export function VoiceInput({
                   variant="media"
                   icon={<IconStopSquare size={24} />}
                   // ui-audit-keep: a circle inside the round record pill, concentric with it.
-                  className={PILL_BUTTON}
+                  style={PILL_BUTTON}
                   onClick={() => stop(true)}
                   disabled={!recording}
                   aria-label="Stop dictating"
@@ -558,10 +678,7 @@ export function VoiceInput({
         </motion.div>
       )}
       {error && phase === "idle" && (
-        <div
-          role="alert"
-          className="absolute bottom-[calc(100%+8px)] right-0 z-7 whitespace-nowrap rounded-control border border-red/40 bg-red-soft px-2.5 py-1.5 text-supporting font-medium text-red"
-        >
+        <div role="alert" {...stylex.props(styles.error)}>
           {error}
         </div>
       )}

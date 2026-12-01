@@ -19,7 +19,7 @@ import {
 } from "../../lib/slack-conversations";
 import { Button } from "../../ui/button";
 import * as stylex from "@stylexjs/stylex";
-import { channelPage } from "../../lib/channel-page";
+import { channelPage, channelState } from "../../lib/channel-page";
 import { channelScale } from "../../lib/channels.stylex";
 import { focusStyles } from "../../ui/focus-styles";
 import {
@@ -33,7 +33,7 @@ import {
   stroke,
 } from "../../ui/tokens.stylex";
 import { ListRow } from "../../ui/list-row";
-import { PageLayout } from "../../ui/page";
+import { Page } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { UnderlineTabs } from "../../ui/tabs";
 import { Tooltip } from "../../ui/tooltip";
@@ -173,9 +173,9 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
     );
 
   return (
-    <PageLayout
+    <Page
       title="Drafts & sent"
-      filters={
+      controls={
         <UnderlineTabs.Root
           value={tab}
           onValueChange={(value) =>
@@ -247,7 +247,7 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
         )
       ) : tab === "scheduled" ? (
         scheduled === null && !scheduledError ? (
-          <LoadingState style={{ paddingBlock: space.s48 }} />
+          <LoadingState xstyle={channelState.pad48} />
         ) : scheduledError ? (
           <InlineAlert appearance="plain" onRetry={() => void loadScheduled()}>
             {scheduledError}
@@ -328,7 +328,7 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
           Messages you send in Slack show here.
         </EmptyState>
       )}
-    </PageLayout>
+    </Page>
   );
 }
 

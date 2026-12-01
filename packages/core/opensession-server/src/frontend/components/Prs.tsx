@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
-import { createPortal } from "react-dom";
 import { z } from "zod";
 import type {
   UnifiedSession,
@@ -33,6 +32,7 @@ import { ListRow } from "../ui/list-row";
 import { Dot, PulseDot } from "../ui/status";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { ResponsiveDialog } from "../ui/sheet";
+import { Page } from "../ui/page";
 import { toast } from "../ui/toast";
 import { PrQueuePreview } from "./PrQueuePreview";
 import { useCurrentUser } from "./UserPicker";
@@ -47,9 +47,6 @@ import { cn } from "../ui/cn";
 import {
   PR_GROUP_LABEL,
   PR_LIST,
-  LIST_PAGE_SCROLL,
-  PR_PAGE_COLUMN,
-  PR_PAGE_PADDING,
   PR_ROW,
   PR_SECTION_LABEL,
 } from "../lib/pr-list-classes";
@@ -77,8 +74,6 @@ interface Props {
   onAddToSidebar: (pr: PrPreviewTarget) => Promise<string>;
   /** Open a PR workspace after it is already represented in the sidebar. */
   onOpenWorkspace: (workspaceId: string, pr: PrPreviewTarget) => void;
-  /** The pane's top bar, where this page's controls go. */
-  topbarActionsEl?: HTMLElement | null;
 }
 
 type PrPreviewTarget = Pick<
@@ -289,7 +284,6 @@ export function Prs({
   onOpenAnalytics,
   onAddToSidebar,
   onOpenWorkspace,
-  topbarActionsEl,
 }: Props) {
   const currentUser = useCurrentUser();
   const isPhone = useIsPhone();
@@ -598,28 +592,27 @@ export function Prs({
             </Menu.CheckboxItem>
           </Menu.Popup>
         </Menu.Root>
-
-        {/* The page's one CTA carries its verb as a glyph as well as a word: at
-          this size a label alone is a coloured rectangle you read, and the plus
-          is what makes it scan as the button that makes something. */}
-        <Button
-          variant="primary"
-          className="shrink-0"
-          icon={<IconPlus size={20} />}
-          onClick={onNewSession}
-        >
-          New session
-        </Button>
       </div>
     </>
   );
+  // The page's one CTA carries its verb as a glyph as well as a word: at
+  // this size a label alone is a coloured rectangle you read, and the plus
+  // is what makes it scan as the button that makes something.
+  const newSession = (
+    <Button
+      variant="primary"
+      icon={<IconPlus size={20} />}
+      onClick={onNewSession}
+    >
+      New session
+    </Button>
+  );
 
   return (
-    // The page frame every other list page in the app uses: one centred
-    // column at the shared width and padding, a PageHeader on top.
-    <div data-page-scroll className={LIST_PAGE_SCROLL}>
-      {topbarActionsEl ? createPortal(actions, topbarActionsEl) : null}
-      <div className={cn(PR_PAGE_COLUMN, PR_PAGE_PADDING)}>
+    // The page frame every list page uses (ui/page.tsx): its name, search
+    // and scopes in the header row, the New session button at its end.
+    <Page title="Pull requests" controls={actions} action={newSession}>
+      <div>
         {/* The page name and search live together in the top bar. The day's
             orientation figures take the same card row Analytics uses, while
             the pull-request sections remain the page's primary content. */}
@@ -825,6 +818,6 @@ export function Prs({
           </>
         )}
       </ResponsiveDialog>
-    </div>
+    </Page>
   );
 }

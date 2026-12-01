@@ -31,6 +31,7 @@ import {
 import { peekConversations } from "../../lib/slack-conversations";
 import type { Conversation } from "../../lib/api/slack-channels";
 import { emojiContextAt, emojiMatches, type EmojiEntry } from "../../lib/emoji";
+import { noteEmojiUse } from "../../lib/emoji-frequent-pref";
 import { pickFiles } from "../../lib/file-picker";
 import { isApple } from "../../lib/platform";
 import { effectiveSendKey, isSendCombo } from "../../lib/send-key";
@@ -408,6 +409,7 @@ export function ChannelComposer({
 
   function pick(suggestion: Suggestion) {
     if (!context) return;
+    if (suggestion.kind === "emoji") noteEmojiUse(suggestion.entry);
     const replacement =
       suggestion.kind === "person"
         ? `@${suggestion.user.name} `

@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { channelState } from "../../lib/channel-page";
 import { classString } from "../../ui/sx";
 import { sidebarScale, space } from "../../ui/tokens.stylex";
 import {
@@ -51,13 +52,7 @@ export function ChannelsSidebar({
       <div {...stylex.props(styles.scroll)}>
         {payload && !payload.connected ? (
           // The same empty state Sessions shows with nothing to list.
-          <EmptyState
-            style={{
-              marginInline: space.s16,
-              marginBlock: space.s32,
-              paddingBlock: 0,
-            }}
-          >
+          <EmptyState xstyle={channelState.sidebarEmpty}>
             Connect your Slack account to see your channels here.
           </EmptyState>
         ) : (

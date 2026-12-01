@@ -87,3 +87,22 @@ export const channelPage = stylex.create({
     whiteSpace: "nowrap",
   },
 });
+
+/**
+ * How much air a loading, empty or error state takes where it stands in for
+ * a part of a Channels page, passed as the state primitive's `xstyle`.
+ */
+export const channelState = stylex.create({
+  pad8: { paddingBlock: space.s8 },
+  pad24: { paddingBlock: space.s24 },
+  pad32: { paddingBlock: space.s32 },
+  pad48: { paddingBlock: space.s48 },
+  /** An error inside a message card, on the card's inner edge. */
+  inCard: { padding: space.s12 },
+  /** The sidebar's empty list, as Sessions shows its own. */
+  sidebarEmpty: {
+    marginInline: space.s16,
+    marginBlock: space.s32,
+    paddingBlock: 0,
+  },
+});

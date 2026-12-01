@@ -215,33 +215,9 @@ const styles = stylex.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  kindTile: {
-    display: "flex",
-    width: controlHeight.md,
-    height: controlHeight.md,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: inboxScale.avatarRadius,
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: color.active,
-    color: color.dim,
-  },
   avatarCut: {
     WebkitMaskImage: inboxScale.avatarCut,
     maskImage: inboxScale.avatarCut,
-  },
-  kindBadge: {
-    position: "absolute",
-    right: inboxScale.badgeBleed,
-    bottom: inboxScale.badgeBleed,
-    display: "flex",
-    width: space.s16,
-    height: space.s16,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.pill,
-    backgroundColor: color.active,
-    color: color.fg,
   },
   rowOpen: {
     display: "flex",
@@ -427,20 +403,13 @@ export const INBOX_ROW = classString(styles.row, inboxRowMarker);
 export const INBOX_ROW_ITEM = classString(inboxRowItemMarker);
 
 /** Who it is from: their picture, with what kind of news it is on a small
- *  badge at its corner (lib/inbox-lead.ts picks the person). */
+ *  badge at its corner (lib/inbox-lead.ts picks the person), or the kind
+ *  on a tile when there is nobody to picture (NotificationRow). */
 export const INBOX_LEAD = classString(styles.lead);
-
-/** A row with nobody to picture: the kind's glyph on a tile the avatar's
- *  size and shape, so the column never has a hole in it. */
-export const INBOX_KIND_TILE = classString(styles.kindTile);
 
 /** The gap around the badge is cut out of the picture, not painted: a ring
  *  in one colour shows as a halo on the hover wash and on glass. */
 export const INBOX_AVATAR_CUT = classString(styles.avatarCut);
-
-/** The kind on a neutral plate: it is a label, not a state, so it carries
- *  no colour of its own. */
-export const INBOX_KIND_BADGE = classString(styles.kindBadge);
 
 /** Stretched over the row, so a click anywhere opens the notification. */
 export const INBOX_ROW_OPEN = classString(styles.rowOpen, focusStyles.ring);

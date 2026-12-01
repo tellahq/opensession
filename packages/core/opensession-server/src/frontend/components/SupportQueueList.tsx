@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { channelState } from "../lib/channel-page";
 import { useState } from "react";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { errorMessage } from "../lib/error-message";
@@ -383,7 +384,7 @@ export function SupportQueueList({
 
   const body =
     threads === null && error ? (
-      <InlineAlert className={classString(styles.alert)}>{error}</InlineAlert>
+      <InlineAlert xstyle={styles.alert}>{error}</InlineAlert>
     ) : threads === null || shown === null ? (
       <ListSkeleton
         variant="bare"
@@ -393,25 +394,15 @@ export function SupportQueueList({
         rowClassName={classString(styles.ghostRow)}
       />
     ) : error && threads.length === 0 ? (
-      <InlineAlert className={classString(styles.alert)}>{error}</InlineAlert>
+      <InlineAlert xstyle={styles.alert}>{error}</InlineAlert>
     ) : threads.length === 0 ? (
       // The same empty state Sessions shows with nothing to list.
-      <EmptyState
-        style={{
-          marginInline: space.s16,
-          marginBlock: space.s32,
-          paddingBlock: 0,
-        }}
-      >
+      <EmptyState xstyle={channelState.sidebarEmpty}>
         Nothing waiting in Plain.
       </EmptyState>
     ) : shown.length === 0 ? (
       <EmptyState
-        style={{
-          marginInline: space.s16,
-          marginBlock: space.s32,
-          paddingBlock: 0,
-        }}
+        xstyle={channelState.sidebarEmpty}
         action={
           <Button variant="ghost" size="sm" onClick={() => setLabel("")}>
             Show all labels

@@ -1,8 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
-import { channelPage } from "../../lib/channel-page";
+import { channelPage, channelState } from "../../lib/channel-page";
 import { focusStyles } from "../../ui/focus-styles";
 import { classString } from "../../ui/sx";
-import { space } from "../../ui/tokens.stylex";
 import { useEffect, useState } from "react";
 import { useChannelActivity } from "../../hooks/useChannelActivity";
 import type { Route } from "../../lib/app-route";
@@ -17,7 +16,7 @@ import {
 } from "../../lib/slack-conversations";
 import { Dot } from "../../ui/status";
 import { ListRow } from "../../ui/list-row";
-import { PageLayout } from "../../ui/page";
+import { Page } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { IconBell } from "../icons";
 import { ChannelMessageRow } from "./ChannelMessageRow";
@@ -55,9 +54,9 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
   }
 
   return (
-    <PageLayout title="Activity">
+    <Page title="Activity">
       {items === null && !error ? (
-        <LoadingState style={{ paddingBlock: space.s48 }} />
+        <LoadingState xstyle={channelState.pad48} />
       ) : error && !items?.length ? (
         <InlineAlert appearance="plain" onRetry={reload}>
           {error}
@@ -121,7 +120,7 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
           })}
         </div>
       )}
-    </PageLayout>
+    </Page>
   );
 }
 

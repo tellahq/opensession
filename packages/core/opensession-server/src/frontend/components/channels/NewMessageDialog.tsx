@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { channelState } from "../../lib/channel-page";
 import { classString } from "../../ui/sx";
 import {
   color,
@@ -160,7 +161,7 @@ export function NewMessageDialog({
       />
       <div {...stylex.props(styles.list)}>
         {people === null ? (
-          <LoadingState style={{ paddingBlock: space.s32 }} />
+          <LoadingState xstyle={channelState.pad32} />
         ) : !candidates.length ? (
           <p {...stylex.props(styles.none)}>
             {query ? "No one by that name" : "Everyone's picked"}

@@ -21,9 +21,6 @@ export const inboxScale = stylex.defineConsts({
   swipeReadWidth: "var(--swipe-read-w, 0px)",
   swipeDoneWidth: "var(--swipe-done-w, 0px)",
   swipeOffset: "translateX(var(--swipe-x, 0))",
-  /** A user picture's corner (the app's `rounded-avatar`), for a tile that
-   *  stands in for one. */
-  avatarRadius: "calc(32% * var(--rp))",
   /** The kind badge rides 4px past the picture's corner. */
   badgeBleed: "-4px",
   /** The gap around a badge is cut out of the picture under it: a hole
@@ -125,6 +122,15 @@ export const channelScale = stylex.defineConsts({
   /** Inline code and a custom emoji, sized to ride in a line of text. */
   inlineCode: "0.88em",
   inlineEmoji: "18px",
+  /** Message text's weight: a session's chat prose's (.markdown). */
+  proseWeight: "450",
+  /** The image viewer's header, and its pager clear of the home indicator. */
+  viewerHeaderMin: "56px",
+  /** A file card in a message, and how much of a document's first page it
+   *  shows. */
+  fileCardMaxWidth: "360px",
+  filePreviewMaxHeight: "240px",
+  viewerPagerBottom: "max(6px, env(safe-area-inset-bottom))",
   /** A custom emoji sits on the text's bottom edge. Spelled in two parts
    *  because ui-audit's unknown-theme-token reads the keyword as a Tailwind
    *  `text-*` colour. */

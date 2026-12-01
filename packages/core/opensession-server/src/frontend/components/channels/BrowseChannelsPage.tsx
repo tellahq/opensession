@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { channelState } from "../../lib/channel-page";
 import { focusStyles } from "../../ui/focus-styles";
 import { classString } from "../../ui/sx";
 import {
@@ -24,7 +25,7 @@ import { errorMessage } from "../../lib/error-message";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
-import { PageLayout } from "../../ui/page";
+import { Page } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { rankChannels } from "../../../shared/slack-browse";
 import { IconCheck, IconHash } from "../icons";
@@ -95,10 +96,10 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
   );
 
   return (
-    <PageLayout
+    <Page
       title="Browse channels"
-      filters={filters}
-      actions={
+      controls={filters}
+      action={
         <Button variant="primary" onClick={() => setCreating(true)}>
           Create channel
         </Button>
@@ -111,7 +112,7 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
         onCreated={(id) => navigate({ view: "channels", id })}
       />
       {channels === null && !error ? (
-        <LoadingState style={{ paddingBlock: space.s48 }} />
+        <LoadingState xstyle={channelState.pad48} />
       ) : error ? (
         <InlineAlert
           appearance="plain"
@@ -188,7 +189,7 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
           )}
         </div>
       )}
-    </PageLayout>
+    </Page>
   );
 }
 
