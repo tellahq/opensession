@@ -6,20 +6,27 @@
  * phones.
  */
 
-/** The popover. Wide enough for a title and a reason line side by side. */
+/** The popover. Wide enough for a title and its second line. It wears the
+ *  menus' glass (ui/popover); what is inside follows the menu's row too. */
 export const INBOX_POPUP =
   "flex max-h-[min(640px,calc(100vh-96px))] w-popover flex-col overflow-hidden";
 
+/** Title and filter, on the rows' own edge (the list's 6px plus a row's 8px). */
 export const INBOX_POPUP_HEADER =
-  "flex shrink-0 items-center gap-2 px-4 pt-3.5 pb-2.5";
+  "flex shrink-0 items-center gap-2 px-3.5 pt-3 pb-1.5";
 
 export const INBOX_POPUP_TITLE =
-  "mr-auto text-control-label font-semibold text-fg";
+  "mr-auto text-item-title font-semibold text-fg";
 
-export const INBOX_POPUP_LIST = "min-h-0 flex-1 overflow-y-auto px-1 pb-1.5";
+/** The rows as a menu holds them: 6px in from the glass, each row its own
+ *  rounded wash, and no rules between them (the page list keeps its rules). */
+export const INBOX_POPUP_LIST =
+  "min-h-0 flex-1 overflow-y-auto p-1.5 " +
+  "[&_.inbox-row]:rounded-popup-row [&_.inbox-row]:px-2 [&_.inbox-row]:py-2 [&_.inbox-row]:after:hidden";
 
+/** Under a rule inset to the rows' edges, the way a menu separates a group. */
 export const INBOX_POPUP_FOOTER =
-  "flex shrink-0 items-center justify-between gap-2 border-t border-line px-3 py-2";
+  "mx-2 flex shrink-0 items-center gap-1 border-t border-line py-1.5";
 
 /** The page's list reaches past the content edge so the hover wash can
  *  breathe, as Archived's does; rows put their text back on the edge. */
@@ -60,30 +67,33 @@ export const INBOX_ROW_ITEM =
   "last:[&_.inbox-row]:after:opacity-0 [&:has(+li:hover)_.inbox-row]:after:opacity-0 " +
   "[&:has(+li:focus-within)_.inbox-row]:after:opacity-0";
 
+/** What kind of news it is, in the dim ink a menu row's glyph takes: the
+ *  kind is a label, not a state, so it carries no colour of its own. */
 export const INBOX_KIND_ICON =
-  "mt-0.5 flex size-6 shrink-0 items-center justify-center [&_svg]:size-5";
+  "flex h-5 w-6 shrink-0 items-center justify-center text-dim [&_svg]:size-5";
 
 /** Stretched over the row, so a click anywhere opens the notification. */
 export const INBOX_ROW_OPEN =
-  "focus-ring min-w-0 flex-1 cursor-pointer rounded-sm border-none bg-transparent p-0 " +
+  "focus-ring flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 rounded-sm border-none bg-transparent p-0 " +
   "text-left after:absolute after:inset-0 after:content-['']";
 
-export const INBOX_ROW_CONTEXT =
-  "flex min-w-0 items-center gap-1.5 text-meta text-faint";
+/** The first line: what it is about, then when. */
+export const INBOX_ROW_HEAD = "flex min-w-0 items-center gap-2";
 
+/** The thing's name. Unread rows set it a weight up, like an unread mail. */
 export const INBOX_ROW_TITLE =
-  "mt-0.5 block min-w-0 truncate text-item-title text-dim group-data-[unread]:font-semibold group-data-[unread]:text-fg";
+  "min-w-0 flex-1 truncate text-item-title leading-5 text-fg group-data-[unread]:font-semibold";
 
-export const INBOX_ROW_REASON =
-  "mt-0.5 block min-w-0 truncate text-supporting text-dim";
+/** The second line: where (repo, PR), then why and what was said. */
+export const INBOX_ROW_META = "block min-w-0 truncate text-label text-faint";
 
 /** Desktop actions at the row's end, always shown; a phone swipes instead.
  *  Above the stretched open target so they keep their own clicks. */
 export const INBOX_ROW_ACTIONS =
-  "relative z-1 -my-1 flex shrink-0 items-center gap-0.5 self-center phone:hidden";
+  "relative z-1 -my-0.5 flex shrink-0 items-center gap-0.5 self-center phone:hidden";
 
 export const INBOX_ROW_TIME =
-  "ml-auto flex shrink-0 items-center gap-1.5 pl-2 text-meta tabular-nums text-faint";
+  "flex shrink-0 items-center gap-1.5 text-meta tabular-nums text-faint";
 
 /** Where the bell's CountBadge sits on the phone bar's wider glass segment. */
 export const INBOX_BADGE_PHONE = "phone:top-0.5 phone:right-1.5";
