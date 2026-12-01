@@ -697,6 +697,72 @@ export function demoSessions(opts: {
     });
   }
 
+  // 5a. Agent correspondence: the agent messages another session mid-turn
+  //     (send_to_session) and that session answers with a session notice.
+  //     Both are steps of the work fold, not chat bubbles.
+  {
+    const t0 = now - 690 * min;
+    sessions.push({
+      id: "bks-demo-agents",
+      engineSessionId: "ses_demo05a",
+      file: base("bks-demo-agents", "ses_demo05a", 690, 670, {
+        title: "Publish the retry backoff change",
+        worktreeDir: repoDir,
+        model: MODEL_SONNET,
+        usage: usage(0.44, 12_600, 2_300, 3, iso(now - 670 * min)),
+      }),
+      lines: [
+        transcriptLineUser(
+          "Publish the backoff change, but check with the upload retry session first since it works on the same branch.",
+          "demo-agents-u1",
+          iso(t0),
+        ),
+        ...tool(
+          "agents",
+          1,
+          "Bash",
+          { command: "git log --oneline -3 origin/main..HEAD" },
+          "a1b2c3d Make retry backoff configurable\n9f8e7d6 Fix flaky upload retry test",
+          t0 + 20_000,
+        ),
+        ...tool(
+          "agents",
+          2,
+          "mcp_call",
+          {
+            name: "opensession-sessions_send_to_session",
+            arguments: {
+              id: "bks-demo-pr",
+              message:
+                "I'm about to push the retry backoff commit to main. Your flaky upload fix sits under it, so it ships too. Is it ready, or should I wait?",
+            },
+          },
+          "Delivery `receipt-demo-1` status=started: Message delivered.",
+          t0 + 40_000,
+        ),
+        transcriptLineUser(
+          "[agent bks-demo-pr] <!--os:session-notice-->\nThe upload fix is ready and its checks passed. Go ahead and push both.",
+          "demo-agents-u2",
+          iso(t0 + 3 * min),
+        ),
+        ...tool(
+          "agents",
+          3,
+          "Bash",
+          { command: "git push origin HEAD:refs/heads/main" },
+          "To github.com:acme/acme-todo.git\n   7c6b5a4..a1b2c3d  HEAD -> main",
+          t0 + 3 * min + 20_000,
+        ),
+        transcriptLineAssistantText(
+          "Pushed both commits to main: the configurable retry backoff and the upload retry fix, which its session confirmed was ready.",
+          "demo-agents-a1",
+          iso(t0 + 3 * min + 40_000),
+          MODEL_SONNET,
+        ),
+      ],
+    });
+  }
+
   // 5b. A monitoring loop: the agent set a bounded loop with schedule_prompt's
   //     every_minutes, so each check is its own short turn whose answer is the
   //     update, and the banner shows the loop with a Stop button.
