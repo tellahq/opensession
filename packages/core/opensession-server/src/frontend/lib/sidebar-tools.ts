@@ -24,6 +24,7 @@ export const SIDEBAR_TOOL_IDS = [
   "reports",
   "databases",
   "analytics",
+  "chartmogul",
 ] as const;
 
 export type SidebarToolId = (typeof SIDEBAR_TOOL_IDS)[number];
@@ -41,6 +42,7 @@ export const SIDEBAR_TOOL_LABELS: Record<SidebarToolId, string> = {
   reports: "Reports",
   databases: "Databases",
   analytics: "Analytics",
+  chartmogul: "ChartMogul",
 };
 
 /**

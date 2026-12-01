@@ -2381,11 +2381,12 @@ describe("TranscriptBlocks review loops", () => {
       />,
     );
     expect(html).toContain("Working");
-    expect(html).toContain('aria-label="Review in progress"');
+    expect(html).toContain('role="status">Review in progress');
+    expect(html).toContain("data-text-shimmer");
     expect(html).not.toContain('aria-label="Review passed"');
   });
 
-  test("shows pending review facts without a running spinner after the worker settles", () => {
+  test("shows pending review facts without a live shimmer after the worker settles", () => {
     const html = renderToStaticMarkup(
       <TranscriptBlocks
         entries={[
@@ -2406,7 +2407,8 @@ describe("TranscriptBlocks review loops", () => {
       />,
     );
     expect(html).toContain("Working");
-    expect(html).not.toContain('aria-label="Review in progress"');
+    expect(html).not.toContain("Review in progress");
+    expect(html).not.toContain("data-text-shimmer");
   });
 
   test("shows a failed state when review findings remain", () => {
