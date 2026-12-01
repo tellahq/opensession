@@ -6,14 +6,21 @@
   height: 100%;
 }
 
-/* The installed phone composer is a native-feeling capsule rather than the
-   desktop squircle. Safari already falls back to circular corners because it
-   does not support corner-shape; this keeps Chromium PWAs consistent. Its edge,
-   attached flaps, and Slack share card use the desktop ring's 35% strength. */
-@media (display-mode: standalone) and (max-width: 720px) {
+/* The phone composer is a native-feeling capsule rather than the desktop
+   squircle, as on iOS: a squircle at a pill's radius flattens the ends
+   into a rounded slab. Safari already draws circular corners because it
+   does not support corner-shape; this keeps Chromium consistent, in the
+   browser and installed, and keeps the curve the same while the resting
+   pill opens into the box, so the morph never snaps between shapes. */
+@media (max-width: 720px) {
   .app .composer {
     corner-shape: round;
   }
+}
+
+/* The installed composer's edge, attached flaps, and Slack share card use
+   the desktop ring's 35% strength. */
+@media (display-mode: standalone) and (max-width: 720px) {
   .app .composer,
   .app .pwa-composer-edge {
     border-color: color-mix(in srgb, var(--composer-border) 35%, transparent);
@@ -50,6 +57,12 @@
 body:is(.resizing-sidebar, .resizing-panel, .resizing-tab-split) {
   cursor: col-resize;
   user-select: none;
+}
+/* Inheriting is not enough on its own: a button or row with its own cursor
+   (cursor-pointer) would still swap the arrow in as the drag passes over it,
+   e.g. once the sidebar stops at its min or max width. */
+body:is(.resizing-sidebar, .resizing-panel, .resizing-tab-split) * {
+  cursor: inherit;
 }
 
 /* An iframe under a drag would take the moves and the release for itself, so

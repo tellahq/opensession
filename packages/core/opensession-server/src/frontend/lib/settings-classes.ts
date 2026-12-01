@@ -32,7 +32,6 @@
 
 import * as stylex from "@stylexjs/stylex";
 import { cn } from "../ui/cn";
-import { settingsNavRowMarker } from "../ui/markers.stylex";
 import { SELECTABLE } from "../ui/dialog-styles";
 import { classString as sx } from "../ui/sx";
 import {
@@ -184,24 +183,12 @@ const styles = stylex.create({
     textAlign: "left",
     fontSize: text.itemTitle,
     fontWeight: weight.medium,
-    color: {
-      default: color.dim,
-      ":hover": { default: null, [media.hover]: color.fg },
-      ":is([data-active])": color.fg,
-    },
+    // Full ink, as a macOS settings list sets its labels: the coloured tile
+    // beside each one already carries the row, so a dim label only made the
+    // list read greyed out.
+    color: color.fg,
   },
   section: { marginTop: space.s2, width: "100%" },
-  navIcon: {
-    color: {
-      default: color.faint,
-      [stylex.when.ancestor(":hover", settingsNavRowMarker)]: {
-        default: null,
-        [media.hover]: color.fg,
-      },
-      [stylex.when.ancestor(":is([data-active])", settingsNavRowMarker)]:
-        color.fg,
-    },
-  },
   content: {
     display: "flex",
     minWidth: 0,
@@ -308,7 +295,6 @@ const styles = stylex.create({
     flexShrink: 0,
     alignItems: "center",
     justifyContent: "center",
-    color: color.dim,
   },
   sheetLabel: {
     minWidth: 0,
@@ -539,7 +525,6 @@ export const SETTINGS_NAV_ROW = cn(
     sidebarStyles.railGap,
     sidebarStyles.hoverLayer,
     styles.section,
-    settingsNavRowMarker,
   ),
 );
 
@@ -549,7 +534,7 @@ export const SETTINGS_NAV_ROW = cn(
  * every settings label on the same left edge as every sidebar title, and it
  * centres each mark on that column.
  */
-export const SETTINGS_NAV_ICON = sx(sidebarStyles.rail, styles.navIcon);
+export const SETTINGS_NAV_ICON = sx(sidebarStyles.rail);
 
 /**
  * The phone sheet's root list: a caption over each group, the group's plate

@@ -47,6 +47,7 @@ import { ModalCloseButton } from "../ui/modal";
 import { ListRow } from "../ui/list-row";
 import { SETTINGS_PLATE, SettingsInSheet } from "../ui/settings";
 import { PhonePage, SheetIconButton } from "../ui/sheet";
+import { GlyphTile } from "./GlyphTile";
 import { PhoneTopBar, PhoneTopBarTitle } from "../ui/top-bar";
 import { Connections } from "./Connections";
 import { IconChevronLeft, IconChevronRight, IconSearch, IconX } from "./icons";
@@ -144,6 +145,11 @@ function filterGroups(groups: SectionGroup[], query: string): FilteredGroup[] {
  * Enter opens the first result and Escape clears, so a search can be run and
  * undone without leaving the keyboard.
  */
+/** A section's coloured tile: the sidebar rail's 22px on desktop, and the
+ *  sheet's 28px glyph slot on a phone, as macOS and iOS settings draw them. */
+const NAV_TILE = 22;
+const SHEET_TILE = 28;
+
 /** One row of the desktop nav. */
 function NavRow({
   icon,
@@ -421,7 +427,7 @@ export function Settings({
       {g.hits.map(({ item: s, hint }) => (
         <NavRow
           key={s.key}
-          icon={s.icon}
+          icon={<GlyphTile tone={s.tone} size={NAV_TILE} glyph={s.icon} />}
           active={active === s.key}
           onClick={() => onSelect(s.key)}
         >
@@ -606,7 +612,13 @@ function MobileSettings({
                           className={SETTINGS_SHEET_ROW}
                           onClick={() => onSelect(s.key)}
                         >
-                          <span className={SETTINGS_SHEET_GLYPH}>{s.icon}</span>
+                          <span className={SETTINGS_SHEET_GLYPH}>
+                            <GlyphTile
+                              tone={s.tone}
+                              size={SHEET_TILE}
+                              glyph={s.icon}
+                            />
+                          </span>
                           <span className={SETTINGS_SHEET_LABEL}>
                             {s.label}
                             {hint && (

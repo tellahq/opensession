@@ -647,7 +647,7 @@ export function WorkspacePane({
         {sidePanel.resizeHandle}
         {/* The header's toggle moves here while the panel is open, so it
             keeps its top-right spot instead of riding the main area's edge. */}
-        <div className={cn(PANEL_TABS, "justify-end")}>
+        <div className={cn(PANEL_TABS, "justify-end")} data-panel-tabs>
           <SidePanelToggle inPanel onClick={() => setPanelOpen(false)} />
         </div>
         <div className={PANEL_BODY}>

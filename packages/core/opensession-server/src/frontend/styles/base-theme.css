@@ -461,6 +461,10 @@
   --type-dialog-title: 17px;
   --type-section-title: 19px;
   --type-page-title: 24px;
+  /* The name a place's own page opens with (ui/page.tsx: Notifications,
+     Tasks, the Channels pages): larger than a Settings page's, since it is
+     the only heading the page has. */
+  --type-page-display: 30px;
   --type-stat: 28px;
   --type-stat-line: 32px;
   --type-input-phone: 16px;
@@ -829,6 +833,13 @@ html[data-accent="indigo"] {
   --accent-dark: #5386f6;
 }
 
+/* Pink: the magenta of a candy button. White on it clears text contrast in
+   light; the dark fill trades a little of that for glow, as Coral does. */
+html[data-accent="pink"] {
+  --accent-light: #d4147f;
+  --accent-dark: #f0289a;
+}
+
 html[data-accent="coral"] {
   --accent-light: #dd233a;
   --accent-dark: #f73648;
@@ -878,6 +889,22 @@ html[data-accent="mono"] {
 
 html[data-theme="dark"][data-accent="mono"] {
   --accent-control: #2495d6;
+  --on-accent-control: #ffffff;
+}
+
+/* Lime is Honey's case in green: a light fill with one value in both
+   appearances. Unlike Honey it carries a glyph well, in dark green rather
+   than white, at 8:1. Its ink deepens to clear text contrast on a white
+   page, and a control borrows that deeper green, which reads as on against
+   the page where the lime itself is 1.6:1. */
+html[data-accent="chartreuse"] {
+  --accent-light: #a8e02e;
+  --accent-dark: #a8e02e;
+  --on-accent-light: #1d3300;
+  --on-accent-dark: #1d3300;
+  --accent-ink-light: #3f7a00;
+  --accent-ink-dark: #a8e02e;
+  --accent-control: #4a8506;
   --on-accent-control: #ffffff;
 }
 
@@ -1093,6 +1120,7 @@ html[data-accent="green"] {
     --type-dialog-title: 19px;
     --type-section-title: 24px;
     --type-page-title: 28px;
+    --type-page-display: 32px;
     --type-stat: 34px;
     --type-stat-line: 38px;
     --type-input-phone: 17px;

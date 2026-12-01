@@ -9,6 +9,7 @@ import {
 import { cn } from "./cn";
 import { SELECTABLE } from "./dialog-styles";
 import { focusStyles } from "./focus-styles";
+import { emptyArtMarker } from "./markers.stylex";
 import { PageLoader } from "./page-loader";
 import { Spinner } from "./spinner";
 import { sx } from "./sx";
@@ -66,7 +67,7 @@ import {
 
 /** Where the state sits — decides padding, alignment and whether it draws its
  * own surface. Never the meaning: the same state reads the same everywhere. */
-export type StatePlacement = "block" | "card" | "row";
+export type StatePlacement = "block" | "card" | "row" | "page";
 
 /** A tone's ink at a fixed strength over whatever is behind it. */
 const ink = (c: string, pct: number) =>
@@ -142,18 +143,33 @@ const styles = stylex.create({
     transformOrigin: "50% 100%",
     animationDuration: motion.long,
     animationTimingFunction: motion.toastEase,
-    animationFillMode: "both",
+    animationFillMode: "backwards",
+    transitionProperty: { default: "transform", [media.reducedMotion]: "none" },
+    transitionDuration: motion.long,
+    transitionTimingFunction: motion.toastEase,
   },
   sheetBack: {
     left: 0,
     top: space.s6,
-    transform: "rotate(-7deg)",
+    transform: {
+      default: "rotate(-7deg)",
+      [stylex.when.ancestor(":hover", emptyArtMarker)]: {
+        default: null,
+        [media.hover]: `translateX(calc(-1 * ${space.s4})) rotate(-11deg)`,
+      },
+    },
     animationName: { default: fanBack, [media.reducedMotion]: "none" },
   },
   sheetFront: {
     right: 0,
     top: 0,
-    transform: "rotate(3deg)",
+    transform: {
+      default: "rotate(3deg)",
+      [stylex.when.ancestor(":hover", emptyArtMarker)]: {
+        default: null,
+        [media.hover]: `translate(${space.s4}, calc(-1 * ${space.s2})) rotate(6deg)`,
+      },
+    },
     animationName: { default: fanFront, [media.reducedMotion]: "none" },
   },
   sheetBar: {
@@ -170,7 +186,7 @@ const styles = stylex.create({
     color: color.faint,
   },
   pageTitle: {
-    fontSize: text.itemTitle,
+    fontSize: text.body,
     fontWeight: weight.medium,
     lineHeight: leading.tight,
     color: color.dim,
@@ -391,6 +407,7 @@ const placements = {
   block: styles.block,
   card: styles.card,
   row: styles.row,
+  page: styles.page,
 } satisfies Record<StatePlacement, StyleXStyles>;
 
 const FRONT_BARS = ["72%", "52%", "80%", "38%"];
@@ -435,11 +452,11 @@ export function EmptyState({
   /** `page` is for a state that IS the page (no reports, no databases): it
    *  sits higher and leads with a picture. Its parent should not centre it
    *  vertically, or the picture lands in the middle after all. */
-  placement?: StatePlacement | "page";
+  placement?: StatePlacement;
 }) {
   if (placement === "page")
     return (
-      <div {...props} {...sx(styles.page, className, style)}>
+      <div {...props} {...sx([styles.page, emptyArtMarker], className, style)}>
         <EmptyArt icon={icon} />
         {title && <div {...stylex.props(styles.pageTitle)}>{title}</div>}
         {children && <div {...sx(styles.pageBody, SELECTABLE)}>{children}</div>}

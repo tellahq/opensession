@@ -25,13 +25,8 @@ import {
   IconStatusRing,
   IconWrench,
 } from "../icons";
-import {
-  markTileClass,
-  markTileGradient,
-  markTileInk,
-  markTileShadow,
-  type MarkTone,
-} from "../../lib/mark-tile";
+import type { MarkTone } from "../../lib/mark-tile";
+import { GlyphTile } from "../GlyphTile";
 import { SettingsHeader, SettingsHint, SettingsPanel } from "../../ui/settings";
 import { Input } from "../../ui/input";
 import { Badge } from "../../ui/badge";
@@ -184,22 +179,7 @@ function EntryIcon({
 
   const glyph = glyphFor(entry);
   const Icon = glyph.icon;
-  return (
-    <span
-      className={markTileClass(size)}
-      style={{
-        width: size,
-        height: size,
-        backgroundImage: markTileGradient(glyph.tone),
-        // White, in both themes. The plate is a saturated colour either
-        // way, so the ink on it does not answer to the page.
-        color: "#fff",
-        boxShadow: markTileShadow(markTileInk(glyph.tone)),
-      }}
-    >
-      <Icon size={20} />
-    </span>
-  );
+  return <GlyphTile tone={glyph.tone} size={size} glyph={<Icon />} />;
 }
 
 function entryHref(entry: LibraryEntry): string {
