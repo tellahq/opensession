@@ -166,6 +166,8 @@ export const PANEL_BODY = "min-h-0 flex-1 overflow-y-auto";
  * The panel's standing tab strip: the places this workspace can open, on one
  * line above their content. It sits outside PANEL_BODY so it stays put while
  * the selected page scrolls, and its bottom rule separates chrome from page.
+ * Its elements carry `data-panel-tabs`, the Glass look's hook for painting
+ * the strip as chrome (styles/base-material.css).
  */
 export const PANEL_TABS =
   "flex h-[var(--desktop-header-h)] shrink-0 items-center gap-1 border-b border-divider px-2";

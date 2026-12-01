@@ -225,7 +225,12 @@ export function SidePanelHost({
     ) : null;
 
   const strip = (
-    <div className={PANEL_TABS} role="tablist" aria-label="Side panel">
+    <div
+      className={PANEL_TABS}
+      role="tablist"
+      aria-label="Side panel"
+      data-panel-tabs
+    >
       <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
         {shown.map((tab) => {
           const active = current === tab;
