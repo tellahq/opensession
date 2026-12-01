@@ -6,19 +6,25 @@ import {
 } from "./minibar-items";
 
 test("a choice stored before Team existed gets Team", () => {
-  expect(decodeMinibarItems("channels,activity,library")).toBe(
-    "channels,team,activity,library",
+  expect(decodeMinibarItems("channels,support,library")).toBe(
+    "channels,team,support,library",
   );
   // Only Sessions, chosen before Team: Team is new, so it still joins.
   expect(decodeMinibarItems("-")).toBe("team");
 });
 
 test("leaving Team out is stored and stays out", () => {
-  const stored = encodeMinibarItems("channels,activity");
-  expect(stored).toBe("channels,activity,!team");
-  expect(decodeMinibarItems(stored)).toBe("channels,activity");
+  const stored = encodeMinibarItems("channels,support");
+  expect(stored).toBe("channels,support,!team");
+  expect(decodeMinibarItems(stored)).toBe("channels,support");
   expect(encodeMinibarItems("")).toBe("!team");
   expect(decodeMinibarItems("!team")).toBe("");
+});
+
+test("a stored Activity, a place since removed, is dropped", () => {
+  expect(decodeMinibarItems("channels,team,activity,library")).toBe(
+    "channels,team,library",
+  );
 });
 
 test("a choice that shows Team round-trips unchanged", () => {
