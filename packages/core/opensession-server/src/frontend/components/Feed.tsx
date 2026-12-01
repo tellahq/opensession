@@ -14,16 +14,15 @@ import {
   dateGroup,
   personLabel,
 } from "../lib/pr-rows";
-import {
-  buildFeedRows,
-  DIFF_BLOCKS,
-  diffBlocks,
-  type FeedOwner,
-  type FeedRow,
-} from "../lib/feed-rows";
+import { buildFeedRows, type FeedOwner, type FeedRow } from "../lib/feed-rows";
 import {
   FEED_DAY_LABEL,
   FEED_ROW,
+  FEED_ROW_ASIDE,
+  FEED_ROW_BODY,
+  FEED_ROW_LEAD,
+  FEED_ROW_META,
+  FEED_ROW_TITLE,
   LIST_PAGE_SCROLL,
   PR_LIST,
 } from "../lib/pr-list-classes";
@@ -86,40 +85,34 @@ const RENDER_CEILING = 1500;
 type Scope = { kind: "everyone" } | { kind: "person"; key: string };
 
 /**
- * The owner of a row, in the same 24px slot whoever they are. A teammate wears
- * their face; an automation wears a glyph in the avatar's own shape, so the
- * column reads as one column of owners rather than faces and something else.
- *
- * The repo is not here. It rode this corner for a while, which put a second
- * picture on the one mark the column exists to carry, and the repo already has
- * a place of its own beside its name on the line below.
+ * The owner of a row, in the same 32px slot whoever they are. A teammate wears
+ * their face; an automation wears a glyph in the avatar's box, so the column
+ * reads as one column of owners rather than faces and something else.
  *
  * An automation's glyph stands on no plate. On a filled tile it was as heavy
  * as a face, so a day of docs syncs and bot merges read as a wall of grey
- * squares; bare and faint, the faces are what the eye lands on, and the
- * column still holds one mark per row.
+ * squares; bare and faint, the faces are what the eye lands on. Older work
+ * that recorded no author at all wears its repo's tile instead.
  */
-function FeedOwnerMark({ owner }: { owner: FeedOwner }) {
-  if (owner.person) {
-    return <UserAvatar name={owner.label} size={24} title={owner.label} />;
-  }
+function FeedRowLead({ row }: { row: FeedRow }) {
+  const owner: FeedOwner | null = row.owner;
   return (
-    <span
-      className="flex size-6 shrink-0 items-center justify-center text-faint"
-      title={owner.label}
-    >
-      <IconRobot size={20} />
+    <span className={FEED_ROW_LEAD} aria-hidden>
+      {owner?.person ? (
+        <UserAvatar name={owner.label} size={32} edge={false} />
+      ) : owner ? (
+        <IconRobot size={22} />
+      ) : (
+        <RepoTile name={row.repo} size={28} />
+      )}
     </span>
   );
 }
 
 /**
- * How much a change moved: its line counts, then a five-block bar.
- *
- * The bar carries the size at a glance, so the counts beside it stay quiet:
- * a column of saturated green and red numbers on every row was louder than
- * the titles it sat beside. A side that moved no lines is left off rather
- * than written as a zero.
+ * How much a change moved, as the app writes a diffstat everywhere else:
+ * "+N −M" in the diff colours, at the size of the time above it. A side that
+ * moved no lines is left off rather than written as a zero.
  */
 function FeedSize({
   additions = 0,
@@ -128,11 +121,10 @@ function FeedSize({
   additions?: number;
   deletions?: number;
 }) {
-  const { added, removed } = diffBlocks(additions, deletions);
-  if (!added && !removed) return null;
+  if (!additions && !deletions) return null;
   return (
     <span
-      className="flex items-center justify-end gap-2.5 text-meta tabular-nums text-faint"
+      className="flex gap-1.5"
       aria-label={[
         additions ? `${additions} lines added` : "",
         deletions ? `${deletions} removed` : "",
@@ -140,25 +132,16 @@ function FeedSize({
         .filter(Boolean)
         .join(", ")}
     >
-      <span aria-hidden className="flex gap-1.5">
-        {!!additions && <span>+{compactDiff(additions)}</span>}
-        {!!deletions && <span>−{compactDiff(deletions)}</span>}
-      </span>
-      <span aria-hidden className="flex gap-0.5">
-        {Array.from({ length: DIFF_BLOCKS }, (_, index) => (
-          <span
-            key={index}
-            className={cn(
-              "size-1.5 rounded-xs",
-              index < added
-                ? "bg-diff-add"
-                : index < added + removed
-                  ? "bg-diff-del"
-                  : "bg-active",
-            )}
-          />
-        ))}
-      </span>
+      {!!additions && (
+        <span aria-hidden className="text-diff-add">
+          +{compactDiff(additions)}
+        </span>
+      )}
+      {!!deletions && (
+        <span aria-hidden className="text-diff-del">
+          −{compactDiff(deletions)}
+        </span>
+      )}
     </span>
   );
 }
@@ -533,7 +516,7 @@ export function Feed({
                   <section key={label} className="mb-6" aria-label={label}>
                     <h4 className={FEED_DAY_LABEL}>
                       {label}
-                      <span className="text-label font-medium tabular-nums text-faint">
+                      <span className="text-label font-medium tabular-nums">
                         {rows.length}
                       </span>
                     </h4>
@@ -549,80 +532,39 @@ export function Feed({
                               : row.url &&
                                 window.open(row.url, "_blank", "noopener")
                           }
-                          title={[
-                            repoLabel(row.repo),
-                            row.ref,
-                            row.owner && !row.owner.person
-                              ? row.owner.label
-                              : "",
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
                         >
-                          {/* Who shipped it. An automation is an owner too, so
-												    it gets the column rather than the repo standing in
-												    for a name. The bare tile is left for the older work
-												    that recorded no author at all. */}
-                          {row.owner ? (
-                            <FeedOwnerMark owner={row.owner} />
-                          ) : (
-                            <RepoTile name={row.repo} size={24} />
-                          )}
-                          <span className="flex min-w-0 flex-col gap-1">
-                            {/* The repo rides in front of the title as its mark
-													    alone, and only while the feed mixes repos: once
-													    one is picked, or only one ships, the same tile on
-													    every row says nothing the filter does not. */}
-                            <span className="flex min-w-0 items-baseline gap-2">
-                              {showRepoMarks && (
-                                <RepoTile
-                                  name={row.repo}
-                                  size={16}
-                                  className="self-center phone:hidden"
-                                />
-                              )}
-                              <span className="truncate text-item-title font-medium leading-tight text-fg phone:line-clamp-2 phone:whitespace-normal">
-                                {row.title}
-                              </span>
-                              {row.ref && (
-                                <span
-                                  // ui-audit-keep: a reference, not an action. It
-                                  // waits for the pointer so a day of numbers does
-                                  // not sit beside every title; the row's tooltip
-                                  // names it too, and a phone shows it on the
-                                  // row's second line.
-                                  className="shrink-0 text-meta tabular-nums text-faint opacity-0 transition-opacity duration-micro ease-standard group-hover:opacity-100 group-focus-visible:opacity-100 phone:hidden"
-                                >
-                                  {row.ref}
-                                </span>
-                              )}
-                            </span>
-                            {/* The phone's second line: where it shipped and
-													    when, in the space the size and age columns hold
-													    on a desktop. */}
-                            <span className="hidden min-w-0 items-center gap-1.5 text-meta tabular-nums text-faint phone:flex">
+                          <FeedRowLead row={row} />
+                          <span className={FEED_ROW_BODY}>
+                            <span className={FEED_ROW_TITLE}>{row.title}</span>
+                            {/* Where it landed, then who and which change.
+                                The repo only while the feed mixes repos: once
+                                one is picked, or only one ships, it would say
+                                on every row what the filter already does. */}
+                            <span className={FEED_ROW_META}>
                               {showRepoMarks && (
                                 <RepoTile name={row.repo} size={14} />
                               )}
                               <span className="truncate">
                                 {[
                                   showRepoMarks ? repoLabel(row.repo) : "",
+                                  row.owner?.label,
                                   row.ref,
-                                  compactAge(row.shippedAt),
                                 ]
                                   .filter(Boolean)
                                   .join(" · ")}
                               </span>
                             </span>
                           </span>
-                          <span className="phone:hidden">
+                          <span className={FEED_ROW_ASIDE}>
+                            <time
+                              dateTime={new Date(row.shippedAt).toISOString()}
+                            >
+                              {compactAge(row.shippedAt)}
+                            </time>
                             <FeedSize
                               additions={row.additions}
                               deletions={row.deletions}
                             />
-                          </span>
-                          <span className="justify-self-end text-meta tabular-nums text-faint phone:hidden">
-                            {compactAge(row.shippedAt)}
                           </span>
                         </ListRow>
                       ))}
