@@ -1,0 +1,89 @@
+/**
+ * The WebSocket that carries a page's live co-editing session:
+ * /api/docs/collab?space=<space>&path=<page>. The request already passed
+ * the API sign-in gate; this checks the space, then relays binary frames
+ * between the socket and the page's room on the docs worker.
+ */
+
+import { randomUUID } from "node:crypto";
+import { docsViewer } from "../routes/docs";
+import { normalizeDocPath } from "../../shared/docs/paths";
+import type { DocsAuthor } from "../../shared/docs/types";
+import { docs } from "./client";
+
+export const DOCS_COLLAB_PATH = "/api/docs/collab";
+
+interface DocsCollabData {
+  docsCollab: {
+    connId: string;
+    space: string;
+    path: string;
+    user: DocsAuthor;
+  };
+}
+
+function collabOf(ws: { data?: unknown }): DocsCollabData["docsCollab"] | null {
+  const data = ws.data as Partial<DocsCollabData> | undefined;
+  return data?.docsCollab ?? null;
+}
+
+export function handleDocsCollabUpgrade(
+  req: Request,
+  url: URL,
+  server: { upgrade(req: Request, opts?: { data?: unknown }): boolean },
+  authUser:
+    | { login: string; name: string; automation?: boolean }
+    | null
+    | undefined,
+): Response | undefined {
+  const viewer = docsViewer({ authUser });
+  if (!viewer) return new Response("Sign in to use Docs.", { status: 401 });
+  const space = url.searchParams.get("space") ?? "";
+  if (!viewer.spaces.includes(space))
+    return new Response("Space not found.", { status: 404 });
+  let path: string;
+  try {
+    path = normalizeDocPath(url.searchParams.get("path") ?? "");
+  } catch {
+    return new Response("Bad path.", { status: 400 });
+  }
+  const upgraded = server.upgrade(req, {
+    data: {
+      docsCollab: { connId: randomUUID(), space, path, user: viewer.author },
+    } satisfies DocsCollabData,
+  });
+  if (!upgraded)
+    return new Response("WebSocket upgrade failed", { status: 400 });
+  return undefined;
+}
+
+type CollabWs = {
+  data?: unknown;
+  send(data: Uint8Array): unknown;
+  close(code?: number, reason?: string): unknown;
+};
+
+export function docsCollabOpen(ws: CollabWs): boolean {
+  const collab = collabOf(ws);
+  if (!collab) return false;
+  docs.collabOpen(collab.connId, ws, collab.space, collab.path, collab.user);
+  return true;
+}
+
+export function docsCollabMessage(
+  ws: CollabWs,
+  message: string | Uint8Array,
+): boolean {
+  const collab = collabOf(ws);
+  if (!collab) return false;
+  if (typeof message !== "string")
+    docs.collabMessage(collab.connId, new Uint8Array(message));
+  return true;
+}
+
+export function docsCollabClose(ws: CollabWs): boolean {
+  const collab = collabOf(ws);
+  if (!collab) return false;
+  docs.collabClose(collab.connId);
+  return true;
+}

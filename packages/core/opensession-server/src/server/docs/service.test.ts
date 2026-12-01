@@ -1,0 +1,219 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import * as decoding from "lib0/decoding";
+import * as encoding from "lib0/encoding";
+import * as syncProtocol from "y-protocols/sync";
+import * as Y from "yjs";
+import { DocsCollab } from "./collab";
+import { DocsService } from "./service";
+import { COLLAB_CONTROL, COLLAB_SYNC } from "../../shared/docs/types";
+import { git } from "../memory-repo/git";
+
+const dirs: string[] = [];
+const closers: (() => Promise<void>)[] = [];
+afterEach(async () => {
+  for (const close of closers.splice(0)) await close();
+  for (const dir of dirs.splice(0))
+    await rm(dir, { recursive: true, force: true });
+});
+
+async function setup() {
+  const base = await mkdtemp(join(tmpdir(), "docs-test-"));
+  dirs.push(base);
+  const service = new DocsService({ base });
+  const clients = new Map<string, FakeClient>();
+  const collab = new DocsCollab(
+    service,
+    {
+      send: (id, data) => clients.get(id)?.receive(data),
+      close: () => {},
+    },
+    join(base, "ystate"),
+  );
+  closers.push(async () => {
+    await collab.shutdown();
+    await service.close();
+  });
+  return { base, service, collab, clients };
+}
+
+class FakeClient {
+  doc = new Y.Doc();
+  controls: unknown[] = [];
+  constructor(
+    readonly id: string,
+    readonly collab: DocsCollab,
+  ) {
+    this.doc.on("update", (update: Uint8Array, origin: unknown) => {
+      if (origin === this) return;
+      const encoder = encoding.createEncoder();
+      encoding.writeVarUint(encoder, COLLAB_SYNC);
+      syncProtocol.writeUpdate(encoder, update);
+      collab.message(id, encoding.toUint8Array(encoder));
+    });
+  }
+  receive(data: Uint8Array) {
+    const decoder = decoding.createDecoder(data);
+    const type = decoding.readVarUint(decoder);
+    if (type === COLLAB_CONTROL) {
+      this.controls.push(JSON.parse(decoding.readVarString(decoder)));
+      return;
+    }
+    if (type !== COLLAB_SYNC) return;
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, COLLAB_SYNC);
+    syncProtocol.readSyncMessage(decoder, encoder, this.doc, this);
+    if (encoding.length(encoder) > 1)
+      this.collab.message(this.id, encoding.toUint8Array(encoder));
+  }
+  /** What a real provider does on open: ask for the server's state. */
+  hello() {
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, COLLAB_SYNC);
+    syncProtocol.writeSyncStep1(encoder, this.doc);
+    this.collab.message(this.id, encoding.toUint8Array(encoder));
+  }
+  text(): string {
+    return this.doc.getXmlFragment("default").toString();
+  }
+}
+
+const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe("docs service", () => {
+  test("a new team space starts with a welcome page in git", async () => {
+    const { service, base } = await setup();
+    const tree = await service.tree("team");
+    expect(tree.map((e) => e.path)).toEqual(["Welcome.md"]);
+    expect(tree[0].icon).toBe("👋");
+    const log = await git([
+      "--git-dir",
+      join(base, "repos", "team.git"),
+      "log",
+      "--oneline",
+    ]);
+    expect(log.stdout).toContain("Create space");
+  }, 30_000);
+
+  test("edits written before a restart are committed on the next start", async () => {
+    const { service, base } = await setup();
+    await service.tree("team");
+    await writeFile(join(service.workDir("team"), "Welcome.md"), "# Changed\n");
+    const next = new DocsService({ base });
+    await next.tree("team");
+    const log = await git([
+      "--git-dir",
+      join(base, "repos", "team.git"),
+      "log",
+      "--oneline",
+    ]);
+    expect(log.stdout).toContain("Save changes from before a restart");
+    await next.close();
+  }, 30_000);
+
+  test("subpages, rename with link rewrite, trash and restore", async () => {
+    const { service } = await setup();
+    const plan = await service.createPage("team", { title: "Plan" });
+    const child = await service.createPage("team", {
+      parent: plan.path,
+      title: "Q1",
+    });
+    expect(child.path).toBe("Plan/Q1.md");
+    await service.createPage("team", {
+      title: "Index",
+      markdown: "See [the plan](Plan.md), [[Plan]] and [Q1](Plan/Q1.md).\n",
+    });
+    const renamed = await service.move("team", "Plan.md", "Roadmap.md");
+    expect(renamed).toBe("Roadmap.md");
+    const index = await service.read("team", "Index.md");
+    expect(index.markdown).toBe(
+      "See [the plan](Roadmap.md), [[Roadmap]] and [Q1](Roadmap/Q1.md).\n",
+    );
+    expect((await service.tree("team")).map((e) => e.path)).toContain(
+      "Roadmap/Q1.md",
+    );
+    const backlinks = await service.backlinks("team", "Roadmap.md");
+    expect(backlinks.map((b) => b.path)).toEqual(["Index.md"]);
+    await service.remove("team", "Roadmap.md");
+    expect((await service.tree("team")).map((e) => e.path)).not.toContain(
+      "Roadmap/Q1.md",
+    );
+    expect((await service.trash("team")).map((e) => e.path)).toEqual([
+      "Roadmap.md",
+    ]);
+    await service.restoreFromTrash("team", "Roadmap.md");
+    expect((await service.tree("team")).map((e) => e.path)).toContain(
+      "Roadmap/Q1.md",
+    );
+    const history = await service.history("team", "Roadmap.md");
+    expect(history.length).toBeGreaterThan(1);
+  }, 30_000);
+
+  test("two editors co-edit a page and it is saved as Markdown", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("team", {
+      title: "Live",
+      markdown: "# Live\n\nHello\n",
+    });
+    const a = new FakeClient("a", collab);
+    const b = new FakeClient("b", collab);
+    clients.set("a", a);
+    clients.set("b", b);
+    await collab.open("a", "team", "Live.md", { name: "Ada" });
+    a.hello();
+    await collab.open("b", "team", "Live.md", { name: "Bo" });
+    b.hello();
+    expect(a.text()).toContain("Hello");
+    expect(b.text()).toBe(a.text());
+    // Ada types into the paragraph.
+    const paragraph = a.doc.getXmlFragment("default").get(1) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(5, " world");
+    await tick(50);
+    expect(b.text()).toContain("Hello world");
+    await collab.flush("team", []);
+    const file = await readFile(join(base, "work", "team", "Live.md"), "utf8");
+    expect(file).toBe("# Live\n\nHello world\n");
+    expect(a.controls.some((c) => (c as { t: string }).t === "saved")).toBe(
+      true,
+    );
+    // A change written outside the room reaches both editors.
+    await service.writePage(
+      "team",
+      "Live.md",
+      "# Live\n\nHello world\n\nFrom an agent\n",
+    );
+    await tick(50);
+    expect(a.text()).toContain("From an agent");
+    expect(b.text()).toContain("From an agent");
+    collab.close("a");
+    collab.close("b");
+    await service.flushCommits("team");
+    const log = await git(["log", "--format=%an %s"], {
+      cwd: join(base, "work", "team"),
+    });
+    expect(log.stdout).toContain("Ada Edit Live");
+  }, 30_000);
+
+  test("a reopened room keeps its document identity", async () => {
+    const { service, collab, clients } = await setup();
+    await service.createPage("team", { title: "Same", markdown: "One\n" });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Same.md", { name: "Ada" });
+    a.hello();
+    const epoch = a.doc.getMap("meta").get("epoch");
+    collab.close("a");
+    await tick(20);
+    (collab as unknown as { rooms: Map<string, unknown> }).rooms.clear();
+    const b = new FakeClient("b", collab);
+    clients.set("b", b);
+    await collab.open("b", "team", "Same.md", { name: "Bo" });
+    b.hello();
+    expect(b.doc.getMap("meta").get("epoch")).toBe(epoch);
+    // Ada's old document merges without duplicating the page.
+    Y.applyUpdate(b.doc, Y.encodeStateAsUpdate(a.doc));
+    expect(b.doc.getXmlFragment("default").length).toBe(1);
+  }, 30_000);
+});

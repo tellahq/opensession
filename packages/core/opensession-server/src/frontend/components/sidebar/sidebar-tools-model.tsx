@@ -6,6 +6,7 @@ import {
   IconDatabase,
   IconFile,
   IconInbox,
+  IconFileText2,
   IconIssue,
   IconListCircles,
   IconMail,
@@ -44,6 +45,7 @@ interface SidebarToolsModelOptions {
   supportTinderActive: boolean;
   reportsActive: boolean;
   databasesActive: boolean;
+  docsActive: boolean;
   analyticsActive: boolean;
   isPhone: boolean;
   toolOrder: SidebarToolId[];
@@ -68,6 +70,7 @@ export function createSidebarToolsModel({
   supportTinderActive,
   reportsActive,
   databasesActive,
+  docsActive,
   analyticsActive,
   isPhone,
   toolOrder,
@@ -100,6 +103,14 @@ export function createSidebarToolsModel({
       active: prsActive,
       onClick: navigation.openPrs,
       title: "Pull request worktrees",
+    },
+    {
+      id: "docs",
+      label: SIDEBAR_TOOL_LABELS.docs,
+      icon: <IconFileText2 />,
+      active: docsActive,
+      onClick: () => navigation.openDocs(),
+      title: "Pages for you and your team",
     },
     {
       id: "issues",

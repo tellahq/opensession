@@ -1,0 +1,415 @@
+import type { Editor } from "@tiptap/core";
+import { EditorContent, useEditor } from "@tiptap/react";
+import { useEffect, useRef, useState } from "react";
+import type { DocsTreeEntry } from "../../../shared/docs/types";
+import { parseMarkdown } from "../../../shared/docs/markdown";
+import { pageTitle, resolveLink } from "../../../shared/docs/paths";
+import {
+  createDocsPage,
+  docsFileUrl,
+  refreshDocs,
+  resolveDocsLink,
+  searchDocs,
+  uploadDocsFile,
+} from "../../lib/api/docs";
+import type { DocsCollabProvider } from "../../lib/docs-collab";
+import type { BlockActions, DocBlock } from "../../lib/docs-editor/blocks";
+import { DocContext, type DocPageContext } from "../../lib/docs-editor/context";
+import {
+  docEditorExtensions,
+  type PageLinkItem,
+} from "../../lib/docs-editor/extensions";
+import { createSuggestionStore } from "../../lib/docs-editor/suggestion";
+import { toast, dismissToast } from "../../ui/toast";
+import { IconFileText2, IconPlus } from "../icons";
+import { BlockGlyph } from "./BlockGlyph";
+import { BlockHandle } from "./BlockHandle";
+import { FormatBubble } from "./FormatBubble";
+import { SourceEditDialog } from "./SourceEditDialog";
+import { SuggestPopup } from "./SuggestPopup";
+import { TableBubble } from "./TableBubble";
+import { DOCS_SUGGEST_TILE } from "../../lib/docs-classes";
+
+type SourceEdit =
+  | { kind: "math"; pos: number; initial: string }
+  | { kind: "raw"; pos: number; initial: string };
+
+function pickFiles(accept: string, onPick: (files: File[]) => void) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = accept;
+  input.multiple = true;
+  input.onchange = () => onPick([...(input.files ?? [])]);
+  input.click();
+}
+
+/** Wiki target for a page: its name when unique in the space, else its path. */
+function wikiTarget(entries: DocsTreeEntry[], path: string): string {
+  const title = pageTitle(path).toLowerCase();
+  const same = entries.filter(
+    (e) => e.type === "page" && pageTitle(e.path).toLowerCase() === title,
+  );
+  return same.length <= 1 ? pageTitle(path) : path.replace(/\.md$/i, "");
+}
+
+/**
+ * A page's body: the Tiptap editor bound to the page's live Yjs document,
+ * with the `/` menu, the `[[` page picker, the selection toolbar, block
+ * handles and file uploads.
+ */
+export function DocEditor({
+  provider,
+  space,
+  entries,
+  user,
+  onOpenPage,
+  onEditorReady,
+}: {
+  provider: DocsCollabProvider;
+  space: string;
+  entries: DocsTreeEntry[];
+  user: { name: string; color: string };
+  onOpenPage: (space: string, path: string) => void;
+  onEditorReady?: (editor: Editor | null) => void;
+}) {
+  const [slash] = useState(() => createSuggestionStore<DocBlock>());
+  const [pageLinks] = useState(() => createSuggestionStore<PageLinkItem>());
+  const [sourceEdit, setSourceEdit] = useState<SourceEdit | null>(null);
+  const entriesRef = useRef(entries);
+  useEffect(() => {
+    entriesRef.current = entries;
+  }, [entries]);
+  const resolveCache = useRef(new Map<string, Promise<string | null>>());
+
+  const pagePath = () => provider.path;
+
+  const uploadFiles = (editor: Editor, files: File[], pos?: number) => {
+    for (const file of files) {
+      const id = toast(`Uploading ${file.name || "image"}`, { ongoing: true });
+      void uploadDocsFile(space, pagePath(), file)
+        .then(({ link }) => {
+          dismissToast(id);
+          const image = file.type.startsWith("image/");
+          const node = image
+            ? {
+                type: "image",
+                attrs: { src: link, alt: file.name.replace(/\.[^.]+$/, "") },
+              }
+            : {
+                type: "paragraph",
+                content: [
+                  {
+                    type: "text",
+                    text: file.name,
+                    marks: [{ type: "link", attrs: { href: link } }],
+                  },
+                ],
+              };
+          const chain = editor.chain().focus();
+          if (pos !== undefined) chain.insertContentAt(pos, node).run();
+          else chain.insertContent(node).run();
+        })
+        .catch((error: Error) => {
+          dismissToast(id);
+          toast(error instanceof Error ? error.message : "Upload failed.", {
+            variant: "error",
+          });
+        });
+    }
+  };
+
+  const actions: BlockActions = {
+    pickImage: (editor) =>
+      pickFiles("image/*", (files) => uploadFiles(editor, files)),
+    pickFile: (editor) =>
+      pickFiles("*/*", (files) => uploadFiles(editor, files)),
+    createSubpage: (editor) => {
+      void createDocsPage(space, { parent: pagePath(), title: "Untitled" })
+        .then((page) => {
+          editor
+            .chain()
+            .focus()
+            .insertContent([
+              {
+                type: "wikiLink",
+                attrs: { target: page.path.replace(/\.md$/i, ""), label: null },
+              },
+              { type: "text", text: " " },
+            ])
+            .run();
+          refreshDocs(space);
+          onOpenPage(space, page.path);
+        })
+        .catch(() => toast("Could not create the page.", { variant: "error" }));
+    },
+    editMath: (editor, pos) => {
+      const node = editor.state.doc.nodeAt(pos);
+      if (
+        !node ||
+        (node.type.name !== "blockMath" && node.type.name !== "inlineMath")
+      )
+        return;
+      setSourceEdit({
+        kind: "math",
+        pos,
+        initial: String(node.attrs.latex ?? ""),
+      });
+    },
+  };
+
+  const findPages = async (query: string): Promise<PageLinkItem[]> => {
+    const hits = await searchDocs(query, { space, limit: 8 }).catch(() => []);
+    const items: PageLinkItem[] = hits
+      .filter((hit) => hit.path !== pagePath())
+      .map((hit) => ({
+        kind: "page" as const,
+        title: hit.title,
+        path: hit.path,
+        icon: hit.icon,
+        target: wikiTarget(entriesRef.current, hit.path),
+      }));
+    const title = query.trim();
+    if (
+      title &&
+      !items.some((item) => item.title.toLowerCase() === title.toLowerCase())
+    )
+      items.push({ kind: "create", title, target: title });
+    return items;
+  };
+
+  const createLinkedPage = async (
+    title: string,
+  ): Promise<PageLinkItem | null> => {
+    try {
+      const page = await createDocsPage(space, { parent: pagePath(), title });
+      refreshDocs(space);
+      return {
+        kind: "page",
+        title: page.title,
+        path: page.path,
+        target: page.path.replace(/\.md$/i, ""),
+      };
+    } catch {
+      toast("Could not create the page.", { variant: "error" });
+      return null;
+    }
+  };
+
+  const editor = useEditor(
+    {
+      extensions: docEditorExtensions({
+        provider,
+        user,
+        slash,
+        pageLinks,
+        findPages,
+        createLinkedPage,
+        actions,
+        uploadFiles,
+      }),
+      editorProps: {
+        attributes: {
+          class: "markdown markdown-doc docs-editor",
+          spellcheck: "true",
+        },
+        handleClickOn: (_view, _pos, _node, _nodePos, event) => {
+          const anchor =
+            event.target instanceof Element
+              ? event.target.closest("a[href]")
+              : null;
+          if (!anchor || !(event.metaKey || event.ctrlKey)) return false;
+          openLink(anchor.getAttribute("href") ?? "");
+          return true;
+        },
+      },
+      immediatelyRender: true,
+      shouldRerenderOnTransaction: false,
+    },
+    [provider],
+  );
+
+  const openLink = (href: string) => {
+    if (!href) return;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href)) {
+      window.open(href, "_blank", "noopener,noreferrer");
+      return;
+    }
+    const resolved = resolveLink(pagePath(), href);
+    if (!resolved) return;
+    if (/\.md$/i.test(resolved)) onOpenPage(space, resolved);
+    else
+      window.open(
+        docsFileUrl(space, resolved),
+        "_blank",
+        "noopener,noreferrer",
+      );
+  };
+
+  useEffect(() => {
+    onEditorReady?.(editor);
+    return () => onEditorReady?.(null);
+  }, [editor, onEditorReady]);
+
+  // Who I am, for everyone else's cursors.
+  useEffect(() => {
+    provider.awareness.setLocalStateField("user", user);
+  }, [provider, user]);
+
+  const context: DocPageContext = {
+    space,
+    path: provider.path,
+    entries,
+    openPage: onOpenPage,
+    resolveWiki: (target) => {
+      const key = `${provider.path}\u0000${target}`;
+      let pending = resolveCache.current.get(key);
+      if (!pending) {
+        pending = resolveDocsLink(space, target, provider.path).catch(
+          () => null,
+        );
+        resolveCache.current.set(key, pending);
+        // Pages come and go: forget answers after a while.
+        setTimeout(() => resolveCache.current.delete(key), 30_000);
+      }
+      return pending;
+    },
+    editMath: (pos) => editor && actions.editMath(editor, pos),
+    editRaw: (pos, source) =>
+      setSourceEdit({ kind: "raw", pos, initial: source }),
+  };
+
+  const saveSource = (value: string) => {
+    const edit = sourceEdit;
+    setSourceEdit(null);
+    if (!edit || !editor) return;
+    const node = editor.state.doc.nodeAt(edit.pos);
+    if (!node) return;
+    const tr = editor.state.tr;
+    if (edit.kind === "math") {
+      if (!value.trim()) tr.delete(edit.pos, edit.pos + node.nodeSize);
+      else
+        tr.setNodeMarkup(edit.pos, undefined, {
+          ...node.attrs,
+          latex: value.trim(),
+        });
+    } else {
+      // Markdown the editor understands now becomes real blocks.
+      const parsed = parseMarkdown(value).doc.content ?? [];
+      const blocks = parsed.filter(
+        (block) => block.type !== "paragraph" || (block.content ?? []).length,
+      );
+      if (!value.trim()) tr.delete(edit.pos, edit.pos + node.nodeSize);
+      else if (
+        blocks.length &&
+        blocks.every((block) => block.type !== "rawBlock")
+      ) {
+        const content = blocks.map((block) =>
+          editor.schema.nodeFromJSON(block),
+        );
+        tr.replaceWith(edit.pos, edit.pos + node.nodeSize, content);
+      } else
+        tr.setNodeMarkup(edit.pos, undefined, { ...node.attrs, source: value });
+    }
+    editor.view.dispatch(tr);
+    editor.commands.focus();
+  };
+
+  return (
+    <DocContext.Provider value={context}>
+      <EditorContent editor={editor} className="docs-editor-root" />
+      {editor && (
+        <>
+          <FormatBubble
+            editor={editor}
+            actions={actions}
+            onOpenLink={openLink}
+          />
+          <TableBubble editor={editor} />
+          <BlockHandle editor={editor} actions={actions} />
+        </>
+      )}
+      <SuggestPopup
+        store={slash}
+        label="Blocks"
+        groupOf={(block) => block.group}
+        empty="No blocks match"
+        renderItem={(block) => (
+          <>
+            <span className={DOCS_SUGGEST_TILE}>
+              <BlockGlyph icon={block.icon} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-label text-fg">
+                {block.label}
+              </span>
+              <span className="block truncate text-meta text-faint">
+                {block.hint}
+              </span>
+            </span>
+            {block.shortcut && (
+              <span className="shrink-0 font-mono text-meta text-faint">
+                {block.shortcut}
+              </span>
+            )}
+          </>
+        )}
+      />
+      <SuggestPopup
+        store={pageLinks}
+        label="Pages"
+        empty="Type to find a page"
+        renderItem={(item) => (
+          <>
+            <span className={DOCS_SUGGEST_TILE}>
+              {item.kind === "create" ? (
+                <IconPlus size={20} />
+              ) : item.icon ? (
+                <span aria-hidden>{item.icon}</span>
+              ) : (
+                <IconFileText2 size={20} />
+              )}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-label text-fg">
+                {item.kind === "create"
+                  ? `New page “${item.title}”`
+                  : item.title}
+              </span>
+              {item.path && item.path.includes("/") && (
+                <span className="block truncate text-meta text-faint">
+                  {item.path.replace(/\.md$/i, "")}
+                </span>
+              )}
+            </span>
+          </>
+        )}
+      />
+      <SourceEditDialog
+        open={!!sourceEdit}
+        title={sourceEdit?.kind === "math" ? "Equation" : "Markdown"}
+        description={
+          sourceEdit?.kind === "math"
+            ? "Write it in LaTeX."
+            : "This block is kept exactly as written in the file."
+        }
+        initial={sourceEdit?.initial ?? ""}
+        placeholder={sourceEdit?.kind === "math" ? "e = mc^2" : undefined}
+        onSave={saveSource}
+        onClose={() => {
+          // A new equation left empty goes away again.
+          if (sourceEdit?.kind === "math" && !sourceEdit.initial && editor) {
+            const node = editor.state.doc.nodeAt(sourceEdit.pos);
+            if (node && !node.attrs.latex)
+              editor.view.dispatch(
+                editor.state.tr.delete(
+                  sourceEdit.pos,
+                  sourceEdit.pos + node.nodeSize,
+                ),
+              );
+          }
+          setSourceEdit(null);
+        }}
+      />
+    </DocContext.Provider>
+  );
+}

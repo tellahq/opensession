@@ -76,6 +76,8 @@ export interface Props {
   catchUpActive: boolean;
   /** True while the Notifications page is open: Activity marks its row. */
   inboxActive?: boolean;
+  /** The Docs page open, if any: Library marks Docs and the page's row. */
+  docsRoute?: { space?: string; path?: string } | null;
   /** The new layout's place, which decides what this column lists. Absent in
    *  the default layout, where it lists everything. */
   place?: Place;

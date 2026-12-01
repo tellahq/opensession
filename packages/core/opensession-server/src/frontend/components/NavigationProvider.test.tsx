@@ -29,6 +29,7 @@ function navigationFixture(openPrs: () => void): NavigationActions {
     openSupportTinder() {},
     openReports() {},
     openDatabases() {},
+    openDocs() {},
     openAnalytics() {},
     openArchived() {},
     openCatchUp() {},

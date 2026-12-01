@@ -20,6 +20,7 @@ import {
   Archived,
   CatchUpDeck,
   Databases,
+  Docs,
   Feed,
   FirstMile,
   Issues,
@@ -1217,6 +1218,12 @@ export function AppContent({
       navigate(
         databaseId ? { view: "databases", databaseId } : { view: "databases" },
       ),
+    openDocs: (target) =>
+      navigate(
+        target
+          ? { view: "docs", space: target.space, path: target.path }
+          : { view: "docs" },
+      ),
     openAnalytics: () => navigate({ view: "analytics" }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
@@ -1566,6 +1573,19 @@ export function AppContent({
                       }
                       onOpenSession={(id) => navigate({ view: "session", id })}
                       addHandler={addHandler}
+                    />
+                  ) : route.view === "docs" ? (
+                    <Docs
+                      space={route.space}
+                      path={route.path}
+                      onOpen={(space, path, options) =>
+                        navigate({ view: "docs", space, path }, options)
+                      }
+                      onOpenHome={() => navigate({ view: "docs" })}
+                      phoneActionsEl={headerActionsEl}
+                      onAskAgent={(prompt) =>
+                        openPrefilledSession({ mode: "ask", prompt })
+                      }
                     />
                   ) : route.view === "analytics" ? (
                     <Analytics />

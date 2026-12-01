@@ -439,6 +439,10 @@ const WORKER_SIDECARS: Array<{ entry: string; name: string }> = [
     name: "memory-repo-worker.js",
   },
   {
+    entry: "packages/core/opensession-server/src/server/docs-worker.ts",
+    name: "docs-worker.js",
+  },
+  {
     entry:
       "packages/core/opensession-server/src/server/memory-repo/hook-main.ts",
     name: "memory-repo-hook.js",

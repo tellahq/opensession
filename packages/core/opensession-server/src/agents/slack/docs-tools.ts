@@ -1,0 +1,241 @@
+/**
+ * opensession-docs: the Docs pages people write in the app (Library → Docs),
+ * for an agent to find, read and write. A page is a Markdown file in a space's
+ * git repository (src/server/docs/service.ts); a write commits it under the
+ * session's author and reaches anyone with the page open right away, through
+ * the same worker the editor talks to.
+ *
+ * Interactive runs only (interactive-mcp.ts). The team space and the driver's
+ * private space are in reach; automations get none, so untrusted ticket text
+ * can never rewrite the team's pages.
+ */
+
+import { z } from "zod";
+import { createSdkMcpServer, tool } from "../../server/inprocess-mcp";
+import { docs } from "../../server/docs/client";
+import { docsViewer } from "../../server/routes/docs";
+import { isPagePath, TEAM_SPACE } from "../../shared/docs/paths";
+import type { DocsAuthor } from "../../shared/docs/types";
+
+export interface DocsToolContext {
+  sessionId?: string;
+  /** The driver's display name, the author of what this run writes. */
+  user?: string;
+  /** The driver's login, whose private space is in reach. */
+  login?: string;
+}
+
+function text(s: string) {
+  return { content: [{ type: "text" as const, text: s }] };
+}
+
+function errorMessage(error: Error | string): string {
+  return error instanceof Error ? error.message : error;
+}
+
+/** Root-relative link a person opens the page at, as the app writes them. */
+function pageLink(space: string, path: string): string {
+  const parts = path.replace(/\.md$/i, "").split("/").map(encodeURIComponent);
+  return `/docs/${encodeURIComponent(space)}/${parts.join("/")}`;
+}
+
+export function createDocsMcpServer(ctx: DocsToolContext) {
+  const viewer = docsViewer({
+    authUser: ctx.login
+      ? { login: ctx.login, name: ctx.user || ctx.login }
+      : null,
+  });
+  const spaces = viewer ? viewer.spaces : [TEAM_SPACE];
+  const personal = viewer?.personal ?? null;
+  const author: DocsAuthor = {
+    name: ctx.user || viewer?.author.name || "Agent",
+    email: viewer?.author.email,
+  };
+  const spaceNames = personal
+    ? `"${TEAM_SPACE}" (the team's pages) or "${personal}" (the driver's private pages)`
+    : `"${TEAM_SPACE}" (the team's pages)`;
+
+  const spaceArg = z
+    .string()
+    .optional()
+    .describe(`The space: ${spaceNames}. Defaults to "${TEAM_SPACE}".`);
+  const pickSpace = (space: string | undefined): string => {
+    const id = space?.trim() || TEAM_SPACE;
+    if (!spaces.includes(id))
+      throw new Error(`No space "${id}". Use ${spaceNames}.`);
+    return id;
+  };
+  const pagePath = (path: string): string => {
+    const clean = path.trim().replace(/^\/+/, "");
+    const withExt = /\.md$/i.test(clean) ? clean : `${clean}.md`;
+    if (!isPagePath(withExt)) throw new Error(`"${path}" is not a page path.`);
+    return withExt;
+  };
+
+  const tools = [
+    tool(
+      "list_pages",
+      `List every page and folder in a Docs space as paths. A page's subpages live in the folder with its name ("Roadmap.md" and "Roadmap/Q1.md").`,
+      { space: spaceArg },
+      async (args: { space?: string }) => {
+        try {
+          const space = pickSpace(args.space);
+          const entries = await docs.call("tree", space);
+          if (!entries.length)
+            return text(`The ${space} space has no pages yet.`);
+          const lines = entries.map((entry) =>
+            entry.type === "folder"
+              ? `${entry.path}/`
+              : `${entry.path}${entry.icon ? ` ${entry.icon}` : ""}`,
+          );
+          return text(
+            `${entries.length} entries in ${space}:\n${lines.join("\n")}`,
+          );
+        } catch (error) {
+          return text(
+            `Failed to list pages: ${errorMessage(error instanceof Error ? error : String(error))}`,
+          );
+        }
+      },
+    ),
+    tool(
+      "search_pages",
+      "Search page titles and text across the spaces in reach. Returns paths with a snippet, best match first.",
+      {
+        query: z.string().describe("Words to look for."),
+        space: z
+          .string()
+          .optional()
+          .describe(`Limit to one space: ${spaceNames}.`),
+      },
+      async (args: { query: string; space?: string }) => {
+        try {
+          const where = args.space ? [pickSpace(args.space)] : spaces;
+          const hits = await docs.call("search", where, args.query, 20);
+          if (!hits.length) return text(`No pages match "${args.query}".`);
+          return text(
+            hits
+              .map(
+                (hit) =>
+                  `${hit.space}:${hit.path}${hit.snippet ? `\n  ${hit.snippet}` : ""}`,
+              )
+              .join("\n"),
+          );
+        } catch (error) {
+          return text(
+            `Search failed: ${errorMessage(error instanceof Error ? error : String(error))}`,
+          );
+        }
+      },
+    ),
+    tool(
+      "read_page",
+      "Read a page as Markdown, frontmatter included. Links to other pages are relative Markdown links or [[wiki links]].",
+      {
+        space: spaceArg,
+        path: z
+          .string()
+          .describe(
+            'The page path, e.g. "Roadmap.md" or "Roadmap/Q1 plan.md".',
+          ),
+      },
+      async (args: { space?: string; path: string }) => {
+        try {
+          const space = pickSpace(args.space);
+          const page = await docs.call("read", space, pagePath(args.path));
+          return text(
+            `${space}:${page.path} (${pageLink(space, page.path)})\n\n${page.markdown}`,
+          );
+        } catch (error) {
+          return text(
+            `Failed to read the page: ${errorMessage(error instanceof Error ? error : String(error))}`,
+          );
+        }
+      },
+    ),
+    tool(
+      "write_page",
+      "Replace a page's whole Markdown, or create the page at that path. Read it first and keep what you are not changing, frontmatter included: people may be editing it, and they see the new text as soon as it is written. Each write is one version in the page's history.",
+      {
+        space: spaceArg,
+        path: z
+          .string()
+          .describe(
+            'The page path, e.g. "Roadmap.md". Folders are created as needed.',
+          ),
+        markdown: z.string().describe("The page's full new Markdown."),
+        summary: z
+          .string()
+          .optional()
+          .describe('One line for the version history, e.g. "Add Q2 goals".'),
+      },
+      async (args: {
+        space?: string;
+        path: string;
+        markdown: string;
+        summary?: string;
+      }) => {
+        try {
+          const space = pickSpace(args.space);
+          const page = await docs.call(
+            "writePage",
+            space,
+            pagePath(args.path),
+            args.markdown,
+            author,
+            args.summary,
+          );
+          return text(
+            `Saved ${space}:${page.path}. People open it at ${pageLink(space, page.path)}.`,
+          );
+        } catch (error) {
+          return text(
+            `Failed to write the page: ${errorMessage(error instanceof Error ? error : String(error))}`,
+          );
+        }
+      },
+    ),
+    tool(
+      "create_page",
+      "Create a new page with a title, optionally inside another page (as its subpage). The title becomes the file name; an existing name gets a number.",
+      {
+        space: spaceArg,
+        title: z.string().describe("The page title."),
+        parent: z
+          .string()
+          .optional()
+          .describe('The page to put it inside, e.g. "Roadmap.md".'),
+        markdown: z.string().optional().describe("The page's Markdown body."),
+      },
+      async (args: {
+        space?: string;
+        title: string;
+        parent?: string;
+        markdown?: string;
+      }) => {
+        try {
+          const space = pickSpace(args.space);
+          const page = await docs.call(
+            "createPage",
+            space,
+            {
+              title: args.title,
+              parent: args.parent ? pagePath(args.parent) : null,
+              markdown: args.markdown,
+            },
+            author,
+          );
+          return text(
+            `Created ${space}:${page.path}. People open it at ${pageLink(space, page.path)}.`,
+          );
+        } catch (error) {
+          return text(
+            `Failed to create the page: ${errorMessage(error instanceof Error ? error : String(error))}`,
+          );
+        }
+      },
+    ),
+  ];
+
+  return createSdkMcpServer({ name: "opensession-docs", tools });
+}

@@ -12,6 +12,9 @@ export const FirstMile = deferred(() =>
   import("./FirstMile").then((m) => m.FirstMile),
 );
 
+// Docs carries the page editor, which no other pane needs: its own chunk.
+export const Docs = deferred(() => import("./docs/Docs").then((m) => m.Docs));
+
 const panes = () => import("./panes");
 
 export const Analytics = deferredExport(panes, "Analytics");

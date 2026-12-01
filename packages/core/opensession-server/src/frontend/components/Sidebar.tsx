@@ -131,6 +131,7 @@ import { IconDotsHorizontal, IconMessages } from "./icons";
 import { AddProjectDialog, type AddRepoMode } from "./SetupRepos";
 import { PrRow } from "./PrRow";
 import { AutomationsBand } from "./sidebar/AutomationsBand";
+import { DocsBand } from "./sidebar/DocsBand";
 import { PlaceNav } from "./shell/PlaceNav";
 import { SupportQueueList } from "./SupportQueueList";
 import { placeNavGroups } from "./shell/place-nav-model";
@@ -189,6 +190,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     archivedActive,
     catchUpActive,
     inboxActive = false,
+    docsRoute = null,
     place,
     toolPage,
     channelId,
@@ -965,6 +967,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     supportTinderActive,
     reportsActive,
     databasesActive,
+    docsActive: !!docsRoute,
     analyticsActive,
     isPhone,
     toolOrder,
@@ -1405,7 +1408,14 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   // and Support list their own conversations (below). Team adds the teammates who used to
   // trail your sessions, and Library the automation runs.
   const placeGroups = place
-    ? placeNavGroups(place, allTools, navigation, toolPage, inboxActive)
+    ? placeNavGroups(
+        place,
+        allTools,
+        navigation,
+        toolPage,
+        inboxActive,
+        !!docsRoute && !docsRoute.path,
+      )
     : null;
   const listsSessions = !placeGroups;
   const listsTeam = !place || place === "team";
@@ -1829,6 +1839,15 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
               </div>
             )}
           </div>
+
+          {/* ── Docs: a page tree per space, Library's own writing ── */}
+          {place === "library" && (
+            <DocsBand
+              activeSpace={docsRoute?.space ?? null}
+              activePath={docsRoute?.path ?? null}
+              onOpen={(space, path) => navigation.openDocs({ space, path })}
+            />
+          )}
 
           {/* ── Automations (one collapsible band, one group per automation) ── */}
           {listsAutomations && (

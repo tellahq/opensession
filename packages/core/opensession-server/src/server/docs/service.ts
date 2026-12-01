@@ -1,0 +1,1429 @@
+/**
+ * Docs storage: one git repository per space, a working checkout the
+ * service writes, and an in-memory index of pages (titles, icons, links,
+ * text) rebuilt from the files.
+ *
+ * Hosted by docs-worker.ts, never on the gateway thread. Every filesystem
+ * and git call is async; mutations of one space run one at a time.
+ *
+ * Layout under the docs directory:
+ *
+ *   repos/<space>.git   canonical bare repository (sessions clone this)
+ *   work/<space>        the service's checkout; files are written here,
+ *                       committed and pushed to the bare repository
+ */
+
+import { createHash } from "node:crypto";
+import {
+  cp,
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import { join } from "node:path";
+import { git, isolatedGitEnv } from "../memory-repo/git";
+import {
+  DocsPathError,
+  HIDDEN_DIRS,
+  TEAM_SPACE,
+  TRASH_DIR,
+  basename,
+  dirname,
+  isPagePath,
+  joinPath,
+  normalizeDocPath,
+  pageFolder,
+  pageTitle,
+  relativeLink,
+  resolveLink,
+  safeFileName,
+} from "../../shared/docs/paths";
+import {
+  frontmatterValue,
+  isImagePath,
+  type JSONNode,
+} from "../../shared/docs/markdown";
+import type {
+  DocsActivity,
+  DocsAuthor,
+  DocsHistoryEntry,
+  DocsPage,
+  DocsSearchHit,
+  DocsTreeEntry,
+  DocsTrashEntry,
+} from "../../shared/docs/types";
+import { loadMarkdown, plainText, toMarkdown } from "./model";
+import { WELCOME_PAGES } from "./welcome";
+
+export class DocsError extends Error {
+  constructor(
+    message: string,
+    readonly status = 400,
+  ) {
+    super(message);
+    this.name = "DocsError";
+  }
+}
+
+export interface DocsServiceOptions {
+  base: string;
+}
+
+interface IndexedPage {
+  path: string;
+  title: string;
+  icon: string | null;
+  updatedAt: number;
+  /** Resolved page paths this page links to. */
+  links: string[];
+  /** Wiki targets as written, resolved at query time. */
+  wikiTargets: string[];
+  text: string;
+}
+
+interface SpaceState {
+  ready: Promise<void> | null;
+  queue: Promise<unknown>;
+  index: Map<string, IndexedPage> | null;
+  indexing: Promise<Map<string, IndexedPage>> | null;
+  /** Authors with edits written but not committed yet. */
+  pendingAuthors: Map<string, DocsAuthor>;
+  commitTimer: ReturnType<typeof setTimeout> | null;
+  firstPendingAt: number;
+  lastSync: number;
+}
+
+/** Hooks the collaboration layer installs to follow file changes. */
+export interface DocsServiceHooks {
+  /** A page's file changed outside its live room (or the room is closed). */
+  onExternalWrite?: (space: string, path: string, markdown: string) => void;
+  /** A page moved; rooms re-key and their clients follow. */
+  onMove?: (space: string, from: string, to: string) => void;
+  /** A page went to the trash; its room closes. */
+  onRemove?: (space: string, path: string) => void;
+  /** Write any pending edits of these pages to disk before a move. */
+  flush?: (space: string, paths: string[]) => Promise<void>;
+}
+
+const COMMIT_IDLE_MS = 15_000;
+const COMMIT_MAX_MS = 120_000;
+const SYNC_INTERVAL_MS = 3_000;
+const TEXT_LIMIT = 50_000;
+
+function authorEnv(author?: DocsAuthor): Record<string, string> {
+  const name = author?.name || "Open Session";
+  const email = author?.email || "docs@opensession.local";
+  return isolatedGitEnv({
+    GIT_AUTHOR_NAME: name,
+    GIT_AUTHOR_EMAIL: email,
+  });
+}
+
+function sha(content: string | Uint8Array): string {
+  return createHash("sha1").update(content).digest("hex");
+}
+
+function walkLinks(
+  node: JSONNode,
+  visit: (kind: "link" | "image" | "wiki", value: string) => void,
+) {
+  for (const mark of node.marks ?? [])
+    if (mark.type === "link" && typeof mark.attrs?.href === "string")
+      visit("link", mark.attrs.href);
+  if (node.type === "image" && typeof node.attrs?.src === "string")
+    visit(node.attrs.wiki ? "wiki" : "image", node.attrs.src);
+  if (node.type === "wikiLink" && typeof node.attrs?.target === "string")
+    visit("wiki", node.attrs.target);
+  for (const child of node.content ?? []) walkLinks(child, visit);
+}
+
+function splitWikiTarget(target: string): string {
+  return target.split("#")[0].trim();
+}
+
+export class DocsService {
+  private readonly spaces = new Map<string, SpaceState>();
+  hooks: DocsServiceHooks = {};
+
+  constructor(readonly opts: DocsServiceOptions) {}
+
+  // -------------------------------------------------------------------------
+  // Layout
+
+  bareDir(space: string): string {
+    return join(this.opts.base, "repos", `${space}.git`);
+  }
+
+  workDir(space: string): string {
+    return join(this.opts.base, "work", space);
+  }
+
+  private abs(space: string, path: string): string {
+    return join(this.workDir(space), ...path.split("/"));
+  }
+
+  private state(space: string): SpaceState {
+    let state = this.spaces.get(space);
+    if (!state) {
+      state = {
+        ready: null,
+        queue: Promise.resolve(),
+        index: null,
+        indexing: null,
+        pendingAuthors: new Map(),
+        commitTimer: null,
+        firstPendingAt: 0,
+        lastSync: 0,
+      };
+      this.spaces.set(space, state);
+    }
+    return state;
+  }
+
+  /** Run `task` after every earlier mutation of the space. */
+  private exclusive<T>(space: string, task: () => Promise<T>): Promise<T> {
+    const state = this.state(space);
+    const run = state.queue.then(task, task);
+    state.queue = run.catch(() => {});
+    return run;
+  }
+
+  async ensureSpace(space: string): Promise<void> {
+    const state = this.state(space);
+    state.ready ??= this.createIfMissing(space).catch((error) => {
+      state.ready = null;
+      throw error;
+    });
+    return state.ready;
+  }
+
+  private async createIfMissing(space: string): Promise<void> {
+    const bare = this.bareDir(space);
+    const work = this.workDir(space);
+    const hasBare = await stat(join(bare, "HEAD")).then(
+      () => true,
+      () => false,
+    );
+    const hasWork = await stat(join(work, ".git")).then(
+      () => true,
+      () => false,
+    );
+    if (hasBare && hasWork) {
+      await this.commitLeftovers(space);
+      return;
+    }
+    if (!hasBare) {
+      await mkdir(bare, { recursive: true });
+      await git(["init", "--bare", "-q", "-b", "main", bare]);
+    }
+    if (!hasWork) {
+      await mkdir(work, { recursive: true });
+      await git(["init", "-q", "-b", "main"], { cwd: work });
+      await git(["config", "core.quotepath", "false"], { cwd: work });
+      await git(["remote", "add", "origin", bare], { cwd: work });
+      const remoteHead = await git(["ls-remote", "origin", "main"], {
+        cwd: work,
+      });
+      if (remoteHead.stdout.trim()) {
+        await git(["fetch", "-q", "origin", "main"], { cwd: work });
+        await git(["reset", "-q", "--hard", "origin/main"], { cwd: work });
+        await git(["branch", "-q", "--set-upstream-to=origin/main"], {
+          cwd: work,
+        }).catch(() => {});
+        return;
+      }
+    }
+    // A new space starts with a short guide, so it never opens empty.
+    const pages =
+      space === TEAM_SPACE ? WELCOME_PAGES.team : WELCOME_PAGES.personal;
+    for (const [path, content] of Object.entries(pages)) {
+      const file = this.abs(space, path);
+      await mkdir(dirname(file), { recursive: true });
+      await writeFile(file, content);
+    }
+    await writeFile(join(work, ".gitignore"), ".obsidian/workspace*.json\n");
+    await git(["add", "-A"], { cwd: work });
+    await git(["commit", "-q", "-m", "Create space"], {
+      cwd: work,
+      env: authorEnv(),
+    });
+    await git(["push", "-q", "-u", "origin", "main"], { cwd: work });
+  }
+
+  /** Saves that were written but not yet committed when the process
+   *  stopped (commits are batched) go into history on the next start. */
+  private async commitLeftovers(space: string): Promise<void> {
+    const work = this.workDir(space);
+    const status = await git(["status", "--porcelain"], { cwd: work });
+    if (!status.stdout.trim()) return;
+    await git(["add", "-A"], { cwd: work });
+    await git(["commit", "-q", "-m", "Save changes from before a restart"], {
+      cwd: work,
+      env: authorEnv(),
+    });
+    await git(["push", "-q", "origin", "main"], { cwd: work, check: false });
+  }
+
+  // -------------------------------------------------------------------------
+  // Index
+
+  private async indexPage(
+    space: string,
+    path: string,
+  ): Promise<IndexedPage | null> {
+    const file = this.abs(space, path);
+    let source: string;
+    let mtime: number;
+    try {
+      const [text, info] = await Promise.all([
+        readFile(file, "utf8"),
+        stat(file),
+      ]);
+      source = text;
+      mtime = info.mtimeMs;
+    } catch {
+      return null;
+    }
+    return this.indexFromSource(path, source, mtime);
+  }
+
+  private indexFromSource(
+    path: string,
+    source: string,
+    mtime: number,
+  ): IndexedPage {
+    const page = loadMarkdown(source);
+    const links = new Set<string>();
+    const wikiTargets = new Set<string>();
+    walkLinks(page.doc, (kind, value) => {
+      if (kind === "wiki") {
+        if (!isImagePath(value)) wikiTargets.add(splitWikiTarget(value));
+        return;
+      }
+      if (kind !== "link") return;
+      const resolved = resolveLink(path, value);
+      if (resolved && isPagePath(resolved)) links.add(resolved);
+    });
+    return {
+      path,
+      title: pageTitle(path),
+      icon: frontmatterValue(page.frontmatter, "icon"),
+      updatedAt: Math.round(mtime),
+      links: [...links],
+      wikiTargets: [...wikiTargets],
+      text: plainText(page.doc).slice(0, TEXT_LIMIT),
+    };
+  }
+
+  private async scan(space: string): Promise<Map<string, IndexedPage>> {
+    const index = new Map<string, IndexedPage>();
+    const root = this.workDir(space);
+    const walk = async (dir: string, rel: string) => {
+      let entries;
+      try {
+        entries = await readdir(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const entry of entries) {
+        if (entry.name.startsWith(".")) continue;
+        const childRel = joinPath(rel, entry.name);
+        if (entry.isDirectory()) await walk(join(dir, entry.name), childRel);
+        else if (entry.isFile() && isPagePath(entry.name)) {
+          const page = await this.indexPage(space, childRel);
+          if (page) index.set(childRel, page);
+        }
+      }
+    };
+    await walk(root, "");
+    return index;
+  }
+
+  private async index(space: string): Promise<Map<string, IndexedPage>> {
+    await this.ensureSpace(space);
+    await this.maybeSync(space);
+    const state = this.state(space);
+    if (state.index) return state.index;
+    state.indexing ??= this.scan(space).then((index) => {
+      state.index = index;
+      state.indexing = null;
+      return index;
+    });
+    return state.indexing;
+  }
+
+  private async reindex(space: string, path: string) {
+    const state = this.state(space);
+    if (!state.index) return;
+    const page = await this.indexPage(space, path);
+    if (page) state.index.set(path, page);
+    else state.index.delete(path);
+  }
+
+  /** Obsidian's resolution: an exact path, else the shortest page by name. */
+  resolveWiki(
+    index: Map<string, IndexedPage>,
+    target: string,
+    from?: string,
+  ): string | null {
+    const clean = splitWikiTarget(target);
+    if (!clean) return null;
+    const withExt = isPagePath(clean) ? clean : `${clean}.md`;
+    const lower = withExt.toLowerCase();
+    if (from) {
+      const sibling = joinPath(dirname(from), withExt);
+      if (index.has(sibling)) return sibling;
+    }
+    let best: string | null = null;
+    for (const path of index.keys()) {
+      const candidate = path.toLowerCase();
+      if (candidate === lower || candidate.endsWith(`/${lower}`)) {
+        if (!best || path.length < best.length) best = path;
+      }
+    }
+    return best;
+  }
+
+  // -------------------------------------------------------------------------
+  // Reads
+
+  async tree(space: string): Promise<DocsTreeEntry[]> {
+    const index = await this.index(space);
+    const folders = new Set<string>();
+    for (const path of index.keys()) {
+      let dir = dirname(path);
+      while (dir) {
+        folders.add(dir);
+        dir = dirname(dir);
+      }
+    }
+    // Empty folders count too: walk directories once.
+    const root = this.workDir(space);
+    const walkDirs = async (dir: string, rel: string) => {
+      let entries;
+      try {
+        entries = await readdir(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const entry of entries) {
+        if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+        const childRel = joinPath(rel, entry.name);
+        folders.add(childRel);
+        await walkDirs(join(dir, entry.name), childRel);
+      }
+    };
+    await walkDirs(root, "");
+    const entries: DocsTreeEntry[] = [];
+    for (const page of index.values())
+      entries.push({
+        type: "page",
+        path: page.path,
+        title: page.title,
+        icon: page.icon,
+        updatedAt: page.updatedAt,
+      });
+    for (const folder of folders) {
+      // A folder that belongs to a page is that page's children, not a row.
+      if (index.has(`${folder}.md`)) continue;
+      // A folder holding only attachments is not shown.
+      const hasPages = [...index.keys()].some((p) =>
+        p.startsWith(`${folder}/`),
+      );
+      const isEmpty = !(await readdir(this.abs(space, folder)).then(
+        (list) => list.some((name) => !name.startsWith(".")),
+        () => false,
+      ));
+      if (!hasPages && !isEmpty) continue;
+      entries.push({
+        type: "folder",
+        path: folder,
+        title: basename(folder),
+        icon: null,
+        updatedAt: 0,
+      });
+    }
+    return entries.sort((a, b) => a.path.localeCompare(b.path));
+  }
+
+  async read(space: string, path: string): Promise<DocsPage> {
+    const clean = normalizeDocPath(path);
+    if (!isPagePath(clean)) throw new DocsError("Not a page.");
+    await this.ensureSpace(space);
+    await this.maybeSync(space);
+    let markdown: string;
+    let updatedAt: number;
+    try {
+      const file = this.abs(space, clean);
+      [markdown, updatedAt] = await Promise.all([
+        readFile(file, "utf8"),
+        stat(file).then((s) => Math.round(s.mtimeMs)),
+      ]);
+    } catch {
+      throw new DocsError("Page not found.", 404);
+    }
+    return {
+      space,
+      path: clean,
+      title: pageTitle(clean),
+      markdown,
+      sha: sha(markdown),
+      updatedAt,
+    };
+  }
+
+  /** The current file, or null when it does not exist. */
+  async readSource(space: string, path: string): Promise<string | null> {
+    await this.ensureSpace(space);
+    return readFile(this.abs(space, normalizeDocPath(path)), "utf8").catch(
+      () => null,
+    );
+  }
+
+  async readFile(
+    space: string,
+    path: string,
+  ): Promise<{ bytes: Uint8Array; path: string } | null> {
+    await this.ensureSpace(space);
+    let clean = normalizeDocPath(path);
+    let bytes = await readFile(this.abs(space, clean)).catch(() => null);
+    if (!bytes && !clean.includes("/")) {
+      // `![[name.png]]` names a file anywhere in the vault.
+      const found = await this.findFileByName(space, clean);
+      if (found) {
+        clean = found;
+        bytes = await readFile(this.abs(space, clean)).catch(() => null);
+      }
+    }
+    return bytes ? { bytes: new Uint8Array(bytes), path: clean } : null;
+  }
+
+  private async findFileByName(
+    space: string,
+    name: string,
+  ): Promise<string | null> {
+    const lower = name.toLowerCase();
+    const walk = async (dir: string, rel: string): Promise<string | null> => {
+      let entries;
+      try {
+        entries = await readdir(dir, { withFileTypes: true });
+      } catch {
+        return null;
+      }
+      for (const entry of entries) {
+        if (entry.name.startsWith(".")) continue;
+        const childRel = joinPath(rel, entry.name);
+        if (entry.isFile() && entry.name.toLowerCase() === lower)
+          return childRel;
+      }
+      for (const entry of entries) {
+        if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+        const found = await walk(
+          join(dir, entry.name),
+          joinPath(rel, entry.name),
+        );
+        if (found) return found;
+      }
+      return null;
+    };
+    return walk(this.workDir(space), "");
+  }
+
+  async search(
+    spaces: string[],
+    query: string,
+    limit = 30,
+  ): Promise<DocsSearchHit[]> {
+    const q = query.trim().toLowerCase();
+    const hits: Array<DocsSearchHit & { score: number }> = [];
+    for (const space of spaces) {
+      const index = await this.index(space);
+      for (const page of index.values()) {
+        const title = page.title.toLowerCase();
+        const path = page.path.toLowerCase();
+        let score = 0;
+        if (!q) score = page.updatedAt / 1e13;
+        else if (title === q) score = 100;
+        else if (title.startsWith(q)) score = 60;
+        else if (title.includes(q)) score = 40;
+        else if (path.includes(q)) score = 20;
+        let snippet: string | null = null;
+        if (q) {
+          const at = page.text.toLowerCase().indexOf(q);
+          if (at >= 0) {
+            score += 10;
+            const start = Math.max(0, at - 40);
+            snippet =
+              (start > 0 ? "…" : "") +
+              page.text
+                .slice(start, at + q.length + 80)
+                .replace(/\s+/g, " ")
+                .trim();
+          }
+        }
+        if (score > 0)
+          hits.push({
+            space,
+            path: page.path,
+            title: page.title,
+            icon: page.icon,
+            snippet,
+            updatedAt: page.updatedAt,
+            score,
+          });
+      }
+    }
+    return hits
+      .sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt)
+      .slice(0, limit)
+      .map(({ score: _score, ...hit }) => hit);
+  }
+
+  async backlinks(space: string, path: string): Promise<DocsSearchHit[]> {
+    const clean = normalizeDocPath(path);
+    const index = await this.index(space);
+    const out: DocsSearchHit[] = [];
+    for (const page of index.values()) {
+      if (page.path === clean) continue;
+      const linked =
+        page.links.includes(clean) ||
+        page.wikiTargets.some(
+          (target) => this.resolveWiki(index, target, page.path) === clean,
+        );
+      if (!linked) continue;
+      const title = pageTitle(clean).toLowerCase();
+      const at = page.text.toLowerCase().indexOf(title);
+      out.push({
+        space,
+        path: page.path,
+        title: page.title,
+        icon: page.icon,
+        snippet:
+          at >= 0
+            ? page.text
+                .slice(Math.max(0, at - 40), at + 100)
+                .replace(/\s+/g, " ")
+                .trim()
+            : null,
+        updatedAt: page.updatedAt,
+      });
+    }
+    return out.sort((a, b) => b.updatedAt - a.updatedAt);
+  }
+
+  /** Resolve a wiki target for the editor: the page it opens, if any. */
+  async resolve(
+    space: string,
+    target: string,
+    from?: string,
+  ): Promise<string | null> {
+    const index = await this.index(space);
+    return this.resolveWiki(index, target, from);
+  }
+
+  async history(space: string, path: string): Promise<DocsHistoryEntry[]> {
+    const clean = normalizeDocPath(path);
+    await this.ensureSpace(space);
+    const { stdout } = await git(
+      [
+        "log",
+        "--follow",
+        "-n",
+        "100",
+        "--format=%H%x1f%an%x1f%ae%x1f%at%x1f%s%x1e",
+        "--",
+        clean,
+      ],
+      { cwd: this.workDir(space), check: false },
+    );
+    return stdout
+      .split("\x1e")
+      .map((record) => record.trim())
+      .filter(Boolean)
+      .map((record) => {
+        const [commit, name, email, at, subject] = record.split("\x1f");
+        return {
+          sha: commit,
+          author: { name, email },
+          at: Number(at) * 1000,
+          message: subject,
+        };
+      });
+  }
+
+  /** A page as it was at `rev` (following renames through history). */
+  async version(space: string, path: string, rev: string): Promise<string> {
+    if (!/^[0-9a-f]{7,40}$/.test(rev)) throw new DocsError("Bad revision.");
+    const clean = normalizeDocPath(path);
+    await this.ensureSpace(space);
+    const cwd = this.workDir(space);
+    // The file may have had another name at that revision.
+    const { stdout: names } = await git(
+      ["log", "--follow", "--name-only", "--format=%H", "--", clean],
+      { cwd, check: false },
+    );
+    let name = clean;
+    const lines = names
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i] === rev || lines[i].startsWith(rev)) {
+        if (lines[i + 1] && !/^[0-9a-f]{40}$/.test(lines[i + 1]))
+          name = lines[i + 1];
+        break;
+      }
+    }
+    const result = await git(["show", `${rev}:${name}`], { cwd, check: false });
+    if (result.code !== 0) throw new DocsError("Version not found.", 404);
+    return result.stdout;
+  }
+
+  async activity(space: string, limit = 40): Promise<DocsActivity[]> {
+    await this.ensureSpace(space);
+    const { stdout } = await git(
+      [
+        "log",
+        "-n",
+        String(limit),
+        "--name-only",
+        "--format=%x1e%H%x1f%an%x1f%ae%x1f%at",
+      ],
+      { cwd: this.workDir(space), check: false },
+    );
+    const index = await this.index(space);
+    const seen = new Set<string>();
+    const out: DocsActivity[] = [];
+    for (const record of stdout.split("\x1e")) {
+      const [head, ...files] = record.trim().split("\n");
+      if (!head) continue;
+      const [commit, name, email, at] = head.split("\x1f");
+      for (const file of files.map((f) => f.trim()).filter(Boolean)) {
+        if (!isPagePath(file) || seen.has(file) || !index.has(file)) continue;
+        seen.add(file);
+        const page = index.get(file)!;
+        out.push({
+          space,
+          path: file,
+          title: page.title,
+          icon: page.icon,
+          sha: commit,
+          author: { name, email },
+          at: Number(at) * 1000,
+        });
+      }
+    }
+    return out;
+  }
+
+  async trash(space: string): Promise<DocsTrashEntry[]> {
+    await this.ensureSpace(space);
+    const root = this.abs(space, TRASH_DIR);
+    const out: DocsTrashEntry[] = [];
+    const walk = async (dir: string, rel: string) => {
+      let entries;
+      try {
+        entries = await readdir(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const entry of entries) {
+        const childRel = joinPath(rel, entry.name);
+        if (entry.isDirectory()) await walk(join(dir, entry.name), childRel);
+        else if (isPagePath(entry.name)) {
+          const info = await stat(join(dir, entry.name)).catch(() => null);
+          out.push({
+            path: childRel,
+            title: pageTitle(childRel),
+            deletedAt: Math.round(info?.mtimeMs ?? 0),
+          });
+        }
+      }
+    };
+    await walk(root, "");
+    // A deleted page's subpages went with it: list only the page.
+    const paths = new Set(out.map((entry) => entry.path));
+    return out
+      .filter((entry) => {
+        for (let dir = dirname(entry.path); dir; dir = dirname(dir))
+          if (paths.has(`${dir}.md`)) return false;
+        return true;
+      })
+      .sort((a, b) => b.deletedAt - a.deletedAt);
+  }
+
+  // -------------------------------------------------------------------------
+  // Writes
+
+  private async writeAtomic(file: string, content: string | Uint8Array) {
+    await mkdir(dirname(file) || "/", { recursive: true });
+    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+    await writeFile(tmp, content);
+    await rename(tmp, file);
+  }
+
+  private async exists(space: string, path: string): Promise<boolean> {
+    return stat(this.abs(space, path)).then(
+      () => true,
+      () => false,
+    );
+  }
+
+  private async uniquePath(space: string, wanted: string): Promise<string> {
+    const ext = isPagePath(wanted)
+      ? ".md"
+      : (/\.[^./]+$/.exec(wanted)?.[0] ?? "");
+    const stem = ext ? wanted.slice(0, -ext.length) : wanted;
+    let candidate = wanted;
+    for (let n = 1; await this.exists(space, candidate); n++)
+      candidate = `${stem} ${n + 1}${ext}`;
+    return candidate;
+  }
+
+  /**
+   * Write a page from the editor's live room. Committed in batches: a burst
+   * of edits by the same people becomes one commit.
+   */
+  async savePage(
+    space: string,
+    path: string,
+    markdown: string,
+    authors: DocsAuthor[],
+  ): Promise<void> {
+    const clean = normalizeDocPath(path);
+    await this.ensureSpace(space);
+    await this.exclusive(space, async () => {
+      await this.writeAtomic(this.abs(space, clean), markdown);
+      await this.reindex(space, clean);
+    });
+    this.scheduleCommit(space, authors);
+  }
+
+  /**
+   * Write a page from outside its room (an API write, a restore, a link
+   * update). A live room picks the change up.
+   */
+  async writePage(
+    space: string,
+    path: string,
+    markdown: string,
+    author?: DocsAuthor,
+    message?: string,
+  ): Promise<DocsPage> {
+    await this.flushCommits(space);
+    const clean = normalizeDocPath(path);
+    if (!isPagePath(clean)) throw new DocsError("Not a page.");
+    await this.ensureSpace(space);
+    await this.exclusive(space, async () => {
+      await this.writeAtomic(this.abs(space, clean), markdown);
+      await this.reindex(space, clean);
+      await this.commitNow(
+        space,
+        message ?? `Update ${pageTitle(clean)}`,
+        author,
+      );
+    });
+    this.hooks.onExternalWrite?.(space, clean, markdown);
+    return this.read(space, clean);
+  }
+
+  async createPage(
+    space: string,
+    input: {
+      parent?: string | null;
+      folder?: string | null;
+      title?: string;
+      markdown?: string;
+    },
+    author?: DocsAuthor,
+  ): Promise<DocsPage> {
+    await this.flushCommits(space);
+    await this.ensureSpace(space);
+    const title = safeFileName(input.title || "Untitled");
+    let dir = "";
+    if (input.parent) {
+      const parent = normalizeDocPath(input.parent);
+      if (!isPagePath(parent)) throw new DocsError("Parent is not a page.");
+      dir = pageFolder(parent);
+    } else if (input.folder) dir = normalizeDocPath(input.folder);
+    const path = await this.exclusive(space, async () => {
+      const unique = await this.uniquePath(space, joinPath(dir, `${title}.md`));
+      await this.writeAtomic(this.abs(space, unique), input.markdown ?? "");
+      await this.reindex(space, unique);
+      await this.commitNow(space, `Create ${pageTitle(unique)}`, author);
+      return unique;
+    });
+    return this.read(space, path);
+  }
+
+  async createFolder(
+    space: string,
+    folder: string,
+    author?: DocsAuthor,
+  ): Promise<string> {
+    await this.flushCommits(space);
+    await this.ensureSpace(space);
+    const clean = normalizeDocPath(folder);
+    return this.exclusive(space, async () => {
+      const unique = await this.uniquePath(space, clean);
+      await mkdir(this.abs(space, unique), { recursive: true });
+      // Git does not keep empty folders.
+      await writeFile(this.abs(space, joinPath(unique, ".keep")), "");
+      await this.commitNow(space, `Create folder ${basename(unique)}`, author);
+      return unique;
+    });
+  }
+
+  /**
+   * Move or rename a page (with its folder) or a folder, and rewrite every
+   * link in the space that pointed into it.
+   */
+  async move(
+    space: string,
+    from: string,
+    to: string,
+    author?: DocsAuthor,
+  ): Promise<string> {
+    await this.flushCommits(space);
+    const source = normalizeDocPath(from);
+    let target = normalizeDocPath(to);
+    if (source === target) return source;
+    if (isPagePath(source) !== isPagePath(target))
+      throw new DocsError("A page moves to a page path.");
+    if (target.startsWith(`${pageFolder(source)}/`))
+      throw new DocsError("A page cannot move inside itself.");
+    const index = await this.index(space);
+    const moved = [...index.keys()].filter(
+      (p) => p === source || p.startsWith(`${pageFolder(source)}/`),
+    );
+    await this.hooks.flush?.(space, moved);
+    const done = await this.exclusive(space, async () => {
+      if (!(await this.exists(space, source)))
+        throw new DocsError("Page not found.", 404);
+      target = await this.uniquePath(space, target);
+      const renames = new Map<string, string>();
+      const sourceFolder = pageFolder(source);
+      const targetFolder = pageFolder(target);
+      for (const p of moved)
+        renames.set(
+          p,
+          p === source ? target : targetFolder + p.slice(sourceFolder.length),
+        );
+      await mkdir(dirname(this.abs(space, target)), { recursive: true });
+      await rename(this.abs(space, source), this.abs(space, target));
+      if (isPagePath(source) && (await this.exists(space, sourceFolder)))
+        await rename(
+          this.abs(space, sourceFolder),
+          this.abs(space, targetFolder),
+        );
+      // Rewrite links everywhere (and the moved pages' own relative links).
+      const titleChanged = pageTitle(source) !== pageTitle(target);
+      const rewritten: Array<{ path: string; markdown: string }> = [];
+      for (const page of [...index.keys()]) {
+        const oldPath = page;
+        const newPath = renames.get(page) ?? page;
+        const text = await readFile(this.abs(space, newPath), "utf8").catch(
+          () => null,
+        );
+        if (text === null) continue;
+        const next = rewriteLinks(
+          text,
+          oldPath,
+          newPath,
+          renames,
+          titleChanged
+            ? {
+                from: pageTitle(source),
+                to: pageTitle(target),
+              }
+            : null,
+        );
+        if (next !== null && next !== text) {
+          await this.writeAtomic(this.abs(space, newPath), next);
+          rewritten.push({ path: newPath, markdown: next });
+        }
+      }
+      const state = this.state(space);
+      state.index = null;
+      await this.commitNow(
+        space,
+        titleChanged && dirname(source) === dirname(target)
+          ? `Rename ${pageTitle(source)} to ${pageTitle(target)}`
+          : `Move ${pageTitle(source)}`,
+        author,
+      );
+      return { renames, rewritten };
+    });
+    for (const [oldPath, newPath] of done.renames)
+      this.hooks.onMove?.(space, oldPath, newPath);
+    for (const { path, markdown } of done.rewritten)
+      this.hooks.onExternalWrite?.(space, path, markdown);
+    return target;
+  }
+
+  async moveFolder(
+    space: string,
+    from: string,
+    to: string,
+    author?: DocsAuthor,
+  ): Promise<string> {
+    await this.flushCommits(space);
+    const source = normalizeDocPath(from);
+    const target = normalizeDocPath(to);
+    if (isPagePath(source)) return this.move(space, source, target, author);
+    // A plain folder moves like a page whose folder it is.
+    const index = await this.index(space);
+    const pages = [...index.keys()].filter((p) => p.startsWith(`${source}/`));
+    await this.hooks.flush?.(space, pages);
+    const done = await this.exclusive(space, async () => {
+      const unique = await this.uniquePath(space, target);
+      await mkdir(dirname(this.abs(space, unique)) || "/", { recursive: true });
+      await rename(this.abs(space, source), this.abs(space, unique));
+      const renames = new Map<string, string>();
+      for (const p of pages) renames.set(p, unique + p.slice(source.length));
+      const rewritten: Array<{ path: string; markdown: string }> = [];
+      for (const page of [...index.keys()]) {
+        const newPath = renames.get(page) ?? page;
+        const text = await readFile(this.abs(space, newPath), "utf8").catch(
+          () => null,
+        );
+        if (text === null) continue;
+        const next = rewriteLinks(text, page, newPath, renames, null);
+        if (next !== null && next !== text) {
+          await this.writeAtomic(this.abs(space, newPath), next);
+          rewritten.push({ path: newPath, markdown: next });
+        }
+      }
+      this.state(space).index = null;
+      await this.commitNow(space, `Move folder ${basename(source)}`, author);
+      return { unique, renames, rewritten };
+    });
+    for (const [oldPath, newPath] of done.renames)
+      this.hooks.onMove?.(space, oldPath, newPath);
+    for (const { path, markdown } of done.rewritten)
+      this.hooks.onExternalWrite?.(space, path, markdown);
+    return done.unique;
+  }
+
+  /**
+   * Move a page with its subpages and files to another space (Private to
+   * Team). Links from the old space to it stop resolving, like moving a
+   * note to another vault.
+   */
+  async moveToSpace(
+    space: string,
+    path: string,
+    toSpace: string,
+    toFolder: string | null,
+    author?: DocsAuthor,
+  ): Promise<string> {
+    await this.flushCommits(space);
+    const clean = normalizeDocPath(path);
+    if (!isPagePath(clean))
+      throw new DocsError("Only pages move between spaces.");
+    await this.ensureSpace(toSpace);
+    const index = await this.index(space);
+    const moved = [...index.keys()].filter(
+      (p) => p === clean || p.startsWith(`${pageFolder(clean)}/`),
+    );
+    await this.hooks.flush?.(space, moved);
+    const target = await this.exclusive(toSpace, async () => {
+      const wanted = joinPath(
+        toFolder ? normalizeDocPath(toFolder) : "",
+        basename(clean),
+      );
+      const unique = await this.uniquePath(toSpace, wanted);
+      await mkdir(dirname(this.abs(toSpace, unique)) || "/", {
+        recursive: true,
+      });
+      await cp(this.abs(space, clean), this.abs(toSpace, unique));
+      if (await this.exists(space, pageFolder(clean)))
+        await cp(
+          this.abs(space, pageFolder(clean)),
+          this.abs(toSpace, pageFolder(unique)),
+          {
+            recursive: true,
+          },
+        );
+      this.state(toSpace).index = null;
+      await this.commitNow(toSpace, `Move ${pageTitle(unique)} here`, author);
+      return unique;
+    });
+    await this.exclusive(space, async () => {
+      await rm(this.abs(space, clean), { force: true });
+      await rm(this.abs(space, pageFolder(clean)), {
+        recursive: true,
+        force: true,
+      });
+      this.state(space).index = null;
+      await this.commitNow(
+        space,
+        `Move ${pageTitle(clean)} to another space`,
+        author,
+      );
+    });
+    for (const p of moved) this.hooks.onRemove?.(space, p);
+    return target;
+  }
+
+  /** Move a page (and its subpages) or a folder to the trash. */
+  async remove(
+    space: string,
+    path: string,
+    author?: DocsAuthor,
+  ): Promise<void> {
+    await this.flushCommits(space);
+    const clean = normalizeDocPath(path);
+    const index = await this.index(space);
+    const folder = isPagePath(clean) ? pageFolder(clean) : clean;
+    const removed = [...index.keys()].filter(
+      (p) => p === clean || p.startsWith(`${folder}/`),
+    );
+    await this.hooks.flush?.(space, removed);
+    await this.exclusive(space, async () => {
+      if (!(await this.exists(space, clean)))
+        throw new DocsError("Not found.", 404);
+      const trashTarget = await this.uniquePath(
+        space,
+        joinPath(TRASH_DIR, clean),
+      );
+      await mkdir(dirname(this.abs(space, trashTarget)), { recursive: true });
+      await rename(this.abs(space, clean), this.abs(space, trashTarget));
+      if (isPagePath(clean) && (await this.exists(space, folder)))
+        await rename(
+          this.abs(space, folder),
+          this.abs(space, pageFolder(trashTarget)),
+        );
+      this.state(space).index = null;
+      await this.commitNow(
+        space,
+        `Delete ${basename(clean).replace(/\.md$/i, "")}`,
+        author,
+      );
+    });
+    for (const p of removed) this.hooks.onRemove?.(space, p);
+  }
+
+  async restoreFromTrash(
+    space: string,
+    trashPath: string,
+    author?: DocsAuthor,
+  ): Promise<string> {
+    await this.flushCommits(space);
+    const clean = normalizeDocPath(trashPath);
+    return this.exclusive(space, async () => {
+      const from = joinPath(TRASH_DIR, clean);
+      if (!(await this.exists(space, from)))
+        throw new DocsError("Not in trash.", 404);
+      const target = await this.uniquePath(space, clean);
+      await mkdir(dirname(this.abs(space, target)), { recursive: true });
+      await rename(this.abs(space, from), this.abs(space, target));
+      const fromFolder = pageFolder(from);
+      if (await this.exists(space, fromFolder))
+        await rename(
+          this.abs(space, fromFolder),
+          this.abs(space, pageFolder(target)),
+        );
+      this.state(space).index = null;
+      await this.commitNow(space, `Restore ${pageTitle(target)}`, author);
+      return target;
+    });
+  }
+
+  async deleteForever(space: string, trashPath: string, author?: DocsAuthor) {
+    await this.flushCommits(space);
+    const clean = normalizeDocPath(trashPath);
+    await this.exclusive(space, async () => {
+      const from = joinPath(TRASH_DIR, clean);
+      await rm(this.abs(space, from), { force: true });
+      await rm(this.abs(space, pageFolder(from)), {
+        recursive: true,
+        force: true,
+      });
+      await this.commitNow(space, `Delete ${pageTitle(clean)} forever`, author);
+    });
+  }
+
+  /** Save an uploaded file in the page's folder; returns its link. */
+  async saveAttachment(
+    space: string,
+    pagePath: string,
+    name: string,
+    bytes: Uint8Array,
+    author?: DocsAuthor,
+  ): Promise<{ path: string; link: string }> {
+    const page = normalizeDocPath(pagePath);
+    await this.ensureSpace(space);
+    const ext = (/\.[a-z0-9]{1,8}$/i.exec(name)?.[0] ?? "").toLowerCase();
+    const stem =
+      safeFileName(name.slice(0, name.length - ext.length))
+        .toLowerCase()
+        .replace(/\s+/g, "-")
+        .replace(/[^a-z0-9._-]/g, "")
+        .slice(0, 60) || "file";
+    const path = await this.exclusive(space, async () => {
+      const unique = await this.uniquePath(
+        space,
+        joinPath(pageFolder(page), `${stem}${ext}`),
+      );
+      await this.writeAtomic(this.abs(space, unique), bytes);
+      return unique;
+    });
+    this.scheduleCommit(space, author ? [author] : []);
+    return { path, link: relativeLink(page, path) };
+  }
+
+  // -------------------------------------------------------------------------
+  // Git
+
+  private scheduleCommit(space: string, authors: DocsAuthor[]) {
+    const state = this.state(space);
+    for (const author of authors)
+      state.pendingAuthors.set(author.email || author.name, author);
+    if (!state.firstPendingAt) state.firstPendingAt = Date.now();
+    if (state.commitTimer) clearTimeout(state.commitTimer);
+    const wait = Math.max(
+      0,
+      Math.min(
+        COMMIT_IDLE_MS,
+        state.firstPendingAt + COMMIT_MAX_MS - Date.now(),
+      ),
+    );
+    state.commitTimer = setTimeout(() => {
+      state.commitTimer = null;
+      void this.flushCommits(space).catch((error) =>
+        console.warn(`[docs] commit failed for ${space}:`, error),
+      );
+    }, wait);
+  }
+
+  /** Commit everything written but not committed yet. */
+  async flushCommits(space: string): Promise<void> {
+    const state = this.state(space);
+    if (state.commitTimer) {
+      clearTimeout(state.commitTimer);
+      state.commitTimer = null;
+    }
+    if (!state.firstPendingAt) return;
+    const authors = [...state.pendingAuthors.values()];
+    state.pendingAuthors.clear();
+    state.firstPendingAt = 0;
+    await this.exclusive(space, async () => {
+      const files = await this.changedFiles(space);
+      if (!files.length) return;
+      const titles = [...new Set(files.filter(isPagePath).map(pageTitle))];
+      const message = titles.length
+        ? `Edit ${titles.slice(0, 3).join(", ")}${titles.length > 3 ? ` and ${titles.length - 3} more` : ""}`
+        : "Add files";
+      const coAuthors = authors
+        .slice(1)
+        .map(
+          (a) =>
+            `Co-authored-by: ${a.name} <${a.email || "docs@opensession.local"}>`,
+        );
+      await this.commitNow(
+        space,
+        coAuthors.length ? `${message}\n\n${coAuthors.join("\n")}` : message,
+        authors[0],
+      );
+    });
+  }
+
+  private async changedFiles(space: string): Promise<string[]> {
+    const { stdout } = await git(["status", "--porcelain", "-z"], {
+      cwd: this.workDir(space),
+    });
+    return stdout
+      .split("\0")
+      .filter(Boolean)
+      .map((line) => line.slice(3));
+  }
+
+  /** Commit and push all changes in the checkout (inside `exclusive`). */
+  private async commitNow(space: string, message: string, author?: DocsAuthor) {
+    const cwd = this.workDir(space);
+    await git(["add", "-A"], { cwd });
+    const staged = await git(["diff", "--cached", "--quiet"], {
+      cwd,
+      check: false,
+    });
+    if (staged.code === 0) return;
+    await git(["commit", "-q", "-m", message], { cwd, env: authorEnv(author) });
+    await this.pushOrMerge(space);
+  }
+
+  private async pushOrMerge(space: string) {
+    const cwd = this.workDir(space);
+    const push = await git(["push", "-q", "origin", "HEAD:main"], {
+      cwd,
+      check: false,
+    });
+    if (push.code === 0) return;
+    // Someone (a session) pushed first: merge theirs, keeping ours where
+    // both changed the same lines, then push again.
+    await this.mergeRemote(space);
+    await git(["push", "-q", "origin", "HEAD:main"], { cwd });
+  }
+
+  /** Fetch the bare repository and merge it; returns changed page paths. */
+  private async mergeRemote(space: string): Promise<string[]> {
+    const cwd = this.workDir(space);
+    await git(["fetch", "-q", "origin", "main"], { cwd });
+    const before = (await git(["rev-parse", "HEAD"], { cwd })).stdout.trim();
+    const remote = (
+      await git(["rev-parse", "origin/main"], { cwd })
+    ).stdout.trim();
+    if (before === remote) return [];
+    const isAncestor = await git(
+      ["merge-base", "--is-ancestor", remote, "HEAD"],
+      {
+        cwd,
+        check: false,
+      },
+    );
+    if (isAncestor.code === 0) return [];
+    await git(["merge", "-q", "--no-edit", "-X", "ours", "origin/main"], {
+      cwd,
+      env: authorEnv(),
+    });
+    const { stdout } = await git(["diff", "--name-only", before, "HEAD"], {
+      cwd,
+    });
+    return stdout
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+  }
+
+  /** Pick up commits pushed straight to the bare repository. */
+  private async maybeSync(space: string): Promise<void> {
+    const state = this.state(space);
+    if (Date.now() - state.lastSync < SYNC_INTERVAL_MS) return;
+    state.lastSync = Date.now();
+    await this.syncFromBare(space);
+  }
+
+  async syncFromBare(space: string): Promise<string[]> {
+    await this.ensureSpace(space);
+    const bareHead = await git(
+      ["--git-dir", this.bareDir(space), "rev-parse", "main"],
+      {
+        check: false,
+      },
+    );
+    const workHead = await git(["rev-parse", "HEAD"], {
+      cwd: this.workDir(space),
+      check: false,
+    });
+    if (bareHead.stdout.trim() === workHead.stdout.trim()) return [];
+    await this.flushCommits(space);
+    const changed = await this.exclusive(space, async () => {
+      const files = await this.mergeRemote(space);
+      if (files.length) {
+        await git(["push", "-q", "origin", "HEAD:main"], {
+          cwd: this.workDir(space),
+          check: false,
+        });
+        this.state(space).index = null;
+      }
+      return files;
+    });
+    for (const file of changed) {
+      if (!isPagePath(file)) continue;
+      const text = await readFile(this.abs(space, file), "utf8").catch(
+        () => null,
+      );
+      if (text !== null) this.hooks.onExternalWrite?.(space, file, text);
+      else this.hooks.onRemove?.(space, file);
+    }
+    return changed;
+  }
+
+  async close(): Promise<void> {
+    for (const space of this.spaces.keys())
+      await this.flushCommits(space).catch(() => {});
+  }
+}
+
+/**
+ * Rewrite a page's links after pages moved. `oldPath` is where the page
+ * was, `newPath` where it is now; `renames` maps old to new paths.
+ * Returns null when nothing changed.
+ */
+export function rewriteLinks(
+  source: string,
+  oldPath: string,
+  newPath: string,
+  renames: Map<string, string>,
+  title: { from: string; to: string } | null,
+): string | null {
+  const page = loadMarkdown(source);
+  let changed = false;
+  const mapTarget = (resolved: string): string => {
+    const direct = renames.get(resolved);
+    if (direct) return direct;
+    for (const [from, to] of renames) {
+      const folder = pageFolder(from);
+      if (resolved.startsWith(`${folder}/`))
+        return pageFolder(to) + resolved.slice(folder.length);
+    }
+    return resolved;
+  };
+  const fixHref = (href: string): string => {
+    const resolved = resolveLink(oldPath, href);
+    if (!resolved) return href;
+    const target = mapTarget(resolved);
+    if (target === resolved && oldPath === newPath) return href;
+    const hash = href.includes("#") ? href.slice(href.indexOf("#")) : "";
+    const next = relativeLink(newPath, target) + hash;
+    // Keep the link as written when it still points at the same file.
+    if (resolveLink(newPath, href) === target) return href;
+    return next;
+  };
+  const visit = (node: JSONNode) => {
+    for (const mark of node.marks ?? []) {
+      if (mark.type !== "link" || typeof mark.attrs?.href !== "string")
+        continue;
+      const next = fixHref(mark.attrs.href);
+      if (next !== mark.attrs.href) {
+        mark.attrs = { ...mark.attrs, href: next };
+        changed = true;
+      }
+    }
+    if (
+      node.type === "image" &&
+      !node.attrs?.wiki &&
+      typeof node.attrs?.src === "string"
+    ) {
+      const next = fixHref(node.attrs.src);
+      if (next !== node.attrs.src) {
+        node.attrs = { ...node.attrs, src: next };
+        changed = true;
+      }
+    }
+    if (
+      node.type === "wikiLink" &&
+      title &&
+      typeof node.attrs?.target === "string"
+    ) {
+      const [name, ...rest] = node.attrs.target.split("#");
+      const base = name.split("/").pop() ?? name;
+      if (base.trim().toLowerCase() === title.from.toLowerCase()) {
+        const prefix = name.slice(0, name.length - base.length);
+        node.attrs = {
+          ...node.attrs,
+          target: [`${prefix}${title.to}`, ...rest].join("#"),
+        };
+        changed = true;
+      }
+    }
+    for (const child of node.content ?? []) visit(child);
+  };
+  visit(page.doc);
+  if (!changed) return null;
+  return toMarkdown(page.doc, page.frontmatter, page.preserved);
+}

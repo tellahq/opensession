@@ -206,6 +206,12 @@ export const INTERNAL_MCP_CAPABILITIES = {
     guidance:
       "Keep tabular data that a later turn, session or run will query again (collected metrics, scraped rows, triage state) in a named database: create_database with a schema, insert_rows for bulk data, query_database to read it back. Prefer it to a CSV asset when the data will be updated or joined later.",
   },
+  "opensession-docs": {
+    summary:
+      "Find, read and write the team's and the driver's Docs pages, Markdown files people edit in Library → Docs.",
+    guidance:
+      "Shared writing people edit (plans, specs, notes): search_pages, then read_page before write_page, keeping what you do not change. Open pages update live.",
+  },
   "opensession-turn": {
     summary: 'Say "looked, nothing to report" instead of ending on silence.',
     guidance:

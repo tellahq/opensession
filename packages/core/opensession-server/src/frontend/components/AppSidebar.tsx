@@ -320,6 +320,11 @@ export function AppSidebar({
           headerActionsEl={mobileDetail ? null : headerActionsEl}
           catchUpActive={route.view === "catchup"}
           inboxActive={route.view === "inbox"}
+          docsRoute={
+            route.view === "docs"
+              ? { space: route.space, path: route.path }
+              : null
+          }
           onUnreadChatsChange={setUnreadChats}
           archivedActive={route.view === "archived"}
           place={newLayout ? places.current : undefined}

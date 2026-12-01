@@ -119,6 +119,10 @@ import {
   handleVmDisplayUpgrade,
   isVmDisplayRoute,
 } from "./src/server/vm-display";
+import {
+  DOCS_COLLAB_PATH,
+  handleDocsCollabUpgrade,
+} from "./src/server/docs/collab-ws";
 import { handleWorkloadIdentityRequest } from "./src/server/workload-identity";
 import {
   enrichSessionRuntime,
@@ -472,6 +476,8 @@ const server: import("bun").Server<WSClientData> = hotServe({
       "/reports/*",
       "/databases",
       "/databases/*",
+      "/docs",
+      "/docs/*",
       "/support-tinder",
       "/connections",
       "/settings",
@@ -751,6 +757,11 @@ const server: import("bun").Server<WSClientData> = hotServe({
     }
     if (path === SANDBOX_AGENT_PATH) {
       return handleSandboxAgentUpgrade(req, server, path);
+    }
+    // A Docs page's live co-editing socket (docs/collab-ws.ts); the API
+    // sign-in gate above already ran.
+    if (path === DOCS_COLLAB_PATH) {
+      return handleDocsCollabUpgrade(req, url, server, authUser) as any;
     }
     // A signed-in viewer of a Mac VM's display (the Desktop tab): the API
     // sign-in gate above already ran, the bridge resolves the VM's host.

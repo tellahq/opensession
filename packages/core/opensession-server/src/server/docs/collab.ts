@@ -1,0 +1,509 @@
+/**
+ * Live co-editing rooms, one per open page, on the docs worker.
+ *
+ * A room holds the page as a Yjs document and speaks the y-protocols sync
+ * and awareness messages with every editor that has the page open. Edits
+ * are written back to the page's Markdown file shortly after they happen
+ * (and committed in batches by the service); a file changed underneath, by
+ * a rename, a restore or an agent's push, is merged into the live document.
+ *
+ * The Yjs state of each page is kept on disk next to the index, so a room
+ * reopened later keeps the same document identity and an editor that was
+ * offline merges its edits instead of duplicating the page.
+ */
+
+import { createHash, randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import * as decoding from "lib0/decoding";
+import * as encoding from "lib0/encoding";
+import * as awarenessProtocol from "y-protocols/awareness";
+import * as syncProtocol from "y-protocols/sync";
+import * as Y from "yjs";
+import {
+  COLLAB_AWARENESS,
+  COLLAB_CONTROL,
+  COLLAB_SYNC,
+  type CollabControl,
+  type DocsAuthor,
+} from "../../shared/docs/types";
+import {
+  applyDocToYDoc,
+  loadMarkdown,
+  metaOf,
+  seedYDoc,
+  toMarkdown,
+  yDocFrontmatter,
+  yDocJSON,
+  type PreservedBlocks,
+} from "./model";
+import type { DocsService } from "./service";
+
+const SAVE_DEBOUNCE_MS = 700;
+const SAVE_MAX_MS = 4_000;
+const ROOM_GRACE_MS = 30_000;
+/** Marks a transaction that came from the file, not from an editor. */
+const FROM_FILE = Symbol("docs-file");
+
+export interface CollabTransport {
+  send(connId: string, data: Uint8Array): void;
+  close(connId: string, code: number, reason: string): void;
+}
+
+interface Conn {
+  id: string;
+  user: DocsAuthor;
+  room: Room;
+  /** Awareness client ids this connection controls. */
+  clients: Set<number>;
+  queue: Uint8Array[] | null;
+}
+
+interface Room {
+  key: string;
+  space: string;
+  path: string;
+  doc: Y.Doc;
+  awareness: awarenessProtocol.Awareness;
+  conns: Map<string, Conn>;
+  preserved: PreservedBlocks | undefined;
+  lastWritten: string | null;
+  authors: Map<string, DocsAuthor>;
+  saveTimer: ReturnType<typeof setTimeout> | null;
+  firstDirtyAt: number;
+  closeTimer: ReturnType<typeof setTimeout> | null;
+  ready: Promise<void>;
+  saving: Promise<void>;
+  closed: boolean;
+}
+
+function roomKey(space: string, path: string): string {
+  return `${space}\u0000${path}`;
+}
+
+function control(message: CollabControl): Uint8Array {
+  const encoder = encoding.createEncoder();
+  encoding.writeVarUint(encoder, COLLAB_CONTROL);
+  encoding.writeVarString(encoder, JSON.stringify(message));
+  return encoding.toUint8Array(encoder);
+}
+
+export class DocsCollab {
+  private readonly rooms = new Map<string, Room>();
+  private readonly conns = new Map<string, Conn>();
+
+  constructor(
+    private readonly service: DocsService,
+    private readonly transport: CollabTransport,
+    private readonly stateDir: string,
+  ) {
+    service.hooks = {
+      onExternalWrite: (space, path, markdown) =>
+        this.applyExternal(space, path, markdown),
+      onMove: (space, from, to) => this.move(space, from, to),
+      onRemove: (space, path) => this.remove(space, path),
+      flush: (space, paths) => this.flush(space, paths),
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Persistence of the Yjs state
+
+  private statePath(space: string, path: string): string {
+    const hash = createHash("sha1").update(path).digest("hex");
+    return join(this.stateDir, space, `${hash}.ystate`);
+  }
+
+  private async loadState(
+    space: string,
+    path: string,
+  ): Promise<Uint8Array | null> {
+    const bytes = await readFile(this.statePath(space, path)).catch(() => null);
+    return bytes ? new Uint8Array(bytes) : null;
+  }
+
+  private async saveState(room: Room) {
+    const file = this.statePath(room.space, room.path);
+    await mkdir(join(this.stateDir, room.space), { recursive: true });
+    const tmp = `${file}.tmp`;
+    await writeFile(tmp, Y.encodeStateAsUpdate(room.doc));
+    await rename(tmp, file);
+  }
+
+  // -------------------------------------------------------------------------
+  // Rooms
+
+  private openRoom(space: string, path: string): Room {
+    const key = roomKey(space, path);
+    const existing = this.rooms.get(key);
+    if (existing) {
+      if (existing.closeTimer) clearTimeout(existing.closeTimer);
+      existing.closeTimer = null;
+      return existing;
+    }
+    const doc = new Y.Doc({ gc: true });
+    const awareness = new awarenessProtocol.Awareness(doc);
+    awareness.setLocalState(null);
+    const room: Room = {
+      key,
+      space,
+      path,
+      doc,
+      awareness,
+      conns: new Map(),
+      preserved: undefined,
+      lastWritten: null,
+      authors: new Map(),
+      saveTimer: null,
+      firstDirtyAt: 0,
+      closeTimer: null,
+      ready: Promise.resolve(),
+      saving: Promise.resolve(),
+      closed: false,
+    };
+    room.ready = this.load(room);
+    this.rooms.set(key, room);
+
+    doc.on("update", (update: Uint8Array, origin: unknown) => {
+      const encoder = encoding.createEncoder();
+      encoding.writeVarUint(encoder, COLLAB_SYNC);
+      syncProtocol.writeUpdate(encoder, update);
+      const message = encoding.toUint8Array(encoder);
+      for (const conn of room.conns.values()) this.sendTo(conn, message);
+      if (origin === FROM_FILE) return;
+      const conn =
+        origin && typeof origin === "object" && "id" in origin
+          ? (origin as Conn)
+          : null;
+      if (conn) room.authors.set(conn.user.email || conn.user.name, conn.user);
+      this.scheduleSave(room);
+    });
+
+    awareness.on(
+      "update",
+      (
+        {
+          added,
+          updated,
+          removed,
+        }: { added: number[]; updated: number[]; removed: number[] },
+        origin: unknown,
+      ) => {
+        const changed = [...added, ...updated, ...removed];
+        const conn =
+          origin && typeof origin === "object" && "clients" in origin
+            ? (origin as Conn)
+            : null;
+        if (conn) {
+          for (const id of added) conn.clients.add(id);
+          for (const id of removed) conn.clients.delete(id);
+        }
+        const encoder = encoding.createEncoder();
+        encoding.writeVarUint(encoder, COLLAB_AWARENESS);
+        encoding.writeVarUint8Array(
+          encoder,
+          awarenessProtocol.encodeAwarenessUpdate(awareness, changed),
+        );
+        const message = encoding.toUint8Array(encoder);
+        for (const other of room.conns.values()) this.sendTo(other, message);
+      },
+    );
+    return room;
+  }
+
+  private async load(room: Room) {
+    const [source, state] = await Promise.all([
+      this.service.readSource(room.space, room.path),
+      this.loadState(room.space, room.path),
+    ]);
+    if (source === null) throw new Error("Page not found.");
+    const page = loadMarkdown(source);
+    room.preserved = page.preserved;
+    room.lastWritten = source;
+    if (state) {
+      try {
+        Y.applyUpdate(room.doc, state, FROM_FILE);
+      } catch {
+        // A damaged state file: start a new document from the file.
+      }
+    }
+    if (metaOf(room.doc).get("epoch") === undefined) {
+      // No saved state (or it was unreadable): a new document identity.
+      const fresh = new Y.Doc({ gc: true });
+      seedYDoc(fresh, page);
+      metaOf(fresh).set("epoch", randomUUID());
+      Y.applyUpdate(room.doc, Y.encodeStateAsUpdate(fresh), FROM_FILE);
+      fresh.destroy();
+    } else {
+      // The saved document may be behind the file (edited while closed).
+      const current = toMarkdown(
+        yDocJSON(room.doc),
+        yDocFrontmatter(room.doc),
+        page.preserved,
+      );
+      if (current !== source) applyDocToYDoc(room.doc, page, FROM_FILE);
+    }
+    await this.saveState(room).catch(() => {});
+  }
+
+  private sendTo(conn: Conn, message: Uint8Array) {
+    if (conn.queue) conn.queue.push(message);
+    else this.transport.send(conn.id, message);
+  }
+
+  async open(connId: string, space: string, path: string, user: DocsAuthor) {
+    const room = this.openRoom(space, path);
+    const conn: Conn = {
+      id: connId,
+      user,
+      room,
+      clients: new Set(),
+      queue: [],
+    };
+    this.conns.set(connId, conn);
+    room.conns.set(connId, conn);
+    try {
+      await room.ready;
+    } catch (error) {
+      this.transport.send(
+        connId,
+        control({
+          t: "error",
+          message:
+            error instanceof Error ? error.message : "Could not open page.",
+        }),
+      );
+      this.transport.close(connId, 4404, "not found");
+      this.close(connId);
+      this.rooms.delete(room.key);
+      room.doc.destroy();
+      return;
+    }
+    if (!this.conns.has(connId)) return;
+    const pending = conn.queue ?? [];
+    conn.queue = null;
+    // Identity first, so a client holding another incarnation resets
+    // before merging anything.
+    this.transport.send(
+      connId,
+      control({ t: "hello", epoch: String(metaOf(room.doc).get("epoch")) }),
+    );
+    const encoder = encoding.createEncoder();
+    encoding.writeVarUint(encoder, COLLAB_SYNC);
+    syncProtocol.writeSyncStep1(encoder, room.doc);
+    this.transport.send(connId, encoding.toUint8Array(encoder));
+    const states = [...room.awareness.getStates().keys()];
+    if (states.length) {
+      const aw = encoding.createEncoder();
+      encoding.writeVarUint(aw, COLLAB_AWARENESS);
+      encoding.writeVarUint8Array(
+        aw,
+        awarenessProtocol.encodeAwarenessUpdate(room.awareness, states),
+      );
+      this.transport.send(connId, encoding.toUint8Array(aw));
+    }
+    for (const message of pending) this.handle(conn, message);
+  }
+
+  message(connId: string, data: Uint8Array) {
+    const conn = this.conns.get(connId);
+    if (!conn) return;
+    if (conn.queue) {
+      // Still loading: hold incoming frames until the room is ready.
+      conn.queue.push(new Uint8Array(data));
+      return;
+    }
+    this.handle(conn, data);
+  }
+
+  private handle(conn: Conn, data: Uint8Array) {
+    // Frames queued while loading are the client's; outgoing frames for it
+    // were sent directly, so everything in the queue is incoming.
+    try {
+      const decoder = decoding.createDecoder(data);
+      const type = decoding.readVarUint(decoder);
+      if (type === COLLAB_SYNC) {
+        const encoder = encoding.createEncoder();
+        encoding.writeVarUint(encoder, COLLAB_SYNC);
+        syncProtocol.readSyncMessage(decoder, encoder, conn.room.doc, conn);
+        if (encoding.length(encoder) > 1)
+          this.transport.send(conn.id, encoding.toUint8Array(encoder));
+      } else if (type === COLLAB_AWARENESS) {
+        awarenessProtocol.applyAwarenessUpdate(
+          conn.room.awareness,
+          decoding.readVarUint8Array(decoder),
+          conn,
+        );
+      }
+    } catch (error) {
+      console.warn("[docs] bad collab frame:", error);
+    }
+  }
+
+  close(connId: string) {
+    const conn = this.conns.get(connId);
+    if (!conn) return;
+    this.conns.delete(connId);
+    const room = conn.room;
+    room.conns.delete(connId);
+    if (conn.clients.size)
+      awarenessProtocol.removeAwarenessStates(
+        room.awareness,
+        [...conn.clients],
+        null,
+      );
+    if (room.conns.size === 0 && !room.closed) {
+      void this.save(room)
+        .then(() => this.service.flushCommits(room.space))
+        .catch(() => {});
+      room.closeTimer = setTimeout(() => this.dispose(room), ROOM_GRACE_MS);
+    }
+  }
+
+  private dispose(room: Room) {
+    if (room.conns.size) return;
+    if (this.rooms.get(room.key) === room) this.rooms.delete(room.key);
+    room.closed = true;
+    if (room.saveTimer) clearTimeout(room.saveTimer);
+    void room.saving.finally(() => room.doc.destroy());
+  }
+
+  // -------------------------------------------------------------------------
+  // Saving
+
+  private scheduleSave(room: Room) {
+    if (!room.firstDirtyAt) room.firstDirtyAt = Date.now();
+    if (room.saveTimer) clearTimeout(room.saveTimer);
+    const wait = Math.max(
+      0,
+      Math.min(SAVE_DEBOUNCE_MS, room.firstDirtyAt + SAVE_MAX_MS - Date.now()),
+    );
+    room.saveTimer = setTimeout(() => {
+      room.saveTimer = null;
+      void this.save(room);
+    }, wait);
+  }
+
+  private save(room: Room): Promise<void> {
+    if (room.saveTimer) {
+      clearTimeout(room.saveTimer);
+      room.saveTimer = null;
+    }
+    room.saving = room.saving.then(async () => {
+      if (!room.firstDirtyAt || room.closed) return;
+      room.firstDirtyAt = 0;
+      const markdown = toMarkdown(
+        yDocJSON(room.doc),
+        yDocFrontmatter(room.doc),
+        room.preserved,
+      );
+      const authors = [...room.authors.values()];
+      room.authors.clear();
+      try {
+        if (markdown !== room.lastWritten) {
+          await this.service.savePage(room.space, room.path, markdown, authors);
+          room.lastWritten = markdown;
+          const saved = control({ t: "saved", at: Date.now() });
+          for (const conn of room.conns.values()) this.sendTo(conn, saved);
+        }
+        await this.saveState(room);
+      } catch (error) {
+        console.warn(
+          `[docs] save failed for ${room.space}/${room.path}:`,
+          error,
+        );
+        room.firstDirtyAt = room.firstDirtyAt || Date.now();
+      }
+    });
+    return room.saving;
+  }
+
+  async flush(space: string, paths: string[]) {
+    const wanted = new Set(paths);
+    await Promise.all(
+      [...this.rooms.values()]
+        .filter(
+          (room) =>
+            room.space === space && (!paths.length || wanted.has(room.path)),
+        )
+        .map((room) => this.save(room)),
+    );
+  }
+
+  async flushAll() {
+    await Promise.all([...this.rooms.values()].map((room) => this.save(room)));
+  }
+
+  /** Save every room and drop them all, for shutdown. */
+  async shutdown() {
+    await this.flushAll();
+    for (const room of [...this.rooms.values()]) {
+      if (room.closeTimer) clearTimeout(room.closeTimer);
+      room.conns.clear();
+      this.dispose(room);
+      await room.saving;
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Changes from outside the room
+
+  applyExternal(space: string, path: string, markdown: string) {
+    const room = this.rooms.get(roomKey(space, path));
+    if (!room || room.closed) return;
+    void room.ready.then(() => {
+      if (markdown === room.lastWritten) return;
+      const page = loadMarkdown(markdown);
+      applyDocToYDoc(room.doc, page, FROM_FILE);
+      room.preserved = page.preserved;
+      room.lastWritten = markdown;
+      void this.saveState(room).catch(() => {});
+    });
+  }
+
+  move(space: string, from: string, to: string) {
+    const room = this.rooms.get(roomKey(space, from));
+    const oldState = this.statePath(space, from);
+    const newState = this.statePath(space, to);
+    void mkdir(join(this.stateDir, space), { recursive: true })
+      .then(() => rename(oldState, newState))
+      .catch(() => {});
+    if (!room) return;
+    this.rooms.delete(room.key);
+    room.path = to;
+    room.key = roomKey(space, to);
+    this.rooms.set(room.key, room);
+    const message = control({ t: "moved", path: to });
+    for (const conn of room.conns.values()) this.sendTo(conn, message);
+  }
+
+  remove(space: string, path: string) {
+    void rm(this.statePath(space, path), { force: true }).catch(() => {});
+    const room = this.rooms.get(roomKey(space, path));
+    if (!room) return;
+    room.closed = true;
+    const message = control({ t: "removed" });
+    for (const conn of [...room.conns.values()]) {
+      this.transport.send(conn.id, message);
+      this.transport.close(conn.id, 4410, "removed");
+      this.conns.delete(conn.id);
+    }
+    room.conns.clear();
+    this.rooms.delete(room.key);
+    if (room.saveTimer) clearTimeout(room.saveTimer);
+    room.doc.destroy();
+  }
+
+  /** Who is in each open page, for presence in lists. */
+  presence(space: string): Record<string, DocsAuthor[]> {
+    const out: Record<string, DocsAuthor[]> = {};
+    for (const room of this.rooms.values()) {
+      if (room.space !== space || !room.conns.size) continue;
+      const seen = new Map<string, DocsAuthor>();
+      for (const conn of room.conns.values())
+        seen.set(conn.user.email || conn.user.name, conn.user);
+      out[room.path] = [...seen.values()];
+    }
+    return out;
+  }
+}

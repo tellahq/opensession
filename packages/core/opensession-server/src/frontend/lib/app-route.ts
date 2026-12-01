@@ -19,6 +19,8 @@ export type Route =
   | { view: "plain"; threadId?: string }
   | { view: "reports"; automationId?: string; reportId?: string }
   | { view: "databases"; databaseId?: string; table?: string }
+  /** Docs: the home page, or one page (`path` is its file, with `.md`). */
+  | { view: "docs"; space?: string; path?: string }
   | { view: "analytics" }
   | { view: "tasks" }
   | { view: "reviews"; id?: string }
@@ -197,6 +199,18 @@ export function parseRoute(pathname: string): Route {
     return route;
   }
 
+  const docs = path.match(/^\/docs(?:\/([^/]+)(?:\/(.+))?)?\/?$/);
+  if (docs) {
+    const route: Extract<Route, { view: "docs" }> = { view: "docs" };
+    if (docs[1]) route.space = decodeURIComponent(docs[1]);
+    if (docs[1] && docs[2])
+      route.path = `${docs[2]
+        .split("/")
+        .map((part) => decodeURIComponent(part))
+        .join("/")}.md`;
+    return route;
+  }
+
   const channels = path.match(/^\/channels(?:\/([^/]+)(?:\/([^/]+))?)?$/);
   if (channels) {
     const route: Extract<Route, { view: "channels" }> = { view: "channels" };
@@ -296,6 +310,18 @@ export function routePath(route: Route): string {
       return route.databaseId
         ? `${BASE_PATH}/databases/${encodeURIComponent(route.databaseId)}${route.table ? `/${encodeURIComponent(route.table)}` : ""}`
         : `${BASE_PATH}/databases`;
+    case "docs":
+      return route.space
+        ? `${BASE_PATH}/docs/${encodeURIComponent(route.space)}${
+            route.path
+              ? `/${route.path
+                  .replace(/\.md$/i, "")
+                  .split("/")
+                  .map((part) => encodeURIComponent(part))
+                  .join("/")}`
+              : ""
+          }`
+        : `${BASE_PATH}/docs`;
     case "analytics":
       return `${BASE_PATH}/analytics`;
     case "feed":

@@ -159,6 +159,8 @@ const spaRoutes = [
   "/settings",
   "/archived",
   "/catchup",
+  "/docs",
+  "/docs/*",
   "/reviews",
   "/reviews/*",
   "/support/*",

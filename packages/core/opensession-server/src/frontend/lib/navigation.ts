@@ -44,6 +44,8 @@ export interface NavigationActions {
   openSupportTinder(): void;
   openReports(target?: NavigationReportTarget): void;
   openDatabases(databaseId?: string): void;
+  /** Docs: its home page, or a page in a space. */
+  openDocs(target?: { space: string; path?: string }): void;
   openAnalytics(): void;
   openArchived(): void;
   openCatchUp(): void;

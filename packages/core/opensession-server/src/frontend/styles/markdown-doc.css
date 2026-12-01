@@ -80,20 +80,20 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Task lists: the checkbox is the marker. */
+/* Task lists: the checkbox is the marker. It hangs in the item's indent
+   rather than making the item a flex row, which split a line with inline
+   code or a link into columns. */
 .markdown.markdown-doc li:has(> input[type="checkbox"]) {
+  position: relative;
   list-style: none;
   margin-left: -22px;
-  padding-left: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
+  padding-left: 26px;
 }
 .markdown.markdown-doc li > input[type="checkbox"] {
   appearance: none;
-  flex: none;
-  position: relative;
-  top: 3px;
+  position: absolute;
+  left: 0;
+  top: calc((var(--type-body) * 1.7 - 16px) / 2);
   width: 16px;
   height: 16px;
   margin: 0;

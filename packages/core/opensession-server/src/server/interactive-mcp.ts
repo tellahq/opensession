@@ -53,6 +53,7 @@ import { createChartsMcpServer } from "./charts-mcp";
 import { createHtmlMcpServer } from "./html-mcp";
 import { createCommentsMcpServer } from "./comments-mcp";
 import { createDatabasesMcpServer } from "../agents/slack/databases-tools";
+import { createDocsMcpServer } from "../agents/slack/docs-tools";
 import { createWorkflowsMcpServer } from "../agents/slack/workflow-tools";
 import { createSelfDeployMcpServer } from "./self-deploy";
 import { createUsageMcpServer } from "./usage-mcp";
@@ -573,6 +574,18 @@ export function interactiveMcpServers(
             createDatabasesMcpServer({
               sessionId,
               user: createdBy,
+            }),
+          // Docs pages (Library → Docs): the team space and the driver's
+          // private one, read and written through the same worker the
+          // editor uses, so an open page shows the write at once.
+          // Interactive-only: automation input does not get to rewrite them.
+          "opensession-docs": () =>
+            createDocsMcpServer({
+              sessionId,
+              user: createdBy,
+              login: sessionId
+                ? (findSession(sessionId)?.createdByLogin ?? undefined)
+                : undefined,
             }),
           // The user's Desk todo list — add/list/complete/drop/update.
           // Interactive-only like the siblings (the automation branch below

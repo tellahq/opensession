@@ -4,7 +4,7 @@ import type { Place } from "../../lib/new-layout-place";
 import { SECTIONS, type SettingsSectionKey } from "../../lib/settings-sections";
 import type { SidebarToolId } from "../../lib/sidebar-tools";
 import type { SidebarToolsNavItem } from "../sidebar/SidebarToolsNav";
-import { IconBell } from "../icons";
+import { IconBell, IconFileText2 } from "../icons";
 import type { PlaceNavItem } from "./PlaceNav";
 
 // Which of today's pages each place lists, in runs. A tool is a page of the
@@ -15,7 +15,8 @@ import type { PlaceNavItem } from "./PlaceNav";
 type Entry =
   | { tool: SidebarToolId }
   | { settings: SettingsSectionKey; label?: string }
-  | { inbox: true };
+  | { inbox: true }
+  | { docs: true };
 
 const PLACE_PAGES: Partial<Record<Place, Entry[][]>> = {
   // What the team is doing; their sessions follow under it (Sidebar).
@@ -23,6 +24,7 @@ const PLACE_PAGES: Partial<Record<Place, Entry[][]>> = {
   // What is waiting for you.
   activity: [[{ inbox: true }, { tool: "tasks" }, { tool: "catchup" }]],
   library: [
+    [{ docs: true }],
     [{ tool: "prs" }, { tool: "issues" }],
     [
       { settings: "automations" },
@@ -46,6 +48,7 @@ export function placeNavGroups(
   navigation: NavigationActions,
   openPage?: SettingsSectionKey,
   inboxOpen = false,
+  docsOpen = false,
 ): PlaceNavItem[][] | null {
   const pages = PLACE_PAGES[place];
   if (!pages) return null;
@@ -59,6 +62,16 @@ export function placeNavGroups(
             icon: <IconBell size={22} />,
             active: inboxOpen,
             onClick: () => navigation.openInbox(),
+          },
+        ];
+      if ("docs" in entry)
+        return [
+          {
+            id: "docs",
+            label: "Docs",
+            icon: <IconFileText2 size={22} />,
+            active: docsOpen,
+            onClick: () => navigation.openDocs(),
           },
         ];
       if ("tool" in entry) {
