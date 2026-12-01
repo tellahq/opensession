@@ -15,7 +15,6 @@ import {
   setConnectionStatus,
   type ConnectionStatus,
 } from "../lib/connection-status";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { CONNECTION_PRESENTATION_GRACE_MS } from "../lib/connection-presentation";
 import {
   bootTransition,
@@ -256,10 +255,10 @@ export function RestartOverlay({ connected, addHandler }: Props) {
     };
   }, [phase]);
 
-  // The new layout's minibar shows connection recovery in the slot above your
-  // account (components/shell/Minibar.tsx). Everywhere else it is a toast.
+  // On desktop the minibar shows connection recovery in the slot above your
+  // account (components/shell/Minibar.tsx). On phones it is a toast.
   // Unlike a receipt, it has no expiry line and stays until recovery settles.
-  const inMinibar = useNewLayoutPref() && !isPhone;
+  const inMinibar = !isPhone;
   useEffect(() => {
     if (phase !== "reconnecting" && phase !== "restarting") return;
     const status: NonNullable<ConnectionStatus> =

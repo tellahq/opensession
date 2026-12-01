@@ -9,7 +9,6 @@ import React, {
   useRef,
 } from "react";
 import { Menu, MENU_ICON } from "../ui/menu";
-import { cn } from "../ui/cn";
 import { Button } from "../ui/button";
 import { DeviceCode } from "../ui/device-code";
 import { Modal } from "../ui/modal";
@@ -49,6 +48,257 @@ import { request } from "../lib/api/request";
 import { errorMessage } from "../lib/error-message";
 import type { McpConnection } from "../lib/mcp-connections";
 import { AddMcpForm, ConnectTokenDialog } from "./McpConnectionForms";
+import * as stylex from "@stylexjs/stylex";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { sx } from "../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  font,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { connections } from "../lib/integrations.stylex";
+
+/** Overrides of a settings primitive's own value are stated per width (or as
+ *  longhands): a media rule or a longhand outranks the primitive's plain
+ *  shorthand, which would otherwise win the tie on value order. */
+const styles = stylex.create({
+  server: {
+    display: "flex",
+    alignItems: "flex-start",
+    gap: space.s12,
+    paddingInline: space.s20,
+    paddingBlock: space.s12,
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+  },
+  serverText: { minWidth: 0, flex: 1 },
+  serverHead: { display: "flex", alignItems: "center", gap: space.s8 },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  serverName: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  badge: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+    borderRadius: radius.pill,
+    backgroundColor: color.active,
+    paddingInline: space.s6,
+    paddingBlock: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  badgeOn: { color: color.green },
+  blurb: { fontSize: text.label, color: color.dim },
+  target: {
+    marginTop: space.s2,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  transport: {
+    borderRadius: radius.xs,
+    backgroundColor: color.active,
+    paddingInline: space.s6,
+    paddingBlock: stroke.hairline,
+    ["cornerShape"]: corner.squircle,
+  },
+  detail: {
+    marginTop: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.red,
+  },
+  faint: { color: color.faint },
+  dim: { color: color.dim },
+  fg: { color: color.fg },
+  check: {
+    display: "flex",
+    alignItems: "flex-start",
+    gap: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.dim,
+  },
+  checkGlyph: { marginTop: stroke.hairline, flexShrink: 0, color: color.green },
+  fit: { minWidth: 0 },
+  step: { display: "flex", flexDirection: "column", gap: space.s16 },
+  field: { display: "flex", flexDirection: "column", gap: space.s6 },
+  fieldTight: { display: "flex", flexDirection: "column", gap: space.s4 },
+  fields: { display: "flex", flexDirection: "column", gap: space.s12 },
+  supporting: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  label: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.fg,
+  },
+  snug: { lineHeight: leading.snug },
+  meta: { fontSize: text.meta, fontWeight: weight.regular },
+  mono: { fontFamily: font.mono },
+  checks: { display: "flex", flexDirection: "column", gap: space.s8 },
+  start: { marginInlineEnd: "auto" },
+  strong: { fontWeight: weight.medium, color: color.fg },
+  flow: { display: "flex", flexDirection: "column", gap: space.s10 },
+  controls: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s10,
+  },
+  waiting: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  /** The device-flow well in the card. Its rule runs the card's full width:
+   *  `:nth-child(n)` always matches, and lifts this past the card's own
+   *  inset divider (ui/settings `settingGroupRule`) the way `!` did. */
+  well: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s16,
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+    "::before": { insetInline: { default: null, ":nth-child(n)": 0 } },
+  },
+  code: { height: controlHeight.lg },
+  wellStatus: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s8,
+    rowGap: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  wellWait: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  end: { marginInlineStart: "auto" },
+  outsideCancel: {
+    marginTop: space.s12,
+    display: "flex",
+    justifyContent: "center",
+  },
+  /** A GitHub row: the tile sits closer to its text than a settings row's
+   *  16px. */
+  row: {
+    columnGap: {
+      default: space.s12,
+      [media.phone]: space.s12,
+      [media.desktop]: space.s12,
+    },
+  },
+  /** Top-aligned. Stated per width: a media rule outranks the settings
+   *  row's own centring, which would otherwise tie with it. */
+  rowTop: {
+    alignItems: {
+      default: "flex-start",
+      [media.phone]: "flex-start",
+      [media.desktop]: "flex-start",
+    },
+  },
+  rowShort: { paddingTop: space.s12, paddingBottom: space.s12 },
+  rowMark: {
+    display: "flex",
+    width: connections.rowMark,
+    height: connections.rowMark,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  login: {
+    marginLeft: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  /** Meta type under a row title, on desktop too (the row's description is
+   *  label-sized there). */
+  since: {
+    fontSize: {
+      default: text.meta,
+      [media.phone]: text.meta,
+      [media.desktop]: text.meta,
+    },
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  rowControls: { display: "flex", alignItems: "center", gap: space.s12 },
+  connect: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s10,
+    paddingInline: space.s20,
+    paddingBlock: space.s14,
+  },
+  removeApp: {
+    marginInlineStart: `calc(-1 * ${space.s8})`,
+    alignSelf: "flex-start",
+  },
+  envCode: {
+    borderRadius: radius.sm,
+    backgroundColor: color.page,
+    paddingInline: space.s4,
+    paddingBlock: space.s2,
+    fontFamily: font.mono,
+    fontSize: connections.inlineCodeSize,
+    color: color.dim,
+    ["cornerShape"]: corner.squircle,
+  },
+  repos: { paddingInline: space.s20, paddingBlock: space.s14 },
+  reposLink: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: {
+      default: color.dim,
+      ":hover": { default: null, [media.hover]: color.fg },
+    },
+    textDecorationLine: "underline",
+  },
+});
 
 interface ConnectionsData {
   mcpServers: McpConnection[];
@@ -341,19 +591,21 @@ export function Connections() {
                 const meta = STATUS_META[s.status];
                 const restricted = !!s.allowedUsers?.length;
                 return (
-                  <div
-                    key={s.name}
-                    className="group flex items-start gap-3 px-5 py-3 transition-colors hover:bg-hover"
-                  >
+                  <div key={s.name} {...stylex.props(styles.server)}>
                     <IconTile name={s.name} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-item-title font-medium text-fg">
+                    <div {...stylex.props(styles.serverText)}>
+                      <div {...stylex.props(styles.serverHead)}>
+                        {/* data-setting-title: Settings sets a title's
+                            compact leading through it. */}
+                        <span
+                          data-setting-title=""
+                          {...stylex.props(styles.truncate, styles.serverName)}
+                        >
                           {displayName(s.name)}
                         </span>
                         {restricted && (
                           <span
-                            className="flex flex-shrink-0 items-center gap-1 rounded-full bg-active px-1.5 py-0.5 text-meta font-medium text-dim"
+                            {...stylex.props(styles.badge)}
                             title={`Only these people's sessions get this server: ${s.allowedUsers!.join(", ")}`}
                           >
                             <LockIcon /> {s.allowedUsers!.join(", ")}
@@ -362,7 +614,7 @@ export function Connections() {
                         {oauthByName[s.name]?.shared ||
                         oauthByName[s.name]?.users.length ? (
                           <span
-                            className="flex flex-shrink-0 items-center gap-1 rounded-full bg-active px-1.5 py-0.5 text-meta font-medium text-green"
+                            {...stylex.props(styles.badge, styles.badgeOn)}
                             title={[
                               oauthByName[s.name]?.shared
                                 ? `Workspace grant${oauthByName[s.name]!.shared!.connectedBy ? ` (by ${oauthByName[s.name]!.shared!.connectedBy})` : ""}`
@@ -382,20 +634,23 @@ export function Connections() {
                           </span>
                         ) : null}
                       </div>
-                      <div className="truncate text-label text-dim">
+                      <div {...stylex.props(styles.truncate, styles.blurb)}>
                         {MCP_BLURBS.get(s.name) || "MCP server"}
                       </div>
-                      <div className="mt-0.5 flex items-center gap-1.5 text-meta text-faint">
-                        <span className="rounded-xs bg-active px-1.5 py-px">
+                      <div {...stylex.props(styles.target)}>
+                        <span {...stylex.props(styles.transport)}>
                           {s.transport}
                         </span>
-                        <span className="truncate" title={s.target}>
+                        <span
+                          {...stylex.props(styles.truncate)}
+                          title={s.target}
+                        >
                           {s.target}
                         </span>
                       </div>
                       {meta.bad && s.detail && (
                         <div
-                          className="mt-1 truncate text-meta text-red"
+                          {...stylex.props(styles.truncate, styles.detail)}
                           title={s.detail}
                         >
                           {s.detail}
@@ -415,7 +670,10 @@ export function Connections() {
                             <Menu.Item
                               onClick={() => handleOauthConnect(s, "shared")}
                             >
-                              <IconPlus size={20} className="text-faint" />
+                              <IconPlus
+                                size={20}
+                                {...stylex.props(styles.faint)}
+                              />
                               {oauthByName[s.name]?.shared
                                 ? "Reconnect (workspace)"
                                 : "Connect (workspace)"}
@@ -423,13 +681,19 @@ export function Connections() {
                             <Menu.Item
                               onClick={() => handleOauthConnect(s, "me")}
                             >
-                              <IconPlus size={20} className="text-faint" />
+                              <IconPlus
+                                size={20}
+                                {...stylex.props(styles.faint)}
+                              />
                               Connect my account
                             </Menu.Item>
                             {s.transport === "http" &&
                             oauthByName[s.name]?.manualToken ? (
                               <Menu.Item onClick={() => setTokenConnect(s)}>
-                                <IconPlus size={20} className="text-faint" />
+                                <IconPlus
+                                  size={20}
+                                  {...stylex.props(styles.faint)}
+                                />
                                 Connect with API token
                               </Menu.Item>
                             ) : null}
@@ -445,7 +709,10 @@ export function Connections() {
                                   )
                                 }
                               >
-                                <IconTrash size={20} className="text-faint" />
+                                <IconTrash
+                                  size={20}
+                                  {...stylex.props(styles.faint)}
+                                />
                                 Disconnect OAuth
                               </Menu.Item>
                             ) : null}
@@ -453,7 +720,10 @@ export function Connections() {
                           </>
                         )}
                         <Menu.Item onClick={() => handleRestrict(s)}>
-                          <IconSliders size={20} className="text-faint" />
+                          <IconSliders
+                            size={20}
+                            {...stylex.props(styles.faint)}
+                          />
                           {restricted ? "Edit access" : "Restrict access"}
                         </Menu.Item>
                         <Menu.Item
@@ -610,9 +880,9 @@ function generateGithubAppName(): string {
 
 function WizardCheck({ children }: { children: React.ReactNode }) {
   return (
-    <li className="flex items-start gap-2 text-supporting leading-snug text-dim">
-      <IconCheck size={16} dense className="mt-px shrink-0 text-green" />
-      <span className="min-w-0">{children}</span>
+    <li {...sx(styles.check, SELECTABLE)}>
+      <IconCheck size={16} dense {...stylex.props(styles.checkGlyph)} />
+      <span {...stylex.props(styles.fit)}>{children}</span>
     </li>
   );
 }
@@ -760,9 +1030,9 @@ function GithubAppWizard({
         />
 
         {step === 1 && (
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-supporting text-dim">Create under</span>
+          <div {...stylex.props(styles.step)}>
+            <div {...stylex.props(styles.field)}>
+              <span {...sx(styles.supporting, SELECTABLE)}>Create under</span>
               <Segmented
                 label="Create under"
                 size="sm"
@@ -788,7 +1058,7 @@ function GithubAppWizard({
                 <>
                   <Input
                     type="text"
-                    className="font-mono"
+                    xstyle={styles.mono}
                     value={appOrg}
                     onChange={(e) => setAppOrg(e.target.value)}
                     placeholder="my-org"
@@ -798,11 +1068,15 @@ function GithubAppWizard({
                     aria-label="Organization login"
                   />
                   {intentOrg && (
-                    <div className="text-meta leading-snug text-dim">
+                    <div
+                      {...stylex.props(styles.meta, styles.snug, styles.dim)}
+                    >
                       Finishing sign-in setup for {intentOrg}.
                     </div>
                   )}
-                  <div className="text-meta leading-snug text-faint">
+                  <div
+                    {...stylex.props(styles.meta, styles.snug, styles.faint)}
+                  >
                     For a team, create it in your organization so the org owns
                     the app and it can reach org repos. You need permission to
                     create apps in the org.
@@ -829,30 +1103,32 @@ function GithubAppWizard({
                 Create app on GitHub
               </Button>
             )}
-            <div className="text-supporting leading-snug text-dim">
+            <div {...sx([styles.supporting, styles.snug], SELECTABLE)}>
               Opens a pre-filled form. On that page:
             </div>
             {/* An annotated screenshot could slot in here, but GitHub's settings
                 UI changes, so the text carries the flow and stays correct. */}
-            <ul className="flex flex-col gap-2">
+            <ul {...stylex.props(styles.checks)}>
               <WizardCheck>
-                Confirm <span className="text-fg">Device Flow</span> is checked.
+                Confirm <span {...stylex.props(styles.fg)}>Device Flow</span> is
+                checked.
               </WizardCheck>
               <WizardCheck>
-                Click <span className="text-fg">Create GitHub App</span>.
+                Click{" "}
+                <span {...stylex.props(styles.fg)}>Create GitHub App</span>.
               </WizardCheck>
             </ul>
-            <div className="text-meta leading-snug text-faint">
+            <div {...stylex.props(styles.meta, styles.snug, styles.faint)}>
               Pre-filled: name{" "}
-              <span className="font-mono text-dim">{appName}</span>, permissions
-              (Actions, Checks, statuses, and Deployments read; Contents,
-              Issues, and Pull requests write; Members read), and private. Names
-              are unique on GitHub, so tweak it if it's taken.
+              <span {...stylex.props(styles.mono, styles.dim)}>{appName}</span>,
+              permissions (Actions, Checks, statuses, and Deployments read;
+              Contents, Issues, and Pull requests write; Members read), and
+              private. Names are unique on GitHub, so tweak it if it's taken.
             </div>
             <Modal.Footer>
               <Button
                 variant="ghost"
-                className="mr-auto"
+                xstyle={styles.start}
                 onClick={() => setStep(2)}
               >
                 I already have an app
@@ -874,17 +1150,17 @@ function GithubAppWizard({
         )}
 
         {step === 2 && (
-          <div className="flex flex-col gap-4">
-            <div className="text-supporting leading-snug text-dim">
+          <div {...stylex.props(styles.step)}>
+            <div {...sx([styles.supporting, styles.snug], SELECTABLE)}>
               On your new app's settings page:
             </div>
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1">
-                <label className="text-supporting text-fg">Client ID</label>
+            <div {...stylex.props(styles.fields)}>
+              <div {...stylex.props(styles.fieldTight)}>
+                <label {...sx(styles.label, SELECTABLE)}>Client ID</label>
                 <Input
                   ref={setStepFocus}
                   type="text"
-                  className="font-mono"
+                  xstyle={styles.mono}
                   value={clientId}
                   onChange={(e) => setClientId(e.target.value)}
                   placeholder="Iv23…"
@@ -893,17 +1169,17 @@ function GithubAppWizard({
                   autoComplete="off"
                   spellCheck={false}
                 />
-                <span className="text-meta leading-snug text-faint">
-                  In <span className="text-dim">About</span> at the top: the{" "}
-                  <span className="text-dim">Client ID</span>, not the App ID
-                  above it.
+                <span {...stylex.props(styles.meta, styles.snug, styles.faint)}>
+                  In <span {...stylex.props(styles.dim)}>About</span> at the
+                  top: the <span {...stylex.props(styles.dim)}>Client ID</span>,
+                  not the App ID above it.
                 </span>
               </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-supporting text-fg">App slug</label>
+              <div {...stylex.props(styles.fieldTight)}>
+                <label {...sx(styles.label, SELECTABLE)}>App slug</label>
                 <Input
                   type="text"
-                  className="font-mono"
+                  xstyle={styles.mono}
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
                   placeholder={previewSlug}
@@ -912,19 +1188,19 @@ function GithubAppWizard({
                   autoComplete="off"
                   spellCheck={false}
                 />
-                <span className="text-meta leading-snug text-faint">
+                <span {...stylex.props(styles.meta, styles.snug, styles.faint)}>
                   From the app's URL{" "}
-                  <span className="font-mono text-dim">
+                  <span {...stylex.props(styles.mono, styles.dim)}>
                     github.com/settings/apps/{previewSlug}
                   </span>
                   . Pre-filled, so fix it only if you renamed the app.
                 </span>
               </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-supporting text-fg">Client secret</label>
+              <div {...stylex.props(styles.fieldTight)}>
+                <label {...sx(styles.label, SELECTABLE)}>Client secret</label>
                 <Input
                   type="password"
-                  className="font-mono"
+                  xstyle={styles.mono}
                   value={secret}
                   onChange={(e) => setSecret(e.target.value)}
                   placeholder="Client secret"
@@ -933,9 +1209,12 @@ function GithubAppWizard({
                   autoComplete="off"
                   spellCheck={false}
                 />
-                <span className="text-meta leading-snug text-faint">
-                  In <span className="text-dim">Client secrets</span>, click{" "}
-                  <span className="text-dim">Generate a new client secret</span>
+                <span {...stylex.props(styles.meta, styles.snug, styles.faint)}>
+                  In <span {...stylex.props(styles.dim)}>Client secrets</span>,
+                  click{" "}
+                  <span {...stylex.props(styles.dim)}>
+                    Generate a new client secret
+                  </span>
                   , then copy it (shown once). Required.
                 </span>
               </div>
@@ -947,9 +1226,12 @@ function GithubAppWizard({
                 onChange={setPrivateKey}
                 description={
                   <>
-                    In <span className="text-dim">Private keys</span>, click{" "}
-                    <span className="text-dim">Generate a private key</span>,
-                    then choose the downloaded .pem file. Lets the bot and PR
+                    In <span {...stylex.props(styles.dim)}>Private keys</span>,
+                    click{" "}
+                    <span {...stylex.props(styles.dim)}>
+                      Generate a private key
+                    </span>
+                    , then choose the downloaded .pem file. Lets the bot and PR
                     checks run on the App; leave blank for sign-in only.
                   </>
                 }
@@ -959,7 +1241,7 @@ function GithubAppWizard({
               <Button
                 variant="ghost"
                 onClick={() => setStep(1)}
-                className="mr-auto"
+                xstyle={styles.start}
               >
                 Back
               </Button>
@@ -977,8 +1259,8 @@ function GithubAppWizard({
         )}
 
         {step === 3 && (
-          <div className="flex flex-col gap-4">
-            <div className="text-supporting leading-snug text-dim">
+          <div {...stylex.props(styles.step)}>
+            <div {...sx([styles.supporting, styles.snug], SELECTABLE)}>
               Install the app on the repositories you want to use. Its access
               reaches only the repos you pick here.
             </div>
@@ -998,7 +1280,7 @@ function GithubAppWizard({
               <Button
                 variant="ghost"
                 onClick={() => setStep(2)}
-                className="mr-auto"
+                xstyle={styles.start}
               >
                 Back
               </Button>
@@ -1010,22 +1292,22 @@ function GithubAppWizard({
         )}
 
         {step === 4 && (
-          <div className="flex flex-col gap-4">
+          <div {...stylex.props(styles.step)}>
             {appOwner === "org" && (
-              <div className="text-supporting leading-snug text-dim">
+              <div {...sx([styles.supporting, styles.snug], SELECTABLE)}>
                 This turns on GitHub sign-in for this workspace. You'll be
                 signed in as the first admin.
               </div>
             )}
             {flow ? (
-              <div className="flex flex-col gap-2.5">
-                <div className="text-supporting text-dim">
+              <div {...stylex.props(styles.flow)}>
+                <div {...sx(styles.supporting, SELECTABLE)}>
                   Enter this code at{" "}
-                  <span className="font-medium text-fg">
+                  <span {...stylex.props(styles.strong)}>
                     {flow.verificationUri.replace(/^https:\/\//, "")}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div {...stylex.props(styles.controls)}>
                   <DeviceCode code={flow.userCode} />
                   <Button
                     size="sm"
@@ -1041,7 +1323,7 @@ function GithubAppWizard({
                     Open GitHub
                   </Button>
                 </div>
-                <div className="flex items-center gap-2 text-supporting text-dim">
+                <div {...sx(styles.waiting, SELECTABLE)}>
                   <PulseDot size={7} />
                   <span>
                     Waiting for GitHub. Authorize there, then close that tab.
@@ -1053,7 +1335,7 @@ function GithubAppWizard({
                 {error}
               </InlineAlert>
             ) : (
-              <div className="flex items-center gap-2 text-supporting text-dim">
+              <div {...sx(styles.waiting, SELECTABLE)}>
                 <PulseDot size={7} />
                 <span>Starting…</span>
               </div>
@@ -1065,7 +1347,7 @@ function GithubAppWizard({
                   if (flow) onCancelFlow();
                   setStep(3);
                 }}
-                className="mr-auto"
+                xstyle={styles.start}
               >
                 Back
               </Button>
@@ -1328,15 +1610,18 @@ export function GithubAccounts({
     // desktop. Three short stacked lines — what to do, the two controls, what
     // we're waiting for — never wrap badly and let the code be the thing the eye
     // lands on.
-    <div className="flex flex-col gap-4 px-5 py-4 before:inset-x-0!">
-      <div className="text-supporting text-dim">
+    <div {...stylex.props(styles.well)}>
+      <div {...sx(styles.supporting, SELECTABLE)}>
         Enter this code at{" "}
-        <span className="font-medium text-fg">
+        <span {...stylex.props(styles.strong)}>
           {flow.verificationUri.replace(/^https:\/\//, "")}
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2.5">
-        <DeviceCode code={flow.userCode} className="h-9" />
+      <div {...stylex.props(styles.controls)}>
+        <DeviceCode
+          code={flow.userCode}
+          className={stylex.props(styles.code).className}
+        />
         <Button
           size="lg"
           variant="primary"
@@ -1348,13 +1633,13 @@ export function GithubAccounts({
           Open GitHub
         </Button>
       </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-supporting text-dim">
+      <div {...sx(styles.wellStatus, SELECTABLE)}>
         {/* Dot and status are one item: as two siblings of a wrapping row, a
             phone breaks between them and leaves the dot orphaned on its own
             line. */}
-        <span className="flex min-w-0 flex-1 items-center gap-2">
+        <span {...stylex.props(styles.wellWait)}>
           <PulseDot size={7} />
-          <span className="min-w-0">
+          <span {...stylex.props(styles.fit)}>
             Waiting for GitHub. Authorize there, then close that tab and return
             here.
           </span>
@@ -1363,7 +1648,7 @@ export function GithubAccounts({
           <Button
             size="sm"
             variant="ghost"
-            className="ml-auto"
+            xstyle={styles.end}
             onClick={cancelConnect}
           >
             Cancel
@@ -1374,7 +1659,7 @@ export function GithubAccounts({
   ) : null;
   const outsideCancel =
     cancelOutside && flow ? (
-      <div className="mt-3 flex justify-center">
+      <div {...stylex.props(styles.outsideCancel)}>
         <Button size="sm" variant="ghost" onClick={cancelConnect}>
           Cancel
         </Button>
@@ -1397,9 +1682,11 @@ export function GithubAccounts({
           <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
         )}
         <SettingCard className={cardClassName}>
-          <SettingRow className="items-start gap-x-3">
+          <SettingRow
+            className={stylex.props(styles.row, styles.rowTop).className}
+          >
             {connected ? (
-              <span className="flex size-7.5 shrink-0 items-center justify-center">
+              <span {...stylex.props(styles.rowMark)}>
                 <UserAvatar
                   name={account.name || account.login}
                   login={account.login}
@@ -1410,7 +1697,9 @@ export function GithubAccounts({
               <IconTile name="github" size={30} />
             )}
             <SettingRowText>
-              <SettingRowTitle className="truncate">
+              <SettingRowTitle
+                className={stylex.props(styles.truncate).className}
+              >
                 {/* Under the "GitHub" heading an unconnected row names its
                     state, not the tool again; without the heading (setup
                     steps) it names the tool. */}
@@ -1420,12 +1709,12 @@ export function GithubAccounts({
                     ? "Not connected"
                     : "GitHub"}
                 {connected && (
-                  <span className="ml-2 text-label font-normal text-faint">
-                    @{account.login}
-                  </span>
+                  <span {...stylex.props(styles.login)}>@{account.login}</span>
                 )}
               </SettingRowTitle>
-              <SettingRowDescription className="leading-snug">
+              <SettingRowDescription
+                className={stylex.props(styles.snug).className}
+              >
                 {connected
                   ? `All sessions clone and open pull requests as @${account.login}.`
                   : data.connectAvailable
@@ -1433,7 +1722,9 @@ export function GithubAccounts({
                     : "Set up a GitHub App to reach private repositories and open pull requests."}
               </SettingRowDescription>
             </SettingRowText>
-            <SettingRowControl className="flex items-center gap-3">
+            <SettingRowControl
+              className={stylex.props(styles.rowControls).className}
+            >
               {connected || data.connectAvailable ? (
                 // The title already says "Not connected" under the heading.
                 (connected || !showHeading) && (
@@ -1492,8 +1783,8 @@ export function GithubAccounts({
           {!connected &&
             (data.connectAvailable
               ? flowState !== "waiting" && (
-                  <div className="flex flex-col gap-2.5 px-5 py-3.5">
-                    <div className="flex flex-wrap items-center gap-2.5">
+                  <div {...stylex.props(styles.connect)}>
+                    <div {...stylex.props(styles.controls)}>
                       <Button
                         variant="primary"
                         onClick={onConnectRequest ?? startConnect}
@@ -1525,15 +1816,21 @@ export function GithubAccounts({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="-ml-2 self-start"
+                        xstyle={styles.removeApp}
                         onClick={removeApp}
                       >
                         Remove app
                       </Button>
                     ) : (
-                      <div className="text-meta leading-snug text-faint">
+                      <div
+                        {...stylex.props(
+                          styles.meta,
+                          styles.snug,
+                          styles.faint,
+                        )}
+                      >
                         Set via{" "}
-                        <code className="rounded-sm bg-surface px-1 py-0.5 font-mono text-[0.92em] text-dim">
+                        <code {...stylex.props(styles.envCode)}>
                           OPENSESSION_GITHUB_CLIENT_ID
                         </code>
                         . Unset and restart to change.
@@ -1549,12 +1846,12 @@ export function GithubAccounts({
               is installed on, so managing the install is ongoing. A quiet link
               once connected, not a pending step. */}
           {connected && data.appInstallUrl && (
-            <div className="px-5 py-3.5">
+            <div {...stylex.props(styles.repos)}>
               <a
                 href={data.appInstallUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 text-meta text-dim underline hover:text-fg"
+                {...stylex.props(styles.reposLink)}
               >
                 Choose repositories
                 <IconArrowUpRight size={20} />
@@ -1632,18 +1929,24 @@ export function GithubAccounts({
             into a one-word column. The admin row is top-aligned because its
             description runs several lines; the compact personal row stays
             centered with its button. */}
-        <SettingRow className={cn("gap-x-3", !personal && "items-start")}>
+        <SettingRow
+          className={
+            stylex.props(styles.row, !personal && styles.rowTop).className
+          }
+        >
           {signedIn ? (
             // Same 30px slot as the brand tile, so the row's text column does
             // not shift when the tile gives way to the avatar.
-            <span className="flex size-7.5 shrink-0 items-center justify-center">
+            <span {...stylex.props(styles.rowMark)}>
               <UserAvatar name={own!.name} login={own!.github} size={28} />
             </span>
           ) : (
             <IconTile name="github" size={30} />
           )}
           <SettingRowText>
-            <SettingRowTitle className={cn(personal && "truncate")}>
+            <SettingRowTitle
+              className={stylex.props(personal && styles.truncate).className}
+            >
               {signedIn
                 ? own!.name
                 : personal
@@ -1652,20 +1955,22 @@ export function GithubAccounts({
                     : "GitHub"
                   : "Per-user GitHub auth"}
               {signedIn && (
-                <span className="ml-2 text-label font-normal text-faint">
-                  @{own!.github}
-                </span>
+                <span {...stylex.props(styles.login)}>@{own!.github}</span>
               )}
             </SettingRowTitle>
             {!personal && (
-              <SettingRowDescription className="leading-snug">
+              <SettingRowDescription
+                className={stylex.props(styles.snug).className}
+              >
                 {active
                   ? "Teammates' sessions open pull requests as themselves."
                   : "Off. Sessions use the workspace credential. Turn on GitHub sign-in in General."}
               </SettingRowDescription>
             )}
             {personal && active && (
-              <SettingRowDescription className="text-meta text-faint">
+              <SettingRowDescription
+                className={stylex.props(styles.since).className}
+              >
                 {signedIn && ownAccount
                   ? `since ${new Date(ownAccount.connectedAt).toLocaleDateString()}`
                   : signedIn
@@ -1674,7 +1979,9 @@ export function GithubAccounts({
               </SettingRowDescription>
             )}
           </SettingRowText>
-          <SettingRowControl className="flex items-center gap-3">
+          <SettingRowControl
+            className={stylex.props(styles.rowControls).className}
+          >
             {/* Personal: the chip reports YOUR connection, and an unconnected
                 row says so with its Connect button alone, the way every tool
                 row above it does. The admin row reports the workspace switch. */}
@@ -1766,29 +2073,36 @@ export function GithubAccounts({
               (a) => a.login.toLowerCase() === m.github.toLowerCase(),
             );
             return (
-              <SettingRow key={m.github} className="gap-x-3 py-3">
+              <SettingRow
+                key={m.github}
+                className={stylex.props(styles.row, styles.rowShort).className}
+              >
                 {/* Keep the smaller settings-avatar step inside the same slot
                     as the GitHub tile so every row's text stays aligned. */}
-                <span className="flex size-7.5 shrink-0 items-center justify-center">
+                <span {...stylex.props(styles.rowMark)}>
                   <UserAvatar name={m.name} login={m.github} size={28} />
                 </span>
                 <SettingRowText>
-                  <SettingRowTitle className="truncate">
+                  <SettingRowTitle
+                    className={stylex.props(styles.truncate).className}
+                  >
                     {m.name}
-                    <span className="ml-2 text-label font-normal text-faint">
-                      @{m.github}
-                    </span>
+                    <span {...stylex.props(styles.login)}>@{m.github}</span>
                   </SettingRowTitle>
                   {/* Under the name rather than beside it: as a third column it
                       had nothing to shrink into on a phone and overlapped the
                       name it belongs to. */}
                   {account && (
-                    <SettingRowDescription className="text-meta text-faint">
+                    <SettingRowDescription
+                      className={stylex.props(styles.since).className}
+                    >
                       since {new Date(account.connectedAt).toLocaleDateString()}
                     </SettingRowDescription>
                   )}
                 </SettingRowText>
-                <SettingRowControl className="flex items-center gap-3">
+                <SettingRowControl
+                  className={stylex.props(styles.rowControls).className}
+                >
                   <StatusChip
                     label={
                       m.needsReconnect

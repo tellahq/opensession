@@ -1,8 +1,7 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState, type RefObject } from "react";
-import { sx } from "../ui/sx";
 import { AnimatePresence, motion } from "motion/react";
 import type { TranscriptEntry } from "../lib/types";
-import { RAIL_GUTTER_CLASS } from "../lib/message-rail";
 import { floatingPill } from "../ui/floating-pill";
 import { duration, ease } from "../ui/motion";
 import {
@@ -10,6 +9,43 @@ import {
   summarizeUserPrompt,
   type MeasuredUserPrompt,
 } from "../lib/sticky-active-prompt";
+import { geometry, layer, media, space } from "../ui/tokens.stylex";
+import { transcript, viewerMedia } from "../lib/viewer.stylex";
+
+const styles = stylex.create({
+  /** The scroller's own side padding (and the rail gutter), so the column
+   *  inside matches the transcript's. Not on a phone. */
+  lane: {
+    pointerEvents: "none",
+    position: "absolute",
+    insetInline: 0,
+    top: space.s8,
+    zIndex: layer.float,
+    display: { default: null, [media.phone]: "none" },
+    paddingInline: {
+      default: space.s20,
+      [viewerMedia.railGutter]: transcript.railGutter,
+    },
+  },
+  /** The reading column, stepped with the summary card like the rows. */
+  column: {
+    marginInline: "auto",
+    display: "flex",
+    width: "100%",
+    maxWidth: geometry.sessionColumn,
+    justifyContent: "flex-end",
+    translate: {
+      default: null,
+      [media.desktop]: `${transcript.summaryStep} 0`,
+    },
+  },
+  live: { pointerEvents: "auto" },
+  text: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+});
 
 interface StickyActivePromptProps {
   readonly containerRef: RefObject<HTMLDivElement | null>;
@@ -94,10 +130,8 @@ export function StickyActivePrompt({
   // Laid out like a transcript row (the scroller's side padding, the reading
   // column, the summary card's step) so the pill lands on the bubble's edge.
   return (
-    <div
-      className={`pointer-events-none absolute inset-x-0 top-2 z-float px-5 ${RAIL_GUTTER_CLASS} phone:hidden`}
-    >
-      <div className="mx-auto flex w-full max-w-[var(--session-col)] justify-end desktop:translate-x-[var(--ws-summary-step,0px)]">
+    <div {...stylex.props(styles.lane)}>
+      <div {...stylex.props(styles.column)}>
         <AnimatePresence initial={false}>
           {activeId && text ? (
             <motion.button
@@ -106,16 +140,17 @@ export function StickyActivePrompt({
               onClick={jumpToPrompt}
               title={text}
               aria-label={`Back to your message: ${text}`}
-              {...sx(
-                [floatingPill.prompt, floatingPill.pressable],
-                "pointer-events-auto",
+              {...stylex.props(
+                floatingPill.prompt,
+                floatingPill.pressable,
+                styles.live,
               )}
               initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ type: "tween", duration: duration.micro, ease }}
             >
-              <span className="truncate">{text}</span>
+              <span {...stylex.props(styles.text)}>{text}</span>
             </motion.button>
           ) : null}
         </AnimatePresence>

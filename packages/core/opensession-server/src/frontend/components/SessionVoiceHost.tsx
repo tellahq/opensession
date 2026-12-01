@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useWebSocket } from "../hooks/useWebSocket";
@@ -9,6 +10,59 @@ import { SessionVoicePauseButton } from "./SessionVoicePauseButton";
 import { Button } from "../ui/button";
 import { composerChipMotion } from "../ui/motion";
 import { IconCall, IconChevronRight } from "./icons";
+import {
+  blur,
+  color,
+  corner,
+  layer,
+  media,
+  radius,
+  shadow,
+  space,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
+import { voice } from "../lib/viewer.stylex";
+
+const styles = stylex.create({
+  /** The floating call dock: bottom right on desktop, across the bottom on a
+   *  phone, clear of the composer. */
+  dock: {
+    position: "fixed",
+    zIndex: layer.voice,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: tint.panel95,
+    padding: space.s12,
+    WebkitBackdropFilter: blur.xl,
+    backdropFilter: blur.xl,
+    boxShadow: shadow.lg,
+    right: { default: null, [media.desktop]: space.s24 },
+    bottom: {
+      default: null,
+      [media.desktop]: voice.dockClearance,
+      [media.phone]: voice.dockClearancePhone,
+    },
+    width: { default: null, [media.desktop]: voice.dockWidth },
+    insetInline: { default: null, [media.phone]: space.s12 },
+  },
+  text: { minWidth: 0, flex: 1 },
+  state: { fontSize: text.meta, fontWeight: weight.medium, color: color.dim },
+  error: { marginTop: space.s4, fontSize: text.meta, color: color.dim },
+  back: { marginInlineStart: `calc(-1 * ${space.s12})`, maxWidth: "100%" },
+  title: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.fg,
+  },
+  end: { flexShrink: 0 },
+});
 
 /** A dedicated, presence-free watch. The routed viewer's unwatch cannot retire
  * this subscription when the user navigates to a different session. */
@@ -55,34 +109,34 @@ export function SessionVoiceHost({
           <motion.aside
             {...composerChipMotion}
             exit={{ opacity: 0 }}
-            className="fixed z-voice flex items-center gap-2 rounded-2xl bg-panel/95 p-3 backdrop-blur-xl smooth-shadow-lg [--voice-dock-clearance:96px] desktop:right-6 desktop:bottom-[var(--voice-dock-clearance)] desktop:w-96 phone:inset-x-3 phone:bottom-[calc(env(safe-area-inset-bottom)+var(--voice-dock-clearance))]"
+            {...stylex.props(styles.dock)}
             aria-label="Voice conversation"
           >
             <SessionVoiceOrb
               levels={sessionVoice.levels}
               active={call.active && call.state !== "paused"}
               connecting={call.state === "connecting"}
-              className="size-16"
+              large
             />
-            <div className="min-w-0 flex-1">
-              <p className="text-meta font-medium text-dim" role="status">
+            <div {...stylex.props(styles.text)}>
+              <p {...stylex.props(styles.state)} role="status">
                 {SESSION_VOICE_STATUS[call.state]}
               </p>
               {call.error ? (
-                <p className="mt-1 text-meta text-dim" role="alert">
+                <p {...stylex.props(styles.error)} role="alert">
                   {call.error}
                 </p>
               ) : null}
               <Button
                 variant="ghost"
                 size="sm"
-                className="-ml-3 max-w-full"
+                xstyle={styles.back}
                 trailing={<IconChevronRight size={20} />}
                 aria-label="Return to thread"
                 title={call.title}
                 onClick={() => call.sessionId && onOpenSession(call.sessionId)}
               >
-                <span className="min-w-0 truncate text-fg">{call.title}</span>
+                <span {...stylex.props(styles.title)}>{call.title}</span>
               </Button>
             </div>
             {call.active && (
@@ -96,7 +150,7 @@ export function SessionVoiceHost({
                 variant="danger"
                 size="xl"
                 icon={<IconCall size={20} />}
-                className="shrink-0"
+                xstyle={styles.end}
                 aria-label="End voice call"
                 title="End voice call"
                 onClick={sessionVoice.stop}

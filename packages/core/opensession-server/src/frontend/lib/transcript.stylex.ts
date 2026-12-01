@@ -82,9 +82,6 @@ export const toolScale = stylex.defineConsts({
   headingMax: "calc(100% + 8px)",
   /** The tallest a code snippet grows before it scrolls. */
   preMax: "320px",
-  /** The log tail of a script run card, desktop and phone. */
-  scriptOutputMax: "288px",
-  scriptOutputMaxPhone: "224px",
 });
 
 /**
@@ -94,8 +91,6 @@ export const toolScale = stylex.defineConsts({
  */
 export const toolInk = stylex.defineConsts({
   pre: "var(--tool-pre-ink, var(--text-dim))",
-  /** A failed result's ink, set as `--tool-pre-ink` on its wrapper. */
-  failed: "color-mix(in oklab, var(--red) 75%, transparent)",
 });
 
 /** A tool call's summary row: its media hint firms with the row's hover. */

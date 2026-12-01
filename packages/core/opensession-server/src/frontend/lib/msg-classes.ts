@@ -253,6 +253,8 @@ export function msgSystemTone(tone: string) {
  */
 
 export const msgRow = `msg ${classString(msgStyles.row, msgStyles.rowTurn)}`;
+/** A step inside work that brings its own spacing, like a thinking row. */
+export const msgStepRowBare = `msg ${classString(msgStyles.row)}`;
 export const msgSystemRow = `msg ${classString(msgStyles.row, msgStyles.rowSystem)}`;
 export const msgOwnTurn = classString(msgStyles.ownTurn);
 export const msgBody = `msg-body ${classString(msgStyles.body)}`;
