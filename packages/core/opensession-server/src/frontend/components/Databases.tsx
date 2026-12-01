@@ -391,8 +391,9 @@ export function Databases({
         <TopBar as="header" className={DATABASES_COLUMN_HEADER}>
           <h1 className={DATABASES_COLUMN_TITLE}>Databases</h1>
         </TopBar>
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center p-8">
+        <div className="flex min-h-0 flex-1 flex-col items-center px-8 pb-8">
           <EmptyState
+            placement="page"
             icon={<IconDatabase size={22} />}
             title="No databases yet"
             action={

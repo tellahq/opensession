@@ -180,8 +180,12 @@ export function Reports({
         <TopBar as="header" className={REPORTS_COLUMN_HEADER}>
           <h1 className={REPORTS_COLUMN_TITLE}>Reports</h1>
         </TopBar>
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center p-8">
-          <EmptyState icon={<IconFile size={22} />} title="No reports yet">
+        <div className="flex min-h-0 flex-1 flex-col items-center px-8 pb-8">
+          <EmptyState
+            placement="page"
+            icon={<IconFile size={22} />}
+            title="No reports yet"
+          >
             Recurring automation reports collect here, with the latest result
             and the full history in one place.
           </EmptyState>

@@ -305,7 +305,7 @@ export function Tasks({ addHandler, onOpenSession }: TasksProps) {
       ) : (
         <EmptyState
           placement="page"
-          icon={<IconListCircles size={40} />}
+          icon={<IconListCircles size={22} />}
           title="Nothing on your list"
         >
           Add a task when something needs your attention.

@@ -222,7 +222,7 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
         ) : (
           <EmptyState
             placement="page"
-            icon={<IconPencil size={40} />}
+            icon={<IconPencil size={22} />}
             title="No drafts"
           >
             Anything you leave unsent in a message box waits here.
@@ -269,7 +269,7 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
         ) : (
           <EmptyState
             placement="page"
-            icon={<IconClock size={40} />}
+            icon={<IconClock size={22} />}
             title="Nothing scheduled"
           >
             Use the clock beside send to have a message go out later.
@@ -305,7 +305,7 @@ export function DraftsPage({ navigate }: { navigate: Navigate }) {
       ) : (
         <EmptyState
           placement="page"
-          icon={<IconSend size={40} />}
+          icon={<IconSend size={22} />}
           title="Nothing sent yet"
         >
           Messages you send in Slack show here.

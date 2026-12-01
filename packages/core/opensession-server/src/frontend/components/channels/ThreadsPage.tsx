@@ -205,7 +205,7 @@ export function ThreadsPage({ navigate }: { navigate: Navigate }) {
       ) : !threads?.length ? (
         <EmptyState
           placement="page"
-          icon={<IconMessage size={40} />}
+          icon={<IconMessage size={22} />}
           title="No threads yet"
         >
           Threads you reply in show here.
