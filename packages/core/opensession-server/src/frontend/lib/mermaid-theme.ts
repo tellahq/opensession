@@ -20,7 +20,8 @@ export interface DiagramTokens {
   node: string;
   fg: string;
   dim: string;
-  faint: string;
+  /** Connectors and arrowheads. */
+  edge: string;
   /** Node and group outlines. */
   line: string;
   font: string;
@@ -31,11 +32,11 @@ export interface DiagramTokens {
 const FALLBACK: DiagramTokens = {
   dark: true,
   canvas: "#0c0c10",
-  node: "#1a1a1d",
+  node: "#1d1d21",
   fg: "#e9e9e9",
   dim: "#a2a2a2",
-  faint: "#767676",
-  line: "#303034",
+  edge: "#8e8e94",
+  line: "#46464c",
   font: "sans-serif",
   palette: [],
 };
@@ -50,7 +51,7 @@ export function readDiagramTokens(): DiagramTokens {
     node: token("--diagram-node", FALLBACK.node),
     fg: token("--text", FALLBACK.fg),
     dim: token("--text-dim", FALLBACK.dim),
-    faint: token("--text-faint", FALLBACK.faint),
+    edge: token("--diagram-edge", FALLBACK.edge),
     line: token("--diagram-line", FALLBACK.line),
     font: getComputedStyle(document.body).fontFamily || FALLBACK.font,
     palette: Array.from({ length: 8 }, (_, i) =>
@@ -99,9 +100,9 @@ export function mermaidThemeConfig(t: DiagramTokens): MermaidConfig {
       border1: t.line,
       border2: t.line,
 
-      lineColor: t.faint,
-      arrowheadColor: t.faint,
-      defaultLinkColor: t.faint,
+      lineColor: t.edge,
+      arrowheadColor: t.edge,
+      defaultLinkColor: t.edge,
       edgeLabelBackground: t.canvas,
 
       clusterBkg: t.canvas,
@@ -115,8 +116,9 @@ export function mermaidThemeConfig(t: DiagramTokens): MermaidConfig {
       actorBorder: t.line,
       actorTextColor: t.fg,
       actorLineColor: t.line,
-      signalColor: t.faint,
-      signalTextColor: t.dim,
+      signalColor: t.edge,
+      // A message is the content of a sequence diagram, not its metadata.
+      signalTextColor: t.fg,
       labelBoxBkgColor: t.node,
       labelBoxBorderColor: t.line,
       labelTextColor: t.fg,
