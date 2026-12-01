@@ -890,18 +890,19 @@ html[data-accent="orange"] {
    as gold on a dark one, and one colour spares the picker a swatch that
    changes identity with the theme.
 
-   Its white glyph is a deliberate exception to the contrast rule the other
-   accents keep, at 1.62:1. It is the pairing this palette was drawn from and
-   it is only ever a glyph on a plate, never body text. The ink form is what
-   carries a label, and that deepens until it clears text contrast instead.
+   Its glyph is a deep honey brown, at 8.3:1, as Lime's is a dark green: white
+   on it was 1.62:1 and disappeared at the size of an arrow in a disc. The ink
+   form is what carries a label, and that deepens until it clears text
+   contrast instead.
 
    A switch or a checkbox has to read as on/off rather than as a colour, and
-   yellow does neither: it is 1.3:1 against a white page, and its white glyph is
-   the 1.62:1 that only works at the size of an arrow in a disc. Controls borrow
-   Sky in both appearances. */
+   yellow does neither: it is 1.3:1 against a white page. Controls borrow Sky
+   in both appearances, with their white glyph. */
 html[data-accent="lime"] {
   --accent-light: #eec75c;
   --accent-dark: #eec75c;
+  --on-accent-light: #3d2c00;
+  --on-accent-dark: #3d2c00;
   --accent-ink-light: #8d7110;
   --accent-ink-dark: #eec75c;
   --accent-control: #2495d6;
