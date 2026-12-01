@@ -200,6 +200,12 @@ export const INTERNAL_MCP_CAPABILITIES = {
     guidance:
       "Publish the run's finished HTML report into the durable Reports view.",
   },
+  "opensession-chartmogul": {
+    summary:
+      "Read the company's subscription revenue from ChartMogul: metrics, MRR movements, customers and plans.",
+    guidance:
+      "Answer revenue, churn and customer questions from ChartMogul: chartmogul_metrics for trends, chartmogul_activities for who moved, chartmogul_customer for one account.",
+  },
   "opensession-databases": {
     summary:
       "Create, fill and query named SQLite databases kept by Open Session, browsed in the Databases view.",

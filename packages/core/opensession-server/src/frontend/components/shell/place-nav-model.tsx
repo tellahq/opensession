@@ -24,7 +24,12 @@ const PLACE_PAGES: Partial<Record<Place, Entry[][]>> = {
       { settings: "goals" },
       { settings: "security" },
     ],
-    [{ tool: "reports" }, { tool: "databases" }, { tool: "analytics" }],
+    [
+      { tool: "reports" },
+      { tool: "databases" },
+      { tool: "analytics" },
+      { tool: "chartmogul" },
+    ],
     [
       { settings: "repos" },
       { settings: "library", label: "Skills" },
