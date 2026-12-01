@@ -62,6 +62,7 @@ import { DraftsPage } from "./DraftsPage";
 import { SearchPage } from "./SearchPage";
 import { FileDropZone } from "./FileDropZone";
 import { ForwardDialog } from "./ForwardDialog";
+import { ImageViewer } from "./ImageViewer";
 import { YouMenu } from "./YouMenu";
 import { UnreadsPage } from "./UnreadsPage";
 import { ThreadsPage } from "./ThreadsPage";
@@ -92,6 +93,7 @@ function MessageList({
   conversationId,
   openThread,
   onOpenThread,
+  onOpenImage,
   intro,
   anchor = "bottom",
 }: {
@@ -102,6 +104,8 @@ function MessageList({
   conversationId: string;
   openThread?: string;
   onOpenThread?: (ts: string) => void;
+  /** Opens a message's image in the image viewer. */
+  onOpenImage?: (message: ChannelMessage, index: number) => void;
   /** Above a thread's replies: its first message. */
   intro?: React.ReactNode;
   /** A channel opens at its latest message; a thread reads from its first,
@@ -333,6 +337,11 @@ function MessageList({
                 message={withPin(item.message, pinOverrides)}
                 head={item.head}
                 threadOpen={openThread === item.message.ts}
+                onOpenImage={
+                  onOpenImage
+                    ? (index) => onOpenImage(item.message, index)
+                    : undefined
+                }
                 highlight={highlighted === item.message.ts}
                 onReact={
                   state.asUser
@@ -405,10 +414,15 @@ function ThreadPanel({
   channelLabel,
   parent,
   onReactParent,
+  onOpenImage,
+  quiet = false,
   onClose,
 }: {
   channelId: string;
   thread: string;
+  /** Opened beside a picture: leave the keys to the image viewer. */
+  quiet?: boolean;
+  onOpenImage: (message: ChannelMessage, index: number) => void;
   channelLabel: string;
   parent: ChannelMessage | undefined;
   /** Reacting to the thread's first message updates the channel's copy. */
@@ -462,6 +476,7 @@ function ThreadPanel({
           channelId={`${channelId}:${thread}`}
           conversationId={channelId}
           anchor="top"
+          onOpenImage={onOpenImage}
           intro={
             parent && (
               <div className="mb-1">
@@ -469,6 +484,7 @@ function ThreadPanel({
                   channelId={channelId}
                   message={parent}
                   head
+                  onOpenImage={(index) => onOpenImage(parent, index)}
                   onReact={
                     replies.asUser
                       ? (name, emoji) => onReactParent(parent, name, emoji)
@@ -498,7 +514,7 @@ function ThreadPanel({
             onSend={replies.send}
             onSchedule={replies.schedule}
             onEditLast={() => editLast(replies)}
-            autoFocus={!phone}
+            autoFocus={!phone && !quiet}
             acceptFiles
             ref={composer}
           />
@@ -720,6 +736,30 @@ function ConversationView({
         : { view: "channels", id: channelId },
       { replace: !!thread && !!ts },
     );
+  // Slack's image view: the picture over the conversation, its thread on
+  // the right. Closing it puts back the thread that was open before.
+  const [viewing, setViewing] = useState<{
+    message: ChannelMessage;
+    index: number;
+    /** The thread the picture belongs to, open on the right. */
+    thread: string;
+    before?: string;
+  } | null>(null);
+  const viewImage = (
+    message: ChannelMessage,
+    index: number,
+    inThread = false,
+  ) => {
+    // A reply keeps its thread; a channel message opens its own.
+    const own = inThread && thread ? thread : message.ts;
+    setViewing({ message, index, thread: own, before: thread });
+    if (!phone && thread !== own) openThread(own);
+  };
+  const closeImage = () => {
+    if (!viewing) return;
+    setViewing(null);
+    if (!phone && thread !== viewing.before) openThread(viewing.before);
+  };
 
   return (
     <div className="relative flex min-h-0 flex-1">
@@ -731,7 +771,7 @@ function ConversationView({
       >
         <section
           aria-label={label || "Channel"}
-          className="flex min-h-0 min-w-0 flex-1 flex-col"
+          className="relative flex min-h-0 min-w-0 flex-1 flex-col"
         >
           <header className={CONVERSATION_HEADER}>
             {isChannel && head ? (
@@ -815,6 +855,7 @@ function ConversationView({
             conversationId={channelId}
             openThread={thread}
             onOpenThread={(ts) => openThread(ts)}
+            onOpenImage={viewImage}
           />
           <div className="shrink-0 px-5 pt-1 pb-[max(16px,env(safe-area-inset-bottom))] phone:px-3">
             {isChannel && info?.isMember === false ? (
@@ -854,6 +895,23 @@ function ConversationView({
               />
             )}
           </div>
+          {viewing && (
+            <ImageViewer
+              message={viewing.message}
+              index={viewing.index}
+              channelLabel={label}
+              onIndex={(index) => setViewing({ ...viewing, index })}
+              onClose={closeImage}
+              onOpenThread={
+                phone
+                  ? () => {
+                      setViewing(null);
+                      openThread(viewing.thread);
+                    }
+                  : undefined
+              }
+            />
+          )}
           {leaveDialog}
           {isChannel && info && (
             <ChannelDetailsDialog
@@ -880,7 +938,12 @@ function ConversationView({
           channelLabel={label}
           parent={parent}
           onReactParent={main.react}
-          onClose={() => openThread()}
+          onOpenImage={(message, index) => viewImage(message, index, true)}
+          quiet={!!viewing}
+          onClose={() => {
+            setViewing(null);
+            openThread();
+          }}
         />
       )}
     </div>
