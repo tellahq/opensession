@@ -34,7 +34,12 @@ import { SendButton } from "../ui/send-button";
 import { composer } from "../ui/composer-styles";
 import { PLAIN_WORKSPACE_ID, PRODUCT_NAME } from "../lib/brand";
 import { PlainStatusBadge } from "./PlainStatusBadge";
-import { composerBox, composerBoxExpanded } from "../lib/composer-classes";
+import {
+  composerBox,
+  composerBoxExpanded,
+  composerBoxMinimized,
+} from "../lib/composer-classes";
+import { useIsPhone } from "../hooks/useIsPhone";
 import { noAutofill } from "../lib/composer-autofill";
 import { noteSurface } from "../lib/tinted-surface";
 import { ComposerContextChip } from "./ComposerContextChip";
@@ -890,6 +895,15 @@ export function PlainReplyBox({
   useEffect(() => () => clearTimeout(sentTimer.current), []);
   const currentUser = useCurrentUser();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // On a phone the box rests as the session composer's one-line capsule
+  // ([+] [Reply…] [send]) and opens into the full box while you write.
+  const isPhone = useIsPhone();
+  const [focused, setFocused] = useState(false);
+  // A tap on one of the box's own buttons blurs the field before the click
+  // lands; without this the box would fold away under the finger.
+  const pressingRef = useRef(false);
+  const minimized =
+    isPhone && !focused && !text && attachments.length === 0 && !sending;
   useEffect(() => {
     const el = textareaRef.current;
     if (!el) return;
@@ -972,12 +986,29 @@ export function PlainReplyBox({
       className={cn(
         "composer shrink-0",
         composerBox,
-        composerBoxExpanded,
+        minimized
+          ? cn("composer-min", composerBoxMinimized)
+          : cn(composerBoxExpanded, "phone:mx-2"),
         className,
       )}
       style={noteStyle}
+      onPointerDownCapture={() => {
+        pressingRef.current = true;
+      }}
+      onClickCapture={() => {
+        setTimeout(() => {
+          pressingRef.current = false;
+        }, 0);
+      }}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (pressingRef.current) return;
+        const next = e.relatedTarget;
+        if (!(next instanceof Node) || !e.currentTarget.contains(next))
+          setFocused(false);
+      }}
     >
-      {kind === "note" && (
+      {kind === "note" && !minimized && (
         <div className="flex">
           <ComposerContextChip
             icon={<IconNote size={20} />}
@@ -1007,12 +1038,18 @@ export function PlainReplyBox({
         {...noAutofill}
         // `composer-textarea` is the class NAME hook the swipe guard and the
         // viewer's global keys look for, as on the session composer.
-        xstyle={composer.field}
-        className="composer-textarea text-fg placeholder:text-faint"
+        xstyle={[composer.field, minimized && composer.fieldMinimized]}
+        className={cn(
+          "composer-textarea text-fg placeholder:text-faint",
+          minimized && "order-2 min-w-0 flex-auto",
+        )}
         placeholder={
           kind === "note"
             ? "Internal note for the team (English)…"
-            : `Reply to ${customerName || "the customer"}, sent via Plain…`
+            : minimized
+              ? // The resting capsule has one short line: who it goes to.
+                `Reply to ${customerName?.split(/[\s@]/)[0] || "the customer"}`
+              : `Reply to ${customerName || "the customer"}, sent via Plain…`
         }
         value={text}
         disabled={sending}
@@ -1029,10 +1066,15 @@ export function PlainReplyBox({
           {error}
         </div>
       )}
-      <div {...stylex.props(composer.toolbar)}>
+      <div
+        {...stylex.props(
+          composer.toolbar,
+          minimized && composer.toolbarMinimized,
+        )}
+      >
         <Tooltip label="Add attachments">
           <PaletteIconButton
-            className="-ml-1.5"
+            className={minimized ? "order-1 ml-0" : "-ml-1.5"}
             onClick={() => void pickFiles().then(addPicked)}
             disabled={sending}
             aria-label="Add attachments"
@@ -1046,13 +1088,16 @@ export function PlainReplyBox({
 				    session composer's team note: a control here turns it on, and
 				    once on it names itself in a chip above the field whose ✕
 				    turns it off. */}
-        {kind !== "note" && (
+        {kind !== "note" && !minimized && (
           <Tooltip label="Write a note only the team sees">
             <Button
               variant="ghost"
               className="shrink-0"
               icon={<IconNote size={20} />}
-              onClick={() => setKind("note")}
+              onClick={() => {
+                setKind("note");
+                textareaRef.current?.focus({ preventScroll: true });
+              }}
               disabled={sending}
             >
               Internal note
@@ -1064,13 +1109,13 @@ export function PlainReplyBox({
             ? `Posted as ${currentUser} (via ${PRODUCT_NAME})`
             : `Via Plain, signed “${currentUser.split(/\s+/)[0]}”`}
         </span>
-        {sent && (
+        {sent && !minimized && (
           <span className="shrink-0 text-meta font-semibold text-green">
             Sent ✓
           </span>
         )}
         <SendButton
-          className="ml-auto"
+          className={minimized ? "order-3" : "ml-auto"}
           onClick={handleSend}
           disabled={sending || (!text.trim() && attachments.length === 0)}
           title="Send (⌘↵)"
