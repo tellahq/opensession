@@ -3,6 +3,12 @@ import { cn } from "../ui/cn";
 import { useWebSocket } from "../hooks/useWebSocket";
 import { clampSplitRatio } from "../lib/split-tabs";
 import { trackPointerDrag } from "../lib/pointer-drag";
+import {
+  GAP_CORNERS,
+  GAP_CORNERS_BOTTOM,
+  GAP_CORNERS_TOP,
+} from "../lib/pane-gap-classes";
+import { useShellHole } from "../hooks/useShellHole";
 
 type Socket = ReturnType<typeof useWebSocket>;
 export type SplitSide = "left" | "right";
@@ -59,49 +65,17 @@ const DIVIDER =
   // carried down from the window row, so it starts on the row's bottom line
   // and paints over the workspace outline (WORKSPACE_SHELL, z 30) where that
   // runs across it. Each page's inner edge is a hairline on either side, in
-  // the outline's colour; DIVIDER_CORNERS rounds them.
+  // the outline's colour; GAP_CORNERS rounds them (lib/pane-gap-classes).
   "new-layout:z-shell-overlay new-layout:-mt-px new-layout:bg-sidebar " +
   "new-layout:[box-shadow:-1px_0_0_var(--tab-edge),1px_0_0_var(--tab-edge)] " +
   "new-layout:hover:bg-accent new-layout:[body.resizing-tab-split_&]:bg-accent " +
   // Where the chrome is see-through (the desktop shell's window material)
   // or a gradient (Glass), no flat colour matches it, so the panel cuts the
   // gap and the corners out of itself instead (WORKSPACE_SHELL, from the
-  // gap's box measured below). What this paints there is cut away with
+  // gap's box useShellHole measures). What this paints there is cut away with
   // it, so the hairlines either side light up in its place.
   "[html:is(.material-backdrop,[data-material=glass])_&]:new-layout:hover:[box-shadow:-1px_0_0_var(--accent),1px_0_0_var(--accent)] " +
   "[html:is(.material-backdrop,[data-material=glass])_&]:new-layout:[body.resizing-tab-split_&]:[box-shadow:-1px_0_0_var(--accent),1px_0_0_var(--accent)]";
-
-const HOLE_VARS = [
-  "--split-hole-x",
-  "--split-hole-y",
-  "--split-hole-w",
-  "--split-hole-h",
-] as const;
-
-/**
- * The inner corners of the two pages, at the top and bottom of the gap: the
- * workspace's own corner (`--pane-r`, WORKSPACE_SHELL), painted the way it
- * paints its top ones. Each corner is a square that size just outside the
- * gap, showing only what the rounding takes away (`--pane-corner-*`):
- * `::after` paints that in the chrome, and `::before` under it the same shape
- * 1px smaller and further in, in the outline's colour, which leaves the
- * outline along the curve. The straight lines either side are the page's
- * own (DIVIDER's hairlines, the workspace outline). The right page's
- * top-left square is `--split-tl`, 0 while its first tab is the open one,
- * so that tab's side carries straight down into the page's edge.
- */
-const DIVIDER_CORNERS =
-  "pointer-events-none absolute -inset-x-(--pane-r) hidden h-(--pane-r) new-layout:block [--pane-r-in:calc(var(--pane-r)-1px)] " +
-  "before:absolute before:inset-0 before:bg-[var(--tab-edge)] before:content-[''] " +
-  "after:absolute after:inset-0 after:bg-[var(--sidebar-bg)] after:content-['']";
-const DIVIDER_CORNERS_TOP =
-  "top-0 [--split-tl-in:max(0px,var(--split-tl)-1px)] " +
-  "before:[mask:var(--pane-corner-tr)_left_0_top_1px/var(--pane-r-in)_var(--pane-r-in)_no-repeat,var(--pane-corner-tl)_right_0_top_1px/var(--split-tl-in)_var(--split-tl-in)_no-repeat] " +
-  "after:[mask:var(--pane-corner-tr)_left_top/var(--pane-r)_var(--pane-r)_no-repeat,var(--pane-corner-tl)_right_top/var(--split-tl)_var(--split-tl)_no-repeat]";
-const DIVIDER_CORNERS_BOTTOM =
-  "bottom-0 " +
-  "before:[mask:var(--pane-corner-br)_left_0_bottom_1px/var(--pane-r-in)_var(--pane-r-in)_no-repeat,var(--pane-corner-bl)_right_0_bottom_1px/var(--pane-r-in)_var(--pane-r-in)_no-repeat] " +
-  "after:[mask:var(--pane-corner-br)_left_bottom/var(--pane-r)_var(--pane-r)_no-repeat,var(--pane-corner-bl)_right_bottom/var(--pane-r)_var(--pane-r)_no-repeat]";
 
 interface Props {
   /** Which column holds the focused tab — it owns the shared header chrome. */
@@ -167,36 +141,7 @@ export function SessionSplit({
       host?.style.removeProperty("--split-ratio");
     };
   }, []);
-  // The gap's box in the workspace panel, for the panel to cut it out of
-  // itself (WORKSPACE_SHELL). The left column resizes whenever the gap
-  // moves (a drag, a window resize), so watching it and the split keeps up.
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    const divider = dividerRef.current;
-    const shell = root?.closest<HTMLElement>("[data-workspace-shell]");
-    if (!root || !divider || !shell || zoomedSide) return;
-    const measure = () => {
-      const outer = shell.getBoundingClientRect();
-      const gap = divider.getBoundingClientRect();
-      const box = [
-        gap.left - outer.left,
-        gap.top - outer.top,
-        gap.width,
-        gap.height,
-      ];
-      HOLE_VARS.forEach((name, i) =>
-        shell.style.setProperty(name, `${box[i]}px`),
-      );
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(root);
-    if (root.firstElementChild) observer.observe(root.firstElementChild);
-    return () => {
-      observer.disconnect();
-      HOLE_VARS.forEach((name) => shell.style.removeProperty(name));
-    };
-  }, [zoomedSide]);
+  useShellHole("--split-hole", dividerRef, !zoomedSide);
 
   function startResize(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
@@ -269,8 +214,8 @@ export function SessionSplit({
         aria-label="Resize split tabs"
         onPointerDown={startResize}
       >
-        <span className={cn(DIVIDER_CORNERS, DIVIDER_CORNERS_TOP)} />
-        <span className={cn(DIVIDER_CORNERS, DIVIDER_CORNERS_BOTTOM)} />
+        <span className={cn(GAP_CORNERS, GAP_CORNERS_TOP)} />
+        <span className={cn(GAP_CORNERS, GAP_CORNERS_BOTTOM)} />
       </div>
       {column("right", rightSocket)}
     </div>
