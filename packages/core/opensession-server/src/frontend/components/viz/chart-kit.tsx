@@ -5,6 +5,7 @@
  * new dashboard is composition, not a fresh chart style.
  */
 
+import * as stylex from "@stylexjs/stylex";
 import React, { useId, useState } from "react";
 import { useElementWidth as useWidth } from "../../hooks/useElementWidth";
 import {
@@ -15,22 +16,179 @@ import {
   VIZ_STYLE,
 } from "../../lib/viz";
 import { Button } from "../../ui/button";
-import { Card } from "../../ui/card";
-import { cn } from "../../ui/cn";
+import { Card, type CardStyles } from "../../ui/card";
 import { Dot } from "../../ui/status";
+import { sx, type Styles } from "../../ui/sx";
+import {
+  color,
+  corner,
+  layer,
+  opacity,
+  radius,
+  shadow,
+  space,
+  text,
+  tracking,
+  weight,
+} from "../../ui/tokens.stylex";
+import { chartScale } from "../../lib/charts.stylex";
+
+const truncate = {
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const;
+
+const styles = stylex.create({
+  vizCard: { minWidth: 0 },
+  tooltip: {
+    pointerEvents: "none",
+    position: "absolute",
+    zIndex: layer.sticky,
+    borderRadius: radius.popup,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popup,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+    boxShadow: shadow.ringMd,
+    "--smooth-ring-color": color.popupRing,
+  },
+  plot: { position: "relative" },
+  barTooltip: { top: space.s4, translate: chartScale.centerX },
+  muted: { opacity: opacity.disabled },
+  legend: {
+    marginBottom: space.s12,
+    display: "flex",
+    flexWrap: "wrap",
+    rowGap: space.s4,
+    columnGap: space.s14,
+  },
+  /** A legend of buttons outdents by their padding, so the first dot
+   *  lines up with the title, and sets them closer. */
+  legendButtons: {
+    marginInline: `calc(-1 * ${space.s6})`,
+    columnGap: space.s2,
+  },
+  legendKey: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  cardTitle: {
+    margin: 0,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    letterSpacing: tracking.tight,
+    color: color.fg,
+  },
+  chartCard: { padding: space.s20 },
+  cardHead: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    columnGap: space.s12,
+    rowGap: space.s8,
+  },
+  cardSubtitle: {
+    margin: 0,
+    marginTop: space.s4,
+    marginBottom: space.s12,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  tile: { paddingInline: space.s20, paddingBlock: space.s16 },
+  tileLabel: {
+    ...truncate,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  tileValue: {
+    marginTop: space.s4,
+    fontSize: text.stat,
+    lineHeight: chartScale.statLine,
+    letterSpacing: chartScale.statTracking,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  tileUnit: {
+    marginLeft: space.s2,
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  tilePeriod: {
+    ...truncate,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  tileSub: {
+    marginTop: space.s4,
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  delta: { fontWeight: weight.medium, fontVariantNumeric: "tabular-nums" },
+  good: { color: color.green },
+  bad: { color: color.red },
+  neutral: { color: color.dim },
+});
+
+/** A chart's hover readout, shared by every chart in the kit: its date or
+ *  title, then one row per reading. */
+export const readoutStyles = stylex.create({
+  title: {
+    marginBottom: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  row: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: chartScale.readoutLine,
+  },
+  label: { color: color.dim },
+  labelStrong: { fontWeight: weight.medium, color: color.fg },
+  value: {
+    marginLeft: "auto",
+    paddingLeft: space.s12,
+    fontWeight: weight.medium,
+    fontVariantNumeric: "tabular-nums",
+    color: color.fg,
+  },
+  top: { top: space.s4 },
+});
 
 /** A dashboard's card: the raised plate, and under Glass the composer's
  *  material (a translucent paper with a sheen and a lit rim, see
  *  `[data-viz-card]` in styles/base-material.css), so the numbers sit in
  *  the same glass as the input that asks about them. */
 export function VizCard({
-  className,
+  xstyle,
   ...props
-}: React.ComponentProps<typeof Card>) {
+}: Omit<React.ComponentProps<typeof Card>, "surface" | "xstyle"> & {
+  xstyle?: CardStyles;
+}) {
   return (
     <Card
       data-viz-card=""
-      className={cn("min-w-0 bg-raised", className)}
+      surface="raised"
+      xstyle={[styles.vizCard, xstyle]}
       {...props}
     />
   );
@@ -92,25 +250,20 @@ export interface BarChartProps {
  *  behind it. Placement belongs to the chart, which knows its own box. */
 export function ChartTooltip({
   className,
+  xstyle,
   style,
   ref,
   children,
 }: {
   className?: string;
+  /** Where it sits, merged after its own look. */
+  xstyle?: Styles;
   style?: React.CSSProperties;
   ref?: React.Ref<HTMLDivElement>;
   children: React.ReactNode;
 }) {
   return (
-    <div
-      ref={ref}
-      className={cn(
-        "pointer-events-none absolute z-sticky rounded-popup [corner-shape:squircle] bg-popup",
-        "px-3 py-2.5 [--smooth-ring-color:var(--popup-ring)] smooth-shadow-ring-md",
-        className,
-      )}
-      style={style}
-    >
+    <div ref={ref} {...sx([styles.tooltip, xstyle], className, style)}>
       {children}
     </div>
   );
@@ -172,7 +325,7 @@ export function BarChart({
   return (
     <div
       ref={ref}
-      className="relative"
+      {...stylex.props(styles.plot)}
       style={{ height }}
       onMouseLeave={() => setHover(null)}
     >
@@ -322,21 +475,15 @@ export function BarChart({
         })}
       </svg>
       {hover !== null && tooltipRows.length > 0 && (
-        <ChartTooltip
-          className="top-1 -translate-x-1/2"
-          style={{ left: tooltipLeft }}
-        >
-          <div className="mb-1 text-meta font-semibold text-fg">
+        <ChartTooltip xstyle={styles.barTooltip} style={{ left: tooltipLeft }}>
+          <div {...stylex.props(readoutStyles.title)}>
             {shortDate(labels[hover])}
           </div>
           {tooltipRows.map((r) => (
-            <div
-              key={r.label}
-              className="flex items-center gap-1.5 whitespace-nowrap text-meta leading-4.5"
-            >
+            <div key={r.label} {...stylex.props(readoutStyles.row)}>
               <Dot tone="current" style={{ color: r.color }} />
-              <span className="text-dim">{r.label}</span>
-              <span className="ml-auto pl-3 font-medium tabular-nums text-fg">
+              <span {...stylex.props(readoutStyles.label)}>{r.label}</span>
+              <span {...stylex.props(readoutStyles.value)}>
                 {formatValue(r.value)}
               </span>
             </div>
@@ -368,10 +515,7 @@ export function Legend({
   if (series.length < 2) return null;
   return (
     <div
-      className={cn(
-        "mb-3 flex flex-wrap gap-y-1",
-        onSelect ? "-mx-1.5 gap-x-0.5" : "gap-x-3.5",
-      )}
+      {...stylex.props(styles.legend, onSelect && styles.legendButtons)}
       role={onSelect ? "group" : undefined}
       aria-label={onSelect ? filterLabel : undefined}
     >
@@ -384,16 +528,13 @@ export function Legend({
         const swatch = (
           <Dot
             tone="current"
-            className={muted ? "opacity-40" : undefined}
+            xstyle={muted && styles.muted}
             style={{ color: s.color }}
           />
         );
         if (!onSelect) {
           return (
-            <span
-              key={value}
-              className="flex items-center gap-1.5 text-meta text-dim"
-            >
+            <span key={value} {...stylex.props(styles.legendKey)}>
               {swatch}
               {s.label}
             </span>
@@ -443,24 +584,18 @@ export function ChartCard({
   actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const heading = (
-    <h3 className="m-0 text-item-title font-semibold tracking-tight text-fg">
-      {title}
-    </h3>
-  );
+  const heading = <h3 {...stylex.props(styles.cardTitle)}>{title}</h3>;
   return (
-    <VizCard as="section" className="p-5">
+    <VizCard as="section" xstyle={styles.chartCard}>
       {actions ? (
-        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div {...stylex.props(styles.cardHead)}>
           {heading}
           {actions}
         </div>
       ) : (
         heading
       )}
-      {subtitle && (
-        <p className="m-0 mb-3 mt-1 text-supporting text-dim">{subtitle}</p>
-      )}
+      {subtitle && <p {...stylex.props(styles.cardSubtitle)}>{subtitle}</p>}
       {series && (
         <Legend
           series={series}
@@ -497,31 +632,25 @@ export function StatTile({
   delta?: { label: string; good: boolean | null };
 }) {
   return (
-    <VizCard className="px-5 py-4">
-      <div className="truncate text-label font-medium text-dim">{label}</div>
-      <div className="mt-1 text-stat font-semibold text-fg">
+    <VizCard xstyle={styles.tile}>
+      <div {...stylex.props(styles.tileLabel)}>{label}</div>
+      <div {...stylex.props(styles.tileValue)}>
         {value}
-        {unit && (
-          <span className="ml-0.5 text-item-title font-medium text-dim">
-            {unit}
-          </span>
-        )}
+        {unit && <span {...stylex.props(styles.tileUnit)}>{unit}</span>}
       </div>
       {/* A line of its own, so tiles of every width read the same. */}
-      {period && (
-        <div className="truncate text-meta font-medium text-dim">{period}</div>
-      )}
+      {period && <div {...stylex.props(styles.tilePeriod)}>{period}</div>}
       {(sub || delta) && (
-        <div className="mt-1 line-clamp-2 text-meta text-faint">
+        <div {...stylex.props(styles.tileSub)}>
           {delta && (
             <span
-              className={cn(
-                "font-medium tabular-nums",
+              {...stylex.props(
+                styles.delta,
                 delta.good === true
-                  ? "text-green"
+                  ? styles.good
                   : delta.good === false
-                    ? "text-red"
-                    : "text-dim",
+                    ? styles.bad
+                    : styles.neutral,
               )}
             >
               {delta.label}
