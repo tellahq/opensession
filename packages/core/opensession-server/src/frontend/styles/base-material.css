@@ -240,7 +240,9 @@ html[data-material="glass"]
 
   html[data-material="glass"]
     [data-minibar]
-    ~ [data-workspace-shell]:not(:has([data-pane-top-row] > :not(:empty))) {
+    ~ [data-workspace-shell]:not(
+      :has([data-pane-top-row]:not([data-in-panel]) > :not(:empty))
+    ) {
     border-top-left-radius: var(--glass-pane-r);
     border-top-right-radius: var(--glass-pane-r);
   }
@@ -259,7 +261,9 @@ html[data-material="glass"]
      chrome behind shows through at the panel's own corner shape. */
   html:root[data-material="glass"]
     [data-minibar]
-    ~ [data-workspace-shell]:has([data-pane-top-row] > :not(:empty)) {
+    ~ [data-workspace-shell]:has(
+      [data-pane-top-row]:not([data-in-panel]) > :not(:empty)
+    ) {
     --glass-pane-top: calc(var(--desktop-header-h) - 1px);
     clip-path: none;
     mask:
@@ -278,13 +282,15 @@ html[data-material="glass"]
 
   html:root[data-material="glass"]
     [data-minibar]
-    ~ [data-workspace-shell]:has([data-pane-top-row] > :not(:empty))::after {
+    ~ [data-workspace-shell]:has(
+      [data-pane-top-row]:not([data-in-panel]) > :not(:empty)
+    )::after {
     display: none;
   }
 
   /* The window row is what the panel hangs from: the shadow starts at its
      foot. */
-  html[data-material="glass"] [data-pane-top-row] {
+  html[data-material="glass"] [data-pane-top-row]:not([data-in-panel]) {
     anchor-name: --glass-row;
   }
 
