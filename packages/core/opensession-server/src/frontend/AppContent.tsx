@@ -162,6 +162,7 @@ import { Tooltip } from "./ui/tooltip";
 import { TopBar, TopBarActions, TopBarTitle } from "./ui/top-bar";
 import { ChannelsPage } from "./components/channels/ChannelsPage";
 import { channelsRoute } from "./lib/slack-conversations";
+import { useSupportTicketTitle } from "./lib/support-ticket-title";
 
 interface PendingInitialPrompt {
   content: string;
@@ -1008,7 +1009,16 @@ export function AppContent({
   // (a workspace, or the New session dialog over whatever page was already
   // open) reads true from the start and is labelled as it always was.
   const titleHandedOver = useLargeTitleHandoff(topbarEl, topbarTitle);
-  const phoneTitleHandedOver = useLargeTitleHandoff(appHeaderEl, topbarTitle);
+  // A phone names an open ticket in its bar, where a desktop gives the
+  // ticket a heading of its own (SupportInbox).
+  const supportTicketTitle = useSupportTicketTitle();
+  const phoneTopbarTitle =
+    topbarTitle ||
+    (route.view === "plain" && route.threadId ? supportTicketTitle : "");
+  const phoneTitleHandedOver = useLargeTitleHandoff(
+    appHeaderEl,
+    phoneTopbarTitle,
+  );
 
   // The "toggle left sidebar" panel glyph — a framed rectangle with a divider
   // marking the collapsible left column. Reused by the brand-row collapse button
@@ -1330,7 +1340,7 @@ export function AppContent({
                 navigate={navigate}
                 goBack={goBack}
                 returnsToSession={returnsToSession}
-                topbarTitle={topbarTitle}
+                topbarTitle={phoneTopbarTitle}
                 phoneTitleHandedOver={phoneTitleHandedOver}
                 commandMenuRef={commandMenuRef}
                 setAppHeaderEl={setAppHeaderEl}
@@ -1650,6 +1660,7 @@ export function AppContent({
                     <SupportInbox
                       threadId={route.threadId ?? null}
                       sessions={sessions}
+                      phoneActionsEl={headerActionsEl}
                       onSelectThread={(threadId) =>
                         navigate({ view: "plain", threadId })
                       }
