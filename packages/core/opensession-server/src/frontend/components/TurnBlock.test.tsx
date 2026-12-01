@@ -263,7 +263,26 @@ describe("grouped tool run row", () => {
       ],
     ]);
 
-    expect(render(items, withImage)).toContain("1 image");
+    // The picture itself, as a thumbnail under the folded run's row.
+    const html = render(items, withImage);
+    expect(html).toContain("data-run-images");
+    expect(html).toContain('src="/media?path=/tmp/a.png"');
+  });
+
+  test("shows a run's pictures once each, however often they were taken", () => {
+    const items = [
+      toolUse("shot-a", "Bash", { command: "capture" }),
+      toolUse("shot-b", "Bash", { command: "capture" }),
+    ];
+    const shot = "/media?path=/tmp/same.png";
+    const html = render(
+      items,
+      new Map([
+        ["use-shot-a", result("shot-a", { images: [shot] })],
+        ["use-shot-b", result("shot-b", { images: [shot] })],
+      ]),
+    );
+    expect(html.split(`src="${shot}"`).length - 1).toBe(1);
   });
 
   test("re-derives when an earlier call is replaced but the last one stands", () => {

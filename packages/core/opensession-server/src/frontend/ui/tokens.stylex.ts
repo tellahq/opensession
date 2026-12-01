@@ -634,6 +634,14 @@ export const geometry = stylex.defineConsts({
   gridCellMax: "420px",
   /** A divider rule. */
   hairline: "1px",
+  /** Where a transcript step row's words start: its 4px inset, the 22px
+   *  glyph slot (`size-step-glyph`) and the 8px gap. */
+  stepTextIndent: "34px",
+  /** The thumbnails under a run of tool steps: tall enough to tell one
+   *  screenshot from the next, short enough that a run stays one line of
+   *  pictures. */
+  runThumbHeight: "72px",
+  runThumbMaxWidth: "160px",
   /** A select's popup is never narrower than its trigger. */
   anchorWidth: "var(--anchor-width)",
   /** A searchable list: room for a query even off a narrow trigger. */

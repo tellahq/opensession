@@ -1,5 +1,6 @@
 import { agentMessageText } from "../lib/agent-message";
 import React, { useState, useEffect, useRef } from "react";
+import * as stylex from "@stylexjs/stylex";
 import type { TranscriptEntry } from "../lib/types";
 import {
   assetToolPath,
@@ -47,6 +48,8 @@ import {
   IconStack,
 } from "./icons";
 import { cn } from "../ui/cn";
+import { color, geometry, radius, space } from "../ui/tokens.stylex";
+import { resolveEntryImageSrc } from "../lib/osBlob";
 import { Fold } from "../ui/fold";
 import { TextShimmer } from "../ui/text-shimmer";
 import { Tooltip } from "../ui/tooltip";
@@ -578,7 +581,7 @@ function ToolRunBlock({
     setExpanded(next);
   }
 
-  const { label, pending, additions, deletions, statusLabel, mediaLabel } =
+  const { label, pending, additions, deletions, statusLabel, images, videos } =
     toolRunAggregate(items, toolResults, live);
   const summary = workSummaryTitle(items);
   const groupedSteps = `${items.length} grouped step${items.length === 1 ? "" : "s"}`;
@@ -620,12 +623,14 @@ function ToolRunBlock({
             )}
           >
             <IconStack
-              size={20}
+              dense
+              size={16}
               className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
             />
           </span>
           <IconChevronDown
-            size={20}
+            dense
+            size={16}
             className={cn(
               // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
               "absolute block transition-[opacity,transform] duration-micro group-hover:opacity-100 group-focus-visible:opacity-100",
@@ -644,14 +649,16 @@ function ToolRunBlock({
           // the ellipsis hides.
           <TextShimmer
             className={cn(
-              "min-w-0 flex-shrink truncate text-item-title font-medium leading-5 [&_[aria-hidden]>span]:truncate",
+              "min-w-0 flex-shrink truncate text-label leading-5 [&_[aria-hidden]>span]:truncate",
               msgActivityShimmer,
             )}
           >
             {summary}
           </TextShimmer>
         ) : (
-          <span className="min-w-0 flex-shrink truncate text-item-title font-medium leading-5 text-dim transition-colors group-hover:text-fg">
+          // Quieter than the narration around it: the commands are the
+          // record of the work, not something to read on the way past.
+          <span className="min-w-0 flex-shrink truncate text-label leading-5 text-faint transition-colors group-hover:text-dim">
             {summary}
           </span>
         )}
@@ -663,12 +670,15 @@ function ToolRunBlock({
         <span className="min-w-0 flex-1 truncate text-label leading-4 text-faint">
           {running && runningToolLabel(running.toolName)}
         </span>
-        {mediaLabel && (
+        {/* Pictures show themselves under the row; a recording still needs
+            the fold opened to play, so it is only counted. */}
+        {videos > 0 && (
           <span className="flex-shrink-0 text-meta text-faint">
-            {mediaLabel}
+            {`${videos} video${videos === 1 ? "" : "s"}`}
           </span>
         )}
       </ListRow>
+      <RunImages images={images} sessionId={sessionId} />
       <Fold open={expanded}>
         {/* A small step in, so the opened steps read as the run's own rather
             than more rows of the turn. */}
@@ -693,6 +703,83 @@ function ToolRunBlock({
     </div>
   );
 }
+
+/**
+ * What a run of steps looked at, as a strip of thumbnails under its row, so
+ * the screenshots the work is driven by are on the page without opening it.
+ * One row however many there are: a long verification loop scrolls sideways
+ * instead of stacking down the transcript. Each opens the media lightbox.
+ */
+function RunImages({
+  images,
+  sessionId,
+}: {
+  images: string[];
+  sessionId?: string;
+}) {
+  if (images.length === 0) return null;
+  return (
+    <div {...stylex.props(runImages.strip)} data-run-images="">
+      {images.map((raw) => {
+        const src = resolveEntryImageSrc(raw, sessionId);
+        return (
+          // md-image-link and md-image are what open the lightbox
+          // (MediaLightbox.tsx) and put the picture in its gallery.
+          <a
+            key={raw}
+            href={src}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open image"
+            className={cn(
+              "md-image-link",
+              stylex.props(runImages.link).className,
+            )}
+          >
+            <img
+              className={cn(
+                "md-image",
+                stylex.props(runImages.thumb).className,
+              )}
+              src={src}
+              alt=""
+              loading="lazy"
+            />
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
+const runImages = stylex.create({
+  strip: {
+    display: "flex",
+    gap: space.s6,
+    overflowX: "auto",
+    scrollbarWidth: "thin",
+    // Under the row's words, past its glyph slot, so the pictures read as
+    // that run's.
+    marginInlineStart: geometry.stepTextIndent,
+    paddingBlock: space.s4,
+    marginBottom: space.s4,
+  },
+  link: {
+    flexShrink: 0,
+    borderRadius: radius.md,
+  },
+  thumb: {
+    display: "block",
+    height: geometry.runThumbHeight,
+    width: "auto",
+    maxWidth: geometry.runThumbMaxWidth,
+    maxHeight: "none",
+    margin: 0,
+    objectFit: "cover",
+    objectPosition: "top",
+    backgroundColor: color.panel,
+  },
+});
 
 function isCompactTool(
   entry: TranscriptEntry,
@@ -738,6 +825,10 @@ interface ToolRunAggregate {
   deletions: number;
   statusLabel: string;
   mediaLabel: string;
+  /** The run's pictures, deduped by src, in call order: the strip under its
+   *  row (RunImages). */
+  images: string[];
+  videos: number;
 }
 
 // Keyed on the run's LAST entry, the way turnTouchedFiles is, because the
@@ -779,6 +870,8 @@ function toolRunAggregate(
   let pending = 0;
   let images = 0;
   let videos = 0;
+  const imageSrcs: string[] = [];
+  const seenImages = new Set<string>();
   let additions = 0;
   let deletions = 0;
   for (let i = 0; i < items.length; i++) {
@@ -786,6 +879,11 @@ function toolRunAggregate(
     const result = results[i];
     if (live && entry.toolUseId && !result) pending++;
     images += result?.images?.length ?? 0;
+    for (const src of result?.images ?? []) {
+      if (seenImages.has(src)) continue;
+      seenImages.add(src);
+      imageSrcs.push(src);
+    }
     videos += result?.videos?.length ?? 0;
     // Summed from what the rows themselves show, so opening the fold adds up
     // to the number that was on it.
@@ -815,6 +913,8 @@ function toolRunAggregate(
           : images === 0
             ? `${videos} video${videos === 1 ? "" : "s"}`
             : `${mediaCount} media`,
+    images: imageSrcs,
+    videos,
   };
   if (key)
     aggregateByRun.set(key, { items: items.slice(), results, live, value });
@@ -920,8 +1020,9 @@ function StepNotice({ entry }: { entry: TranscriptEntry }) {
  * makes the picture an artifact addressed to the reader rather than part of
  * the work — so the fold hides the steps and keeps it (see the strip under the
  * fold header). Media a step merely touched, a Read of a PNG or a path that
- * turned up in output, is not featured and stays inside the fold: a
- * forty-screenshot verification loop must not put forty images on the page.
+ * turned up in output, is not featured and stays inside the fold, as
+ * thumbnails under its run (RunImages): a forty-screenshot verification loop
+ * must not put forty full-size images on the page.
  *
  * A loop that captures to one path over and over features the same src each
  * time, so dedupe by src: the strip is what the turn produced, not how many
