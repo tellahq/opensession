@@ -1,32 +1,110 @@
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import {
+  corner,
+  layer,
+  media,
+  motion,
+  radius,
+  shadow,
+  space,
+  stroke,
+} from "../ui/tokens.stylex";
+import { notice } from "./viewer.stylex";
+
 /**
- * Screen-level notification lanes.
+ * Screen-level notification lanes, as StyleX class strings: ui/toast.tsx,
+ * UpdatePill and AppContent compose them with their own.
  *
  * Live status stays near the app header. Toast receipts sit above the composer
  * at every width. Persistent prompts use the bottom-left desktop shelf; their
  * phone equivalents belong in the app header so they remain visible without
  * covering controls.
  */
-export const TRANSIENT_NOTICE_LANE =
-  "pointer-events-none fixed right-4 top-[calc(var(--desktop-header-h)+8px)] z-notice " +
-  "phone:inset-x-0 phone:right-0 phone:px-3 phone:top-[calc(var(--header-h)+8px)]";
 
-export const TOAST_NOTICE_LANE =
-  "pointer-events-none inset-x-0 bottom-composer-clearance z-notice";
+const styles = stylex.create({
+  /** Live status, clear of the reading column: the desktop corner under the
+   *  header, full width under the phone header. */
+  transientLane: {
+    pointerEvents: "none",
+    position: "fixed",
+    zIndex: layer.notice,
+    top: {
+      default: notice.belowDesktopHeader,
+      [media.phone]: notice.belowHeader,
+    },
+    right: { default: space.s16, [media.phone]: 0 },
+    left: { default: null, [media.phone]: 0 },
+    paddingInline: { default: null, [media.phone]: space.s12 },
+  },
+  /** Toast receipts, centred above the composer. */
+  toastLane: {
+    pointerEvents: "none",
+    insetInline: 0,
+    bottom: notice.composerClearance,
+    zIndex: layer.notice,
+  },
+  /** Live status is product-wide rather than composer-aligned. On phones it
+   *  clears the fixed header and an optional docked tab strip. */
+  ongoing: {
+    position: "fixed",
+    bottom: { default: space.s40, [media.phone]: "auto" },
+    top: { default: null, [media.phone]: notice.belowPaneChrome },
+  },
+  shelf: {
+    pointerEvents: "none",
+    position: "fixed",
+    bottom: space.s8,
+    left: space.s8,
+    zIndex: layer.toast,
+    display: "flex",
+    width: "fit-content",
+    maxWidth: notice.shelfMaxWidth,
+    flexDirection: "column",
+    gap: space.s8,
+  },
+  /** Card shared by durable update and desktop-link prompts. */
+  card: {
+    pointerEvents: "auto",
+    display: "flex",
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s8,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: notice.cardEdge,
+    backgroundColor: notice.cardFill,
+    boxShadow: { default: shadow.md, [media.phone]: notice.cardShadowPhone },
+    paddingBlock: space.s6,
+    paddingRight: space.s6,
+    paddingLeft: space.s12,
+    // `update-toast-in`, base-keyframes.css.
+    animationName: {
+      default: notice.cardInName,
+      [media.reducedMotion]: "none",
+    },
+    animationDuration: motion.long,
+    animationTimingFunction: motion.ease,
+  },
+  /** A card that animates itself in (motion), not with the sheet's rise. */
+  cardStill: { animationName: "none" },
+});
 
-/**
- * Live status is product-wide rather than composer-aligned. On phones it clears
- * the fixed header and an optional docked tab strip.
- */
-export const ONGOING_TOAST_POSITION =
-  "fixed bottom-10 phone:top-[calc(var(--pane-header-h)+var(--strip-clearance,0px)+8px)] phone:bottom-auto";
+export const TRANSIENT_NOTICE_LANE = classString(styles.transientLane);
 
-export const PERSISTENT_NOTICE_SHELF =
-  "pointer-events-none fixed bottom-2 left-2 z-toast flex w-fit " +
-  "max-w-[calc(100vw-16px)] flex-col gap-2";
+export const TOAST_NOTICE_LANE = classString(styles.toastLane);
 
-/** Card shared by durable update and desktop-link prompts. */
-export const PERSISTENT_NOTICE_CARD =
-  "pointer-events-auto flex w-full items-center justify-between gap-2 " +
-  "rounded-control border border-[color:var(--composer-border)] bg-[var(--composer-surface)] " +
-  "smooth-shadow-md py-1.5 pr-1.5 pl-3 phone:shadow-composer " +
-  "animate-toast-in motion-reduce:animate-none";
+export const ONGOING_TOAST_POSITION = classString(styles.ongoing);
+
+export const PERSISTENT_NOTICE_SHELF = classString(styles.shelf);
+
+export const PERSISTENT_NOTICE_CARD = classString(styles.card);
+
+/** The card for a prompt that brings its own entrance (DesktopLinkToast). */
+export const PERSISTENT_NOTICE_CARD_STILL = classString(
+  styles.card,
+  styles.cardStill,
+);

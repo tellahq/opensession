@@ -1,12 +1,47 @@
+import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { IconX } from "./icons";
 import { desktopProtocolUrlFromBrowser } from "../lib/desktop-link";
-import { PERSISTENT_NOTICE_CARD } from "../lib/notification-classes";
+import { PERSISTENT_NOTICE_CARD_STILL } from "../lib/notification-classes";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { duration, ease } from "../ui/motion";
 import { Tooltip } from "../ui/tooltip";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { sx } from "../ui/sx";
+import { color, leading, space, text, weight } from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  lead: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  icon: {
+    width: space.s24,
+    height: space.s24,
+    flexShrink: 0,
+  },
+  label: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    lineHeight: leading.tight,
+    color: color.fg,
+  },
+  actions: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+});
 
 export function DesktopLinkToast() {
   const [dismissed, setDismissed] = useState(false);
@@ -17,7 +52,7 @@ export function DesktopLinkToast() {
     <AnimatePresence>
       {!dismissed && (
         <motion.div
-          className={cn(PERSISTENT_NOTICE_CARD, "animate-none")}
+          className={PERSISTENT_NOTICE_CARD_STILL}
           role="region"
           aria-label="View in the app"
           initial={{ opacity: 0, x: -12 }}
@@ -37,13 +72,16 @@ export function DesktopLinkToast() {
             transition: { type: "tween", duration: 0.1, ease },
           }}
         >
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <img className="size-6 shrink-0" src="/mac-app-icon.png" alt="" />
-            <span className="min-w-0 flex-1 truncate text-supporting font-medium leading-tight text-fg">
-              View in the app
-            </span>
+          <div {...stylex.props(styles.lead)}>
+            <img
+              {...stylex.props(styles.icon)}
+              src="/mac-app-icon.png"
+              alt=""
+            />
+            {/* Copy, not chrome: base.css opts it back into selection. */}
+            <span {...sx(styles.label, SELECTABLE)}>View in the app</span>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
+          <div {...stylex.props(styles.actions)}>
             <Button
               variant="primary"
               size="sm"

@@ -84,8 +84,9 @@ test("indexed transcripts settle positively but cannot stay hidden forever", () 
   expect(readerController).toContain("if (!transcriptRendered) return");
   expect(readerController).toContain("? INDEXED_OPEN_SETTLE_MAX_MS");
   expect(readerController).toContain(": LEGACY_OPEN_SETTLE_MAX_MS,");
-  expect(transcriptView).toContain(
-    '"w-full shrink-0 motion-safe:transition-opacity motion-safe:duration-micro"',
+  // The settled transcript fades in on opacity alone.
+  expect(transcriptView).toMatch(
+    /transition-opacity|transitionProperty: "opacity"/,
   );
 });
 

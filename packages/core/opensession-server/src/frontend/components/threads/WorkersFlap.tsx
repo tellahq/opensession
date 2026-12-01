@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { useNavigation } from "../../hooks/useNavigation";
 import { openThreadTab } from "../../lib/thread-tabs";
@@ -6,8 +7,57 @@ import type { UnifiedSession } from "../../lib/types";
 import { composerFlap } from "../../ui/composer-flap";
 import { ListRow } from "../../ui/list-row";
 import { Dot } from "../../ui/status";
-import { sx } from "../../ui/sx";
+import { focusStyles } from "../../ui/focus-styles";
+import { color, motion, space, text, weight } from "../../ui/tokens.stylex";
+import { threadStyles } from "./thread-classes";
 import { useThreadActivity } from "./useThreadActivity";
+
+const styles = stylex.create({
+  flap: { width: "100%", gap: 0 },
+  more: {
+    paddingBlock: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
+  /** A list row hung past the flap's padding by its own, so the text keeps
+   *  the flap's edge and the hover wash reaches past it. */
+  row: {
+    marginInline: `calc(-1 * ${space.s8})`,
+    width: `calc(100% + ${space.s16})`,
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s8,
+    paddingBlock: space.s4,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+  },
+  /** Breathes on the run-status flap's rhythm (`composer-agents-pulse`,
+   *  base-keyframes.css). */
+  dot: {
+    animationName: "composer-agents-pulse",
+    animationDuration: motion.pulse,
+    animationTimingFunction: "ease-in-out",
+    animationIterationCount: "infinite",
+  },
+  title: {
+    minWidth: 0,
+    maxWidth: "60%",
+    flex: "none",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.fg,
+  },
+  detail: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.faint,
+  },
+});
 
 /** Rows shown before the rest fold into a count. */
 const MAX_ROWS = 3;
@@ -23,18 +73,14 @@ export function WorkersFlap({ workers }: { workers: UnifiedSession[] }) {
   const hidden = workers.length - MAX_ROWS;
   return (
     <section
-      {...sx(composerFlap.flap, "w-full gap-0")}
+      {...stylex.props(composerFlap.flap, styles.flap)}
       aria-label={`${workers.length} running ${workers.length === 1 ? "worker" : "workers"}`}
       data-workers-flap
     >
       {workers.slice(0, MAX_ROWS).map((worker) => (
         <WorkerRow key={worker.id} worker={worker} />
       ))}
-      {hidden > 0 && (
-        <div className="py-0.5 text-meta font-medium text-faint">
-          +{hidden} more
-        </div>
-      )}
+      {hidden > 0 && <div {...stylex.props(styles.more)}>+{hidden} more</div>}
     </section>
   );
 }
@@ -49,7 +95,11 @@ function WorkerRow({ worker }: { worker: UnifiedSession }) {
     // A list row hung past the flap's padding by its own, so the text keeps
     // the flap's edge and the hover wash reaches past it.
     <ListRow
-      className="-mx-2 w-[calc(100%+16px)] items-center gap-2 px-2 py-1 text-label font-medium"
+      variant="bare"
+      className={
+        stylex.props(threadStyles.row, styles.row, focusStyles.ringInset)
+          .className
+      }
       aria-label={`Open worker: ${worker.title}`}
       onClick={() => {
         // A tab of its own beside the conversation on desktop, the same as
@@ -60,13 +110,14 @@ function WorkerRow({ worker }: { worker: UnifiedSession }) {
     >
       {/* Breathes on the run-status flap's rhythm; blue when it is
           stopped on a question for you. */}
-      <Dot tone={working ? "yellow" : "blue"} className="animate-agents" />
-      <span className="min-w-0 flex-none truncate text-fg max-w-3/5">
-        {worker.title}
-      </span>
+      <Dot
+        tone={working ? "yellow" : "blue"}
+        className={stylex.props(styles.dot).className}
+      />
+      <span {...stylex.props(styles.title)}>{worker.title}</span>
       {detail && (
         <span
-          className="min-w-0 flex-1 truncate text-faint"
+          {...stylex.props(styles.detail)}
           aria-live="polite"
           title={detail}
         >

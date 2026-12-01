@@ -6,7 +6,7 @@ import { reloadSupportQueue, useSupportQueue } from "../lib/support-queue";
 import type { UnifiedSession } from "../lib/types";
 import { EmptyState } from "../ui/state";
 import { ConversationPane } from "./ConversationPane";
-import { IconMail } from "./icons";
+import { IconLifebuoy } from "./icons";
 import { SupportQueueList } from "./SupportQueueList";
 
 /**
@@ -96,9 +96,11 @@ export function SupportInbox({
               onTicketChanged={() => void reloadSupportQueue()}
             />
           ) : (
-            <div className="flex min-h-0 flex-1 items-center justify-center p-8">
+            <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-8 pb-8">
               <EmptyState
-                icon={<IconMail size={22} />}
+                placement="page"
+                art="conversation"
+                icon={<IconLifebuoy size={22} />}
                 title="No ticket selected"
               >
                 Pick a ticket to read the conversation, reply, and set its
