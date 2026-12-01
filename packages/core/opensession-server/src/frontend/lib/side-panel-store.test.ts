@@ -8,9 +8,7 @@ import {
   selectSidePanelPage,
   setSidePanelBrowser,
   setSidePanelOpen,
-  setSidePanelWindowWide,
   sidePanelBrowserOf,
-  sidePanelDockOf,
   sidePanelViewOf,
 } from "./side-panel-store";
 
@@ -68,11 +66,8 @@ describe("openSidePanelOverview", () => {
   });
 });
 
-describe("window-wide panel (new layout)", () => {
-  beforeEach(() => {
-    resetSidePanelStateForTest();
-    setSidePanelWindowWide(() => true);
-  });
+describe("window-wide panel", () => {
+  beforeEach(() => resetSidePanelStateForTest());
   afterEach(() => resetSidePanelStateForTest());
 
   test("switching sessions keeps the panel as it is", () => {
@@ -91,10 +86,5 @@ describe("window-wide panel (new layout)", () => {
       kind: "url",
       url: "https://example.test",
     });
-  });
-
-  test("Browser and Review open in the main tabs", () => {
-    expect(sidePanelDockOf("browser")).toBe("main");
-    expect(sidePanelDockOf("review")).toBe("main");
   });
 });
