@@ -1,4 +1,4 @@
-# Misc integrations: Stripe, WorkOS, observability, push, voice
+# Misc integrations: Stripe, ChartMogul, WorkOS, observability, push, voice
 
 ## Boot guards
 
@@ -162,6 +162,28 @@ Before turning it on:
 
 The flag is an operator attestation. Open Session does not check the key or
 Stripe's rules itself.
+
+## ChartMogul
+
+Library → ChartMogul shows the company's subscription revenue (MRR, ARR,
+customers, ARPA, churn, MRR movements and the latest customer activity) and
+has an Ask bar that starts a session about it. It is not a registry
+integration: there is no flag and no restart.
+
+- Connect it on the page itself by pasting a ChartMogul API key. A read-only
+  key is enough. The page checks the key against ChartMogul before keeping it.
+- The key is the instance's, stored as `CHARTMOGUL_API_KEY` in the env file
+  (`~/.opensession.env`), so everyone signed in sees the same page. The env
+  file is read again within seconds, so a key connected, changed or removed
+  on the page applies at once in every process.
+- Interactive sessions get read-only `opensession-chartmogul` tools
+  (`chartmogul_metrics`, `chartmogul_activities`, `chartmogul_customers`,
+  `chartmogul_customer`, `chartmogul_plans`) once a key exists. Automations do
+  not.
+- The summary is cached for five minutes and shared by everyone opening the
+  page. The page's ⋯ menu refreshes it.
+- `CHARTMOGUL_API_URL` points the client at a stand-in API for tests and demo
+  instances.
 
 ## WorkOS
 

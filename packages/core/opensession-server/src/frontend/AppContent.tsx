@@ -19,6 +19,7 @@ import { DeferredSettings as Settings } from "./components/DeferredSettings";
 import {
   Analytics,
   Archived,
+  ChartMogul,
   CatchUpDeck,
   Databases,
   Feed,
@@ -68,6 +69,7 @@ import { useAppViewState } from "./hooks/useAppViewState";
 import { useGithubConnectionState } from "./hooks/useGithubConnectionState";
 import { useLargeTitleHandoff } from "./hooks/useLargeTitle";
 import { useNewSessionCreateStart } from "./hooks/useNewSessionCreateStart";
+import { pageAskCreate, type PageAskRequest } from "./lib/page-ask";
 import { useNewSessionPalette } from "./hooks/useNewSessionPalette";
 import { useNewTabMorphTimer } from "./hooks/useNewTabMorphTimer";
 import { useOnboarding } from "./hooks/useOnboarding";
@@ -92,6 +94,8 @@ import {
   settingsSectionOf,
   type Route,
 } from "./lib/app-route";
+import { useDeskShowNavigation } from "./hooks/useDeskShowNavigation";
+import { ensureDesk } from "./lib/desk";
 import {
   APP_BODY,
   DETAIL_TOPBAR,
@@ -505,6 +509,24 @@ export function AppContent({
     setPendingSessionId,
   });
 
+  // A page's Ask bar (ChartMogul): a new scratch session that opens at once,
+  // through the same optimistic path as a create from the palette.
+  const askFromPage = (ask: PageAskRequest) => {
+    const { message, draft } = pageAskCreate({
+      ...ask,
+      user: getCurrentUser(),
+    });
+    send(message);
+    startNewSessionCreate(draft);
+  };
+
+  // The Desk heads the sessions list; ⌘J and the command menu open it too.
+  const openDesk = () => {
+    ensureDesk().then(
+      (id) => navigate({ view: "session", id }),
+      () => showToast("Couldn't open the Desk"),
+    );
+  };
   const copyLinkPathRef = useAppGlobalHotkeys({
     commandMenuRef,
     paletteOpenRef,
@@ -513,6 +535,7 @@ export function AppContent({
     toggleSidebarCollapsed,
     showToast,
     setShortcutsOpen,
+    openDesk,
   });
 
   const { listedSession, currentSession } = useActiveSession({
@@ -823,6 +846,14 @@ export function AppContent({
     openReviewForSession,
   } = workspacePanes;
 
+  useDeskShowNavigation({
+    sessions,
+    wsKeyFor,
+    openReviewForSession,
+    setActiveViewTabState,
+    navigate,
+  });
+
   const sessionTabs = useSessionTabs({
     routing: {
       route,
@@ -1011,6 +1042,7 @@ export function AppContent({
     reopenLastArchived,
     toggleSidebarCollapsed,
     showToast,
+    openDesk,
   });
   const openSession = (id: string, created?: UnifiedSession | null) => {
     // Opening a session means foregrounding its chat tab. Callers inside a
@@ -1229,6 +1261,7 @@ export function AppContent({
         databaseId ? { view: "databases", databaseId } : { view: "databases" },
       ),
     openAnalytics: () => navigate({ view: "analytics" }),
+    openChartMogul: () => navigate({ view: "chartmogul" }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
     openChannels: (id, thread) =>
@@ -1590,6 +1623,8 @@ export function AppContent({
                     />
                   ) : route.view === "analytics" ? (
                     <Analytics />
+                  ) : route.view === "chartmogul" ? (
+                    <ChartMogul connected={connected} onAsk={askFromPage} />
                   ) : !settingsActive && isToolView(route.view) ? (
                     // The new layout: these are pages of the app, not Settings.
                     <ToolPage

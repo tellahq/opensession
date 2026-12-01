@@ -137,6 +137,9 @@ import { placeNavGroups } from "./shell/place-nav-model";
 import { ChannelsSidebar } from "./channels/ChannelsSidebar";
 import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { DraftRow } from "./sidebar/DraftRow";
+import { DeskRow } from "./sidebar/DeskRow";
+import { ensureDesk, useDeskId } from "../lib/desk";
+import { toast } from "../ui/toast";
 import { FeedRow } from "./sidebar/FeedRows";
 import { FilterPopover, RepoFilterChip } from "./sidebar/Filters";
 import { PeopleBand } from "./sidebar/PeopleBand";
@@ -181,6 +184,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     reportsActive,
     databasesActive,
     analyticsActive,
+    chartmogulActive,
     showDraftRow,
     footerAccessory,
     draftRowActive,
@@ -486,6 +490,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     filtered,
     rowOwnsSelection,
     sorted,
+    subagentsByWorkspaceId,
     workspaceSubagentIds,
   } = useSidebarInventory({
     sessions,
@@ -866,12 +871,26 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   // (its flag waits for the first list request to settle, which the local
   // `productEmpty` above cannot know); this decides where it can be shown.
   const draftRow = !!showDraftRow && !isPhone && !sessionsError;
+  // Your Desk heads your own list. A borrowed lens is someone else's list, and
+  // their Desk is not yours to open.
+  const deskId = useDeskId();
+  const deskSession = sessions.find(
+    (session) => session.desk && (!deskId || session.id === deskId),
+  );
+  const deskSelected =
+    !!selectedId && (selectedId === deskId || selectedId === deskSession?.id);
+  function openDesk() {
+    ensureDesk().then(
+      (id) => navigation.openSession(id),
+      () => toast("Couldn't open the Desk"),
+    );
+  }
   // The open session when it is not in your sidebar heads the list as a
   // Viewing row with the add mark. When the list already shows it (a
   // teammate's row the lens keeps), that row carries the same mark instead.
   const viewing = useViewingUnkept();
   const viewingSession =
-    viewing && !wsRows.some(rowOwnsSelection)
+    viewing && !viewing.session.desk && !wsRows.some(rowOwnsSelection)
       ? (sessions.find((s) => s.id === viewing.session.id) ?? viewing.session)
       : null;
 
@@ -965,6 +984,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     reportsActive,
     databasesActive,
     analyticsActive,
+    chartmogulActive,
     isPhone,
     toolOrder,
     hiddenTools,
@@ -998,6 +1018,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
       reads,
       activeSnoozeKeys,
       snoozes,
+      subagentsByWorkspaceId,
     },
     state: {
       selectedId,
@@ -1611,6 +1632,13 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                 )}
                 data-sidebar-list
               >
+                {!borrowedLens && (
+                  <DeskRow
+                    selected={deskSelected}
+                    running={!!deskSession?.isRunning}
+                    onClick={openDesk}
+                  />
+                )}
                 {sessionsLoading && sessions.length === 0 && (
                   <ListSkeleton
                     variant="bare"
