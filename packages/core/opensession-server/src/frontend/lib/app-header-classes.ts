@@ -173,9 +173,13 @@ export const MOBILE_BACK = cn(
 /**
  * Live connection dot on the organization mark in the sidebar selector. It
  * rides a relative wrapper because the tile itself can clip its image. The
- * colour is set inline from the socket state.
+ * colour is set inline from the socket state. Its ring is transparent: pair
+ * it with APP_LOGO_STATUS_CUTOUT on the mark so the surface behind shows.
  */
 export const APP_LOGO_STATUS = sx(h.logoStatus);
+
+/** The notch in the organization mark that the status dot sits in. */
+export const APP_LOGO_STATUS_CUTOUT = sx(h.logoStatusCutout);
 
 /**
  * The title pill on a pushed page: the repo tile leads, then the name, in a

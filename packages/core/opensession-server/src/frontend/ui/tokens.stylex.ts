@@ -749,6 +749,8 @@ export const geometry = stylex.defineConsts({
   logoStatusDot: "10px",
   logoStatusRing: "2px",
   logoStatusOffset: "-2px",
+  /** The notch's soft edge, so the cut-out circle is not jagged. */
+  logoStatusFeather: "0.5px",
   /** The settings page: its nav column, the air above its content, the
    *  catalog column the Library takes, and the bottom air under a panel. */
   settingsNavWidth: "232px",
