@@ -16,12 +16,11 @@ export type BubbleGlyphId =
   | "sessions"
   | "channels"
   | "team"
-  | "activity"
   | "support"
   | "library";
 
 interface Art {
-  tone: "lime" | "cyan" | "pink" | "orange" | "coral" | "magenta";
+  tone: "lime" | "cyan" | "pink" | "coral" | "magenta";
   /** The part behind, in the deeper tint. */
   back?: ReactNode;
   /** The main shape, in the pale fill. */
@@ -77,15 +76,6 @@ const ART: Record<BubbleGlyphId, Art> = {
         <circle {...TEAM_FRONT_HEAD} />
         <path d={TEAM_FRONT_BODY} />
       </>
-    ),
-  },
-  activity: {
-    tone: "orange",
-    front: (
-      <path d="M3.8 12L6.3 5.8C6.75 4.7 7.7 4.1 8.85 4.1H15.15C16.3 4.1 17.25 4.7 17.7 5.8L20.2 12V17.1C20.2 18.9 18.75 20.3 17 20.3H7C5.25 20.3 3.8 18.9 3.8 17.1Z" />
-    ),
-    detail: (
-      <path d="M6.6 11.6L8.4 6.9C8.55 6.5 8.9 6.3 9.3 6.3H14.7C15.1 6.3 15.45 6.5 15.6 6.9L17.4 11.6H14.6C14.2 11.6 13.85 11.85 13.7 12.2L13.3 13.2C13.15 13.55 12.8 13.8 12.4 13.8H11.6C11.2 13.8 10.85 13.55 10.7 13.2L10.3 12.2C10.15 11.85 9.8 11.6 9.4 11.6Z" />
     ),
   },
   support: {
