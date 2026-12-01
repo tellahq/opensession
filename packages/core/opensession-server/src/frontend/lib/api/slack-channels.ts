@@ -14,6 +14,7 @@ import type {
   SlackPersonStatus,
 } from "../../../shared/slack-person";
 import type { RichAttachment, RichBlock } from "../../../shared/slack-rich";
+import type { RichTextBlock } from "../../../shared/slack-richtext";
 import { BASE_PATH } from "../base";
 import { BASE, request } from "./request";
 
@@ -95,6 +96,9 @@ export interface ChannelMessage {
   blocks?: RichBlock[];
   /** App cards, link previews and shared messages under the text. */
   attachments?: RichAttachment[];
+  /** A person's formatting, drawn as Slack draws it; `text` stays for
+   *  copying and search. */
+  rich?: RichTextBlock[];
   /** The reader wrote it, so they may edit or delete it. */
   mine?: boolean;
   /** For an own message: its Slack markup, to edit from. */

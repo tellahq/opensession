@@ -862,43 +862,39 @@ describe("session memory", () => {
 
 describe("places", () => {
   test("a route that names its place decides it", () => {
-    const fake = fakeBrowser({ path: "/inbox" });
+    const fake = fakeBrowser({ path: "/feed" });
     const controller = new AppRouteController(fake.browser);
-    expect(controller.place).toBe("activity");
+    expect(controller.place).toBe("team");
 
     controller.navigate({ view: "issues" });
     expect(controller.place).toBe("library");
   });
 
-  test("a session opened from Activity keeps Activity, on its entry too", () => {
-    const fake = fakeBrowser({ path: "/inbox", state: { d: 0 } });
+  test("Notifications, Tasks and Catch up show beside your sessions", () => {
+    const fake = fakeBrowser({ path: "/inbox" });
+    const controller = new AppRouteController(fake.browser);
+    expect(controller.place).toBe("sessions");
+    controller.navigate({ view: "tasks" });
+    expect(controller.place).toBe("sessions");
+    controller.navigate({ view: "catchup" });
+    expect(controller.place).toBe("sessions");
+  });
+
+  test("an entry naming the removed Activity place opens in Sessions", () => {
+    const fake = fakeBrowser({
+      path: "/session/theirs",
+      state: { d: 0, place: "activity" },
+    });
+    const controller = new AppRouteController(fake.browser);
+    controller.start(false);
+    expect(controller.place).toBe("sessions");
+  });
+
+  test("a session opened from Team keeps Team, on its entry too", () => {
+    const fake = fakeBrowser({ path: "/feed", state: { d: 0 } });
     fake.setAutoPop(true);
     const controller = new AppRouteController(fake.browser);
     controller.start(false);
-
-    controller.navigate({ view: "session", id: "theirs" });
-    expect(controller.place).toBe("activity");
-    expect(fake.calls.at(-1)).toMatchObject({
-      type: "push",
-      state: { d: 1, place: "activity" },
-    });
-
-    // Leave for another place and come Back: the entry restores Activity.
-    controller.navigate({ view: "issues" });
-    expect(controller.place).toBe("library");
-    fake.browser.history.go(-1);
-    expect(controller.getCurrentRoute()).toEqual({
-      view: "session",
-      id: "theirs",
-    });
-    expect(controller.place).toBe("activity");
-  });
-
-  test("a teammate's session opened from Team keeps Team", () => {
-    const fake = fakeBrowser({ path: "/feed", state: { d: 0 } });
-    const controller = new AppRouteController(fake.browser);
-    controller.start(false);
-    expect(controller.place).toBe("team");
 
     controller.navigate({ view: "session", id: "theirs" });
     expect(controller.place).toBe("team");
@@ -906,6 +902,16 @@ describe("places", () => {
       type: "push",
       state: { d: 1, place: "team" },
     });
+
+    // Leave for another place and come Back: the entry restores Team.
+    controller.navigate({ view: "issues" });
+    expect(controller.place).toBe("library");
+    fake.browser.history.go(-1);
+    expect(controller.getCurrentRoute()).toEqual({
+      view: "session",
+      id: "theirs",
+    });
+    expect(controller.place).toBe("team");
   });
 
   test("a place returns to the page last open in it", () => {
@@ -942,27 +948,27 @@ describe("places", () => {
     expect(defaults).toBe(0);
   });
 
-  test("Activity returns to the session opened from it, in Activity", () => {
-    const fake = fakeBrowser({ path: "/inbox", state: { d: 0 } });
+  test("Team returns to the session opened from it, in Team", () => {
+    const fake = fakeBrowser({ path: "/feed", state: { d: 0 } });
     const controller = new AppRouteController(fake.browser);
     controller.navigate({ view: "session", id: "theirs" });
     controller.navigate({ view: "issues" });
 
-    controller.openPlace("activity", () => {});
+    controller.openPlace("team", () => {});
     expect(controller.getCurrentRoute()).toEqual({
       view: "session",
       id: "theirs",
     });
-    expect(controller.place).toBe("activity");
+    expect(controller.place).toBe("team");
     expect(fake.calls.at(-1)).toMatchObject({
-      state: { place: "activity" },
+      state: { place: "team" },
     });
 
-    // Deleted since: back to Activity's first page instead.
+    // Deleted since: back to Team's first page instead.
     controller.navigate({ view: "issues" });
     controller.forgetConversation({ view: "session", id: "theirs" });
     let defaults = 0;
-    controller.openPlace("activity", () => defaults++);
+    controller.openPlace("team", () => defaults++);
     expect(defaults).toBe(1);
   });
 
@@ -974,12 +980,12 @@ describe("places", () => {
     expect(controller.place).toBe("sessions");
     expect(fake.calls.at(-1)).toMatchObject({ state: { d: 1 } });
     expect(fake.calls.at(-1)).not.toMatchObject({
-      state: { place: "activity" },
+      state: { place: "team" },
     });
   });
 
   test("Sessions keeps the conversation on screen and changes only the list", () => {
-    const fake = fakeBrowser({ path: "/inbox", state: { d: 0 } });
+    const fake = fakeBrowser({ path: "/feed", state: { d: 0 } });
     const controller = new AppRouteController(fake.browser);
     controller.navigate({ view: "session", id: "theirs" });
     let published = 0;
@@ -1002,9 +1008,9 @@ describe("places", () => {
   test("Sessions returns to the conversation last open there", () => {
     const fake = fakeBrowser({ path: "/session/mine", state: { d: 0 } });
     const controller = new AppRouteController(fake.browser);
-    controller.navigate({ view: "inbox" });
+    controller.navigate({ view: "feed" });
     controller.navigate({ view: "session", id: "theirs" });
-    expect(controller.place).toBe("activity");
+    expect(controller.place).toBe("team");
     controller.navigate({ view: "issues" });
 
     controller.openSessions();
@@ -1017,13 +1023,13 @@ describe("places", () => {
 
   test("closing Settings restores the place it was opened from, without history to pop", () => {
     const fake = fakeBrowser({
-      path: "/inbox",
+      path: "/feed",
       state: { d: 0 },
       singleHistoryEntry: true,
     });
     const controller = new AppRouteController(fake.browser);
     controller.navigate({ view: "session", id: "theirs" });
-    expect(controller.place).toBe("activity");
+    expect(controller.place).toBe("team");
 
     controller.navigate({ view: "settings" });
     // A section with a page of its own moves the place while Settings is open.
@@ -1035,17 +1041,17 @@ describe("places", () => {
       view: "session",
       id: "theirs",
     });
-    expect(controller.place).toBe("activity");
+    expect(controller.place).toBe("team");
     expect(fake.calls.at(-1)).toMatchObject({
       type: "replace",
-      state: { place: "activity" },
+      state: { place: "team" },
       path: "/session/theirs",
     });
   });
 
   test("Back from a drill-in restores the session's place, without history to pop", () => {
     const fake = fakeBrowser({
-      path: "/inbox",
+      path: "/feed",
       state: { d: 0 },
       singleHistoryEntry: true,
     });
@@ -1059,7 +1065,7 @@ describe("places", () => {
       view: "session",
       id: "theirs",
     });
-    expect(controller.place).toBe("activity");
+    expect(controller.place).toBe("team");
   });
 
   test("Sessions does not reopen a conversation that is gone", () => {

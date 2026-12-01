@@ -1461,7 +1461,7 @@ export function sidebarWorkspacesTitle(
 }
 
 /**
- * The new layout names each place (Sessions, Activity, Support, Library) at the
+ * The new layout names each place (Sessions, Team, Support, Library) at the
  * top of its sidebar. It is the sidebar's title, not a caption over a band, so
  * it is set a clear step above the rows in full ink.
  */
