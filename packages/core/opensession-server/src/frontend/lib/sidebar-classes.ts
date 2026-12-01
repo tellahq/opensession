@@ -367,14 +367,14 @@ export const sidebarStyles = stylex.create({
   reserve4: { paddingRight: rowRight(space.s8, space.s8, scale.reserve4) },
   standing1: {
     paddingRight: rowRight(
-      scale.reserve1,
+      scale.reserveStanding,
       scale.reserveStandingPhone,
-      scale.reserve1,
+      scale.reserveStanding,
     ),
   },
   standing2: {
     paddingRight: rowRight(
-      scale.reserve1,
+      scale.reserveStanding,
       scale.reserveStandingPhone,
       scale.reserve2,
     ),
