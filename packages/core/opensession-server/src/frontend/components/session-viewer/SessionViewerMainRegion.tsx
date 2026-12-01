@@ -20,8 +20,20 @@ import { useMemo, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { EmptyState, InlineAlert } from "../../ui/state";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "../../ui/sx";
-import { geometry, media, motion, space } from "../../ui/tokens.stylex";
+import { sx, type Styles } from "../../ui/sx";
+import {
+  color,
+  geometry,
+  media,
+  motion,
+  space,
+  stroke,
+} from "../../ui/tokens.stylex";
+import {
+  floatingPillMarker,
+  transcript,
+  viewerScrim,
+} from "../../lib/viewer.stylex";
 import { AGENT_NAME } from "../../lib/brand";
 import { withQuotes, type Quote } from "../../lib/quotes";
 import { messageLink } from "../../lib/message-link";
@@ -63,7 +75,6 @@ import { LocalFilesRequestCard } from "../LocalFilesRequestCard";
 import { ForceMergeCard } from "../ForceMergeCard";
 import { CredentialRegistrationCard } from "../CredentialRegistrationCard";
 import { KeychainAskCard } from "../KeychainAskCard";
-import { ScriptRunsCard } from "../ScriptRunsCard";
 import {
   ShippedChangeComposer,
   SlackSentNotice,
@@ -89,17 +100,17 @@ import {
 } from "../icons";
 import { TURN_SPACER } from "../../lib/app-shell-classes";
 import {
-  PILL_CENTRED,
+  SUMMARY_STEP_ATTR,
   TRANSCRIPT_PILL_TOP,
   VIEWER_ACTION_ROW,
   VIEWER_ACTION_ROW_WITH_SCROLL,
-  SCROLL_ACTION_BESIDE_REPLIES,
   VIEWER_INPUT,
   VIEWER_MESSAGES,
   VIEWER_REVIEW_MAIN,
+  VIEWER_REVIEW_MAIN_RELATIVE,
+  VIEWER_REVIEW_MAIN_SAFE_TOP,
   VIEWER_SUGGESTIONS,
-  VIEWER_SUGGESTIONS_ROW,
-  VIEWER_SUMMARY_STEP,
+  viewerStyles,
 } from "../../lib/session-viewer-classes";
 import type { UnifiedSession } from "../../lib/types";
 import type { SessionComments } from "../../lib/comment-threads";
@@ -201,7 +212,120 @@ interface PaneRegion {
   previewStatus: PreviewStatus | null;
 }
 
+/** The phone keyboard is up (hooks/useAppDocumentInteractions). */
+const KB_OPEN = ":is(body.kb-open *)";
+
 const styles = stylex.create({
+  /** The session column. `--session-under` is what the composer overlaps
+   *  the transcript by, read by the transcript's bottom padding and by the
+   *  scroll-to-bottom pill's offset. */
+  sessionColumn: {
+    display: "flex",
+    minHeight: 0,
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+    "--session-under": space.s16,
+  },
+  /** The span a floating pill rides in: the hover target for its glyph. */
+  pillHost: { display: "inline-flex" },
+  pillHostLive: { pointerEvents: "auto" },
+  /** The glyph in a floating pill, nudged toward where the pill goes. */
+  pillGlyph: {
+    color: color.dim,
+    transitionProperty: "transform, translate, scale, rotate",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  pillGlyphDown: {
+    translate: {
+      default: null,
+      [stylex.when.ancestor(":hover", floatingPillMarker)]: {
+        default: null,
+        [media.hover]: `0 ${stroke.hairline}`,
+      },
+    },
+  },
+  pillGlyphUp: {
+    translate: {
+      default: null,
+      [stylex.when.ancestor(":hover", floatingPillMarker)]: {
+        default: null,
+        [media.hover]: `0 calc(-1 * ${stroke.hairline})`,
+      },
+    },
+  },
+  /** The phone scroll arrow when it floats alone over the transcript. */
+  scrollFloat: {
+    position: "absolute",
+    bottom: transcript.scrollActionBottom,
+    left: "50%",
+    zIndex: 5,
+  },
+  /** With Next up the arrow rides in the lane beside it, and floats alone
+   *  only while the keyboard hides that row. */
+  scrollFloatBesideNext: {
+    display: {
+      default: "none",
+      [media.phone]: { default: "none", [KB_OPEN]: "inline-flex" },
+    },
+  },
+  /** Quick replies in the desktop grid's first track. */
+  repliesInGrid: {
+    gridColumnStart: { default: null, [media.desktop]: 1 },
+    gridRowStart: { default: null, [media.desktop]: 1 },
+    width: { default: null, [media.desktop]: "100%" },
+  },
+  /** Phone: quick replies span the stacked band. */
+  repliesPhone: { width: "100%", flex: "none", alignSelf: "stretch" },
+  /** The reading action, centred in the desktop grid's middle track. */
+  scrollSlot: {
+    pointerEvents: "auto",
+    gridColumnStart: 2,
+    gridRowStart: 1,
+    flexShrink: 0,
+    justifySelf: "center",
+  },
+  /** Next, at the desktop row's end. */
+  nextSlot: {
+    pointerEvents: "auto",
+    gridColumnStart: 3,
+    gridRowStart: 1,
+    display: "flex",
+    minWidth: 0,
+    justifyContent: "flex-end",
+    justifySelf: "end",
+  },
+  /** Phone: Next centred over the composer with the scroll arrow in a lane
+   *  on its left; the matching right lane keeps the pill centred whether or
+   *  not the arrow is up. The keyboard hides the row. */
+  phoneActions: {
+    display: {
+      default: "grid",
+      [media.phone]: { default: "grid", [KB_OPEN]: "none" },
+    },
+    width: "100%",
+    gridTemplateColumns: transcript.phoneActionColumns,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s8,
+  },
+  phoneScrollSlot: {
+    pointerEvents: "auto",
+    gridColumnStart: 1,
+    gridRowStart: 1,
+    justifySelf: "center",
+  },
+  phoneNextSlot: {
+    pointerEvents: "auto",
+    gridColumnStart: 2,
+    gridRowStart: 1,
+    display: "flex",
+    minWidth: 0,
+    justifyContent: "center",
+  },
+  /** The soft edge under the bar: an eased page-colour fade. */
+  topFadeScrim: { backgroundImage: viewerScrim.toTop },
   /** A soft edge under the bar once the transcript scrolls
    *  (`data-scrolled`, useScrollEdge). It stops short of the scrollbar. */
   topFade: {
@@ -734,16 +858,16 @@ export function SessionViewerMainRegion({
 
   // The slot places the circle (and, in the phone lane beside Next up,
   // grows it to the lane's 44px); the circle's look is the primitive's.
-  const scrollToBottom = (className?: string, touch = false) => (
+  const scrollToBottom = (place?: Styles, touch = false) => (
     <Tooltip
       label="Scroll to the bottom"
       shortcut={transcriptDownKeys ?? undefined}
     >
       <span
         className={cn(
-          "group inline-flex",
-          touch && "[&>button]:size-11",
-          className,
+          stylex.props(floatingPillMarker, styles.pillHost, place).className,
+          // A hook base-global.css sizes the pill by: a 44px touch target.
+          touch && "viewer-scroll-touch",
         )}
       >
         <FloatingPillButton
@@ -756,7 +880,7 @@ export function SessionViewerMainRegion({
         >
           <IconArrowDown
             size={20}
-            className="text-dim transition-transform group-hover:translate-y-px"
+            {...stylex.props(styles.pillGlyph, styles.pillGlyphDown)}
             aria-hidden
           />
         </FloatingPillButton>
@@ -771,7 +895,7 @@ export function SessionViewerMainRegion({
 					   by the transcript's bottom padding and by the scroll-to-bottom
 					   pill's offset. Set here so both read one value. */
         className={cn(
-          "flex min-h-0 min-w-0 flex-1 flex-col [--session-under:16px]",
+          stylex.props(styles.sessionColumn).className,
           actionClearance,
         )}
       >
@@ -808,7 +932,7 @@ export function SessionViewerMainRegion({
           // The Browser tab is in front but its page is not known yet: the PR's
           // preview is still loading. Hold the tab's place rather than show the
           // chat under it; the tab closes itself if no preview turns up.
-          <div className={cn(VIEWER_REVIEW_MAIN, "relative")}>
+          <div className={VIEWER_REVIEW_MAIN_RELATIVE}>
             <BrowserLoading name="Browser" />
           </div>
         ) : showAssets ? (
@@ -873,12 +997,11 @@ export function SessionViewerMainRegion({
           ) : null
         ) : showReview && hasWorkspace ? (
           <div
-            className={cn(
-              VIEWER_REVIEW_MAIN,
-              isPhone &&
-                !tabStripVisible &&
-                "phone:pt-[env(safe-area-inset-top,0px)]",
-            )}
+            className={
+              isPhone && !tabStripVisible
+                ? VIEWER_REVIEW_MAIN_SAFE_TOP
+                : VIEWER_REVIEW_MAIN
+            }
           >
             <PrPanel
               onOpenPr={openPr}
@@ -953,7 +1076,7 @@ export function SessionViewerMainRegion({
               />
               <div
                 ref={setTopFade}
-                {...sx(styles.topFade, "scrim-to-t")}
+                {...stylex.props(styles.topFade, styles.topFadeScrim)}
                 aria-hidden
               />
               <StickyActivePrompt
@@ -962,13 +1085,11 @@ export function SessionViewerMainRegion({
                 sessionId={session.id}
               />
               <div
-                className={cn(
-                  VIEWER_MESSAGES,
-                  // The open card and the reading column share the pane, so the
-                  // messages take a visible step left instead of staying under
-                  // the card's side of the composition.
-                  summaryStep > 0 && VIEWER_SUMMARY_STEP,
-                )}
+                className={VIEWER_MESSAGES}
+                // The open card and the reading column share the pane, so the
+                // messages take a visible step left instead of staying under
+                // the card's side of the composition.
+                {...{ [SUMMARY_STEP_ATTR]: summaryStep > 0 || undefined }}
                 ref={setMessagesRef}
                 data-lightbox-session-id={session.id}
                 onScroll={handleMessagesScroll}
@@ -1161,8 +1282,6 @@ export function SessionViewerMainRegion({
 
                 <ForceMergeCard sessionId={session.id} />
 
-                <ScriptRunsCard sessionId={session.id} />
-
                 {slackComposer && (
                   <ShippedChangeComposer
                     key={slackComposer.id}
@@ -1258,11 +1377,20 @@ export function SessionViewerMainRegion({
                 atTop &&
                 !loadingHistory && (
                   <div className={TRANSCRIPT_PILL_TOP}>
-                    <span className="group pointer-events-auto inline-flex">
+                    <span
+                      {...stylex.props(
+                        floatingPillMarker,
+                        styles.pillHost,
+                        styles.pillHostLive,
+                      )}
+                    >
                       <FloatingPillButton onClick={loadAllHistory}>
                         <IconArrowUp
                           size={20}
-                          className="text-dim transition-transform group-hover:-translate-y-px"
+                          {...stylex.props(
+                            styles.pillGlyph,
+                            styles.pillGlyphUp,
+                          )}
                           aria-hidden
                         />
                         Load all
@@ -1284,23 +1412,20 @@ export function SessionViewerMainRegion({
                 /* With Next up, the arrow rides in the lane beside it and only
 								   floats alone while the keyboard hides that row, as in the
 								   native app. Without Next it always floats here. */
-                scrollToBottom(
-                  cn(
-                    `absolute bottom-[calc(24px+var(--suggestions-under,0px))] left-1/2 z-5 ${PILL_CENTRED}`,
-                    nextAction && "hidden phone:[body.kb-open_&]:inline-flex",
-                  ),
-                )}
+                scrollToBottom([
+                  styles.scrollFloat,
+                  viewerStyles.pillCentred,
+                  nextAction && styles.scrollFloatBesideNext,
+                ])}
             </div>
 
             <div
               ref={setViewerInput}
               data-lightbox-composer-host=""
-              className={cn(
-                VIEWER_INPUT,
-                // Moves with the transcript above it, or the composer would
-                // sit off the column it belongs to.
-                summaryStep > 0 && VIEWER_SUMMARY_STEP,
-              )}
+              className={VIEWER_INPUT}
+              // Moves with the transcript above it, or the composer would
+              // sit off the column it belongs to.
+              {...{ [SUMMARY_STEP_ATTR]: summaryStep > 0 || undefined }}
               style={summaryStepStyle}
             >
               {noEngine ? (
@@ -1326,18 +1451,21 @@ export function SessionViewerMainRegion({
                   {hasActionBand && (
                     <div className={VIEWER_SUGGESTIONS}>
                       <div
-                        className={cn(
-                          VIEWER_ACTION_ROW,
-                          scrollAction && VIEWER_ACTION_ROW_WITH_SCROLL,
-                        )}
+                        className={
+                          scrollAction
+                            ? VIEWER_ACTION_ROW_WITH_SCROLL
+                            : VIEWER_ACTION_ROW
+                        }
                       >
                         {quickReplies && (
                           <ReplySuggestions
-                            className={cn(
-                              VIEWER_SUGGESTIONS_ROW,
-                              "desktop:col-start-1 desktop:row-start-1 desktop:w-full",
-                              isPhone && "w-full flex-none self-stretch",
-                            )}
+                            className={
+                              stylex.props(
+                                viewerStyles.suggestionsRow,
+                                styles.repliesInGrid,
+                                isPhone && styles.repliesPhone,
+                              ).className
+                            }
                             suggestions={replySuggestions}
                             quickActions={quickActions}
                             onPick={pickReplySuggestion}
@@ -1345,9 +1473,9 @@ export function SessionViewerMainRegion({
                         )}
                         {scrollAction && !isPhone && (
                           <div
-                            className={cn(
-                              "pointer-events-auto col-start-2 row-start-1 shrink-0 justify-self-center",
-                              quickReplies && SCROLL_ACTION_BESIDE_REPLIES,
+                            {...stylex.props(
+                              styles.scrollSlot,
+                              quickReplies && viewerStyles.besideReplies,
                             )}
                           >
                             {scrollToBottom()}
@@ -1355,9 +1483,9 @@ export function SessionViewerMainRegion({
                         )}
                         {nextAction && !isPhone && (
                           <div
-                            className={cn(
-                              "pointer-events-auto col-start-3 row-start-1 flex min-w-0 justify-end justify-self-end",
-                              quickReplies && SCROLL_ACTION_BESIDE_REPLIES,
+                            {...stylex.props(
+                              styles.nextSlot,
+                              quickReplies && viewerStyles.besideReplies,
                             )}
                           >
                             <NextUnreadButton key={session.id} />
@@ -1369,13 +1497,13 @@ export function SessionViewerMainRegion({
                             // arrow in a lane on its left. The matching right
                             // lane keeps the pill centred whether or not the
                             // arrow is up. The keyboard hides the row.
-                            <div className="grid w-full grid-cols-[2.75rem_minmax(0,max-content)_2.75rem] items-center justify-center gap-2 phone:[body.kb-open_&]:hidden">
+                            <div {...stylex.props(styles.phoneActions)}>
                               {scrollAction && (
-                                <div className="pointer-events-auto col-start-1 row-start-1 justify-self-center">
+                                <div {...stylex.props(styles.phoneScrollSlot)}>
                                   {scrollToBottom(undefined, true)}
                                 </div>
                               )}
-                              <div className="pointer-events-auto col-start-2 row-start-1 flex min-w-0 justify-center">
+                              <div {...stylex.props(styles.phoneNextSlot)}>
                                 <NextUnreadButton key={session.id} phone />
                               </div>
                             </div>

@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchTranscript } from "../../lib/api/sessions";
 import { errorMessage } from "../../lib/error-message";
@@ -12,7 +13,6 @@ import {
 } from "../../lib/api";
 import type { TranscriptEntry, WSClientMessage } from "../../lib/types";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { Tooltip } from "../../ui/tooltip";
 import { IconChevronLeft, IconExpand } from "../icons";
@@ -22,8 +22,66 @@ import {
 } from "../SessionReplyComposer";
 import { TranscriptBlocks } from "../TranscriptBlocks";
 import { WorkspaceSummaryBody } from "../WorkspaceSummary";
-import { THREAD_DOT, THREAD_DOT_WORKING } from "./thread-classes";
+import { THREAD_DOT, threadStyles } from "./thread-classes";
 import { Dot } from "../../ui/status";
+import { color, space, stroke, text, weight } from "../../ui/tokens.stylex";
+
+const styles = stylex.create({
+  view: {
+    display: "flex",
+    height: "100%",
+    minHeight: 0,
+    flexDirection: "column",
+  },
+  bar: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.divider,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+  },
+  barButton: { flexShrink: 0 },
+  heading: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s4,
+  },
+  title: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  scroller: { minHeight: 0, flex: 1, overflowY: "auto" },
+  summary: {
+    display: "flex",
+    flexDirection: "column",
+    paddingBlock: space.s8,
+  },
+  conversation: {
+    borderTopWidth: stroke.hairline,
+    borderTopStyle: "solid",
+    borderTopColor: color.divider,
+    paddingInline: space.s12,
+    paddingBlock: space.s12,
+  },
+  entries: { minWidth: 0 },
+  reply: {
+    flexShrink: 0,
+    paddingInline: space.s12,
+    paddingTop: space.s4,
+    paddingBottom: space.s12,
+  },
+});
 
 /** How many of the thread's latest entries the view reads. */
 const TAIL = 400;
@@ -73,29 +131,28 @@ export function ThreadPanelView({
   }, [entries]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center gap-1 border-b border-divider px-2 py-1.5">
+    <div {...stylex.props(styles.view)}>
+      <div {...stylex.props(styles.bar)}>
         <Tooltip label="Back to threads">
           <Button
             size="sm"
             variant="ghost"
             aria-label="Back to threads"
             icon={<IconChevronLeft size={20} />}
-            className="shrink-0"
+            xstyle={styles.barButton}
             onClick={onBack}
           />
         </Tooltip>
-        <span className="flex min-w-0 flex-1 items-center gap-2 px-1">
+        <span {...stylex.props(styles.heading)}>
           {state && (
             <Dot
               tone={THREAD_DOT[state]}
-              className={cn(working && THREAD_DOT_WORKING)}
+              className={
+                stylex.props(working && threadStyles.dotWorking).className
+              }
             />
           )}
-          <span
-            className="truncate text-label font-semibold text-fg"
-            title={thread?.title}
-          >
+          <span {...stylex.props(styles.title)} title={thread?.title}>
             {thread?.title || "Thread"}
           </span>
         </span>
@@ -105,14 +162,14 @@ export function ThreadPanelView({
             variant="ghost"
             aria-label="Open in a tab"
             icon={<IconExpand size={20} />}
-            className="shrink-0"
+            xstyle={styles.barButton}
             onClick={onOpenTab}
           />
         </Tooltip>
       </div>
       <div
         ref={setScroller}
-        className="min-h-0 flex-1 overflow-y-auto"
+        {...stylex.props(styles.scroller)}
         onScroll={(event) => {
           const el = event.currentTarget;
           follow.current =
@@ -120,7 +177,10 @@ export function ThreadPanelView({
         }}
       >
         {thread && (
-          <section aria-label="Thread summary" className="flex flex-col py-2">
+          <section
+            aria-label="Thread summary"
+            {...stylex.props(styles.summary)}
+          >
             <WorkspaceSummaryBody
               session={thread}
               onOpenPanelTab={onOpenTab}
@@ -134,13 +194,13 @@ export function ThreadPanelView({
             />
           </section>
         )}
-        <div className="border-t border-divider px-3 py-3">
+        <div {...stylex.props(styles.conversation)}>
           {loading ? (
             <LoadingState>Loading thread…</LoadingState>
           ) : error ? (
             <InlineAlert>{error}</InlineAlert>
           ) : entries.length > 0 ? (
-            <div className="min-w-0">
+            <div {...stylex.props(styles.entries)}>
               {/* Comments land on this thread. */}
               <MessageCommentsSession value={threadId}>
                 <TranscriptBlocks
@@ -158,7 +218,7 @@ export function ThreadPanelView({
         </div>
       </div>
       {thread && (
-        <div className="shrink-0 px-3 pt-1 pb-3">
+        <div {...stylex.props(styles.reply)}>
           <SessionReplyComposer
             target={thread}
             catalog={catalog}

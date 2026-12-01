@@ -1,49 +1,105 @@
 /* ── GitHub callout (`> [!NOTE]` … `> [!CAUTION]`) ──────────────────────
-   Emitted by lib/markdown.ts in place of the blockquote: a title row in the
-   kind's colour over the quote's body as ordinary markdown. It takes the
-   InlineAlert box (ui/state.tsx): a faint wash of the kind's colour, a
-   hairline edge in it and the small `radius.md` corner. That keeps it from
-   reading as a message bubble, which is a borderless fill with a large
-   corner, and the light theme's bubble is itself an accent wash. It spans
-   the text column like the paragraphs around it; a shrink-wrapped or capped
-   width is what a bubble does. The plain blockquote keeps its rule. */
+   Emitted by lib/markdown.ts in place of the blockquote: the kind's glyph
+   tile beside a title in the kind's colour over the quote's body as ordinary
+   markdown. A soft wash of the kind's colour, squircled, no border
+   (frontend/AGENTS.md). The tile is what keeps it from reading as a message
+   bubble, which is a bare fill; it is the same lit plate a Settings section
+   leads with (components/GlyphTile, lib/mark-tile.ts). The card spans the
+   text column like the paragraphs around it. The plain blockquote keeps its
+   rule. */
 .md-callout {
   --callout: var(--text-dim);
+  /* The tile's ramp, light end then deep end: MARK_RAMPS in lib/mark-tile.ts,
+     the same in both themes so the white glyph always holds. */
+  --callout-tile-top: #a3a6ae;
+  --callout-tile-deep: #73767e;
+  --callout-tile: 22px;
+  display: grid;
+  grid-template-columns: var(--callout-tile) minmax(0, 1fr);
+  column-gap: 10px;
   margin: 4px 0 10px;
-  padding: 9px 12px 10px;
+  padding: 12px 14px 12px 12px;
   background: color-mix(in srgb, var(--callout) 6%, transparent);
-  border: 1px solid color-mix(in srgb, var(--callout) 24%, transparent);
-  border-radius: calc(7px * var(--rf));
+  border-radius: calc(14px * var(--rf));
   corner-shape: var(--cs);
 }
 .md-callout-note {
   --callout: var(--blue);
+  --callout-tile-top: #38bdf8;
+  --callout-tile-deep: #1a7cf0;
 }
 .md-callout-tip {
   --callout: var(--green);
+  --callout-tile-top: #4cd668;
+  --callout-tile-deep: #22b04a;
 }
 .md-callout-important {
   --callout: var(--purple);
+  --callout-tile-top: #b66dfa;
+  --callout-tile-deep: #8a3fe8;
 }
 .md-callout-warning {
   --callout: var(--yellow);
+  --callout-tile-top: #ffa53a;
+  --callout-tile-deep: #f5731c;
 }
 .md-callout-caution {
   --callout: var(--red);
+  --callout-tile-top: #ff6b62;
+  --callout-tile-deep: #e8343f;
+}
+/* GlyphTile's plate in CSS, since the markup is a string: the gloss over the
+   ramp, a lit rim, a contact shadow and a glow in the deep colour. */
+.md-callout-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--callout-tile);
+  height: var(--callout-tile);
+  border-radius: calc(7px * var(--rf));
+  corner-shape: var(--cs);
+  color: #fff;
+  background-image:
+    radial-gradient(
+      130% 90% at 50% 0%,
+      rgb(255 255 255 / 0.34),
+      rgb(255 255 255 / 0) 62%
+    ),
+    linear-gradient(165deg, var(--callout-tile-top), var(--callout-tile-deep));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.42),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.2),
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 5px 14px -6px
+      color-mix(in srgb, var(--callout-tile-deep) 50%, transparent);
+}
+.md-callout-icon > svg {
+  flex: none;
+  filter: drop-shadow(0 0.5px 0.5px rgb(0 0 0 / 0.22));
+}
+/* A weight up from the app's 1.5: white on a bright plate reads thinner. */
+.md-callout-icon > svg * {
+  stroke-width: 2;
+}
+.md-callout-body {
+  min-width: 0;
 }
 .md-callout-title {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 3px;
+  min-height: var(--callout-tile);
+  margin-bottom: 2px;
   font-size: var(--type-label);
   font-weight: 600;
   line-height: 1.4;
   color: var(--callout);
 }
-.md-callout-title > svg {
-  flex: none;
-}
-.md-callout > :last-child {
+.md-callout-body > :last-child {
   margin-bottom: 0;
+}
+@media (max-width: 720px) {
+  .md-callout {
+    --callout-tile: 24px;
+    column-gap: 11px;
+  }
 }
