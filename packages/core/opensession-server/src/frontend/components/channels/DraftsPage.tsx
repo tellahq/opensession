@@ -22,7 +22,6 @@ import * as stylex from "@stylexjs/stylex";
 import { channelPage } from "../../lib/channel-page";
 import { channelScale } from "../../lib/channels.stylex";
 import { focusStyles } from "../../ui/focus-styles";
-import { classString } from "../../ui/sx";
 import {
   color,
   controlHeight,
@@ -74,12 +73,12 @@ function MessageListRow({
       <ListRow
         onClick={onOpen}
         variant="bare"
-        className={classString(
+        xstyle={[
           styles.row,
           // The action stays beside the time, never waiting for a hover.
           trailing != null && styles.rowWithAction,
           focusStyles.ringInset,
-        )}
+        ]}
       >
         <span {...stylex.props(styles.glyph)}>
           <ConversationGlyph conversation={conversation} size={22} />

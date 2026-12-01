@@ -75,8 +75,8 @@ export function ForwardDialog({
       onClose={close}
       phone={phone}
       label="Forward message"
-      modalClassName={CHANNEL_DIALOG_MODAL_TIGHT}
-      sheetClassName={CHANNEL_DIALOG_SHEET_TIGHT}
+      modalXstyle={CHANNEL_DIALOG_MODAL_TIGHT}
+      sheetXstyle={CHANNEL_DIALOG_SHEET_TIGHT}
     >
       <div {...stylex.props(styles.head)}>
         <h2 {...stylex.props(styles.title)}>Forward message</h2>

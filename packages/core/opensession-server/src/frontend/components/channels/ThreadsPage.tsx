@@ -76,11 +76,7 @@ function ThreadCard({
       <ListRow
         onClick={onOpen}
         variant="bare"
-        className={classString(
-          channelPage.groupHead,
-          channelPage.hug,
-          focusStyles.ringInset,
-        )}
+        xstyle={[channelPage.groupHead, channelPage.hug, focusStyles.ringInset]}
       >
         <ConversationGlyph conversation={conversation} size={20} />
         <span {...stylex.props(styles.names)}>
@@ -106,7 +102,7 @@ function ThreadCard({
           <ListRow
             onClick={onOpen}
             variant="bare"
-            className={classString(styles.more, focusStyles.ringInset)}
+            xstyle={[styles.more, focusStyles.ringInset]}
           >
             Show {hidden} more {hidden === 1 ? "reply" : "replies"}
           </ListRow>

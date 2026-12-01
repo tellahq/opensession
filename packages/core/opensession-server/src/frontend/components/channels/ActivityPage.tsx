@@ -85,11 +85,11 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
                 <ListRow
                   onClick={() => open(item)}
                   variant="bare"
-                  className={classString(
+                  xstyle={[
                     channelPage.groupHead,
                     channelPage.hug,
                     focusStyles.ringInset,
-                  )}
+                  ]}
                 >
                   <ConversationGlyph conversation={conversation} size={20} />
                   <span {...stylex.props(channelPage.groupTitle)}>{label}</span>

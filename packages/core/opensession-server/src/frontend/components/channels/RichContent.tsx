@@ -11,7 +11,6 @@ import { Button } from "../../ui/button";
 import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
 import { focusStyles } from "../../ui/focus-styles";
-import { classString } from "../../ui/sx";
 import {
   color,
   corner,
@@ -143,12 +142,7 @@ function Player({
       onClick={() => (onPlay ? onPlay() : setPlaying(true))}
       style={{ aspectRatio: String(aspect) }}
       variant="bare"
-      className={classString(
-        styles.play,
-        playMarker,
-        box,
-        focusStyles.ringInset,
-      )}
+      xstyle={[styles.play, playMarker, box, focusStyles.ringInset]}
     >
       {poster && <Picture image={poster} xstyle={styles.poster} />}
       <span {...stylex.props(styles.playCenter)}>

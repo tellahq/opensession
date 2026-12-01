@@ -1,50 +1,33 @@
 import * as stylex from "@stylexjs/stylex";
-import { classString } from "../ui/sx";
 import { space } from "../ui/tokens.stylex";
 import { channelScale } from "./channels.stylex";
 
 /**
  * The panel of a Channels dialog (details, new message, create, forward,
- * link) inside `ResponsiveDialog`: a column of parts on a desktop modal and
- * on a phone sheet.
- *
- * The width and the sheet's foot are the panel's own properties too
- * (ui/sheet.tsx), so they are written against the panel's `tabindex`: the
- * attribute makes the rule more specific than the primitive's, which settles
- * the two rather than leaving it to stylesheet order.
+ * link, status) inside `ResponsiveDialog`, passed as its `modalXstyle` and
+ * `sheetXstyle`: a column of parts on a desktop modal and on a phone sheet.
  */
 const styles = stylex.create({
   modal: {
     gap: space.s16,
     padding: space.s20,
-    width: { default: null, ":is([tabindex])": channelScale.dialogWidth },
-    maxWidth: { default: null, ":is([tabindex])": "100%" },
+    width: channelScale.dialogWidth,
+    maxWidth: "100%",
   },
-  narrow: {
-    width: { default: null, ":is([tabindex])": channelScale.dialogNarrowWidth },
-  },
+  narrow: { width: channelScale.dialogNarrowWidth },
   sheet: {
     gap: space.s16,
     paddingInline: space.s20,
-    paddingBottom: { default: null, ":is([tabindex])": space.s20 },
+    paddingBottom: space.s20,
   },
   tight: { gap: space.s12 },
 });
 
 /** The desktop modal: 480px, 20px in, 16px between parts. */
-export const CHANNEL_DIALOG_MODAL = classString(styles.modal);
-export const CHANNEL_DIALOG_SHEET = classString(styles.sheet);
+export const CHANNEL_DIALOG_MODAL = styles.modal;
+export const CHANNEL_DIALOG_SHEET = styles.sheet;
 /** The same with 12px between parts (a picker and its list). */
-export const CHANNEL_DIALOG_MODAL_TIGHT = classString(
-  styles.modal,
-  styles.tight,
-);
-export const CHANNEL_DIALOG_SHEET_TIGHT = classString(
-  styles.sheet,
-  styles.tight,
-);
-/** The link dialog: 440px. */
-export const CHANNEL_DIALOG_MODAL_NARROW = classString(
-  styles.modal,
-  styles.narrow,
-);
+export const CHANNEL_DIALOG_MODAL_TIGHT = [styles.modal, styles.tight];
+export const CHANNEL_DIALOG_SHEET_TIGHT = [styles.sheet, styles.tight];
+/** The link and status dialogs: 440px. */
+export const CHANNEL_DIALOG_MODAL_NARROW = [styles.modal, styles.narrow];

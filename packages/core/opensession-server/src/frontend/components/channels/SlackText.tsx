@@ -143,11 +143,7 @@ function RichRun({ node }: { node: RichInline }): ReactNode {
           trigger={
             <ListRow
               variant="bare"
-              className={classString(
-                styles.tag,
-                styles.tagButton,
-                focusStyles.ringInset,
-              )}
+              xstyle={[styles.tag, styles.tagButton, focusStyles.ringInset]}
             />
           }
         >
@@ -159,12 +155,12 @@ function RichRun({ node }: { node: RichInline }): ReactNode {
         <ListRow
           onClick={() => navigation.openChannels(node.id)}
           variant="bare"
-          className={classString(
+          xstyle={[
             styles.tag,
             styles.tagButton,
             styles.channelTag,
             focusStyles.ringInset,
-          )}
+          ]}
         >
           #{node.name}
         </ListRow>

@@ -173,8 +173,6 @@ export function mermaidThemeConfig(t: DiagramTokens): MermaidConfig {
       // Room between a group's title and the first box inside it.
       subGraphTitleMargin: { top: 4, bottom: 10 },
     },
-    // A ring rather than a full disc, with each percentage centred in it.
-    pie: { donutHole: 0.56, textPosition: 0.78 },
     sequence: {
       // Participants once, at the top: the repeat along the bottom only
       // doubles the diagram's ink.

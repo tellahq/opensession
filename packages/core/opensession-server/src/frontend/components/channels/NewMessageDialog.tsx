@@ -95,8 +95,8 @@ export function NewMessageDialog({
       onClose={close}
       phone={phone}
       label="New message"
-      modalClassName={CHANNEL_DIALOG_MODAL_TIGHT}
-      sheetClassName={CHANNEL_DIALOG_SHEET_TIGHT}
+      modalXstyle={CHANNEL_DIALOG_MODAL_TIGHT}
+      sheetXstyle={CHANNEL_DIALOG_SHEET_TIGHT}
     >
       <div {...stylex.props(styles.head)}>
         <h2 {...stylex.props(styles.title)}>New message</h2>
@@ -118,7 +118,7 @@ export function NewMessageDialog({
                 setPicked(picked.filter((p) => p.id !== person.id))
               }
               variant="bare"
-              className={classString(styles.chip, focusStyles.ringInset)}
+              xstyle={[styles.chip, focusStyles.ringInset]}
             >
               <UserAvatar
                 name={person.realName || person.name}
@@ -172,7 +172,7 @@ export function NewMessageDialog({
               disabled={full}
               onClick={() => pick(person)}
               variant="bare"
-              className={classString(styles.person, focusStyles.ringInset)}
+              xstyle={[styles.person, focusStyles.ringInset]}
             >
               <UserAvatar
                 name={person.realName || person.name}

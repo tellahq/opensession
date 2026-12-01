@@ -493,11 +493,11 @@ export function ChannelComposer({
               role="option"
               aria-selected={suggestion === active}
               variant="bare"
-              className={classString(
+              xstyle={[
                 styles.suggestion,
                 suggestion === active && styles.suggestionActive,
                 focusStyles.ringInset,
-              )}
+              ]}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => pick(suggestion)}
             >

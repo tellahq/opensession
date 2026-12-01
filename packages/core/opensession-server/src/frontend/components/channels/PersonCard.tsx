@@ -58,7 +58,7 @@ export function PersonPopover({
         side="bottom"
         align="start"
         aria-label={`${name}'s profile`}
-        className={classString(styles.popup)}
+        xstyle={styles.popup}
       >
         <PersonCardBody
           name={name}

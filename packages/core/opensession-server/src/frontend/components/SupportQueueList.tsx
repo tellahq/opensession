@@ -100,6 +100,27 @@ const styles = stylex.create({
     paddingInline: sidebarScale.navXVar,
     paddingBottom: space.s12,
   },
+  /** A phone: one scroll under the app's floating bar. */
+  scrollPhone: {
+    paddingTop: plainScale.phoneListTop,
+    paddingBottom: plainScale.phoneListBottom,
+  },
+  phoneHead: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s16,
+    paddingTop: space.s4,
+    paddingBottom: space.s8,
+  },
+  phoneTitle: {
+    margin: 0,
+    fontSize: text.pageTitle,
+    fontWeight: weight.title,
+    color: color.fg,
+  },
+  phoneBody: { paddingInline: space.s6 },
   scrollColumn: {
     paddingInline: space.s6,
     paddingTop: space.s8,
@@ -336,7 +357,7 @@ export function SupportQueueList({
           </Button>
         }
       />
-      <Menu.Popup align="end" className={classString(styles.labelPopup)}>
+      <Menu.Popup align="end" xstyle={styles.labelPopup}>
         <Menu.RadioGroup
           value={label}
           onValueChange={(value) => setLabel(String(value))}
@@ -361,7 +382,9 @@ export function SupportQueueList({
   );
 
   const body =
-    threads === null || shown === null ? (
+    threads === null && error ? (
+      <InlineAlert className={classString(styles.alert)}>{error}</InlineAlert>
+    ) : threads === null || shown === null ? (
       <ListSkeleton
         variant="bare"
         lines={2}
@@ -457,6 +480,23 @@ export function SupportQueueList({
         </div>
         <div {...stylex.props(styles.scroll, styles.scrollSidebar)}>{body}</div>
       </nav>
+    );
+
+  // A phone: one scroll under the app's floating glass bar, led by an iOS
+  // large title that the bar takes over once it scrolls out of sight
+  // (useLargeTitleHandoff, keyed by `data-large-title`).
+  if (isPhone)
+    return (
+      <div {...stylex.props(styles.scroll, styles.scrollPhone)}>
+        <div {...stylex.props(styles.phoneHead)}>
+          <h1 data-large-title {...stylex.props(styles.phoneTitle)}>
+            Support
+          </h1>
+          {shown && <span {...stylex.props(styles.count)}>{shown.length}</span>}
+          {labelMenu}
+        </div>
+        <div {...stylex.props(styles.phoneBody)}>{body}</div>
+      </div>
     );
 
   return (

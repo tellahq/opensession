@@ -139,7 +139,7 @@ export function BrowseChannelsPage({ navigate }: { navigate: Navigate }) {
               <ListRow
                 onClick={() => navigate({ view: "channels", id: channel.id })}
                 variant="bare"
-                className={classString(styles.row, focusStyles.ringInset)}
+                xstyle={[styles.row, focusStyles.ringInset]}
               >
                 {ROW_HASH}
                 <span {...stylex.props(styles.text)}>

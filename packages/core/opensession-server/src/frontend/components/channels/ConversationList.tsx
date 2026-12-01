@@ -461,11 +461,11 @@ function Group({
               variant="bare"
               // The session list's new-layout lane caption (LANE_NEW_LAYOUT
               // in sidebar-classes): the rows' size and weight, in muted ink.
-              className={classString(
+              xstyle={[
                 styles.groupHead,
                 touch ? styles.groupHeadTouch : styles.groupHeadCaption,
                 focusStyles.ringInset,
-              )}
+              ]}
             />
           }
         >

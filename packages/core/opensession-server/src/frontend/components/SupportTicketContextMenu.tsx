@@ -196,7 +196,7 @@ function TicketMenuBody({
           )}
           {SUB_ARROW}
         </ContextMenu.SubmenuTrigger>
-        <Menu.Popup className={classString(styles.labelPopup)}>
+        <Menu.Popup xstyle={styles.labelPopup}>
           <PlainLabelItems
             labels={labels}
             labelTypes={labelTypes}

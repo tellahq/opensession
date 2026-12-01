@@ -7,6 +7,7 @@ import type {
 } from "../../lib/api/slack-channels";
 import { fetchSlackUsers } from "../../lib/api/shipped-changes";
 import { fetchPermalink, fileSrc } from "../../lib/api/slack-channels";
+import { openLightbox } from "../../lib/media-lightbox";
 import { messageTime, replySummary, timeAgo } from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { copyToClipboard } from "../../lib/share-link";
@@ -19,6 +20,7 @@ import {
   controlHeight,
   corner,
   layer,
+  shadow,
   leading,
   media,
   motion,
@@ -114,7 +116,7 @@ function Reactions({
               aria-label="Add reaction"
               variant="bare"
               // ui-audit-keep: Slack's add-reaction pill; always shown on touch.
-              className={classString(styles.addReaction, focusStyles.ringInset)}
+              xstyle={[styles.addReaction, focusStyles.ringInset]}
             >
               <IconReactionAdd size={20} />
             </ListRow>
@@ -159,6 +161,33 @@ function MessageVideo({
 }
 
 function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
+  // The message's images, browsed together in the app's lightbox.
+  const images = files.flatMap((file) =>
+    !file.video && file.thumb
+      ? [
+          {
+            kind: "image" as const,
+            src: fileSrc(file.full ?? file.thumb),
+            description: file.name,
+          },
+        ]
+      : [],
+  );
+  const openImage = (event: React.MouseEvent, file: (typeof files)[number]) => {
+    // A modified click still opens the file in Slack, in a new tab.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey)
+      return;
+    event.preventDefault();
+    const src = fileSrc(file.full ?? file.thumb ?? "");
+    openLightbox(
+      images,
+      Math.max(
+        0,
+        images.findIndex((image) => image.src === src),
+      ),
+      event.currentTarget.querySelector("img"),
+    );
+  };
   return (
     <div {...stylex.props(styles.files)}>
       {files.map((file, index) =>
@@ -171,6 +200,8 @@ function Files({ files }: { files: NonNullable<ChannelMessage["files"]> }) {
               href={file.permalink}
               target="_blank"
               rel="noreferrer"
+              aria-label={`Open ${file.name}`}
+              onClick={(event) => openImage(event, file)}
               {...stylex.props(styles.picture)}
             >
               <img
@@ -444,10 +475,7 @@ export function ChannelMessageRow({
               trigger={
                 <ListRow
                   variant="bare"
-                  className={classString(
-                    styles.avatarButton,
-                    focusStyles.ringInset,
-                  )}
+                  xstyle={[styles.avatarButton, focusStyles.ringInset]}
                 />
               }
             >
@@ -486,11 +514,11 @@ export function ChannelMessageRow({
                   trigger={
                     <ListRow
                       variant="bare"
-                      className={classString(
+                      xstyle={[
                         styles.inlineButton,
                         styles.author,
                         focusStyles.ringInset,
-                      )}
+                      ]}
                     />
                   }
                 >
@@ -507,12 +535,12 @@ export function ChannelMessageRow({
                 <ListRow
                   onClick={onJump}
                   variant="bare"
-                  className={classString(
+                  xstyle={[
                     styles.inlineButton,
                     styles.time,
                     styles.jumpTime,
                     focusStyles.ringInset,
-                  )}
+                  ]}
                 >
                   {messageTime(message.ts)}
                 </ListRow>
@@ -567,11 +595,7 @@ export function ChannelMessageRow({
             <ListRow
               onClick={onOpenThread}
               variant="bare"
-              className={classString(
-                styles.replies,
-                repliesMarker,
-                focusStyles.ringInset,
-              )}
+              xstyle={[styles.replies, repliesMarker, focusStyles.ringInset]}
             >
               {!!message.replyUsers?.length && (
                 <span {...stylex.props(styles.replyFaces)} aria-hidden>
@@ -600,7 +624,9 @@ export function ChannelMessageRow({
         </div>
         {!editing && !message.pending && (
           <div
-            // Hidden bars take no taps, or they would cover the text above.
+            // The floating popup's paper and ring, so a tinted theme tints it
+            // the way it tints menus. Hidden bars take no taps, or they would
+            // cover the text above.
             // ui-audit-keep: Slack's message hover bar; touch opens the same actions with a long press.
             {...stylex.props(styles.actionBar)}
           >
@@ -769,6 +795,7 @@ const styles = stylex.create({
   },
   picture: {
     display: "block",
+    cursor: "zoom-in",
     width: "fit-content",
     maxWidth: channelScale.pictureMaxWidth,
     overflow: "hidden",
@@ -1002,10 +1029,10 @@ const styles = stylex.create({
     gap: space.s2,
     borderRadius: radius.lg,
     ["cornerShape"]: corner.squircle,
-    borderWidth: stroke.hairline,
-    borderStyle: "solid",
-    borderColor: color.line,
-    backgroundColor: color.panel,
+    backgroundColor: color.popupGlass,
+    backdropFilter: "var(--popup-blur)",
+    "--smooth-ring-color": color.floatingRing,
+    boxShadow: shadow.ringSm,
     padding: space.s4,
     pointerEvents: {
       default: "none",

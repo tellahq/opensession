@@ -32,8 +32,8 @@ export function LinkDialog({
       onClose={onClose}
       phone={phone}
       label="Add link"
-      modalClassName={CHANNEL_DIALOG_MODAL_NARROW}
-      sheetClassName={CHANNEL_DIALOG_SHEET}
+      modalXstyle={CHANNEL_DIALOG_MODAL_NARROW}
+      sheetXstyle={CHANNEL_DIALOG_SHEET}
     >
       {initial && (
         <LinkForm initial={initial} onSave={onSave} onClose={onClose} />

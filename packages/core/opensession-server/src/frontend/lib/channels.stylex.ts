@@ -57,6 +57,10 @@ export const plainScale = stylex.defineConsts({
   /** An assignee's picture in a menu row, and the blank that stands in
    *  for it on Unassign. */
   menuAvatar: "18px",
+  /** The phone queue's one scroll: clear of the floating bar on top and of
+   *  the home indicator below. */
+  phoneListTop: "calc(var(--header-h) + 8px)",
+  phoneListBottom: "max(24px, env(safe-area-inset-bottom, 0px))",
   /** A phone ticket's one menu, kept clear of the screen's edges. */
   phoneMenuMaxWidth: "min(300px, calc(100vw - 24px))",
   /** A queue row's right-click submenu: the current value at its end. */
@@ -87,10 +91,10 @@ export const channelScale = stylex.defineConsts({
   faceOverlap: "-4px",
   /** A message's picture in a feed workspace's Slack pane. */
   paneAvatar: "28px",
-  /** The emoji picker: eight 36px cells and their gaps, inside the window. */
-  emojiPopupWidth: "324px",
+  /** The emoji picker: nine ~36px cells and their gaps, inside the window. */
+  emojiPopupWidth: "356px",
   emojiPopupMax: "calc(100vw - 16px)",
-  emojiGridMaxHeight: "248px",
+  emojiGridMaxHeight: "320px",
   /** A person's presence dot hangs 2px off their photo's corner, cut out
    *  of the sidebar by a 2px ring. */
   presenceBleed: "-2px",

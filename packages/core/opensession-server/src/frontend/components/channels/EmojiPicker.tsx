@@ -3,10 +3,9 @@ import { useState, type ReactElement } from "react";
 import { EMOJI, type EmojiEntry } from "../../lib/emoji";
 import { Input } from "../../ui/input";
 import { focusStyles } from "../../ui/focus-styles";
-import { classString } from "../../ui/sx";
 import {
   color,
-  controlHeight,
+  leading,
   corner,
   media,
   motion,
@@ -68,7 +67,7 @@ export function EmojiPicker({
       <Popover.Popup
         side={side}
         align={align}
-        className={classString(styles.popup)}
+        xstyle={styles.popup}
         aria-label="Emoji"
         initialFocus
       >
@@ -85,6 +84,8 @@ export function EmojiPicker({
             }
           }}
         />
+        {/* Slack's size: a 24px glyph in a ~36px cell, nine to a row (eight
+          on a phone, so each cell stays near a 44px target). */}
         <div {...stylex.props(styles.grid)}>
           {shown.map((entry) => (
             <ListRow
@@ -92,7 +93,7 @@ export function EmojiPicker({
               title={`:${entry.name}:`}
               aria-label={`:${entry.name}:`}
               variant="bare"
-              className={classString(styles.cell, focusStyles.ringInset)}
+              xstyle={[styles.cell, focusStyles.ringInset]}
               onClick={() => {
                 onPick(entry);
                 setOpen(false);
@@ -122,22 +123,26 @@ const styles = stylex.create({
   grid: {
     display: "grid",
     maxHeight: channelScale.emojiGridMaxHeight,
-    gridTemplateColumns: "repeat(8, minmax(0, 1fr))",
+    gridTemplateColumns: {
+      default: "repeat(9, minmax(0, 1fr))",
+      [media.phone]: "repeat(8, minmax(0, 1fr))",
+    },
     gap: space.s2,
     overflowY: "auto",
   },
   /** One emoji: a square of the list row's wash, at a glyph's size. */
   cell: {
     display: "flex",
-    width: controlHeight.lg,
-    height: controlHeight.lg,
+    width: "100%",
+    aspectRatio: "1 / 1",
     minWidth: 0,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: radius.md,
     ["cornerShape"]: corner.squircle,
     padding: 0,
-    fontSize: text.dialogTitle,
+    fontSize: text.pageTitle,
+    lineHeight: leading.none,
     backgroundColor: {
       default: null,
       ":hover": { default: null, [media.hover]: color.hover },
@@ -148,7 +153,7 @@ const styles = stylex.create({
     transitionTimingFunction: motion.ease,
   },
   none: {
-    gridColumn: "span 8 / span 8",
+    gridColumn: "1 / -1",
     paddingBlock: space.s24,
     textAlign: "center",
     fontSize: text.meta,

@@ -182,12 +182,12 @@ export function SearchPage({
                     navigate({ view: "channels", id: group.channelId })
                   }
                   variant="bare"
-                  className={classString(
+                  xstyle={[
                     channelPage.groupHead,
                     channelPage.hug,
                     styles.headTitle,
                     focusStyles.ringInset,
-                  )}
+                  ]}
                 >
                   <ConversationGlyph conversation={conversation} size={20} />
                   <span {...stylex.props(channelPage.truncate)}>{label}</span>

@@ -130,8 +130,8 @@ export function ChannelDetailsDialog({
       onClose={onClose}
       phone={phone}
       label={`${name} details`}
-      modalClassName={CHANNEL_DIALOG_MODAL}
-      sheetClassName={CHANNEL_DIALOG_SHEET}
+      modalXstyle={CHANNEL_DIALOG_MODAL}
+      sheetXstyle={CHANNEL_DIALOG_SHEET}
     >
       <div {...stylex.props(styles.head)}>
         <ConversationGlyph conversation={conversation} size={22} />

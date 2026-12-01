@@ -81,8 +81,8 @@ export function CreateChannelDialog({
       onClose={close}
       phone={phone}
       label="Create a channel"
-      modalClassName={CHANNEL_DIALOG_MODAL}
-      sheetClassName={CHANNEL_DIALOG_SHEET}
+      modalXstyle={CHANNEL_DIALOG_MODAL}
+      sheetXstyle={CHANNEL_DIALOG_SHEET}
     >
       <div {...stylex.props(styles.head)}>
         <h2 {...stylex.props(styles.title)}>Create a channel</h2>

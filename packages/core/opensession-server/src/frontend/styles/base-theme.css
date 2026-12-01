@@ -532,20 +532,19 @@
   --rp: calc(var(--rf) / 1.35);
   /* The workspace panel's corner in the new layout (WORKSPACE_SHELL,
 	   lib/app-shell-classes): all four of its corners, the inner ones at a
-	   split's or the side panel's gap, and the Glass look's. It is the open
-	   tab's corner: with the first tab open, the panel's top-left corner IS
-	   that tab's, so any other radius would give the panel two different
-	   corners down its left edge. It sits inside the macOS window's corner
-	   (a ~30px squircle on macOS 26) with a 4px gap. Scaled by --rf like
-	   every other radius, so it is continuous (a squircle) wherever the
-	   browser can draw one, as the window's is.
+	   split's or the side panel's gap, and the Glass look's. In a browser it
+	   is the open tab's corner: with the first tab open, the panel's
+	   top-left corner IS that tab's, so any other radius would give the
+	   panel two different corners down its left edge. The Mac app sets its
+	   own below. Scaled by --rf like every other radius, so it is continuous
+	   (a squircle) wherever the browser can draw one.
 
    The corners a box cannot round for itself (the panel's top ones sit
 	   under the window row, inside its box) are cut or painted with these
 	   quarter shapes, each the part of its corner square that the rounding
 	   takes away: a circle here, the squircle base-global.css swaps in
 	   where corner-shape is supported. */
-  --pane-r: calc(14px * var(--rf));
+  --pane-r: var(--radius-tab);
   --pane-corner-tl: radial-gradient(
     circle farthest-side at 100% 100%,
     transparent calc(100% - 0.5px),
@@ -588,6 +587,14 @@
   :root {
     --header-h: 0px;
   }
+}
+
+/* In the Mac app the panel sits inside the window's own corner (a ~30px
+   squircle on macOS 26) with a 4px gap, and the tab's corner is too tight
+   beside it. There it takes the window's corner less the gap, the xl step,
+   so the two curves run parallel. The tab keeps its own (--radius-tab). */
+html.desktop-shell {
+  --pane-r: calc(18px * var(--rf));
 }
 
 /* ── Light theme ─────────────────────────────────────────────

@@ -16,7 +16,6 @@ import { IconSmile, IconX } from "../icons";
 import { EmojiPicker } from "./EmojiPicker";
 import * as stylex from "@stylexjs/stylex";
 import { focusStyles } from "../../ui/focus-styles";
-import { classString } from "../../ui/sx";
 import {
   color,
   controlHeight,
@@ -67,8 +66,8 @@ export function StatusDialog({
       onClose={onClose}
       phone={phone}
       label="Set a status"
-      modalClassName={CHANNEL_DIALOG_MODAL_NARROW}
-      sheetClassName={CHANNEL_DIALOG_SHEET}
+      modalXstyle={CHANNEL_DIALOG_MODAL_NARROW}
+      sheetXstyle={CHANNEL_DIALOG_SHEET}
     >
       {current && (
         <StatusForm current={current} onSave={onSave} onClose={onClose} />
@@ -159,7 +158,7 @@ function StatusForm({
                 setEmoji({ char: preset.emoji, code: preset.code });
                 setClearAfter(preset.clearAfter);
               }}
-              className={classString(styles.preset, focusStyles.ringInset)}
+              xstyle={[styles.preset, focusStyles.ringInset]}
             >
               <span aria-hidden {...stylex.props(styles.presetEmoji)}>
                 {preset.emoji}

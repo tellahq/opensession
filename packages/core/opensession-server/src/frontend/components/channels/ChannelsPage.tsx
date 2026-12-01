@@ -4,6 +4,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { useChannelMessages } from "../../hooks/useChannelMessages";
@@ -635,6 +636,24 @@ export function ChannelsPage({
   );
 }
 
+/** Whether the app is dark, read off `<html data-theme>`, the one place the
+ *  resolved theme lives (a system theme included). */
+function subscribeHtmlTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+  return () => observer.disconnect();
+}
+function useDarkTheme() {
+  return useSyncExternalStore(
+    subscribeHtmlTheme,
+    () => document.documentElement.dataset.theme !== "light",
+    () => true,
+  );
+}
+
 function ConversationView({
   channelId,
   thread,
@@ -647,6 +666,7 @@ function ConversationView({
   navigate: Navigate;
 }) {
   const phone = useIsPhone();
+  const dark = useDarkTheme();
   const [info, setInfo] = useState<ConversationInfo | null>(null);
   const main = useChannelMessages(channelId);
   const composer = useRef<ComposerHandle>(null);
@@ -722,8 +742,16 @@ function ConversationView({
       { replace: !!thread && !!ts },
     );
 
+  // In dark mode macOS thickens light-on-dark text, and a column of messages
+  // reads bold even at regular weight. Slack draws it antialiased (thinner
+  // stems); the conversation does the same. Light mode keeps the app's
+  // default rendering. No effect off macOS.
+  // In dark mode macOS thickens light-on-dark text, and a column of messages
+  // reads bold even at regular weight. Slack draws it antialiased (thinner
+  // stems); the conversation does the same. Light mode keeps the app's
+  // default rendering. No effect off macOS.
   return (
-    <div {...stylex.props(styles.page)}>
+    <div {...stylex.props(styles.page, dark && styles.thinText)}>
       <FileDropZone
         label={label ? `Upload to ${label}` : "Upload"}
         disabled={!main.asUser}
@@ -741,11 +769,11 @@ function ConversationView({
                 onClick={() => setDetailsTab("about")}
                 aria-label={`${label} details`}
                 variant="bare"
-                className={classString(
+                xstyle={[
                   styles.headerRow,
                   styles.nameRow,
                   focusStyles.ringInset,
-                )}
+                ]}
               >
                 <ConversationGlyph conversation={head} size={22} />
                 <h1 {...stylex.props(styles.title)}>{head.name}</h1>
@@ -765,11 +793,11 @@ function ConversationView({
                   <ListRow
                     onClick={() => setDetailsTab("members")}
                     variant="bare"
-                    className={classString(
+                    xstyle={[
                       styles.headerRow,
                       styles.membersRow,
                       focusStyles.ringInset,
-                    )}
+                    ]}
                     aria-label={`${info.memberCount} ${info.memberCount === 1 ? "member" : "members"}`}
                   >
                     <IconPeople size={20} />
@@ -1040,6 +1068,10 @@ const styles = stylex.create({
     display: "flex",
     minHeight: 0,
     flex: "1 1 0%",
+  },
+  thinText: {
+    WebkitFontSmoothing: "antialiased",
+    MozOsxFontSmoothing: "grayscale",
   },
   main: {
     display: "flex",

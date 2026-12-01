@@ -222,11 +222,11 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
                   <ListRow
                     onClick={() => open(conversation.id)}
                     variant="bare"
-                    className={classString(
+                    xstyle={[
                       channelPage.groupHead,
                       isCurrent && channelPage.groupHeadCurrent,
                       focusStyles.ringInset,
-                    )}
+                    ]}
                   >
                     <ConversationGlyph conversation={conversation} size={20} />
                     <span {...stylex.props(channelPage.groupTitle)}>
@@ -265,10 +265,7 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
                         <ListRow
                           onClick={() => open(conversation.id)}
                           variant="bare"
-                          className={classString(
-                            styles.earlier,
-                            focusStyles.ringInset,
-                          )}
+                          xstyle={[styles.earlier, focusStyles.ringInset]}
                         >
                           {slice.more} earlier new{" "}
                           {slice.more === 1 ? "message" : "messages"}

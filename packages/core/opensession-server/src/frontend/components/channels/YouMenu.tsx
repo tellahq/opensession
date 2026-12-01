@@ -109,7 +109,7 @@ export function YouMenu({
               <ListRow
                 variant="bare"
                 aria-label="Your status"
-                className={classString(styles.row, focusStyles.ringInset)}
+                xstyle={[styles.row, focusStyles.ringInset]}
               />
             }
           >

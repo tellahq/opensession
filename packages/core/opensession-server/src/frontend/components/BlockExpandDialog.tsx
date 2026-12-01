@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import {
   registerBlockExpandHost,
   type BlockExpandRequest,
 } from "../lib/block-expand";
-import { cn } from "../ui/cn";
+import { blockExpandScale } from "../lib/transcript.stylex";
 import { Modal } from "../ui/modal";
 
 /**
@@ -40,13 +41,15 @@ export function BlockExpandHost() {
           <Modal.Header title={request.title} />
           <div
             ref={setBody}
-            className={cn(
-              "min-h-0 min-w-0",
-              request.fill && "h-[min(820px,calc(85dvh-104px))]",
-            )}
+            {...stylex.props(styles.body, request.fill && styles.fill)}
           />
         </Modal.Content>
       )}
     </Modal.Root>
   );
 }
+
+const styles = stylex.create({
+  body: { minHeight: 0, minWidth: 0 },
+  fill: { height: blockExpandScale.fillHeight },
+});

@@ -138,7 +138,7 @@ function MessageRow({
         {depth === 0 && (m.replyCount || 0) > 0 && (
           <ListRow
             variant="bare"
-            className={classString(styles.repliesLink, focusStyles.ringInset)}
+            xstyle={[styles.repliesLink, focusStyles.ringInset]}
             onClick={toggleThread}
           >
             {expanded
