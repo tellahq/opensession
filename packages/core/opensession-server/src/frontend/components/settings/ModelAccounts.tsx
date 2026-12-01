@@ -3352,8 +3352,9 @@ const styles = stylex.create({
     },
   },
   accountRow: {
+    // Restated, not null: in xstyle a null unsets SettingRow's own padding.
     paddingInline: {
-      default: null,
+      default: space.s20,
       [media.phone]: space.s16,
     },
     alignItems: "flex-start",
@@ -3374,8 +3375,7 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    // SettingRowDescription is already meta on a phone; a media rule beats its default.
-    fontSize: { default: null, [media.desktop]: text.meta },
+    fontSize: text.meta,
   },
   accountNote: {
     marginTop: space.s6,

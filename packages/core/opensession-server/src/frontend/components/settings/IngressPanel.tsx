@@ -1764,8 +1764,9 @@ const styles = stylex.create({
   surfaceRow: {
     margin: 0,
     minWidth: 0,
+    // Restated, not null: in xstyle a null unsets SettingsForm's column.
     flexDirection: {
-      default: null,
+      default: "column",
       [media.desktop]: "row",
     },
     alignItems: {
