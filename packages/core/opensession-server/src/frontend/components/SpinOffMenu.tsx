@@ -2,7 +2,35 @@ import { toast } from "../ui/toast";
 import { AGENT_NAME } from "../lib/brand";
 import React, { useRef, useState } from "react";
 import { Button } from "../ui/button";
+import * as stylex from "@stylexjs/stylex";
 import { Menu, MENU_ICON, MenuLabel, MenuSubmenuArrow } from "../ui/menu";
+import { picker } from "../lib/composer.stylex";
+import { color, leading, space, text, weight } from "../ui/tokens.stylex";
+
+const styles = stylex.create({
+  popup: { width: picker.accountWidth },
+  /** A row's title over its one-line description, left aligned. */
+  stack: {
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: space.s2,
+  },
+  title: { fontSize: text.label, fontWeight: weight.medium, color: color.fg },
+  note: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.snug,
+    color: color.faint,
+  },
+  footerNote: {
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  footerSpacer: { flex: "1 1 0%" },
+});
 import { Modal } from "../ui/modal";
 import { IconSparkle } from "./icons";
 import type {
@@ -81,8 +109,6 @@ export function SpinOffMenu({
   }
 
   // Ordinary menu rows that carry a line of description under the label.
-  const itemCls = "flex-col items-start gap-0.5";
-
   return (
     <Menu.SubmenuRoot open={menuOpen} onOpenChange={setMenuOpen}>
       <Menu.SubmenuTrigger title="Spin off a new session from this one">
@@ -93,53 +119,45 @@ export function SpinOffMenu({
         <MenuLabel>Spin off</MenuLabel>
         <MenuSubmenuArrow />
       </Menu.SubmenuTrigger>
-      <Menu.Popup className="w-80">
+      <Menu.Popup xstyle={styles.popup}>
         {isAsk && (
-          <Menu.Item
-            closeOnClick={false}
-            onClick={() => pick("build")}
-            className={itemCls}
-          >
-            <span className="text-label font-medium text-fg">Build this</span>
-            <span className="text-supporting leading-snug text-faint">
-              Start a coding session with this conversation as context
+          <Menu.Item closeOnClick={false} onClick={() => pick("build")}>
+            <span {...stylex.props(styles.stack)}>
+              <span {...stylex.props(styles.title)}>Build this</span>
+              <span {...stylex.props(styles.note)}>
+                Start a coding session with this conversation as context
+              </span>
             </span>
           </Menu.Item>
         )}
-        <Menu.Item
-          closeOnClick={false}
-          onClick={() => pick("learnings")}
-          className={itemCls}
-        >
-          <span className="text-label font-medium text-fg">
-            Capture learnings → docs PR
-          </span>
-          <span className="text-supporting leading-snug text-faint">
-            {AGENT_NAME} adds what was learned here to{" "}
-            {session.repo || "the repository"} docs
+        <Menu.Item closeOnClick={false} onClick={() => pick("learnings")}>
+          <span {...stylex.props(styles.stack)}>
+            <span {...stylex.props(styles.title)}>
+              Capture learnings → docs PR
+            </span>
+            <span {...stylex.props(styles.note)}>
+              {AGENT_NAME} adds what was learned here to{" "}
+              {session.repo || "the repository"} docs
+            </span>
           </span>
         </Menu.Item>
-        <Menu.Item
-          closeOnClick={false}
-          onClick={() => pick("analyze")}
-          className={itemCls}
-        >
-          <span className="text-label font-medium text-fg">
-            Analyze session
-          </span>
-          <span className="text-supporting leading-snug text-faint">
-            What went well, what didn't, and a better prompt
+        <Menu.Item closeOnClick={false} onClick={() => pick("analyze")}>
+          <span {...stylex.props(styles.stack)}>
+            <span {...stylex.props(styles.title)}>Analyze session</span>
+            <span {...stylex.props(styles.note)}>
+              What went well, what didn't, and a better prompt
+            </span>
           </span>
         </Menu.Item>
         {/* Closes the whole menu rather than opening the form above: there is
               nothing to fill in here, the composer IS the form. */}
-        <Menu.Item onClick={openLinkedSession} className={itemCls}>
-          <span className="text-label font-medium text-fg">
-            Reference this session
-          </span>
-          <span className="text-supporting leading-snug text-faint">
-            Opens the new-session composer with a link to this one. You write
-            the prompt.
+        <Menu.Item onClick={openLinkedSession}>
+          <span {...stylex.props(styles.stack)}>
+            <span {...stylex.props(styles.title)}>Reference this session</span>
+            <span {...stylex.props(styles.note)}>
+              Opens the new-session composer with a link to this one. You write
+              the prompt.
+            </span>
           </span>
         </Menu.Item>
       </Menu.Popup>
@@ -317,11 +335,11 @@ export function SpinOffDialog({
 
         <Modal.Footer>
           {starting && (
-            <span className="text-supporting text-faint">
+            <span {...stylex.props(styles.footerNote)}>
               Starting the session. We'll take you there automatically.
             </span>
           )}
-          <div className="flex-1" />
+          <div {...stylex.props(styles.footerSpacer)} />
           <Button onClick={onClose} disabled={starting}>
             Cancel
           </Button>

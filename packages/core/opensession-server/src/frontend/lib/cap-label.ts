@@ -1,3 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+
 /**
  * A control's label centres on its CAP BAND, not on its line box.
  *
@@ -30,4 +33,8 @@
  * deliberate optical choice made against their own neighbours, not part of
  * this rule.
  */
-export const CAP_LABEL = "[text-box:trim-both_cap_alphabetic]";
+const styles = stylex.create({
+  capLabel: { textBox: "trim-both cap alphabetic" },
+});
+
+export const CAP_LABEL = classString(styles.capLabel);
