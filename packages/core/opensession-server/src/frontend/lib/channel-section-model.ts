@@ -165,3 +165,20 @@ export function sidebarGroups(
   );
   return groups;
 }
+
+/** A folded group's rows: Slack keeps the unread ones and the one you have
+ *  open in view under a collapsed section. */
+export function foldedRows(
+  rows: readonly Conversation[],
+  activeId?: string,
+): Conversation[] {
+  return rows.filter(
+    (row) => row.unread || !!row.unreadCount || row.id === activeId,
+  );
+}
+
+/** Whether a group is folded: Hidden starts folded, the rest open, and a
+ *  stored key flips that. */
+export function isFolded(key: string, flipped: ReadonlySet<string>): boolean {
+  return (key === "hidden") !== flipped.has(key);
+}
