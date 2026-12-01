@@ -1,5 +1,6 @@
 import React from "react";
 import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../ui/visually-hidden";
 import type { TranscriptEntry } from "@tellahq/opensession-protocol/session";
 import { ListRow } from "../ui/list-row";
 import { Spinner } from "../ui/spinner";
@@ -70,7 +71,11 @@ export function ProgressStatusRow({
       {...stylex.props(styles.section)}
       data-progress-topic={latest.topic}
     >
-      <span {...stylex.props(styles.srOnly)} role="status" aria-atomic="true">
+      <span
+        {...stylex.props(a11y.visuallyHidden)}
+        role="status"
+        aria-atomic="true"
+      >
         {label}
       </span>
       {history.length || work ? (
@@ -207,17 +212,6 @@ const styles = stylex.create({
     maxWidth: geometry.sessionColumn,
     fontSize: text.label,
     lineHeight: leading.box20,
-  },
-  srOnly: {
-    position: "absolute",
-    width: geometry.hairline,
-    height: geometry.hairline,
-    padding: 0,
-    margin: `-${geometry.hairline}`,
-    overflow: "hidden",
-    clipPath: "inset(50%)",
-    whiteSpace: "nowrap",
-    borderWidth: 0,
   },
   status: {
     display: "flex",
