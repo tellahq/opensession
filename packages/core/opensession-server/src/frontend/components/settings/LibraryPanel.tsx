@@ -22,6 +22,7 @@ import {
   IconNote,
   IconPlug,
   IconPullRequest,
+  IconSearch,
   IconStack,
   IconStatusRing,
   IconWrench,
@@ -372,7 +373,13 @@ export function LibraryPanel() {
       </div>
 
       {groups.length === 0 && (
-        <EmptyState>Nothing in the library matches that.</EmptyState>
+        <EmptyState
+          placement="page"
+          icon={<IconSearch size={22} />}
+          title="No matches"
+        >
+          Nothing in the library matches that.
+        </EmptyState>
       )}
 
       {groups.map((group) => (

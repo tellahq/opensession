@@ -8,10 +8,10 @@ import {
   appHeader,
   ARCHIVED_SEARCH_HEADER,
   HEADER_TITLE_COL,
-  HEADER_TITLE_MODEL,
   headerTitlePill,
   HEADER_TITLE_REPO,
   HEADER_TITLE_ROW,
+  HEADER_TITLE_STATUS,
   HEADER_TITLE_TEXT,
 } from "../lib/app-header-classes";
 import type { Route } from "../lib/app-route";
@@ -53,9 +53,9 @@ interface AppMobileHeaderProps {
   setHeaderRepoEl: ReturnType<
     typeof useAppShell
   >["mobileTopbar"]["setHeaderRepoEl"];
-  setHeaderModelEl: ReturnType<
+  setHeaderStatusEl: ReturnType<
     typeof useAppShell
-  >["mobileTopbar"]["setHeaderModelEl"];
+  >["mobileTopbar"]["setHeaderStatusEl"];
   setHeaderActionsEl: ReturnType<
     typeof useAppShell
   >["mobileTopbar"]["setHeaderActionsEl"];
@@ -77,7 +77,7 @@ export function AppMobileHeader({
   commandMenuRef,
   setAppHeaderEl,
   setHeaderRepoEl,
-  setHeaderModelEl,
+  setHeaderStatusEl,
   setHeaderActionsEl,
 }: AppMobileHeaderProps) {
   return (
@@ -169,8 +169,9 @@ export function AppMobileHeader({
             >
               {/* Slack-header layout: the repo tile leads the pill (portaled in
 							    by SessionViewer), or the archive mark replaces it for archived
-							    sessions. The name sits over model · cost. The whole pill is one
-							    tap target that opens the session's deeper info page. */}
+							    sessions. Just the name follows: model and usage stay with the
+							    composer. The whole pill is one tap target that opens the
+							    session's deeper info page. */}
               {route.view === "session" && currentSession && (
                 <span className={HEADER_TITLE_REPO} ref={setHeaderRepoEl} />
               )}
@@ -199,15 +200,15 @@ export function AppMobileHeader({
                       aria-label="Started by an agent"
                     />
                   )}
+                  {route.view === "session" &&
+                    currentSession && (
+                      // Filled by SessionViewer's portal (the running dot).
+                      <span
+                        className={HEADER_TITLE_STATUS}
+                        ref={setHeaderStatusEl}
+                      />
+                    )}
                 </span>
-                {route.view === "session" &&
-                  currentSession && (
-                    // Filled by SessionViewer's portal (compact model selector).
-                    <span
-                      className={HEADER_TITLE_MODEL}
-                      ref={setHeaderModelEl}
-                    />
-                  )}
               </span>
             </span>
           )}

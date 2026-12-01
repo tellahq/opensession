@@ -78,10 +78,11 @@ export function useAppShell() {
     ".viewer-messages, [data-page-scroll], [data-review-canvas]",
   );
 
-  // Centered under the mobile top-bar title: the composer's model pill is hidden
-  // on phones, so the session viewer portals a compact tap-to-switch model
-  // selector into this slot — the only place a session's model surfaces there.
-  const [headerModelEl, setHeaderModelEl] = useState<HTMLElement | null>(null);
+  // Trailing slot of the mobile title row: the session viewer portals the
+  // running dot here. Model and usage live with the composer.
+  const [headerStatusEl, setHeaderStatusEl] = useState<HTMLElement | null>(
+    null,
+  );
   // Leading slot of the mobile title pill: the session viewer portals the repo
   // tile here so it sits in front of the name (Slack-header style).
   const [headerRepoEl, setHeaderRepoEl] = useState<HTMLElement | null>(null);
@@ -170,8 +171,8 @@ export function useAppShell() {
     mobileTopbar: {
       appHeaderEl,
       setAppHeaderEl,
-      headerModelEl,
-      setHeaderModelEl,
+      headerStatusEl,
+      setHeaderStatusEl,
       headerRepoEl,
       setHeaderRepoEl,
       headerActionsEl,

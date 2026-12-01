@@ -331,22 +331,29 @@ export function ChannelComposer({
   async function send() {
     const text = draft.trim();
     if (!canSend) return;
-    setSending(true);
+    // Clear at once, as Slack does: the message shows in the conversation
+    // while it sends. A failed send puts it all back.
+    const kept = { draft, attachments, broadcast, mentions };
+    setAttachments([]);
+    setDraft("", new Map());
+    setCaret(0);
+    setBroadcast(false);
+    setMentions(new Map());
     const sent = await onSend(
       encodeSlackMentions(text, mentions),
       broadcast,
       attachments.map((attachment) => attachment.file),
     );
-    setSending(false);
     if (sent) {
-      for (const attachment of attachments)
+      for (const attachment of kept.attachments)
         if (attachment.url) URL.revokeObjectURL(attachment.url);
-      setAttachments([]);
-      setDraft("", new Map());
-      setCaret(0);
-      setBroadcast(false);
-      setMentions(new Map());
+      return;
     }
+    setAttachments(kept.attachments);
+    setDraft(kept.draft, kept.mentions);
+    setCaret(kept.draft.length);
+    setBroadcast(kept.broadcast);
+    setMentions(kept.mentions);
   }
 
   return (

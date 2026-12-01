@@ -137,100 +137,108 @@ const ART: Record<BubbleGlyphId, Art> = {
 export function BubbleGlyph({
   id,
   quiet = false,
+  unread = false,
 }: {
   id: BubbleGlyphId;
   /** Grey glass until its tile is open or hovered. */
   quiet?: boolean;
+  /** Something new waits there: a glossy red badge on the rim, which no
+   *  bubble colour or accent can swallow. */
+  unread?: boolean;
 }) {
   // SVG ids must be unique on the page and safe inside url(#…).
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const art = ART[id];
   const ref = (name: string) => `url(#${name}${uid})`;
   return (
-    <span
-      className="bubble-glyph"
-      data-tone={art.tone}
-      data-quiet={quiet ? "" : undefined}
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 24 24">
-        <defs>
-          <linearGradient
-            id={`l${uid}`}
-            gradientUnits="userSpaceOnUse"
-            x1="0"
-            y1="3"
-            x2="0"
-            y2="21"
-          >
-            <stop className="bubble-light-top" offset="0" />
-            <stop className="bubble-light-bottom" offset="1" />
-          </linearGradient>
-          <linearGradient
-            id={`k${uid}`}
-            gradientUnits="userSpaceOnUse"
-            x1="0"
-            y1="5"
-            x2="0"
-            y2="21"
-          >
-            <stop className="bubble-back-top" offset="0" />
-            <stop className="bubble-back-bottom" offset="1" />
-          </linearGradient>
-          {/* Inner light along the top edge and shade along the bottom,
+    // The badge sits beside the bubble, not in it, so the dimming of a place
+    // you are not in leaves it at full strength.
+    <span className="relative inline-flex" aria-hidden="true">
+      <span
+        className="bubble-glyph"
+        data-tone={art.tone}
+        data-quiet={quiet ? "" : undefined}
+      >
+        <svg viewBox="0 0 24 24">
+          <defs>
+            <linearGradient
+              id={`l${uid}`}
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              y1="3"
+              x2="0"
+              y2="21"
+            >
+              <stop className="bubble-light-top" offset="0" />
+              <stop className="bubble-light-bottom" offset="1" />
+            </linearGradient>
+            <linearGradient
+              id={`k${uid}`}
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              y1="5"
+              x2="0"
+              y2="21"
+            >
+              <stop className="bubble-back-top" offset="0" />
+              <stop className="bubble-back-bottom" offset="1" />
+            </linearGradient>
+            {/* Inner light along the top edge and shade along the bottom,
               so the glyph reads as rounded jelly. */}
-          <filter id={`e${uid}`} x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur in="SourceAlpha" stdDeviation="0.6" result="b" />
-            <feOffset in="b" dy="-0.9" result="up" />
-            <feComposite
-              in="SourceAlpha"
-              in2="up"
-              operator="out"
-              result="low"
-            />
-            <feFlood className="bubble-shade" result="sc" />
-            <feComposite in="sc" in2="low" operator="in" result="shade" />
-            <feOffset in="b" dy="0.8" result="dn" />
-            <feComposite
-              in="SourceAlpha"
-              in2="dn"
-              operator="out"
-              result="top"
-            />
-            <feFlood className="bubble-shine" result="hc" />
-            <feComposite in="hc" in2="top" operator="in" result="lite" />
-            <feMerge>
-              <feMergeNode in="SourceGraphic" />
-              <feMergeNode in="shade" />
-              <feMergeNode in="lite" />
-            </feMerge>
-          </filter>
-        </defs>
-        {art.back && (
-          <>
-            <g filter={ref("e")} fill={ref("k")}>
-              {art.back}
+            <filter id={`e${uid}`} x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="0.6" result="b" />
+              <feOffset in="b" dy="-0.9" result="up" />
+              <feComposite
+                in="SourceAlpha"
+                in2="up"
+                operator="out"
+                result="low"
+              />
+              <feFlood className="bubble-shade" result="sc" />
+              <feComposite in="sc" in2="low" operator="in" result="shade" />
+              <feOffset in="b" dy="0.8" result="dn" />
+              <feComposite
+                in="SourceAlpha"
+                in2="dn"
+                operator="out"
+                result="top"
+              />
+              <feFlood className="bubble-shine" result="hc" />
+              <feComposite in="hc" in2="top" operator="in" result="lite" />
+              <feMerge>
+                <feMergeNode in="SourceGraphic" />
+                <feMergeNode in="shade" />
+                <feMergeNode in="lite" />
+              </feMerge>
+            </filter>
+          </defs>
+          {art.back && (
+            <>
+              <g filter={ref("e")} fill={ref("k")}>
+                {art.back}
+              </g>
+              <g className="bubble-gap">{art.front}</g>
+            </>
+          )}
+          {art.strokeFront ? (
+            <g
+              filter={ref("e")}
+              fill="none"
+              stroke={ref("l")}
+              strokeWidth="3.6"
+              strokeLinecap="round"
+            >
+              {art.front}
             </g>
-            <g className="bubble-gap">{art.front}</g>
-          </>
-        )}
-        {art.strokeFront ? (
-          <g
-            filter={ref("e")}
-            fill="none"
-            stroke={ref("l")}
-            strokeWidth="3.6"
-            strokeLinecap="round"
-          >
-            {art.front}
-          </g>
-        ) : (
-          <g filter={ref("e")} fill={ref("l")}>
-            {art.front}
-          </g>
-        )}
-        {art.detail && <g className="bubble-detail">{art.detail}</g>}
-      </svg>
+          ) : (
+            <g filter={ref("e")} fill={ref("l")}>
+              {art.front}
+            </g>
+          )}
+          {art.detail && <g className="bubble-detail">{art.detail}</g>}
+        </svg>
+      </span>
+      {unread && <span className="bubble-badge" />}
     </span>
   );
 }

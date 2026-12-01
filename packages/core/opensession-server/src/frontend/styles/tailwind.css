@@ -319,10 +319,10 @@
   /* The composer's own corner, and a sheet's (the new-session card). */
   --radius-composer: var(--composer-radius);
   --radius-sheet: calc(var(--sheet-radius, 34px) * var(--rf));
-  /* The new layout's tab corner: round, unscaled px, because it meets the
-	   hand-drawn 8px arcs at the tab's feet. Each call site sets
-	   `[corner-shape:round]` beside it. */
-  --radius-tab: 8px;
+  /* The new layout's tab corner, shared by its top corners and the curved
+	   feet where it meets the panel (lib/session-tab-classes.ts): continuous
+	   like the panel's own corners, and the size of the strip's end room. */
+  --radius-tab: calc(16px * var(--rf));
   /* The workspace panel's corner, the window's own (--pane-r,
 	   base-theme.css): continuous like every other `rounded-*`. */
   --radius-pane: var(--pane-r);

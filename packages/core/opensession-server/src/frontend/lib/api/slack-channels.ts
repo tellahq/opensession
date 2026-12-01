@@ -99,6 +99,8 @@ export interface ChannelMessage {
   mine?: boolean;
   /** For an own message: its Slack markup, to edit from. */
   source?: string;
+  /** Sent from here and not yet in Slack: shown dimmed, no actions. */
+  pending?: boolean;
 }
 
 export interface MessagesPage {
