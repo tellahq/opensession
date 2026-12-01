@@ -53,8 +53,6 @@ import {
   LIGHTBOX_PREVIEW_LABEL,
 } from "../lib/media-lightbox-gallery";
 import { lightbox } from "../lib/onboarding.stylex";
-import { focusStyles } from "../ui/focus-styles";
-import { ListRow } from "../ui/list-row";
 import { floatingPill } from "../ui/floating-pill";
 import {
   color,
@@ -76,6 +74,7 @@ import {
 } from "../ui/tokens.stylex";
 import { screenLayer } from "../ui/screen-layer";
 import { Textarea } from "../ui/input";
+import { MediaButton } from "../ui/media-button";
 import { MediaLightboxViewer } from "./MediaLightboxViewer";
 import {
   IconDownload,
@@ -796,11 +795,10 @@ export function MediaLightboxGallery({
       {items.map((thumb, thumbIndex) => {
         const active = thumbIndex === index;
         return (
-          <ListRow
-            variant="bare"
+          <MediaButton
             key={`${thumb.src}-${thumbIndex}`}
             data-lightbox-thumb={thumbIndex}
-            {...stylex.props(styles.thumbButton, focusStyles.ring)}
+            xstyle={styles.thumbButton}
             onClick={() => go(thumbIndex)}
             aria-label={`Show ${thumb.kind} ${thumbIndex + 1} of ${items.length}`}
             aria-current={active ? "true" : undefined}
@@ -828,7 +826,7 @@ export function MediaLightboxGallery({
                 />
               )}
             </span>
-          </ListRow>
+          </MediaButton>
         );
       })}
     </div>
@@ -1351,17 +1349,9 @@ const styles = stylex.create({
     display: "grid",
     width: controlHeight.touch,
     height: controlHeight.touch,
-    flexShrink: 0,
     cursor: "pointer",
     scrollSnapAlign: "center",
     placeItems: "center",
-    borderWidth: 0,
-    borderStyle: "none",
-    borderRadius: radius.lg,
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: color.transparent,
-    padding: space.s0,
-    lineHeight: 0,
   },
   thumb: {
     display: "block",

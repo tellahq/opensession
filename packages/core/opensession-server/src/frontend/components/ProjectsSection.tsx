@@ -1,4 +1,3 @@
-import * as stylex from "@stylexjs/stylex";
 import { BASE_PATH } from "../lib/base";
 import React, { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
@@ -14,6 +13,8 @@ import type { FeedDescriptor } from "../lib/types";
 import { Input } from "../ui/input";
 import { errorMessage } from "../lib/error-message";
 import { ListRow } from "../ui/list-row";
+import * as stylex from "@stylexjs/stylex";
+import { prScale } from "../lib/prs.stylex";
 import {
   color,
   corner,
@@ -26,7 +27,6 @@ import {
   text,
   weight,
 } from "../ui/tokens.stylex";
-import { projectScale } from "../lib/sidebar.stylex";
 
 /**
  * Connections → Feed projects. A *project* is a source of work with its own sidebar
@@ -135,36 +135,36 @@ function suggestMap(sample: JsonObject) {
 
 // ── component ────────────────────────────────────────────────────────────────
 
+const truncate = {
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const;
+
 const styles = stylex.create({
   label: {
-    marginBottom: space.s4,
     marginTop: space.s12,
+    marginBottom: space.s4,
     display: "block",
     fontSize: text.meta,
     fontWeight: weight.strong,
     color: color.faint,
   },
-  feed: {
+  feedRow: {
     display: "flex",
     alignItems: "center",
     gap: space.s12,
     paddingInline: space.s20,
     paddingBlock: space.s12,
   },
-  feedText: { minWidth: 0, flex: "1 1 0%" },
+  feedText: { minWidth: 0, flex: 1 },
   feedTitle: {
     fontSize: text.itemTitle,
     fontWeight: weight.medium,
     color: color.fg,
   },
-  feedMeta: {
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.label,
-    color: color.dim,
-  },
-  add: {
+  feedMeta: { ...truncate, fontSize: text.label, color: color.dim },
+  addRow: {
     display: "flex",
     width: "100%",
     alignItems: "center",
@@ -181,13 +181,12 @@ const styles = stylex.create({
       default: null,
       ":hover": { default: null, [media.hover]: color.hover },
     },
-    transitionProperty:
-      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
-    transitionDuration: motion.micro,
+    transitionProperty: "color, background-color",
     transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
   },
-  form: {
-    maxHeight: projectScale.formMaxHeight,
+  body: {
+    maxHeight: prScale.projectFormMax,
     overflowY: "auto",
     paddingInline: space.s4,
   },
@@ -196,17 +195,17 @@ const styles = stylex.create({
     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
     gap: space.s12,
   },
-  triple: {
+  fields: {
     display: "grid",
     gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
     gap: space.s12,
   },
-  split: { display: "grid", gridTemplateColumns: "1fr 2fr", gap: space.s12 },
-  splitNext: { marginTop: space.s8 },
+  panelRow: { display: "grid", gridTemplateColumns: "1fr 2fr", gap: space.s12 },
+  panelRowNext: { marginTop: space.s8 },
   argsRow: { display: "flex", gap: space.s8 },
   shrink0: { flexShrink: 0 },
   sample: {
-    maxHeight: projectScale.sampleMaxHeight,
+    maxHeight: prScale.projectSampleMax,
     overflow: "auto",
     borderRadius: radius.md,
     ["cornerShape"]: corner.squircle,
@@ -220,11 +219,10 @@ const styles = stylex.create({
     lineHeight: leading.snug,
     color: color.dim,
   },
-  after: { marginTop: space.s12 },
+  alertGap: { marginTop: space.s12 },
   busy: { marginTop: space.s12, fontSize: text.label, color: color.faint },
-  spacer: { flex: "1 1 0%" },
+  spacer: { flex: 1 },
 });
-const labelCls = stylex.props(styles.label).className;
 
 function parseArgs(text: string): JsonObject {
   let parsed;
@@ -279,7 +277,7 @@ export function ProjectsSection() {
       )}
       <SettingCard>
         {(feeds || []).map((f) => (
-          <div key={f.id} {...stylex.props(styles.feed)}>
+          <div key={f.id} {...stylex.props(styles.feedRow)}>
             <IconTile name={f.id} size={30} />
             <div {...stylex.props(styles.feedText)}>
               <div {...stylex.props(styles.feedTitle)}>{f.title}</div>
@@ -302,7 +300,7 @@ export function ProjectsSection() {
         ))}
         <ListRow
           variant="bare"
-          xstyle={[styles.add]}
+          {...stylex.props(styles.addRow)}
           onClick={() => setOpen(true)}
         >
           <IconPlus size={20} /> New feed project
@@ -510,8 +508,8 @@ function NewProjectModal({
           title="New project"
           description="A sidebar feed built from one MCP tool call. Pick a server and its list-tool, fetch a sample, then adjust the mapping."
         />
-        <div {...stylex.props(styles.form)}>
-          <label className={labelCls}>Name</label>
+        <div {...stylex.props(styles.body)}>
+          <label {...stylex.props(styles.label)}>Name</label>
           <Input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -520,7 +518,7 @@ function NewProjectModal({
 
           <div {...stylex.props(styles.pair)}>
             <div>
-              <label className={labelCls}>MCP server</label>
+              <label {...stylex.props(styles.label)}>MCP server</label>
               <OptionSelect
                 label="MCP server"
                 value={server}
@@ -532,7 +530,7 @@ function NewProjectModal({
               />
             </div>
             <div>
-              <label className={labelCls}>List tool</label>
+              <label {...stylex.props(styles.label)}>List tool</label>
               <OptionSelect
                 label="List tool"
                 value={tool}
@@ -549,7 +547,7 @@ function NewProjectModal({
             </div>
           </div>
 
-          <label className={labelCls}>Tool args (JSON)</label>
+          <label {...stylex.props(styles.label)}>Tool args (JSON)</label>
           <div {...stylex.props(styles.argsRow)}>
             <Input
               value={argsText}
@@ -567,19 +565,19 @@ function NewProjectModal({
 
           {sampleItem && (
             <>
-              <label className={labelCls}>
+              <label {...stylex.props(styles.label)}>
                 Sample item (items path: “{path || "(root)"}”)
               </label>
               <pre {...stylex.props(styles.sample)}>{sampleItem}</pre>
             </>
           )}
 
-          <div {...stylex.props(styles.triple)}>
+          <div {...stylex.props(styles.fields)}>
             {(
               ["id", "title", "preview", "ts", "url", "thumbnail"] as const
             ).map((k) => (
               <div key={k}>
-                <label className={labelCls}>
+                <label {...stylex.props(styles.label)}>
                   {k}
                   {k === "id" || k === "title" ? " *" : ""}
                 </label>
@@ -594,10 +592,10 @@ function NewProjectModal({
             ))}
           </div>
 
-          <label className={labelCls}>
+          <label {...stylex.props(styles.label)}>
             Panel (optional): tab label and {"{id}"}-templated embed URL
           </label>
-          <div {...stylex.props(styles.split)}>
+          <div {...stylex.props(styles.panelRow)}>
             <Input
               value={panelLabel}
               onChange={(e) => setPanelLabel(e.target.value)}
@@ -609,7 +607,7 @@ function NewProjectModal({
               placeholder="https://…/{id}/embed"
             />
           </div>
-          <div {...stylex.props(styles.split, styles.splitNext)}>
+          <div {...stylex.props(styles.panelRow, styles.panelRowNext)}>
             <Input
               value={panelLinkLabel}
               onChange={(e) => setPanelLinkLabel(e.target.value)}
@@ -622,10 +620,10 @@ function NewProjectModal({
             />
           </div>
 
-          <label className={labelCls}>Tile color</label>
+          <label {...stylex.props(styles.label)}>Tile color</label>
           <Input value={tileBg} onChange={(e) => setTileBg(e.target.value)} />
 
-          {error && <InlineAlert xstyle={styles.after}>{error}</InlineAlert>}
+          {error && <InlineAlert xstyle={styles.alertGap}>{error}</InlineAlert>}
           {busy && <div {...stylex.props(styles.busy)}>{busy}</div>}
         </div>
         <Modal.Footer>

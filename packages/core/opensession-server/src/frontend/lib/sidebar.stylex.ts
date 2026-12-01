@@ -117,13 +117,6 @@ export const customizeScale = stylex.defineConsts({
   modalMaxHeight: "80dvh",
 });
 
-/** The New project dialog (components/ProjectsSection). */
-export const projectScale = stylex.defineConsts({
-  /** The form scrolls inside the dialog past this. */
-  formMaxHeight: "60vh",
-  /** A fetched sample item's preview. */
-  sampleMaxHeight: "112px",
-});
 
 /** The repository menu (components/RepoBar). */
 export const repoMenuScale = stylex.defineConsts({

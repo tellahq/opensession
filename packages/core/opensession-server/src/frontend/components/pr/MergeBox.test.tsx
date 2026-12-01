@@ -60,7 +60,7 @@ test("a ready pull request leads with its merge action and the readout", () => {
   expect(html).toContain("4 passed");
   expect(html).toContain("2 comments");
   expect(html).toContain("1 approved");
-  expect(html).toContain("grid-cols-3");
+  expect(html).toContain("MergeBox__styles.cols3");
 });
 
 test("a blocked pull request names what stands in the way", () => {

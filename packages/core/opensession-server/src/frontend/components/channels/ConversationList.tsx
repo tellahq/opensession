@@ -6,6 +6,15 @@ import { mentionCounts } from "../../lib/channel-notify-model";
 import { unreadConversations } from "../../lib/channel-unreads-model";
 import { useReadMarks } from "../../lib/channel-read-marks";
 import { useState } from "react";
+import { markConversationsRead } from "../../lib/channel-mark-read";
+import { toast } from "../../ui/toast";
+import { Input } from "../../ui/input";
+
+const SORTS: readonly { id: SidebarSort; label: string }[] = [
+  { id: "default", label: "Your order" },
+  { id: "alpha", label: "Alphabetical" },
+  { id: "recent", label: "Most recent" },
+];
 import { usePeopleStatus } from "../../hooks/usePeopleStatus";
 import type {
   Conversation,
@@ -18,8 +27,17 @@ import {
   moveChannelToSection,
   moveSection,
   renameSection,
+  foldedRows,
+  isFolded,
+  jumpMatches,
   setChannelsHidden,
+  setGroupFolded,
+  setSidebarSort,
   sidebarGroups,
+  sortedRows,
+  useFlippedGroups,
+  useSidebarSort,
+  type SidebarSort,
   useHiddenChannels,
   useChannelSections,
   type ChannelSection,
@@ -36,7 +54,9 @@ import { InlineAlert, ListSkeleton } from "../../ui/state";
 import {
   IconArrowDown,
   IconArrowUp,
+  IconCheck,
   IconChevronDown,
+  IconChevronsUpDown,
   IconEye,
   IconEyeOff,
   IconFolderPlus,
@@ -364,6 +384,20 @@ function ConversationRow({
             <MenuLabel>Remove from section</MenuLabel>
           </ContextMenu.Item>
         )}
+        {unread && (
+          <ContextMenu.Item
+            onClick={() =>
+              void markConversationsRead([conversation]).then(
+                (count) =>
+                  !count &&
+                  toast("Couldn't mark it read", { variant: "error" }),
+              )
+            }
+          >
+            <IconCheck size={20} className={MENU_ICON} />
+            <MenuLabel>Mark as read</MenuLabel>
+          </ContextMenu.Item>
+        )}
         <ContextMenu.Separator />
         <ContextMenu.Item
           onClick={() => setChannelsHidden([conversation.id], !hidden)}
@@ -411,10 +445,26 @@ function Group({
   onRename: (section: ChannelSection) => void;
   onDelete: (section: ChannelSection) => void;
 }) {
-  // Hidden starts folded: it is there to find things, not to read.
-  const [open, setOpen] = useState(group.key !== "hidden");
+  // Hidden starts folded: it is there to find things, not to read. A
+  // folded group still shows its unread rows and the open one, as Slack's.
+  const open = !isFolded(group.key, useFlippedGroups());
+  const sort = useSidebarSort();
+  const setOpen = (next: boolean) => setGroupFolded(group.key, !next);
   const section = group.section;
   const ids = group.rows.map((row) => row.id);
+  const unreadRows = group.rows.filter((row) => row.unread || row.unreadCount);
+  const shown = open
+    ? group.rows
+    : group.key === "hidden"
+      ? []
+      : foldedRows(group.rows, activeId);
+  const markAllRead = async () => {
+    const count = await markConversationsRead(unreadRows);
+    if (count < unreadRows.length)
+      toast("Some conversations couldn't be marked read", {
+        variant: "error",
+      });
+  };
   // A built-in group with nothing left in it has nothing to say; an empty
   // section of your own stays, so you can see where to move things.
   // Channels and Direct messages stay for their "Add" rows.
@@ -477,6 +527,30 @@ function Group({
               )}
             </>
           )}
+          {unreadRows.length > 0 && (
+            <ContextMenu.Item onClick={() => void markAllRead()}>
+              <IconCheck size={20} className={MENU_ICON} />
+              <MenuLabel>Mark all as read</MenuLabel>
+            </ContextMenu.Item>
+          )}
+          <ContextMenu.SubmenuRoot>
+            <ContextMenu.SubmenuTrigger>
+              <IconChevronsUpDown size={20} className={MENU_ICON} />
+              <MenuLabel>Sort</MenuLabel>
+              <ContextMenu.SubmenuArrow />
+            </ContextMenu.SubmenuTrigger>
+            <Menu.Popup>
+              {SORTS.map((option) => (
+                <Menu.Item
+                  key={option.id}
+                  onClick={() => setSidebarSort(option.id)}
+                >
+                  <MenuLabel>{option.label}</MenuLabel>
+                  <ContextMenu.Check on={sort === option.id} />
+                </Menu.Item>
+              ))}
+            </Menu.Popup>
+          </ContextMenu.SubmenuRoot>
           <ContextMenu.Item onClick={() => onNewSection()}>
             <IconFolderPlus size={20} className={MENU_ICON} />
             <MenuLabel>New section…</MenuLabel>
@@ -504,9 +578,9 @@ function Group({
           )}
         </ContextMenu.Popup>
       </ContextMenu.Root>
-      {open && (
+      {shown.length > 0 || open ? (
         <div className="flex flex-col gap-0.5">
-          {group.rows.map((conversation) => (
+          {shown.map((conversation) => (
             <ConversationRow
               key={conversation.id}
               conversation={conversation}
@@ -524,49 +598,51 @@ function Group({
               onNewSection={onNewSection}
             />
           ))}
-          {group.key === "channels" && (
-            // Slack's "Add channels" under its channels: browse and join.
-            <ListRow
-              onClick={() => onOpen("browse")}
-              aria-current={activeId === "browse" ? "page" : undefined}
-              className={cn(
-                sidebarToolRowClass(activeId === "browse"),
-                "text-dim hover:text-fg",
-                activeId === "browse"
-                  ? "hover:bg-selected"
-                  : "hover:bg-transparent",
-              )}
-            >
-              <SidebarToolRowBody
-                icon={PLUS_GLYPH}
-                label="Add channels"
-                active={activeId === "browse"}
-              />
-            </ListRow>
-          )}
-          {group.key === "direct" && (
-            // Slack's "New message": a direct or group message with anyone.
-            <ListRow
-              onClick={onNewMessage}
-              className={cn(
-                sidebarToolRowClass(false),
-                "text-dim hover:bg-transparent hover:text-fg",
-              )}
-            >
-              <SidebarToolRowBody
-                icon={PLUS_GLYPH}
-                label="New message"
-                active={false}
-              />
-            </ListRow>
-          )}
-          {section && !group.rows.length && (
+          {open &&
+            group.key === "channels" && (
+              // Slack's "Add channels" under its channels: browse and join.
+              <ListRow
+                onClick={() => onOpen("browse")}
+                aria-current={activeId === "browse" ? "page" : undefined}
+                className={cn(
+                  sidebarToolRowClass(activeId === "browse"),
+                  "text-dim hover:text-fg",
+                  activeId === "browse"
+                    ? "hover:bg-selected"
+                    : "hover:bg-transparent",
+                )}
+              >
+                <SidebarToolRowBody
+                  icon={PLUS_GLYPH}
+                  label="Add channels"
+                  active={activeId === "browse"}
+                />
+              </ListRow>
+            )}
+          {open &&
+            group.key === "direct" && (
+              // Slack's "New message": a direct or group message with anyone.
+              <ListRow
+                onClick={onNewMessage}
+                className={cn(
+                  sidebarToolRowClass(false),
+                  "text-dim hover:bg-transparent hover:text-fg",
+                )}
+              >
+                <SidebarToolRowBody
+                  icon={PLUS_GLYPH}
+                  label="New message"
+                  active={false}
+                />
+              </ListRow>
+            )}
+          {open && section && !group.rows.length && (
             <p className="px-[calc(var(--sidebar-icon-left,16px)-var(--sidebar-nav-x,10px))] py-1 text-meta text-faint">
               Right-click a channel to move it here
             </p>
           )}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -599,6 +675,9 @@ export function ConversationList({
   const [naming, setNaming] = useState<Naming | null>(null);
   const [confirm, confirmDialog] = useConfirm();
   const [newMessage, setNewMessage] = useState(false);
+  // Slack's "Jump to": type part of a name to narrow the list to it.
+  const [jump, setJump] = useState("");
+  const sort = useSidebarSort();
   // Mentions of you: Activity's count and each channel's badge.
   const activity = useChannelActivity();
   const mentionBadges = mentionCounts(
@@ -639,7 +718,14 @@ export function ConversationList({
         </InlineAlert>
       </div>
     );
-  const groups = sidebarGroups(conversations, sections, hidden, activeId);
+  const groups = sidebarGroups(conversations, sections, hidden, activeId).map(
+    (group) => ({ ...group, rows: sortedRows(group.rows, sort) }),
+  );
+  const matches = jumpMatches(conversations, jump);
+  const openMatch = (id: string) => {
+    setJump("");
+    onOpen(id);
+  };
   const commit = () => {
     if (!naming?.draft.trim()) return;
     if (naming.mode === "new") createSection(naming.draft, naming.channelId);
@@ -654,37 +740,87 @@ export function ConversationList({
         mentions={activity.items ?? []}
         unreads={unreads}
       />
-      {groups.map((group, index) => (
-        <Group
-          key={group.key}
-          group={group}
-          people={people}
-          mentions={mentionBadges}
-          onNewMessage={() => setNewMessage(true)}
-          index={index}
-          sectionCount={sections.length}
-          sections={sections}
-          activeId={activeId}
-          onOpen={onOpen}
-          touch={touch}
-          onNewSection={(channelId) =>
-            setNaming({ mode: "new", channelId, draft: "" })
-          }
-          onRename={(section) =>
-            setNaming({ mode: "rename", id: section.id, draft: section.name })
-          }
-          onDelete={(section) =>
-            confirm({
-              title: `Delete ${section.name}?`,
-              description:
-                "Its channels go back under Channels and Direct messages.",
-              confirmLabel: "Delete",
-              destructive: true,
-              onConfirm: () => deleteSection(section.id),
-            })
-          }
+      <div className="px-[calc(var(--sidebar-icon-left,16px)-var(--sidebar-nav-x,10px)-8px)] pb-2">
+        <Input
+          value={jump}
+          size={touch ? "md" : "sm"}
+          aria-label="Jump to"
+          placeholder="Jump to…"
+          onChange={(event) => setJump(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && jump) {
+              event.preventDefault();
+              setJump("");
+            } else if (event.key === "Enter" && matches[0]) {
+              event.preventDefault();
+              openMatch(matches[0].id);
+            }
+          }}
         />
-      ))}
+      </div>
+      {jump.trim() ? (
+        <div className="flex flex-col gap-0.5">
+          {matches.length ? (
+            matches
+              .slice(0, 30)
+              .map((conversation) => (
+                <ConversationRow
+                  key={conversation.id}
+                  conversation={conversation}
+                  status={
+                    conversation.userId
+                      ? people.get(conversation.userId)
+                      : undefined
+                  }
+                  mentionCount={mentionBadges.get(conversation.id)}
+                  active={conversation.id === activeId}
+                  sections={sections}
+                  hidden={hidden.has(conversation.id)}
+                  onOpen={openMatch}
+                  onNewSection={(channelId) =>
+                    setNaming({ mode: "new", channelId, draft: "" })
+                  }
+                />
+              ))
+          ) : (
+            <p className="px-[calc(var(--sidebar-icon-left,16px)-var(--sidebar-nav-x,10px))] py-1 text-meta text-faint">
+              No conversations match
+            </p>
+          )}
+        </div>
+      ) : null}
+      {!jump.trim() &&
+        groups.map((group, index) => (
+          <Group
+            key={group.key}
+            group={group}
+            people={people}
+            mentions={mentionBadges}
+            onNewMessage={() => setNewMessage(true)}
+            index={index}
+            sectionCount={sections.length}
+            sections={sections}
+            activeId={activeId}
+            onOpen={onOpen}
+            touch={touch}
+            onNewSection={(channelId) =>
+              setNaming({ mode: "new", channelId, draft: "" })
+            }
+            onRename={(section) =>
+              setNaming({ mode: "rename", id: section.id, draft: section.name })
+            }
+            onDelete={(section) =>
+              confirm({
+                title: `Delete ${section.name}?`,
+                description:
+                  "Its channels go back under Channels and Direct messages.",
+                confirmLabel: "Delete",
+                destructive: true,
+                onConfirm: () => deleteSection(section.id),
+              })
+            }
+          />
+        ))}
       <NewMessageDialog
         open={newMessage}
         onClose={() => setNewMessage(false)}

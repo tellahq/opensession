@@ -1,3 +1,5 @@
+import * as stylex from "@stylexjs/stylex";
+import { reportsScale } from "../lib/pages.stylex";
 /**
  * Fix each: one session per task a report proposes.
  *
@@ -11,6 +13,16 @@
  * found, and the honest thing to do with most of them is start six.
  */
 
+import {
+  color,
+  corner,
+  leading,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import React, { useState } from "react";
 import { startReportSessions, type StartedReportSession } from "../lib/api";
 import type { ReportMeta } from "../lib/types";
@@ -96,25 +108,22 @@ export function ReportTasksDialog({
 
         {/* The list scrolls inside the dialog rather than growing it, so a
 				    report with twenty tasks still leaves the footer on screen. */}
-        <div className="-mx-1 flex max-h-[46dvh] min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1">
+        <div {...stylex.props(styles.list)}>
           {tasks.map((task, index) => (
-            <label
-              key={index}
-              className="flex cursor-pointer items-start gap-2.5 rounded-control px-2 py-2 hover:bg-hover"
-            >
+            <label key={index} {...stylex.props(styles.reportTasksDialogLabel)}>
               <Checkbox
-                className="mt-0.5"
+                xstyle={styles.check}
                 checked={picked.has(index)}
                 onCheckedChange={() => toggle(index)}
                 disabled={starting}
               />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm leading-snug text-fg">
+              <span {...stylex.props(styles.reportTasksDialogText)}>
+                <span {...stylex.props(styles.reportTasksDialogText2)}>
                   {task.title}
                 </span>
                 {/* No `block` beside the clamp: both set `display`, and the
 								    plain one wins, which silently unclamps the preview. */}
-                <span className="mt-0.5 line-clamp-2 text-supporting leading-body text-faint">
+                <span {...stylex.props(styles.reportTasksDialogMuted)}>
                   {task.prompt}
                 </span>
               </span>
@@ -133,9 +142,9 @@ export function ReportTasksDialog({
         )}
 
         <Modal.Footer>
-          <span className="mr-auto text-meta text-faint">
+          <span {...stylex.props(styles.reportTasksDialogMeta)}>
             {starting ? (
-              <span className="flex items-center gap-2">
+              <span {...stylex.props(styles.reportTasksDialogRow)}>
                 <Spinner size="sm" />
                 Starting {picked.size} session{picked.size === 1 ? "" : "s"}
               </span>
@@ -158,3 +167,67 @@ export function ReportTasksDialog({
     </Modal.Root>
   );
 }
+
+const styles = stylex.create({
+  list: {
+    marginInline: `-${space.s4}`,
+    display: "flex",
+    maxHeight: reportsScale.tasksMax,
+    minHeight: 0,
+    flexDirection: "column",
+    gap: space.s2,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    paddingInline: space.s4,
+  },
+  check: { marginTop: space.s2 },
+  reportTasksDialogLabel: {
+    display: "flex",
+    cursor: "pointer",
+    alignItems: "flex-start",
+    gap: space.s10,
+    borderRadius: radius.control,
+    paddingInline: space.s8,
+    paddingBlock: space.s8,
+    backgroundColor: {
+      default: null,
+      ":hover": {
+        default: null,
+        [media.hover]: color.hover,
+      },
+    },
+    ["cornerShape"]: corner.squircle,
+  },
+  reportTasksDialogText: {
+    minWidth: 0,
+    flex: 1,
+  },
+  reportTasksDialogText2: {
+    display: "block",
+    fontSize: text.label,
+    lineHeight: leading.snug,
+    color: color.fg,
+  },
+  reportTasksDialogMuted: {
+    marginTop: space.s2,
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 2,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    lineHeight: leading.body,
+    color: color.faint,
+  },
+  reportTasksDialogMeta: {
+    marginRight: "auto",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  reportTasksDialogRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+  },
+});

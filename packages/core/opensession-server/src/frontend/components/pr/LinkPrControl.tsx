@@ -1,4 +1,7 @@
 import { useState } from "react";
+import * as stylex from "@stylexjs/stylex";
+import { color, space, text, weight } from "../../ui/tokens.stylex";
+import { prScale } from "../../lib/prs.stylex";
 import { IconLink } from "../icons";
 import { linkPrApi } from "../../lib/api";
 import { errorMessage } from "../../lib/error-message";
@@ -66,10 +69,10 @@ export function LinkPrControl({
         side="bottom"
         align="start"
         initialFocus
-        className="w-[min(380px,calc(100vw-16px))] p-4"
+        xstyle={styles.popup}
       >
         <form
-          className="flex flex-col gap-4"
+          {...stylex.props(styles.form)}
           aria-label="Link pull request"
           onSubmit={(event) => {
             event.preventDefault();
@@ -77,10 +80,8 @@ export function LinkPrControl({
           }}
         >
           <div>
-            <div className="text-label font-semibold text-fg">
-              Link pull request
-            </div>
-            <div className="mt-1 text-meta text-dim">
+            <div {...stylex.props(styles.title)}>Link pull request</div>
+            <div {...stylex.props(styles.hint)}>
               Paste a GitHub pull request URL.
             </div>
           </div>
@@ -93,7 +94,7 @@ export function LinkPrControl({
               onChange={(event) => setVal(event.target.value)}
             />
           </Field>
-          <div className="flex justify-end gap-2.5">
+          <div {...stylex.props(styles.actions)}>
             <Popover.Close
               render={
                 <Button variant="ghost" disabled={busy}>
@@ -114,3 +115,16 @@ export function LinkPrControl({
     </Popover.Root>
   );
 }
+
+const styles = stylex.create({
+  popup: { width: prScale.linkPopup, padding: space.s16 },
+  form: { display: "flex", flexDirection: "column", gap: space.s16 },
+  title: { fontSize: text.label, fontWeight: weight.strong, color: color.fg },
+  hint: {
+    marginTop: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  actions: { display: "flex", justifyContent: "flex-end", gap: space.s10 },
+});

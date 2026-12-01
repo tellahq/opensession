@@ -71,8 +71,8 @@ test("the summary separates its headline from PR metadata", () => {
   expect(summaryStart).toBeGreaterThan(-1);
   // One line: the headline sized to its words, then the PR's mark and number
   // as their own link, with the title in that link's hover.
-  expect(summary).toContain("flex flex-initial cursor-pointer");
-  expect(summary).toContain("<BrandMark name={provider.key}");
+  expect(summary).toContain("styles.summaryLink");
+  expect(summary).toMatch(/<BrandMark\s+name=\{provider\.key\}/);
   expect(summary).toContain("{pr.title || `#${pr.number}`}");
 });
 

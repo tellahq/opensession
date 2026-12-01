@@ -563,7 +563,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     filtered,
     rowOwnsSelection,
     sorted,
-    subagentsByWorkspaceId,
     workspaceSubagentIds,
   } = useSidebarInventory({
     sessions,
@@ -1092,7 +1091,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
       reads,
       activeSnoozeKeys,
       snoozes,
-      subagentsByWorkspaceId,
     },
     state: {
       selectedId,
