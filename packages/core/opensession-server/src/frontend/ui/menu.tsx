@@ -425,17 +425,21 @@ export function MenuCheck({
   on,
   size = 20,
   className,
+  xstyle,
 }: {
   /** Whether this row is the picked one. */
   on: boolean;
   size?: IconSize;
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 }) {
   return (
     <IconCheck
       size={size}
       aria-hidden
-      {...sx([popup.check, !on && popup.checkOff], className)}
+      {...sx([popup.check, !on && popup.checkOff, xstyle], className)}
     />
   );
 }
@@ -446,13 +450,20 @@ function Separator({ className }: { className?: string }) {
 
 function GroupLabel({
   className,
+  xstyle,
   ...props
 }: {
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
   children?: React.ReactNode;
 }) {
   return (
-    <BaseMenu.GroupLabel {...props} {...sx(popup.groupLabel, className)} />
+    <BaseMenu.GroupLabel
+      {...props}
+      {...sx([popup.groupLabel, xstyle], className)}
+    />
   );
 }
 

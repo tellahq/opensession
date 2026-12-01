@@ -27,6 +27,9 @@ export interface SlackMessageFile {
   name: string;
   /** Proxied through /api/slack/file, for an image, or a video's poster. */
   thumb?: string;
+  /** Proxied through /api/slack/file: an image at full size, for the
+   *  lightbox. */
+  full?: string;
   /** Proxied through /api/slack/file, for a video Slack can stream. */
   video?: string;
   /** A video's length, in ms. */
@@ -85,6 +88,9 @@ export function messageFiles(files: unknown): SlackMessageFile[] {
                 ? { height: Number(f.thumb_720_h || f.original_h) }
                 : {}),
             }
+          : {}),
+        ...(isImage && typeof f.url_private === "string"
+          ? { full: proxied(f.url_private) }
           : {}),
         ...(typeof f.permalink === "string" ? { permalink: f.permalink } : {}),
       };
