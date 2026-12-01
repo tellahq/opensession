@@ -52,6 +52,7 @@ export type ChannelsPageName =
   | "drafts"
   | "search"
   | "activity"
+  | "unreads"
   | "browse";
 
 export function isChannelsPage(value: string): value is ChannelsPageName {
@@ -60,6 +61,7 @@ export function isChannelsPage(value: string): value is ChannelsPageName {
     value === "drafts" ||
     value === "search" ||
     value === "activity" ||
+    value === "unreads" ||
     value === "browse"
   );
 }
