@@ -143,6 +143,7 @@ import { sessionlessWorkspacePanes } from "./lib/workspace-pane-tabs";
 import { Button } from "./ui/button";
 import { cn } from "./ui/cn";
 import { EmptyState, LoadingState } from "./ui/state";
+import { PageLoader } from "./ui/page-loader";
 import { ToastHost, toast } from "./ui/toast";
 import { PulseDot } from "./ui/status";
 import { Tooltip } from "./ui/tooltip";
@@ -1720,13 +1721,23 @@ export function AppContent({
                               </EmptyState>
                             );
                           }
+                          // Opening an existing session is the common wait
+                          // and it is short: a bare accent arc says enough.
+                          if (isLoading && route.id !== pendingSessionId) {
+                            return (
+                              <div role="status" aria-label="Loading session">
+                                <PageLoader
+                                  weight={3}
+                                  className="size-8 text-accent"
+                                />
+                              </div>
+                            );
+                          }
                           const title = !isLoading
                             ? "Session not found"
-                            : route.id === pendingSessionId
-                              ? pendingNewWorkspace
-                                ? "Starting a new workspace…"
-                                : "Starting a new session…"
-                              : "Loading session…";
+                            : pendingNewWorkspace
+                              ? "Starting a new workspace…"
+                              : "Starting a new session…";
                           return isLoading ? (
                             <LoadingState>{title}</LoadingState>
                           ) : (
