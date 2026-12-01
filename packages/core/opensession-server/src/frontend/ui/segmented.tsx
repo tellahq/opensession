@@ -3,7 +3,7 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { motion } from "motion/react";
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
-import { sx, type LayoutStyles } from "./sx";
+import { sx, type LayoutStyles, type Styles } from "./sx";
 import {
   color,
   controlHeight,
@@ -223,10 +223,14 @@ export function Segmented({
 export function SegmentedOption({
   value,
   className,
+  xstyle,
   children,
   ...props
 }: Omit<React.ComponentPropsWithoutRef<"button">, "value"> & {
   value: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 }) {
   const {
     knobId,
@@ -247,6 +251,7 @@ export function SegmentedOption({
           size === "sm" ? styles.sm : styles.md,
           selected ? styles.selected : styles.idle,
           fill && styles.optionFill,
+          xstyle,
         ],
         className,
       )}
