@@ -32,10 +32,35 @@ import {
   chevronsLeftRightIconMarkup,
   expandIconMarkup,
 } from "../components/icons";
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import {
+  color,
+  corner,
+  focus,
+  media,
+  motion,
+  controlHeight,
+  leading,
+  radius,
+  space,
+  weight,
+} from "../ui/tokens.stylex";
+import { compareMarker, richBlock } from "./blocks.stylex";
 import type { FenceUpgrader } from "./fence-upgraders";
 import { applyMediaSize, mediaSizeFromSrc } from "./media-size";
 import { isTouchPrimary } from "./platform";
 import * as UserPrefs from "./user-pref";
+
+/**
+ * A condition that holds wherever the block renders (inside a message), at
+ * (0,2,0): it outranks base-markdown.css's `.markdown img` for the stills, as
+ * the old `.md-compare .md-compare-img` selector did. It falls away once that
+ * prose rule moves onto marked's own images.
+ */
+const PROSE = ":is(.markdown *)";
+/** The same for a still in 2-up, at (0,3,0) so it outranks `PROSE`. */
+const PROSE_TWO_UP = ':is(.markdown [data-mode="two-up"] *)';
 
 export interface CompareSpec {
   before: string;
@@ -75,6 +100,486 @@ export function parseCompareFence(source: string): CompareSpec | null {
 }
 
 /** The block's classes (styles/blocks/compare.css). */
+/**
+ * The figure carries `data-mode`, one of the three views on the switch
+ * beside the caption; the styles without a mode are Swipe, and 2-up and Onion
+ * skin override them. A touch screen is always 2-up and has no switch.
+ *
+ * Swipe: the before still is in flow and sizes the box; the after still lies
+ * over it, clipped to the right of the divider. `--p` is the divider's
+ * position in percent, set by the range input that covers the whole box and
+ * is the only thing there that takes input.
+ *
+ * 2-up: both stills whole, side by side (stacked on a phone), each under its
+ * pill. The box stops being a well: the stills carry their own corners and
+ * each takes the click into the gallery (MediaLightbox.tsx), so the divider,
+ * the range and the expand button have nothing to do and go.
+ *
+ * Onion skin: the after still lies whole over the before at `--blend`
+ * percent opacity, set by the range in the bar. Nothing covers the stills,
+ * so a click on the box opens the after still in the gallery. The pills go:
+ * the range's own Before and After say which end is which.
+ */
+const styles = stylex.create({
+  wrap: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) auto",
+    gridTemplateAreas: '"box box" "blend blend" "caption modes"',
+    alignItems: "center",
+    columnGap: space.s12,
+    marginTop: space.s2,
+    marginInline: 0,
+    marginBottom: space.s8,
+  },
+  box: {
+    "--p": "50",
+    "--blend": "50",
+    "--pos": "calc(var(--p) * 1%)",
+    gridArea: "box",
+    position: "relative",
+    display: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "grid",
+    },
+    gridTemplateColumns: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]: {
+        default: "minmax(0, 1fr) minmax(0, 1fr)",
+        [media.phone]: "minmax(0, 1fr)",
+      },
+    },
+    gridTemplateAreas: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]: {
+        default: '"label-before label-after" "before after"',
+        [media.phone]: '"label-before" "before" "label-after" "after"',
+      },
+    },
+    rowGap: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        space.s6,
+    },
+    columnGap: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        space.s8,
+    },
+    width: {
+      default: "fit-content",
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "auto",
+    },
+    maxWidth: "100%",
+    overflow: {
+      default: "hidden",
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "visible",
+    },
+    borderRadius: {
+      default: richBlock.mediaRadius,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]: 0,
+    },
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: color.panel,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "transparent",
+    },
+    userSelect: "none",
+    WebkitUserSelect: "none",
+    outline: {
+      default: null,
+      ":has(> input:focus-visible)": richBlock.focusAccent,
+    },
+    outlineOffset: {
+      default: null,
+      ":has(> input:focus-visible)": focus.offset,
+    },
+    // A transcript image's edge would double up where the after still shows
+    // over the before, so the box draws one over both instead.
+    "::after": {
+      content: '""',
+      display: {
+        default: null,
+        [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+          "none",
+      },
+      position: "absolute",
+      inset: 0,
+      borderRadius: "inherit",
+      ["cornerShape"]: "inherit",
+      boxShadow: richBlock.mediaEdgeInset,
+      pointerEvents: "none",
+    },
+  },
+  // Stills whose pixel size the server read (lib/media-size.ts) hold their
+  // boxes before they load: the swipe box takes the width the before still
+  // will, and each still keeps its ratio, so the block does not grow from
+  // nothing when the files arrive.
+  boxSized: {
+    width: {
+      default: richBlock.sizedStill,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "auto",
+    },
+  },
+  // A transcript image's cap (`.markdown img`, 360px) has always outranked
+  // this block's own, so the stills keep it; its corner and inset edge
+  // offset too.
+  img: {
+    display: "block",
+    justifySelf: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "start",
+    },
+    maxWidth: "100%",
+    maxHeight: richBlock.stillCap,
+    height: "auto",
+    // Outranks `.markdown img`'s 6px, as the block's own rule did.
+    margin: { default: 0, [PROSE]: 0 },
+    borderRadius: richBlock.mediaRadius,
+    ["cornerShape"]: corner.squircle,
+    // Swipe and onion draw no edge of their own (the box draws one over
+    // both stills); 2-up gives each still the media edge. Inside a message
+    // both outrank `.markdown img`'s edge.
+    outlineWidth: {
+      default: 0,
+      [PROSE]: 0,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        richBlock.mediaEdgeWidth,
+      [PROSE_TWO_UP]: richBlock.mediaEdgeWidth,
+    },
+    outlineStyle: {
+      default: "none",
+      [PROSE]: "none",
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "solid",
+      [PROSE_TWO_UP]: "solid",
+    },
+    outlineColor: {
+      default: "currentColor",
+      [PROSE]: "currentColor",
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        richBlock.mediaEdge,
+      [PROSE_TWO_UP]: richBlock.mediaEdge,
+    },
+    outlineOffset: richBlock.mediaEdgeOffset,
+    backgroundColor: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        color.panel,
+    },
+    pointerEvents: {
+      default: "none",
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "auto",
+      [stylex.when.ancestor(':is([data-mode="onion"])', compareMarker)]: "auto",
+    },
+    cursor: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "zoom-in",
+      [stylex.when.ancestor(':is([data-mode="onion"])', compareMarker)]:
+        "zoom-in",
+    },
+  },
+  imgSized: { aspectRatio: "var(--media-w) / var(--media-h)" },
+  before: {
+    gridArea: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "before",
+    },
+  },
+  beforeSized: {
+    width: {
+      default: "100%",
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        richBlock.sizedStill,
+    },
+  },
+  after: {
+    gridArea: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "after",
+    },
+    position: {
+      default: "absolute",
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "static",
+    },
+    inset: 0,
+    width: {
+      default: "100%",
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "auto",
+    },
+    objectFit: {
+      default: "cover",
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "contain",
+    },
+    clipPath: {
+      default: "inset(0 0 0 var(--pos))",
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "none",
+      [stylex.when.ancestor(':is([data-mode="onion"])', compareMarker)]: "none",
+    },
+    opacity: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="onion"])', compareMarker)]:
+        "calc(var(--blend) / 100)",
+    },
+  },
+  afterSized: {
+    width: {
+      default: "100%",
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        richBlock.sizedStill,
+    },
+  },
+  // The Before/After pill: panel fill under a red or green tint and the same
+  // ink, opaque so it reads on a white screenshot and a dark one alike. The
+  // text box is trimmed to the cap height and the baseline, so the word sits
+  // in the optical middle of the pill whatever the font's line metrics are.
+  label: {
+    display: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="onion"])', compareMarker)]: "none",
+    },
+    position: {
+      default: "absolute",
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "static",
+    },
+    justifySelf: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "start",
+    },
+    bottom: space.s8,
+    paddingBlock: {
+      default: space.s2,
+      [richBlock.textBoxTrim]: space.s6,
+    },
+    paddingInline: space.s8,
+    textBox: { default: null, [richBlock.textBoxTrim]: richBlock.capTrim },
+    borderRadius: radius.capsule,
+    fontSize: {
+      default: richBlock.text11,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]: {
+        default: richBlock.text11,
+        [media.phone]: richBlock.noteText,
+      },
+    },
+    fontWeight: weight.strong,
+    lineHeight: leading.box16,
+    pointerEvents: "none",
+  },
+  // Each label fades as the divider reaches it, so it never sits on the
+  // other still. Unitless maths on --p: fully shown 6 points away, gone at
+  // the edge.
+  labelBefore: {
+    gridArea: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "label-before",
+    },
+    left: space.s8,
+    backgroundImage: richBlock.redWash,
+    backgroundColor: color.panel,
+    color: color.red,
+    opacity: {
+      default: "clamp(0, calc((var(--p) - 10) / 6), 1)",
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]: 1,
+    },
+  },
+  labelAfter: {
+    gridArea: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "label-after",
+    },
+    right: space.s8,
+    marginTop: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]: {
+        default: null,
+        [media.phone]: space.s10,
+      },
+    },
+    backgroundImage: richBlock.greenWash,
+    backgroundColor: color.panel,
+    color: color.green,
+    opacity: {
+      default: "clamp(0, calc((90 - var(--p)) / 6), 1)",
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]: 1,
+    },
+  },
+  divider: {
+    display: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "none",
+      [stylex.when.ancestor(':is([data-mode="onion"])', compareMarker)]: "none",
+    },
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: "var(--pos)",
+    width: space.s2,
+    marginLeft: richBlock.dividerHalf,
+    backgroundColor: color.page,
+    pointerEvents: "none",
+  },
+  handle: {
+    position: "absolute",
+    top: "50%",
+    left: "50%",
+    transform: "translate(-50%, -50%)",
+    display: "grid",
+    placeItems: "center",
+    width: controlHeight.lg,
+    height: controlHeight.lg,
+    borderRadius: radius.capsule,
+    backgroundColor: color.page,
+    color: color.fg,
+    boxShadow: richBlock.lineRing,
+  },
+  // The stills read through the input: it is invisible but it is the hit
+  // target, so a press anywhere jumps the divider there and drags it on. The
+  // thumb is a hairline so the divider sits where the finger is; a wide
+  // thumb would drift from it toward the edges.
+  range: {
+    display: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "none",
+      [stylex.when.ancestor(':is([data-mode="onion"])', compareMarker)]: "none",
+    },
+    position: "absolute",
+    inset: 0,
+    width: "100%",
+    height: "100%",
+    margin: 0,
+    padding: 0,
+    opacity: 0,
+    cursor: "ew-resize",
+    appearance: "none",
+    WebkitAppearance: "none",
+    backgroundColor: "transparent",
+    touchAction: "pan-y",
+    "::-webkit-slider-thumb": {
+      WebkitAppearance: "none",
+      width: space.s2,
+      height: "100%",
+    },
+    "::-moz-range-thumb": {
+      width: space.s2,
+      height: "100%",
+      borderWidth: 0,
+      borderStyle: "none",
+      borderRadius: 0,
+    },
+  },
+  // 2-up already shows everything, so the expand button goes.
+  expand: {
+    display: {
+      default: null,
+      [stylex.when.ancestor(':is([data-mode="two-up"])', compareMarker)]:
+        "none",
+    },
+  },
+  caption: { gridArea: "caption" },
+  // A quiet row of words at the end of the caption line. Where there is a
+  // hover it shows only while the pointer is over the comparison or keyboard
+  // focus is inside it.
+  modes: {
+    gridArea: "modes",
+    display: "inline-flex",
+    justifySelf: "end",
+    gap: space.s2,
+    marginTop: space.s6,
+    fontFamily: richBlock.sans,
+    fontSize: richBlock.text11,
+    opacity: {
+      default: null,
+      [media.hover]: {
+        default: 0,
+        [stylex.when.ancestor(":hover", compareMarker)]: 1,
+        [stylex.when.ancestor(":is([data-focus-visible])", compareMarker)]: 1,
+      },
+    },
+    transitionProperty: {
+      default: null,
+      [media.hover]: { default: "opacity", [media.reducedMotion]: "none" },
+    },
+    transitionDuration: { default: null, [media.hover]: motion.micro },
+    transitionTimingFunction: { default: null, [media.hover]: motion.ease },
+  },
+  mode: {
+    minHeight: richBlock.modeHeight,
+    paddingBlock: richBlock.hairlinePad,
+    paddingInline: space.s6,
+    borderWidth: 0,
+    borderStyle: "none",
+    borderRadius: richBlock.caretRadius,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: "transparent",
+      ':is([aria-pressed="true"])': color.hover,
+    },
+    color: {
+      default: color.faint,
+      ":hover": color.fg,
+      ':is([aria-pressed="true"])': color.fg,
+    },
+    font: "inherit",
+    fontWeight: weight.medium,
+    whiteSpace: "nowrap",
+    cursor: "pointer",
+    transitionProperty: "background, color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    outline: { default: null, ":focus-visible": richBlock.focusAccent },
+    outlineOffset: { default: null, ":focus-visible": focus.offset },
+  },
+  // Onion skin's blend range sits under the stills; on a narrow column it
+  // takes the full width.
+  blend: {
+    gridArea: "blend",
+    display: {
+      default: "none",
+      [stylex.when.ancestor(':is([data-mode="onion"])', compareMarker)]: "flex",
+    },
+    alignItems: "center",
+    gap: space.s8,
+    maxWidth: { default: richBlock.blendMax, [media.phone]: "none" },
+    marginTop: space.s6,
+    color: color.dim,
+    fontFamily: richBlock.sans,
+    fontSize: richBlock.text11,
+    fontWeight: weight.medium,
+  },
+  blendBefore: { color: color.red },
+  blendAfter: { color: color.green },
+  blendRange: {
+    flex: "1",
+    minWidth: richBlock.blendRangeMin,
+    margin: 0,
+    accentColor: color.accent,
+    outline: { default: null, ":focus-visible": richBlock.focusAccent },
+    outlineOffset: { default: null, ":focus-visible": focus.offset },
+  },
+});
+
+/** Hooks: the gallery (media-lightbox-gallery.ts, MediaLightbox.tsx) finds
+ *  a comparison's box and stills by these, and `applyMode` finds every
+ *  figure and its switch by the wrap's and the mode button's. */
 export const COMPARE_CLASS = "md-compare";
 export const COMPARE_AFTER_CLASS = "md-compare-after";
 export const COMPARE_IMAGE_CLASS = "md-compare-img";
@@ -187,13 +692,13 @@ function rangeInput(
 /** The view switch, set beside the caption. */
 function buildModes(): HTMLElement {
   const modes = document.createElement("div");
-  modes.className = "md-compare-modes";
+  modes.className = classString(styles.modes);
   modes.setAttribute("role", "group");
   modes.setAttribute("aria-label", "View");
   for (const { value, label } of COMPARE_MODES) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "md-compare-mode";
+    button.className = `md-compare-mode ${classString(styles.mode)}`;
     button.dataset.mode = value;
     button.textContent = label;
     button.addEventListener("click", () => compareModePref().set(value));
@@ -205,19 +710,19 @@ function buildModes(): HTMLElement {
 /** Onion skin's blend range, under the stills while that view is on. */
 function buildBlend(box: HTMLElement): HTMLElement {
   const blend = document.createElement("div");
-  blend.className = "md-compare-blend";
+  blend.className = classString(styles.blend);
   const blendBefore = document.createElement("span");
-  blendBefore.className = "md-compare-blend-before";
+  blendBefore.className = classString(styles.blendBefore);
   blendBefore.textContent = "Before";
   const blendAfter = document.createElement("span");
-  blendAfter.className = "md-compare-blend-after";
+  blendAfter.className = classString(styles.blendAfter);
   blendAfter.textContent = "After";
   blend.append(
     blendBefore,
     rangeInput(
       box,
       "--blend",
-      "md-compare-blend-range",
+      classString(styles.blendRange),
       "Blend before and after",
       blendValueText,
     ),
@@ -229,42 +734,56 @@ function buildBlend(box: HTMLElement): HTMLElement {
 /** The block as DOM. Thin on purpose: the grammar above is the tested part. */
 function buildCompare(spec: CompareSpec): HTMLElement {
   const figure = document.createElement("figure");
-  figure.className = "md-compare-wrap";
+  figure.className = `md-compare-wrap ${classString(styles.wrap, compareMarker)}`;
+  // Stills the server measured hold their boxes before they load
+  // (lib/media-size.ts); the before still also sizes the swipe box.
+  const beforeSize = mediaSizeFromSrc(spec.before);
+  const afterSize = mediaSizeFromSrc(spec.after);
   const box = document.createElement("div");
-  box.className = COMPARE_CLASS;
+  box.className = `${COMPARE_CLASS} ${classString(styles.box, beforeSize && styles.boxSized)}`;
 
   const before = document.createElement("img");
-  before.className = `${COMPARE_IMAGE_CLASS} md-compare-before`;
+  before.className = `${COMPARE_IMAGE_CLASS} ${classString(
+    styles.img,
+    styles.before,
+    beforeSize && styles.imgSized,
+    beforeSize && styles.beforeSized,
+  )}`;
   before.src = spec.before;
   before.alt = "Before";
   before.loading = "lazy";
   before.draggable = false;
   const after = document.createElement("img");
-  after.className = `${COMPARE_IMAGE_CLASS} ${COMPARE_AFTER_CLASS}`;
+  after.className = `${COMPARE_IMAGE_CLASS} ${COMPARE_AFTER_CLASS} ${classString(
+    styles.img,
+    styles.after,
+    afterSize && styles.imgSized,
+    afterSize && styles.afterSized,
+  )}`;
   after.src = spec.after;
   after.alt = "After";
   after.loading = "lazy";
   after.draggable = false;
 
   const labelBefore = document.createElement("span");
-  labelBefore.className = "md-compare-label md-compare-label-before";
+  labelBefore.className = classString(styles.label, styles.labelBefore);
   labelBefore.textContent = "Before";
   const labelAfter = document.createElement("span");
-  labelAfter.className = "md-compare-label md-compare-label-after";
+  labelAfter.className = classString(styles.label, styles.labelAfter);
   labelAfter.textContent = "After";
 
   const divider = document.createElement("div");
-  divider.className = "md-compare-divider";
+  divider.className = classString(styles.divider);
   divider.setAttribute("aria-hidden", "true");
   const handle = document.createElement("span");
-  handle.className = "md-compare-handle";
+  handle.className = classString(styles.handle);
   handle.innerHTML = chevronsLeftRightIconMarkup();
   divider.append(handle);
 
   const range = rangeInput(
     box,
     "--p",
-    "md-compare-range",
+    classString(styles.range),
     "Compare before and after",
     dividerValueText,
   );
@@ -275,16 +794,12 @@ function buildCompare(spec: CompareSpec): HTMLElement {
   // the hit test. 2-up hides it: there the stills take the click themselves.
   const expand = document.createElement("button");
   expand.type = "button";
-  expand.className = "md-diagram-expand";
+  expand.className = `md-diagram-expand ${classString(styles.expand)}`;
   expand.dataset.mdExpand = "compare";
   expand.title = "Expand";
   expand.setAttribute("aria-label", "Expand");
   expand.innerHTML = expandIconMarkup();
 
-  // Stills the server measured hold their boxes before they load
-  // (lib/media-size.ts); the before still also sizes the swipe box.
-  const beforeSize = mediaSizeFromSrc(spec.before);
-  const afterSize = mediaSizeFromSrc(spec.after);
   if (beforeSize) {
     applyMediaSize(before, beforeSize);
     applyMediaSize(box, beforeSize);
@@ -296,10 +811,21 @@ function buildCompare(spec: CompareSpec): HTMLElement {
   if (!isTouchPrimary) figure.append(buildBlend(box), buildModes());
   if (spec.caption) {
     const caption = document.createElement("figcaption");
-    caption.className = "md-figcaption";
+    caption.className = `md-figcaption ${classString(styles.caption)}`;
     caption.textContent = spec.caption;
     figure.append(caption);
   }
+  // Keyboard focus anywhere in the comparison shows the switch. Flagged on
+  // the figure from here rather than read with `:has(:focus-visible)`, which
+  // Chrome cannot scope (styles/has-selectors.test.ts).
+  figure.addEventListener("focusin", (event) => {
+    const visible =
+      event.target instanceof Element && event.target.matches(":focus-visible");
+    figure.toggleAttribute("data-focus-visible", visible);
+  });
+  figure.addEventListener("focusout", () =>
+    figure.removeAttribute("data-focus-visible"),
+  );
   applyMode(figure, compareModePref().get());
   return figure;
 }

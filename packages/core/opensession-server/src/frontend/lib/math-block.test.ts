@@ -85,8 +85,8 @@ describe("mathPlaceholder", () => {
       source: 'a<b "c"',
       display: false,
     });
-    expect(html).toBe(
-      '<span class="md-math" data-math="a&lt;b &quot;c&quot;">$a&lt;b &quot;c&quot;$</span>',
+    expect(html).toMatch(
+      /^<span class="md-math [^"]+" data-math="a&lt;b &quot;c&quot;">\$a&lt;b &quot;c&quot;\$<\/span>$/,
     );
     expect(
       mathPlaceholder({ raw: "$$x$$", source: "x", display: true }),

@@ -109,8 +109,9 @@ const element = (className = "") => {
   return node;
 };
 
+/** Each child's first class: its hook, ahead of the StyleX classes. */
 const classNames = (node: Element) =>
-  Array.from(node.children, (child) => child.className);
+  Array.from(node.children, (child) => child.className.split(" ")[0]);
 
 const ctx = (pre: HTMLElement, root: HTMLElement, alive = true) => ({
   pre,

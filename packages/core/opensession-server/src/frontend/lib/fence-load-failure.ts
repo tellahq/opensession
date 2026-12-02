@@ -16,10 +16,76 @@
  * where it is for shiki, the way any declined upgrade leaves it.
  */
 
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import {
+  color,
+  corner,
+  focus,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  weight,
+} from "../ui/tokens.stylex";
+import { richBlock } from "./blocks.stylex";
 import type { FenceUpgradeContext } from "./fence-upgraders";
 import { recheckFrontendVersion } from "./frontend-version";
 
+/** The note's hook: a repeat pass looks for it to avoid stacking a second. */
 const NOTE_CLASS = "md-fence-stale";
+
+/**
+ * It sits tight under the code block it explains, in the supporting size,
+ * with the same accent button the update nudge (UpdatePill) uses so the two
+ * read as one message.
+ */
+const styles = stylex.create({
+  note: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    rowGap: space.s6,
+    columnGap: space.s10,
+    marginTop: richBlock.staleNoteTop,
+    marginInline: 0,
+    marginBottom: space.s10,
+    fontSize: richBlock.noteText,
+    lineHeight: leading.box16,
+    color: color.dim,
+  },
+  refresh: {
+    position: "relative",
+    display: "inline-flex",
+    alignItems: "center",
+    minHeight: richBlock.control28,
+    paddingBlock: 0,
+    paddingInline: space.s10,
+    borderWidth: 0,
+    borderStyle: "none",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: { default: color.accent, ":hover": color.accentHover },
+    color: color.onAccent,
+    font: "inherit",
+    fontWeight: weight.strong,
+    cursor: "pointer",
+    transitionProperty: "background",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    outline: { default: null, ":focus-visible": richBlock.focusAccent },
+    outlineOffset: { default: null, ":focus-visible": focus.offset },
+    // A finger gets the 44px target without the button growing to it: the
+    // hit area extends 8px above and below the 28px box.
+    "::before": {
+      content: { default: null, [media.phone]: '""' },
+      position: { default: null, [media.phone]: "absolute" },
+      insetBlock: { default: null, [media.phone]: richBlock.staleHitBleed },
+      insetInline: { default: null, [media.phone]: 0 },
+    },
+  },
+});
 /** The copy control's wrapper (lib/code-copy.ts), around a fence whose
  *  block keeps its controls. Named here so the note lands under the whole
  *  block rather than between the code and its buttons. */
@@ -43,13 +109,13 @@ export function noteFenceLoadFailure(
   // an un-reset body must not stack a second note.
   if (block.nextElementSibling?.classList.contains(NOTE_CLASS)) return;
   const note = document.createElement("div");
-  note.className = NOTE_CLASS;
+  note.className = `${NOTE_CLASS} ${classString(styles.note)}`;
   note.setAttribute("role", "status");
   const text = document.createElement("span");
   text.textContent = `${renderer} didn't load. Refresh to update.`;
   const refresh = document.createElement("button");
   refresh.type = "button";
-  refresh.className = `${NOTE_CLASS}-refresh`;
+  refresh.className = classString(styles.refresh);
   refresh.textContent = "Refresh";
   refresh.addEventListener("click", () => location.reload());
   note.append(text, refresh);

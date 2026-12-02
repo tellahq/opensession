@@ -1346,12 +1346,29 @@ describe("renderPrCommentMarkdown bot markup", () => {
   });
 });
 
+/**
+ * The markup with its StyleX classes taken out (the test build names them
+ * `<file>__styles.<key>`), leaving the hook classes and the structure.
+ */
+function withoutStylex(html: string): string {
+  return html.replace(/ class="([^"]*)"/g, (_, classes: string) => {
+    const hooks = classes
+      .split(" ")
+      .filter((name) => name && !name.includes("__styles."));
+    return hooks.length ? ` class="${hooks.join(" ")}"` : "";
+  });
+}
+
 describe("renderMarkdown callouts", () => {
   it("renders a GitHub admonition as a titled callout", () => {
-    const html = renderMarkdown("> [!NOTE]\n> Body with **bold**.");
-    expect(html).toContain('<div class="md-callout md-callout-note">');
-    expect(html).toContain('<span class="md-callout-icon"><svg');
-    expect(html).toContain('<div class="md-callout-title">Note</div>');
+    const html = withoutStylex(
+      renderMarkdown("> [!NOTE]\n> Body with **bold**."),
+    );
+    expect(html).toContain(
+      '<div class="md-callout md-callout-note"><span><svg',
+    );
+    expect(html).toContain('stroke-width="2"');
+    expect(html).toContain('<div class="md-callout-body"><div>Note</div>');
     expect(html).toContain("<p>Body with <strong>bold</strong>.</p>");
     expect(html).not.toContain("[!NOTE]");
     expect(html).not.toContain("<blockquote>");
@@ -1364,9 +1381,11 @@ describe("renderMarkdown callouts", () => {
       ["[!Warning]", "warning", "Warning"],
       ["[!caution]", "caution", "Caution"],
     ]) {
-      const html = renderMarkdown(`> ${marker}\n> Text`);
+      const html = withoutStylex(renderMarkdown(`> ${marker}\n> Text`));
       expect(html).toContain(`md-callout-${kind}"`);
-      expect(html).toContain(`<div class="md-callout-title">${title}</div>`);
+      expect(html).toContain(
+        `<div class="md-callout-body"><div>${title}</div>`,
+      );
       expect(html).toContain("<p>Text</p>");
     }
   });
@@ -1381,14 +1400,14 @@ describe("renderMarkdown callouts", () => {
   });
 
   it("renders a marker with no body as just the title", () => {
-    const html = renderMarkdown("> [!TIP]");
+    const html = withoutStylex(renderMarkdown("> [!TIP]"));
     expect(html).toBe(
-      '<div class="md-callout md-callout-tip"><span class="md-callout-icon">' +
+      '<div class="md-callout md-callout-tip"><span>' +
         html.slice(
           html.indexOf("<svg"),
           html.indexOf("</svg>") + "</svg>".length,
         ) +
-        '</span><div class="md-callout-body"><div class="md-callout-title">Tip</div></div></div>\n',
+        '</span><div class="md-callout-body"><div>Tip</div></div></div>\n',
     );
   });
 
@@ -1540,7 +1559,7 @@ describe("GitHub user-attachment media", () => {
 
 describe("renderMarkdown hex colour codespans", () => {
   it("puts a swatch chip before a six or eight digit hex codespan", () => {
-    expect(renderMarkdown("Use `#FF0080` here.")).toContain(
+    expect(withoutStylex(renderMarkdown("Use `#FF0080` here."))).toContain(
       '<code><span class="md-color-chip" style="background:#ff0080"></span>#FF0080</code>',
     );
     expect(renderMarkdown("`#ff0080cc`")).toContain(
@@ -1574,7 +1593,7 @@ describe("renderMarkdown hex colour codespans", () => {
 
 describe("renderMarkdown math", () => {
   it("emits an inline placeholder carrying the escaped source", () => {
-    const html = renderMarkdown("The area is $\\pi r^2$ here.");
+    const html = withoutStylex(renderMarkdown("The area is $\\pi r^2$ here."));
     expect(html).toContain(
       '<span class="md-math" data-math="\\pi r^2">$\\pi r^2$</span>',
     );

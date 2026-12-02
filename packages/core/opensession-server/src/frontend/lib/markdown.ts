@@ -1,9 +1,10 @@
 import { Marked, type Token, type TokenizerThis, type Tokens } from "marked";
-import { type CalloutIconKind, calloutIconMarkup } from "../components/icons";
+import type { CalloutIconKind } from "../components/icons";
+import { calloutMarkup } from "./callout-block";
 import { BASE_PATH } from "./base";
 import { sanitizeHtmlFragment } from "./html-sanitize";
 import { mediaSizeFromSrc, mediaSizeStyle } from "./media-size";
-import { hexSwatchColor } from "./palette-block";
+import { colorChipMarkup, hexSwatchColor } from "./palette-block";
 import {
   displayMathBlockStart,
   inlineMathStart,
@@ -1660,14 +1661,7 @@ md.use({
       const callout = calloutOf(token);
       if (!callout) return false;
       const { kind, body } = callout;
-      return (
-        `<div class="md-callout md-callout-${kind}">` +
-        `<span class="md-callout-icon">${calloutIconMarkup(kind, 16)}</span>` +
-        `<div class="md-callout-body">` +
-        `<div class="md-callout-title">${CALLOUT_TITLES[kind]}</div>` +
-        this.parser.parse(body) +
-        `</div></div>\n`
-      );
+      return calloutMarkup(kind, CALLOUT_TITLES[kind], this.parser.parse(body));
     },
     link(token: Tokens.Link) {
       // `[PR #5528](https://github.com/…)` is everyday agent output, and the
@@ -1765,8 +1759,7 @@ md.use({
       // A hex colour gets a swatch chip. The style is built from the
       // validated, lowercased hex only, never from the span's raw text.
       const swatch = hexSwatchColor(t);
-      if (swatch)
-        return `<code><span class="md-color-chip" style="background:${swatch}"></span>${attr(t)}</code>`;
+      if (swatch) return `<code>${colorChipMarkup(swatch)}${attr(t)}</code>`;
       return `<code>${attr(t)}</code>`;
     },
     paragraph(token: Tokens.Paragraph) {

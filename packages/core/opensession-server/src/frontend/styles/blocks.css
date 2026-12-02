@@ -1,0 +1,56 @@
+/* ── Rich blocks: what StyleX cannot reach ─────────────────────────
+   Each block's look is StyleX beside its builder (lib/*-block.ts, the
+   slides deck, the artifact frame, lib/callout-block.ts). These rules style
+   DOM those builders do not write, so there is no element to hang a StyleX
+   class on. Each is keyed on a hook class the builder keeps for it. */
+
+/* A callout's body is marked's own markdown, whose last paragraph or list
+   carries no class: it drops its bottom margin inside the card. */
+.md-callout-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* KaTeX's MathML output (lib/math-block.ts): third-party nodes. */
+.md-math-block .katex-display {
+  display: block;
+  margin: 0;
+}
+.md-math-block math {
+  display: block math;
+  margin: 0 auto;
+}
+
+/* A slide's headings are marked's own: sized for the deck. */
+.md-slide h1 {
+  font-size: 1.6em;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.md-slide h2 {
+  font-size: 1.3em;
+}
+
+/* The fence's copy and settings controls (lib/code-copy.ts, styled in
+   base-markdown.css) join an artifact's control row under the frame. They
+   belong to the code controls' own styles and move there with them. */
+.md-code-wrap:has(> .md-artifact-wrap) > .md-code-controls {
+  top: auto;
+  bottom: 10px;
+  right: 0;
+}
+.md-code-wrap:has(> .md-artifact-wrap) .md-code-copy,
+.md-code-wrap:has(> .md-artifact-wrap) .md-code-settings-trigger {
+  width: 28px;
+  height: 28px;
+}
+.md-code-wrap:has(> .md-artifact-wrap) .md-code-settings {
+  top: auto;
+  bottom: 36px;
+}
+@media (hover: none) and (pointer: coarse) {
+  .md-code-wrap:has(> .md-artifact-wrap) .md-code-copy,
+  .md-code-wrap:has(> .md-artifact-wrap) .md-code-settings-trigger {
+    width: 44px;
+    height: 44px;
+  }
+}

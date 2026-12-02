@@ -1364,9 +1364,10 @@ const STROKE_MARKUP =
   `stroke="currentColor" stroke-width="${stroke.strokeWidth}"` +
   ` stroke-linecap="${stroke.strokeLinecap}" stroke-linejoin="${stroke.strokeLinejoin}"`;
 
-function iconMarkup(inner: string, size: number): string {
+function iconMarkup(inner: string, size: number, className?: string): string {
+  const cls = className ? ` class="${className}"` : "";
   return (
-    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"` +
+    `<svg${cls} width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"` +
     ` aria-hidden="true">${inner}</svg>`
   );
 }
@@ -1407,13 +1408,19 @@ export function checkIconMarkup(size = MIN_ICON_SIZE): string {
 }
 
 /** <IconArrowUp> as markup. */
-export function arrowUpIconMarkup(size = MIN_ICON_SIZE): string {
-  return iconMarkup(pathsMarkup(ARROW_UP_PATHS), size);
+export function arrowUpIconMarkup(
+  size = MIN_ICON_SIZE,
+  className?: string,
+): string {
+  return iconMarkup(pathsMarkup(ARROW_UP_PATHS), size, className);
 }
 
 /** <IconArrowDown> as markup. */
-export function arrowDownIconMarkup(size = MIN_ICON_SIZE): string {
-  return iconMarkup(pathsMarkup(ARROW_DOWN_PATHS), size);
+export function arrowDownIconMarkup(
+  size = MIN_ICON_SIZE,
+  className?: string,
+): string {
+  return iconMarkup(pathsMarkup(ARROW_DOWN_PATHS), size, className);
 }
 
 // ── Callout glyphs ─────────────────────────────────────────────────────────
@@ -1449,26 +1456,40 @@ export type CalloutIconKind =
   | "warning"
   | "caution";
 
-/** The callout title glyph for one admonition kind, as markup. */
+/** The callout title glyph for one admonition kind, as markup. `className`
+ *  lands on the `<svg>`; `strokeWidth` replaces the shared 1.5 on every
+ *  stroke (a callout's white glyph on a bright plate reads thinner). */
 export function calloutIconMarkup(
   kind: CalloutIconKind,
   size = MIN_ICON_SIZE,
+  { className, strokeWidth }: { className?: string; strokeWidth?: number } = {},
 ): string {
+  const markup = calloutIconBody(kind);
+  const inner =
+    strokeWidth === undefined
+      ? markup
+      : markup.replaceAll(
+          `stroke-width="${stroke.strokeWidth}"`,
+          `stroke-width="${strokeWidth}"`,
+        );
+  return iconMarkup(inner, size, className);
+}
+
+function calloutIconBody(kind: CalloutIconKind): string {
   switch (kind) {
     case "note":
-      return iconMarkup(
+      return (
         `<circle cx="12" cy="12" r="7.25" ${STROKE_MARKUP}/>` +
-          pathsMarkup(INFO_CIRCLE_PATHS),
-        size,
+        pathsMarkup(INFO_CIRCLE_PATHS)
       );
     case "tip":
-      return iconMarkup(pathsMarkup(LIGHTBULB_PATHS), size);
+      return pathsMarkup(LIGHTBULB_PATHS);
     case "important":
-      return iconMarkup(pathsMarkup(REPORT_PATHS), size);
+      return pathsMarkup(REPORT_PATHS);
     case "warning":
-      return iconMarkup(pathsMarkup(WARNING_TRIANGLE_PATHS), size);
+      return pathsMarkup(WARNING_TRIANGLE_PATHS);
     case "caution":
-      return iconMarkup(pathsMarkup(OCTAGON_ALERT_PATHS), size);
+      return pathsMarkup(OCTAGON_ALERT_PATHS);
   }
 }
 
@@ -1529,9 +1550,13 @@ export function chevronLeftIconMarkup(size = MIN_ICON_SIZE): string {
   return iconMarkup(pathsMarkup([CHEVRON_LEFT_PATH]), size);
 }
 
-/** <IconChevronRight> as markup: the fold caret on a JSON tree row. */
-export function chevronRightIconMarkup(size = MIN_ICON_SIZE): string {
-  return iconMarkup(pathsMarkup([CHEVRON_RIGHT_PATH]), size);
+/** <IconChevronRight> as markup: the fold caret on a JSON tree row.
+ *  `className` lands on the `<svg>` (the caret turns with its row). */
+export function chevronRightIconMarkup(
+  size = MIN_ICON_SIZE,
+  className?: string,
+): string {
+  return iconMarkup(pathsMarkup([CHEVRON_RIGHT_PATH]), size, className);
 }
 
 /** <IconFile> as markup. */

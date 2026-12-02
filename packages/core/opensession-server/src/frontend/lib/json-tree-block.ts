@@ -16,10 +16,306 @@
  * a folded node's children on first expand.
  */
 
+import * as stylex from "@stylexjs/stylex";
 import { z } from "zod";
 import { chevronRightIconMarkup } from "../components/icons";
-import type { FenceUpgrader } from "./fence-upgraders";
 import { buttonMarkup } from "../ui/markup";
+import { classString } from "../ui/sx";
+import {
+  color,
+  corner,
+  focus,
+  font,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { jsonInk, richBlock } from "./blocks.stylex";
+import type { FenceUpgrader } from "./fence-upgraders";
+
+/**
+ * A condition that holds wherever the block renders (inside a message), at
+ * (0,2,0): it outranks base-markdown.css's `.markdown <el>` rules and ties
+ * `.markdown .md-code-well` for the block's own elements, as the old
+ * `.markdown .md-…` selectors did. Each use repeats a default value; it falls
+ * away once those prose rules move onto marked's own elements.
+ */
+const PROSE = ":is(.markdown *)";
+/** The same at (0,2,2), which ties the light theme's
+ *  `html[data-theme] .markdown pre`. */
+const PROSE_PRE = ":is(html .markdown pre)";
+
+/** The wrapper's wrap toggle (lib/code-copy.ts) set to unwrapped: it reaches
+ *  the nested <pre> and long string values. */
+const UNWRAPPED = ':is([data-wrapped="false"] *)';
+/** A node that is folded, and one that is open. */
+const FOLDED = ':is([data-open="false"] > *)';
+const OPEN_ROW_PART = ':is([data-open="true"] > * > *)';
+
+/**
+ * The block wears the code well (`md-code-well`, base-markdown.css) and stays
+ * inside the copy control's wrapper, so the controls sit over its header at
+ * the same top-right they take on a fence. Inside a message the prose rules
+ * (`.markdown .md-code-well`, `.markdown pre`, `.markdown ul`) outrank one
+ * StyleX class, so the values the tree replaces repeat under `prose`.
+ *
+ * The value inks are shiki's own for JSON (`jsonInk` in lib/blocks.stylex.ts,
+ * pinned by json-tree-block.test.ts): a folded tree and the raw text under
+ * the Raw toggle have to be the same colours or the toggle reads as a theme
+ * change.
+ */
+const styles = stylex.create({
+  block: {
+    padding: { default: 0, [PROSE]: 0 },
+    whiteSpace: { default: "normal", [PROSE]: "normal" },
+    overflow: { default: "hidden", [PROSE]: "hidden" },
+    fontFamily: { default: font.mono, [PROSE]: font.mono },
+    fontSize: { default: richBlock.jsonSize, [PROSE]: richBlock.jsonSize },
+    lineHeight: {
+      default: richBlock.jsonLeading,
+      [PROSE]: richBlock.jsonLeading,
+    },
+  },
+  // The fence's own <pre> travels inside the block for the copy control and
+  // the Raw view; while the tree shows it is out of layout entirely. Once
+  // shown it is the block's content, not a second well inside the first.
+  raw: {
+    display: { default: null, ':is([data-view="tree"] > *)': "none" },
+    margin: { default: 0, [PROSE_PRE]: 0 },
+    borderWidth: { default: 0, [PROSE_PRE]: 0 },
+    borderStyle: { default: "none", [PROSE_PRE]: "none" },
+    borderColor: { default: "currentColor", [PROSE_PRE]: "currentColor" },
+    borderRadius: { default: 0, [PROSE_PRE]: 0 },
+    backgroundColor: { default: "transparent", [PROSE_PRE]: "transparent" },
+    fontSize: { default: "inherit", [PROSE_PRE]: "inherit" },
+    whiteSpace: { default: null, [UNWRAPPED]: "pre" },
+    overflowWrap: { default: null, [UNWRAPPED]: "normal" },
+  },
+  // Header: the view toggle on the left, room for the wrapper's copy and
+  // settings controls on the right (their width, base-markdown.css). Touch
+  // grows those controls to 44px, so the header makes room for them.
+  head: {
+    "--code-pad-right": {
+      default: richBlock.codePadRight,
+      [richBlock.coarse]: richBlock.codePadRightCoarse,
+    },
+    display: "flex",
+    alignItems: "center",
+    gap: space.s10,
+    minHeight: {
+      default: richBlock.touch44,
+      [richBlock.coarse]: richBlock.jsonHeadCoarse,
+    },
+    paddingBlock: space.s6,
+    paddingLeft: space.s10,
+    paddingRight: "var(--code-pad-right)",
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: richBlock.codeWellLine,
+    fontFamily: richBlock.sans,
+    fontSize: text.meta,
+    color: color.faint,
+  },
+  views: {
+    display: "inline-flex",
+    flex: "none",
+    padding: space.s2,
+    borderRadius: richBlock.viewsRadius,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.hover,
+  },
+  view: {
+    minHeight: {
+      default: richBlock.jsonView,
+      [richBlock.coarse]: richBlock.jsonViewCoarse,
+    },
+    paddingBlock: space.s2,
+    paddingInline: {
+      default: richBlock.jsonViewPad,
+      [richBlock.coarse]: space.s12,
+    },
+    borderWidth: 0,
+    borderStyle: "none",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: "transparent",
+      ':is([aria-pressed="true"])': color.segmentedKnob,
+    },
+    boxShadow: {
+      default: null,
+      ':is([aria-pressed="true"])': richBlock.knobEdge,
+    },
+    color: {
+      default: color.dim,
+      ":hover": color.fg,
+      ':is([aria-pressed="true"])': color.fg,
+    },
+    font: "inherit",
+    fontWeight: weight.medium,
+    cursor: "pointer",
+    transitionProperty: "background, color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    outline: { default: null, ":focus-visible": richBlock.focusAccent },
+    outlineOffset: { default: null, ":focus-visible": focus.offset },
+  },
+  summary: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  // The tree. Every row leaves a caret slot on the left so keys line up
+  // whether or not the row folds; nesting indents by a fixed step.
+  body: {
+    display: { default: null, ':is([data-view="raw"] > *)': "none" },
+    paddingTop: space.s8,
+    paddingInline: space.s12,
+    paddingBottom: space.s10,
+    overflowX: "auto",
+  },
+  list: {
+    display: { default: null, [FOLDED]: "none" },
+    margin: { default: 0, [PROSE]: 0 },
+    padding: { default: 0, [PROSE]: 0 },
+    listStyle: "none",
+  },
+  nestedList: {
+    paddingLeft: { default: space.s16, [PROSE]: space.s16 },
+  },
+  node: { margin: { default: 0, [PROSE]: 0 } },
+  // Touch: a folding row is a 44px target along its whole width, not only at
+  // the caret. A leaf row is not a target, so it only opens up enough to read.
+  row: {
+    position: "relative",
+    minHeight: {
+      default: richBlock.jsonRow,
+      [richBlock.coarse]: {
+        default: richBlock.control28,
+        ":is([data-open] > *)": richBlock.touch44,
+      },
+    },
+    display: { default: null, [richBlock.coarse]: "flex" },
+    alignItems: { default: null, [richBlock.coarse]: "center" },
+    flexWrap: { default: null, [richBlock.coarse]: "wrap" },
+    paddingLeft: richBlock.jsonRow,
+    overflowWrap: "anywhere",
+  },
+  end: {
+    display: {
+      default: null,
+      [richBlock.coarse]: "flex",
+      [FOLDED]: "none",
+    },
+    alignItems: { default: null, [richBlock.coarse]: "center" },
+    minHeight: { default: null, [richBlock.coarse]: richBlock.control28 },
+    paddingLeft: richBlock.jsonRow,
+  },
+  caret: {
+    position: "absolute",
+    top: 0,
+    left: { default: richBlock.caretNudge, [richBlock.coarse]: 0 },
+    right: { default: null, [richBlock.coarse]: 0 },
+    bottom: { default: null, [richBlock.coarse]: 0 },
+    display: "grid",
+    placeItems: "center",
+    justifyItems: { default: null, [richBlock.coarse]: "start" },
+    width: { default: richBlock.jsonRow, [richBlock.coarse]: "auto" },
+    height: { default: richBlock.jsonRow, [richBlock.coarse]: "auto" },
+    padding: 0,
+    paddingLeft: { default: null, [richBlock.coarse]: richBlock.caretNudgeIn },
+    borderWidth: 0,
+    borderStyle: "none",
+    borderRadius: richBlock.caretRadius,
+    ["cornerShape"]: corner.squircle,
+    // Hover only where there is one: on touch a tapped row would keep the
+    // wash after the finger lifts.
+    backgroundColor: {
+      default: "transparent",
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+    color: {
+      default: color.faint,
+      ":hover": { default: null, [media.hover]: color.fg },
+    },
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": richBlock.focusAccent },
+    outlineOffset: { default: null, ":focus-visible": focus.offset },
+  },
+  caretGlyph: {
+    transitionProperty: "rotate",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    rotate: { default: null, ':is([data-open="true"] > * > * > *)': "90deg" },
+  },
+  count: {
+    display: { default: null, [OPEN_ROW_PART]: "none" },
+    marginBlock: 0,
+    marginInline: space.s6,
+    fontFamily: richBlock.sans,
+    fontSize: text.meta,
+    color: color.faint,
+  },
+  close: { display: { default: null, [OPEN_ROW_PART]: "none" } },
+  key: {
+    color: {
+      default: jsonInk.keyDark,
+      ':is(html[data-theme="light"] *)': jsonInk.keyLight,
+    },
+  },
+  index: { color: color.faint },
+  // `pre` keeps the space after the colon when the row is a flex line on
+  // touch, where each span is its own item and trailing space would drop.
+  punct: { color: color.dim, whiteSpace: "pre" },
+  string: {
+    color: {
+      default: jsonInk.stringDark,
+      ':is(html[data-theme="light"] *)': jsonInk.stringLight,
+    },
+    whiteSpace: { default: "pre-wrap", [UNWRAPPED]: "pre" },
+    overflowWrap: { default: null, [UNWRAPPED]: "normal" },
+  },
+  constant: {
+    color: {
+      default: jsonInk.constantDark,
+      ':is(html[data-theme="light"] *)': jsonInk.constantLight,
+    },
+  },
+});
+
+/**
+ * The class each part of the tree wears. The `md-json-*` hooks kept here are
+ * the ones the block's own click handler and `setView` find nodes by.
+ */
+export const jsonTreeClass = {
+  block: classString(styles.block),
+  raw: classString(styles.raw),
+  head: `md-json-head ${classString(styles.head)}`,
+  views: classString(styles.views),
+  view: `md-json-view ${classString(styles.view)}`,
+  summary: classString(styles.summary),
+  body: classString(styles.body),
+  list: classString(styles.list),
+  nestedList: classString(styles.list, styles.nestedList),
+  node: `md-json-node ${classString(styles.node)}`,
+  row: `md-json-row ${classString(styles.row)}`,
+  end: classString(styles.end),
+  caret: `md-json-caret ${classString(styles.caret)}`,
+  caretGlyph: classString(styles.caretGlyph),
+  count: classString(styles.count),
+  key: classString(styles.key),
+  index: classString(styles.index),
+  punct: classString(styles.punct),
+  close: classString(styles.punct, styles.close),
+  string: classString(styles.string),
+  constant: classString(styles.constant),
+};
+const c = jsonTreeClass;
 
 /** A fence with more lines than this is worth folding. */
 export const JSON_TREE_MIN_LINES = 30;
@@ -157,21 +453,21 @@ const BARE_KEY = /^[A-Za-z_$][\w$]*$/;
 function labelHtml(label: RowLabel): string {
   if (label === null) return "";
   if (label.kind === "index")
-    return `<span class="md-json-index">${label.index}</span><span class="md-json-punct">: </span>`;
+    return `<span class="${c.index}">${label.index}</span><span class="${c.punct}">: </span>`;
   const text = BARE_KEY.test(label.key) ? label.key : JSON.stringify(label.key);
-  return `<span class="md-json-key">${escapeHtml(text)}</span><span class="md-json-punct">: </span>`;
+  return `<span class="${c.key}">${escapeHtml(text)}</span><span class="${c.punct}">: </span>`;
 }
 
 function leafHtml(node: Exclude<JsonNode, JsonContainer>): string {
   switch (node.kind) {
     case "string":
-      return `<span class="md-json-string">${escapeHtml(JSON.stringify(node.value))}</span>`;
+      return `<span class="${c.string}">${escapeHtml(JSON.stringify(node.value))}</span>`;
     case "number":
-      return `<span class="md-json-number">${String(node.value)}</span>`;
+      return `<span class="${c.constant}">${String(node.value)}</span>`;
     case "boolean":
-      return `<span class="md-json-keyword">${String(node.value)}</span>`;
+      return `<span class="${c.constant}">${String(node.value)}</span>`;
     case "null":
-      return `<span class="md-json-keyword">null</span>`;
+      return `<span class="${c.constant}">null</span>`;
   }
 }
 
@@ -189,7 +485,7 @@ export function renderJsonChildrenHtml(
   }
   const rest = rows.length - JSON_TREE_MAX_CHILDREN;
   if (rest > 0) {
-    html += `<li class="md-json-node md-json-more"><div class="md-json-row"><span class="md-json-count">${rest} more in the raw view</span></div></li>`;
+    html += `<li class="${c.node}"><div class="${c.row}"><span class="${c.count}">${rest} more in the raw view</span></div></li>`;
   }
   return html;
 }
@@ -206,60 +502,60 @@ export function renderJsonNodeHtml(
   depth: number,
 ): string {
   if (!isJsonContainer(node)) {
-    return `<li class="md-json-node" data-kind="${node.kind}"><div class="md-json-row">${labelHtml(label)}${leafHtml(node)}</div></li>`;
+    return `<li class="${c.node}" data-kind="${node.kind}"><div class="${c.row}">${labelHtml(label)}${leafHtml(node)}</div></li>`;
   }
   const [open, close] = node.kind === "array" ? ["[", "]"] : ["{", "}"];
   if (childCount(node) === 0) {
-    return `<li class="md-json-node" data-kind="${node.kind}"><div class="md-json-row">${labelHtml(label)}<span class="md-json-punct">${open}${close}</span></div></li>`;
+    return `<li class="${c.node}" data-kind="${node.kind}"><div class="${c.row}">${labelHtml(label)}<span class="${c.punct}">${open}${close}</span></div></li>`;
   }
   const expanded = depth < JSON_TREE_COLLAPSE_DEPTH;
   const pathAttr = escapeHtml(JSON.stringify(path));
   const caret = buttonMarkup(
-    "md-json-caret",
+    c.caret,
     {
       "aria-expanded": String(expanded),
       "aria-label": expanded ? "Collapse" : "Expand",
     },
-    chevronRightIconMarkup(),
+    chevronRightIconMarkup(undefined, c.caretGlyph),
   );
   const summary =
-    `<span class="md-json-punct">${open}</span>` +
-    `<span class="md-json-count">${containerSummary(node)}</span>` +
-    `<span class="md-json-punct md-json-close">${close}</span>`;
+    `<span class="${c.punct}">${open}</span>` +
+    `<span class="${c.count}">${containerSummary(node)}</span>` +
+    `<span class="${c.close}">${close}</span>`;
   const children = expanded
-    ? `<ul class="md-json-list">${renderJsonChildrenHtml(node, path, depth)}</ul>`
+    ? `<ul class="${c.nestedList}">${renderJsonChildrenHtml(node, path, depth)}</ul>`
     : "";
   return (
-    `<li class="md-json-node" data-kind="${node.kind}" data-open="${expanded}"${expanded ? "" : " data-lazy"} data-path="${pathAttr}">` +
-    `<div class="md-json-row">${caret}${labelHtml(label)}${summary}</div>` +
+    `<li class="${c.node}" data-kind="${node.kind}" data-open="${expanded}"${expanded ? "" : " data-lazy"} data-path="${pathAttr}">` +
+    `<div class="${c.row}">${caret}${labelHtml(label)}${summary}</div>` +
     children +
-    `<div class="md-json-end"><span class="md-json-punct">${close}</span></div>` +
+    `<div class="${c.end}"><span class="${c.punct}">${close}</span></div>` +
     `</li>`
   );
 }
 
 /** The whole tree, root expanded. */
 export function renderJsonTreeHtml(root: JsonContainer): string {
-  return `<ul class="md-json-list">${renderJsonNodeHtml(root, null, [], 0)}</ul>`;
+  return `<ul class="${c.list}">${renderJsonNodeHtml(root, null, [], 0)}</ul>`;
 }
 
 /** The header: the Tree / Raw toggle and the root's summary. */
 export function renderJsonHeadHtml(root: JsonContainer): string {
   return (
-    `<div class="md-json-head">` +
-    `<div class="md-json-views" role="group" aria-label="View">` +
+    `<div class="${c.head}">` +
+    `<div class="${c.views}" role="group" aria-label="View">` +
     buttonMarkup(
-      "md-json-view",
+      c.view,
       { "data-view": "tree", "aria-pressed": "true" },
       "Tree",
     ) +
     buttonMarkup(
-      "md-json-view",
+      c.view,
       { "data-view": "raw", "aria-pressed": "false" },
       "Raw",
     ) +
     `</div>` +
-    `<span class="md-json-summary">${containerSummary(root)}</span>` +
+    `<span class="${c.summary}">${containerSummary(root)}</span>` +
     `</div>`
   );
 }
@@ -303,7 +599,7 @@ async function highlightRaw(
   const shikiPre = tpl.content.firstElementChild;
   const plain = block.querySelector(":scope > pre");
   if (!(shikiPre instanceof HTMLElement) || !plain) return;
-  shikiPre.classList.add("md-code", "md-json-raw");
+  shikiPre.classList.add("md-code", ...c.raw.split(" "));
   // The well is the block's; keep only shiki's ink (see MarkdownBody).
   shikiPre.style.backgroundColor = "";
   plain.replaceWith(shikiPre);
@@ -329,7 +625,7 @@ function toggleNode(
     const node = path ? jsonAtPath(root, path) : undefined;
     if (!path || node === undefined || !isJsonContainer(node)) return;
     const list = document.createElement("ul");
-    list.className = "md-json-list";
+    list.className = c.nestedList;
     list.innerHTML = renderJsonChildrenHtml(node, path, path.length);
     li.querySelector(":scope > .md-json-row")?.after(list);
     li.removeAttribute("data-lazy");
@@ -353,11 +649,11 @@ export const jsonTreeUpgrader: FenceUpgrader = {
     await Promise.resolve();
     if (!alive() || !root.contains(pre)) return false;
     const block = document.createElement("div");
-    block.className = "md-json-tree md-code-well";
+    block.className = `md-code-well ${c.block}`;
     block.dataset.view = "tree";
     block.innerHTML =
       renderJsonHeadHtml(tree) +
-      `<div class="md-json-body">${renderJsonTreeHtml(tree)}</div>`;
+      `<div class="${c.body}">${renderJsonTreeHtml(tree)}</div>`;
     let highlighted = false;
     block.addEventListener("click", (event) => {
       const target = event.target instanceof Element ? event.target : null;
@@ -376,7 +672,7 @@ export const jsonTreeUpgrader: FenceUpgrader = {
       const li = caret?.closest<HTMLElement>("li.md-json-node");
       if (caret && li && block.contains(li)) toggleNode(li, caret, tree);
     });
-    pre.classList.add("md-json-raw");
+    pre.classList.add(...c.raw.split(" "));
     pre.replaceWith(block);
     block.append(pre);
     return true;

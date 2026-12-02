@@ -12,7 +12,18 @@
  * that width changes, until the reader drags the grip.
  */
 
+import * as stylex from "@stylexjs/stylex";
 import { expandIconMarkup } from "../components/icons";
+import { classString } from "../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  focus,
+  radius,
+  space,
+  stroke,
+} from "../ui/tokens.stylex";
 import {
   ARTIFACT_DEFAULT_HEIGHT,
   ARTIFACT_PROBE_SANDBOX,
@@ -25,10 +36,153 @@ import {
 } from "./artifact-document";
 import { openBlockExpand } from "./block-expand";
 import type { UpgradeRoot } from "./fence-upgraders";
+import { ARTIFACT_FRAME_CLASS, FRAME_CLASS } from "./artifact-frame-class";
+import { artifactMarker, richBlock } from "./blocks.stylex";
 import { readHtmlTheme } from "./html-theme";
 
+/**
+ * A condition that holds wherever the block renders (inside a message), at
+ * (0,2,0): it outranks base-markdown.css's `.markdown <el>` rules and ties
+ * `.markdown .md-code-well` for the block's own elements, as the old
+ * `.markdown .md-…` selectors did. Each use repeats a default value; it falls
+ * away once those prose rules move onto marked's own elements.
+ */
+const PROSE = ":is(.markdown *)";
+
+/** Hooks: `releaseArtifactBlocks` finds every block by the wrap's, the grip
+ *  and the autosizer find the frame by the frame's (it is swapped on a
+ *  navigation), and the code controls' placement under the block in
+ *  styles/blocks.css keys on the wrap's. */
 const WRAP_CLASS = "md-artifact-wrap";
-const FRAME_CLASS = "md-artifact-frame";
+
+/** The wrapper's wrap toggle (lib/code-copy.ts) set to unwrapped. */
+const UNWRAPPED = ':is([data-wrapped="false"] *)';
+const SOURCE_VIEW = ':is([data-view="source"] > *)';
+
+/**
+ * A sandboxed frame that reads as part of the reply: no border or header,
+ * the page on the transcript's background, sized to its document. The
+ * controls sit in a quiet row under it, never over the page: a document in a
+ * frame takes the pointer, so the page around it never sees a hover there and
+ * cannot reveal anything on one. Source and expand sit at the row's right,
+ * beside the fence's copy controls (lib/code-copy.ts), which move down into
+ * the same row. The fence's own <pre> stays inside the block, hidden, for the
+ * Source view and the copy control.
+ */
+const styles = stylex.create({
+  wrap: {
+    position: "relative",
+    marginTop: space.s2,
+    marginInline: 0,
+    marginBottom: space.s8,
+    paddingBottom: {
+      default: controlHeight.md,
+      [richBlock.coarse]: richBlock.touch44,
+    },
+  },
+  head: {
+    position: "absolute",
+    bottom: 0,
+    right: {
+      default: richBlock.artifactHeadEnd,
+      [richBlock.coarse]: richBlock.artifactHeadEndCoarse,
+    },
+    display: "flex",
+    alignItems: "center",
+    gap: space.s4,
+    height: {
+      default: controlHeight.md,
+      [richBlock.coarse]: richBlock.touch44,
+    },
+    fontSize: richBlock.noteText,
+    lineHeight: richBlock.metricFigureLeading,
+  },
+  button: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s4,
+    height: {
+      default: richBlock.control28,
+      [richBlock.coarse]: richBlock.touch44,
+    },
+    paddingBlock: 0,
+    paddingInline: { default: space.s8, [richBlock.coarse]: space.s12 },
+    borderWidth: 0,
+    borderStyle: "none",
+    borderRadius: richBlock.artifactButtonRadius,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: "transparent",
+      ":hover": color.hover,
+      ':is([aria-pressed="true"])': color.hover,
+    },
+    color: {
+      default: color.faint,
+      ":hover": color.dim,
+      ':is([aria-pressed="true"])': color.dim,
+    },
+    font: "inherit",
+    fontSize: richBlock.noteText,
+    cursor: "pointer",
+    outline: { default: null, ":focus-visible": richBlock.focusAccent },
+    outlineOffset: { default: null, ":focus-visible": richBlock.focusOffset1 },
+  },
+  // Square: on touch the row's padding comes back with the 44px box.
+  expand: {
+    width: {
+      default: richBlock.control28,
+      [richBlock.coarse]: richBlock.touch44,
+    },
+    paddingInline: { default: 0, [richBlock.coarse]: space.s12 },
+    justifyContent: "center",
+  },
+  body: {
+    position: "relative",
+    display: { default: null, [SOURCE_VIEW]: "none" },
+  },
+  grip: {
+    display: "block",
+    position: "relative",
+    width: "100%",
+    height: { default: space.s12, [richBlock.coarse]: space.s24 },
+    padding: 0,
+    borderWidth: 0,
+    borderStyle: "none",
+    backgroundColor: "transparent",
+    cursor: "ns-resize",
+    outline: { default: null, ":focus-visible": richBlock.focusAccent },
+    outlineOffset: { default: null, ":focus-visible": focus.insetOffset },
+    "::after": {
+      content: '""',
+      position: "absolute",
+      left: "50%",
+      top: "50%",
+      width: richBlock.grabberWidth,
+      height: stroke.bar,
+      marginTop: richBlock.grabberHalfHeight,
+      marginRight: 0,
+      marginBottom: 0,
+      marginLeft: richBlock.grabberHalfWidth,
+      borderRadius: radius.capsule,
+      backgroundColor: color.dim,
+      opacity: {
+        default: richBlock.faded40,
+        ":hover": richBlock.gripLit,
+        ":focus-visible": richBlock.gripLit,
+      },
+    },
+  },
+  // The Source view: the fence in its own well, its first line below the
+  // controls. `prose.any` outranks `.markdown pre`'s margin, as the block's own
+  // rule did; a document's (`.markdown.markdown-doc pre`) still wins.
+  pre: {
+    display: { default: "none", [SOURCE_VIEW]: "block" },
+    margin: { default: 0, [PROSE]: 0 },
+    whiteSpace: { default: null, [UNWRAPPED]: "pre" },
+    overflowWrap: { default: null, [UNWRAPPED]: "normal" },
+  },
+});
+
 const FRAME_SELECTOR = `iframe.${FRAME_CLASS}`;
 const PROBE_TIMEOUT_MS = 4000;
 
@@ -59,7 +213,7 @@ function frameSpec(source: string, lang: string): FrameSpec {
  */
 function createFrame(spec: FrameSpec): HTMLIFrameElement {
   const frame = document.createElement("iframe");
-  frame.className = FRAME_CLASS;
+  frame.className = ARTIFACT_FRAME_CLASS;
   frame.title = `${spec.label} preview`;
   // The attribute is set before srcdoc so the document never loads outside
   // the sandbox.
@@ -231,16 +385,16 @@ export function mountArtifactBlock(
 ): void {
   const spec = frameSpec(source, lang);
   const wrap = document.createElement("div");
-  wrap.className = WRAP_CLASS;
+  wrap.className = `${WRAP_CLASS} ${classString(styles.wrap, artifactMarker)}`;
   wrap.dataset.view = "preview";
   wrap.setAttribute("role", "figure");
   wrap.setAttribute("aria-label", spec.label);
 
   const head = document.createElement("div");
-  head.className = "md-artifact-head";
+  head.className = classString(styles.head);
   const sourceToggle = document.createElement("button");
   sourceToggle.type = "button";
-  sourceToggle.className = "md-artifact-btn";
+  sourceToggle.className = classString(styles.button);
   sourceToggle.textContent = "Source";
   sourceToggle.setAttribute("aria-pressed", "false");
   sourceToggle.addEventListener("click", () => {
@@ -249,7 +403,7 @@ export function mountArtifactBlock(
     sourceToggle.setAttribute("aria-pressed", String(!showing));
   });
   const expand = button(
-    "md-artifact-btn md-artifact-expand",
+    classString(styles.button, styles.expand),
     `Expand ${spec.label.toLowerCase()}`,
     expandIconMarkup(16),
   );
@@ -268,9 +422,9 @@ export function mountArtifactBlock(
   head.append(sourceToggle, expand);
 
   const body = document.createElement("div");
-  body.className = "md-artifact-body";
+  body.className = classString(styles.body);
   const frame = createFrame(spec);
-  const grip = button("md-artifact-grip", "Resize preview", "");
+  const grip = button(classString(styles.grip), "Resize preview", "");
   body.append(frame, grip);
   attachGrip(grip, body, wrap);
 
@@ -278,6 +432,7 @@ export function mountArtifactBlock(
   // other way round, `pre` has already left the document by the time it
   // is asked to be replaced.
   pre.replaceWith(wrap);
+  pre.classList.add(...classString(styles.pre).split(" "));
   wrap.append(head, body, pre);
 
   // Until the probe answers, an SVG takes its declared aspect ratio and
