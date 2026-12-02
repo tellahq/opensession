@@ -139,3 +139,13 @@ test("the In filter keeps to a direct message by the other person", () => {
     ),
   ).toBe("plan with Ada");
 });
+
+test("a past search in a group message reads with its people", () => {
+  expect(
+    searchLabel(
+      "plan in:<#G1>",
+      (id) => (id === "G1" ? { people: "Ada, Grace" } : undefined),
+      () => undefined,
+    ),
+  ).toBe("plan with Ada, Grace");
+});
