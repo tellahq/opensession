@@ -25,9 +25,6 @@ export const color = stylex.defineConsts({
   control: "var(--control-surface)",
   button: "var(--button-surface)",
   popup: "var(--popup-surface)",
-  /** A dashboard card's paper at full strength (`[data-viz-card]`): what a
-   *  part pinned inside one paints so content scrolls under it unseen. */
-  cardFill: "var(--viz-card-fill, var(--bg-raised))",
   /** The popup surface held up to the light: translucent where the platform
    *  can blur behind it, solid where it cannot. */
   popupGlass: "var(--popup-glass)",
@@ -355,6 +352,8 @@ export const opacity = stylex.defineConsts({
   pressedText: "0.6",
   /** The full ring behind a spinner's arc: there, but well behind it. */
   spinnerTrack: "0.25",
+  /** SpinnerHalo's arc, a little see-through over the glyph's ink. */
+  spinnerHalo: "0.9",
 });
 
 export const motion = stylex.defineConsts({
@@ -544,6 +543,9 @@ export const geometry = stylex.defineConsts({
   countBadge: "16px",
   countBadgePhone: "18px",
   countBadgeOffset: "-2px",
+  /** SpinnerHalo: the 20px spinner grown to 22px, so its arc clears a 20px
+   *  glyph's own outline. */
+  spinnerHaloScale: "1.1",
   switchTrackW: "54px",
   switchTrackH: "24px",
   switchThumbW: "32px",

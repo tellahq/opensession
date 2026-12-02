@@ -20,7 +20,11 @@ import {
   type FormatKind,
 } from "../../lib/channel-format";
 import { noAutofill } from "../../lib/composer-autofill";
-import { readDraft, saveDraft } from "../../lib/channel-drafts";
+import {
+  readDraft,
+  saveDraft,
+  useChannelDrafts,
+} from "../../lib/channel-drafts";
 import {
   broadcastMatches,
   channelContextAt,
@@ -371,6 +375,21 @@ export function ChannelComposer({
     setDraftText(value);
     if (draftOf) saveDraft(draftOf.channelId, draftOf.thread, value, picked);
   }
+
+  // A draft synced from another device shows in a box you aren't typing
+  // in, as Slack's does; the box you're in keeps what you typed.
+  const drafts = useChannelDrafts();
+  const adoptSynced = useEffectEvent(() => {
+    const el = textRef.current;
+    if (!draftOf || initial || sending || !el) return;
+    if (document.activeElement === el) return;
+    const saved = readDraft(draftOf.channelId, draftOf.thread);
+    const text = saved?.text ?? "";
+    if (text === draft) return;
+    setDraftText(text);
+    setMentions(new Map(saved?.mentions));
+  });
+  useEffect(() => adoptSynced(), [drafts]);
 
   function loadPeople() {
     if (users.length) return;

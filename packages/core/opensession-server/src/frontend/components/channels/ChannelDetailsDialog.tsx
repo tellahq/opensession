@@ -368,7 +368,7 @@ function PinsList({
     <div {...stylex.props(styles.pins)}>
       {pins.reconnect && (
         <InlineAlert appearance="plain">
-          Reconnect Slack in Settings, Account to see bookmarks and pins.
+          Reconnect Slack in Settings, Connections to see bookmarks and pins.
         </InlineAlert>
       )}
       {pins.bookmarks.length > 0 && (

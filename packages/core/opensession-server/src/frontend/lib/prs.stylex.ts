@@ -22,10 +22,6 @@ export const prScale = stylex.defineConsts({
   /** The PR preview dialog's top bar. */
   previewBar: "52px",
   previewBarPhone: "56px",
-  /** The arc around a building preview's globe: the 20px spinner grown to
-   *  22px, a little see-through. */
-  ringScale: "1.1",
-  ringOpacity: "0.9",
   /** One digit's width: the merge undo countdown's rolling slot. */
   digit: "1ch",
   /** The Link PR popover: 380px, or the window less 8px a side. */

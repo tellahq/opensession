@@ -175,12 +175,20 @@ export async function bootstrapUserAuthOnConnect(
       const existing = team.find(
         (m) => typeof m.github === "string" && m.github.toLowerCase() === key,
       );
+      // Whoever turns sign-in on runs the instance: they are its Owner
+      // when it has none yet (roles.ts).
+      const hasOwner = team.some((m) => m.role === "owner");
       if (existing) {
         existing.github = login;
         if (typeof existing.name !== "string" || !existing.name.trim())
           existing.name = name?.trim() || login;
+        if (!hasOwner) existing.role = "owner";
       } else {
-        team.push({ name: name?.trim() || login, github: login });
+        team.push({
+          name: name?.trim() || login,
+          github: login,
+          ...(hasOwner ? {} : { role: "owner" }),
+        });
       }
       (config.identity as Record<string, unknown>).team = team;
       // Preflight: refuse to flip the gate unless the github login is now

@@ -1,71 +1,13 @@
-// The Desk: your standing coordinator session, pinned at the top of the
-// sessions list. The server owns one per person (src/server/desk.ts) and
-// creates it on first use, so the row asks for it only when it is opened.
+// The Desk: a standing coordinator session per person (src/server/desk.ts),
+// which the native app's voice calls and old links still open. The web's
+// first row is Needs you instead: everything waiting on you, read from the
+// Desk's live state endpoint, which needs no model to build.
 
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import { getCurrentUser } from "../components/UserPicker";
 import { request } from "./api/request";
 import { DeskTextNavigationClient } from "./desk-text-navigation-client";
-import type { UnifiedSession } from "./types";
-
-const ensureResponseSchema = z.object({ sessionId: z.string().min(1) });
-
-/** What opening the Desk needs: its id, and the session itself when the
- *  server sent it, so the app can show it without waiting for the list
- *  (the list leaves the Desk out). */
-export interface DeskHandle {
-  id: string;
-  session: UnifiedSession | null;
-}
-
-// Held for the page's life only: a stored id could name another account's
-// Desk after a sign-in switch. The list learns it again from the first
-// session it sees marked `desk`, or from opening the row.
-let deskId: string | null = null;
-let resolved: { user: string; handle: DeskHandle } | null = null;
-let pending: Promise<DeskHandle> | null = null;
-const listeners = new Set<() => void>();
-
-function remember(id: string) {
-  if (id === deskId) return;
-  deskId = id;
-  for (const listener of listeners) listener();
-}
-
-/**
- * The Desk session, creating it the first time. The first answer is kept for
- * the page, so every later open is immediate; a sign-in switch asks again.
- */
-export function ensureDesk(): Promise<DeskHandle> {
-  const user = getCurrentUser();
-  if (resolved?.user === user) return Promise.resolve(resolved.handle);
-  pending ??= request<{ session?: UnifiedSession | null }>("/desk/ensure", {
-    method: "POST",
-    body: { user },
-    label: "Couldn't open the Hub",
-  })
-    .then((body) => {
-      const { sessionId } = ensureResponseSchema.parse(body);
-      const handle: DeskHandle = {
-        id: sessionId,
-        session: body.session?.id === sessionId ? body.session : null,
-      };
-      resolved = { user, handle };
-      remember(sessionId);
-      return handle;
-    })
-    .finally(() => {
-      pending = null;
-    });
-  return pending;
-}
-
-/** Start resolving the Desk before it is opened (the row's hover), so the
- *  click navigates at once. A failure here is left to the click to report. */
-export function warmDesk() {
-  ensureDesk().catch(() => {});
-}
 
 // One navigation client per Desk for the page's life. It connects on the first
 // send and lets the Desk's show_in_app open another session in this browser.
@@ -79,22 +21,6 @@ export function deskNavigationFor(sessionId: string): DeskTextNavigationClient {
     navigationClients.set(sessionId, client);
   }
   return client;
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-/** The Desk id this page has seen, or null before it has seen one. */
-export function useDeskId(): string | null {
-  return useSyncExternalStore(
-    subscribe,
-    () => deskId,
-    () => null,
-  );
 }
 
 /**
@@ -164,8 +90,26 @@ const deskItemSchema = z.object({
   title: z.string(),
   repo: z.string().optional(),
   lastActivity: z.string(),
-  question: z.object({ text: z.string() }).optional(),
-  pr: z.object({ number: z.number() }).optional(),
+  question: z
+    .object({
+      /** `session`: the run's own question card, answered over the socket.
+       *  `human`: an ask addressed to you, answered in its session. */
+      kind: z.enum(["session", "human"]).optional(),
+      questionId: z.string().optional(),
+      text: z.string(),
+      options: z.array(z.string()).optional(),
+    })
+    .optional(),
+  pr: z
+    .object({
+      number: z.number(),
+      url: z.string().optional(),
+      state: z.string().optional(),
+      checks: z
+        .object({ passed: z.number(), failed: z.number(), pending: z.number() })
+        .optional(),
+    })
+    .optional(),
 });
 
 const deskStateSchema = z.object({
@@ -195,6 +139,80 @@ export async function fetchDeskState(
   const state = deskStateSchema.parse(body);
   lastState = { user: getCurrentUser(), state };
   return state;
+}
+
+/** Everything waiting on you, for the Needs you page: questions first, then
+ *  finished work you have not opened since (server desk-state.ts). */
+export async function fetchNeedsYou(
+  signal?: AbortSignal,
+): Promise<DeskBoardItem[]> {
+  const user = encodeURIComponent(getCurrentUser());
+  const body = await request<unknown>(`/desk/state?user=${user}&limit=50`, {
+    signal,
+    label: "Couldn't load what needs you",
+  });
+  const state = deskStateSchema.parse(body);
+  setNeedsYou(needsYouItems(state));
+  return lastNeedsYou!.items;
+}
+
+/** One list: the questions, then the unread work, each newest first. */
+export function needsYouItems(state: DeskBoardState): DeskBoardItem[] {
+  return [...state.waiting, ...state.review];
+}
+
+let lastNeedsYou: { user: string; items: DeskBoardItem[] } | null = null;
+const needsYouListeners = new Set<() => void>();
+
+function setNeedsYou(items: DeskBoardItem[]) {
+  lastNeedsYou = { user: getCurrentUser(), items };
+  for (const listener of needsYouListeners) listener();
+}
+
+/** The list as last loaded on this page, so a reopened page paints at once. */
+export function lastNeedsYouItems(): DeskBoardItem[] | null {
+  return lastNeedsYou?.user === getCurrentUser() ? lastNeedsYou.items : null;
+}
+
+/** Take one item off the list at once (read, answered, replied to), before
+ *  the next load confirms it. */
+export function dropNeedsYou(sessionId: string) {
+  const items = lastNeedsYouItems();
+  if (items) setNeedsYou(items.filter((item) => item.sessionId !== sessionId));
+}
+
+/** How often the sidebar's count refreshes while nothing else loads it. */
+const NEEDS_YOU_POLL_MS = 30_000;
+let needsYouTimer: number | undefined;
+
+function loadNeedsYouQuietly() {
+  if (!document.hidden) void fetchNeedsYou().catch(() => {});
+}
+
+function subscribeNeedsYou(listener: () => void) {
+  needsYouListeners.add(listener);
+  if (needsYouListeners.size === 1) {
+    loadNeedsYouQuietly();
+    needsYouTimer = window.setInterval(loadNeedsYouQuietly, NEEDS_YOU_POLL_MS);
+    document.addEventListener("visibilitychange", loadNeedsYouQuietly);
+  }
+  return () => {
+    needsYouListeners.delete(listener);
+    if (needsYouListeners.size > 0) return;
+    window.clearInterval(needsYouTimer);
+    document.removeEventListener("visibilitychange", loadNeedsYouQuietly);
+  };
+}
+
+/** Everything waiting on you, kept fresh while anything shows it: null
+ *  until the first load lands. */
+export function useNeedsYou(): DeskBoardItem[] | null {
+  return useSyncExternalStore(subscribeNeedsYou, lastNeedsYouItems, () => null);
+}
+
+/** Reload the list now (the page opening, a reply landing). */
+export function refreshNeedsYou(signal?: AbortSignal) {
+  return fetchNeedsYou(signal);
 }
 
 let lastState: { user: string; state: DeskBoardState } | null = null;

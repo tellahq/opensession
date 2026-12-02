@@ -184,7 +184,7 @@ export function createChannelError(error?: string): string {
   if (error === "restricted_action")
     return "Your workspace lets only some people create channels";
   if (error === "missing_scope")
-    return "Reconnect Slack in Settings, Account to create private channels here";
+    return "Reconnect Slack in Settings, Connections to create private channels here";
   return "Couldn't create the channel";
 }
 
@@ -194,14 +194,14 @@ export function scheduleError(error?: string): string {
   if (error === "time_too_far") return "Slack schedules up to 120 days ahead";
   if (error === "not_in_channel") return "Join the channel to schedule here";
   if (error === "missing_scope")
-    return "Reconnect Slack in Settings, Account to schedule messages here";
+    return "Reconnect Slack in Settings, Connections to schedule messages here";
   return "Couldn't schedule the message";
 }
 
 /** Slack's refusal to open a conversation, in one sentence. */
 export function openConversationError(error?: string): string {
   if (error === "missing_scope")
-    return "Reconnect Slack in Settings, Account to start new conversations here";
+    return "Reconnect Slack in Settings, Connections to start new conversations here";
   if (error === "user_not_found" || error === "user_disabled")
     return "Someone in that list isn't in the workspace any more";
   if (error === "too_many_users")
@@ -216,7 +216,7 @@ export function channelTextError(
 ): string {
   const what = field === "topic" ? "topic" : "description";
   if (error === "missing_scope")
-    return `Reconnect Slack in Settings, Account to change the ${what} here`;
+    return `Reconnect Slack in Settings, Connections to change the ${what} here`;
   if (error === "not_in_channel")
     return `Join the channel to change its ${what}`;
   if (error === "is_archived") return "This channel is archived";
@@ -229,8 +229,8 @@ export function channelTextError(
 export function membershipError(join: boolean, error?: string): string {
   if (error === "missing_scope")
     return join
-      ? "Reconnect Slack in Settings, Account to join channels from here"
-      : "Reconnect Slack in Settings, Account to leave this channel from here";
+      ? "Reconnect Slack in Settings, Connections to join channels from here"
+      : "Reconnect Slack in Settings, Connections to leave this channel from here";
   if (error === "cant_leave_general")
     return "Everyone stays in the workspace's general channel";
   if (error === "is_archived") return "This channel is archived";
@@ -257,7 +257,7 @@ export function messageChangeError(
     case "msg_too_long":
       return "That message is too long";
     case "missing_scope":
-      return `Reconnect Slack in Settings, Account to ${action} from here`;
+      return `Reconnect Slack in Settings, Connections to ${action} from here`;
     default:
       return action === "edit"
         ? "Couldn't save the edit"
@@ -342,6 +342,8 @@ const demoSelf = {
   statusCode: "",
   statusExpiresAt: 0,
   away: false,
+  /** The demo reader has notifications paused for the next two hours. */
+  pausedFor: 2 * 3600,
 };
 
 /** The demo's scheduled messages, as the reader schedules and cancels. */
@@ -753,7 +755,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     const { slackApiCall } = await import("../../agents/slack/slack-api");
@@ -799,7 +801,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     const { slackApiCall, slackApiGet, resolveSlackUser } =
@@ -855,7 +857,9 @@ export async function handleSlackChannelRoutes(
     const grantToken = caller ? mcpUserGrantToken("slack", caller) : undefined;
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings → Account to react" },
+        {
+          error: "Connect your Slack account in Settings, Connections to react",
+        },
         { status: 403 },
       );
     const body = (await req.json().catch(() => null)) as {
@@ -882,7 +886,7 @@ export async function handleSlackChannelRoutes(
       {
         error:
           res?.error === "missing_scope"
-            ? "Reconnect Slack in Settings → Account to react from here"
+            ? "Reconnect Slack in Settings, Connections to react from here"
             : res?.error || "reaction failed",
       },
       { status: res?.error === "missing_scope" ? 403 : 502 },
@@ -907,7 +911,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     try {
@@ -968,7 +972,7 @@ export async function handleSlackChannelRoutes(
         {
           error:
             e?.message === "missing_scope"
-              ? "Reconnect Slack in Settings, Account to see your threads"
+              ? "Reconnect Slack in Settings, Connections to see your threads"
               : e?.message || "Slack did not answer",
         },
         { status: 502 },
@@ -1004,7 +1008,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     const { slackApiCall, slackApiGet } =
@@ -1102,7 +1106,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     const { slackApiCall } = await import("../../agents/slack/slack-api");
@@ -1145,7 +1149,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     try {
@@ -1165,7 +1169,7 @@ export async function handleSlackChannelRoutes(
         {
           error:
             e?.message === "missing_scope"
-              ? "Reconnect Slack in Settings, Account to search from here"
+              ? "Reconnect Slack in Settings, Connections to search from here"
               : e?.message === "ratelimited"
                 ? "Slack asked to slow down. Try again in a minute."
                 : "Couldn't search Slack",
@@ -1186,7 +1190,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     try {
@@ -1205,7 +1209,7 @@ export async function handleSlackChannelRoutes(
         {
           error:
             e?.message === "missing_scope"
-              ? "Reconnect Slack in Settings, Account to see your mentions"
+              ? "Reconnect Slack in Settings, Connections to see your mentions"
               : "Couldn't load your mentions",
         },
         { status: e?.message === "missing_scope" ? 403 : 502 },
@@ -1252,6 +1256,7 @@ export async function handleSlackChannelRoutes(
         away: demoSelf.away,
         statusCode: demoSelf.statusCode,
         statusExpiresAt: demoSelf.statusExpiresAt,
+        pausedUntil: Math.floor(Date.now() / 1000) + demoSelf.pausedFor,
       });
     }
     const caller = callerOf(ctx);
@@ -1261,7 +1266,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     const { slackSelfId } = await import("../../agents/slack/conversations");
@@ -1270,10 +1275,12 @@ export async function handleSlackChannelRoutes(
       return Response.json({ error: "Couldn't reach Slack" }, { status: 502 });
     const { slackPerson } = await import("../../agents/slack/people");
     const { slackApiGet } = await import("../../agents/slack/slack-api");
-    const [person, presence, profile] = await Promise.all([
+    const { dndPausedUntil } = await import("../../shared/slack-status");
+    const [person, presence, profile, dnd] = await Promise.all([
       slackPerson(caller, grantToken, selfId).catch(() => null),
       slackApiGet("users.getPresence", {}, grantToken).catch(() => null),
       slackApiGet("users.profile.get", {}, grantToken).catch(() => null),
+      slackApiGet("dnd.info", {}, grantToken).catch(() => null),
     ]);
     if (!person)
       return Response.json({ error: "Couldn't reach Slack" }, { status: 502 });
@@ -1283,6 +1290,7 @@ export async function handleSlackChannelRoutes(
       away: presence?.manual_away === true,
       statusCode: typeof raw?.status_emoji === "string" ? raw.status_emoji : "",
       statusExpiresAt: Number(raw?.status_expiration) || 0,
+      pausedUntil: dndPausedUntil(dnd, Math.floor(Date.now() / 1000)),
     });
   }
 
@@ -1313,7 +1321,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     const { slackApiCall } = await import("../../agents/slack/slack-api");
@@ -1361,7 +1369,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     const { slackApiCall } = await import("../../agents/slack/slack-api");
@@ -1427,7 +1435,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     try {
@@ -1463,7 +1471,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     try {
@@ -1500,7 +1508,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     const { slackChannelPins } =
@@ -1543,7 +1551,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     const { slackApiCall } = await import("../../agents/slack/slack-api");
@@ -1585,7 +1593,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     const { slackApiCall } = await import("../../agents/slack/slack-api");
@@ -1617,7 +1625,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     try {
@@ -1631,7 +1639,7 @@ export async function handleSlackChannelRoutes(
         {
           error:
             e?.message === "missing_scope"
-              ? "Reconnect Slack in Settings, Account to browse channels"
+              ? "Reconnect Slack in Settings, Connections to browse channels"
               : "Couldn't load the channel list",
         },
         { status: e?.message === "missing_scope" ? 403 : 502 },
@@ -1662,7 +1670,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     const { slackApiCall } = await import("../../agents/slack/slack-api");
@@ -1734,7 +1742,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     const { slackApiCall, slackApiGet } =
@@ -1802,7 +1810,7 @@ export async function handleSlackChannelRoutes(
     const grantToken = mcpUserGrantToken("slack", caller);
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account" },
+        { error: "Connect your Slack account in Settings, Connections" },
         { status: 403 },
       );
     const { slackApiCall } = await import("../../agents/slack/slack-api");
@@ -2081,7 +2089,10 @@ export async function handleSlackChannelRoutes(
     const grantToken = caller ? mcpUserGrantToken("slack", caller) : undefined;
     if (!grantToken)
       return Response.json(
-        { error: "Connect your Slack account in Settings, Account to upload" },
+        {
+          error:
+            "Connect your Slack account in Settings, Connections to upload",
+        },
         { status: 403 },
       );
     const { reserveSlackUpload } = await import("../../agents/slack/slack-api");
@@ -2093,7 +2104,7 @@ export async function handleSlackChannelRoutes(
         {
           error:
             e?.message === "SLACK_RECONNECT_REQUIRED"
-              ? "Reconnect Slack in Settings, Account to upload from here"
+              ? "Reconnect Slack in Settings, Connections to upload from here"
               : `Couldn't upload ${name}`,
         },
         { status: e?.message === "SLACK_RECONNECT_REQUIRED" ? 403 : 502 },
@@ -2193,7 +2204,7 @@ export async function handleSlackChannelRoutes(
       return Response.json(
         {
           error:
-            "Connect your Slack account in Settings, Account to post as yourself",
+            "Connect your Slack account in Settings, Connections to post as yourself",
         },
         { status: 403 },
       );
@@ -2244,7 +2255,7 @@ export async function handleSlackChannelRoutes(
     if (!grantToken)
       return Response.json(
         {
-          error: `Connect your Slack account in Settings, Account to ${action}`,
+          error: `Connect your Slack account in Settings, Connections to ${action}`,
         },
         { status: 403 },
       );

@@ -163,9 +163,14 @@ export interface RepoSection {
   securityInstructions?: string;
 }
 
+/** What a member may manage (roles.ts). A member with none predates roles
+ *  and counts as an admin, so nobody lost access when roles arrived. */
+export type MemberRole = "owner" | "admin" | "member";
+
 export interface TeamMember {
   /** Full display name (also the git author name). */
   name: string;
+  role?: MemberRole;
   /** Git author/committer email for commit attribution. */
   email?: string;
   /** Picker names / short aliases (lowercase), e.g. ["alice"]. */
@@ -463,6 +468,10 @@ function parseRepoSection(v: unknown): RepoSection | undefined {
   });
 }
 
+function memberRoleValue(v: unknown): MemberRole | undefined {
+  return v === "owner" || v === "admin" || v === "member" ? v : undefined;
+}
+
 /** Exported for the setup routes: web team-CRUD validates candidate members
  *  through the exact rules the config loader accepts. */
 export function parseTeamMember(v: unknown): TeamMember | undefined {
@@ -481,6 +490,7 @@ export function parseTeamMember(v: unknown): TeamMember | undefined {
       githubToSlack: bool(o.githubToSlack),
       directory: bool(o.directory),
       timezone: str(o.timezone),
+      role: memberRoleValue(o.role),
     }),
   };
 }
