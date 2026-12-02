@@ -1825,15 +1825,27 @@ export async function handleSlackChannelRoutes(
   if (linkMatch && req.method === "GET") {
     const channelId = decodeURIComponent(linkMatch[1]!);
     const ts = url.searchParams.get("ts") || "";
-    if (!/^\d+\.\d+$/.test(ts))
-      return Response.json({ error: "ts required" }, { status: 400 });
+    // No ts: the conversation's own link.
+    if (ts && !/^\d+\.\d+$/.test(ts))
+      return Response.json({ error: "bad ts" }, { status: 400 });
     if (process.env.OPENSESSION_DEMO === "1")
       return Response.json({
-        url: `https://example.slack.com/archives/${channelId}/p${ts.replace(".", "")}`,
+        url: `https://example.slack.com/archives/${channelId}${ts ? `/p${ts.replace(".", "")}` : ""}`,
       });
     const caller = callerOf(ctx);
     const { mcpUserGrantToken } = await import("../mcp-oauth");
     const grantToken = caller ? mcpUserGrantToken("slack", caller) : undefined;
+    if (!ts) {
+      const { slackConversationLink } =
+        await import("../../agents/slack/conversations");
+      const link =
+        caller && grantToken
+          ? await slackConversationLink(caller, grantToken, channelId)
+          : undefined;
+      return link
+        ? Response.json({ url: link })
+        : Response.json({ error: "Couldn't reach Slack" }, { status: 502 });
+    }
     const { slackApiGet } = await import("../../agents/slack/slack-api");
     const res = await slackApiGet(
       "chat.getPermalink",

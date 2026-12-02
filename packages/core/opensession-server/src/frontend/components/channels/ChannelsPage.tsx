@@ -84,6 +84,10 @@ import { channelScale } from "../../lib/channels.stylex";
 import { useConfirm } from "../../ui/confirm";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { toast } from "../../ui/toast";
+import {
+  copyConversationLink,
+  openConversationInSlack,
+} from "../../lib/channel-link";
 import { staysHidden } from "../../lib/channel-section-model";
 import { markConversationsRead } from "../../lib/channel-mark-read";
 import { errorMessage } from "../../lib/error-message";
@@ -97,7 +101,9 @@ import {
   IconArrowDown,
   IconDotsVertical,
   IconHash,
+  IconLink,
   IconLogOut,
+  IconShare,
   IconPin,
   IconPeople,
   IconX,
@@ -1224,25 +1230,40 @@ function ConversationView({
               {label && (
                 <ChannelCallButton channelId={channelId} label={label} />
               )}
-              {isChannel && info?.isMember && main.asUser && (
+              {label && (
                 <Menu.Root>
-                  <Tooltip label="Channel options">
+                  <Tooltip label="Conversation options">
                     <Menu.Trigger
                       render={
                         <Button
                           variant="ghost"
                           size="md"
                           icon={MORE_GLYPH}
-                          aria-label="Channel options"
+                          aria-label="Conversation options"
                         />
                       }
                     />
                   </Tooltip>
                   <Menu.Popup align="end">
-                    <Menu.Item onClick={leave} tone="danger">
-                      <IconLogOut size={20} />
-                      <Menu.Label>Leave channel</Menu.Label>
+                    <Menu.Item onClick={() => copyConversationLink(channelId)}>
+                      <IconLink size={20} />
+                      <Menu.Label>Copy link</Menu.Label>
                     </Menu.Item>
+                    <Menu.Item
+                      onClick={() => openConversationInSlack(channelId)}
+                    >
+                      <IconShare size={20} />
+                      <Menu.Label>Open in Slack</Menu.Label>
+                    </Menu.Item>
+                    {isChannel && info?.isMember && main.asUser && (
+                      <>
+                        <Menu.Separator />
+                        <Menu.Item onClick={leave} tone="danger">
+                          <IconLogOut size={20} />
+                          <Menu.Label>Leave channel</Menu.Label>
+                        </Menu.Item>
+                      </>
+                    )}
                   </Menu.Popup>
                 </Menu.Root>
               )}

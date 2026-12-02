@@ -11,6 +11,7 @@ import { toast } from "../../ui/toast";
 import { Input } from "../../ui/input";
 import { useChannelMutes } from "../../lib/channel-mute";
 import { lightsUp, muteOf } from "../../lib/channel-mute-model";
+import { copyConversationLink } from "../../lib/channel-link";
 import { MuteSubmenu } from "./MuteMenu";
 
 const SORTS: readonly { id: SidebarSort; label: string }[] = [
@@ -80,6 +81,7 @@ import {
   IconEyeOff,
   IconFolderPlus,
   IconHash,
+  IconLink,
   IconLock,
   IconMessages,
   IconPencil,
@@ -474,6 +476,10 @@ function ConversationRow({
           </ContextMenu.Item>
         )}
         <MuteSubmenu id={conversation.id} />
+        <ContextMenu.Item onClick={() => copyConversationLink(conversation.id)}>
+          <IconLink size={20} className={MENU_ICON} />
+          <MenuLabel>Copy link</MenuLabel>
+        </ContextMenu.Item>
         <ContextMenu.Separator />
         <ContextMenu.Item
           onClick={() => setChannelsHidden([conversation.id], !hidden)}
