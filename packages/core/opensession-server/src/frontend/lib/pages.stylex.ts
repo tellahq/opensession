@@ -116,3 +116,14 @@ export const needsYouScale = stylex.defineConsts({
   askMax: "5lh",
   answerMax: "10lh",
 });
+
+/** Board: the tile columns' cap, and a single picture's frame in a tile. */
+export const boardScale = stylex.defineConsts({
+  /** Three 360px tiles and their gaps, centred on a wide window. */
+  column: "1160px",
+  /** The width a tile column is dealt at (lib/agent-tiles columnCount). */
+  tileMin: "320px",
+  /** A lone picture or video: wide, not the full square a strip cell is. */
+  heroAspect: "16 / 10",
+  cellAspect: "4 / 3",
+});

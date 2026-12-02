@@ -52,9 +52,13 @@ export interface Props {
   analyticsActive: boolean;
   /** True while the ChartMogul page is open. */
   chartmogulActive: boolean;
+  /** True while the MCP analytics page is open. */
+  mcpAnalyticsActive: boolean;
   meetingsActive: boolean;
   /** True while the Roadmap page is open. */
   roadmapActive: boolean;
+  /** True while Library's home is open. */
+  libraryHomeActive?: boolean;
   /**
    * Show the row for the session that hasn't started yet: with nothing in the
    * list, the sidebar still has one entry, and the main panel is its input.

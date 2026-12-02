@@ -27,6 +27,7 @@ import {
   searchFromOf,
   searchInOf,
   splitSearchQuery,
+  searchLabel,
   joinSearchQuery,
   withSearchIn,
   withSearchFrom,
@@ -97,6 +98,21 @@ export function SearchPage({
   const [reloadKey, setReloadKey] = useState(0);
   const { payload } = useSlackConversations();
   const recent = useRecentSearches();
+  // Names for the people a past search kept to, loaded only when one did.
+  const [people, setPeople] = useState<SlackMentionUser[]>([]);
+  const recentFrom = recent.some((past) => past.includes("from:<@"));
+  useEffect(() => {
+    if (recentFrom) void fetchSlackUsers().then(setPeople);
+  }, [recentFrom]);
+  const pastLabel = (past: string) =>
+    searchLabel(
+      past,
+      (id) => payload?.conversations.find((c) => c.id === id)?.name,
+      (id) => {
+        const person = people.find((p) => p.id === id);
+        return person?.realName || person?.name;
+      },
+    );
 
   useEffect(() => {
     setDraft(splitSearchQuery(query ?? "").text);
@@ -210,7 +226,9 @@ export function SearchPage({
               }
             >
               {CLOCK_GLYPH}
-              <span {...stylex.props(styles.recentText)}>{past}</span>
+              <span {...stylex.props(styles.recentText)}>
+                {pastLabel(past)}
+              </span>
             </ListRow>
           ))}
         </section>

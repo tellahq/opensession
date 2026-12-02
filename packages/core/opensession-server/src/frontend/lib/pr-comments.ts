@@ -22,6 +22,18 @@ export function isBotAuthor(author?: string | null): boolean {
 }
 
 /**
+ * Is this GitHub login the instance's own agent (a `policy.githubBotLogins`
+ * entry or the App's `<slug>[bot]`), rather than someone else's bot? gh names
+ * the App `app/<slug>`.
+ */
+export function isAgentLogin(author?: string | null): boolean {
+  const login = author?.trim().toLowerCase();
+  if (!login) return false;
+  const app = login.startsWith("app/") ? `${login.slice(4)}[bot]` : login;
+  return GITHUB_BOT_LOGINS.has(login) || GITHUB_BOT_LOGINS.has(app);
+}
+
+/**
  * A comment a person wrote from the Review tab, which the server signs
  * `**Kent** via OS:` (routes/pr.ts, which renders the configured persona
  * name). Without a per-user GitHub token
