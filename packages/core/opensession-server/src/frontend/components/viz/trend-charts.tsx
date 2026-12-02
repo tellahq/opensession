@@ -40,7 +40,7 @@ import {
   TOOLTIP_MOTION,
 } from "../../lib/viz";
 import { isTouchPrimary } from "../../lib/platform";
-import { drawnWith } from "../../lib/viz";
+import { chartBox, drawnWith } from "../../lib/viz";
 import {
   ActiveDot,
   BarGloss,
@@ -171,7 +171,7 @@ export function LineChart({
       syncId={sync}
       syncMethod="value"
       title={name}
-      style={{ width: "100%", height, userSelect: "none" }}
+      style={{ ...chartBox(height), userSelect: "none" }}
       onMouseDown={(state) => {
         const i = pointAt(state.activeTooltipIndex);
         if (zoomable && i !== null) setDrag({ from: i, to: i });
@@ -425,7 +425,7 @@ export function MovementChart({
     // drawn under the bars; the net still rides on it as a line of dots.
     <BarChartFrame
       responsive
-      style={{ width: "100%", height }}
+      style={chartBox(height)}
       data={rows}
       margin={CHART_MARGIN}
       stackOffset="sign"

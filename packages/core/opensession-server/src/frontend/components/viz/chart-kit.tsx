@@ -23,6 +23,7 @@ import {
   AXIS_TICK,
   capsuleRadius,
   CHART_MARGIN,
+  chartBox,
   drawnWith,
   fmt,
   niceTicks,
@@ -120,7 +121,20 @@ const styles = stylex.create({
     letterSpacing: tracking.tight,
     color: color.fg,
   },
-  chartCard: { padding: space.s20 },
+  // A column, so the chart under the heading takes the height the card is
+  // given: a card stretched to match its row's taller neighbour is filled
+  // by its chart, not left with an empty foot.
+  chartCard: {
+    padding: space.s20,
+    display: "flex",
+    flexDirection: "column",
+  },
+  cardBody: {
+    display: "flex",
+    flexDirection: "column",
+    flexGrow: 1,
+    minHeight: 0,
+  },
   cardHead: {
     display: "flex",
     flexWrap: "wrap",
@@ -376,7 +390,7 @@ export function BarChart({
   return (
     <BarChartFrame
       responsive
-      style={{ width: "100%", height }}
+      style={chartBox(height)}
       data={rows}
       margin={CHART_MARGIN}
       barCategoryGap={stacked ? "20%" : "14%"}
@@ -564,7 +578,7 @@ export function ChartCard({
           clearLabel={clearLabel}
         />
       )}
-      {children}
+      <div {...stylex.props(styles.cardBody)}>{children}</div>
     </VizCard>
   );
 }
