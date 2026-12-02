@@ -2,11 +2,10 @@ import React from "react";
 import { useMaterialPref } from "../lib/glass-pref";
 import {
   MARK_TILE_GLOSS,
+  MARK_TILE_LIFT,
   MARK_TILE_RIM,
   markTileClass,
   markTileGradient,
-  markTileInk,
-  markTileShadow,
   type MarkTone,
 } from "../lib/mark-tile";
 
@@ -55,7 +54,7 @@ export function GlyphTile({
         height: size,
         backgroundImage: `${MARK_TILE_GLOSS}, ${markTileGradient(tone)}`,
         color: "#fff",
-        boxShadow: `${MARK_TILE_RIM}, ${markTileShadow(markTileInk(tone))}`,
+        boxShadow: `${MARK_TILE_RIM}, ${MARK_TILE_LIFT}`,
       }}
     >
       {/* A hairline of shade under the glyph keeps it crisp on the light
