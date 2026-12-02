@@ -1,11 +1,14 @@
 import {
+  cloneElement,
   forwardRef,
+  isValidElement,
   useSyncExternalStore,
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from "react";
 import { useNavigation } from "../../hooks/useNavigation";
 import { useChannelNotifications } from "../../hooks/useChannelNotifications";
+import { useChannelMutes } from "../../lib/channel-mute";
 import type { Route } from "../../lib/app-route";
 import {
   parseMinibarItems,
@@ -26,6 +29,18 @@ import {
 import { Button } from "../../ui/button";
 import { Spinner } from "../../ui/spinner";
 import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { appBodyMarker } from "../../ui/markers.stylex";
+import {
+  color,
+  controlHeight,
+  geometry,
+  media,
+  motion,
+  space,
+  stroke,
+} from "../../ui/tokens.stylex";
+import { bubbleHostMarker, minibarScale } from "../../lib/shell.stylex";
 import {
   ContextMenu,
   Menu,
@@ -34,6 +49,7 @@ import {
   MenuSubmenuArrow,
 } from "../../ui/menu";
 import { Dot } from "../../ui/status";
+import { a11y } from "../../ui/visually-hidden";
 import { Tooltip } from "../../ui/tooltip";
 import {
   IconDotsHorizontal,
@@ -51,8 +67,91 @@ import {
 } from "../../lib/slack-conversations";
 import { OrganizationSwitcher } from "../OrganizationSwitcher";
 
-// Something new in the place: a dot on the glyph's top right corner.
-const PLACE_UNREAD_DOT = "pointer-events-none absolute -top-0.5 -right-0.5";
+/** Inside the desktop shell, whose traffic lights reach past the rail. */
+const SHELL = ":is(html.wco *)";
+
+const styles = stylex.create({
+  glyph: { position: "relative", display: "inline-flex" },
+  // Something new in the place: a dot on the glyph's top right corner.
+  unreadDot: {
+    pointerEvents: "none",
+    position: "absolute",
+    top: minibarScale.dotBleed,
+    right: minibarScale.dotBleed,
+  },
+  /**
+   * The rail. In the desktop shell the places start under the traffic
+   * lights (12px, centred on a 44px row, so they end at 28px): 40px puts the
+   * first glyph 20px under them, the same step as from one glyph to the
+   * next. A hairline divides it from the sidebar, stopping short of
+   * the window's bottom edge by the workspace panel's own 4px gap, so the
+   * two end on one line; in the shell it starts under the lights' row. With
+   * the sidebar closed there is nothing to divide: the panel sits right
+   * beside the rail.
+   */
+  rail: {
+    position: "relative",
+    display: "flex",
+    width: minibarScale.width,
+    flexShrink: 0,
+    flexDirection: "column",
+    alignItems: "center",
+    gap: space.s4,
+    paddingTop: { default: space.s8, [SHELL]: space.s40 },
+    paddingBottom: space.s8,
+    "::after": {
+      content: '""',
+      pointerEvents: "none",
+      position: "absolute",
+      top: { default: 0, [SHELL]: geometry.desktopHeaderHeight },
+      bottom: space.s4,
+      right: 0,
+      width: stroke.hairline,
+      backgroundColor: color.divider,
+      display: {
+        default: null,
+        [stylex.when.ancestor(":is([data-sidebar-collapsed])", appBodyMarker)]:
+          "none",
+      },
+    },
+  },
+  places: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: space.s4,
+  },
+  spacer: { minHeight: 0, flex: 1 },
+  // A menu row's glyph column is 20px; the minibar draws its glyphs at 24.
+  menuIconSlot: { display: "inline-flex", flexShrink: 0 },
+  menuGlyph: { width: space.s20, height: space.s20 },
+  check: { color: color.dim },
+  status: {
+    display: "grid",
+    width: controlHeight.xl,
+    height: controlHeight.xl,
+    flexShrink: 0,
+    placeItems: "center",
+    color: color.accentInk,
+    animationName: {
+      default: "update-toast-in",
+      [media.reducedMotion]: "none",
+    },
+    animationDuration: motion.long,
+    animationTimingFunction: motion.ease,
+  },
+});
+
+/** A glyph drawn at a menu row's size rather than the rail's. */
+function menuGlyph(icon: ReactNode): ReactNode {
+  if (!isValidElement<{ className?: string }>(icon)) return icon;
+  return cloneElement(icon, {
+    className: cn(
+      icon.props.className,
+      stylex.props(styles.menuGlyph).className,
+    ),
+  });
+}
 
 function PlaceGlyph({
   icon,
@@ -65,9 +164,9 @@ function PlaceGlyph({
   badged?: boolean;
 }) {
   return (
-    <span className="relative inline-flex">
+    <span {...stylex.props(styles.glyph)}>
       {icon}
-      {unread && !badged && <Dot tone="accent" className={PLACE_UNREAD_DOT} />}
+      {unread && !badged && <Dot tone="accent" xstyle={styles.unreadDot} />}
     </span>
   );
 }
@@ -85,16 +184,8 @@ const MinibarRail = forwardRef<HTMLElement, ComponentPropsWithoutRef<"nav">>(
         aria-label="Places"
         data-minibar
         {...props}
-        className={cn(
-          "wco-chrome relative flex w-14 shrink-0 flex-col items-center gap-1 pt-1 pb-2 [html.wco_&]:pt-[var(--desktop-header-h)]",
-          // A hairline between the rail and the sidebar. It stops short of
-          // the window's bottom edge by the workspace panel's own 4px gap
-          // (WORKSPACE_SHELL), so the two end on one line. In the desktop
-          // shell the traffic lights reach past the rail, so there it
-          // starts under their row. With the sidebar closed there is
-          // nothing to divide: the panel sits right beside the rail.
-          "after:pointer-events-none after:absolute after:top-0 after:bottom-1 after:right-0 after:w-px after:bg-divider after:content-[''] [html.wco_&]:after:top-[var(--desktop-header-h)] [.app-body.sidebar-collapsed_&]:after:hidden",
-        )}
+        // `wco-chrome`: the desktop shell drags the window by the rail.
+        className={cn("wco-chrome", stylex.props(styles.rail).className)}
       />
     );
   },
@@ -125,6 +216,10 @@ function PlaceButton({
         aria-label={unread ? `${label}, new activity` : label}
         // Lights the tile: Button's lit state covers the place you are in.
         aria-current={active ? "page" : undefined}
+        // A bubble reads its tile's hover, press and open state; and as its
+        // own plate it drops the tile's wash (base-global.css).
+        xstyle={badged ? bubbleHostMarker : undefined}
+        data-bubble-host={badged ? "" : undefined}
         // Called bare: a navigation action handed the click event would read
         // it as its own optional argument.
         onClick={() => onClick()}
@@ -155,8 +250,10 @@ function useSupportIsPage(): boolean {
   );
 }
 
-// A menu row's glyph column is 20px; the minibar draws its glyphs at 24.
-const MENU_ICON_SLOT = cn("inline-flex shrink-0 [&_svg]:size-5", MENU_ICON);
+const MENU_ICON_SLOT = cn(
+  MENU_ICON,
+  stylex.props(styles.menuIconSlot).className,
+);
 
 /**
  * Puts an item in the minibar or takes it out. Support stands in the bar only
@@ -195,9 +292,9 @@ function MinibarItemToggles({
       checked={shown.has(item.id)}
       onCheckedChange={(on) => setItemShown(item.id, on, supportIsPage)}
     >
-      <span className={MENU_ICON_SLOT}>{item.icon}</span>
+      <span className={MENU_ICON_SLOT}>{menuGlyph(item.icon)}</span>
       <MenuLabel>{item.label}</MenuLabel>
-      <Menu.Check on={shown.has(item.id)} size={20} className="text-dim" />
+      <Menu.Check on={shown.has(item.id)} size={20} xstyle={styles.check} />
     </Menu.CheckboxItem>
   );
   return (
@@ -291,6 +388,7 @@ export function Minibar({
   const channelsUnread = hasUnreadConversation(
     useSlackConversations().payload?.conversations,
     useHiddenChannels(),
+    useChannelMutes(),
   );
   const unread = (item: MinibarItem) =>
     item.id === "channels" && channelsUnread;
@@ -306,7 +404,7 @@ export function Minibar({
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger render={<MinibarRail />}>
-        <div className="mt-1 flex flex-col items-center gap-1">
+        <div {...stylex.props(styles.places)}>
           <PlaceButton
             label="Sessions"
             active={place === "sessions" && !pinnedHere}
@@ -365,7 +463,10 @@ export function Minibar({
               {inMore.map((item) => (
                 <Menu.Item key={item.id} onClick={() => open(item)}>
                   <span className={MENU_ICON_SLOT}>
-                    <PlaceGlyph icon={item.icon} unread={unread(item)} />
+                    <PlaceGlyph
+                      icon={menuGlyph(item.icon)}
+                      unread={unread(item)}
+                    />
                   </span>
                   <MenuLabel>{item.label}</MenuLabel>
                 </Menu.Item>
@@ -387,7 +488,7 @@ export function Minibar({
             </Menu.Popup>
           </Menu.Root>
         </div>
-        <div className="min-h-0 flex-1" />
+        <div {...stylex.props(styles.spacer)} />
         <ConnectionStatusTile />
         {accessory}
         {/* Opens on the Personal tab; the organization's own settings
@@ -425,12 +526,9 @@ function ConnectionStatusTile() {
   const label = connectionStatusLabel(status);
   return (
     <Tooltip label={label} side="right">
-      <span
-        role="status"
-        className="grid size-10 shrink-0 place-items-center text-accent animate-toast-in motion-reduce:animate-none"
-      >
+      <span role="status" {...stylex.props(styles.status)}>
         <Spinner size="lg" />
-        <span className="sr-only">{label}</span>
+        <span {...stylex.props(a11y.visuallyHidden)}>{label}</span>
       </span>
     </Tooltip>
   );

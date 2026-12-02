@@ -1,4 +1,7 @@
+import * as stylex from "@stylexjs/stylex";
+import type { StyleXStyles } from "@stylexjs/stylex";
 import type { PrTone } from "./pr-refs";
+import { color, tint } from "../ui/tokens.stylex";
 
 /**
  * The PR glyph's color language, shared by every surface that paints a pull
@@ -27,17 +30,32 @@ export interface PrStatusInput {
  * yellow have no soft token and mix from their own variable, and the muted
  * states take translucent ink instead of a hue.
  */
+const mark = stylex.create({
+  purpleInk: { color: color.purple },
+  faintInk: { color: color.faint },
+  redInk: { color: color.red },
+  yellowInk: { color: color.yellow },
+  greenInk: { color: color.green },
+  purpleWash: { backgroundColor: tint.purple10 },
+  mutedWash: { backgroundColor: color.hover },
+  redWash: { backgroundColor: color.redSoft },
+  yellowWash: { backgroundColor: tint.yellow10 },
+  greenWash: { backgroundColor: color.greenSoft },
+});
+
 const MARK_BG = {
-  purple: "bg-purple/10",
-  muted: "bg-hover",
-  red: "bg-red-soft",
-  yellow: "bg-yellow/10",
-  green: "bg-green-soft",
+  purple: mark.purpleWash,
+  muted: mark.mutedWash,
+  red: mark.redWash,
+  yellow: mark.yellowWash,
+  green: mark.greenWash,
 } as const;
 
 export interface PrStatusMark {
-  className: string;
-  bgClassName: string;
+  /** The mark's ink, for `stylex.props`. */
+  ink: StyleXStyles;
+  /** The wash behind the mark when it is a chip. */
+  wash: StyleXStyles;
   label: string;
   tone: PrTone;
   /**
@@ -54,16 +72,16 @@ export interface PrStatusMark {
 export function prStatusMark(pr: PrStatusInput): PrStatusMark {
   if (pr.state === "MERGED")
     return {
-      className: "text-purple",
-      bgClassName: MARK_BG.purple,
+      ink: mark.purpleInk,
+      wash: MARK_BG.purple,
       label: "PR merged",
       tone: "purple",
       quiet: false,
     };
   if (pr.state === "CLOSED")
     return {
-      className: "text-faint",
-      bgClassName: MARK_BG.muted,
+      ink: mark.faintInk,
+      wash: MARK_BG.muted,
       label: "PR closed",
       tone: "muted",
       quiet: false,
@@ -77,55 +95,55 @@ export function prStatusMark(pr: PrStatusInput): PrStatusMark {
 
   if (conflicting)
     return {
-      className: "text-red",
-      bgClassName: MARK_BG.red,
+      ink: mark.redInk,
+      wash: MARK_BG.red,
       label: "PR has conflicts",
       tone: "red",
       quiet: false,
     };
   if (changesRequested)
     return {
-      className: "text-red",
-      bgClassName: MARK_BG.red,
+      ink: mark.redInk,
+      wash: MARK_BG.red,
       label: "PR changes requested",
       tone: "red",
       quiet: false,
     };
   if (failed)
     return {
-      className: "text-red",
-      bgClassName: MARK_BG.red,
+      ink: mark.redInk,
+      wash: MARK_BG.red,
       label: "PR checks failing",
       tone: "red",
       quiet: false,
     };
   if (pending)
     return {
-      className: "text-yellow",
-      bgClassName: MARK_BG.yellow,
+      ink: mark.yellowInk,
+      wash: MARK_BG.yellow,
       label: "PR checks running",
       tone: "yellow",
       quiet: false,
     };
   if (pr.isDraft)
     return {
-      className: "text-faint",
-      bgClassName: MARK_BG.muted,
+      ink: mark.faintInk,
+      wash: MARK_BG.muted,
       label: "Draft PR",
       tone: "muted",
       quiet: false,
     };
   if (decision === "APPROVED")
     return {
-      className: "text-green",
-      bgClassName: MARK_BG.green,
+      ink: mark.greenInk,
+      wash: MARK_BG.green,
       label: "PR approved",
       tone: "green",
       quiet: false,
     };
   return {
-    className: "text-green",
-    bgClassName: MARK_BG.green,
+    ink: mark.greenInk,
+    wash: MARK_BG.green,
     label: "PR open",
     tone: "green",
     quiet: true,

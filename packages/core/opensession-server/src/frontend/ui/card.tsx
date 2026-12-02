@@ -1,15 +1,65 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import type { StyleXStyles } from "@stylexjs/stylex";
-import { type LayoutStyles, sx } from "./sx";
+import { sx } from "./sx";
 import { color, corner, radius, space } from "./tokens.stylex";
 
 type CardElement = "article" | "div" | "section" | "ul";
 
+type Length = string | number | null;
+
+/** What a caller may set on a card: where it sits, its inner padding and how
+ *  it lays out its own children. Its look (fill, corner, edge) is the card's;
+ *  a different fill is `surface`. */
+export type CardStyles = StyleXStyles<{
+  margin?: Length;
+  marginBlock?: Length;
+  marginInline?: Length;
+  marginTop?: Length;
+  marginBottom?: Length;
+  marginInlineStart?: Length;
+  marginInlineEnd?: Length;
+  flex?: Length;
+  flexGrow?: Length;
+  flexShrink?: Length;
+  flexBasis?: Length;
+  alignSelf?: string | null;
+  justifySelf?: string | null;
+  order?: Length;
+  gridArea?: string | null;
+  gridColumn?: string | null;
+  gridRow?: string | null;
+  width?: Length;
+  maxWidth?: Length;
+  minWidth?: Length;
+  height?: Length;
+  minHeight?: Length;
+  padding?: Length;
+  paddingBlock?: Length;
+  paddingInline?: Length;
+  paddingTop?: Length;
+  paddingBottom?: Length;
+  paddingInlineStart?: Length;
+  paddingInlineEnd?: Length;
+  display?: string | null;
+  flexDirection?: string | null;
+  flexWrap?: string | null;
+  gap?: Length;
+  rowGap?: Length;
+  columnGap?: Length;
+  alignItems?: string | null;
+  justifyContent?: string | null;
+  gridTemplateColumns?: string | null;
+  overflow?: string | null;
+  position?: string | null;
+}>;
+
 type CardProps = React.HTMLAttributes<HTMLElement> & {
   as?: CardElement;
-  /** Placement only; a card's look is the card. */
-  xstyle?: LayoutStyles;
+  /** `raised`: the raised fill, for a dashboard of tiles on a panel. */
+  surface?: "panel" | "raised";
+  /** Placement, padding and the card's own layout; merged last. */
+  xstyle?: CardStyles;
 };
 
 const styles = stylex.create({
@@ -36,16 +86,30 @@ const styles = stylex.create({
   // with the shape that needs it.
   list: { margin: space.s0, listStyle: "none", paddingInlineStart: space.s0 },
   clip: { overflow: "hidden" },
+  raised: { backgroundColor: color.raised },
 });
 
 function cardProps(
-  { as: Component = "div", className, style, xstyle, ...props }: CardProps,
+  {
+    as: Component = "div",
+    surface = "panel",
+    className,
+    style,
+    xstyle,
+    ...props
+  }: CardProps,
   extra?: StyleXStyles,
 ) {
   return React.createElement(Component, {
     ...props,
     ...sx(
-      [styles.card, Component === "ul" && styles.list, extra, xstyle],
+      [
+        styles.card,
+        surface === "raised" && styles.raised,
+        Component === "ul" && styles.list,
+        extra,
+        xstyle,
+      ],
       className,
       style,
     ),

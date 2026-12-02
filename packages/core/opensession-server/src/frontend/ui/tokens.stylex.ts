@@ -11,12 +11,12 @@
  * Colours and type are thin names over the theme properties in
  * styles/base-theme.css. They are `defineConsts`, not `defineVars`: StyleX
  * inlines them, so `var(--text)` still resolves wherever an ancestor re-points
- * `--text` (the side panel's plate, a popup's inverted surface), the way the
- * Tailwind tokens do. Light and dark keep switching in base-theme.css.
+ * `--text` (the side panel's plate, a popup's inverted surface). Light and
+ * dark keep switching in base-theme.css.
  */
 import * as stylex from "@stylexjs/stylex";
 
-/** Surface, ink, edge and status colours. Same roles as the Tailwind tokens. */
+/** Surface, ink, edge and status colours. */
 export const color = stylex.defineConsts({
   // Surfaces, L0 to L3.
   page: "var(--bg)",
@@ -45,6 +45,9 @@ export const color = stylex.defineConsts({
   selected: "var(--selected)",
   /** Opaque track surface: switches, meters, neutral badges. */
   active: "var(--bg-active)",
+  /** The well code and logs sit in, and its ink. */
+  codeWell: "var(--code-well)",
+  codeWellInk: "var(--code-well-ink)",
   // Ink.
   fg: "var(--text)",
   dim: "var(--text-dim)",
@@ -81,6 +84,9 @@ export const color = stylex.defineConsts({
   onScrim: "#fff",
   /** Ink on a solid red or yellow plate (a phone row's swipe actions). */
   onRed: "#fff",
+  /** Ink on a solid blue, green or purple plate (an inbox row's kind badge):
+   *  white in both themes, as on red. */
+  onTone: "#fff",
   onYellow: "var(--on-yellow)",
   transparent: "transparent",
   /** The sidebar's hover wash pre-composited onto its surface: an action
@@ -190,7 +196,14 @@ export const radius = stylex.defineConsts({
   popupRow: "calc(10px * var(--rf))",
   xl: "calc(18px * var(--rf))",
   xxl: "calc(22px * var(--rf))",
+  /** A window-sized modal (Settings): rounder than a dialog, as a macOS
+   *  window is. */
+  window: "calc(30px * var(--rf))",
   pill: "calc(infinity * 1px)",
+  /** A person's picture (Tailwind's `rounded-avatar`): a share of the box,
+   *  so any avatar size keeps the same shape. A tile standing in a picture's
+   *  place takes it too. */
+  avatar: "calc(32% * var(--rp))",
   /** A bottom sheet's top corners, which a surface can override through
    *  `--sheet-radius`. */
   sheet: "calc(var(--sheet-radius, 34px) * var(--rf))",
@@ -206,8 +219,8 @@ export const radius = stylex.defineConsts({
 /**
  * The corner shape every radius except `pill` takes: `squircle` where the
  * browser supports it, plain `round` elsewhere (base-global.css sets `--cs`).
- * Tailwind gets the same through `[class*="rounded-"]`; StyleX elements carry
- * no such class, so they ask for it.
+ * A rounded element sets `["cornerShape"]: corner.squircle` beside its
+ * radius.
  */
 export const corner = stylex.defineConsts({
   squircle: "var(--cs)",
@@ -236,9 +249,19 @@ export const text = stylex.defineConsts({
 /**
  * Line heights, as unitless ratios. `label` is every single-line control
  * label (buttons, chips, tabs): 18.6px on a 13px label, 21.4px on a 15px one.
+ *
+ * Unlike the other scales these are `defineVars`, so a surface can retune
+ * the whole rhythm under it with `stylex.createTheme`: Settings sets every
+ * step to body leading and its titles to `title` (`settingsLeading` in
+ * lib/settings.stylex.ts). The defaults are the values everywhere else.
  */
-export const leading = stylex.defineConsts({
+export const leading = stylex.defineVars({
   label: "calc(1.25 / 0.875)",
+  /** The browser's own line, which a `<button>` row keeps from its UA font. */
+  normal: "normal",
+  /** A title's line: its surface's by default, `title` where a surface sets
+   *  a compact title rhythm (Settings). */
+  heading: "inherit",
   /** One line exactly the size of the type: a single-line input centred in
    *  its box. */
   none: "1",
@@ -383,11 +406,9 @@ export const focus = stylex.defineConsts({
 });
 
 /**
- * Elevation, the same tiers as styles/smooth-shadow.css. Never a stock
- * shadow, and never a border on top of a ring tier: the ring IS the edge.
- * The shadow ink follows `--tw-shadow-color` and the ring follows
- * `--smooth-ring-color` / `--smooth-ring-width`, so a surface can re-tint
- * either the way it could with the utilities.
+ * Elevation tiers. Never a stock shadow, and never a border on top of a ring
+ * tier: the ring IS the edge. The ring follows `--smooth-ring-color` /
+ * `--smooth-ring-width`, so a surface can re-tint it.
  */
 export const shadow = stylex.defineConsts({
   /** A 2px cut in the page colour, so a count badge reads apart from the
@@ -403,16 +424,16 @@ export const shadow = stylex.defineConsts({
   haloAccent: "0 0 0 3px var(--accent-soft)",
   /** A lane lit up as a drop target. */
   dropRing: "inset 0 0 0 1px var(--accent, #6b8afd)",
-  xs: "0 1px 2px -1px color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent), 0 2px 5px -3px color-mix(in srgb, var(--tw-shadow-color, black) 7%, transparent)",
-  sm: "0 1px 3px -1px color-mix(in srgb, var(--tw-shadow-color, black) 6%, transparent), 0 4px 10px -4px color-mix(in srgb, var(--tw-shadow-color, black) 9%, transparent)",
+  xs: "0 1px 2px -1px color-mix(in srgb, black 5%, transparent), 0 2px 5px -3px color-mix(in srgb, black 7%, transparent)",
+  sm: "0 1px 3px -1px color-mix(in srgb, black 6%, transparent), 0 4px 10px -4px color-mix(in srgb, black 9%, transparent)",
   ringSm:
-    "0 1px 3px -1px color-mix(in srgb, var(--tw-shadow-color, black) 6%, transparent), 0 4px 10px -4px color-mix(in srgb, var(--tw-shadow-color, black) 9%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--smooth-ring-color) 80%, transparent)",
-  md: "0 2px 6px -2px color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent), 0 10px 28px -8px color-mix(in srgb, var(--tw-shadow-color, black) 10%, transparent)",
+    "0 1px 3px -1px color-mix(in srgb, black 6%, transparent), 0 4px 10px -4px color-mix(in srgb, black 9%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--smooth-ring-color) 80%, transparent)",
+  md: "0 2px 6px -2px color-mix(in srgb, black 5%, transparent), 0 10px 28px -8px color-mix(in srgb, black 10%, transparent)",
   ringMd:
-    "0 2px 6px -2px color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent), 0 10px 28px -8px color-mix(in srgb, var(--tw-shadow-color, black) 10%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--smooth-ring-color) 65%, transparent)",
-  lg: "0 4px 12px -4px color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent), 0 18px 48px -14px color-mix(in srgb, var(--tw-shadow-color, black) 11%, transparent)",
+    "0 2px 6px -2px color-mix(in srgb, black 5%, transparent), 0 10px 28px -8px color-mix(in srgb, black 10%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--smooth-ring-color) 65%, transparent)",
+  lg: "0 4px 12px -4px color-mix(in srgb, black 5%, transparent), 0 18px 48px -14px color-mix(in srgb, black 11%, transparent)",
   ringLg:
-    "0 4px 12px -4px color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent), 0 18px 48px -14px color-mix(in srgb, var(--tw-shadow-color, black) 11%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--smooth-ring-color) 50%, transparent)",
+    "0 4px 12px -4px color-mix(in srgb, black 5%, transparent), 0 18px 48px -14px color-mix(in srgb, black 11%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--smooth-ring-color) 50%, transparent)",
   /** A bottom sheet's drop shadow, cast upward. */
   sheet: "0 -12px 40px rgba(0, 0, 0, 0.35)",
   /** The seam under a sticky bar once content scrolls beneath it. */
@@ -422,6 +443,13 @@ export const shadow = stylex.defineConsts({
     "0px 10px 38px -10px rgba(14, 18, 22, 0.35), 0px 10px 20px -15px rgba(14, 18, 22, 0.2), 0 0 0 1px var(--tooltip-ring)",
   /** The switch knob: a tight contact shadow plus a hairline, on white. */
   knob: "0 1px 3px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.07)",
+  /** A small coloured bubble on a picture's corner (an inbox row's kind):
+   *  light caught on its top half and a lit top edge over a shaded floor, so
+   *  it reads as a raised drop rather than a flat disc. */
+  bubbleGloss:
+    "linear-gradient(to bottom, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 60%)",
+  bubbleRim:
+    "inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -1px 0 rgb(0 0 0 / 0.12)",
   /** Top-down shading that gives a solid plate a face (Tailwind's `plate-sheen`). */
   plateSheen:
     "linear-gradient(to bottom, transparent, rgb(255 255 255 / 0.035) 35%, rgb(255 255 255 / 0.01) 55%, rgb(0 0 0 / 0.05))",
@@ -432,7 +460,7 @@ export const shadow = stylex.defineConsts({
   headerControl: "var(--mobile-header-control-shadow)",
   /** A card lifted off the page while you handle it (the swipe decks). */
   lifted:
-    "0 3px 10px -3px color-mix(in srgb, var(--tw-shadow-color, black) 4%, transparent), 0 20px 56px -16px color-mix(in srgb, var(--tw-shadow-color, black) 12%, transparent)",
+    "0 3px 10px -3px color-mix(in srgb, black 4%, transparent), 0 20px 56px -16px color-mix(in srgb, black 12%, transparent)",
   ringForcedOffset: "calc(-1 * var(--smooth-ring-width, 1px))",
 });
 
@@ -473,9 +501,9 @@ export const material = stylex.defineConsts({
   controlEdge: "var(--glass-control-edge, var(--border))",
   controlEdgeHover: "var(--glass-control-edge, var(--border-strong))",
   controlShadow:
-    "var(--glass-control-shadow, 0 1px 2px -1px color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent), 0 2px 5px -3px color-mix(in srgb, var(--tw-shadow-color, black) 7%, transparent))",
+    "var(--glass-control-shadow, 0 1px 2px -1px color-mix(in srgb, black 5%, transparent), 0 2px 5px -3px color-mix(in srgb, black 7%, transparent))",
   knobShadow:
-    "var(--glass-knob-plate-shadow, 0 1px 3px -1px color-mix(in srgb, var(--tw-shadow-color, black) 6%, transparent), 0 4px 10px -4px color-mix(in srgb, var(--tw-shadow-color, black) 9%, transparent))",
+    "var(--glass-knob-plate-shadow, 0 1px 3px -1px color-mix(in srgb, black 6%, transparent), 0 4px 10px -4px color-mix(in srgb, black 9%, transparent))",
   switchKnobShadow:
     "var(--glass-knob-shadow, 0 1px 3px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.07))",
   /** The lit top edge of a floating surface: popups and floating pills. */
@@ -617,6 +645,12 @@ export const geometry = stylex.defineConsts({
   pageBottom: "60px",
   pageTopNarrow: "18px",
   pageHeaderGap: "22px",
+  /** A Page's header row (ui/page.tsx): the window row's height, so the
+   *  page's name sits on the line the tabs and the sidebar's row do. */
+  pageHeaderRow: "var(--desktop-header-h)",
+  /** A Page's first line on a phone: under the app's top bar where it
+   *  floats over the pane (`--pane-header-h`), then 16px of air. */
+  pagePhoneTop: "calc(var(--pane-header-h, 0px) + 16px)",
   /** A page's empty state (EmptyState placement="page"): the plate its 40px
    *  glyph sits on, and the air above it, so an empty page reads as resting
    *  rather than as a list that failed to arrive. */
@@ -634,6 +668,14 @@ export const geometry = stylex.defineConsts({
   gridCellMax: "420px",
   /** A divider rule. */
   hairline: "1px",
+  /** Where a transcript step row's words start: its 4px inset, the 22px
+   *  glyph slot (`size-step-glyph`) and the 8px gap. */
+  stepTextIndent: "34px",
+  /** The thumbnails under a run of tool steps: tall enough to tell one
+   *  screenshot from the next, short enough that a run stays one line of
+   *  pictures. */
+  runThumbHeight: "72px",
+  runThumbMaxWidth: "160px",
   /** A select's popup is never narrower than its trigger. */
   anchorWidth: "var(--anchor-width)",
   /** A searchable list: room for a query even off a narrow trigger. */
@@ -663,6 +705,9 @@ export const geometry = stylex.defineConsts({
   sessionColumnPadded: "calc(var(--session-col) + 40px)",
   /** The pinned prompt pill: one line, at most 480px or 70% of the column. */
   stickyPromptMaxWidth: "min(480px, 70%)",
+  /** A card over a person's bubble (the Slack thread it was asked in): as
+   *  wide as the bubble may grow. */
+  bubbleCardMaxWidth: "min(600px, 90%)",
   /** A reply suggestion over the transcript's foot: its height is what the
    *  transcript clears below the last turn (SUGGESTIONS_CLEARANCE). */
   floatingChip: "28px",
@@ -689,6 +734,13 @@ export const geometry = stylex.defineConsts({
   emptySheetPad: "11px",
   emptySheetBar: "4px",
   emptySheetBarGap: "5px",
+  /** The conversation picture (Support): two message bubbles, the reply
+   *  overlapping the message under it, in a box this wide. */
+  emptyChatArtWidth: "124px",
+  /** Short enough that the reply's top third overlaps the message's foot,
+   *  so the two read as one exchange rather than a stack. */
+  emptyChatArtHeight: "68px",
+  emptyBubbleWidth: "84px",
   emptyPageMeasure: "44ch",
   turnGap: "18px",
   /** A toast: as wide as its message, up to 480px, never past the window. */
@@ -743,11 +795,14 @@ export const geometry = stylex.defineConsts({
   logoStatusDot: "10px",
   logoStatusRing: "2px",
   logoStatusOffset: "-2px",
+  /** The notch's soft edge, so the cut-out circle is not jagged. */
+  logoStatusFeather: "0.5px",
   /** The settings page: its nav column, the air above its content, the
    *  catalog column the Library takes, and the bottom air under a panel. */
-  settingsNavWidth: "232px",
-  settingsModalMaxWidth: "1440px",
-  settingsContentTop: "44px",
+  settingsNavWidth: "244px",
+  settingsModalMaxWidth: "1180px",
+  settingsModalMaxHeight: "880px",
+  settingsContentTop: "40px",
   settingsColumnWide: "980px",
   settingsPanelBottom: "88px",
   /** The phone settings sheet: the list's bottom room for the search bar,
@@ -763,6 +818,8 @@ export const geometry = stylex.defineConsts({
   contentEdgeShadow: "var(--content-edge-shadow)",
   /** A month grid: 36px day columns, 44px on a phone (still inside 390px). */
   monthWidth: "252px",
+  /** The named-range column beside a range calendar. */
+  rangeShortcuts: "148px",
   monthWidthPhone: "308px",
   /** The next card peeking out under a swipe deck's top one: a touch
    *  narrower, so its sides tuck in under the card. */
@@ -771,8 +828,7 @@ export const geometry = stylex.defineConsts({
 
 /** The one breakpoint (720px, inclusive on the phone side) and hover gating. */
 /**
- * Stacking layers, bottom to top: base-theme.css `--layer-*`, the same values
- * Tailwind reads as `z-<name>`. A feature that needs a new layer adds it
+ * Stacking layers, bottom to top: base-theme.css `--layer-*`. A feature that needs a new layer adds it
  * there, named for what it sits above. Inside a component's own stacking
  * context, order siblings with small integers instead. The top two are
  * numbers: through var(), Chrome rounds both to 2147480000, which ties them.
@@ -967,6 +1023,10 @@ export const media = stylex.defineConsts({
   /** Where a two-column form folds to one. */
   small: "@media (width < 40rem)",
   reducedMotion: "@media (prefers-reduced-motion: reduce)",
+  /** A strip that is itself a size container (`containerType: inline-size`)
+   *  narrower than its actions' labels: Button `collapseLabel` folds to its
+   *  icon here (the PR bar's strip). */
+  narrowStrip: "@container (max-width: 440px)",
 });
 
 /**
@@ -981,6 +1041,9 @@ export const sidebarScale = stylex.defineConsts({
   rowPadCompact: "4px",
   toolPad: "5px",
   toolPadCompact: "4px",
+  /** Channels' conversation rows: Slack's tight list, 30px and 28px. */
+  channelPad: "4px",
+  channelPadCompact: "3px",
   lineHeight: "36px",
   lineHeightCompact: "30px",
   caption: "28px",

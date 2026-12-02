@@ -5,14 +5,17 @@ import { startConversation } from "../../lib/channel-open";
 import { errorMessage } from "../../lib/error-message";
 import { localTime, timeDifference, viewerOffset } from "../../lib/person-time";
 import { useSlackConversations } from "../../lib/slack-conversations";
+import * as stylex from "@stylexjs/stylex";
+import { channelState } from "../../lib/channel-page";
 import { Button } from "../../ui/button";
+import { color, radius, space, text, weight } from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
 import { Dot } from "../../ui/status";
 import { Popover } from "../../ui/popover";
 import { LoadingState } from "../../ui/state";
 import { IconClock, IconMessage } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 
-const CLOCK_GLYPH = <IconClock size={20} className="shrink-0 text-faint" />;
 const MESSAGE_GLYPH = <IconMessage size={20} />;
 
 /**
@@ -55,7 +58,7 @@ export function PersonPopover({
         side="bottom"
         align="start"
         aria-label={`${name}'s profile`}
-        className="w-80 max-w-[calc(100vw-24px)] p-4"
+        xstyle={styles.popup}
       >
         <PersonCardBody
           name={name}
@@ -92,40 +95,46 @@ function PersonCardBody({
       ? timeDifference(person.tzOffset, viewerOffset())
       : "";
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
+    <div {...stylex.props(styles.body)}>
+      <div {...stylex.props(styles.head)}>
         <UserAvatar
           name={person?.name ?? name}
           image={person?.avatarUrl ?? avatarUrl}
           size={56}
-          className="shrink-0 rounded-lg"
+          xstyle={styles.shrink0}
+          style={{ borderRadius: radius.lg }}
         />
-        <div className="flex min-w-0 flex-col">
-          <span className="truncate text-item-title font-bold text-fg">
+        <div {...stylex.props(styles.names)}>
+          <span {...stylex.props(styles.truncate, styles.name)}>
             {person?.name ?? name}
           </span>
           {person?.displayName && (
-            <span className="truncate text-meta text-dim">
+            <span {...stylex.props(styles.truncate, styles.handle)}>
               @{person.displayName}
             </span>
           )}
           {person?.title && (
-            <span className="truncate text-label text-dim">{person.title}</span>
+            <span {...stylex.props(styles.truncate, styles.line, styles.dim)}>
+              {person.title}
+            </span>
           )}
         </div>
       </div>
       {error ? (
-        <p className="text-label text-dim">{error}</p>
+        <p {...stylex.props(styles.note)}>{error}</p>
       ) : !person ? (
-        <LoadingState className="py-2" />
+        <LoadingState xstyle={channelState.pad8} />
       ) : (
         <>
           {person.deleted ? (
-            <p className="text-label text-dim">Deactivated</p>
+            <p {...stylex.props(styles.note)}>Deactivated</p>
           ) : (
             person.presence && (
-              <span className="flex items-center gap-2 text-label text-fg">
-                <span aria-hidden className="flex w-5 shrink-0 justify-center">
+              <span {...stylex.props(styles.fact)}>
+                <span
+                  aria-hidden
+                  {...stylex.props(styles.slot, styles.slotCenter)}
+                >
                   <Dot
                     size="badge"
                     tone={person.presence === "active" ? "green" : "faint"}
@@ -137,24 +146,29 @@ function PersonCardBody({
             )
           )}
           {(person.statusText || person.statusEmoji) && (
-            <span className="flex min-w-0 items-center gap-2 text-label text-fg">
+            <span {...stylex.props(styles.fact, styles.shrinkable)}>
               {person.statusEmoji &&
                 (person.statusEmoji.startsWith("http") ? (
                   <img
                     src={person.statusEmoji}
                     alt=""
-                    className="size-5 shrink-0"
+                    {...stylex.props(styles.slot, styles.statusImage)}
                   />
                 ) : (
-                  <span aria-hidden className="w-5 shrink-0 text-center">
+                  <span
+                    aria-hidden
+                    {...stylex.props(styles.slot, styles.textCenter)}
+                  >
                     {person.statusEmoji}
                   </span>
                 ))}
-              <span className="min-w-0 break-words">{person.statusText}</span>
+              <span {...stylex.props(styles.statusText)}>
+                {person.statusText}
+              </span>
             </span>
           )}
           {time && (
-            <span className="flex items-center gap-2 text-label text-dim">
+            <span {...stylex.props(styles.fact, styles.dim)}>
               {CLOCK_GLYPH}
               <span>
                 {time} local time
@@ -184,3 +198,50 @@ function PersonCardBody({
     </div>
   );
 }
+
+const styles = stylex.create({
+  popup: {
+    width: channelScale.personCardWidth,
+    maxWidth: channelScale.personCardMaxWidth,
+    padding: space.s16,
+  },
+  body: { display: "flex", flexDirection: "column", gap: space.s12 },
+  head: { display: "flex", alignItems: "center", gap: space.s12 },
+  shrink0: { flexShrink: 0 },
+  names: { display: "flex", minWidth: 0, flexDirection: "column" },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  name: { fontSize: text.itemTitle, fontWeight: weight.bold, color: color.fg },
+  handle: { fontSize: text.meta, fontWeight: weight.regular, color: color.dim },
+  line: { fontSize: text.label },
+  dim: { color: color.dim },
+  /** A `<p>` that keeps its default margins, as it always has. */
+  note: {
+    fontSize: text.label,
+    color: color.dim,
+  },
+  /** A fact about the person: a glyph in a 20px slot, then words. */
+  fact: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.label,
+    color: color.fg,
+  },
+  shrinkable: { minWidth: 0 },
+  slot: { width: space.s20, flexShrink: 0 },
+  slotCenter: { display: "flex", justifyContent: "center" },
+  statusImage: { height: space.s20 },
+  textCenter: { textAlign: "center" },
+  statusText: { minWidth: 0, overflowWrap: "break-word" },
+  clock: { display: "flex", flexShrink: 0, color: color.faint },
+});
+
+const CLOCK_GLYPH = (
+  <span {...stylex.props(styles.clock)}>
+    <IconClock size={20} />
+  </span>
+);

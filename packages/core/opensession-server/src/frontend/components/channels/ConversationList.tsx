@@ -6,6 +6,19 @@ import { mentionCounts } from "../../lib/channel-notify-model";
 import { unreadConversations } from "../../lib/channel-unreads-model";
 import { useReadMarks } from "../../lib/channel-read-marks";
 import { useState } from "react";
+import { markConversationsRead } from "../../lib/channel-mark-read";
+import { toast } from "../../ui/toast";
+import { Input } from "../../ui/input";
+import { useChannelMutes } from "../../lib/channel-mute";
+import { lightsUp, muteOf } from "../../lib/channel-mute-model";
+import { copyConversationLink } from "../../lib/channel-link";
+import { MuteSubmenu } from "./MuteMenu";
+
+const SORTS: readonly { id: SidebarSort; label: string }[] = [
+  { id: "default", label: "Your order" },
+  { id: "alpha", label: "Alphabetical" },
+  { id: "recent", label: "Most recent" },
+];
 import { usePeopleStatus } from "../../hooks/usePeopleStatus";
 import type {
   Conversation,
@@ -18,15 +31,40 @@ import {
   moveChannelToSection,
   moveSection,
   renameSection,
+  foldedRows,
+  isFolded,
+  jumpMatches,
   setChannelsHidden,
+  setGroupFolded,
+  setSidebarSort,
   sidebarGroups,
+  sortedRows,
+  useFlippedGroups,
+  useSidebarSort,
+  type SidebarSort,
   useHiddenChannels,
   useChannelSections,
   type ChannelSection,
   type SidebarGroup,
 } from "../../lib/channel-sections";
 import { useChannelDrafts } from "../../lib/channel-drafts";
+import * as stylex from "@stylexjs/stylex";
 import { cn } from "../../ui/cn";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
 import { useConfirm } from "../../ui/confirm";
 import { ListRow } from "../../ui/list-row";
 import { ContextMenu, MENU_ICON, Menu, MenuLabel } from "../../ui/menu";
@@ -36,15 +74,19 @@ import { InlineAlert, ListSkeleton } from "../../ui/state";
 import {
   IconArrowDown,
   IconArrowUp,
+  IconCheck,
   IconChevronDown,
+  IconChevronsUpDown,
   IconEye,
   IconEyeOff,
   IconFolderPlus,
   IconHash,
+  IconLink,
   IconLock,
   IconMessages,
   IconPencil,
   IconBell,
+  IconBellOff,
   IconInbox,
   IconPlus,
   IconSearch,
@@ -61,13 +103,89 @@ import {
 } from "../sidebar/SidebarToolsNav";
 import { UserAvatar } from "../UserAvatar";
 
+/** The evenodd path of a `box` square with a rounded `cut` square punched
+ *  out at `at`, as a mask: the back face of a pair gives way to the front
+ *  one whatever the row behind them is painted. */
+function punchedMask(box: number, at: number, cut: number): string {
+  const r = cut * 0.32;
+  const e = at + cut;
+  const hole = `M${at + r} ${at}H${e - r}Q${e} ${at} ${e} ${at + r}V${e - r}Q${e} ${e} ${e - r} ${e}H${at + r}Q${at} ${e} ${at} ${e - r}V${at + r}Q${at} ${at} ${at + r} ${at}Z`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${box} ${box}"><path fill-rule="evenodd" d="M0 0H${box}V${box}H0Z${hole}"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/** A face's corner, set inline: the avatar's own corner utility would
+ *  outrank a StyleX class. */
+/** The drag data type of a conversation picked up in the sidebar. */
+const CHANNEL_DRAG = "application/x-opensession-channel";
+
+const isChannelDrag = (event: React.DragEvent) =>
+  event.dataTransfer.types.includes(CHANNEL_DRAG);
+
+const FACE_CORNER = { borderRadius: radius.sm };
+
+/** A group message's mark, as Slack draws it: two of the people, the
+ *  second in front at the bottom right. */
+function GroupFaces({
+  members,
+  size,
+}: {
+  members: NonNullable<Conversation["members"]>;
+  size: number;
+}) {
+  const box = size - 2;
+  const [back, front] = members;
+  if (!front)
+    return (
+      <span {...stylex.props(styles.faceSolo)} aria-hidden>
+        <UserAvatar
+          name={back!.name}
+          image={back!.avatarUrl}
+          size={box}
+          style={FACE_CORNER}
+        />
+      </span>
+    );
+  const face = Math.round(box * 0.7);
+  const at = box - face;
+  const gap = 1.5;
+  const mask = punchedMask(face, at - gap, face + gap * 2);
+  return (
+    <span
+      {...stylex.props(styles.faces)}
+      style={{ width: box, height: box }}
+      aria-hidden
+    >
+      <span
+        {...stylex.props(styles.faceBack)}
+        style={{ maskImage: mask, WebkitMaskImage: mask }}
+      >
+        <UserAvatar
+          name={back!.name}
+          image={back!.avatarUrl}
+          size={face}
+          style={FACE_CORNER}
+        />
+      </span>
+      <span {...stylex.props(styles.faceFront)} style={{ left: at, top: at }}>
+        <UserAvatar
+          name={front.name}
+          image={front.avatarUrl}
+          size={face}
+          style={FACE_CORNER}
+        />
+      </span>
+    </span>
+  );
+}
+
 /** A conversation's leading mark: `#`, a lock, or the person's photo. */
 export function ConversationGlyph({
   conversation,
   size = 22,
   presence,
 }: {
-  conversation: Pick<Conversation, "kind" | "name" | "avatarUrl">;
+  conversation: Pick<Conversation, "kind" | "name" | "avatarUrl" | "members">;
   size?: IconSize;
   /** A direct message: whether the person is around, as Slack's dot. */
   presence?: "active" | "away";
@@ -75,14 +193,14 @@ export function ConversationGlyph({
   if (conversation.kind === "dm")
     return (
       <span
-        className="relative inline-flex shrink-0 items-center justify-center"
+        {...stylex.props(styles.dmGlyph)}
         style={{ width: size, height: size }}
       >
         <UserAvatar
           name={conversation.name}
           image={conversation.avatarUrl}
           size={size - 2}
-          className="rounded-sm"
+          style={{ borderRadius: radius.sm }}
         />
         {presence && (
           <Dot
@@ -92,18 +210,20 @@ export function ConversationGlyph({
             // photo does not show through it.
             hollow={presence !== "active"}
             title={presence === "active" ? "Active" : "Away"}
-            className={cn(
-              "absolute -right-0.5 -bottom-0.5 ring-2 ring-sidebar",
-              presence !== "active" && "bg-sidebar",
+            className={classString(
+              styles.presence,
+              presence !== "active" && styles.presenceAway,
             )}
           />
         )}
       </span>
     );
+  if (conversation.kind === "group" && conversation.members?.length)
+    return <GroupFaces members={conversation.members} size={size} />;
   if (conversation.kind === "group")
     return (
       <span
-        className="inline-flex shrink-0 items-center justify-center rounded-sm bg-hover text-meta font-semibold text-dim tabular-nums"
+        {...stylex.props(styles.groupGlyph)}
         style={{ width: size - 2, height: size - 2, margin: 1 }}
         aria-hidden
       >
@@ -111,7 +231,7 @@ export function ConversationGlyph({
       </span>
     );
   const Glyph = conversation.kind === "private" ? IconLock : IconHash;
-  return <Glyph size={size} className="shrink-0 text-faint" />;
+  return <Glyph size={size} className={classString(styles.channelGlyph)} />;
 }
 
 const PLUS_GLYPH = <IconPlus />;
@@ -143,7 +263,7 @@ function PageRows({
   const drafts = useChannelDrafts().length;
   const unseen = unseenCount(mentions, useActivitySeen());
   return (
-    <div className="flex flex-col gap-0.5 pb-3">
+    <div {...stylex.props(styles.pages)}>
       {PAGES.map((page) => {
         const active = page.id === activeId;
         return (
@@ -151,7 +271,7 @@ function PageRows({
             key={page.id}
             className={cn(
               sidebarToolRowClass(active),
-              active ? "hover:bg-selected" : "hover:bg-transparent",
+              classString(styles.toolRow),
             )}
             aria-current={active ? "page" : undefined}
             onClick={() => onOpen(page.id)}
@@ -193,8 +313,14 @@ function ConversationRow({
   hidden,
   onOpen,
   onNewSection,
+  onDropBefore,
+  drag,
 }: {
+  /** It can be picked up with the mouse and dropped on a section. */
+  drag: boolean;
   conversation: Conversation;
+  /** Mouse drag: a conversation dropped on this row goes just before it. */
+  onDropBefore?: (channelId: string) => void;
   /** A direct message: the person's presence and status emoji. */
   status?: SlackPersonStatus;
   /** A channel: unread mentions of you, as Slack's red badge. */
@@ -208,7 +334,20 @@ function ConversationRow({
   onOpen: (id: string) => void;
   onNewSection: (channelId: string) => void;
 }) {
-  const unread = !!conversation.unread;
+  // Muted or mentions only: Slack draws it faint and keeps it plain.
+  const level = muteOf(useChannelMutes(), conversation.id);
+  // An unsent message waits here: Slack's pencil, while you are elsewhere.
+  const drafts = useChannelDrafts();
+  const drafted =
+    !active &&
+    drafts.some(
+      (draft) =>
+        draft.channelId === conversation.id &&
+        !draft.thread &&
+        !!draft.text.trim(),
+    );
+  const unread = !!conversation.unread && lightsUp(level);
+  const muted = level === "nothing";
   const targets = sections.filter((section) => section.id !== inSection);
   return (
     <ContextMenu.Root>
@@ -222,10 +361,31 @@ function ConversationRow({
               if (event.pointerType === "mouse")
                 prefetchConversation(conversation.id);
             }}
+            data-channel-unread={(unread && !active) || undefined}
+            // Drag to move: onto a section's header or a row in one.
+            draggable={drag || undefined}
+            onDragStart={(event) => {
+              event.dataTransfer.setData(CHANNEL_DRAG, conversation.id);
+              event.dataTransfer.effectAllowed = "move";
+            }}
+            onDragOver={(event) => {
+              if (!onDropBefore || !isChannelDrag(event)) return;
+              event.preventDefault();
+            }}
+            onDrop={(event) => {
+              const id = event.dataTransfer.getData(CHANNEL_DRAG);
+              if (!onDropBefore || !id) return;
+              event.preventDefault();
+              event.stopPropagation();
+              if (id !== conversation.id) onDropBefore(id);
+            }}
             className={cn(
               sidebarToolRowClass(active),
-              active ? "hover:bg-selected" : "hover:bg-transparent",
-              unread && !active && "font-semibold text-fg",
+              classString(
+                styles.toolRow,
+                styles.conversationRow,
+                muted && !active && styles.mutedRow,
+              ),
             )}
           />
         }
@@ -234,31 +394,52 @@ function ConversationRow({
           conversation={conversation}
           presence={status?.presence}
         />
-        <span className="min-w-0 truncate">{conversation.name}</span>
+        <span {...stylex.props(styles.truncate)}>{conversation.name}</span>
         {status?.statusEmoji && (
           <span
             title={status.statusText}
             aria-label={status.statusText || "Status"}
-            className="shrink-0"
+            {...stylex.props(styles.shrink0)}
           >
             {status.statusEmoji.startsWith("http") ? (
-              <img src={status.statusEmoji} alt="" className="size-4" />
+              <img
+                src={status.statusEmoji}
+                alt=""
+                {...stylex.props(styles.statusEmoji)}
+              />
             ) : (
               status.statusEmoji
             )}
           </span>
         )}
-        <span className="flex-1" />
-        {!!(conversation.unreadCount || mentionCount) && (
+        <span {...stylex.props(styles.spacer)} />
+        {drafted && (
+          <IconPencil
+            size={20}
+            aria-label="Draft"
+            {...stylex.props(styles.mutedGlyph)}
+          />
+        )}
+        {muted && (
+          <IconBellOff
+            size={20}
+            aria-label="Muted"
+            {...stylex.props(styles.mutedGlyph)}
+          />
+        )}
+        {!!(
+          (unread && conversation.unreadCount) ||
+          (!muted && mentionCount)
+        ) && (
           <CountBadge
             inline
-            count={conversation.unreadCount || mentionCount || 0}
+            count={(unread && conversation.unreadCount) || mentionCount || 0}
             label={
-              conversation.unreadCount
+              unread && conversation.unreadCount
                 ? `${conversation.unreadCount} unread`
                 : `${mentionCount} ${mentionCount === 1 ? "mention" : "mentions"}`
             }
-            className="ml-auto"
+            className={classString(styles.end)}
           />
         )}
       </ContextMenu.Trigger>
@@ -297,6 +478,25 @@ function ConversationRow({
             <MenuLabel>Remove from section</MenuLabel>
           </ContextMenu.Item>
         )}
+        {unread && (
+          <ContextMenu.Item
+            onClick={() =>
+              void markConversationsRead([conversation]).then(
+                (count) =>
+                  !count &&
+                  toast("Couldn't mark it read", { variant: "error" }),
+              )
+            }
+          >
+            <IconCheck size={20} className={MENU_ICON} />
+            <MenuLabel>Mark as read</MenuLabel>
+          </ContextMenu.Item>
+        )}
+        <MuteSubmenu id={conversation.id} />
+        <ContextMenu.Item onClick={() => copyConversationLink(conversation.id)}>
+          <IconLink size={20} className={MENU_ICON} />
+          <MenuLabel>Copy link</MenuLabel>
+        </ContextMenu.Item>
         <ContextMenu.Separator />
         <ContextMenu.Item
           onClick={() => setChannelsHidden([conversation.id], !hidden)}
@@ -344,10 +544,59 @@ function Group({
   onRename: (section: ChannelSection) => void;
   onDelete: (section: ChannelSection) => void;
 }) {
-  // Hidden starts folded: it is there to find things, not to read.
-  const [open, setOpen] = useState(group.key !== "hidden");
+  // Hidden starts folded: it is there to find things, not to read. A
+  // folded group still shows its unread rows and the open one, as Slack's.
+  const open = !isFolded(group.key, useFlippedGroups());
+  const [dropping, setDropping] = useState(false);
+  const sort = useSidebarSort();
+  const setOpen = (next: boolean) => setGroupFolded(group.key, !next);
   const section = group.section;
+  // Your sections take drops, and so do Channels and Direct messages,
+  // which take a conversation back out of a section. Mouse only.
+  const target: string | null | undefined = touch
+    ? undefined
+    : section
+      ? section.id
+      : group.key === "channels" || group.key === "direct"
+        ? null
+        : undefined;
+  const dropHandlers =
+    target === undefined
+      ? undefined
+      : {
+          onDragOver: (event: React.DragEvent) => {
+            if (!isChannelDrag(event)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            setDropping(true);
+          },
+          onDragLeave: (event: React.DragEvent) => {
+            const next = event.relatedTarget;
+            if (!(next instanceof Node && event.currentTarget.contains(next)))
+              setDropping(false);
+          },
+          onDrop: (event: React.DragEvent) => {
+            setDropping(false);
+            const id = event.dataTransfer.getData(CHANNEL_DRAG);
+            if (!id) return;
+            event.preventDefault();
+            moveChannelToSection(id, target);
+          },
+        };
   const ids = group.rows.map((row) => row.id);
+  const unreadRows = group.rows.filter((row) => row.unread || row.unreadCount);
+  const shown = open
+    ? group.rows
+    : group.key === "hidden"
+      ? []
+      : foldedRows(group.rows, activeId);
+  const markAllRead = async () => {
+    const count = await markConversationsRead(unreadRows);
+    if (count < unreadRows.length)
+      toast("Some conversations couldn't be marked read", {
+        variant: "error",
+      });
+  };
   // A built-in group with nothing left in it has nothing to say; an empty
   // section of your own stays, so you can see where to move things.
   // Channels and Direct messages stay for their "Add" rows.
@@ -359,34 +608,38 @@ function Group({
   )
     return null;
   return (
-    <div className="mt-3 first:mt-1">
+    <div
+      {...stylex.props(styles.group, dropping && styles.dropping)}
+      {...dropHandlers}
+    >
       <ContextMenu.Root>
         <ContextMenu.Trigger
           render={
             <ListRow
               aria-expanded={open}
               onClick={() => setOpen(!open)}
-              className={cn(
-                // The session list's new-layout lane caption (LANE_NEW_LAYOUT
-                // in sidebar-classes): the rows' size and weight, in muted ink.
-                "items-center gap-1 py-0 px-[calc(var(--sidebar-icon-left,16px)-var(--sidebar-nav-x,10px))] text-body font-medium text-dim hover:bg-transparent hover:text-fg desktop:text-item-title",
-                touch ? "min-h-11" : "h-[var(--sidebar-cap-h,28px)] min-h-0",
-              )}
+              variant="bare"
+              // The session list's new-layout lane caption (LANE_NEW_LAYOUT
+              // in sidebar-classes): the rows' size and weight, in muted ink.
+              xstyle={[
+                styles.groupHead,
+                touch ? styles.groupHeadTouch : styles.groupHeadCaption,
+                focusStyles.ringInset,
+              ]}
             />
           }
         >
           {group.emoji && <span aria-hidden>{group.emoji}</span>}
-          <span className="min-w-0 truncate">{group.title}</span>
+          <span {...stylex.props(styles.truncate)}>{group.title}</span>
           {group.key === "hidden" && (
-            <span className="font-normal text-faint tabular-nums">
-              {ids.length}
-            </span>
+            // Set apart by ink alone, like a session lane's count.
+            <span {...stylex.props(styles.groupCount)}>{ids.length}</span>
           )}
           <IconChevronDown
             size={20}
-            className={cn(
-              "shrink-0 text-faint transition-transform",
-              !open && "-rotate-90",
+            className={classString(
+              styles.groupChevron,
+              !open && styles.groupChevronClosed,
             )}
           />
         </ContextMenu.Trigger>
@@ -411,6 +664,30 @@ function Group({
               )}
             </>
           )}
+          {unreadRows.length > 0 && (
+            <ContextMenu.Item onClick={() => void markAllRead()}>
+              <IconCheck size={20} className={MENU_ICON} />
+              <MenuLabel>Mark all as read</MenuLabel>
+            </ContextMenu.Item>
+          )}
+          <ContextMenu.SubmenuRoot>
+            <ContextMenu.SubmenuTrigger>
+              <IconChevronsUpDown size={20} className={MENU_ICON} />
+              <MenuLabel>Sort</MenuLabel>
+              <ContextMenu.SubmenuArrow />
+            </ContextMenu.SubmenuTrigger>
+            <Menu.Popup>
+              {SORTS.map((option) => (
+                <Menu.Item
+                  key={option.id}
+                  onClick={() => setSidebarSort(option.id)}
+                >
+                  <MenuLabel>{option.label}</MenuLabel>
+                  <ContextMenu.Check on={sort === option.id} />
+                </Menu.Item>
+              ))}
+            </Menu.Popup>
+          </ContextMenu.SubmenuRoot>
           <ContextMenu.Item onClick={() => onNewSection()}>
             <IconFolderPlus size={20} className={MENU_ICON} />
             <MenuLabel>New section…</MenuLabel>
@@ -431,16 +708,16 @@ function Group({
             <>
               <ContextMenu.Separator />
               <ContextMenu.Item onClick={() => onDelete(section)} tone="danger">
-                <IconTrash size={20} className="text-red" />
+                <IconTrash size={20} className={classString(styles.danger)} />
                 <MenuLabel>Delete section</MenuLabel>
               </ContextMenu.Item>
             </>
           )}
         </ContextMenu.Popup>
       </ContextMenu.Root>
-      {open && (
-        <div className="flex flex-col gap-0.5">
-          {group.rows.map((conversation) => (
+      {shown.length > 0 || open ? (
+        <div {...stylex.props(styles.rows)}>
+          {shown.map((conversation) => (
             <ConversationRow
               key={conversation.id}
               conversation={conversation}
@@ -456,51 +733,59 @@ function Group({
               hidden={group.key === "hidden"}
               onOpen={onOpen}
               onNewSection={onNewSection}
+              drag={!touch && group.key !== "hidden"}
+              onDropBefore={
+                section && !touch && sort === "default"
+                  ? (id) => {
+                      setDropping(false);
+                      moveChannelToSection(id, section.id, conversation.id);
+                    }
+                  : undefined
+              }
             />
           ))}
-          {group.key === "channels" && (
-            // Slack's "Add channels" under its channels: browse and join.
-            <ListRow
-              onClick={() => onOpen("browse")}
-              aria-current={activeId === "browse" ? "page" : undefined}
-              className={cn(
-                sidebarToolRowClass(activeId === "browse"),
-                "text-dim hover:text-fg",
-                activeId === "browse"
-                  ? "hover:bg-selected"
-                  : "hover:bg-transparent",
-              )}
-            >
-              <SidebarToolRowBody
-                icon={PLUS_GLYPH}
-                label="Add channels"
-                active={activeId === "browse"}
-              />
-            </ListRow>
-          )}
-          {group.key === "direct" && (
-            // Slack's "New message": a direct or group message with anyone.
-            <ListRow
-              onClick={onNewMessage}
-              className={cn(
-                sidebarToolRowClass(false),
-                "text-dim hover:bg-transparent hover:text-fg",
-              )}
-            >
-              <SidebarToolRowBody
-                icon={PLUS_GLYPH}
-                label="New message"
-                active={false}
-              />
-            </ListRow>
-          )}
-          {section && !group.rows.length && (
-            <p className="px-[calc(var(--sidebar-icon-left,16px)-var(--sidebar-nav-x,10px))] py-1 text-meta text-faint">
+          {open &&
+            group.key === "channels" && (
+              // Slack's "Add channels" under its channels: browse and join.
+              <ListRow
+                onClick={() => onOpen("browse")}
+                aria-current={activeId === "browse" ? "page" : undefined}
+                className={cn(
+                  sidebarToolRowClass(activeId === "browse"),
+                  classString(styles.toolRow, styles.addRow),
+                )}
+              >
+                <SidebarToolRowBody
+                  icon={PLUS_GLYPH}
+                  label="Add channels"
+                  active={activeId === "browse"}
+                />
+              </ListRow>
+            )}
+          {open &&
+            group.key === "direct" && (
+              // Slack's "New message": a direct or group message with anyone.
+              <ListRow
+                onClick={onNewMessage}
+                className={cn(
+                  sidebarToolRowClass(false),
+                  classString(styles.toolRow),
+                )}
+              >
+                <SidebarToolRowBody
+                  icon={PLUS_GLYPH}
+                  label="New message"
+                  active={false}
+                />
+              </ListRow>
+            )}
+          {open && section && !group.rows.length && (
+            <p {...stylex.props(styles.sectionHint)}>
               Right-click a channel to move it here
             </p>
           )}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -533,6 +818,9 @@ export function ConversationList({
   const [naming, setNaming] = useState<Naming | null>(null);
   const [confirm, confirmDialog] = useConfirm();
   const [newMessage, setNewMessage] = useState(false);
+  // Slack's "Jump to": type part of a name to narrow the list to it.
+  const [jump, setJump] = useState("");
+  const sort = useSidebarSort();
   // Mentions of you: Activity's count and each channel's badge.
   const activity = useChannelActivity();
   const mentionBadges = mentionCounts(
@@ -549,31 +837,42 @@ export function ConversationList({
 
   if (loading)
     return (
-      <div className="pb-4">
+      <div {...stylex.props(styles.list)}>
         <PageRows
           activeId={activeId}
           onOpen={onOpen}
           mentions={activity.items ?? []}
           unreads={unreads}
         />
-        <ListSkeleton rows={8} variant="bare" className="px-2" />
+        <ListSkeleton
+          rows={8}
+          variant="bare"
+          className={classString(styles.skeleton)}
+        />
       </div>
     );
   if (error && !conversations.length)
     return (
-      <div className="pb-4">
+      <div {...stylex.props(styles.list)}>
         <PageRows
           activeId={activeId}
           onOpen={onOpen}
           mentions={activity.items ?? []}
           unreads={unreads}
         />
-        <InlineAlert appearance="plain" className="mx-3 my-4">
+        <InlineAlert appearance="plain" xstyle={styles.alert}>
           {error}
         </InlineAlert>
       </div>
     );
-  const groups = sidebarGroups(conversations, sections, hidden, activeId);
+  const groups = sidebarGroups(conversations, sections, hidden, activeId).map(
+    (group) => ({ ...group, rows: sortedRows(group.rows, sort) }),
+  );
+  const matches = jumpMatches(conversations, jump);
+  const openMatch = (id: string) => {
+    setJump("");
+    onOpen(id);
+  };
   const commit = () => {
     if (!naming?.draft.trim()) return;
     if (naming.mode === "new") createSection(naming.draft, naming.channelId);
@@ -581,44 +880,93 @@ export function ConversationList({
     setNaming(null);
   };
   return (
-    <div className="pb-4">
+    <div {...stylex.props(styles.list)}>
       <PageRows
         activeId={activeId}
         onOpen={onOpen}
         mentions={activity.items ?? []}
         unreads={unreads}
       />
-      {groups.map((group, index) => (
-        <Group
-          key={group.key}
-          group={group}
-          people={people}
-          mentions={mentionBadges}
-          onNewMessage={() => setNewMessage(true)}
-          index={index}
-          sectionCount={sections.length}
-          sections={sections}
-          activeId={activeId}
-          onOpen={onOpen}
-          touch={touch}
-          onNewSection={(channelId) =>
-            setNaming({ mode: "new", channelId, draft: "" })
-          }
-          onRename={(section) =>
-            setNaming({ mode: "rename", id: section.id, draft: section.name })
-          }
-          onDelete={(section) =>
-            confirm({
-              title: `Delete ${section.name}?`,
-              description:
-                "Its channels go back under Channels and Direct messages.",
-              confirmLabel: "Delete",
-              destructive: true,
-              onConfirm: () => deleteSection(section.id),
-            })
-          }
+      <div {...stylex.props(styles.jump)}>
+        <Input
+          value={jump}
+          size={touch ? "md" : "sm"}
+          aria-label="Jump to"
+          placeholder="Jump to…"
+          onChange={(event) => setJump(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && jump) {
+              event.preventDefault();
+              setJump("");
+            } else if (event.key === "Enter" && matches[0]) {
+              event.preventDefault();
+              openMatch(matches[0].id);
+            }
+          }}
         />
-      ))}
+      </div>
+      {jump.trim() ? (
+        <div {...stylex.props(styles.rows)}>
+          {matches.length ? (
+            matches
+              .slice(0, 30)
+              .map((conversation) => (
+                <ConversationRow
+                  key={conversation.id}
+                  conversation={conversation}
+                  status={
+                    conversation.userId
+                      ? people.get(conversation.userId)
+                      : undefined
+                  }
+                  mentionCount={mentionBadges.get(conversation.id)}
+                  active={conversation.id === activeId}
+                  sections={sections}
+                  hidden={hidden.has(conversation.id)}
+                  drag={false}
+                  onOpen={openMatch}
+                  onNewSection={(channelId) =>
+                    setNaming({ mode: "new", channelId, draft: "" })
+                  }
+                />
+              ))
+          ) : (
+            <p {...stylex.props(styles.sectionHint)}>No conversations match</p>
+          )}
+        </div>
+      ) : null}
+      {!jump.trim() &&
+        groups.map((group, index) => (
+          <Group
+            key={group.key}
+            group={group}
+            people={people}
+            mentions={mentionBadges}
+            onNewMessage={() => setNewMessage(true)}
+            index={index}
+            sectionCount={sections.length}
+            sections={sections}
+            activeId={activeId}
+            onOpen={onOpen}
+            touch={touch}
+            onNewSection={(channelId) =>
+              setNaming({ mode: "new", channelId, draft: "" })
+            }
+            onRename={(section) =>
+              setNaming({ mode: "rename", id: section.id, draft: section.name })
+            }
+            onDelete={(section) =>
+              confirm({
+                title: `Delete ${section.name}?`,
+                description:
+                  "Its channels go back under Channels and Direct messages.",
+                confirmLabel: "Delete",
+                destructive: true,
+                onConfirm: () => deleteSection(section.id),
+              })
+            }
+          />
+        ))}
       <NewMessageDialog
         open={newMessage}
         onClose={() => setNewMessage(false)}
@@ -637,3 +985,151 @@ export function ConversationList({
     </div>
   );
 }
+
+const styles = stylex.create({
+  dmGlyph: {
+    position: "relative",
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  /** Slack's presence dot on the photo's corner, cut out of the sidebar. */
+  presence: {
+    position: "absolute",
+    right: channelScale.presenceBleed,
+    bottom: channelScale.presenceBleed,
+    boxShadow: channelScale.presenceRing,
+  },
+  presenceAway: { backgroundColor: color.sidebar },
+  groupGlyph: {
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.hover,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.dim,
+    fontVariantNumeric: "tabular-nums",
+  },
+  channelGlyph: { flexShrink: 0, color: color.faint },
+  pages: {
+    display: "flex",
+    flexDirection: "column",
+    paddingBottom: space.s12,
+  },
+  /**
+   * The rows wear the sidebar's tool-row look (`sidebarToolRow`, still
+   * utilities), whose hover layer paints the wash; the row itself keeps
+   * its fill under the pointer. Written against `aria-current` so the rule
+   * outranks the list row's own hover wash rather than racing it on
+   * stylesheet order.
+   */
+  toolRow: {
+    backgroundColor: {
+      default: null,
+      ":is([aria-current]):hover": {
+        default: null,
+        [media.hover]: color.selected,
+      },
+      ":not([aria-current]):hover": {
+        default: null,
+        [media.hover]: color.transparent,
+      },
+    },
+  },
+  /** Unread, as Slack shows it: bold and bright. */
+  conversationRow: {
+    fontWeight: { default: null, ":is([data-channel-unread])": weight.strong },
+    color: { default: null, ":is([data-channel-unread])": color.fg },
+  },
+  /** Add channels stays dim while its page is open: it is an action. */
+  addRow: { color: { default: null, ":is([aria-current])": color.dim } },
+  truncate: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  shrink0: { flexShrink: 0 },
+  // A muted conversation reads one step back, as Slack's.
+  mutedRow: { color: color.faint },
+  mutedGlyph: { flexShrink: 0, color: color.faint },
+  statusEmoji: { width: space.s16, height: space.s16 },
+  spacer: { flex: "1 1 0%" },
+  end: { marginLeft: "auto" },
+  group: {
+    marginTop: { default: space.s12, ":first-child": space.s4 },
+    borderRadius: radius.md,
+  },
+  /** A conversation dragged over a group that takes it. */
+  dropping: { backgroundColor: color.selected },
+  /** A section's caption: a label, so it brightens but takes no wash. */
+  groupHead: {
+    display: "flex",
+    width: "100%",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s4,
+    textAlign: "left",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    paddingBlock: 0,
+    paddingInline: channelScale.railPad,
+    fontSize: { default: text.body, [media.desktop]: text.itemTitle },
+    fontWeight: weight.medium,
+    color: {
+      default: color.dim,
+      ":hover": { default: color.dim, [media.hover]: color.fg },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  groupHeadTouch: { minHeight: controlHeight.touch },
+  groupHeadCaption: { height: channelScale.captionHeight, minHeight: 0 },
+  /** A group message's faces, inset a pixel inside the glyph's box. */
+  faceSolo: { display: "inline-flex", flexShrink: 0, margin: stroke.hairline },
+  faces: {
+    position: "relative",
+    display: "inline-block",
+    flexShrink: 0,
+    margin: stroke.hairline,
+  },
+  faceBack: { position: "absolute", top: 0, left: 0, display: "inline-flex" },
+  faceFront: { position: "absolute", display: "inline-flex" },
+  groupCount: {
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  groupChevron: {
+    flexShrink: 0,
+    color: color.faint,
+    transitionProperty: "transform, translate, scale, rotate",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  groupChevronClosed: { rotate: "-90deg" },
+  danger: { color: color.red },
+  // Slack's rows touch: no air between them, the pill is the row.
+  rows: { display: "flex", flexDirection: "column" },
+  /** Jump to: the field's text on the rows' rail. */
+  jump: {
+    paddingInline: `calc(${channelScale.railPad} - ${space.s8})`,
+    paddingBottom: space.s8,
+  },
+  sectionHint: {
+    paddingInline: channelScale.railPad,
+    paddingBlock: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  list: { paddingBottom: space.s16 },
+  skeleton: { paddingInline: space.s8 },
+  alert: { marginInline: space.s12, marginBlock: space.s16 },
+});

@@ -6,14 +6,24 @@ import {
   CHARTMOGUL_KEY_ENV,
   chartmogulApiKey,
   chartmogulGet,
+  errorDetail,
   getChartMogulSummary,
+  listActivities,
   monthBreakdown,
+  nextDay,
+  parseChartMogulView,
   rangeDates,
   resetChartMogulCaches,
   toActivity,
   toMovement,
   toPoint,
 } from "./chartmogul";
+
+const VIEW = {
+  from: "2026-01-01",
+  to: "2026-12-14",
+  interval: "month",
+} as const;
 
 const saved = {
   key: process.env[CHARTMOGUL_KEY_ENV],
@@ -178,6 +188,64 @@ describe("shapes", () => {
   });
 });
 
+describe("views", () => {
+  const now = new Date("2026-12-14T10:00:00Z");
+  const view = (query: string) =>
+    parseChartMogulView(new URLSearchParams(query), now);
+
+  test("any two days and a bucket, held to what ChartMogul has", () => {
+    expect(view("from=2026-03-01&to=2026-03-31&interval=day")).toEqual({
+      from: "2026-03-01",
+      to: "2026-03-31",
+      interval: "day",
+    });
+    expect(view("from=2026-12-01&to=2027-02-01&interval=week")).toEqual({
+      from: "2026-12-01",
+      to: "2026-12-14",
+      interval: "week",
+    });
+    expect(
+      view("from=2001-01-01&to=2026-12-14&interval=quarter"),
+    ).toMatchObject({ from: "2010-01-01" });
+  });
+
+  test("a range that cannot be charted says why", () => {
+    expect(view("from=2026-12-10&to=2026-12-01")).toEqual({
+      error: "The range starts after it ends.",
+    });
+    expect(view("from=2026-02-30&to=2026-03-01")).toMatchObject({
+      error: expect.stringContaining("YYYY-MM-DD"),
+    });
+    expect(view("from=2026-01-01&interval=hour")).toEqual({
+      error: "Unknown interval",
+    });
+    expect(view("from=2020-01-01&to=2026-12-14&interval=day")).toMatchObject({
+      error: expect.stringContaining("longer interval"),
+    });
+  });
+
+  test("a tab on an older bundle still asks by range", () => {
+    expect(view("range=30d")).toEqual({
+      from: "2026-11-15",
+      to: "2026-12-14",
+      interval: "day",
+    });
+  });
+});
+
+describe("errors", () => {
+  test("a ChartMogul error reads as its sentence, not its JSON", () => {
+    expect(
+      errorDetail(
+        '{"param":"start-date","message":"start-date should be less than end-date","code":400}',
+      ),
+    ).toBe("start-date should be less than end-date.");
+    expect(errorDetail("Bad gateway")).toBe("Bad gateway");
+    expect(errorDetail("<html>oops</html>")).toBe("");
+    expect(errorDetail("")).toBe("");
+  });
+});
+
 describe("key", () => {
   test("a key saved to the env file works without a restart", async () => {
     expect(await chartmogulApiKey()).toBeNull();
@@ -221,6 +289,30 @@ describe("requests", () => {
     });
   });
 
+  test("activities include their last day, so one day is a valid range", async () => {
+    process.env[CHARTMOGUL_KEY_ENV] = "cm_test";
+    serve({ "/v1/activities": { entries: [], has_more: false } });
+    expect(nextDay("2026-11-30")).toBe("2026-12-01");
+    expect(nextDay("2026-12-31")).toBe("2027-01-01");
+    await listActivities({ from: "2026-12-01", to: "2026-12-01", limit: 5 });
+    const sent = new URL(`http://x${seen[0]}`).searchParams;
+    expect(sent.get("start-date")).toBe("2026-12-01");
+    expect(sent.get("end-date")).toBe("2026-12-02");
+  });
+
+  test("a failed activities read leaves the charts standing", async () => {
+    process.env[CHARTMOGUL_KEY_ENV] = "cm_test";
+    serve({
+      "/v1/account": { name: "Acme", currency: "USD" },
+      "/v1/metrics/all": { entries: [{ date: "2026-12-01", mrr: 100_000 }] },
+      "/v1/metrics/mrr": { entries: [{ date: "2026-12-01" }] },
+    });
+    const summary = await getChartMogulSummary(VIEW);
+    expect(summary.points).toHaveLength(1);
+    expect(summary.activities).toEqual([]);
+    expect(summary.month.lines.every((line) => line.count === null)).toBe(true);
+  });
+
   test("the summary reads every part and is shared until it goes stale", async () => {
     process.env[CHARTMOGUL_KEY_ENV] = "cm_test";
     serve({
@@ -253,7 +345,7 @@ describe("requests", () => {
         has_more: false,
       },
     });
-    const summary = await getChartMogulSummary("12m");
+    const summary = await getChartMogulSummary(VIEW);
     expect(summary.account).toEqual({ name: "Acme", currency: "EUR" });
     expect(summary.points.map((point) => point.mrr)).toEqual([1_000, 1_100]);
     expect(summary.month.net).toBe(100);
@@ -262,7 +354,7 @@ describe("requests", () => {
       { type: "new_biz", amount: 120, count: 1 },
     );
     const requests = seen.length;
-    await getChartMogulSummary("12m");
+    await getChartMogulSummary(VIEW);
     expect(seen.length).toBe(requests);
     expect(seen.every((path) => !path.includes("cm_test"))).toBe(true);
   });

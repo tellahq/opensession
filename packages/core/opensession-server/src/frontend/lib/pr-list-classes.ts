@@ -1,103 +1,253 @@
+import * as stylex from "@stylexjs/stylex";
+import { classString } from "../ui/sx";
+import { focusStyles } from "../ui/focus-styles";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  layer,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  text,
+  tracking,
+  weight,
+} from "../ui/tokens.stylex";
+import { prListScale } from "./prs.stylex";
+
 /**
  * The pull request list's geometry.
  *
  * Deliberately the archived list's idiom (lib/archived-classes.ts): one
  * page-wide list rather than a bordered card, inset hairlines carrying the
  * structure, and a rounded hover wash that the separators clear out of the way
- * for. This page lists the same kind of thing those pages do — a session's
- * work, one row at a time — so it should not invent a second row look.
+ * for. This page lists the same kind of thing those pages do, a session's
+ * work one row at a time, so it should not invent a second row look.
  */
+export const prListStyles = stylex.create({
+  /** Labels and row contents share the page's content edge; the list itself
+   *  runs 12px past it so a hovered row's wash has room to breathe. */
+  list: { marginInline: prListScale.listOutdent },
+  /** The state a block of rows is in: Open, Merged, Closed. Sized as the
+   *  heading it is, at the page title's weight so it does not read as the
+   *  page's real title. */
+  sectionLabel: {
+    margin: 0,
+    marginBottom: space.s14,
+    display: "flex",
+    alignItems: "baseline",
+    gap: space.s8,
+    paddingInline: space.s12,
+    fontSize: text.sectionTitle,
+    fontWeight: weight.title,
+    letterSpacing: tracking.tight,
+    color: color.fg,
+  },
+  /** A date group: the quiet label the archived list gives its own. The
+   *  inline padding pays back the list's outdent, so every label on the page
+   *  and the row content under it share one x. The air goes above it, under
+   *  the state heading. */
+  groupLabel: {
+    margin: 0,
+    display: "flex",
+    alignItems: "baseline",
+    gap: space.s8,
+    paddingInline: space.s12,
+    paddingBottom: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  /** The feed's day: the same quiet label the archived list and the inbox
+   *  give their groups, so the rows carry the page rather than the headings.
+   *  It sticks to the top of the page while its rows scroll under it; the
+   *  phone page scrolls under a floating header instead, so it stays put
+   *  there. Its fill is the page's, so rows pass under it. */
+  feedDay: {
+    position: { default: "sticky", [media.phone]: "static" },
+    top: 0,
+    zIndex: layer.sticky,
+    margin: 0,
+    display: "flex",
+    alignItems: "baseline",
+    gap: space.s8,
+    backgroundColor: color.page,
+    paddingInline: space.s12,
+    paddingTop: space.s12,
+    paddingBottom: space.s6,
+    fontSize: text.body,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  /**
+   * A row in the feed, in the inbox's idiom: who shipped it as a 32px
+   * picture, the title over one quiet line saying where it landed, and when
+   * at the row's end with its size under it. The separator is the row's own
+   * `::after`, inset to the text so the pictures stand in an unbroken column,
+   * and it clears out around the highlight.
+   */
+  feedRow: {
+    position: "relative",
+    display: "flex",
+    width: "100%",
+    cursor: "pointer",
+    alignItems: { default: "center", [media.phone]: "flex-start" },
+    gap: space.s12,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: 0,
+    backgroundColor: {
+      default: color.transparent,
+      ":hover": { default: color.transparent, [media.hover]: color.hover },
+    },
+    paddingInline: space.s12,
+    paddingBlock: { default: space.s10, [media.phone]: space.s12 },
+    textAlign: "left",
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    "::after": {
+      content: '""',
+      pointerEvents: "none",
+      position: "absolute",
+      right: space.s12,
+      bottom: 0,
+      left: prListScale.feedRule,
+      height: geometry.hairline,
+      backgroundColor: color.line,
+      opacity: 1,
+      transitionProperty: "opacity",
+      transitionDuration: motion.micro,
+      transitionTimingFunction: motion.ease,
+    },
+    ":last-child::after": { opacity: 0 },
+    ":hover::after": { opacity: { default: 1, [media.hover]: 0 } },
+    ":focus-visible::after": { opacity: 0 },
+    ":has(+ button:hover)::after": { opacity: 0 },
+    ":has(+ button:focus-visible)::after": { opacity: 0 },
+  },
+  /** Who shipped it: a face, or an automation's glyph in the same box. */
+  feedLead: {
+    display: "flex",
+    width: controlHeight.md,
+    height: controlHeight.md,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.faint,
+  },
+  feedBody: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  /** The change's name. A phone gives it two lines rather than truncating. */
+  feedTitle: {
+    display: { default: "block", [media.phone]: "-webkit-box" },
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: { default: "nowrap", [media.phone]: "normal" },
+    WebkitLineClamp: { default: null, [media.phone]: 2 },
+    WebkitBoxOrient: { default: null, [media.phone]: "vertical" },
+    fontSize: text.itemTitle,
+    lineHeight: leading.box20,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  /** Where it landed, who shipped it and its reference, in one quiet line. */
+  feedMeta: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  /** When, over how much it moved. */
+  feedAside: {
+    display: "flex",
+    flexShrink: 0,
+    flexDirection: "column",
+    alignItems: "flex-end",
+    justifyContent: { default: "center", [media.phone]: "flex-start" },
+    gap: space.s6,
+    alignSelf: "stretch",
+    paddingTop: { default: null, [media.phone]: space.s4 },
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.none,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
+  /**
+   * A pull request row. `relative` is for the separator: the row's own
+   * `::after`, placed on the grid from the title's column to the last one, so
+   * it starts at the title and ends at the content edge. It is gone on the
+   * last row, and it clears out around the highlight (the hovered row hides
+   * its own and the row above a hovered one hides its), so a lit row reads as
+   * a clean slab.
+   */
+  row: {
+    position: "relative",
+    display: "grid",
+    width: "100%",
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    gridTemplateColumns: {
+      default: prListScale.rowColumns,
+      [media.phone]: prListScale.rowColumnsPhone,
+    },
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s10,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: 0,
+    backgroundColor: {
+      default: color.transparent,
+      ":hover": { default: color.transparent, [media.hover]: color.hover },
+    },
+    paddingInline: space.s12,
+    paddingBlock: space.s12,
+    textAlign: "left",
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    "::after": {
+      content: '""',
+      pointerEvents: "none",
+      position: "absolute",
+      insetInline: 0,
+      bottom: 0,
+      gridColumn: "3 / -1",
+      height: geometry.hairline,
+      backgroundColor: color.line,
+      opacity: 1,
+      transitionProperty: "opacity",
+      transitionDuration: motion.micro,
+      transitionTimingFunction: motion.ease,
+    },
+    ":last-child::after": { opacity: 0 },
+    ":hover::after": { opacity: { default: 1, [media.hover]: 0 } },
+    ":has(+ button:hover)::after": { opacity: 0 },
+  },
+});
 
-/** The shared page column. The pull-request top bar uses the same width so its
- *  title and trailing controls align with the list below. */
-export const PR_PAGE_COLUMN = "mx-auto w-full max-w-page-wide px-6";
-
-/** The list pages' scroller (Feed, Pull requests, Issues). The top bar centres
- *  its title and controls in `PR_PAGE_COLUMN` across the full pane, while this
- *  scroller loses a scrollbar's width wherever the platform draws one that
- *  takes space, which pulled the list's centred column half a scrollbar left
- *  of the bar above it. Reserving the same gutter on both edges keeps the two
- *  columns on one axis; overlay scrollbars reserve nothing either way. */
-export const LIST_PAGE_SCROLL =
-  "min-h-0 w-full flex-1 overflow-y-auto bg-surface [scrollbar-gutter:stable_both-edges]";
-
-/** The list pages' own padding (Pull requests, Issues): one value, so the
- *  two pages open at the same height. Narrow windows tighten the sides and
- *  the top. */
-export const PR_PAGE_PADDING = "pt-8 pb-12 max-[560px]:px-4 max-[560px]:pt-5";
-
-/** Labels and row contents share the page's content edge; the list itself runs
- *  12px past it so a hovered row's wash has room to breathe. */
-export const PR_LIST = "-mx-3";
-
-/** The state a block of rows is in: Open, Merged, Closed. Sized as the heading
- *  it is. A state owns hundreds of rows across several date groups, and at the
- *  13px interface step it read as one more label in a stack of labels rather
- *  than as the thing they all hang under.
- *
- *  Weight is the page title's, not a step above it. This label and `PageTitle`
- *  sit at the same 19px, so a heavier state heading reads as the page's real
- *  title and pushes "Pull requests" into looking like a caption over it. */
-export const PR_SECTION_LABEL =
-  "m-0 mb-3.5 flex items-baseline gap-2 px-3 text-section-title font-title tracking-tight text-fg";
-
-/** A date group: the same quiet label the archived list gives its own. The
- *  `px-3` pays back the list's outdent, so every label on the page and the row
- *  content under it share one x. */
-const GROUP_LABEL =
-  "m-0 flex items-baseline gap-2 px-3 font-semibold text-faint";
-
-/** A date belongs to the rows under it rather than to the state above it, so it
- *  stays on the content edge with them and sits tight to them: the air goes
- *  above it, under the state heading. Size is what separates the two, not an
- *  indent. */
-export const PR_GROUP_LABEL = `${GROUP_LABEL} pb-1.5 text-meta`;
-
-/** The feed's day: the heading a reader navigates by, since the feed is
- *  grouped by day and nothing else. It sticks to the top of the page while
- *  its rows scroll under it, so a long day still says which day it is. The
- *  phone page scrolls under a floating header instead, so it stays put there.
- *  Its fill is the page's, so rows pass under it rather than through it. */
-export const FEED_DAY_LABEL =
-  "sticky top-0 z-sticky m-0 flex items-baseline gap-2 bg-surface px-3 pb-2 pt-3 " +
-  "text-item-title font-semibold text-fg phone:static";
-
-/**
- * A row in the feed.
- *
- * No hairlines between rows. The feed is a stream of one kind of thing under a
- * day heading, not a table of records, so the rows are held together by
- * rhythm and the hover wash alone: a rule under every line of a forty-row day
- * read as ruled paper and was the busiest thing on the page.
- *
- * Desktop is one line: owner, title, size, age. A phone has no room for the
- * size and the title, so it drops the size and gives the title two lines,
- * with the reference and age on a quiet line under it instead of eating into
- * the title's width.
- */
-export const FEED_ROW =
-  "group focus-ring grid w-full grid-cols-[24px_minmax(0,1fr)_150px_40px] " +
-  "cursor-pointer items-center gap-3 rounded-control border-0 bg-transparent px-3 py-2.5 " +
-  "text-left transition-colors duration-micro ease-standard hover:bg-hover " +
-  "phone:grid-cols-[24px_minmax(0,1fr)] phone:items-start phone:gap-x-3 phone:py-3";
-
-/**
- * A pull request row.
- *
- * `relative` is for the separator: the row's own `::after`, placed on the
- * grid from the title's column to the last one, so it starts at the title
- * and ends at the content edge without restating the column widths. It is
- * gone on the last row.
- * It also clears out around the highlight — the hovered row hides its own and
- * `:has(+ button:hover)` hides the one above it — so a lit row reads as a clean
- * slab instead of a strip with a line cutting its corner.
- */
-export const PR_ROW =
-  "group focus-ring relative grid w-full grid-cols-[22px_24px_minmax(0,1fr)_130px_44px] " +
-  "cursor-pointer items-center gap-2.5 rounded-control border-0 bg-transparent px-3 py-3 " +
-  "text-left transition-colors duration-micro ease-standard hover:bg-hover " +
-  "after:pointer-events-none after:absolute after:col-[3/-1] after:inset-x-0 after:bottom-0 " +
-  "after:h-px after:bg-line after:transition-opacity after:duration-micro " +
-  "last:after:opacity-0 hover:after:opacity-0 " +
-  "[&:has(+button:hover)]:after:opacity-0 " +
-  "phone:grid-cols-[22px_24px_minmax(0,1fr)_44px]";
+export const PR_LIST = classString(prListStyles.list);
+export const PR_SECTION_LABEL = classString(prListStyles.sectionLabel);
+export const PR_GROUP_LABEL = classString(prListStyles.groupLabel);
+export const FEED_DAY_LABEL = classString(prListStyles.feedDay);
+export const FEED_ROW = classString(prListStyles.feedRow, focusStyles.ring);
+export const FEED_ROW_LEAD = classString(prListStyles.feedLead);
+export const FEED_ROW_BODY = classString(prListStyles.feedBody);
+export const FEED_ROW_TITLE = classString(prListStyles.feedTitle);
+export const FEED_ROW_META = classString(prListStyles.feedMeta);
+export const FEED_ROW_ASIDE = classString(prListStyles.feedAside);
+export const PR_ROW = classString(prListStyles.row, focusStyles.ring);

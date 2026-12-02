@@ -1,3 +1,7 @@
+import * as stylex from "@stylexjs/stylex";
+import { channelPage, channelState } from "../../lib/channel-page";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
 import { useEffect, useState } from "react";
 import { useChannelActivity } from "../../hooks/useChannelActivity";
 import type { Route } from "../../lib/app-route";
@@ -12,7 +16,7 @@ import {
 } from "../../lib/slack-conversations";
 import { Dot } from "../../ui/status";
 import { ListRow } from "../../ui/list-row";
-import { PageLayout } from "../../ui/page";
+import { Page } from "../../ui/page";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { IconBell } from "../icons";
 import { ChannelMessageRow } from "./ChannelMessageRow";
@@ -50,9 +54,9 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
   }
 
   return (
-    <PageLayout title="Activity">
+    <Page title="Activity">
       {items === null && !error ? (
-        <LoadingState className="py-12" />
+        <LoadingState xstyle={channelState.pad48} />
       ) : error && !items?.length ? (
         <InlineAlert appearance="plain" onRetry={reload}>
           {error}
@@ -62,7 +66,7 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
           When someone mentions you, it shows here.
         </EmptyState>
       ) : (
-        <div className="flex flex-col gap-6 pb-10">
+        <div {...stylex.props(channelPage.groups)}>
           {items.map((item) => {
             const { label, conversation } = conversationLabel(
               payload?.conversations,
@@ -75,17 +79,20 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
               <section
                 key={`${item.channelId}:${item.message.ts}`}
                 aria-label={`Mention in ${label}`}
-                className="flex flex-col gap-2"
+                {...stylex.props(channelPage.group)}
               >
                 <ListRow
                   onClick={() => open(item)}
-                  className="w-auto items-center gap-2 self-start px-1.5 py-1"
+                  variant="bare"
+                  xstyle={[
+                    channelPage.groupHead,
+                    channelPage.hug,
+                    focusStyles.ringInset,
+                  ]}
                 >
                   <ConversationGlyph conversation={conversation} size={20} />
-                  <span className="truncate text-item-title font-semibold text-fg">
-                    {label}
-                  </span>
-                  <span className="text-meta text-faint">
+                  <span {...stylex.props(channelPage.groupTitle)}>{label}</span>
+                  <span {...stylex.props(channelPage.groupMeta)}>
                     {item.threadTs
                       ? "Mentioned you in a thread"
                       : "Mentioned you"}
@@ -95,15 +102,15 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
                   <Dot
                     tone="accent"
                     title={fresh ? "New" : undefined}
-                    className={fresh ? undefined : "invisible"}
+                    xstyle={fresh ? undefined : styles.hidden}
                   />
                 </ListRow>
-                <div className="flex flex-col rounded-xl bg-panel p-1">
+                <div {...stylex.props(channelPage.card)}>
                   <ChannelMessageRow
                     channelId={item.channelId}
                     message={item.message}
                     head
-                    className="rounded-lg"
+                    className={classString(channelPage.cardRow)}
                     inThread={!!item.threadTs}
                     onJump={() => open(item)}
                   />
@@ -113,6 +120,10 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
           })}
         </div>
       )}
-    </PageLayout>
+    </Page>
   );
 }
+
+const styles = stylex.create({
+  hidden: { visibility: "hidden" },
+});

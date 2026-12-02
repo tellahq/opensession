@@ -5,7 +5,7 @@ import { IconX } from "../components/icons";
 import { cn } from "./cn";
 import { dialogText, SELECTABLE } from "./dialog-styles";
 import { focusStyles } from "./focus-styles";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 import {
   blur,
   color,
@@ -360,7 +360,7 @@ const styles = stylex.create({
 });
 
 /**
- * Centered modal dialog on Base UI parts, styled with Tailwind tokens. The
+ * Centered modal dialog on Base UI parts, styled with StyleX tokens. The
  * shared standard for confirm/edit dialogs: a soft squircle shell, a
  * title/description header with a top-right close, a body, and a
  * right-aligned footer of actions.
@@ -409,8 +409,7 @@ const styles = stylex.create({
  *    bleed like the palette. Pair with `modal={false}` on Modal.Root. */
 export type ModalVariant = "centered" | "palette" | "floating";
 
-/** How wide a dialog may grow, on one closed scale (Tailwind's container
- *  steps): `sm` 24rem for a short question, `md` 28rem (the default) for a
+/** How wide a dialog may grow, on one closed scale: `sm` 24rem for a short question, `md` 28rem (the default) for a
  *  small form, `lg` 32rem, `xl` 36rem, `2xl` 42rem and `3xl` 48rem for denser
  *  forms and lists, `media` for a picture or a stream as large as the window
  *  allows, and `full` for a palette that is the whole phone screen. A
@@ -434,6 +433,12 @@ export type ModalContentProps = Omit<
   /** Palette only: adjust the viewport that positions the popup. Useful for a
    *  phone sheet that rests on the bottom edge instead of below the top bar. */
   viewportClassName?: string;
+  /** StyleX merged last in the popup's own stylex.props call, so it wins by
+   *  argument order (a palette's own corner, height cap or wash, a panel
+   *  placed in a corner). Never pass StyleX through `className`. */
+  xstyle?: Styles;
+  /** The same for the palette viewport (its alignment and padding). */
+  viewportXstyle?: Styles;
   /** Keep the dialog subtree mounted while closed. Use for live surfaces whose
    *  sockets and local state must survive dismissal. */
   keepMounted?: boolean;
@@ -452,6 +457,8 @@ function Content({
   width,
   initialFocus,
   viewportClassName,
+  xstyle,
+  viewportXstyle,
   keepMounted = false,
   variant = "centered",
   ...popupProps
@@ -463,7 +470,7 @@ function Content({
   const popup = (
     <BaseDialog.Popup
       // Centered via a single composed transform so the enter/exit
-      // scale (Tailwind writes translate + scale into one transform) keeps
+      // scale (translate + scale in one transform) keeps
       // the dialog pinned to the middle while it pops. The palette variant
       // is laid out by the Viewport instead, so it only owns its own size.
       {...sx(
@@ -483,6 +490,7 @@ function Content({
                     sheetWidths[width ?? "md"],
                   ]
                 : [styles.centered, centeredWidths[width ?? "md"]],
+          xstyle,
         ],
         className,
       )}
@@ -526,7 +534,9 @@ function Content({
         />
       )}
       {palette ? (
-        <BaseDialog.Viewport {...sx(styles.viewport, viewportClassName)}>
+        <BaseDialog.Viewport
+          {...sx([styles.viewport, viewportXstyle], viewportClassName)}
+        >
           {popup}
         </BaseDialog.Viewport>
       ) : (

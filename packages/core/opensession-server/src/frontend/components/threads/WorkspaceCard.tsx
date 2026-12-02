@@ -1,4 +1,5 @@
-import { useState } from "react";
+import * as stylex from "@stylexjs/stylex";
+import { useState, type CSSProperties } from "react";
 import { repoLabel } from "../../lib/repo-label";
 import type { Workspace } from "../../lib/types";
 import {
@@ -8,7 +9,7 @@ import {
   WS_SUMMARY_ROW,
 } from "../../lib/workspace-summary-classes";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import { sx } from "../../ui/sx";
 import { Tooltip } from "../../ui/tooltip";
 import { HuddleButton } from "../huddle/HuddleButton";
 import { IconCheckCircle, IconGear } from "../icons";
@@ -21,9 +22,100 @@ import { UserAvatar } from "../UserAvatar";
 import { WorkspaceSettingsDialog } from "../WorkspaceSettingsDialog";
 import { WorkspaceSummaryAdd } from "../WorkspaceSummaryAdd";
 import { InlineAlert } from "../../ui/state";
+import {
+  color,
+  corner,
+  leading,
+  motion,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { SELECTABLE } from "../../ui/dialog-styles";
 
-/** A row that only reports: no pointer, no hover pill. */
-const STILL_ROW = cn(WS_SUMMARY_ROW, "cursor-default hover:bg-transparent");
+/** A row that only reports: no pointer, no hover pill. Inline, because the
+ *  row's pointer and hover wash are utilities in WS_SUMMARY_ROW
+ *  (lib/workspace-summary-classes.ts), which a StyleX class cannot outrank. */
+const STILL_ROW_STYLE: CSSProperties = {
+  cursor: "default",
+  backgroundColor: "transparent",
+};
+
+const styles = stylex.create({
+  card: {
+    marginInline: `calc(-1 * ${space.s8})`,
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+  },
+  /** Where the page already names the workspace, the goal takes the
+   *  title's place beside the controls. */
+  head: {
+    display: "flex",
+    minWidth: 0,
+    gap: space.s4,
+    paddingRight: space.s8,
+    paddingLeft: space.s16,
+    alignItems: "flex-start",
+  },
+  headTitled: { alignItems: "center" },
+  title: {
+    margin: 0,
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.sectionTitle,
+    fontWeight: weight.strong,
+    lineHeight: leading.tight,
+    color: color.fg,
+  },
+  controls: { display: "flex", flexShrink: 0, alignItems: "center" },
+  settings: { flex: "none" },
+  goal: {
+    margin: 0,
+    marginBottom: space.s4,
+    minWidth: 0,
+    whiteSpace: "pre-line",
+    fontSize: text.label,
+    color: color.dim,
+  },
+  goalBeside: { flex: 1, paddingTop: space.s8 },
+  goalUnder: { paddingInline: space.s16 },
+  count: { flexShrink: 0, fontVariantNumeric: "tabular-nums" },
+  track: {
+    marginLeft: space.s4,
+    height: space.s4,
+    width: space.s48,
+    flexShrink: 1,
+    overflow: "hidden",
+    borderRadius: radius.capsule,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.hover,
+  },
+  fill: {
+    display: "block",
+    height: "100%",
+    borderRadius: radius.capsule,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.purple,
+    transitionProperty: "width",
+    transitionDuration: motion.long,
+    transitionTimingFunction: motion.ease,
+  },
+  people: {
+    marginLeft: "auto",
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    paddingLeft: space.s8,
+  },
+  /** The faces overlap a little, so they read as one group. */
+  face: { marginLeft: `calc(-1 * ${space.s4})` },
+  error: { paddingInline: space.s16, paddingBlock: space.s4 },
+});
 
 /**
  * The top of the threads panel, in the workspace summary card's row grammar:
@@ -47,26 +139,16 @@ export function WorkspaceCard({
 }) {
   const [editing, setEditing] = useState(false);
   return (
-    <section
-      aria-label="Workspace summary"
-      className="-mx-2 flex min-w-0 flex-col"
-    >
+    <section aria-label="Workspace summary" {...stylex.props(styles.card)}>
       {/* Where the page already names the workspace, the goal takes the
           title's place beside the controls. */}
-      <div
-        className={cn(
-          "flex min-w-0 gap-1 pr-2 pl-4",
-          showTitle ? "items-center" : "items-start",
-        )}
-      >
+      <div {...stylex.props(styles.head, showTitle && styles.headTitled)}>
         {showTitle ? (
-          <h2 className="m-0 min-w-0 flex-1 truncate text-section-title font-semibold leading-tight text-fg">
-            {workspace.name}
-          </h2>
+          <h2 {...stylex.props(styles.title)}>{workspace.name}</h2>
         ) : (
-          <Goal goal={workspace.goal} className="flex-1 pt-2" />
+          <Goal goal={workspace.goal} place={styles.goalBeside} />
         )}
-        <span className="flex shrink-0 items-center">
+        <span {...stylex.props(styles.controls)}>
           <HuddleButton
             target={{
               roomId: `workspace:${workspace.id}`,
@@ -80,15 +162,15 @@ export function WorkspaceCard({
               variant="ghost"
               icon={<IconGear size={20} />}
               aria-label="Workspace settings"
-              className="flex-none"
+              xstyle={styles.settings}
               onClick={() => setEditing(true)}
             />
           </Tooltip>
         </span>
       </div>
-      {showTitle && <Goal goal={workspace.goal} className="px-4" />}
+      {showTitle && <Goal goal={workspace.goal} place={styles.goalUnder} />}
       {workspace.repo && (
-        <div className={STILL_ROW}>
+        <div className={WS_SUMMARY_ROW} style={STILL_ROW_STYLE}>
           <span className={WS_SUMMARY_RAIL}>
             <RepoTile name={workspace.repo} size={16} />
           </span>
@@ -110,14 +192,18 @@ export function WorkspaceCard({
   );
 }
 
-function Goal({ goal, className }: { goal?: string; className: string }) {
-  if (!goal) return <span className={className} />;
+function Goal({
+  goal,
+  place,
+}: {
+  goal?: string;
+  place: typeof styles.goalBeside | typeof styles.goalUnder;
+}) {
+  if (!goal) return <span {...stylex.props(place)} />;
   return (
     <p
-      className={cn(
-        "m-0 mb-1 min-w-0 whitespace-pre-line text-supporting text-dim",
-        className,
-      )}
+      // Copy, not chrome: base.css opts it back into selection.
+      {...sx([styles.goal, place], SELECTABLE)}
     >
       {goal}
     </p>
@@ -155,38 +241,34 @@ function ProgressRow({
   );
   return (
     <>
-      <div className={STILL_ROW}>
+      <div className={WS_SUMMARY_ROW} style={STILL_ROW_STYLE}>
         {total > 0 ? (
           <>
             <span className={WS_SUMMARY_RAIL}>
               <IconCheckCircle size={20} className={WS_SUMMARY_ICON} />
             </span>
-            <span className="shrink-0 tabular-nums">
+            <span {...stylex.props(styles.count)}>
               {shipped} of {total} shipped
             </span>
             <span
-              className="ml-1 h-1 w-12 shrink overflow-hidden rounded-capsule bg-hover"
+              {...stylex.props(styles.track)}
               role="img"
               aria-label={`${shipped} of ${total} threads shipped`}
             >
               <span
-                className="block h-full rounded-capsule bg-purple transition-[width] duration-long"
+                {...stylex.props(styles.fill)}
                 style={{ width: `${(shipped / total) * 100}%` }}
               />
             </span>
           </>
         ) : null}
-        <span
-          className="ml-auto flex shrink-0 items-center pl-2"
-          aria-label="People"
-          role="group"
-        >
+        <span {...stylex.props(styles.people)} aria-label="People" role="group">
           {people.map((person, i) => (
             <Tooltip key={person.name} label={person.title}>
               <UserAvatar
                 name={person.name}
                 size={22}
-                className={cn(i > 0 && "-ml-1")}
+                xstyle={i > 0 && styles.face}
               />
             </Tooltip>
           ))}
@@ -202,7 +284,10 @@ function ProgressRow({
         </span>
       </div>
       {state?.error && (
-        <InlineAlert appearance="plain" className="px-4 py-1">
+        <InlineAlert
+          appearance="plain"
+          className={stylex.props(styles.error).className}
+        >
           {state.error}
         </InlineAlert>
       )}

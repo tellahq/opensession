@@ -4,9 +4,12 @@ import {
   countButtonRestyles,
   countSmallIconLabelButtons,
   countHoverReveals,
+  countStateRestyles,
+  countContentLoadingMarks,
+  countChartsOutsideKit,
   stringConstants,
   countStylexRawValues,
-  findUnknownThemeTokens,
+  countUtilityClasses,
 } from "./ui-audit";
 
 /**
@@ -27,28 +30,14 @@ test("design-system drift stays under budget", () => {
   }
 });
 
-test("unknown-theme-token catches hallucinated tokens and ignores valid utilities", () => {
-  const bad = `
-    <div className="rounded-panel border border-border/80 bg-canvas/50 text-title">
-      <span className="border-border-subtle bg-muted text-muted-foreground" />
-    </div>
+test("utility-class counts utilities in class strings, not declared hooks", () => {
+  const src = `
+    <div className="flex items-center gap-2 hover:bg-hover">x</div>
+    <div className="msg-body app-body">x</div>
+    const c = cn("w-[12px]", on && "rounded-lg", "msg-body");
+    const label = "flex items-center";
   `;
-  expect(findUnknownThemeTokens(bad)).toEqual([
-    "border-border/80",
-    "bg-canvas/50",
-    "text-title",
-    "border-border-subtle",
-    "bg-muted",
-    "text-muted-foreground",
-  ]);
-
-  const good = `
-    // Comment mentioning border-border and bg-canvas should not count
-    <div className="rounded-popup border-l-2 border-l-accent border-b-0 bg-panel/95 hover:bg-hover text-dialog-title text-fg ring-1 ring-line">
-      <span className="border-divider bg-popup-glass text-dim smooth-shadow-ring-md" />
-    </div>
-  `;
-  expect(findUnknownThemeTokens(good)).toEqual([]);
+  expect(countUtilityClasses(src, new Set(["msg-body"]))).toBe(6);
 });
 
 /*
@@ -158,16 +147,71 @@ test("sm-icon-label counts small Buttons with both an icon and a label", () => {
   expect(countSmallIconLabelButtons(src)).toBe(1);
 });
 
-test("hover-reveal counts class strings that wait for a group hover", () => {
+test("hover-reveal counts styles that wait for an ancestor's hover", () => {
   const src = `
-    <span className="opacity-0 group-hover:opacity-100">x</span>
-    <span className="invisible group-hover/row:visible">x</span>
-    const ACTIONS = "flex opacity-0 " + "group-focus-within:opacity-100";
-    <span className="opacity-100 hover:opacity-80">x</span>
-    <span
-      // ui-audit-keep: a tab's close button, as browser tabs have it.
-      className="opacity-0 group-hover/tab:opacity-100"
-    />
+    const styles = stylex.create({
+      reveal: {
+        opacity: {
+          default: 0,
+          [stylex.when.ancestor(":hover", rowMarker)]: 1,
+        },
+      },
+      focusReveal: {
+        visibility: {
+          default: "hidden",
+          [stylex.when.ancestor(":focus-within")]: "visible",
+        },
+      },
+      dimOnHover: {
+        opacity: { default: 1, ":hover": 0.8 },
+      },
+      kept: {
+        // ui-audit-keep: a tab's close button, as browser tabs have it.
+        opacity: {
+          default: 0,
+          [stylex.when.ancestor(":hover", tabMarker)]: 1,
+        },
+      },
+    });
   `;
-  expect(countHoverReveals(src)).toBe(3);
+  expect(countHoverReveals(src)).toBe(2);
+});
+
+test("state-restyle counts async states that patch their own frame", () => {
+  const src = `
+    <EmptyState placement="page" title="No reports yet" />
+    <EmptyState className="py-12" title="No rows" />
+    <LoadingState
+      placement="row"
+      className={cn("px-2", wide && "max-w-full")}
+    >
+      Checking…
+    </LoadingState>
+    <ListSkeleton rows={3} className="mt-4" />
+    <ListSkeleton rows={3} />
+    <EmptyStateIcon className="size-8" />
+  `;
+  expect(countStateRestyles(src)).toBe(3);
+});
+
+test("content-loading-mark counts a mark where a skeleton would say what is coming", () => {
+  const src = `
+    <LoadingState>Loading reports…</LoadingState>
+    <LoadingState />
+    <LoadingState placement="row">{\`Loading \${name}…\`}</LoadingState>
+    <LoadingState placement="row">Checking Claude…</LoadingState>
+    <LoadingState>{\`Opening #\${n}…\`}</LoadingState>
+  `;
+  expect(countContentLoadingMarks(src)).toBe(3);
+});
+
+test("chart-outside-kit counts charts drawn outside components/viz", () => {
+  const src = `
+    import { LineChart } from "./viz/trend-charts";
+    import { AreaChart, Area } from "recharts";
+    const path = roundedBar(0, 0, 4, 10, 2, 2);
+    const { ticks } = niceRange(0, 10);
+    // niceTicks(10) in a comment does not count
+  `;
+  expect(countChartsOutsideKit(src)).toBe(3);
 });

@@ -12,7 +12,7 @@ import { focusStyles } from "./focus-styles";
 import { emptyArtMarker } from "./markers.stylex";
 import { PageLoader } from "./page-loader";
 import { Spinner } from "./spinner";
-import { sx } from "./sx";
+import { sx, type LayoutStyles, type Styles } from "./sx";
 import {
   color,
   corner,
@@ -82,6 +82,14 @@ const fanBack = stylex.keyframes({
 });
 const fanFront = stylex.keyframes({
   from: { opacity: 0, transform: `translateY(${space.s4}) rotate(0deg)` },
+});
+// The chart picture's trend line draws itself once the sheets have landed.
+const drawLine = stylex.keyframes({ from: { strokeDashoffset: 1 } });
+const growBar = stylex.keyframes({ from: { transform: "scaleY(0.2)" } });
+
+// A conversation's bubbles rise into place, the reply a beat behind.
+const rise = stylex.keyframes({
+  from: { opacity: 0, transform: `translateY(${space.s8}) rotate(0deg)` },
 });
 
 const styles = stylex.create({
@@ -184,12 +192,134 @@ const styles = stylex.create({
     },
     animationName: { default: fanFront, [media.reducedMotion]: "none" },
   },
+  // The conversation picture: a message, and a reply landing on it.
+  artChat: {
+    width: geometry.emptyChatArtWidth,
+    height: geometry.emptyChatArtHeight,
+  },
+  chatBubble: {
+    position: "absolute",
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    width: geometry.emptyBubbleWidth,
+    paddingBlock: space.s10,
+    paddingInline: space.s12,
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    boxShadow: shadow.ringSm,
+    animationName: { default: rise, [media.reducedMotion]: "none" },
+    animationDuration: motion.long,
+    animationTimingFunction: motion.toastEase,
+    animationFillMode: "backwards",
+    transitionProperty: { default: "transform", [media.reducedMotion]: "none" },
+    transitionDuration: motion.long,
+    transitionTimingFunction: motion.toastEase,
+  },
+  bubbleLines: {
+    display: "flex",
+    flexDirection: "column",
+    flexGrow: 1,
+    gap: geometry.emptySheetBarGap,
+  },
+  // Theirs: on the left, its tail corner at the bottom left.
+  bubbleIn: {
+    left: 0,
+    top: 0,
+    backgroundColor: color.popup,
+    borderBottomLeftRadius: radius.xs,
+    transformOrigin: "0% 100%",
+    transform: {
+      default: "rotate(-4deg)",
+      [stylex.when.ancestor(":hover", emptyArtMarker)]: {
+        default: null,
+        [media.hover]: `translate(calc(-1 * ${space.s4}), calc(-1 * ${space.s2})) rotate(-6deg)`,
+      },
+    },
+  },
+  // Yours: on the right, overlapping the message's foot, in the accent's
+  // soft wash laid over the popup surface so the message under it does not
+  // show through. It arrives a beat later, lifted a little higher.
+  bubbleOut: {
+    right: 0,
+    bottom: 0,
+    backgroundColor: color.popup,
+    backgroundImage: `linear-gradient(${color.accentSoft}, ${color.accentSoft})`,
+    boxShadow: shadow.ringMd,
+    color: color.accentInk,
+    borderBottomRightRadius: radius.xs,
+    transformOrigin: "100% 100%",
+    animationDelay: motion.micro,
+    transform: {
+      default: "rotate(3deg)",
+      [stylex.when.ancestor(":hover", emptyArtMarker)]: {
+        default: null,
+        [media.hover]: `translate(${space.s4}, ${space.s2}) rotate(5deg)`,
+      },
+    },
+  },
+  bubbleOutBar: { backgroundColor: ink(color.accent, 30) },
   sheetBar: {
     flexShrink: 0,
     height: geometry.emptySheetBar,
     borderRadius: radius.pill,
     backgroundColor: color.hover,
   },
+  // The chart picture: a bar chart card behind a stat tile with its trend.
+  sheetBars: {
+    display: "flex",
+    flexGrow: 1,
+    alignItems: "flex-end",
+    gap: space.s4,
+    paddingTop: space.s4,
+  },
+  sheetColumn: {
+    flexShrink: 0,
+    width: space.s4,
+    borderRadius: radius.xs,
+    backgroundColor: color.hover,
+    transformOrigin: "50% 100%",
+    animationName: { default: growBar, [media.reducedMotion]: "none" },
+    animationDuration: motion.long,
+    animationTimingFunction: motion.toastEase,
+    animationFillMode: "backwards",
+  },
+  columnHeight: (height: string, index: number) => ({
+    height,
+    animationDelay: `calc(${motion.standard} + ${index * 40}ms)`,
+  }),
+  sheetValue: {
+    flexShrink: 0,
+    width: "70%",
+    height: space.s8,
+    borderRadius: radius.pill,
+    backgroundColor: ink(color.fg, 16),
+  },
+  sheetTrend: {
+    display: "block",
+    flexGrow: 1,
+    width: "100%",
+    minHeight: 0,
+    overflow: "visible",
+    color: color.blue,
+  },
+  trendWash: { stopColor: "currentColor" },
+  washTop: { stopOpacity: 0.22 },
+  washBottom: { stopOpacity: 0 },
+  trendLine: {
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.75,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+    strokeDasharray: 1,
+    animationName: { default: drawLine, [media.reducedMotion]: "none" },
+    animationDuration: motion.long,
+    animationTimingFunction: motion.ease,
+    animationDelay: motion.standard,
+    animationFillMode: "backwards",
+  },
+  trendDot: { fill: "currentColor" },
   sheetGlyph: {
     position: "absolute",
     right: space.s8,
@@ -425,6 +555,57 @@ const placements = {
 
 const FRONT_BARS = ["72%", "52%", "80%", "38%"];
 const BACK_BARS = ["64%", "84%", "46%", "70%", "30%"];
+// The front sheet covers the back one's right half, so the columns that
+// show are the tall, uneven ones.
+const CHART_COLUMNS = ["58%", "88%", "46%", "74%", "64%"];
+// A rising trend with a dip, in a 44 by 30 box: the shape of a good year.
+const TREND = "M1 25 L8 22 L15 23.5 L22 16 L29 17.5 L36 10 L42 5";
+
+/** What a page's empty picture shows: sheets of paper for a page of
+ *  things (reports, notes), a small dashboard for a page of numbers. */
+export type EmptyArtKind = "sheets" | "chart" | "conversation";
+
+/** A bar chart card behind a stat tile and its trend line: a dashboard
+ *  that has not got its numbers yet. */
+function ChartArt() {
+  const wash = React.useId();
+  return (
+    <div aria-hidden {...stylex.props(styles.art)}>
+      <div {...stylex.props(styles.sheet, styles.sheetBack)}>
+        <div {...stylex.props(styles.sheetBar, styles.barWidth("56%"))} />
+        <div {...stylex.props(styles.sheetBars)}>
+          {CHART_COLUMNS.map((h, i) => (
+            <div
+              key={h}
+              {...stylex.props(styles.sheetColumn, styles.columnHeight(h, i))}
+            />
+          ))}
+        </div>
+      </div>
+      <div {...stylex.props(styles.sheet, styles.sheetFront)}>
+        <div {...stylex.props(styles.sheetBar, styles.barWidth("46%"))} />
+        <div {...stylex.props(styles.sheetValue)} />
+        <svg viewBox="0 0 44 30" {...stylex.props(styles.sheetTrend)}>
+          <defs>
+            <linearGradient id={wash} x1="0" x2="0" y1="0" y2="1">
+              <stop
+                offset="0%"
+                {...stylex.props(styles.trendWash, styles.washTop)}
+              />
+              <stop
+                offset="100%"
+                {...stylex.props(styles.trendWash, styles.washBottom)}
+              />
+            </linearGradient>
+          </defs>
+          <path d={`${TREND} L42 30 L1 30 Z`} fill={`url(#${wash})`} />
+          <path d={TREND} pathLength={1} {...stylex.props(styles.trendLine)} />
+          <circle cx={42} cy={5} r={2.25} {...stylex.props(styles.trendDot)} />
+        </svg>
+      </div>
+    </div>
+  );
+}
 
 /** Two sheets of paper, the feature's glyph on the front one: a picture of
  *  the thing that will fill the page. Decorative, so hidden from readers. */
@@ -446,12 +627,52 @@ function EmptyArt({ icon }: { icon?: React.ReactNode }) {
   );
 }
 
+const IN_BARS = ["82%", "56%", "70%"];
+const OUT_BARS = ["100%", "62%"];
+
+/** Two message bubbles, theirs and a reply landing on it, with the feature's
+ *  glyph at the end of the reply: a picture of a conversation, for pages a
+ *  conversation fills (Support). Decorative, so hidden from readers. */
+function ChatArt({ icon }: { icon?: React.ReactNode }) {
+  return (
+    <div aria-hidden {...stylex.props(styles.art, styles.artChat)}>
+      <div {...stylex.props(styles.chatBubble, styles.bubbleIn)}>
+        <div {...stylex.props(styles.bubbleLines)}>
+          {IN_BARS.map((w) => (
+            <div
+              key={w}
+              {...stylex.props(styles.sheetBar, styles.barWidth(w))}
+            />
+          ))}
+        </div>
+      </div>
+      <div {...stylex.props(styles.chatBubble, styles.bubbleOut)}>
+        <div {...stylex.props(styles.bubbleLines)}>
+          {OUT_BARS.map((w) => (
+            <div
+              key={w}
+              {...stylex.props(
+                styles.sheetBar,
+                styles.bubbleOutBar,
+                styles.barWidth(w),
+              )}
+            />
+          ))}
+        </div>
+        {icon}
+      </div>
+    </div>
+  );
+}
+
 export function EmptyState({
   icon,
   title,
   action,
   placement = "block",
+  art = "sheets",
   className,
+  xstyle,
   style,
   children,
   ...props
@@ -467,14 +688,32 @@ export function EmptyState({
    *  vertically, or the picture lands in the middle after all. `popup` is
    *  the same picture filling a popover's body, centred in it. */
   placement?: StatePlacement;
+  /** The page picture: sheets of paper by default. `chart` draws a small
+   *  dashboard and no glyph: the chart already says what the page is.
+   *  `conversation` draws two message bubbles, for a page a conversation
+   *  fills (Support). Page and popup placement only. */
+  art?: EmptyArtKind;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 }) {
   if (placement === "page" || placement === "popup")
     return (
       <div
         {...props}
-        {...sx([placements[placement], emptyArtMarker], className, style)}
+        {...sx(
+          [placements[placement], emptyArtMarker, xstyle],
+          className,
+          style,
+        )}
       >
-        <EmptyArt icon={icon} />
+        {art === "chart" ? (
+          <ChartArt />
+        ) : art === "conversation" ? (
+          <ChatArt icon={icon} />
+        ) : (
+          <EmptyArt icon={icon} />
+        )}
         {title && <div {...stylex.props(styles.pageTitle)}>{title}</div>}
         {children && <div {...sx(styles.pageBody, SELECTABLE)}>{children}</div>}
         {action && <div {...stylex.props(styles.actionPage)}>{action}</div>}
@@ -482,7 +721,7 @@ export function EmptyState({
     );
   const block = placement === "block";
   return (
-    <div {...props} {...sx(placements[placement], className, style)}>
+    <div {...props} {...sx([placements[placement], xstyle], className, style)}>
       {block && icon && <span {...stylex.props(styles.emptyIcon)}>{icon}</span>}
       {title && <div {...stylex.props(styles.emptyTitle)}>{title}</div>}
       {children && (
@@ -505,12 +744,16 @@ export function LoadingState({
   placement = "block",
   spinner = true,
   className,
+  xstyle,
   style,
   children,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & {
   placement?: StatePlacement;
   spinner?: boolean;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 }) {
   // The mark follows the placement, because the placement is already the
   // answer to "how much is waiting". A `block` stands in for a whole region,
@@ -525,7 +768,7 @@ export function LoadingState({
       role="status"
       aria-live="polite"
       {...props}
-      {...sx(placements[placement], className, style)}
+      {...sx([placements[placement], xstyle], className, style)}
     >
       {block && spinner && (
         <PageLoader className={stylex.props(styles.dim).className} />
@@ -586,12 +829,15 @@ export function SkeletonBar({
   width,
   line = "title",
   className,
+  xstyle,
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & {
   /** How much of the row the line it stands in for takes, e.g. `"62%"`. */
   width?: string;
   line?: "title" | "supporting";
+  /** Placement only, merged last in the primitive's own stylex.props call. */
+  xstyle?: LayoutStyles;
 }) {
   return (
     <div
@@ -601,6 +847,7 @@ export function SkeletonBar({
           styles.bar,
           line === "supporting" && styles.barSupporting,
           width !== undefined && styles.barWidth(width),
+          xstyle,
         ],
         className,
         style,
@@ -797,6 +1044,7 @@ export function InlineAlert({
   onRetry,
   retryLabel = "Try again",
   className,
+  xstyle,
   style,
   children,
   onClick,
@@ -811,6 +1059,9 @@ export function InlineAlert({
   onDismiss?: () => void;
   onRetry?: () => void;
   retryLabel?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 }) {
   if (appearance === "plain") {
     const Glyph = alertGlyphs[variant];
@@ -819,7 +1070,7 @@ export function InlineAlert({
         role="alert"
         onClick={onClick}
         {...props}
-        {...sx(styles.plain, cn(SELECTABLE, className), style)}
+        {...sx([styles.plain, xstyle], cn(SELECTABLE, className), style)}
       >
         <Glyph
           aria-hidden
@@ -866,7 +1117,12 @@ export function InlineAlert({
       }}
       {...props}
       {...sx(
-        [styles.box, alertVariants[variant], onDismiss && styles.pressable],
+        [
+          styles.box,
+          alertVariants[variant],
+          onDismiss && styles.pressable,
+          xstyle,
+        ],
         className,
         style,
       )}

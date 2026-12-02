@@ -57,7 +57,7 @@ import { getAccountById } from "./claude-accounts";
 import { getCodexAccountById } from "./codex-accounts";
 import { getXaiAccountById } from "./xai-accounts";
 import { buildForkHandoffNote } from "./fork-handoff";
-import { ensureGeneratedTitle } from "./generated-titles";
+import { ensureGeneratedTitle, settleGeneratedTitle } from "./generated-titles";
 import { nameKnownSessionReferencesForTitle } from "./session-reference-title";
 import { onSessionIdle as onHumanAsksSessionIdle } from "./human-asks";
 import {
@@ -870,11 +870,16 @@ async function appendOpeningPromptLine(
   openingPromptEntryId: string,
 ): Promise<void> {
   const displayPrompt = spec.displayPrompt ?? spec.titlePrompt;
-  if (!displayPrompt.trim() && !spec.images?.length) return;
+  const attachments = spec.attachments ?? [];
+  if (!displayPrompt.trim() && !spec.images?.length && !attachments.length)
+    return;
   await storeAppendUserLineEarly(
     spec.id,
     transcriptLineUser(
-      displayPrompt,
+      // The uploads note is how the transcript knows the attached files
+      // (jsonl-parser attachUploads): without it a session whose opening
+      // turn never starts, or has not yet, shows its prompt without them.
+      withUploadsNote(displayPrompt, attachments),
       openingPromptEntryId,
       spec.createdAt,
       spec.images,
@@ -2313,6 +2318,19 @@ export async function openCreatedSession(
       endedWithError: !!runFailure,
       runFailure,
     });
+    // The first reply names what a vague opening prompt only pointed at, so
+    // the title gets one more look now (generated-titles.ts).
+    if (!runFailure && finalReply.value.trim())
+      void nameKnownSessionReferencesForTitle(spec.titlePrompt)
+        .then((request) =>
+          settleGeneratedTitle(bksId, request, finalReply.value, {
+            user: spec.user,
+          }),
+        )
+        .then((t) => {
+          if (t) return publishSessionChange(bksId);
+        })
+        .catch(() => {});
     if (spec.finish === "auto-continue-guard") {
       // An opening turn announce-then-stops exactly like a later one, and
       // this path bypasses runSessionPromptInner — so run the shared guard

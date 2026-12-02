@@ -31,6 +31,7 @@ mock.module("../generated-titles", () => ({
   ensureGeneratedTitle: async () => null,
   getGeneratedTitleAsync: async () => undefined,
   refreshGeneratedTitle: async () => null,
+  settleGeneratedTitle: async () => null,
   applyPendingWorkspaceTitle: async () => false,
   startGeneratedTitleSweep: () => {},
 }));

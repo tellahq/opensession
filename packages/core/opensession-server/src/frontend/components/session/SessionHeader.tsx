@@ -1,6 +1,7 @@
 import type { TabStripPlacement } from "../../lib/split-tabs";
 import type { ReactNode, Ref } from "react";
 import { createPortal } from "react-dom";
+import * as stylex from "@stylexjs/stylex";
 import { BASE_PATH } from "../../lib/base";
 import { brandLogo } from "../../brand-logos";
 import { sessionSourceName } from "../../lib/brand";
@@ -16,9 +17,10 @@ import {
 } from "../../lib/session-viewer-classes";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
-import { HEADER_RENAME, headerTitle } from "../../ui/header-title";
+import { headerTitle } from "../../ui/header-title";
 import { Input } from "../../ui/input";
 import { Tooltip } from "../../ui/tooltip";
+import { color, space, text } from "../../ui/tokens.stylex";
 import { TopBar, TopBarActions, TopBarLeading } from "../../ui/top-bar";
 import { BrandMark } from "../BrandMark";
 import {
@@ -97,7 +99,7 @@ export function SessionHeader({
   // turned off says so.
   const repoLessMark = session.repoLess ? (
     <span
-      className="flex shrink-0 items-center"
+      {...stylex.props(styles.mark)}
       title={
         session.mode === "scratch"
           ? `Scratch session · ${session.externalRefs?.[0]?.kind || "no repo"}`
@@ -107,7 +109,7 @@ export function SessionHeader({
       {session.mode === "scratch" ? (
         <RepoTile name={session.externalRefs?.[0]?.kind || "scratch"} />
       ) : (
-        <IconEye size={20} className="shrink-0 text-faint" />
+        <IconEye size={20} {...stylex.props(styles.fixed, styles.faint)} />
       )}
     </span>
   ) : null;
@@ -127,10 +129,10 @@ export function SessionHeader({
   const repoGlyph = !showRepo ? null : session.repoLess ? (
     repoLessMark
   ) : (
-    <span className="flex shrink-0 items-center gap-1">
+    <span {...stylex.props(styles.mark, styles.repoGlyph)}>
       <RepoTile name={session.repo || "repository"} />
       {attachedCount > 0 && (
-        <span className="text-label text-dim">+{attachedCount}</span>
+        <span {...stylex.props(styles.attached)}>+{attachedCount}</span>
       )}
     </span>
   );
@@ -165,13 +167,13 @@ export function SessionHeader({
               onClick={() => openSession(parentSession.id)}
               title={`Back to ${workspaceName || parentSession.title}`}
             >
-              <span className="min-w-0 truncate">
+              <span {...stylex.props(styles.crumbName)}>
                 {workspaceName || parentSession.title}
               </span>
             </Button>
             <IconChevronDown
               size={20}
-              className="-mx-1 shrink-0 -rotate-90 text-faint"
+              {...stylex.props(styles.crumbChevron)}
               aria-hidden="true"
             />
           </>
@@ -181,7 +183,7 @@ export function SessionHeader({
             {!parentSession && repoGlyph}
             <Input
               size="inline"
-              className={HEADER_RENAME}
+              xstyle={headerTitle.rename}
               value={renameDraft}
               autoFocus
               onChange={(event) => onRenameDraftChange(event.target.value)}
@@ -236,7 +238,7 @@ export function SessionHeader({
         {session.source !== "opensession" &&
           (brandLogo(session.source) ? (
             <span
-              className="flex shrink-0 items-center text-faint"
+              {...stylex.props(styles.mark, styles.faint)}
               title={`From ${sessionSourceName(session.source)}`}
               aria-label={`From ${sessionSourceName(session.source)}`}
               role="img"
@@ -257,7 +259,7 @@ export function SessionHeader({
             <Button
               variant="quiet"
               size="sm"
-              className="-ml-1"
+              xstyle={styles.pullIn}
               aria-label={`Open ${session.automation} automation settings`}
               icon={<IconRobot size={20} />}
               render={
@@ -269,7 +271,7 @@ export function SessionHeader({
           </Tooltip>
         ) : sessionWasAgentStarted(session) ? (
           <span
-            className="-ml-1 inline-flex size-6 shrink-0 items-center justify-center text-faint"
+            {...stylex.props(styles.agentMark)}
             role="img"
             aria-label="Started by an agent"
             title="Started by an agent"
@@ -293,7 +295,7 @@ export function SessionHeader({
             <Button
               variant="ghost"
               size="md"
-              className="shrink-0"
+              xstyle={styles.fixedButton}
               icon={<IconArchive size={20} aria-hidden />}
               disabled={archiving}
               onClick={onArchive}
@@ -312,7 +314,7 @@ export function SessionHeader({
             gap rather than the row's 10px and read as one pair, and the pair
             is pulled in a little because each button already pads its glyph. */}
         {!isPhone && (
-          <div className="-ml-1 flex flex-none items-center gap-0.5">
+          <div {...stylex.props(styles.controls)}>
             {menu}
             {menuTrailing}
             {/* With no tab strip on screen the affordance to spawn a sibling
@@ -340,7 +342,7 @@ export function SessionHeader({
                   <Button
                     variant="ghost"
                     size="md"
-                    className="flex-none"
+                    xstyle={styles.noFlex}
                     onClick={(event) => {
                       const animate =
                         event.detail > 0 &&
@@ -397,3 +399,43 @@ export function SessionHeader({
     </>
   );
 }
+
+const styles = stylex.create({
+  mark: { display: "flex", flexShrink: 0, alignItems: "center" },
+  repoGlyph: { gap: space.s4 },
+  fixed: { flexShrink: 0 },
+  faint: { color: color.faint },
+  attached: { fontSize: text.label, color: color.dim },
+  crumbName: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  crumbChevron: {
+    marginInline: `-${space.s4}`,
+    flexShrink: 0,
+    rotate: "-90deg",
+    color: color.faint,
+  },
+  pullIn: { marginInlineStart: `-${space.s4}` },
+  agentMark: {
+    marginLeft: `-${space.s4}`,
+    display: "inline-flex",
+    width: space.s24,
+    height: space.s24,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.faint,
+  },
+  fixedButton: { flexShrink: 0 },
+  controls: {
+    marginLeft: `-${space.s4}`,
+    display: "flex",
+    flex: "none",
+    alignItems: "center",
+    gap: space.s2,
+  },
+  noFlex: { flex: "none" },
+});

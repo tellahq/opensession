@@ -1,18 +1,19 @@
+import * as stylex from "@stylexjs/stylex";
 import React from "react";
-import { cn } from "../../ui/cn";
 import {
-  TAB_SESSION_FIXED,
-  tabClass,
+  tabStyle,
   type TabState,
+  type TabWidth,
 } from "../../lib/session-tab-classes";
+import { sessionTabMarker } from "../../lib/shell.stylex";
 
 type SessionTabProps = TabState &
   Omit<React.ComponentPropsWithoutRef<"div">, "role" | "className"> & {
     /** A view pane's tab (Review, Assets), not a session's. `session-tab-view`
-     *  is a hook: app-shell-classes and the phone header read it. */
+     *  is a hook: the phone strip and DETAIL_PANE read it. */
     view?: boolean;
     /** The new layout's session tab: one width, open or not. */
-    fixedWidth?: boolean;
+    width?: TabWidth;
     /** Keep room at the end for a close that is always shown (an empty tab). */
     closeRoom?: boolean;
   };
@@ -30,25 +31,27 @@ export const SessionTab = React.forwardRef<HTMLDivElement, SessionTabProps>(
       colored,
       attached,
       view,
-      fixedWidth,
+      width,
       closeRoom,
+      style,
       ...rest
     },
     ref,
   ) {
+    const own = stylex.props(
+      sessionTabMarker,
+      tabStyle({ active, waiting, colored, attached }, { closeRoom, width }),
+    );
     return (
       <div
         ref={ref}
         role="tab"
         aria-selected={active}
         {...rest}
-        className={cn(
-          view && "session-tab-view",
-          "group/tab",
-          tabClass({ active, waiting, colored, attached }),
-          closeRoom && "desktop:pr-6",
-          fixedWidth && TAB_SESSION_FIXED,
-        )}
+        className={
+          view ? `session-tab-view ${own.className ?? ""}` : own.className
+        }
+        style={style}
       />
     );
   },

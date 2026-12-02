@@ -1,12 +1,16 @@
 import * as React from "react";
-import { createPortal } from "react-dom";
 import * as stylex from "@stylexjs/stylex";
 import { cn } from "./cn";
 import { SELECTABLE } from "./dialog-styles";
 import { markTileClass } from "../lib/mark-tile";
 import { Skeleton, SkeletonBar } from "./state";
 import { section } from "./section";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
+
+/** StyleX merged last in the primitive's own stylex.props call, so it wins
+ *  by argument order. Layout and spacing; a different LOOK is a named
+ *  variant here, where ui-audit can see it. Never StyleX through className. */
+type XstyleProp = { xstyle?: Styles };
 import { focusStyles } from "./focus-styles";
 import { IconChevronRight, IconDotsHorizontal } from "../components/icons";
 import { Button, type ButtonProps } from "./button";
@@ -40,10 +44,11 @@ export const SettingsTitleMark = React.createContext<React.ReactNode>(null);
 
 export function SettingsPanel({
   className,
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
-  return <div {...props} {...sx(styles.panel, className, style)} />;
+}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+  return <div {...props} {...sx([styles.panel, xstyle], className, style)} />;
 }
 
 /**
@@ -51,16 +56,11 @@ export function SettingsPanel({
  * optional actions on the right. Every panel opens with one, so pages share a
  * top rhythm no matter who wrote them. The h1 hides inside the phone sheet,
  * which already names the section in its own nav bar.
- *
- * `barEl` is the slot of a top bar that already names the page (a Library
- * page in the new layout): the h1 is left out and the actions move up into
- * that bar, so what stays here is the sentence of context, if any.
  */
 export function SettingsHeader({
   title,
   description,
   actions,
-  barEl,
   className,
   style,
   ...props
@@ -68,22 +68,9 @@ export function SettingsHeader({
   title: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
-  barEl?: HTMLElement | null;
 }) {
   const inSheet = React.useContext(SettingsInSheet);
   const mark = React.useContext(SettingsTitleMark);
-  if (barEl) {
-    const portaled = actions ? createPortal(actions, barEl) : null;
-    if (!description) return portaled;
-    return (
-      <>
-        {portaled}
-        <header {...props} {...sx(styles.header, className, style)}>
-          <p {...sx(styles.headerDescription, SELECTABLE)}>{description}</p>
-        </header>
-      </>
-    );
-  }
   // In the sheet a header with only its title would be an empty gap.
   if (inSheet && !description && !actions) return null;
   return (
@@ -122,15 +109,18 @@ export function SettingsHeader({
 export function SettingsGroupLabel({
   actions,
   className,
+  xstyle,
   style,
   children,
   ...props
-}: React.ComponentPropsWithoutRef<"div"> & { actions?: React.ReactNode }) {
+}: React.ComponentPropsWithoutRef<"div"> & {
+  actions?: React.ReactNode;
+} & XstyleProp) {
   return (
     <div
       data-settings-group-label=""
       {...props}
-      {...sx([section.label, styles.groupLabel], className, style)}
+      {...sx([section.label, styles.groupLabel, xstyle], className, style)}
     >
       <span {...stylex.props(styles.shrinkable)}>{children}</span>
       {actions && <div {...stylex.props(styles.groupActions)}>{actions}</div>}
@@ -182,12 +172,12 @@ const SURFACE = { "data-settings-surface": "" };
  * text. `inset-x-5` matches `SettingRow`'s own 20px inline padding, so the
  * rule starts where a title starts and ends where a control ends.
  *
- * It stays a Tailwind string because it styles the card's children, which a
- * StyleX style on the card cannot reach, and the children are whatever the
- * caller puts there, not only `SettingRow`.
+ * It styles the card's children, which a StyleX style on the card cannot
+ * reach, so base-global.css draws it off `data-setting-card`. A child that
+ * spreads `FULL_RULE` takes a rule the card's full width instead (a well that
+ * runs edge to edge, like the device sign-in code).
  */
-const settingGroupRule =
-  "[&>*+*]:relative [&>*+*]:before:pointer-events-none [&>*+*]:before:absolute [&>*+*]:before:inset-x-5 [&>*+*]:before:top-0 [&>*+*]:before:h-px [&>*+*]:before:bg-line [&>*+*]:before:content-['']";
+export const FULL_RULE = { "data-setting-rule": "full" } as const;
 
 /**
  * A settings group's card. Its DIRECT children are separated by an inset rule,
@@ -202,18 +192,16 @@ const settingGroupRule =
  */
 export function SettingCard({
   className,
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
   return (
     <div
       {...SURFACE}
+      data-setting-card=""
       {...props}
-      {...sx(
-        [styles.surface, styles.clip],
-        cn(settingGroupRule, className),
-        style,
-      )}
+      {...sx([styles.surface, styles.clip, xstyle], className, style)}
     />
   );
 }
@@ -225,10 +213,11 @@ export function SettingCard({
  */
 export function SettingGroup({
   className,
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
-  return <div {...props} {...sx(styles.group, className, style)} />;
+}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+  return <div {...props} {...sx([styles.group, xstyle], className, style)} />;
 }
 
 /**
@@ -319,14 +308,30 @@ const GHOST_ROWS = [
  * the page's rhythm instead of floating on it. */
 export function SettingsSection({
   className,
+  appearance = "plate",
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> &
+  XstyleProp & {
+    /** `flat`: a panel inside a dialog rather than a settings plate. No
+     *  edge, the panel fill, a tighter 16px pad. */
+    appearance?: "plate" | "flat";
+  }) {
   return (
     <div
       {...SURFACE}
       {...props}
-      {...sx([styles.surface, styles.sectionPad], className, style)}
+      {...sx(
+        [
+          styles.surface,
+          styles.sectionPad,
+          appearance === "flat" && styles.sectionFlat,
+          xstyle,
+        ],
+        className,
+        style,
+      )}
     />
   );
 }
@@ -346,25 +351,28 @@ export function SettingsSection({
  */
 export function SettingRow({
   className,
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
-  return <div {...props} {...sx(styles.row, className, style)} />;
+}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+  return <div {...props} {...sx([styles.row, xstyle], className, style)} />;
 }
 
 export function SettingRowText({
   className,
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
-  return <div {...props} {...sx(styles.rowText, className, style)} />;
+}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+  return <div {...props} {...sx([styles.rowText, xstyle], className, style)} />;
 }
 
 export function SettingRowTitle({
   className,
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
   // data-setting-title mirrors data-setting-description below: a hook a
   // surface can scale from outside (FirstMile promotes these one heading
   // step, Settings sets their leading) without the primitive knowing who is
@@ -373,36 +381,40 @@ export function SettingRowTitle({
     <div
       data-setting-title=""
       {...props}
-      {...sx(styles.rowTitle, className, style)}
+      {...sx([styles.rowTitle, xstyle], className, style)}
     />
   );
 }
 
 export function SettingRowDescription({
   className,
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
   return (
     <div
       data-setting-description=""
       {...props}
-      {...sx(styles.rowDescription, cn(SELECTABLE, className), style)}
+      {...sx([styles.rowDescription, xstyle], cn(SELECTABLE, className), style)}
     />
   );
 }
 
-/** `phone:[&>*]:max-w-full` stays a utility: it reaches the control's own
- *  children, which a style on this box cannot. */
+/** On a phone the control's own children cap at the row's width:
+ *  base-global.css does that off `data-setting-control`, since a style on
+ *  this box cannot reach them. */
 export function SettingRowControl({
   className,
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
   return (
     <div
       {...props}
-      {...sx(styles.rowControl, cn("phone:[&>*]:max-w-full", className), style)}
+      data-setting-control=""
+      {...sx([styles.rowControl, xstyle], className, style)}
     />
   );
 }
@@ -464,68 +476,76 @@ export function StatusChip({ label, dot }: { label: string; dot: string }) {
 
 export function SettingsHint({
   className,
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
   return (
     <div
       data-settings-hint=""
       {...props}
-      {...sx(styles.hint, cn(SELECTABLE, className), style)}
+      {...sx([styles.hint, xstyle], cn(SELECTABLE, className), style)}
     />
   );
 }
 
 export function SettingsForm({
   className,
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
   return (
     <div
       {...SURFACE}
       {...props}
-      {...sx([styles.surface, styles.form], className, style)}
+      {...sx([styles.surface, styles.form, xstyle], className, style)}
     />
   );
 }
 
 export function SettingsFormTitle({
   className,
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
   return (
     <div
       data-setting-title=""
       {...props}
-      {...sx(styles.formTitle, className, style)}
+      {...sx([styles.formTitle, xstyle], className, style)}
     />
   );
 }
 
 export function SettingsFormRow({
   className,
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
-  return <div {...props} {...sx(styles.formRow, className, style)} />;
+}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+  return <div {...props} {...sx([styles.formRow, xstyle], className, style)} />;
 }
 
 export function SettingsField({
   className,
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"label">) {
-  return <label {...props} {...sx(styles.field, className, style)} />;
+}: React.ComponentPropsWithoutRef<"label"> & XstyleProp) {
+  return <label {...props} {...sx([styles.field, xstyle], className, style)} />;
 }
 
 export function SettingsFormActions({
   className,
+  xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
-  return <div {...props} {...sx(styles.formActions, className, style)} />;
+}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+  return (
+    <div {...props} {...sx([styles.formActions, xstyle], className, style)} />
+  );
 }
 
 const styles = stylex.create({
@@ -542,6 +562,7 @@ const styles = stylex.create({
   pageTitle: {
     margin: space.s0,
     fontSize: text.pageTitle,
+    lineHeight: leading.heading,
     fontWeight: weight.title,
     letterSpacing: tracking.title,
     color: color.fg,
@@ -593,6 +614,11 @@ const styles = stylex.create({
   },
   clip: { overflow: "hidden" },
   sectionPad: { padding: space.s20 },
+  sectionFlat: {
+    borderWidth: 0,
+    backgroundColor: color.panel,
+    padding: space.s16,
+  },
   group: { display: "flex", flexDirection: "column" },
   row: {
     display: "flex",
@@ -610,6 +636,7 @@ const styles = stylex.create({
   },
   rowTitle: {
     fontSize: text.itemTitle,
+    lineHeight: leading.heading,
     fontWeight: weight.medium,
     color: color.fg,
   },
@@ -620,6 +647,8 @@ const styles = stylex.create({
     color: color.dim,
   },
   linkRow: {
+    // The <button>'s own line, which Settings retunes to body leading.
+    lineHeight: leading.normal,
     display: "flex",
     width: "100%",
     alignItems: "center",
@@ -684,6 +713,7 @@ const styles = stylex.create({
   formTitle: {
     marginBottom: space.s16,
     fontSize: text.itemTitle,
+    lineHeight: leading.heading,
     fontWeight: weight.strong,
     color: color.fg,
   },

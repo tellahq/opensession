@@ -29,8 +29,7 @@ export const emptyArtMarker = stylex.defineMarker();
  * sidebar. It carries the shell's state as attributes, so a part anywhere in
  * the body styles off it with `stylex.when.ancestor`:
  *
- *   `[data-new-layout]`        the minibar is showing (desktop, new layout);
- *                              the StyleX form of Tailwind's `new-layout:`
+ *   `[data-new-layout]`        the minibar is showing (desktop, new layout)
  *   `[data-sidebar-collapsed]` the sidebar is collapsed (`.sidebar-collapsed`)
  *   `[data-mobile-detail]`     a phone is showing a detail page
  *

@@ -1,6 +1,7 @@
+import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
 import { hasDraft, onDraftsChanged } from "../../lib/drafts";
-import { TAB_DRAFT } from "../../lib/session-tab-classes";
+import { tabStyles } from "../../lib/session-tab-classes";
 import { IconPencil } from "../icons";
 
 function draftKey(sessionId: string): string {
@@ -22,7 +23,7 @@ export function SessionDraftIndicator({ sessionId }: { sessionId: string }) {
 
   if (!present) return null;
   return (
-    <span className={TAB_DRAFT} title="Unsent draft">
+    <span {...stylex.props(tabStyles.draft)} title="Unsent draft">
       <IconPencil size={16} dense />
     </span>
   );

@@ -1,45 +1,130 @@
 import type * as React from "react";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { field } from "../ui/field-styles";
+import { focusStyles } from "../ui/focus-styles";
 import { ListRow } from "../ui/list-row";
-import { selectTriggerClasses } from "../ui/select-classes";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 
 export type ModelPickerTriggerVariant = "pill" | "menu-row" | "field" | "hero";
 
-/** The menu-row trigger: the full-width model row in session info. */
-const MENU_ROW =
-  "flex w-full cursor-pointer items-center gap-2 whitespace-nowrap rounded-control border border-line-strong bg-transparent px-3 py-2 text-control-label font-medium text-faint hover:bg-hover hover:text-fg data-[popup-open]:bg-hover data-[popup-open]:text-fg";
-/** The hero trigger: the model name centred under a new-session input. */
-const HERO =
-  "inline-flex min-h-11 min-w-0 max-w-full cursor-pointer items-center rounded-md border-0 bg-transparent px-1.5 text-label font-medium text-dim transition-[color,background-color,scale] hover:bg-hover hover:text-fg active:scale-press data-[popup-open]:bg-hover data-[popup-open]:text-fg";
-/** The pill: its caller's palette pill supplies the shape. */
-const PILL = "border-transparent hover:border-transparent hover:bg-hover";
+const OPEN = ":is([data-popup-open])";
+
+const styles = stylex.create({
+  /** The menu-row trigger: the full-width model row in session info. */
+  menuRow: {
+    display: "flex",
+    width: "100%",
+    cursor: "pointer",
+    alignItems: "center",
+    gap: space.s8,
+    whiteSpace: "nowrap",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.lineStrong,
+    backgroundColor: {
+      default: color.transparent,
+      ":hover": { default: null, [media.hover]: color.hover },
+      [OPEN]: color.hover,
+    },
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: {
+      default: color.faint,
+      ":hover": { default: null, [media.hover]: color.fg },
+      [OPEN]: color.fg,
+    },
+  },
+  /** The hero trigger: the model name centred under a new-session input. */
+  hero: {
+    display: "inline-flex",
+    minHeight: controlHeight.touch,
+    minWidth: 0,
+    maxWidth: "100%",
+    cursor: "pointer",
+    alignItems: "center",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: 0,
+    borderStyle: "solid",
+    backgroundColor: {
+      default: color.transparent,
+      ":hover": { default: null, [media.hover]: color.hover },
+      [OPEN]: color.hover,
+    },
+    paddingInline: space.s6,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: {
+      default: color.dim,
+      ":hover": { default: null, [media.hover]: color.fg },
+      [OPEN]: color.fg,
+    },
+    transitionProperty: "color, background-color, scale",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+    scale: { default: null, ":active": motion.pressScale },
+  },
+  /** The pill: its caller's palette pill (`xstyle`) supplies the shape. */
+  pill: {
+    borderColor: {
+      default: color.transparent,
+      ":hover": { default: null, [media.hover]: color.transparent },
+    },
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+  },
+});
 
 /**
  * The control that opens the model menu, in each of the shapes the picker
  * takes: a composer pill, a settings field, a session-info row, or the
  * new-session hero line. The model menu renders its trigger as this
  * (`render={<ModelPickerTrigger … />}`), so the look lives here rather than
- * on the trigger.
+ * on the trigger. A pill's caller passes its pill as `xstyle`, merged in the
+ * same call so the two settle by argument order.
  */
 export function ModelPickerTrigger({
   variant,
+  xstyle,
   className,
   ...props
-}: React.ComponentProps<"button"> & { variant: ModelPickerTriggerVariant }) {
+}: React.ComponentProps<"button"> & {
+  variant: ModelPickerTriggerVariant;
+  xstyle?: stylex.StyleXStyles;
+}) {
+  const own = stylex.props(
+    focusStyles.ring,
+    variant === "menu-row"
+      ? styles.menuRow
+      : variant === "field"
+        ? [field.base, field.md, field.trigger, field.triggerWithIcon]
+        : variant === "hero"
+          ? styles.hero
+          : styles.pill,
+    xstyle,
+  ).className;
   return (
     <ListRow
       variant="bare"
-      className={cn(
-        "focus-ring",
-        variant === "menu-row"
-          ? MENU_ROW
-          : variant === "field"
-            ? selectTriggerClasses("md", true)
-            : variant === "hero"
-              ? HERO
-              : PILL,
-        className,
-      )}
+      // Base UI's trigger merges its own class names in through `className`.
+      className={className ? `${own ?? ""} ${className}` : own}
       {...props}
     />
   );

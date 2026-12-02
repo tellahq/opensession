@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 import {
   color,
   geometry,
@@ -37,12 +37,8 @@ import {
  *  - `.viewer-header-compact .working-pill` matched nothing (that header shows
  *    a bare dot, never the pill) and is simply dropped.
  *
- * On the animation: the `pulse` keyframes are Tailwind's, not the stylesheet's.
- * Both defined `@keyframes pulse`, Tailwind's sheet is linked second, and
- * keyframes don't cascade by specificity — the last definition wins the whole
- * document. So every legacy `animation: pulse` has in fact been running
- * Tailwind's 0.5 fade rather than the 0.35 it authored. Naming the timing
- * explicitly here keeps exactly what ships today.
+ * On the animation: a 0.5 opacity dip, the fade every live dot has always
+ * shipped with.
  */
 
 const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
@@ -245,12 +241,16 @@ export function Dot({
   hollow = false,
   title,
   className,
+  xstyle,
   style,
 }: {
   tone: DotTone;
   size?: "sm" | "md" | "badge";
   hollow?: boolean;
   title?: string;
+  /** StyleX merged after the primitive's own styles in one call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
   className?: string;
   /** For a data colour no tone names (a chart series, a repo's hue): pass
    *  `tone="current"` and set `color` here. */
@@ -266,6 +266,7 @@ export function Dot({
           toneDot[size],
           toneDot[tone],
           hollow && [toneInk[tone], toneDot.hollow],
+          xstyle,
         ],
         className,
         style,

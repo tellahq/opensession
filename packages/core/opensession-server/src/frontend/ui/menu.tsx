@@ -10,7 +10,7 @@ import * as stylex from "@stylexjs/stylex";
 import { cn } from "./cn";
 import { POPUP_HOOK } from "./popup-classes";
 import { popup } from "./popup-styles";
-import { classString, sx } from "./sx";
+import { classString, sx, type Styles } from "./sx";
 import { focusStyles } from "./focus-styles";
 import { color } from "./tokens.stylex";
 import {
@@ -29,7 +29,7 @@ const menuStyles = stylex.create({
 const FOCUS_RING = classString(focusStyles.ring);
 
 /**
- * Menu on Base UI parts, styled with Tailwind tokens. Composable shape —
+ * Menu on Base UI parts, styled with StyleX tokens. Composable shape —
  * consumers assemble Root/Trigger/Popup/Item rather than passing item configs.
  *
  * Unlike ui/tooltip.tsx this does NOT animate via a Motion render prop: the
@@ -111,9 +111,14 @@ function Popup({
   footer,
   aside,
   container,
+  xstyle,
   children,
 }: {
   className?: string;
+  /** StyleX merged after the row's own styles in one call, so it wins by
+   *  argument order. A look more than one surface wants belongs in a
+   *  variant here. */
+  xstyle?: Styles;
   /** Override the portal layer when this menu opens inside a higher popup. */
   positionerClassName?: string;
   /** Mount inside this element instead of the page root: a menu opened from
@@ -180,6 +185,7 @@ function Popup({
               popup.surface,
               aside ? popup.withAside : footer ? popup.withFooter : null,
               !aside && popup.menuMaxWidth,
+              xstyle,
             ],
             cn(POPUP_HOOK, className),
           )}
@@ -213,9 +219,14 @@ function Popup({
 function ContextPopup({
   className,
   finalFocus,
+  xstyle,
   children,
 }: {
   className?: string;
+  /** StyleX merged after the primitive's own styles in one call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
+
   /** Where focus goes on close — pass `false` when the menu opens an inline
    * editor that autofocuses itself (default restores focus to the trigger). */
   finalFocus?: React.ComponentProps<typeof BaseContextMenu.Popup>["finalFocus"];
@@ -234,7 +245,7 @@ function ContextPopup({
       >
         <BaseContextMenu.Popup
           {...sx(
-            [popup.surface, popup.menuMaxWidth],
+            [popup.surface, popup.menuMaxWidth, xstyle],
             cn(POPUP_HOOK, className),
           )}
           finalFocus={finalFocus}
@@ -249,9 +260,14 @@ function ContextPopup({
 function Item({
   className,
   tone,
+  xstyle,
   ...props
 }: Omit<React.ComponentProps<typeof BaseMenu.Item>, "className"> & {
   className?: string;
+  /** StyleX merged after the row's own styles in one call, so it wins by
+   *  argument order. A look more than one surface wants belongs in a
+   *  variant here. */
+  xstyle?: Styles;
   /** `danger` for a destructive row (Delete, Remove, Archive): red ink and
    *  a red wash when lit. Leave the row's glyph uncoloured so it takes the
    *  red too. */
@@ -260,41 +276,66 @@ function Item({
   return (
     <BaseMenu.Item
       {...props}
-      {...sx([popup.item, tone === "danger" && popup.itemDanger], className)}
+      {...sx(
+        [popup.item, tone === "danger" && popup.itemDanger, xstyle],
+        className,
+      )}
     />
   );
 }
 
 function SubmenuTrigger({
   className,
+  xstyle,
   ...props
 }: Omit<React.ComponentProps<typeof BaseMenu.SubmenuTrigger>, "className"> & {
   className?: string;
+  /** StyleX merged after the row's own styles in one call, so it wins by
+   *  argument order. A look more than one surface wants belongs in a
+   *  variant here. */
+  xstyle?: Styles;
 }) {
   return (
     <BaseMenu.SubmenuTrigger
       {...props}
-      {...sx([popup.item, popup.itemOpen], className)}
+      {...sx([popup.item, popup.itemOpen, xstyle], className)}
     />
   );
 }
 
 function RadioItem({
   className,
+  xstyle,
   ...props
 }: Omit<React.ComponentProps<typeof BaseMenu.RadioItem>, "className"> & {
   className?: string;
+  /** StyleX merged after the row's own styles in one call, so it wins by
+   *  argument order. A look more than one surface wants belongs in a
+   *  variant here. */
+  xstyle?: Styles;
 }) {
-  return <BaseMenu.RadioItem {...props} {...sx(popup.item, className)} />;
+  return (
+    <BaseMenu.RadioItem {...props} {...sx([popup.item, xstyle], className)} />
+  );
 }
 
 function CheckboxItem({
   className,
+  xstyle,
   ...props
 }: Omit<React.ComponentProps<typeof BaseMenu.CheckboxItem>, "className"> & {
   className?: string;
+  /** StyleX merged after the row's own styles in one call, so it wins by
+   *  argument order. A look more than one surface wants belongs in a
+   *  variant here. */
+  xstyle?: Styles;
 }) {
-  return <BaseMenu.CheckboxItem {...props} {...sx(popup.item, className)} />;
+  return (
+    <BaseMenu.CheckboxItem
+      {...props}
+      {...sx([popup.item, xstyle], className)}
+    />
+  );
 }
 
 /**
@@ -360,12 +401,16 @@ export function PlainMenuItem({
  * hints have to read exactly like the ones in a real menu. */
 export function MenuShortcut({
   className,
+  xstyle,
   children,
 }: {
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
   children: React.ReactNode;
 }) {
-  return <span {...sx(popup.shortcut, className)}>{children}</span>;
+  return <span {...sx([popup.shortcut, xstyle], className)}>{children}</span>;
 }
 
 /**
@@ -384,17 +429,21 @@ export function MenuCheck({
   on,
   size = 20,
   className,
+  xstyle,
 }: {
   /** Whether this row is the picked one. */
   on: boolean;
   size?: IconSize;
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 }) {
   return (
     <IconCheck
       size={size}
       aria-hidden
-      {...sx([popup.check, !on && popup.checkOff], className)}
+      {...sx([popup.check, !on && popup.checkOff, xstyle], className)}
     />
   );
 }
@@ -405,13 +454,20 @@ function Separator({ className }: { className?: string }) {
 
 function GroupLabel({
   className,
+  xstyle,
   ...props
 }: {
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
   children?: React.ReactNode;
 }) {
   return (
-    <BaseMenu.GroupLabel {...props} {...sx(popup.groupLabel, className)} />
+    <BaseMenu.GroupLabel
+      {...props}
+      {...sx([popup.groupLabel, xstyle], className)}
+    />
   );
 }
 

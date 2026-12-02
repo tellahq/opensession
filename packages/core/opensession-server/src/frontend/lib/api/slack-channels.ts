@@ -15,6 +15,8 @@ import type {
 } from "../../../shared/slack-person";
 import type { RichAttachment, RichBlock } from "../../../shared/slack-rich";
 import type { RichTextBlock } from "../../../shared/slack-richtext";
+import type { ChannelBookmark } from "../../../shared/slack-pins";
+import type { SlackSelf, StatusBody } from "../../../shared/slack-status";
 import { BASE_PATH } from "../base";
 import { BASE, request } from "./request";
 
@@ -23,12 +25,20 @@ import { BASE, request } from "./request";
 
 export type ConversationKind = "channel" | "private" | "dm" | "group";
 
+/** One of the other people in a group message. */
+export interface ConversationMember {
+  name: string;
+  avatarUrl?: string;
+}
+
 export interface Conversation {
   id: string;
   name: string;
   kind: ConversationKind;
   userId?: string;
   avatarUrl?: string;
+  /** A group message: the other people, by name and picture. */
+  members?: ConversationMember[];
   unread?: boolean;
   unreadCount?: number;
   latestTs?: string;
@@ -47,6 +57,7 @@ export interface ConversationInfo {
   name: string;
   kind: ConversationKind;
   avatarUrl?: string;
+  members?: ConversationMember[];
   topic: string;
   memberCount?: number;
   /** A channel: whether the person is in it. */
@@ -68,6 +79,20 @@ export interface MessageFile {
   name: string;
   /** Root-relative API path of an image's preview, or a video's poster. */
   thumb?: string;
+  /** Root-relative API path of an audio clip or voice memo. */
+  audio?: string;
+  /** A voice memo's loudness over time, 0 to 100. */
+  waveform?: number[];
+  /** Root-relative API path of a PDF's or document's first page. */
+  preview?: string;
+  /** Root-relative API path that saves the file. */
+  download?: string;
+  /** Slack's name for the kind of file: "PDF", "Zip". */
+  kind?: string;
+  /** In bytes. */
+  size?: number;
+  /** Root-relative API path of an image at full size, for the lightbox. */
+  full?: string;
   /** Root-relative API path of a video, streamed. */
   video?: string;
   /** A video's length, in ms. */
@@ -90,6 +115,8 @@ export interface ChannelMessage {
   reactions?: MessageReaction[];
   files?: MessageFile[];
   edited?: boolean;
+  /** Pinned to the conversation. */
+  pinned?: boolean;
   /** A thread reply also sent to the channel. */
   broadcast?: boolean;
   /** An app's own layout, shown in place of the text. */
@@ -143,6 +170,23 @@ export function fetchMessages(
   return request(`${channelPath(id)}/messages${query}`, {
     label: "Couldn't load messages",
   });
+}
+
+/** A thread's first message, which a thread's own page leaves out. */
+export async function fetchThreadParent(
+  id: string,
+  thread: string,
+): Promise<ChannelMessage | null> {
+  const params = new URLSearchParams({
+    thread_ts: thread,
+    parent: "1",
+    limit: "1",
+  });
+  const page: MessagesPage = await request(
+    `${channelPath(id)}/messages?${params}`,
+    { label: "Couldn't load the thread" },
+  );
+  return page.messages.find((message) => message.ts === thread) ?? null;
 }
 
 /** A file uploaded to Slack, waiting for the message that shares it. */
@@ -240,6 +284,7 @@ export type {
   ChannelDetails,
   ChannelMember,
 } from "../../../shared/slack-channel-details";
+export type { SlackSelf } from "../../../shared/slack-status";
 export type {
   SlackPerson,
   SlackPersonStatus,
@@ -291,6 +336,13 @@ export function fetchPermalink(
 ): Promise<{ url: string }> {
   return request(`${channelPath(id)}/permalink?ts=${encodeURIComponent(ts)}`, {
     label: "Couldn't get the message link",
+  });
+}
+
+/** A conversation's own Slack link. */
+export function fetchConversationLink(id: string): Promise<{ url: string }> {
+  return request(`${channelPath(id)}/permalink`, {
+    label: "Couldn't get the conversation link",
   });
 }
 
@@ -399,6 +451,20 @@ export function fetchChannelDetails(id: string): Promise<ChannelDetails> {
   });
 }
 
+/** A channel's bookmarks and pinned messages. */
+export interface ChannelPins {
+  bookmarks: ChannelBookmark[];
+  pins: ChannelMessage[];
+  /** The Slack grant is older than the scopes pins need. */
+  reconnect: boolean;
+}
+
+export function fetchChannelPins(id: string): Promise<ChannelPins> {
+  return request(`${channelPath(id)}/pins`, {
+    label: "Couldn't load pins",
+  });
+}
+
 /** Change a channel's topic or description as the person. */
 export function setChannelText(
   id: string,
@@ -479,5 +545,70 @@ export function createChannel(
     method: "POST",
     body,
     label: "Couldn't create the channel",
+  });
+}
+
+/** Pin a message to its conversation, or take the pin off. */
+export function pinMessage(
+  id: string,
+  ts: string,
+  unpin: boolean,
+): Promise<{ ok: boolean }> {
+  return request(`${channelPath(id)}/pin`, {
+    method: "POST",
+    body: { ts, unpin },
+    label: unpin ? "Couldn't unpin the message" : "Couldn't pin the message",
+  });
+}
+
+/** Have Slack remind the person of a message at `at` (Unix seconds). */
+export function remindMessage(
+  id: string,
+  ts: string,
+  at: number,
+): Promise<{ ok: boolean }> {
+  return request(`${channelPath(id)}/remind`, {
+    method: "POST",
+    body: { ts, at },
+    label: "Couldn't set the reminder",
+  });
+}
+
+const customEmojiSchema = z.object({
+  emoji: z.array(z.object({ name: z.string(), url: z.string() })),
+});
+
+/** The workspace's own emoji, by name and image. */
+export async function fetchCustomEmoji(): Promise<
+  z.infer<typeof customEmojiSchema>["emoji"]
+> {
+  const reply = await request<unknown>("/slack/emoji", {
+    label: "Couldn't load your workspace's emoji",
+  });
+  return customEmojiSchema.parse(reply).emoji;
+}
+
+/** You: your card, status, and whether you set yourself away. */
+export function fetchSelf(): Promise<SlackSelf> {
+  return request<SlackSelf>("/slack/me", {
+    label: "Couldn't load your status",
+  });
+}
+
+/** Set your Slack status; empty text and emoji clear it. */
+export function setStatus(body: StatusBody): Promise<{ ok: boolean }> {
+  return request("/slack/me/status", {
+    method: "POST",
+    body,
+    label: "Couldn't update your status",
+  });
+}
+
+/** Set yourself away, or back to active. */
+export function setAway(away: boolean): Promise<{ ok: boolean }> {
+  return request("/slack/me/presence", {
+    method: "POST",
+    body: { away },
+    label: away ? "Couldn't set you away" : "Couldn't set you active",
   });
 }

@@ -40,6 +40,15 @@ async function readStore(): Promise<DeskStore> {
   return { users: {} };
 }
 
+/**
+ * The Desk compacts constantly. It is a running conversation about other
+ * sessions, so what matters is the latest exchange and the live briefing
+ * every turn carries (desk-state.ts), not the history behind them. A fresh
+ * session's fixed prompt is ~20-25K tokens, so compacting at 60K summarizes
+ * every few turns, keeping ~8K of the newest messages verbatim.
+ */
+export const DESK_COMPACTION = { atTokens: 60_000, keepRecentTokens: 8_000 };
+
 /** Desk turns should feel instant: quick capture / list ops / delegation,
  *  not deep reasoning — so the session defaults to Sonnet on low effort
  *  rather than the interactive dial. /model in the expanded view overrides. */

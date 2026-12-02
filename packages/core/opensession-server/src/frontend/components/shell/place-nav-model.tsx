@@ -18,7 +18,7 @@ const PLACE_PAGES: Partial<Record<Place, Entry[][]>> = {
   // What the team is doing; their sessions follow under it (Sidebar).
   team: [[{ tool: "feed" }]],
   library: [
-    [{ tool: "prs" }, { tool: "issues" }],
+    [{ tool: "prs" }, { tool: "issues" }, { tool: "meetings" }],
     [
       { settings: "automations" },
       { settings: "goals" },

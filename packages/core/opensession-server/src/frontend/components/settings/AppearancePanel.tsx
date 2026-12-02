@@ -22,7 +22,6 @@ import {
   useMinibarIconsPref,
   type MinibarIconsPref,
 } from "../../lib/minibar-icons-pref";
-import { setNewLayoutPref, useNewLayoutPref } from "../../lib/new-layout-pref";
 import {
   setTimeFormatPref,
   useTimeFormatPref,
@@ -45,6 +44,26 @@ import { RadioGroup, RadioTile } from "../../ui/radio";
 import { Switch } from "../../ui/switch";
 import { Tooltip } from "../../ui/tooltip";
 import { Select, SettingRow } from "./shared";
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  focus,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import {
+  accentSwatchMarker,
+  settingsShadow,
+  settingsSize,
+  themeCardMarker,
+} from "../../lib/settings.stylex";
 
 // The look of the app, at the top of Settings → Preferences.
 
@@ -114,18 +133,15 @@ const MOCK_PALETTE: Record<"light" | "dark", ThemeMockStyle> = {
 // that has to rescale with the card, not a piece of chrome on the grid.
 function ThemeMock({ tone }: { tone: "light" | "dark" }) {
   return (
-    <div
-      className="absolute inset-0 bg-(--mk-bg) pt-[15%]"
-      style={MOCK_PALETTE[tone]}
-    >
-      <div className="mb-2 flex flex-col items-center gap-1">
-        <div className="h-1.5 w-[56%] rounded-sm bg-(--mk-pill)" />
-        <div className="h-1.5 w-[42%] rounded-sm bg-(--mk-pill) opacity-65" />
+    <div {...stylex.props(styles.mock)} style={MOCK_PALETTE[tone]}>
+      <div {...stylex.props(styles.mockTitle)}>
+        <div {...stylex.props(styles.mockPillWide)} />
+        <div {...stylex.props(styles.mockPillNarrow)} />
       </div>
-      <div className="mr-[9%] ml-[14%] flex h-[56%] flex-col gap-2 rounded-t-md bg-(--mk-panel) px-3 py-3">
-        <div className="h-1.5 w-[68%] rounded-xs bg-(--mk-line)" />
-        <div className="h-1.5 w-[84%] rounded-xs bg-(--mk-line)" />
-        <div className="h-1.5 w-[56%] rounded-xs bg-(--mk-line)" />
+      <div {...stylex.props(styles.mockWindow)}>
+        <div {...stylex.props(styles.mockLine68)} />
+        <div {...stylex.props(styles.mockLine84)} />
+        <div {...stylex.props(styles.mockLine56)} />
       </div>
     </div>
   );
@@ -138,20 +154,18 @@ function ThemeCard({ option }: { option: ThemePref }) {
     // style themselves with group-data-* variants.
     <RadioTile
       value={option}
-      className="group flex w-20 cursor-pointer flex-col items-center gap-2.5 rounded-control outline-none desktop:w-28"
+      {...stylex.props(themeCardMarker, styles.themeCard)}
     >
-      <div className="relative aspect-16/10 w-full overflow-hidden rounded-control border-2 border-line transition-[border-color,box-shadow] group-hover:border-faint group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent-ink group-data-checked:border-accent group-data-checked:ring-1 group-data-checked:ring-accent">
+      <div {...stylex.props(styles.themePreview)}>
         {/* System = light base with the dark mock clipped over the right half. */}
         <ThemeMock tone={option === "dark" ? "dark" : "light"} />
         {option === "system" && (
-          <div className="absolute inset-0 [clip-path:inset(0_0_0_50%)]">
+          <div {...stylex.props(styles.systemDarkHalf)}>
             <ThemeMock tone="dark" />
           </div>
         )}
       </div>
-      <span className="text-label text-dim group-data-checked:font-semibold group-data-checked:text-fg">
-        {label}
-      </span>
+      <span {...stylex.props(styles.themeLabel)}>{label}</span>
     </RadioTile>
   );
 }
@@ -178,10 +192,10 @@ function AccentSwatch({
       <RadioTile
         value={theme}
         aria-label={option.label}
-        className="group flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-1 outline-none"
+        {...stylex.props(accentSwatchMarker, styles.accentSwatch)}
         style={style}
       >
-        <span className="flex size-8 items-center justify-center rounded-full border border-line bg-[linear-gradient(135deg,color-mix(in_srgb,var(--swatch)_97%,white),color-mix(in_srgb,var(--swatch)_94%,black))] text-(--swatch-ink) outline-offset-4 transition-[scale,box-shadow] duration-micro group-active:scale-press group-data-checked:ring-2 group-data-checked:ring-(--swatch) group-data-checked:ring-offset-2 group-data-checked:ring-offset-raised group-focus-visible:outline-2 group-focus-visible:outline-accent-ink">
+        <span {...stylex.props(styles.swatchDisc)}>
           {active && <IconCheck size={20} strokeWidth={2.4} />}
         </span>
       </RadioTile>
@@ -207,7 +221,6 @@ export function AppearanceSection() {
   );
   const [accent, setAccent] = useState<AccentTheme>(getAccentTheme);
   useEffect(() => onAccentThemeChanged(() => setAccent(getAccentTheme())), []);
-  const newLayout = useNewLayoutPref();
   const glass = useGlassPref();
   const minibarIcons = useMinibarIconsPref();
   const timeFormat = useTimeFormatPref();
@@ -224,7 +237,7 @@ export function AppearanceSection() {
       <SettingsGroupLabel>Theme</SettingsGroupLabel>
       <SettingsSection>
         <RadioGroup
-          className="flex justify-start gap-3 desktop:gap-4"
+          {...stylex.props(styles.themeGroup)}
           aria-label="Theme"
           value={pref}
           onValueChange={(value) => {
@@ -238,15 +251,13 @@ export function AppearanceSection() {
             <ThemeCard key={o.value} option={o.value} />
           ))}
         </RadioGroup>
-        <div className="mt-5">
-          <div className="mb-2 text-control-label font-medium text-faint">
-            Accent
-          </div>
+        <div {...stylex.props(styles.accent)}>
+          <div {...stylex.props(styles.accentLabel)}>Accent</div>
           <RadioGroup
             // Keep the seven 44px targets together instead of stretching them
             // across the plate. They wrap only when the viewport cannot hold
             // the full group without shrinking its touch targets.
-            className="flex w-fit max-w-full flex-wrap gap-y-1"
+            {...stylex.props(styles.accentGroup)}
             aria-label="Accent colour"
             value={accent}
             onValueChange={(value) => {
@@ -269,7 +280,7 @@ export function AppearanceSection() {
           </RadioGroup>
         </div>
       </SettingsSection>
-      <div className="mt-3">
+      <div {...stylex.props(styles.switches)}>
         <SettingCard>
           <SettingRow
             title="Glass"
@@ -311,19 +322,6 @@ export function AppearanceSection() {
           />
           {!isPhone && (
             <SettingRow
-              title="New layout"
-              desc="Places in a minibar."
-              control={
-                <Switch
-                  aria-label="New layout"
-                  checked={newLayout}
-                  onCheckedChange={setNewLayoutPref}
-                />
-              }
-            />
-          )}
-          {!isPhone && newLayout && (
-            <SettingRow
               title="Minibar icons"
               desc="Bubbly draws each place as a glossy bubble."
               control={
@@ -341,3 +339,225 @@ export function AppearanceSection() {
     </>
   );
 }
+
+const styles = stylex.create({
+  mock: {
+    position: "absolute",
+    inset: 0,
+    backgroundColor: "var(--mk-bg)",
+    paddingTop: "15%",
+  },
+  mockTitle: {
+    marginBottom: space.s8,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: space.s4,
+  },
+  mockPillWide: {
+    height: space.s6,
+    width: "56%",
+    borderRadius: radius.sm,
+    backgroundColor: "var(--mk-pill)",
+    ["cornerShape"]: corner.squircle,
+  },
+  mockPillNarrow: {
+    height: space.s6,
+    width: "42%",
+    borderRadius: radius.sm,
+    backgroundColor: "var(--mk-pill)",
+    opacity: 0.65,
+    ["cornerShape"]: corner.squircle,
+  },
+  mockWindow: {
+    marginRight: "9%",
+    marginLeft: "14%",
+    display: "flex",
+    height: "56%",
+    flexDirection: "column",
+    gap: space.s8,
+    borderTopLeftRadius: radius.md,
+    borderTopRightRadius: radius.md,
+    backgroundColor: "var(--mk-panel)",
+    paddingInline: space.s12,
+    paddingBlock: space.s12,
+    ["cornerShape"]: corner.squircle,
+  },
+  mockLine68: {
+    height: space.s6,
+    width: "68%",
+    borderRadius: radius.xs,
+    backgroundColor: "var(--mk-line)",
+    ["cornerShape"]: corner.squircle,
+  },
+  mockLine84: {
+    height: space.s6,
+    width: "84%",
+    borderRadius: radius.xs,
+    backgroundColor: "var(--mk-line)",
+    ["cornerShape"]: corner.squircle,
+  },
+  mockLine56: {
+    height: space.s6,
+    width: "56%",
+    borderRadius: radius.xs,
+    backgroundColor: "var(--mk-line)",
+    ["cornerShape"]: corner.squircle,
+  },
+  themeCard: {
+    display: "flex",
+    width: {
+      default: settingsSize.themeCard,
+      [media.desktop]: settingsSize.themeCardDesktop,
+    },
+    cursor: "pointer",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: space.s10,
+    borderRadius: radius.control,
+    outlineStyle: "none",
+    ["cornerShape"]: corner.squircle,
+  },
+  themePreview: {
+    position: "relative",
+    aspectRatio: "16 / 10",
+    width: "100%",
+    overflow: "hidden",
+    borderRadius: radius.control,
+    borderStyle: "solid",
+    borderWidth: stroke.double,
+    borderColor: {
+      default: color.line,
+      [stylex.when.ancestor(":hover", themeCardMarker)]: {
+        default: null,
+        [media.hover]: color.faint,
+      },
+      [stylex.when.ancestor(":is([data-checked])", themeCardMarker)]:
+        color.accent,
+    },
+    transitionProperty: "border-color,box-shadow",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    outlineStyle: {
+      default: null,
+      [stylex.when.ancestor(":focus-visible", themeCardMarker)]: "solid",
+    },
+    outlineWidth: {
+      default: null,
+      [stylex.when.ancestor(":focus-visible", themeCardMarker)]: stroke.double,
+    },
+    outlineOffset: {
+      default: null,
+      [stylex.when.ancestor(":focus-visible", themeCardMarker)]: focus.offset,
+    },
+    outlineColor: {
+      default: null,
+      [stylex.when.ancestor(":focus-visible", themeCardMarker)]:
+        color.accentInk,
+    },
+    boxShadow: {
+      default: null,
+      [stylex.when.ancestor(":is([data-checked])", themeCardMarker)]:
+        settingsShadow.themeChecked,
+    },
+    ["cornerShape"]: corner.squircle,
+  },
+  systemDarkHalf: {
+    position: "absolute",
+    inset: 0,
+    clipPath: "inset(0 0 0 50%)",
+  },
+  themeLabel: {
+    fontSize: text.label,
+    color: {
+      default: color.dim,
+      [stylex.when.ancestor(":is([data-checked])", themeCardMarker)]: color.fg,
+    },
+    fontWeight: {
+      default: null,
+      [stylex.when.ancestor(":is([data-checked])", themeCardMarker)]:
+        weight.strong,
+    },
+  },
+  accentSwatch: {
+    display: "flex",
+    minHeight: controlHeight.touch,
+    minWidth: controlHeight.touch,
+    cursor: "pointer",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    padding: space.s4,
+    outlineStyle: "none",
+    ["cornerShape"]: corner.squircle,
+  },
+  swatchDisc: {
+    display: "flex",
+    width: controlHeight.md,
+    height: controlHeight.md,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    backgroundImage:
+      "linear-gradient(135deg,color-mix(in srgb,var(--swatch) 97%,white),color-mix(in srgb,var(--swatch) 94%,black))",
+    color: "var(--swatch-ink)",
+    outlineOffset: space.s4,
+    transitionProperty: "scale,box-shadow",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+    outlineStyle: {
+      default: null,
+      [stylex.when.ancestor(":focus-visible", accentSwatchMarker)]: "solid",
+    },
+    outlineWidth: {
+      default: null,
+      [stylex.when.ancestor(":focus-visible", accentSwatchMarker)]:
+        stroke.double,
+    },
+    outlineColor: {
+      default: null,
+      [stylex.when.ancestor(":focus-visible", accentSwatchMarker)]:
+        color.accentInk,
+    },
+    scale: {
+      default: null,
+      [stylex.when.ancestor(":active", accentSwatchMarker)]: motion.pressScale,
+    },
+    boxShadow: {
+      default: null,
+      [stylex.when.ancestor(":is([data-checked])", accentSwatchMarker)]:
+        settingsShadow.swatchChecked,
+    },
+  },
+  themeGroup: {
+    display: "flex",
+    justifyContent: "flex-start",
+    gap: {
+      default: space.s12,
+      [media.desktop]: space.s16,
+    },
+  },
+  accent: {
+    marginTop: space.s20,
+  },
+  accentLabel: {
+    marginBottom: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
+  accentGroup: {
+    display: "flex",
+    width: "fit-content",
+    maxWidth: "100%",
+    flexWrap: "wrap",
+    rowGap: space.s4,
+  },
+  switches: {
+    marginTop: space.s12,
+  },
+});

@@ -18,6 +18,8 @@ export interface EmojiEntry {
   char: string;
   /** Extra words that should also match this emoji. */
   alias?: string[];
+  /** A workspace's own emoji: its image. `char` is then its ":name:". */
+  url?: string;
 }
 
 export const EMOJI: EmojiEntry[] = [
@@ -333,6 +335,51 @@ export const EMOJI: EmojiEntry[] = [
 ];
 
 const BY_NAME = new Map(EMOJI.map((entry) => [entry.name, entry]));
+const BY_CHAR = new Map(EMOJI.map((entry) => [entry.char, entry]));
+
+export function emojiByName(name: string): EmojiEntry | undefined {
+  return BY_NAME.get(name);
+}
+
+/** The entry for a character, as a quick reaction passes it. */
+export function emojiByChar(char: string): EmojiEntry | undefined {
+  return BY_CHAR.get(char);
+}
+
+export interface EmojiCategory {
+  id: "people" | "nature" | "objects" | "symbols";
+  label: string;
+  entries: EmojiEntry[];
+}
+
+/** The list's own groups, in Slack's picker order. Each starts at the first
+ *  name of its block in EMOJI and runs to the next block. */
+function categories(): EmojiCategory[] {
+  const blocks = [
+    { id: "people", label: "Smileys & people", from: "smile" },
+    { id: "symbols", label: "Symbols", from: "heart" },
+    { id: "objects", label: "Objects", from: "computer" },
+    { id: "nature", label: "Nature & food", from: "sunny" },
+  ] as const;
+  const starts = blocks.map((block) =>
+    EMOJI.findIndex((entry) => entry.name === block.from),
+  );
+  const byId = new Map(
+    blocks.map((block, index) => [
+      block.id,
+      {
+        id: block.id,
+        label: block.label,
+        entries: EMOJI.slice(starts[index], starts[index + 1] ?? EMOJI.length),
+      },
+    ]),
+  );
+  return (["people", "nature", "objects", "symbols"] as const).map((id) =>
+    byId.get(id)!,
+  );
+}
+
+export const EMOJI_CATEGORIES: EmojiCategory[] = categories();
 
 /** The shortest query that opens the picker. Two characters, per the ask. */
 export const EMOJI_MIN_QUERY = 2;
@@ -344,23 +391,34 @@ const LIMIT = 12;
  * one that merely contains it, and an alias hit sorts last, so ":cry" leads
  * with :cry: rather than a longer name that happens to contain the letters.
  */
-export function emojiMatches(query: string): EmojiEntry[] {
+export function emojiMatches(
+  query: string,
+  custom: readonly EmojiEntry[] = [],
+): EmojiEntry[] {
   const q = query.trim().toLowerCase().replace(/:$/, "");
   if (q.length < EMOJI_MIN_QUERY) return [];
-  const exact = BY_NAME.get(q);
+  return emojiSearch(q, custom).slice(0, LIMIT);
+}
+
+/** Every emoji for a picker search, in the same order: exact name, names
+ *  that start with the query, names that contain it, then aliases. */
+export function emojiSearch(
+  query: string,
+  custom: readonly EmojiEntry[] = [],
+): EmojiEntry[] {
+  const q = query.trim().toLowerCase().replace(/^:|:$/g, "");
+  if (!q) return [];
+  const exact = BY_NAME.get(q) ?? custom.find((entry) => entry.name === q);
   const prefix: EmojiEntry[] = [];
   const contains: EmojiEntry[] = [];
   const aliased: EmojiEntry[] = [];
-  for (const entry of EMOJI) {
+  for (const entry of [...EMOJI, ...custom]) {
     if (entry === exact) continue;
     if (entry.name.startsWith(q)) prefix.push(entry);
     else if (entry.name.includes(q)) contains.push(entry);
     else if (entry.alias?.some((a) => a.includes(q))) aliased.push(entry);
   }
-  return [...(exact ? [exact] : []), ...prefix, ...contains, ...aliased].slice(
-    0,
-    LIMIT,
-  );
+  return [...(exact ? [exact] : []), ...prefix, ...contains, ...aliased];
 }
 
 /** Emoji rows for the mention picker. Selecting one inserts the character. */

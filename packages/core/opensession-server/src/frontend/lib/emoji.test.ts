@@ -76,3 +76,21 @@ describe("emoji trigger context", () => {
     expect(emojiContextAt("plain text", 10)).toBeNull();
   });
 });
+
+test("a workspace's own emoji is found by search and typed as its name", async () => {
+  const { emojiSearch } = await import("./emoji");
+  const { customEntries } = await import("./custom-emoji");
+  const custom = customEntries([
+    { name: "ship-it", url: "https://x.test/s.png" },
+  ]);
+  expect(custom[0]).toEqual({
+    name: "ship-it",
+    char: ":ship-it:",
+    url: "https://x.test/s.png",
+  });
+  expect(emojiSearch("ship-it", custom)[0]?.name).toBe("ship-it");
+  expect(emojiSearch("ship", custom).some((e) => e.name === "ship-it")).toBe(
+    true,
+  );
+  expect(emojiSearch("ship-it").length).toBe(0);
+});

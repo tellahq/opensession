@@ -3,12 +3,13 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { motion } from "motion/react";
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
-import { sx, type LayoutStyles } from "./sx";
+import { sx, type LayoutStyles, type Styles } from "./sx";
 import {
   color,
   controlHeight,
   corner,
   focus,
+  leading,
   material,
   media,
   motion as timing,
@@ -67,6 +68,9 @@ import { duration, ease } from "./motion";
 type Size = "sm" | "md";
 
 const styles = stylex.create({
+  // The <button>'s own line (its UA font's `normal`), as a step a surface
+  // can retune: Settings sets it to body leading.
+  buttonLine: { lineHeight: leading.normal },
   track: {
     display: "inline-flex",
     borderRadius: radius.lg,
@@ -223,10 +227,14 @@ export function Segmented({
 export function SegmentedOption({
   value,
   className,
+  xstyle,
   children,
   ...props
 }: Omit<React.ComponentPropsWithoutRef<"button">, "value"> & {
   value: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
 }) {
   const {
     knobId,
@@ -243,10 +251,12 @@ export function SegmentedOption({
       // would shift the ones beside it as the page loads.
       {...sx(
         [
+          styles.buttonLine,
           styles.option,
           size === "sm" ? styles.sm : styles.md,
           selected ? styles.selected : styles.idle,
           fill && styles.optionFill,
+          xstyle,
         ],
         className,
       )}

@@ -109,10 +109,6 @@ const styles = stylex.create({
     // like body copy.
     textDecoration: "none",
     fontWeight: weight.medium,
-    // Tailwind interop while callers still pass utilities: `text-meta` and
-    // friends read their weight from this, and before the port Button's
-    // `font-medium` set it. Delete with the last Tailwind caller.
-    "--tw-font-weight": weight.medium,
     // The scale, last, moves on the press curve; the colours on the ease.
     transitionProperty: "color, background-color, border-color, filter, scale",
     transitionTimingFunction: `${motion.ease}, ${motion.ease}, ${motion.ease}, ${motion.ease}, ${material.pressEase}`,
@@ -239,6 +235,30 @@ const styles = stylex.create({
   noPress: { scale: { default: null, ":active": null } },
 
   // The air between glyph and label (see the doc block for the measurement).
+  // `busy`: disabled while its action is in hand, at full colour (a shimmer
+  // or spinner says so). Drops the disabled opacity, keeps everything else.
+  busy: { opacity: null },
+  // `collapseLabel`: in a narrow strip the label goes and the button squares
+  // up around its icon. Each size restates its own resting padding (the
+  // icon side's shave and the plain side), since a style merged later
+  // replaces a property at every width.
+  collapsedLabel: { display: { default: null, [media.narrowStrip]: "none" } },
+  collapse_xs: {
+    paddingInlineStart: { default: space.s6, [media.narrowStrip]: space.s2 },
+    paddingInlineEnd: { default: space.s8, [media.narrowStrip]: space.s2 },
+  },
+  collapse_sm: {
+    paddingInlineStart: { default: space.s8, [media.narrowStrip]: space.s2 },
+    paddingInlineEnd: { default: space.s12, [media.narrowStrip]: space.s2 },
+  },
+  collapse_md: {
+    paddingInlineStart: { default: space.s10, [media.narrowStrip]: space.s6 },
+    paddingInlineEnd: { default: space.s14, [media.narrowStrip]: space.s6 },
+  },
+  collapse_lg: {
+    paddingInlineStart: { default: space.s12, [media.narrowStrip]: space.s8 },
+    paddingInlineEnd: { default: space.s16, [media.narrowStrip]: space.s8 },
+  },
   leadGap: { gap: space.s6 },
   plainGap: { gap: space.s4 },
 
@@ -568,6 +588,12 @@ const caretTrailPad = {
   xl: styles.caretTrail_xl,
   fab: styles.caretTrail_fab,
 } as const;
+const collapsePad = {
+  xs: styles.collapse_xs,
+  sm: styles.collapse_sm,
+  md: styles.collapse_md,
+  lg: styles.collapse_lg,
+} as const;
 const iconOnlyPad = {
   inline: styles.iconOnly_inline,
   xs: styles.iconOnly_xs,
@@ -693,6 +719,19 @@ export type ButtonProps = React.ComponentPropsWithoutRef<"button"> & {
    */
   press?: boolean;
   /**
+   * Disabled and `aria-busy` while its action runs, without the disabled
+   * dimming: the control stays in full colour because the work is in hand,
+   * not unavailable.
+   */
+  busy?: boolean;
+  /**
+   * Inside a size container (`containerType: inline-size`) narrower than
+   * `media.narrowStrip`, hide the label and square up around the icon. The
+   * label stays the accessible name. Needs an `icon` and no caret or
+   * trailing glyph; sizes xs to lg.
+   */
+  collapseLabel?: boolean;
+  /**
    * Layout-only StyleX overrides (margin, flex, grid placement, width). The
    * type rejects anything that would change how the button looks; reach for
    * `variant` and `size` for that.
@@ -723,6 +762,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       trailing,
       render,
       press = true,
+      busy = false,
+      collapseLabel = false,
       xstyle,
       skin,
       className,
@@ -745,7 +786,26 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const hasPlainLabel =
       children != null &&
       (children.constructor === String || children.constructor === Number);
-    const label = hasPlainLabel ? (
+    const collapses =
+      collapseLabel &&
+      icon != null &&
+      hasLabel &&
+      !caret &&
+      trailing == null &&
+      size in collapsePad;
+    // A hidden label leaves the accessibility tree, so a plain one is also
+    // the button's name.
+    const collapsedName =
+      collapses && hasPlainLabel && rest["aria-label"] == null
+        ? { "aria-label": String(children) }
+        : null;
+    const label = collapses ? (
+      <span
+        {...stylex.props(hasPlainLabel && styles.label, styles.collapsedLabel)}
+      >
+        {children}
+      </span>
+    ) : hasPlainLabel ? (
       <span {...stylex.props(styles.label)}>{children}</span>
     ) : (
       children
@@ -793,13 +853,14 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         styles.iconOnlyCorner,
       size === "fab" && styles.fabLift,
       !press && styles.noPress,
+      // SAFETY: `collapses` is only true when `size in collapsePad`.
+      collapses && collapsePad[size as keyof typeof collapsePad],
+      busy && styles.busy,
       skin,
       xstyle,
     );
-    // A caller's Tailwind `className` still lands last and wins ties, as it
-    // did through tailwind-merge: the StyleX sheet is linked ahead of the
-    // utilities (see stylexCss in src/server/stylex-transform.ts). New code
-    // passes `xstyle` instead, which can only move the button, not restyle it.
+    // A caller's `className` (a hook name) lands last. Styling goes through
+    // `xstyle`, which can only move the button, not restyle it.
     const merged = (own?: string) => cn(optics.className, className, own);
     const style =
       optics.style || rest.style
@@ -813,6 +874,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       const own = render.props;
       return React.cloneElement(render, {
         ...rest,
+        ...(busy ? { "aria-busy": true, "aria-disabled": true } : null),
+        ...collapsedName,
         ref,
         className: merged(own.className),
         style: own.style ? { ...style, ...own.style } : style,
@@ -825,6 +888,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         type="button"
         ref={ref}
         {...rest}
+        {...(busy ? { disabled: true, "aria-busy": true } : null)}
+        {...collapsedName}
         className={merged()}
         style={style}
       >

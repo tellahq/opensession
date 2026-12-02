@@ -1,5 +1,7 @@
 import React from "react";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import type { Styles } from "../ui/sx";
+import { leading, space, stroke, text, weight } from "../ui/tokens.stylex";
 
 /**
  * Brand marks for the file-type badge — a different family from the interface
@@ -51,7 +53,7 @@ function Mark({
       height={h * px}
       viewBox={viewBox}
       fill="currentColor"
-      className="overflow-visible"
+      {...stylex.props(styles.mark)}
       aria-hidden="true"
     >
       {children}
@@ -168,25 +170,24 @@ const LANG_MARKS_BY_EXTENSION = new Map(Object.entries(LANG_MARKS));
 export function ExtBadge({
   name,
   size = 12,
-  className,
+  xstyle,
 }: {
   name: string;
   /** The mark's ink, in px. The letters ride along at the badge's own size. */
   size?: number;
-  className?: string;
+  /** Where the caller puts the badge. */
+  xstyle?: Styles;
 }) {
   const ext = fileExt(name);
   const color = EXT_COLORS_BY_EXTENSION.get(ext) || "#6e7681";
   const Glyph = LANG_MARKS_BY_EXTENSION.get(ext);
   return (
     <span
-      className={cn(
-        "flex h-4 min-w-4 flex-shrink-0 items-center justify-center px-0.5 text-meta font-bold leading-none",
-        className,
-      )}
+      {...stylex.props(styles.badge, xstyle)}
+      // The language's hue, lifted or settled by a quarter of the theme's text.
       style={{ color: `color-mix(in oklab, ${color} 75%, var(--text))` }}
     >
-      <span className="flex translate-y-px items-center justify-center">
+      <span {...stylex.props(styles.ink)}>
         {Glyph ? <Glyph size={size} /> : extLabel(ext)}
       </span>
     </span>
@@ -246,3 +247,26 @@ const EXT_COLORS = {
 };
 
 const EXT_COLORS_BY_EXTENSION = new Map(Object.entries(EXT_COLORS));
+
+const styles = stylex.create({
+  mark: { overflow: "visible" },
+  badge: {
+    display: "flex",
+    height: space.s16,
+    minWidth: space.s16,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingInline: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.bold,
+    lineHeight: leading.none,
+  },
+  /** 1px low, so the ink's optical baseline meets the filename beside it. */
+  ink: {
+    display: "flex",
+    translate: `0 ${stroke.hairline}`,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+});

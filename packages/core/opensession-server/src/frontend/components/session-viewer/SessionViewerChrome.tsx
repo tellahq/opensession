@@ -9,11 +9,13 @@ import {
   leading,
   motion,
   radius,
+  shadow,
   space,
   text,
   tracking,
   weight,
 } from "../../ui/tokens.stylex";
+import { viewerPopup } from "../../lib/viewer.stylex";
 import type { TabStripPlacement } from "../../lib/split-tabs";
 import type { useSessionModelWorkflowController } from "../../hooks/useSessionModelWorkflowController";
 import { HuddleButton, huddleTarget } from "../huddle/HuddleButton";
@@ -43,14 +45,13 @@ import type {
 import type { NavigationActions } from "../../lib/navigation";
 import type { PortalTarget } from "../../lib/portals";
 import type { SidePanelPage } from "../../lib/side-panel-open";
-import { useNewLayoutPref } from "../../lib/new-layout-pref";
-import {
-  setWorkspaceSummaryOpen,
-  summaryToggleAction,
-} from "../../lib/workspace-summary-open";
 import type { SessionSocketSend } from "../../hooks/useSessionSocket";
 import type { WorkflowRunSnapshot } from "../../../server/workflow-types";
-import { DiffPanel, type SessionDiffState } from "../DiffPanel";
+import {
+  ChangesNotStarted,
+  DiffPanel,
+  type SessionDiffState,
+} from "../DiffPanel";
 import { SessionHeader } from "../session/SessionHeader";
 import { SidePanelToggle } from "../session/SidePanelToggle";
 import { ArchivedSessionItems } from "../ArchivedSessionItems";
@@ -71,11 +72,7 @@ import { UserAvatar } from "../UserAvatar";
 import { WorkflowPanel } from "../WorkflowPanel";
 import type { PanelBrowserFrame } from "../../lib/panel-browser-frame";
 import { WorkspaceSummary, WorkspaceSummaryBody } from "../WorkspaceSummary";
-import {
-  CollaboratorsSubmenu,
-  WorkspacePeoplePile,
-} from "../WorkspaceCollaborators";
-import { WorkspaceWaiting } from "./busy-indicators";
+import { WorkspacePeoplePile } from "../WorkspaceCollaborators";
 import { ThreadsDetailsSection } from "../threads/ThreadsPanel";
 import { CoordinatorOverflowItems } from "../threads/CoordinatorMenuItems";
 import {
@@ -83,11 +80,10 @@ import {
   IconCopy,
   IconDesk,
   IconDotsHorizontal,
-  IconExpand,
   IconFile,
   IconGlobe,
   IconHistory,
-  IconLink,
+  IconPeople,
   IconListCircles,
   IconNewBranch,
   IconPencil,
@@ -99,7 +95,6 @@ import {
 import { KeepInSidebarIcon } from "../sidebar/KeepInSidebarMark";
 import { Button } from "../../ui/button";
 import type { ConfirmRequest } from "../../ui/confirm";
-import { CopyCheck } from "../../ui/copy";
 import {
   Menu,
   MENU_ICON,
@@ -124,6 +119,7 @@ import { personKey } from "../../lib/review-queue";
 import { metadataModelLabel } from "./model-labels";
 import { SessionBanners } from "../SessionBanners";
 import { getCurrentUser } from "../UserPicker";
+import { ShareButton, ShareDialog } from "../ShareWorkspace";
 import {
   infoTopbarClass,
   infoTopbarTitleClass,
@@ -332,6 +328,12 @@ const infoPageIn = stylex.keyframes({
 });
 
 const styles = stylex.create({
+  /** A menu whose rows carry a second line or a submenu. */
+  menuWide: { minWidth: viewerPopup.menuWide },
+  /** Above the bar's centred title, which spans it. */
+  infoBarControl: { position: "relative", zIndex: 1 },
+  /** The hero's repo tile lifts off the page on a soft ring. */
+  heroTile: { boxShadow: shadow.ringSm },
   /** The phone workspace page: a full-screen scrolling column. Its children
    *  must not shrink (`[&>*]:shrink-0` at the call site): a column flex
    *  container still fits its children to its own height, and the one child
@@ -520,11 +522,11 @@ export function SessionViewerChrome({
     reviewPage,
   } = workspaceActions;
   const showReview = reviewPage !== null;
-  // The new layout's summary card and side panel are one surface at two
+  // On desktop the summary card and side panel are one surface at two
   // widths, opened from one header button (lib/workspace-summary-open).
-  const newLayoutRow = useNewLayoutPref() && !isPhone;
+  const newLayoutRow = !isPhone;
   const oneSummaryButton = newLayoutRow && !showReview;
-  // In the new layout Review is a tab of its own, so the row around it keeps
+  // On desktop Review is a tab of its own, so the row around it keeps
   // the controls a session tab's row has. The session's ⋯ belongs on the
   // session's tab, the strip's + already starts a session, and the side
   // panel button opens the summary's rows: none of them repeat in the bar.
@@ -599,8 +601,22 @@ export function SessionViewerChrome({
     flavor: SpinOffFlavor;
     sessionId: string;
   } | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const shareProps = {
+    workspaceId: session.workspaceId || null,
+    sessionId: session.id,
+    title: workspaceName || session.title,
+    viewers: others,
+    onCopyLink: handleShare,
+    copied,
+  };
   return (
     <>
+      <ShareDialog
+        {...shareProps}
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+      />
       <SpinOffDialog
         key={session.id}
         flavor={spinOff?.sessionId === session.id ? spinOff.flavor : null}
@@ -621,31 +637,13 @@ export function SessionViewerChrome({
               <MenuLabel>Add to sidebar</MenuLabel>
             </Menu.Item>
           );
-          // Share rides inline on a wide header but tucks into the ⋯ overflow
-          // menu when it gets narrow. Both spellings use the link glyph, since
-          // the action copies a link rather than opening a share sheet. Inline
-          // it's icon-only (the header is dense, and the glyph carries it); in
-          // the menu it keeps a label so it lines up with the other rows. The
-          // copied confirmation is CopyCheck's green checkmark in both.
-          // The side panel's header button. In the new layout it drives the
-          // summary card too, and carries the PR's glyph and number when
-          // there is one (PrStatusBar's `surfaceToggle`).
-          const toggleSurface = () => {
-            if (!oneSummaryButton) return openActivePanel();
-            const action = summaryToggleAction({
-              cardVisible: summaryVisible,
-              cardRoom: summaryHasRoom,
-              hasCard: hasRepoWork,
-            });
-            if (action === "dock") openActivePanel("changes");
-            else setWorkspaceSummaryOpen(action === "open-card");
-          };
-          const surfaceToggle = (
-            <SidePanelToggle
-              pressed={oneSummaryButton && summaryVisible}
-              onClick={toggleSurface}
-            />
-          );
+          // The side panel's header button. It always opens the panel: the
+          // summary card follows its own stored preference, and the docked
+          // panel's Show as card folds the two back together. In the new
+          // layout it carries the PR's glyph and number when there is one
+          // (PrStatusBar's `surfaceToggle`).
+          const toggleSurface = () => openActivePanel();
+          const surfaceToggle = <SidePanelToggle onClick={toggleSurface} />;
           const showSurfaceToggle =
             !isPhone && panelAvailable && !activePanelOpen;
           const prCarriesToggle =
@@ -654,49 +652,23 @@ export function SessionViewerChrome({
             hasRepoWork &&
             !workspacePreparing &&
             !panelOpen;
+          // Share: who is in this workspace, adding people, and the link.
+          // A labelled button on a wide header; on a narrow one and on
+          // phones it rides the ⋯ menu and opens the same sheet.
           const shareAction = (inMenu: boolean) =>
             inMenu ? (
               <Menu.Item
-                onClick={
-                  workspaceScopedMenu ? handleShareWorkspace : handleShare
-                }
-                title={
-                  workspaceScopedMenu
-                    ? "Copy a link to this workspace"
-                    : "Copy a link to this session"
-                }
+                onClick={() => {
+                  setOverflowOpen(false);
+                  setShareOpen(true);
+                }}
+                title="Add people and copy a link"
               >
-                <CopyCheck
-                  copied={copied}
-                  idle={<IconLink size={20} />}
-                  size={20}
-                  className={MENU_ICON}
-                />
-                <MenuLabel>
-                  {copied
-                    ? "Copied"
-                    : workspaceScopedMenu
-                      ? "Share workspace"
-                      : "Share"}
-                </MenuLabel>
+                <IconPeople size={20} className={MENU_ICON} />
+                <MenuLabel>Share…</MenuLabel>
               </Menu.Item>
             ) : (
-              <Button
-                size="md"
-                variant="ghost"
-                // 22 = the icon scale's "standard standalone" step, so it reads
-                // level with the ⋯ and side-panel glyphs beside it.
-                icon={
-                  <CopyCheck
-                    copied={copied}
-                    idle={<IconLink size={22} />}
-                    size={22}
-                  />
-                }
-                onClick={handleShare}
-                title="Copy a link to this session"
-                aria-label="Share"
-              />
+              <ShareButton {...shareProps} />
             );
           // The tab strip hides on phones, so More carries its
           // sibling-session action.
@@ -726,7 +698,7 @@ export function SessionViewerChrome({
                   <MenuLabel>Archived sessions</MenuLabel>
                   <MenuSubmenuArrow />
                 </Menu.SubmenuTrigger>
-                <Menu.Popup className="min-w-menu-wide">
+                <Menu.Popup xstyle={styles.menuWide}>
                   <ArchivedSessionItems
                     sessions={archivedSessions}
                     onSelect={(s) => {
@@ -1141,7 +1113,7 @@ export function SessionViewerChrome({
                   // From the tab, the menu hangs below the tab's foot on
                   // the sheet rather than just under its ⋯.
                   sideOffset={menuInTab ? 8 : 6}
-                  className="min-w-menu-wide"
+                  xstyle={styles.menuWide}
                 >
                   {/* Quick session actions use the same focus, spacing, collision,
 								    and dismissal behavior as every other app menu. Each group is
@@ -1150,10 +1122,6 @@ export function SessionViewerChrome({
                   {placementActions}
                   {keepInSidebarAction}
                   {(compactHeader || isPhone) && shareAction(true)}
-                  <CollaboratorsSubmenu
-                    workspaceId={session.workspaceId || null}
-                    sessionId={session.id}
-                  />
                   <Menu.Separator />
                   {newSessionAction}
                   {/* Fork always applies to the open session, even when the
@@ -1288,21 +1256,6 @@ export function SessionViewerChrome({
                       refreshTick={gitRefreshTick}
                     />
                   )}
-                  {/* While the card stands open, its Open in side panel sits
-					    beside the panel button: the spot the docked panel's Show as
-					    card takes, so the two are one control in two states. Inside
-					    the card it needed a row of its own above the PR band. */}
-                  {!isPhone && oneSummaryButton && summaryVisible && (
-                    <Tooltip label="Open in side panel" side="bottom">
-                      <Button
-                        variant="ghost"
-                        size="md"
-                        icon={<IconExpand size={22} />}
-                        aria-label="Open in side panel"
-                        onClick={() => openActivePanel("changes")}
-                      />
-                    </Tooltip>
-                  )}
                   {/* Panel closed → surface the PR chip + its primary action (Merge/
 					    Push/Resolve) inline, grouped with the globe directly left of
 					    the side-panel toggle. Review owns that action in its own header,
@@ -1331,10 +1284,7 @@ export function SessionViewerChrome({
                         refreshTick={gitRefreshTick}
                         surfaceToggle={
                           prCarriesToggle
-                            ? {
-                                pressed: summaryVisible,
-                                onToggle: toggleSurface,
-                              }
+                            ? { pressed: false, onToggle: toggleSurface }
                             : undefined
                         }
                         fallback={prCarriesToggle ? surfaceToggle : undefined}
@@ -1385,10 +1335,10 @@ export function SessionViewerChrome({
                       reviewMode={showReview}
                       forcePopover={showReview}
                       // Too narrow for both, and the card gets out of the way
-                      // until someone asks for it from the same button.
+                      // until someone asks for it.
                       hasRoom={summaryHasRoom}
-                      // The new layout's panel button drives the card too,
-                      // except in Review, which opens the card on request.
+                      // The new layout has no card button: the docked panel's
+                      // Show as card brings it back. Review keeps its button.
                       ownTrigger={!oneSummaryButton}
                     />
                   )}
@@ -1404,7 +1354,10 @@ export function SessionViewerChrome({
             isPhone && infoPageOpen
               ? createPortal(
                   <div
-                    {...sx(styles.infoPage, "[&>*]:shrink-0")}
+                    // `session-info-page` is a hook base-global.css keeps the page's
+                    // rows at their own height by: a reach into children
+                    // several other components draw.
+                    {...sx(styles.infoPage, "session-info-page")}
                     ref={infoPageRef}
                     role="dialog"
                     aria-modal="true"
@@ -1428,7 +1381,9 @@ export function SessionViewerChrome({
                     >
                       <TopBarBack
                         floating
-                        className="relative z-1"
+                        className={
+                          stylex.props(styles.infoBarControl).className
+                        }
                         onClick={() =>
                           panelPage
                             ? setPanelPage(null)
@@ -1454,13 +1409,17 @@ export function SessionViewerChrome({
                       </TopBarTitle>
                       {/* The same session menu moves with the person into Workspace
 									    details instead of remaining behind the full-screen page. */}
-                      <TopBarActions className="relative z-1">
+                      <TopBarActions
+                        className={
+                          stylex.props(styles.infoBarControl).className
+                        }
+                      >
                         {overflowMenu}
                       </TopBarActions>
                     </TopBar>
                     {panelPage === "changes" ? (
                       waitingForWorkspace ? (
-                        <WorkspaceWaiting detail="This takes a moment." />
+                        <ChangesNotStarted />
                       ) : (
                         // The Changes toolbar clears this page's taller bar
                         // (52px plus the notch); file titles add its own height.
@@ -1506,18 +1465,16 @@ export function SessionViewerChrome({
                       />
                     ) : (
                       <>
-                        <div
-                          {...sx(
-                            styles.infoHero,
-                            "[&_.repo-tile]:smooth-shadow-ring-sm",
-                          )}
-                        >
+                        <div {...stylex.props(styles.infoHero)}>
                           {session.desk ? (
                             <IconDesk size={40} {...stylex.props(styles.dim)} />
                           ) : (
                             <RepoTile
                               name={session.repo || "repository"}
                               size={40}
+                              className={
+                                stylex.props(styles.heroTile).className
+                              }
                             />
                           )}
                           <h1

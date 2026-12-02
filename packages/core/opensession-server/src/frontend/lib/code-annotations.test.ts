@@ -20,10 +20,10 @@ describe("extractLineAnnotation", () => {
       note: "health probe",
     });
     expect(
-      extractLineAnnotation("width: 100%; /* @note: fills container */"),
+      extractLineAnnotation("width: 100%; /* @note: spans the parent */"),
     ).toEqual({
       code: "width: 100%;",
-      note: "fills container",
+      note: "spans the parent",
     });
   });
 

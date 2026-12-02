@@ -48,13 +48,32 @@ test("says the PR status is unavailable rather than claiming there is no PR", ()
   });
 });
 
+test("a rate-limited read is a quiet wait, not an outage", () => {
+  // Retry cannot succeed before GitHub's reset, so this headline offers none
+  // and reads muted; the detail line says when PR status returns.
+  expect(
+    deriveHeadline(
+      null,
+      gitStatus({ branch: "feature", ahead: 2 }),
+      "rate-limited",
+    ),
+  ).toEqual({
+    key: "rate-limited",
+    label: "GitHub rate limited",
+    tone: "muted",
+  });
+  expect(statusBarSource).toContain(
+    'case "rate-limited":\n        return null;',
+  );
+});
+
 test("shows the pull request API failure reason beside both retry states", () => {
   expect(statusBarSource).toContain(
-    'errorMessage(prResource.error, "Couldn’t load pull request.")',
+    'prLoadProblem(prResource.error, "Couldn’t load pull request.")',
   );
   expect(statusBarSource).toContain("{prLoadError}");
   expect(panelSource).toContain(
-    '<span className="text-pretty">{loadError}</span>',
+    "<span {...stylex.props(styles.pretty)}>{loadError}</span>",
   );
 });
 

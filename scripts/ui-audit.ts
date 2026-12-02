@@ -10,11 +10,10 @@
  *                                           (measure HEAD in a detached worktree:
  *                                            the shared checkout is usually dirty)
  *
- * This is the guard `css-audit.ts` can no longer be. That one asks whether a
- * rule in legacy.css is still reachable, and legacy.css has been empty since
- * the Tailwind migration finished, so it reports 0 forever and cannot catch a
- * screen built with its own buttons and its own type sizes. Drift moved out of
- * the stylesheet and into the markup; this counts it there.
+ * Drift lives in the markup and in each feature's `stylex.create`, not in a
+ * global stylesheet, so this counts it there: a raw control beside the
+ * primitive, a raw length beside the token, a primitive restyled from
+ * outside, a utility class where StyleX belongs.
  *
  * Each signal names a primitive or a token that already exists, so a number
  * going up means a call site chose to re-invent one. The budgets are a ratchet,
@@ -34,32 +33,6 @@ const ROOT = join(import.meta.dir, "..");
 const FRONTEND = join(ROOT, "packages/core/opensession-server/src/frontend");
 const BUDGET_FILE = join(import.meta.dir, "ui-audit-budget.json");
 
-/** Radii the scale actually names (styles/tailwind.css), in px before `--rf`. */
-const RADIUS_SCALE = new Set([2, 4, 7, 12, 14, 16, 18, 22]);
-/** Tint steps for a translucent hue (`bg-green/10`); see styles/tailwind.css. */
-const TINT_SCALE = new Set([6, 10, 16, 22, 34, 40]);
-/** Spacing steps (x4px) matching StyleX `space` in ui/tokens.stylex.ts. */
-const SPACING_STEPS = new Set([
-  0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8, 10, 12,
-]);
-
-const TAILWIND_CSS = readFileSync(
-  join(FRONTEND, "styles/tailwind.css"),
-  "utf8",
-);
-
-/** Color names defined by `--color-*` in `styles/tailwind.css`. */
-const THEME_COLOR_TOKENS = new Set(
-  [...TAILWIND_CSS.matchAll(/--color-([a-z0-9-]+)\s*:/g)].map((m) => m[1]!),
-);
-
-/** Type-scale names defined by `--text-*` in `styles/tailwind.css`. */
-const THEME_TEXT_TOKENS = new Set(
-  [...TAILWIND_CSS.matchAll(/--text-([a-z0-9-]+)\s*:/g)]
-    .map((m) => m[1]!)
-    .filter((name) => !name.includes("--")),
-);
-
 /** CSS classes declared in `src/frontend/styles/**\/*.css` so hook classes are never flagged. */
 const STYLESHEET_CLASSES = (() => {
   const out = new Set<string>();
@@ -77,144 +50,12 @@ const STYLESHEET_CLASSES = (() => {
       )) {
         out.add(match[1]!);
       }
-      for (const match of css.matchAll(/@utility\s+([a-z][a-z0-9-]*)\b/g)) {
-        out.add(match[1]!);
-      }
     }
   };
   walk(join(FRONTEND, "styles"));
   return out;
 })();
 
-const STOCK_PALETTE_RE =
-  /\b(?:bg|text|border|border-[trblxyse]|ring|divide|outline|fill|stroke|from|to|via|decoration|accent|caret|placeholder)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950)\b/g;
-
-const STOCK_PALETTE_VALUE_RE =
-  /^(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950)$/;
-
-const COLOR_KEYWORDS = new Set([
-  "transparent",
-  "current",
-  "inherit",
-  "white",
-  "black",
-]);
-
-const NON_COLOR_BG = new Set([
-  ...COLOR_KEYWORDS,
-  "none",
-  "auto",
-  "cover",
-  "contain",
-  "center",
-  "top",
-  "bottom",
-  "left",
-  "right",
-  "repeat",
-  "no-repeat",
-  "repeat-x",
-  "repeat-y",
-  "repeat-round",
-  "repeat-space",
-  "fixed",
-  "local",
-  "scroll",
-  "radial",
-  "conic",
-]);
-
-const NON_COLOR_BORDER = new Set([
-  ...COLOR_KEYWORDS,
-  "0",
-  "2",
-  "4",
-  "8",
-  "x",
-  "y",
-  "t",
-  "r",
-  "b",
-  "l",
-  "s",
-  "e",
-  "solid",
-  "dashed",
-  "dotted",
-  "double",
-  "hidden",
-  "none",
-  "collapse",
-  "separate",
-  "box",
-  "color",
-  "width",
-  "style",
-  "radius",
-  "top-width",
-  "right-width",
-  "bottom-width",
-  "left-width",
-  "top-color",
-  "right-color",
-  "bottom-color",
-  "left-color",
-  "top-style",
-  "right-style",
-  "bottom-style",
-  "left-style",
-]);
-
-const NON_COLOR_BORDER_SIDE = new Set([...COLOR_KEYWORDS, "0", "2", "4", "8"]);
-
-const NON_COLOR_TEXT = new Set([
-  ...COLOR_KEYWORDS,
-  ...THEME_TEXT_TOKENS,
-  "left",
-  "center",
-  "right",
-  "justify",
-  "start",
-  "end",
-  "wrap",
-  "nowrap",
-  "balance",
-  "pretty",
-  "ellipsis",
-  "clip",
-  "align",
-  "indent",
-  "transform",
-  "decoration",
-  "overflow",
-  "rendering",
-  "size-adjust",
-  "xs",
-  "sm",
-  "base",
-  "lg",
-  "xl",
-  "2xl",
-  "3xl",
-  "4xl",
-  "5xl",
-  "6xl",
-  "7xl",
-  "8xl",
-  "9xl",
-]);
-
-const NON_COLOR_RING = new Set([
-  ...COLOR_KEYWORDS,
-  "0",
-  "1",
-  "2",
-  "4",
-  "8",
-  "inset",
-]);
-
-/** Strip JS/TS comments while preserving quoted string literals. */
 function stripComments(source: string): string {
   let out = "";
   let i = 0;
@@ -256,89 +97,38 @@ function stripComments(source: string): string {
 }
 
 /**
- * Find `bg-*`, `border-*`, `text-*`, and `ring-*` utilities in string literals
- * that reference a color/text token not defined in `styles/tailwind.css`.
- * Tailwind v4 silently drops unknown color utilities, so e.g. `border-border/80`
- * falls back to `currentColor` and `bg-canvas/50` renders nothing.
+ * Words that read as utility classes: a variant prefix (`hover:`), an
+ * arbitrary value (`w-[12px]`), a bare layout keyword, or a family prefix
+ * with a value (`px-3`, `text-dim`, `rounded-lg`). Hook classes the base
+ * stylesheets declare are not counted, so `msg-body` and `app-body` pass.
  */
-export function findUnknownThemeTokens(source: string): string[] {
+const UTILITY_WORD =
+  /^(?:[a-z][\w-]*(?:\/[\w-]+)?:|\[[^\]]+\]:)+\S+$|^-?[a-z][\w-]*-\[[^\]]+\]$|^(?:flex|grid|block|inline|inline-flex|inline-block|hidden|contents|truncate|italic|underline|uppercase|lowercase|capitalize|absolute|relative|fixed|sticky|static|grow|shrink|isolate|sr-only|antialiased|tabular-nums)$|^-?(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy]|w|h|size|min-w|min-h|max-w|max-h|inset(?:-[xy])?|top|right|bottom|left|text|bg|border(?:-[trblxyse])?|rounded(?:-[trblse]{1,2})?|shadow|smooth-shadow|ring|outline|opacity|z|items|justify|self|place-items|place-content|content|basis|leading|tracking|font|cursor|overflow(?:-[xy])?|transition|duration|ease|delay|animate|translate-[xy]|scale|rotate|fill|stroke|whitespace|break|select|pointer-events|backdrop-blur|blur|col-span|row-span|grid-cols|grid-rows|order|line-clamp|aspect|object|origin|decoration|underline-offset|list|divide(?:-[xy])?)-[\w./%-]+$/;
+
+/** Class strings in a source: `className="…"`, and the string arguments of
+ *  `cn(…)`, `clsx(…)` and `classString(…)`. */
+const CLASS_ATTR = /\bclassName=(["'])([^"']*)\1/g;
+
+/**
+ * Utility classes left in markup. Styling is StyleX; a class name in the
+ * markup is a hook a base stylesheet or a test reads, and must be declared
+ * in `styles/` to count as one.
+ */
+export function countUtilityClasses(
+  source: string,
+  hooks: ReadonlySet<string> = STYLESHEET_CLASSES,
+): number {
   const clean = stripComments(source);
-  const found: string[] = [];
-  for (const strMatch of clean.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/g)) {
-    const literal = strMatch[2]!;
-    if (/^[./]|https?:\/\//.test(literal)) continue;
-    for (const rawTok of literal.split(/\s+/)) {
-      // Strip up to three variant prefixes (hover:, dark:, group-hover/x:, [&>svg]:).
-      let tok = rawTok.replace(/!$/, "");
-      for (let step = 0; step < 3; step++) {
-        const next = tok.replace(
-          /^(?:[a-z0-9-]+(?:\/[a-z0-9-]+)?|\[[^\]]+\]):/i,
-          "",
-        );
-        if (next === tok) break;
-        tok = next;
-      }
-      if (
-        !tok ||
-        tok.startsWith("[") ||
-        tok.startsWith("--") ||
-        tok.includes(":")
-      )
-        continue;
-      if (STYLESHEET_CLASSES.has(tok)) continue;
-
-      const match = tok.match(
-        /^(border-[trblxyse]|bg|border|text|ring)-([a-z0-9][a-z0-9-]*)(?:\/\d+)?$/,
-      );
-      if (!match) continue;
-      const [, prefix, name] = match as [string, string, string];
-      if (THEME_COLOR_TOKENS.has(name)) continue;
-      // Stock Tailwind palette colors are counted under `stock-palette-color`.
-      if (STOCK_PALETTE_VALUE_RE.test(name)) continue;
-
-      if (
-        prefix === "bg" &&
-        (NON_COLOR_BG.has(name) ||
-          name.startsWith("blend-") ||
-          name.startsWith("size-") ||
-          name.startsWith("position-") ||
-          name.startsWith("clip-") ||
-          name.startsWith("origin-") ||
-          name.startsWith("gradient-") ||
-          name.startsWith("linear-"))
-      )
-        continue;
-      if (
-        prefix === "border" &&
-        (NON_COLOR_BORDER.has(name) ||
-          /^\d+$/.test(name) ||
-          name.startsWith("spacing-"))
-      )
-        continue;
-      if (
-        prefix.startsWith("border-") &&
-        (NON_COLOR_BORDER_SIDE.has(name) || /^\d+$/.test(name))
-      )
-        continue;
-      if (
-        prefix === "text" &&
-        (NON_COLOR_TEXT.has(name) ||
-          name.startsWith("shadow-") ||
-          name.startsWith("shimmer-"))
-      )
-        continue;
-      if (
-        prefix === "ring" &&
-        (NON_COLOR_RING.has(name) ||
-          /^\d+$/.test(name) ||
-          name.startsWith("offset-"))
-      )
-        continue;
-
-      found.push(tok);
-    }
-  }
-  return found;
+  const strings: string[] = [];
+  for (const m of clean.matchAll(CLASS_ATTR)) strings.push(m[2]!);
+  for (const callee of ["cn", "clsx", "classString"])
+    for (const body of callBodies(clean, callee))
+      for (const lit of body.matchAll(STRING_LITERAL)) strings.push(lit[2]!);
+  let n = 0;
+  for (const classes of strings)
+    for (const word of classes.split(/\s+/))
+      if (word && !hooks.has(word) && UTILITY_WORD.test(word)) n++;
+  return n;
 }
 
 /** The balanced-paren body of every `<callee>(` call in `source`. */
@@ -601,28 +391,105 @@ export function countSmallIconLabelButtons(source: string): number {
 }
 
 /**
- * A class string that reveals something on hover or focus-within of a group
- * (`group-hover:opacity-100`, `group-focus-within/row:visible`). An action
- * that waits for the pointer can't be found on touch or at a glance, so a
- * row's own action is always shown. A deliberate reveal (a tab's close, a
- * glyph that swaps for a chevron) carries a keep marker just above it.
+ * A style that reveals something on hover or focus-within of an ancestor:
+ * `opacity` at 0 (or `visibility` hidden) until a
+ * `stylex.when.ancestor(":hover")` condition shows it. An action that waits for the pointer can't be found on touch
+ * or at a glance, so a row's own action is always shown. A deliberate reveal
+ * (a tab's close, a message's hover toolbar) carries a keep marker just
+ * above the property.
  */
 export function countHoverReveals(source: string): number {
-  const marked = source.replace(KEEP_COMMENT, ` "${KEEP_MARKER}" `);
+  const marked = source.replace(KEEP_COMMENT, ` ${KEEP_MARKER} `);
   const clean = stripComments(marked);
   const reveal =
-    /(?:^|[\s:])group-(?:hover|focus-within)(?:\/[\w-]+)?:(?:opacity-100|visible)\b/;
+    /(?:opacity:\s*\{\s*default:\s*0\b|visibility:\s*\{\s*default:\s*"hidden")[^}]*?when\.ancestor\(\s*":(?:hover|focus-within)"/gs;
   let n = 0;
-  let lastEnd = 0;
-  for (const match of clean.matchAll(STRING_LITERAL)) {
+  for (const match of clean.matchAll(reveal)) {
     const start = match.index ?? 0;
-    const end = start + match[0].length;
-    if (!reveal.test(match[2] ?? "")) continue;
-    const before = clean.slice(Math.max(lastEnd, start - 400), start);
-    lastEnd = end;
+    const before = clean.slice(Math.max(0, start - 200), start);
     if (before.includes(KEEP_MARKER)) continue;
     n++;
   }
+  return n;
+}
+
+/**
+ * Each `<Name …>` element in a source: its own attributes (walked to the
+ * tag's closing `>` at brace depth 0, so an expression attribute holding
+ * `=>` or an element does not end it early) and, unless it closes itself,
+ * the text up to the first `</Name>`.
+ */
+function jsxElements(
+  source: string,
+  name: string,
+): { attrs: string; children: string | null }[] {
+  const code = stripComments(source);
+  const out: { attrs: string; children: string | null }[] = [];
+  for (const m of code.matchAll(new RegExp(`<${name}(?![\\w.])`, "g"))) {
+    let depth = 0;
+    let quote = "";
+    let attrs = "";
+    let i = m.index! + m[0].length;
+    for (; i < code.length; i++) {
+      const ch = code[i]!;
+      if (quote) {
+        if (ch === quote) quote = "";
+      } else if (depth === 0 && (ch === '"' || ch === "'")) quote = ch;
+      else if (ch === "{") depth++;
+      else if (ch === "}") depth--;
+      else if (depth === 0 && ch === ">") break;
+      if (depth === 0 && !quote) attrs += ch;
+    }
+    if (attrs.trimEnd().endsWith("/")) {
+      out.push({ attrs, children: null });
+      continue;
+    }
+    const close = code.indexOf(`</${name}>`, i);
+    out.push({
+      attrs,
+      children: close < 0 ? "" : code.slice(i + 1, close),
+    });
+  }
+  return out;
+}
+
+const STATE_PRIMITIVES = ["EmptyState", "LoadingState", "ListSkeleton"];
+
+/**
+ * An async state (`EmptyState`, `LoadingState`, `ListSkeleton`) given its own
+ * className. Its `placement` decides the frame (air, centring, surface), so a
+ * padding or margin patched on at the call site is the same state resting at
+ * a different height on every page: the "too high", "not centred" and "cut
+ * off" reports all come from here.
+ */
+export function countStateRestyles(source: string): number {
+  let n = 0;
+  for (const name of STATE_PRIMITIVES)
+    for (const { attrs } of jsxElements(source, name))
+      if (/\sclassName=/.test(attrs)) n++;
+  return n;
+}
+
+/**
+ * A `LoadingState` standing in for content that is on its way: no label, or
+ * a label that starts with "Loading". When the shape of what is coming is
+ * known, a skeleton in that shape says what is arriving and lands it without
+ * moving the page; the mark is for work in progress (Checking…, Preparing…).
+ */
+/** A chart drawn outside the kit: Recharts imported directly, or the
+ *  kit's scale and bar helpers used to hand-roll one. */
+export function countChartsOutsideKit(source: string): number {
+  const code = stripComments(source);
+  return (
+    occurrences(code, /from\s+["']recharts["']/g) +
+    occurrences(code, /\b(?:niceTicks|niceRange|roundedBar|planStack)\(/g)
+  );
+}
+
+export function countContentLoadingMarks(source: string): number {
+  let n = 0;
+  for (const { children } of jsxElements(source, "LoadingState"))
+    if (children === null || /^\s*(?:\{\s*[`"'])?Loading\b/.test(children)) n++;
   return n;
 }
 
@@ -655,145 +522,24 @@ const SIGNALS: Signal[] = [
     count: (source) => occurrences(source, /<(input|textarea|select)[\s>]/g),
   },
   {
-    id: "arbitrary-text-size",
-    instead:
-      "the semantic type scale — text-meta, text-label, text-body, text-item-title",
-    exempt: ["styles/"],
-    count: (source) => occurrences(source, /\btext-\[[0-9.]+px\]/g),
-  },
-  {
-    id: "off-scale-motion",
-    instead:
-      "the motion scale: duration-micro/standard/long, ease-standard, scale-press/press-plate/grow, a named animate-* (styles/tailwind.css)",
-    exempt: ["styles/"],
-    count: (source) => {
-      const code = stripComments(source);
-      return (
-        occurrences(
-          code,
-          /(?<![\w-])(?:duration|ease|animate|delay)-\[[^\]]+\]/g,
-        ) +
-        occurrences(code, /(?<![\w-])-?scale-\[[^\]]+\]/g) +
-        occurrences(code, /(?<![\w-])(?:duration|delay)-\d+(?![\w.])/g)
-      );
-    },
-  },
-  {
-    id: "off-scale-tint",
-    instead:
-      "a hue's tint step, bg-<hue>/6, /10 (soft), /16, /22 (edge), /34 (strong) or /40 (a tinted line); a tone chip, bg-tone-<hue> and bg-tone-hover; or a named theme color (styles/tailwind.css)",
-    exempt: ["styles/"],
-    count: (source) => {
-      const code = stripComments(source);
-      let n = occurrences(
-        code,
-        /(?<![\w-])(?:bg|text|border(?:-[trblxyse])?|ring|outline|fill|stroke|decoration|divide|caret|from|to|via|placeholder)-\[(?:color:)?color-mix\(/g,
-      );
-      // A translucent wash or line of a hue off its tint steps. Text alpha
-      // (`text-fg/85`) is ink, not a tint, and is not counted.
-      for (const match of code.matchAll(
-        /(?<![\w-])(?:bg|border(?:-[trblxyse])?|ring|outline|divide|from|to|via)-(?:green|red|yellow|blue|purple|accent|accent-ink|yellow-tint|current|link|\[color:var\(--[\w-]+\)\])\/(\d+)(?![\w.])/g,
-      ))
-        if (!TINT_SCALE.has(Number(match[1]))) n++;
-      return n;
-    },
-  },
-  {
-    id: "arbitrary-size",
-    instead:
-      "a spacing step (size-8, w-60), a control height, or a named measure: max-w-page-narrow/page/page-wide/settings/card, size-dot-inline, size-hit-target (styles/tailwind.css)",
-    exempt: ["styles/"],
-    count: (source) =>
-      occurrences(
-        stripComments(source),
-        /(?<![\w-])(?:size|w|h|min-w|max-w|min-h|max-h)-\[[0-9.]+(?:px|rem|em)\]/g,
-      ),
-  },
-  {
-    id: "off-scale-spacing",
-    instead:
-      "the spacing scale, StyleX `space`: 0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8, 10, 12 (0 to 48px), or `px` for a hairline",
-    exempt: ["styles/"],
-    count: (source) => {
-      const code = stripComments(source);
-      const property =
-        "(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy]|inset(?:-[xy])?|top|right|bottom|left|start|end|scroll-[pm][xytrblse]?)";
-      let n = occurrences(
-        code,
-        new RegExp(`(?<![\\w\\[-])-?${property}-\\[-?[0-9.]+px\\]`, "g"),
-      );
-      for (const match of code.matchAll(
-        new RegExp(
-          `(?<![\\w\\[-])-?${property}-(\\d+(?:\\.\\d+)?)(?![\\w.\\[/-])`,
-          "g",
-        ),
-      ))
-        if (!SPACING_STEPS.has(Number(match[1]))) n++;
-      return n;
-    },
-  },
-  {
-    id: "arbitrary-shadow",
-    instead:
-      "an elevation tier (smooth-shadow-*), or a named shadow from styles/tailwind.css (shadow-halo-*, shadow-glow-blue, shadow-avatar, shadow-composer, shadow-header-control)",
-    exempt: ["styles/"],
-    count: (source) =>
-      occurrences(
-        stripComments(source),
-        /(?<![\w-])(?:drop-|inset-)?shadow-\[[^\]]+\]/g,
-      ),
-  },
-  {
     id: "solid-hover",
     instead:
-      "the hover wash, hover:bg-hover / bg-pressed (color.hover / color.pressed): translucent ink that reads at one strength on any surface, where a solid surface vanishes on its twin and inverts in the other theme",
+      "the hover wash, color.hover / color.pressed: translucent ink that reads at one strength on any surface, where a solid surface vanishes on its twin and inverts in the other theme",
     exempt: ["styles/"],
     count: (source) =>
       occurrences(
         stripComments(source),
-        /(?<![\w-])(?:hover|active|data-\[highlighted\]|aria-selected|data-\[selected\]):bg-(?:raised|panel|surface|bg|sidebar|popup|page)\b/g,
+        /"(?::hover|:active|\[data-highlighted\]|\[aria-selected=\\?"true\\?"\]|\[data-selected\])":\s*(?:\{[^}]*?\[media\.hover\]:\s*)?color\.(?:raised|panel|surface|bg|sidebar|popup|page)\b/g,
       ),
   },
   {
-    id: "hand-rolled-error",
+    id: "accent-focus-edge",
     instead:
-      '<InlineAlert appearance="plain">: the error line under a control, led by the warning glyph and announced through role="alert", where a bare red paragraph is neither',
-    exempt: ["styles/", "ui/"],
-    count: (source) =>
-      occurrences(
-        stripComments(source),
-        /<(?:p|div)\s+className="[^"]*\btext-red\b[^"]*"\s*>\s*(?:\{[\w.?]*(?:[eE]rror|Detail)\}|Couldn)/g,
-      ),
-  },
-  {
-    id: "hand-rolled-menu-label",
-    instead:
-      "<MenuLabel> (ui/menu): a row's words grow into its free width and truncate, one rule for every menu, where a bare grow span wraps or not depending on who wrote it",
-    exempt: ["styles/", "ui/"],
-    count: (source) =>
-      occurrences(
-        stripComments(source),
-        /<span className="grow(?: truncate| whitespace-nowrap)?">/g,
-      ),
-  },
-  {
-    id: "hand-rolled-dot",
-    instead:
-      "StatusDot or PulseDot (ui/status), or a tone added there: a state dot drawn by hand picks its own size, colour and ring, so the same state reads differently from list to list",
-    exempt: ["styles/", "ui/"],
+      "leave focus to the field (ui/input, field-styles): a field is a filled well that deepens while you type, with no outline and no accent edge or ring",
+    exempt: ["styles/"],
     count: (source) => {
-      let n = 0;
-      for (const lit of stripComments(source).matchAll(STRING_LITERAL)) {
-        const classes = lit[2]!;
-        if (
-          /(?<![\w-])rounded-full(?![\w-])/.test(classes) &&
-          /(?<![\w-])(?:size-(?:1\.5|2|2\.5)|h-(?:1\.5|2) w-(?:1\.5|2)|w-(?:1\.5|2) h-(?:1\.5|2))(?![\w.-])/.test(
-            classes,
-          )
-        )
-          n++;
-      }
-      return n;
+      const code = stripComments(source);
+      return occurrences(code, /":focus(?:-within)?":\s*color\.accent\b/g);
     },
   },
   {
@@ -831,104 +577,15 @@ const SIGNALS: Signal[] = [
   {
     id: "off-scale-z",
     instead:
-      "a named stacking layer, z-<name> or layer.<name> (base-theme.css --layer-*), or a small integer (-z-1 to z-9) for order inside a component",
+      "a named stacking layer, layer.<name> (base-theme.css --layer-*), or a small integer (-1 to 9) for order inside a component",
     exempt: ["styles/", "ui/tokens.stylex.ts"],
-    count: (source) =>
-      occurrences(source, /(?<![\w-])-?z-\[[^\]]+\]/g) +
-      occurrences(source, /(?<![\w-])-?z-\d{2,}(?![\w.])/g) +
-      occurrences(source, /\bz-?index:\s*["']?-?\d{2,}/gi),
-  },
-  {
-    id: "arbitrary-leading",
-    instead:
-      "the line-height and tracking scales: leading-none/title/tight/snug/body/relaxed, a spacing step for a line box that fills its control (leading-6.5), tracking-tight/title/wide",
-    exempt: ["styles/"],
-    count: (source) =>
-      occurrences(
-        source,
-        /\b(?:leading|tracking)-\[-?[0-9.]+(?:px|em|rem)?\]/g,
-      ),
-  },
-  {
-    id: "off-scale-radius",
-    // rounded-capsule is the squircle-preserving pill, and rounded-full is
-    // the opt-out (see src/frontend/AGENTS.md).
-    instead:
-      "the radius scale: rounded-xs/sm/md/lg/xl/2xl, rounded-control/popup/capsule/composer/sheet, and the new layout's round rounded-tab/pane",
-    exempt: ["styles/"],
-    count: (source) => {
-      let n = 0;
-      for (const match of source.matchAll(
-        /\brounded-(?:\w+-)?\[calc\((\d+)px\s*\*\s*var\(--rf\)\)\]/g,
-      ))
-        if (!RADIUS_SCALE.has(Number(match[1]))) n++;
-      // A raw length: unscaled, so it renders at a different size from the
-      // squircled steps around it.
-      n += occurrences(
-        stripComments(source),
-        /\brounded-(?:[trblse]{1,2}-)?\[[0-9.]+(?:px|rem|em|%)\]/g,
-      );
-      // Retired aliases: bare `rounded` (xs), `rounded-row` (control),
-      // `rounded-panel` (lg), and the steps past 2xl.
-      n += occurrences(
-        stripComments(source),
-        /(?<=["'`\s:])rounded(?:-(?:[trblse]{1,2}-)?(?:row|panel|section|3xl|4xl))?(?=["'`\s])/g,
-      );
-      return n;
-    },
-  },
-  {
-    id: "patched-control-height",
-    // 20-64px is the control band: a hand-written height there is a button,
-    // a row, or a field that stepped off the size scale. Taller boxes are
-    // panels and media, which legitimately carry their own measurements.
-    instead: "the Button size scale, or a row height token",
-    exempt: ["ui/"],
-    count: (source) => {
-      let n = 0;
-      for (const match of source.matchAll(/\b(?:min-)?h-\[(\d+)px\]/g)) {
-        const px = Number(match[1]);
-        if (px >= 20 && px <= 64) n++;
-      }
-      return n;
-    },
-  },
-  {
-    id: "adhoc-overlay",
-    instead: "ui/modal.tsx or ui/sheet.tsx — focus trap, escape, scroll lock",
-    exempt: ["ui/"],
-    count: (source) => occurrences(source, /fixed inset-0/g),
+    count: (source) => occurrences(source, /\bz-?index:\s*["']?-?\d{2,}/gi),
   },
   {
     id: "raw-base-ui",
     instead: "wrap it in a ui/ primitive first, then use that",
     exempt: ["ui/"],
     count: (source) => occurrences(source, /from "@base-ui/g),
-  },
-  {
-    id: "unknown-theme-token",
-    instead:
-      "semantic tokens defined in styles/tailwind.css (bg-panel, border-line, border-divider, text-fg, text-dim, text-dialog-title)",
-    exempt: ["styles/"],
-    count: (source) => findUnknownThemeTokens(source).length,
-  },
-  {
-    id: "stock-palette-color",
-    instead:
-      "semantic tokens from styles/tailwind.css — never stock Tailwind palette colors (slate/gray/zinc/blue-500)",
-    exempt: ["styles/"],
-    count: (source) => occurrences(stripComments(source), STOCK_PALETTE_RE),
-  },
-  {
-    id: "stock-shadow",
-    instead:
-      "smooth-shadow-xs/sm/md/lg or smooth-shadow-ring-sm/md/lg from styles/smooth-shadow.css",
-    exempt: ["styles/"],
-    count: (source) =>
-      occurrences(
-        stripComments(source),
-        /(?<!smooth-)\bshadow-(?:2xs|xs|sm|md|lg|xl|2xl)\b/g,
-      ),
   },
   {
     id: "stylex-raw-value",
@@ -956,7 +613,7 @@ const SIGNALS: Signal[] = [
   {
     id: "hover-reveal",
     instead:
-      "show the action always; keep a deliberate reveal with // ui-audit-keep: <reason>",
+      "show the action always; keep a deliberate reveal with // ui-audit-keep: <reason> just above its opacity",
     exempt: ["ui/"],
     count: countHoverReveals,
   },
@@ -967,14 +624,31 @@ const SIGNALS: Signal[] = [
     count: (source) => occurrences(stripComments(source), /\bskin=\{/g),
   },
   {
-    id: "raw-hex-color",
-    instead: "semantic color tokens from styles/tailwind.css",
-    exempt: ["styles/"],
-    count: (source) =>
-      occurrences(
-        stripComments(source),
-        /\b(?:bg|text|border|ring)-\[#[0-9a-fA-F]{3,8}\]/g,
-      ),
+    id: "utility-class",
+    instead:
+      "StyleX: stylex.create in the file, or the primitive's prop; a class name in markup is a hook declared in styles/",
+    count: (source) => countUtilityClasses(source),
+  },
+  {
+    id: "state-restyle",
+    instead:
+      "the state's placement (block, card, row, page, popup) from ui/state.tsx; a frame it lacks is a new placement there, not a className",
+    exempt: ["ui/", "components/DesignSystemGallery.tsx"],
+    count: countStateRestyles,
+  },
+  {
+    id: "content-loading-mark",
+    instead:
+      "a skeleton in the content's shape (ListSkeleton, Skeleton, TranscriptSkeleton in ui/state.tsx); LoadingState is for work in progress, labelled Checking…, Preparing…",
+    exempt: ["ui/", "components/DesignSystemGallery.tsx"],
+    count: countContentLoadingMarks,
+  },
+  {
+    id: "chart-outside-kit",
+    instead:
+      "a chart from components/viz (LineChart, MovementChart, BarChart in ChartCard); a new kind of chart is a new component there, on Recharts",
+    exempt: ["components/viz/", "lib/viz.ts"],
+    count: countChartsOutsideKit,
   },
 ];
 

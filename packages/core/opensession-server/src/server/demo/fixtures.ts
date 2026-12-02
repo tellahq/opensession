@@ -71,6 +71,11 @@ export const DEMO_RENDER_TITLE = "Monitor arm clamp fit";
 /** The same page shown from a codemode script through `mcp_call`, the way
  *  pi agents usually reach `html_render`, then a screenshot marker. */
 export const DEMO_SCRIPT_RENDER_SESSION_ID = "bks-demo-render-script";
+/** The session a Slack mention started, and the demo thread it came from
+ *  (server/routes/slack-channels.ts serves a demo thread for any ts). */
+export const DEMO_SLACK_SESSION_ID = "bks-demo-slack";
+export const DEMO_SLACK_CHANNEL = "CDEMO0001";
+export const DEMO_SLACK_THREAD_TS = "1700000000.000100";
 
 const MODEL_FABLE = "pi/anthropic/claude-fable-5-2";
 const MODEL_SONNET = "pi/anthropic/claude-sonnet-5-5";
@@ -691,6 +696,72 @@ export function demoSessions(opts: {
           "`retryBackoffMs` is in and CI is green (6 checks).",
           "demo-steered-a2",
           iso(t0 + 10 * min + 40_000),
+          MODEL_SONNET,
+        ),
+      ],
+    });
+  }
+
+  // 5a. Agent correspondence: the agent messages another session mid-turn
+  //     (send_to_session) and that session answers with a session notice.
+  //     Both are steps of the work fold, not chat bubbles.
+  {
+    const t0 = now - 690 * min;
+    sessions.push({
+      id: "bks-demo-agents",
+      engineSessionId: "ses_demo05a",
+      file: base("bks-demo-agents", "ses_demo05a", 690, 670, {
+        title: "Publish the retry backoff change",
+        worktreeDir: repoDir,
+        model: MODEL_SONNET,
+        usage: usage(0.44, 12_600, 2_300, 3, iso(now - 670 * min)),
+      }),
+      lines: [
+        transcriptLineUser(
+          "Publish the backoff change, but check with the upload retry session first since it works on the same branch.",
+          "demo-agents-u1",
+          iso(t0),
+        ),
+        ...tool(
+          "agents",
+          1,
+          "Bash",
+          { command: "git log --oneline -3 origin/main..HEAD" },
+          "a1b2c3d Make retry backoff configurable\n9f8e7d6 Fix flaky upload retry test",
+          t0 + 20_000,
+        ),
+        ...tool(
+          "agents",
+          2,
+          "mcp_call",
+          {
+            name: "opensession-sessions_send_to_session",
+            arguments: {
+              id: "bks-demo-pr",
+              message:
+                "I'm about to push the retry backoff commit to main. Your flaky upload fix sits under it, so it ships too. Is it ready, or should I wait?",
+            },
+          },
+          "Delivery `receipt-demo-1` status=started: Message delivered.",
+          t0 + 40_000,
+        ),
+        transcriptLineUser(
+          "[agent bks-demo-pr] <!--os:session-notice-->\nThe upload fix is ready and its checks passed. Go ahead and push both.",
+          "demo-agents-u2",
+          iso(t0 + 3 * min),
+        ),
+        ...tool(
+          "agents",
+          3,
+          "Bash",
+          { command: "git push origin HEAD:refs/heads/main" },
+          "To github.com:acme/acme-todo.git\n   7c6b5a4..a1b2c3d  HEAD -> main",
+          t0 + 3 * min + 20_000,
+        ),
+        transcriptLineAssistantText(
+          "Pushed both commits to main: the configurable retry backoff and the upload retry fix, which its session confirmed was ready.",
+          "demo-agents-a1",
+          iso(t0 + 3 * min + 40_000),
           MODEL_SONNET,
         ),
       ],
@@ -1745,6 +1816,58 @@ export function demoSessions(opts: {
       ),
     ],
   });
+
+  // A session a Slack mention started: the thread shows as a card over the
+  // ask, and the side panel's Slack tab opens the demo #design thread.
+  {
+    const t0 = now - 40 * min;
+    sessions.push({
+      id: DEMO_SLACK_SESSION_ID,
+      engineSessionId: "ses_demoslack",
+      file: base(DEMO_SLACK_SESSION_ID, "ses_demoslack", 40, 36, {
+        title: "Fix avatar upload on Safari",
+        slackOrigin: {
+          sessionKey: `${DEMO_SLACK_CHANNEL}-${DEMO_SLACK_THREAD_TS}`,
+          channel: DEMO_SLACK_CHANNEL,
+          threadTs: DEMO_SLACK_THREAD_TS,
+          messageTs: DEMO_SLACK_THREAD_TS,
+          cardTitle: "investigate",
+        },
+      }),
+      lines: [
+        transcriptLineUser(
+          [
+            "Alex asked in a Slack thread:",
+            "",
+            "---",
+            "",
+            "**Grace Hopper**: Found one thing: the second step of onboarding skips the avatar upload on Safari. Double-clicking the photo doesn't open the picker either. cc **@Alex** [attached: Safari onboarding.mp4]",
+            "",
+            "**Ada Lovelace**: Same here on Safari 18.",
+            "",
+            "**Alan Turing**: It's the file input's accept attribute, I think.",
+            "",
+            "**Alex**: **@Open Session** investigate",
+            "",
+            "---",
+            "",
+            "investigate",
+            "",
+            "Attached files:",
+            "- Safari onboarding.mp4 (video/quicktime) — saved to disk, path below",
+          ].join("\n"),
+          "demo-slack-u1",
+          iso(t0),
+        ),
+        transcriptLineAssistantText(
+          "The upload input only accepts `image/png`, so Safari hides HEIC photos from the picker. I widened `accept` to `image/*` and the second step uploads again.",
+          "demo-slack-a1",
+          iso(t0 + 4 * min),
+          MODEL_FABLE,
+        ),
+      ],
+    });
+  }
 
   return sessions;
 }

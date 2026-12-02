@@ -2,7 +2,7 @@ import * as React from "react";
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import * as stylex from "@stylexjs/stylex";
 import { choice } from "./choice-styles";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 import { color, geometry } from "./tokens.stylex";
 
 const styles = stylex.create({
@@ -22,6 +22,8 @@ type CheckboxProps = Omit<
    *  item's state rather than a form choice: the same box with the radio's
    *  corner. */
   round?: boolean;
+  /** StyleX merged after the box's own styles in one call (placement). */
+  xstyle?: Styles;
 };
 
 /**
@@ -41,11 +43,15 @@ type CheckboxProps = Omit<
 export function Checkbox({
   className,
   round = false,
+  xstyle,
   ...props
 }: CheckboxProps) {
   return (
     <BaseCheckbox.Root
-      {...sx([choice.box, round ? choice.round : choice.square], className)}
+      {...sx(
+        [choice.box, round ? choice.round : choice.square, xstyle],
+        className,
+      )}
       {...props}
     >
       <BaseCheckbox.Indicator {...stylex.props(styles.indicator)}>

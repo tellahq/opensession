@@ -18,6 +18,20 @@
   }
 }
 
+/* The phone top bar's grouped capsule (lib/app-header-classes.ts,
+   APP_HEADER_ACTIONS) holds glyphs other components portal into it: the
+   Inbox bell, the sidebar's filter, beside its own Search. Their size and
+   weight belong to the capsule, a step up from the glyphs' own 22px and
+   thickened, because iOS nav-bar glyphs are bold and these read spindly at
+   this size otherwise. */
+@media (max-width: 720px) {
+  .app-header-actions[data-grouped] svg {
+    width: 24px;
+    height: 24px;
+    stroke-width: 2;
+  }
+}
+
 /* The installed composer's edge, attached flaps, and Slack share card use
    the desktop ring's 35% strength. */
 @media (display-mode: standalone) and (max-width: 720px) {
@@ -341,6 +355,11 @@ html:is(.wco, .desktop-shell):has([data-media-lightbox]) .wco-chrome {
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
+/* Beside the window controls, the lightbox's top bar
+   (components/MediaLightboxGallery.tsx) starts past them. */
+html.wco [data-lightbox-bar] {
+  left: max(16px, calc(env(titlebar-area-x, 78px) + 8px));
+}
 /* The chrome row itself (collapse + avatar left, back/forward + search at the
    right edge) is shared by web and the desktop shell — only the traffic-light
    inset and drag regions above are shell-specific. */
@@ -390,13 +409,38 @@ html.wco .wco-nav-pane {
   left: calc(env(titlebar-area-x, 78px) + 42px);
 }
 html.wco .app-body.sidebar-collapsed .viewer-header,
-html.wco .app-body.sidebar-collapsed .detail-topbar-title {
-  padding-left: calc(env(titlebar-area-x, 78px) + var(--spacing-collapsed-nav));
+html.wco .app-body.sidebar-collapsed .detail-topbar-title,
+html.wco .app-body.sidebar-collapsed .page-header {
+  padding-left: calc(env(titlebar-area-x, 78px) + var(--collapsed-nav));
 }
 /* The new layout (components/shell/Minibar.tsx). The minibar covers its own
    52px of the traffic lights' width, so the pane's floating controls clear
    only what is left of them. Where a tab strip leads the pane's row, the
    inset past those controls is the strip's and the header beside it has none. */
+/* The new layout's window row (PaneTopRow) in the desktop shell: a row's
+   controls keep to the traffic lights' line, `--row-drop` below the row's
+   middle (lib/app-shell-classes.ts). Every row that spans the pane's top
+   wears `wco-chrome`, whichever component draws it. */
+[data-pane-top-row] .wco-chrome {
+  padding-top: var(--row-drop, 0px);
+}
+
+/* The new layout's window-row controls beside the minibar
+   (NEW_LAYOUT_CHROME_CONTROLS, lib/app-shell-classes.ts): one size whether
+   the sidebar is open or closed, a 30px box with 22px glyphs. The sidebar
+   draws them; the row names the size. A `[data-own-size]` slot (the server
+   health readout) keeps its own. */
+.new-layout-chrome-controls :is(button, a):not([data-own-size] *) {
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+}
+.new-layout-chrome-controls svg:not([data-own-size] *) {
+  width: 22px;
+  height: 22px;
+}
+
 html.wco [data-minibar] ~ * .sidebar-reopen {
   left: max(calc(env(titlebar-area-x, 78px) - 52px), 8px);
 }
@@ -404,9 +448,10 @@ html.wco [data-minibar] ~ * .wco-nav-pane {
   left: calc(max(env(titlebar-area-x, 78px) - 52px, 8px) + 42px);
 }
 html.wco .app-body.sidebar-collapsed [data-minibar] ~ * .viewer-header,
-html.wco .app-body.sidebar-collapsed [data-minibar] ~ * .detail-topbar-title {
+html.wco .app-body.sidebar-collapsed [data-minibar] ~ * .detail-topbar-title,
+html.wco .app-body.sidebar-collapsed [data-minibar] ~ * .page-header {
   padding-left: calc(
-    max(env(titlebar-area-x, 78px) - 52px, 8px) + var(--spacing-collapsed-nav)
+    max(env(titlebar-area-x, 78px) - 52px, 8px) + var(--collapsed-nav)
   );
 }
 html.wco .app-body.sidebar-collapsed [data-pane-top-row-tabs] {

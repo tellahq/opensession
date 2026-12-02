@@ -151,23 +151,40 @@ The server runs every Claude turn through the `claude` command-line tool, and
 uses `codex` to sign in to ChatGPT and read usage. The app does not carry
 either one (`src/local-tools.js`):
 
-- **Claude Code.** A `claude` already on the Mac's `PATH` is used as it is.
-  Without one, the first start downloads Anthropic's build, with progress on
-  the waiting page, and points the server at it (`OPENSESSION_CLAUDE_BIN`). If
-  the download fails the server starts anyway and the app tries again every
-  five minutes. The app checks for a newer release at each start and once a
-  day, and keeps the one before it for turns still running.
+- **Claude Code.** Downloaded before the server starts, with progress on the
+  waiting page, and the server is pointed at it (`OPENSESSION_CLAUDE_BIN`).
+  That is the first start, and the first start after an app update that moves
+  to a newer version; the copy before it is kept for turns still running. A
+  `claude` already on the Mac is left alone and not used, unless the download
+  fails and the app has no copy yet: then the server starts with the Mac's own
+  one, or without any, and the app tries again every five minutes.
 - **Codex.** A `codex` already on `PATH` wins. Otherwise `tools/bin/codex`,
   last on the server's `PATH`, is a small stand-in: the first time something
   runs it, it asks the app for the download, waits, then runs the real one
-  with the same arguments. A copy is replaced once it is a month old.
+  with the same arguments. After an app update that moves to a newer version,
+  a copy fetched earlier is replaced once the app has started.
+
+Which version is fixed per app release in `src/local-tools-pins.json`, with the
+checksum of every build, so the server always runs the tools it was tested
+with and a new release from a publisher reaches nobody until an app release
+adopts it. To move to the publishers' current releases:
+
+```sh
+node scripts/pin-local-tools.js           # both, or name one: claude, codex
+node scripts/smoke-local-server.js <dir>  # downloads and runs what was pinned
+```
+
+Claude Code must stay at or above the server's `MIN_CLAUDE_CODE_VERSION`
+(`bun run check` fails otherwise). The release workflow runs the same download
+for real and notes on the run when a publisher has a newer release.
 
 Both are the files the publisher's own installer fetches (`downloads.claude.ai`
-and `releases.openai.com`). Each is checked against the checksum published
-beside it and, with `codesign`, against the publisher's Developer ID, then run
-as it arrived: the app never modifies or re-signs it. Each person signs in with
-their own account. Removing the "This Mac" organization leaves the downloads in
-place; delete `~/.opensession-app/tools/` to take them back out.
+and `releases.openai.com`), asked for by exact version: the app never asks
+what is newest. Each is checked against the checksum recorded in the app and,
+with `codesign`, against the publisher's Developer ID, then run as it arrived:
+the app never modifies or re-signs it. Each person signs in with their own
+account. Removing the "This Mac" organization leaves the downloads in place;
+delete `~/.opensession-app/tools/` to take them back out.
 
 Security: the server listens on loopback with no sign-in, like a default
 command-line install, so any process running as the same macOS user can reach

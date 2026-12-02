@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Visual gate for the Tailwind migration: screenshots the running app across
+ * Visual gate for CSS changes: screenshots the running app across
  * routes x {desktop, mobile} x {dark, light} so a CSS change can be diffed
  * against a baseline.
  *

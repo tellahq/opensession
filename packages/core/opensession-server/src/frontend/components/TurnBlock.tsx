@@ -46,14 +46,32 @@ import {
   IconHistory,
   IconStack,
 } from "./icons";
+import * as stylex from "@stylexjs/stylex";
 import { cn } from "../ui/cn";
+import { resolveEntryImageSrc } from "../lib/osBlob";
+import { SELECTABLE } from "../ui/dialog-styles";
 import { Fold } from "../ui/fold";
 import { TextShimmer } from "../ui/text-shimmer";
 import { Tooltip } from "../ui/tooltip";
 import { ListRow } from "../ui/list-row";
 import { Button } from "../ui/button";
-import { msgActivityShimmer, msgBody } from "../lib/msg-classes";
-import { WORK_HEADING_ROW } from "../lib/tool-classes";
+import { msgStyles } from "../lib/msg-classes";
+import { workHeadingRow } from "../lib/tool-classes";
+import { stepRow, stepRowStyles } from "../lib/transcript-rows";
+import { toolRunMarker, transcriptRail } from "../lib/transcript.stylex";
+import {
+  color,
+  geometry,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+  corner,
+} from "../ui/tokens.stylex";
 import {
   isLegacyReasoningHeading,
   reasoningDisplay,
@@ -301,13 +319,13 @@ export const TurnBlock = function TurnBlock({
 
   return (
     <div
-      className="mx-auto mb-3 w-full max-w-[var(--session-col)]"
+      {...stylex.props(styles.turn)}
       // Anchor identity for the history scroll hold: the LAST item survives a
       // history page merging older items into this turn (the first doesn't).
       data-eid={turnScrollAnchor(items)}
     >
       <ListRow
-        variant="step"
+        variant="bare"
         aria-expanded={expanded}
         aria-label={title}
         onClick={() => rememberExpansion(!expanded)}
@@ -315,21 +333,21 @@ export const TurnBlock = function TurnBlock({
         // chevron. Counts and ±lines sit inside the fold. A shut live turn
         // adds its current step. The chevron carries no baseline of its own,
         // so it centres individually.
-        className={cn(WORK_HEADING_ROW, "items-baseline phone:items-center")}
+        {...workHeadingRow(styles.headingRow)}
       >
         <Tooltip label={!live ? fullTime(timing.completedAt) : ""}>
-          <span className="flex-shrink-0">{title}</span>
+          <span {...stylex.props(styles.fixed)}>{title}</span>
         </Tooltip>
         <span
-          className={cn(
-            "grid size-5 flex-shrink-0 self-center place-items-center leading-none transition-transform duration-micro",
-            expanded && "rotate-90",
-          )}
+          {...stylex.props(styles.headingChevron, expanded && styles.turned)}
         >
-          <IconChevronRight size={20} className="block" />
+          <IconChevronRight
+            size={20}
+            className={stylex.props(styles.block).className}
+          />
         </span>
         {!expanded && activity && (
-          <span className="min-w-0 truncate text-label leading-4">
+          <span {...stylex.props(styles.truncate, styles.activity)}>
             {activity}
           </span>
         )}
@@ -337,17 +355,17 @@ export const TurnBlock = function TurnBlock({
 
       <Fold open={expanded}>
         <div
-          className={cn(
-            "mt-0.5",
+          {...stylex.props(
+            styles.fold,
             // Open, the work's rows sit flush under the header, and a
             // hairline closes the fold, so where the work ends and the
             // turn's final answer begins stays legible. With nothing below
             // it, the line would divide the work from empty space.
-            dividesFromBelow && "mb-3 border-b border-line pb-2",
+            dividesFromBelow && styles.foldDivided,
           )}
         >
           {flatTools && (
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-meta text-faint">
+            <div {...stylex.props(styles.counts)}>
               {countsLabel && <span>{countsLabel}</span>}
               {additions + deletions > 0 && (
                 <TurnLineStatsCard
@@ -372,6 +390,7 @@ export const TurnBlock = function TurnBlock({
                     ? toolResults.get(sec.entry.toolUseId)
                     : undefined
                 }
+                step
               />
             ) : sec.kind === "reasoning" ? (
               <ReasoningStep
@@ -398,7 +417,7 @@ export const TurnBlock = function TurnBlock({
               // a 1px optical correction for the icon's inset glyph.
               <div
                 key={sec.items[0].id}
-                className="-ml-px desktop:ml-0"
+                {...stylex.props(styles.toolSection)}
                 data-eid={`${sec.items[sec.items.length - 1].id}#sec`}
               >
                 <ToolSection
@@ -428,7 +447,7 @@ export const TurnBlock = function TurnBlock({
       {/* Explicitly surfaced media survives the work fold, flush with the
           reply column like the text and renders around it. */}
       {(featured.images.length > 0 || featured.videos.length > 0) && (
-        <div className="pr-1" data-featured-media="">
+        <div {...stylex.props(styles.featured)} data-featured-media="">
           <EntryImages images={featured.images} sessionId={sessionId} />
           <EntryVideos videos={featured.videos} />
         </div>
@@ -507,7 +526,7 @@ export function ToolSection(props: ToolSectionProps) {
   // also hangs out by the 4px its icon's ink sits inside it, so the drawn
   // glyph, not its box, starts at the reply column's edge.
   return (
-    <div className="-ml-2 -mr-1">
+    <div {...stylex.props(styles.toolRail)}>
       {runs.map((run) =>
         // With the work and its tool calls both always open there is nothing to
         // disclose, so a header and its indent would only wrap rows already on
@@ -578,7 +597,7 @@ function ToolRunBlock({
     setExpanded(next);
   }
 
-  const { label, pending, additions, deletions, statusLabel, mediaLabel } =
+  const { label, pending, additions, deletions, statusLabel, images, videos } =
     toolRunAggregate(items, toolResults, live);
   const summary = workSummaryTitle(items);
   const groupedSteps = `${items.length} grouped step${items.length === 1 ? "" : "s"}`;
@@ -601,36 +620,33 @@ function ToolRunBlock({
   return (
     <div data-tool-run="true" data-eid={`${items[items.length - 1].id}#run`}>
       <ListRow
-        variant="step"
+        variant="bare"
         aria-expanded={expanded}
         aria-label={`${expanded ? "Hide" : "Show"} ${groupedSteps}: ${label}${statusLabel ? `. ${statusLabel}` : ""}`}
         title={groupedSteps}
         onClick={() => rememberExpansion(!expanded)}
-        align="center"
-        className="group phone:min-h-10"
+        {...stepRow(stepRowStyles.center, styles.runRow, toolRunMarker)}
       >
         {/* Open, the row is a heading for the steps under it, so it keeps the
             chevron rather than a stack of what is already on screen. Closed,
             the stack stands in until a hover offers the chevron. */}
-        <span className="relative grid size-step-glyph flex-shrink-0 place-items-center text-faint">
-          <span
-            className={cn(
-              "absolute inset-0 transition-opacity duration-micro group-hover:opacity-0 group-focus-visible:opacity-0",
-              expanded && "opacity-0",
-            )}
-          >
+        <span {...stylex.props(styles.runGlyph)}>
+          <span {...stylex.props(styles.runStack, expanded && styles.hidden)}>
             <IconStack
-              size={20}
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+              dense
+              size={16}
+              className={stylex.props(styles.runStackIcon).className}
             />
           </span>
           <IconChevronDown
-            size={20}
-            className={cn(
-              // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
-              "absolute block transition-[opacity,transform] duration-micro group-hover:opacity-100 group-focus-visible:opacity-100",
-              expanded ? "opacity-100" : "-rotate-90 opacity-0",
-            )}
+            dense
+            size={16}
+            className={
+              stylex.props(
+                styles.runChevron,
+                expanded ? styles.shown : styles.runChevronShut,
+              ).className
+            }
           />
         </span>
         {/* What the run did, as a sentence: "Ran 3 commands, read 2 files".
@@ -639,19 +655,23 @@ function ToolRunBlock({
             tool names stay in the aria-label for a screen reader. */}
         {shimmerSummary ? (
           // Live, the sentence itself shimmers, the way a thinking title does,
-          // instead of a spinner at the far end of the row. The copy under
-          // the band truncates too, so the sweep never uncovers the glyphs
-          // the ellipsis hides.
+          // instead of a spinner at the far end of the row.
           <TextShimmer
-            className={cn(
-              "min-w-0 flex-shrink truncate text-item-title font-medium leading-5 [&_[aria-hidden]>span]:truncate",
-              msgActivityShimmer,
-            )}
+            truncate
+            xstyle={[styles.runSummary, msgStyles.activityShimmer]}
           >
             {summary}
           </TextShimmer>
         ) : (
-          <span className="min-w-0 flex-shrink truncate text-item-title font-medium leading-5 text-dim transition-colors group-hover:text-fg">
+          // Quieter than the narration around it: the commands are the
+          // record of the work, not something to read on the way past.
+          <span
+            {...stylex.props(
+              styles.truncate,
+              styles.runSummary,
+              styles.runSummaryRest,
+            )}
+          >
             {summary}
           </span>
         )}
@@ -660,19 +680,22 @@ function ToolRunBlock({
         {additions + deletions > 0 && (
           <LineStats additions={additions} deletions={deletions} />
         )}
-        <span className="min-w-0 flex-1 truncate text-label leading-4 text-faint">
+        <span {...stylex.props(styles.truncate, styles.liveStep)}>
           {running && runningToolLabel(running.toolName)}
         </span>
-        {mediaLabel && (
-          <span className="flex-shrink-0 text-meta text-faint">
-            {mediaLabel}
+        {/* Pictures show themselves under the row; a recording still needs
+            the fold opened to play, so it is only counted. */}
+        {videos > 0 && (
+          <span {...stylex.props(styles.fixed, styles.meta)}>
+            {`${videos} video${videos === 1 ? "" : "s"}`}
           </span>
         )}
       </ListRow>
+      <RunImages images={images} sessionId={sessionId} />
       <Fold open={expanded}>
         {/* A small step in, so the opened steps read as the run's own rather
             than more rows of the turn. */}
-        <div className="ml-2">
+        <div {...stylex.props(styles.runSteps)}>
           {items.map((entry) => (
             <ToolCallBlock
               key={entry.id}
@@ -693,6 +716,83 @@ function ToolRunBlock({
     </div>
   );
 }
+
+/**
+ * What a run of steps looked at, as a strip of thumbnails under its row, so
+ * the screenshots the work is driven by are on the page without opening it.
+ * One row however many there are: a long verification loop scrolls sideways
+ * instead of stacking down the transcript. Each opens the media lightbox.
+ */
+function RunImages({
+  images,
+  sessionId,
+}: {
+  images: string[];
+  sessionId?: string;
+}) {
+  if (images.length === 0) return null;
+  return (
+    <div {...stylex.props(runImages.strip)} data-run-images="">
+      {images.map((raw) => {
+        const src = resolveEntryImageSrc(raw, sessionId);
+        return (
+          // md-image-link and md-image are what open the lightbox
+          // (MediaLightbox.tsx) and put the picture in its gallery.
+          <a
+            key={raw}
+            href={src}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Open image"
+            className={cn(
+              "md-image-link",
+              stylex.props(runImages.link).className,
+            )}
+          >
+            <img
+              className={cn(
+                "md-image",
+                stylex.props(runImages.thumb).className,
+              )}
+              src={src}
+              alt=""
+              loading="lazy"
+            />
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
+const runImages = stylex.create({
+  strip: {
+    display: "flex",
+    gap: space.s6,
+    overflowX: "auto",
+    scrollbarWidth: "thin",
+    // Under the row's words, past its glyph slot, so the pictures read as
+    // that run's.
+    marginInlineStart: geometry.stepTextIndent,
+    paddingBlock: space.s4,
+    marginBottom: space.s4,
+  },
+  link: {
+    flexShrink: 0,
+    borderRadius: radius.md,
+  },
+  thumb: {
+    display: "block",
+    height: geometry.runThumbHeight,
+    width: "auto",
+    maxWidth: geometry.runThumbMaxWidth,
+    maxHeight: "none",
+    margin: 0,
+    objectFit: "cover",
+    objectPosition: "top",
+    backgroundColor: color.panel,
+  },
+});
 
 function isCompactTool(
   entry: TranscriptEntry,
@@ -738,6 +838,10 @@ interface ToolRunAggregate {
   deletions: number;
   statusLabel: string;
   mediaLabel: string;
+  /** The run's pictures, deduped by src, in call order: the strip under its
+   *  row (RunImages). */
+  images: string[];
+  videos: number;
 }
 
 // Keyed on the run's LAST entry, the way turnTouchedFiles is, because the
@@ -779,6 +883,8 @@ function toolRunAggregate(
   let pending = 0;
   let images = 0;
   let videos = 0;
+  const imageSrcs: string[] = [];
+  const seenImages = new Set<string>();
   let additions = 0;
   let deletions = 0;
   for (let i = 0; i < items.length; i++) {
@@ -786,6 +892,11 @@ function toolRunAggregate(
     const result = results[i];
     if (live && entry.toolUseId && !result) pending++;
     images += result?.images?.length ?? 0;
+    for (const src of result?.images ?? []) {
+      if (seenImages.has(src)) continue;
+      seenImages.add(src);
+      imageSrcs.push(src);
+    }
     videos += result?.videos?.length ?? 0;
     // Summed from what the rows themselves show, so opening the fold adds up
     // to the number that was on it.
@@ -815,6 +926,8 @@ function toolRunAggregate(
           : images === 0
             ? `${videos} video${videos === 1 ? "" : "s"}`
             : `${mediaCount} media`,
+    images: imageSrcs,
+    videos,
   };
   if (key)
     aggregateByRun.set(key, { items: items.slice(), results, live, value });
@@ -854,9 +967,18 @@ function NarrationMessage({
   sessionId?: string;
 }) {
   return (
-    <div className="my-2" data-eid={entry.id} data-narration="">
+    <div
+      {...stylex.props(styles.narration)}
+      data-eid={entry.id}
+      data-narration=""
+    >
       <ClampedBody
-        className={cn(msgBody, "markdown text-fg")}
+        // `msg-body` and `markdown` are hooks: base.css's selection policy
+        // and base-markdown.css's prose rules.
+        className={cn(
+          "msg-body markdown",
+          stylex.props(msgStyles.body, msgStyles.fg).className,
+        )}
         content={entry.content}
         entry={entry}
         sessionId={sessionId}
@@ -878,12 +1000,12 @@ function StepNotice({ entry }: { entry: TranscriptEntry }) {
   const hasRecap =
     entry.notice?.kind === "compaction" && entry.content.trim().length > 0;
   return (
-    <div className="-ml-1 min-w-0 py-0.5" data-eid={entry.id}>
-      <div className="flex min-w-0 items-center gap-2 text-item-title leading-5 text-faint">
-        <span className="flex size-step-glyph flex-shrink-0 items-center justify-center">
+    <div {...stylex.props(styles.notice)} data-eid={entry.id}>
+      <div {...stylex.props(styles.noticeLine)}>
+        <span {...stylex.props(styles.noticeGlyph)}>
           <IconHistory size={20} />
         </span>
-        <span className="min-w-0 truncate">{entry.notice?.title}</span>
+        <span {...stylex.props(styles.truncate)}>{entry.notice?.title}</span>
         {hasRecap && (
           <Button
             variant="ghost"
@@ -898,8 +1020,10 @@ function StepNotice({ entry }: { entry: TranscriptEntry }) {
       {hasRecap &&
         open && (
           // Under the notice's words: past the glyph slot and its 8px gap.
-          <div className="ml-step-glyph mt-1.5 pl-2">
-            <div className="rounded-lg border-l-2 border-l-accent bg-panel px-3.5 py-2.5 text-supporting text-fg">
+          <div {...stylex.props(styles.recapIndent)}>
+            <div
+              className={cn(SELECTABLE, stylex.props(styles.recap).className)}
+            >
               <ClampedBody
                 className="markdown"
                 content={entry.content}
@@ -920,8 +1044,9 @@ function StepNotice({ entry }: { entry: TranscriptEntry }) {
  * makes the picture an artifact addressed to the reader rather than part of
  * the work — so the fold hides the steps and keeps it (see the strip under the
  * fold header). Media a step merely touched, a Read of a PNG or a path that
- * turned up in output, is not featured and stays inside the fold: a
- * forty-screenshot verification loop must not put forty images on the page.
+ * turned up in output, is not featured and stays inside the fold, as
+ * thumbnails under its run (RunImages): a forty-screenshot verification loop
+ * must not put forty full-size images on the page.
  *
  * A loop that captures to one path over and over features the same src each
  * time, so dedupe by src: the strip is what the turn produced, not how many
@@ -1072,7 +1197,7 @@ function SuggestedTasks({
   );
   if (open.length === 0) return null;
   return (
-    <div className="mt-1 space-y-2 pr-1">
+    <div {...stylex.props(styles.suggested)}>
       {open.map(({ id, task }) => (
         <SuggestedTaskCard
           key={id}
@@ -1117,3 +1242,189 @@ function blockTiming(
   if (!span) return { duration: null, completedAt: "" };
   return { duration: formatDuration(span.ms), completedAt: span.completedAt };
 }
+
+const styles = stylex.create({
+  turn: {
+    marginInline: "auto",
+    marginBottom: space.s12,
+    width: "100%",
+    maxWidth: geometry.sessionColumn,
+  },
+  /** "Worked for 22s ›": baseline on a desktop, centred on the phone's
+   *  taller target. */
+  headingRow: {
+    alignItems: { default: "baseline", [media.phone]: "center" },
+  },
+  fixed: { flexShrink: 0 },
+  headingChevron: {
+    display: "grid",
+    width: space.s20,
+    height: space.s20,
+    flexShrink: 0,
+    alignSelf: "center",
+    placeItems: "center",
+    lineHeight: leading.none,
+    transitionProperty: "transform, translate, scale, rotate",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  turned: { rotate: "90deg" },
+  block: { display: "block" },
+  truncate: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  activity: { fontSize: text.label, lineHeight: leading.box16 },
+  fold: { marginTop: space.s2 },
+  foldDivided: {
+    marginBottom: space.s12,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.line,
+    paddingBottom: space.s8,
+  },
+  counts: {
+    display: "flex",
+    flexWrap: "wrap",
+    alignItems: "center",
+    columnGap: space.s8,
+    rowGap: space.s4,
+    paddingBlock: space.s4,
+    fontSize: text.meta,
+    color: color.faint,
+  },
+  /** Tool icons sit flush with the column on desktop; a phone takes a 1px
+   *  optical correction for the icon's inset glyph. */
+  toolSection: {
+    marginLeft: { default: `-${stroke.hairline}`, [media.desktop]: 0 },
+  },
+  featured: { paddingRight: space.s4 },
+  toolRail: { marginLeft: `-${space.s8}`, marginRight: `-${space.s4}` },
+  runRow: { minHeight: { default: null, [media.phone]: space.s40 } },
+  runGlyph: {
+    position: "relative",
+    display: "grid",
+    width: transcriptRail.stepGlyph,
+    height: transcriptRail.stepGlyph,
+    flexShrink: 0,
+    placeItems: "center",
+    color: color.faint,
+  },
+  runStack: {
+    position: "absolute",
+    inset: 0,
+    opacity: {
+      default: 1,
+      [stylex.when.ancestor(":hover", toolRunMarker)]: {
+        default: 1,
+        [media.hover]: 0,
+      },
+      [stylex.when.ancestor(":focus-visible", toolRunMarker)]: 0,
+    },
+    transitionProperty: "opacity",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  runStackIcon: {
+    position: "absolute",
+    left: "50%",
+    top: "50%",
+    translate: "-50% -50%",
+  },
+  runChevron: {
+    position: "absolute",
+    display: "block",
+    // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(":hover", toolRunMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
+      [stylex.when.ancestor(":focus-visible", toolRunMarker)]: 1,
+    },
+    transitionProperty: "opacity, transform",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  runChevronShut: { rotate: "-90deg" },
+  hidden: { opacity: 0 },
+  shown: { opacity: 1 },
+  runSummary: {
+    flexShrink: 1,
+    fontSize: text.label,
+    lineHeight: leading.box20,
+  },
+  runSummaryRest: {
+    color: {
+      default: color.faint,
+      [stylex.when.ancestor(":hover", toolRunMarker)]: {
+        default: color.faint,
+        [media.hover]: color.dim,
+      },
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  liveStep: {
+    flex: "1",
+    fontSize: text.label,
+    lineHeight: leading.box16,
+    color: color.faint,
+  },
+  meta: { fontSize: text.meta, color: color.faint },
+  runSteps: { marginLeft: space.s8 },
+  narration: { marginBlock: space.s8 },
+  notice: {
+    marginLeft: `-${space.s4}`,
+    minWidth: 0,
+    paddingBlock: space.s2,
+  },
+  noticeLine: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.itemTitle,
+    lineHeight: leading.box20,
+    color: color.faint,
+  },
+  noticeGlyph: {
+    display: "flex",
+    width: transcriptRail.stepGlyph,
+    height: transcriptRail.stepGlyph,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  /** Under the notice's words: past the glyph slot and its 8px gap. */
+  recapIndent: {
+    marginLeft: transcriptRail.stepGlyph,
+    marginTop: space.s6,
+    paddingLeft: space.s8,
+  },
+  recap: {
+    borderRadius: radius.lg,
+    ["cornerShape"]: corner.squircle,
+    borderLeftStyle: "solid",
+    borderLeftWidth: stroke.double,
+    borderLeftColor: color.accent,
+    backgroundColor: color.panel,
+    paddingInline: space.s14,
+    paddingBlock: space.s10,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.fg,
+  },
+  suggested: {
+    marginTop: space.s4,
+    display: "flex",
+    flexDirection: "column",
+    gap: space.s8,
+    paddingRight: space.s4,
+  },
+});

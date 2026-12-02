@@ -2,7 +2,7 @@ import { type ComponentProps, type CSSProperties, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color, space } from "../../ui/tokens.stylex";
 import type { PanelBrowserTarget } from "../../lib/portal-pin";
-import { DiffPanel } from "../DiffPanel";
+import { ChangesNotStarted, DiffPanel } from "../DiffPanel";
 import { PortalPane } from "../PortalPane";
 import { PortalsPage } from "../PortalsPanel";
 import { PrPanel } from "../PrPanel";
@@ -12,8 +12,10 @@ import { SidePanelHost } from "../session/SidePanelHost";
 import { sidePanelKey } from "../../lib/side-panel-store";
 import { WorkflowPanel } from "../WorkflowPanel";
 import { WorkspaceSummaryBody } from "../WorkspaceSummary";
-import { WorkspaceWaiting } from "./busy-indicators";
 import { ThreadsPanel } from "../threads/ThreadsPanel";
+import { SlackThreadPane } from "../channels/ChannelsPage";
+import { useSessionRecord } from "../../lib/session-records";
+import { sessionSlackThread } from "../../lib/slack-thread-prompt";
 import type { SidePanelThreads } from "../../hooks/useSidePanelTabs";
 
 type HostProps = ComponentProps<typeof SidePanelHost>;
@@ -174,6 +176,7 @@ export function SessionViewerSidePanel({
   threads,
 }: SessionViewerSidePanelProps) {
   const [prBandHeight, measurePrBand] = useBoxHeight();
+  const slackThread = sessionSlackThread(useSessionRecord(changes.sessionId));
   const changesStyle: CSSProperties & { "--diff-panel-top": string } = {
     "--diff-panel-top": `${prBandHeight}px`,
   };
@@ -237,6 +240,14 @@ export function SessionViewerSidePanel({
           ) : undefined
         }
         browser={<PanelBrowser content={browser} />}
+        slack={
+          slackThread && (
+            <SlackThreadPane
+              channelId={slackThread.channel}
+              thread={slackThread.threadTs}
+            />
+          )
+        }
         pinnedThreads={threads?.pinned}
         threads={
           threads && (
@@ -290,7 +301,7 @@ export function SessionViewerSidePanel({
             )}
             <div ref={changesContainerRef}>
               {changes.waitingForWorkspace ? (
-                <WorkspaceWaiting detail="This takes a moment." />
+                <ChangesNotStarted />
               ) : (
                 <DiffPanel
                   sessionId={changes.sessionId}

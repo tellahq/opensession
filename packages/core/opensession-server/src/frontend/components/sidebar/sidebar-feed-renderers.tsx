@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React from "react";
 import { RepoTile } from "../RepoTile";
 import { IconChevronDown } from "../icons";
@@ -6,15 +7,13 @@ import { cn } from "../../ui/cn";
 import { ContextMenu } from "../../ui/menu";
 import type { NavigationActions } from "../../lib/navigation";
 import {
-  SIDEBAR_GROUP_COUNT,
   SIDEBAR_GROUP_NAME,
-  SIDEBAR_LANE_COUNT,
   SIDEBAR_LANE_NAME,
   SIDEBAR_RAIL,
-  SIDEBAR_REPO_TILE,
   SIDEBAR_STATUS_GROUP,
   sidebarAttnCount,
   sidebarChevron,
+  sidebarStyles,
 } from "../../lib/sidebar-classes";
 import { setSidebarFeedVisible } from "../../lib/sidebar-feeds";
 import type { FeedFilterValues } from "../../lib/sidebar-filter";
@@ -28,6 +27,8 @@ import type {
   Workspace,
 } from "../../lib/types";
 import { SidebarHeaderButton } from "./SidebarRowButton";
+import { classString } from "../../ui/sx";
+import { color, media, space, text } from "../../ui/tokens.stylex";
 
 interface FeedRenderersOptions {
   feedFilters: Record<string, FeedFilterValues>;
@@ -51,6 +52,26 @@ interface FeedRenderersOptions {
   onSetStatus: Props["onSetStatus"];
   onSetFeedFilter: (feed: FeedDescriptor, key: string, value: string) => void;
 }
+
+const styles = stylex.create({
+  // The chevron sets no margin of its own, so a separate class is safe.
+  pushEnd: { marginLeft: "auto" },
+  noMatches: {
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+    fontSize: text.label,
+    color: color.faint,
+  },
+  rows: { marginTop: space.s2 },
+  band: { marginTop: { default: null, ":not(:first-child)": space.s16 } },
+  nameRow: {
+    display: "flex",
+    minWidth: 0,
+    flex: "0 1 auto",
+    alignItems: "baseline",
+    gap: { default: space.s6, [media.desktop]: space.s8 },
+  },
+});
 
 export function createSidebarFeedRenderers({
   feedFilters,
@@ -100,11 +121,14 @@ export function createSidebarFeedRenderers({
             >
               {group.label}
             </span>
-            <span className={cn(SIDEBAR_LANE_COUNT, group.cls)}>
+            <span className={classString(sidebarStyles.count, group.tone)}>
               {items.length}
             </span>
             <IconChevronDown
-              className={cn(sidebarChevron(!groupIsOpen), "ml-auto")}
+              className={cn(
+                sidebarChevron(!groupIsOpen),
+                stylex.props(styles.pushEnd).className,
+              )}
               size={20}
               style={{
                 transform: groupIsOpen ? "none" : "rotate(-90deg)",
@@ -212,12 +236,10 @@ export function createSidebarFeedRenderers({
         : items.filter((i) => i.lane === feed.attentionLane).length
       : 0;
     const noMatches = (
-      <div className="px-3 py-2 text-label text-faint">
-        No items match the filters
-      </div>
+      <div {...stylex.props(styles.noMatches)}>No items match the filters</div>
     );
     const openBody = isPlain ? (
-      <div className="mt-0.5">
+      <div {...stylex.props(styles.rows)}>
         {count === 0
           ? noMatches
           : withLanes
@@ -227,19 +249,21 @@ export function createSidebarFeedRenderers({
                 .map(renderSupportRow)}
       </div>
     ) : (
-      <div className="mt-0.5">
+      <div {...stylex.props(styles.rows)}>
         {count === 0 ? noMatches : items.map(renderRow)}
       </div>
     );
     const collapsedBody = isPlain
       ? activeThreads.length > 0 && (
-          <div className="mt-0.5">{activeThreads.map(renderSupportRow)}</div>
+          <div {...stylex.props(styles.rows)}>
+            {activeThreads.map(renderSupportRow)}
+          </div>
         )
       : activeItems.length > 0 && (
-          <div className="mt-0.5">{activeItems.map(renderRow)}</div>
+          <div {...stylex.props(styles.rows)}>{activeItems.map(renderRow)}</div>
         );
     return (
-      <div className="[&:not(:first-child)]:mt-4" key={gkey}>
+      <div {...stylex.props(styles.band)} key={gkey}>
         <ContextMenu.Root>
           <ContextMenu.Trigger
             render={
@@ -251,18 +275,20 @@ export function createSidebarFeedRenderers({
             }
           >
             <span className={SIDEBAR_RAIL}>
-              <RepoTile name={feed.id} className={SIDEBAR_REPO_TILE} />
+              <RepoTile name={feed.id} />
             </span>
-            <span className="flex min-w-0 flex-[0_1_auto] items-baseline gap-1.5 desktop:gap-2">
+            <span {...stylex.props(styles.nameRow)}>
               <span
-                className={cn(
-                  SIDEBAR_GROUP_NAME,
-                  "flex-[0_1_auto] font-semibold",
+                className={classString(
+                  sidebarStyles.groupName,
+                  sidebarStyles.groupNameStrong,
                 )}
               >
                 {feed.title}
               </span>
-              <span className={cn(SIDEBAR_GROUP_COUNT, "shrink-0")}>
+              <span
+                {...stylex.props(sidebarStyles.count, sidebarStyles.shrink0)}
+              >
                 {count}
               </span>
             </span>

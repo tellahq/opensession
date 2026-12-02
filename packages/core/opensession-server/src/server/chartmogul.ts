@@ -22,10 +22,34 @@ const CHARTMOGUL_URL_ENV = "CHARTMOGUL_API_URL";
 const DEFAULT_API_URL = "https://api.chartmogul.com";
 const REQUEST_TIMEOUT_MS = 15_000;
 
+/** The page's old fixed spans. Still read from `?range=` so a tab left
+ *  open on an older bundle keeps working. */
 export type ChartMogulRange = "30d" | "90d" | "12m" | "24m";
-export type ChartMogulInterval = "day" | "week" | "month";
-/** Every bucket the metrics API takes; the page uses the first three. */
-export type ChartMogulBucket = ChartMogulInterval | "quarter" | "year";
+/** The buckets the page charts by. */
+export type ChartMogulInterval = "day" | "week" | "month" | "quarter";
+/** Every bucket the metrics API takes. */
+export type ChartMogulBucket = ChartMogulInterval | "year";
+
+export const CHARTMOGUL_INTERVALS: readonly ChartMogulInterval[] = [
+  "day",
+  "week",
+  "month",
+  "quarter",
+];
+
+/** What the page is showing: two UTC days, both included, and the bucket. */
+export interface ChartMogulView {
+  from: string;
+  to: string;
+  interval: ChartMogulInterval;
+}
+
+/** Most buckets one chart draws. Past it a bar is a hairline and ChartMogul
+ *  spends seconds on the request, so a finer interval asks for a shorter
+ *  span. */
+export const CHARTMOGUL_MAX_BUCKETS = 400;
+/** The first day the page will ask about: ChartMogul has nothing older. */
+export const CHARTMOGUL_EARLIEST = "2010-01-01";
 
 export const CHARTMOGUL_RANGES: Record<
   ChartMogulRange,
@@ -39,6 +63,15 @@ export const CHARTMOGUL_RANGES: Record<
 
 export function isChartMogulRange(value: unknown): value is ChartMogulRange {
   return typeof value === "string" && value in CHARTMOGUL_RANGES;
+}
+
+export function isChartMogulInterval(
+  value: unknown,
+): value is ChartMogulInterval {
+  return (
+    typeof value === "string" &&
+    (CHARTMOGUL_INTERVALS as readonly string[]).includes(value)
+  );
 }
 
 export type ChartMogulActivityType =
@@ -93,13 +126,13 @@ export interface ChartMogulBreakdownLine {
 
 export interface ChartMogulSummary {
   account: { name: string; currency: string };
-  range: ChartMogulRange;
   interval: ChartMogulInterval;
   from: string;
   to: string;
   points: ChartMogulPoint[];
   movements: ChartMogulMovement[];
-  /** This calendar month so far. */
+  /** The calendar month the range ends in, from its first day to the
+   *  range's last: "December so far" for a range that ends today. */
   month: {
     from: string;
     to: string;
@@ -203,13 +236,30 @@ export async function chartmogulGet<T>(
       429,
     );
   if (!res.ok) {
-    const detail = await res.text().catch(() => "");
+    const detail = errorDetail(await res.text().catch(() => ""));
     throw new ChartMogulError(
-      `ChartMogul answered ${res.status}${detail ? `: ${detail.slice(0, 200)}` : ""}`,
+      detail
+        ? `ChartMogul could not answer: ${detail}`
+        : `ChartMogul answered ${res.status}.`,
       502,
     );
   }
   return (await res.json()) as T;
+}
+
+/** The sentence in a ChartMogul error body (`{"message": …}`), not its
+ *  JSON, so a failure reads as words on the page. */
+export function errorDetail(body: string): string {
+  const text = body.trim();
+  if (!text) return "";
+  try {
+    const parsed = JSON.parse(text) as Raw;
+    const message = str(parsed.message) || str(parsed.error);
+    if (message) return message.endsWith(".") ? message : `${message}.`;
+  } catch {
+    // Not JSON: fall through to the text itself.
+  }
+  return text.startsWith("{") || text.startsWith("<") ? "" : text.slice(0, 200);
 }
 
 /** Check a key before it is stored: ChartMogul's own ping, then the account
@@ -327,8 +377,77 @@ export function rangeDates(
   return { from: isoDay(from), to };
 }
 
+/** The day after an ISO day. */
+export function nextDay(iso: string): string {
+  return isoDay(new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000));
+}
+
 export function monthStart(now = new Date()): string {
   return isoDay(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)));
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function isIsoDay(value: string): boolean {
+  if (!ISO_DAY.test(value)) return false;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return Number.isFinite(time) && isoDay(new Date(time)) === value;
+}
+
+/** Days from `from` to `to`, both included. */
+export function spanDays(from: string, to: string): number {
+  return (
+    Math.round(
+      (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+        86_400_000,
+    ) + 1
+  );
+}
+
+/** About how many buckets a view draws. */
+export function bucketCount(view: ChartMogulView): number {
+  const days = spanDays(view.from, view.to);
+  const per = { day: 1, week: 7, month: 30.44, quarter: 91.31 }[view.interval];
+  return Math.ceil(days / per);
+}
+
+/** The page's opening view, the last twelve months by month: what the
+ *  status check warms so the first paint is a cache hit. */
+export function defaultChartMogulView(now = new Date()): ChartMogulView {
+  return { ...rangeDates("12m", now), interval: "month" };
+}
+
+/** A view from a request's `from`, `to` and `interval`, or why not. The end
+ *  is held to today (ChartMogul has no tomorrow) and the start to
+ *  CHARTMOGUL_EARLIEST. The legacy `range` maps to the span it named. */
+export function parseChartMogulView(
+  params: URLSearchParams,
+  now = new Date(),
+): ChartMogulView | { error: string } {
+  const today = isoDay(now);
+  const legacy = params.get("range");
+  if (!params.get("from") && legacy) {
+    if (!isChartMogulRange(legacy)) return { error: "Unknown range" };
+    return {
+      ...rangeDates(legacy, now),
+      interval: CHARTMOGUL_RANGES[legacy].interval,
+    };
+  }
+  const from = params.get("from") ?? "";
+  let to = params.get("to") || today;
+  const interval = params.get("interval") || "month";
+  if (!isIsoDay(from) || !isIsoDay(to))
+    return { error: "Give the range as two days, YYYY-MM-DD." };
+  if (!isChartMogulInterval(interval)) return { error: "Unknown interval" };
+  if (to > today) to = today;
+  const start = from < CHARTMOGUL_EARLIEST ? CHARTMOGUL_EARLIEST : from;
+  if (start > to) return { error: "The range starts after it ends." };
+  const view = { from: start, to, interval };
+  if (bucketCount(view) > CHARTMOGUL_MAX_BUCKETS)
+    return {
+      error: `That is too many ${interval}s to chart. Pick a longer interval.`,
+    };
+  return view;
 }
 
 // ── Reads ────────────────────────────────────────────────────────────────
@@ -352,8 +471,13 @@ async function readAccount(
   return value;
 }
 
-/** Activities between two days, newest first, paging up to `limit`. Says
- *  whether it saw them all. */
+/** Activities between two days, both included, newest first, paging up to
+ *  `limit`. Says whether it saw them all.
+ *
+ *  ChartMogul's activities `end-date` is exclusive (and must be after
+ *  `start-date`), unlike the metrics endpoints: asking up to today drops
+ *  everything from today, and asking for one day is refused. So the day
+ *  after `to` is what is sent. */
 export async function listActivities(options: {
   from?: string;
   to?: string;
@@ -366,7 +490,7 @@ export async function listActivities(options: {
   for (let page = 0; page < 10; page++) {
     const raw = await chartmogulGet<Raw>("/activities", {
       "start-date": options.from,
-      "end-date": options.to,
+      "end-date": options.to && nextDay(options.to),
       type: options.type,
       order: "-date",
       // Both spellings: ChartMogul moved list endpoints to `per_page` with
@@ -446,25 +570,37 @@ export function monthBreakdown(
 }
 
 async function buildSummary(
-  range: ChartMogulRange,
+  view: ChartMogulView,
   now = new Date(),
 ): Promise<ChartMogulSummary> {
-  const { interval } = CHARTMOGUL_RANGES[range];
-  const { from, to } = rangeDates(range, now);
-  const monthFrom = monthStart(now);
+  const { from, to, interval } = view;
+  // The breakdown is the month the range ends in, never reaching back
+  // before the range itself.
+  const endMonth = monthStart(new Date(`${to}T00:00:00Z`));
+  const monthFrom = endMonth < from ? from : endMonth;
+  // The activity lists only add counts and names to the charts, so a
+  // failure there leaves the charts standing rather than blanking the page.
+  const activitiesOrNone = (
+    read: Promise<{ activities: ChartMogulActivity[]; complete: boolean }>,
+  ) =>
+    read.catch((error: unknown) => {
+      console.warn(`[chartmogul] activities read failed: ${String(error)}`);
+      return { activities: [] as ChartMogulActivity[], complete: false };
+    });
   const [account, points, movements, monthMovements, month, recent] =
     await Promise.all([
       readAccount(),
       readMetrics(from, to, interval),
       readMovements(from, to, interval),
       readMovements(monthFrom, to, "month"),
-      listActivities({ from: monthFrom, to, limit: MONTH_ACTIVITY_LIMIT }),
-      listActivities({ from, to, limit: 30 }),
+      activitiesOrNone(
+        listActivities({ from: monthFrom, to, limit: MONTH_ACTIVITY_LIMIT }),
+      ),
+      activitiesOrNone(listActivities({ from, to, limit: 30 })),
     ]);
   const monthMovement = monthMovements.at(-1);
   return {
     account,
-    range,
     interval,
     from,
     to,
@@ -486,37 +622,50 @@ async function buildSummary(
 // same few requests instead of each spending ChartMogul's rate limit.
 const FRESH_MS = 5 * 60_000;
 const STALE_MS = 6 * 3_600_000;
+// Keyed by the view, and capped: a custom range is one entry per span
+// anyone picked, and the oldest are the least likely to be asked again.
+const CACHE_LIMIT = 48;
 const summaryCache = new Map<
-  ChartMogulRange,
+  string,
   { at: number; summary: ChartMogulSummary }
 >();
-const inflight = new Map<ChartMogulRange, Promise<ChartMogulSummary>>();
+const inflight = new Map<string, Promise<ChartMogulSummary>>();
 
-function refresh(range: ChartMogulRange): Promise<ChartMogulSummary> {
-  const running = inflight.get(range);
+const viewKey = (view: ChartMogulView) =>
+  `${view.from}|${view.to}|${view.interval}`;
+
+function refresh(view: ChartMogulView): Promise<ChartMogulSummary> {
+  const key = viewKey(view);
+  const running = inflight.get(key);
   if (running) return running;
-  const next = buildSummary(range)
+  const next = buildSummary(view)
     .then((summary) => {
-      summaryCache.set(range, { at: Date.now(), summary });
+      summaryCache.delete(key);
+      summaryCache.set(key, { at: Date.now(), summary });
+      while (summaryCache.size > CACHE_LIMIT) {
+        const oldest = summaryCache.keys().next().value;
+        if (oldest === undefined) break;
+        summaryCache.delete(oldest);
+      }
       return summary;
     })
-    .finally(() => inflight.delete(range));
-  inflight.set(range, next);
+    .finally(() => inflight.delete(key));
+  inflight.set(key, next);
   return next;
 }
 
 export async function getChartMogulSummary(
-  range: ChartMogulRange,
+  view: ChartMogulView,
   options: { force?: boolean } = {},
 ): Promise<ChartMogulSummary> {
-  const cached = summaryCache.get(range);
+  const cached = summaryCache.get(viewKey(view));
   const age = cached ? Date.now() - cached.at : Infinity;
   if (!options.force && cached && age < FRESH_MS) return cached.summary;
   if (!options.force && cached && age < STALE_MS) {
-    refresh(range).catch((error) =>
+    refresh(view).catch((error) =>
       console.warn(`[chartmogul] refresh failed: ${String(error)}`),
     );
     return cached.summary;
   }
-  return refresh(range);
+  return refresh(view);
 }

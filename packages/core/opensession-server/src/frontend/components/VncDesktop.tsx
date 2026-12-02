@@ -1,3 +1,12 @@
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  layer,
+  leading,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import type RFB from "@novnc/novnc";
 import { useEffect, useRef, useState } from "react";
 import { getWebSocketUrl } from "../lib/api/request";
@@ -94,10 +103,10 @@ export function VncDesktop({
   }, [streamPath, password, onPhase]);
 
   return (
-    <div className="relative h-full w-full">
+    <div {...stylex.props(styles.desktop)}>
       <div
         ref={screen}
-        className="h-full w-full"
+        {...stylex.props(styles.screen)}
         data-testid="vnc-screen"
         aria-label="Sandbox desktop"
       />
@@ -105,14 +114,14 @@ export function VncDesktop({
         <div
           role="status"
           aria-label="Connecting to the desktop"
-          className="pointer-events-none absolute inset-0 z-sticky flex items-center justify-center bg-panel"
+          {...stylex.props(styles.connecting)}
         >
-          <PageLoader className="text-dim" />
+          <PageLoader {...stylex.props(styles.loader)} />
         </div>
       ) : null}
       {state.phase === "closed" ? (
-        <div className="absolute inset-0 z-sticky flex flex-col items-center justify-center gap-3 bg-panel p-8 text-center">
-          <div className="text-base font-medium text-fg">{state.reason}</div>
+        <div {...stylex.props(styles.closed)}>
+          <div {...stylex.props(styles.reason)}>{state.reason}</div>
           <Button variant="default" size="md" onClick={onRetry}>
             Reconnect
           </Button>
@@ -121,3 +130,45 @@ export function VncDesktop({
     </div>
   );
 }
+
+const styles = stylex.create({
+  loader: { color: color.dim },
+  desktop: {
+    position: "relative",
+    height: "100%",
+    width: "100%",
+  },
+  screen: {
+    height: "100%",
+    width: "100%",
+  },
+  connecting: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    zIndex: layer.sticky,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: color.panel,
+  },
+  closed: {
+    position: "absolute",
+    inset: 0,
+    zIndex: layer.sticky,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s12,
+    backgroundColor: color.panel,
+    padding: space.s32,
+    textAlign: "center",
+  },
+  reason: {
+    fontSize: text.body,
+    lineHeight: leading.body,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+});

@@ -1,3 +1,12 @@
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  leading,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import React, { useEffect, useEffectEvent, useState } from "react";
 import { BASE_PATH } from "../lib/base";
 import { fetchSessionReports } from "../lib/api";
@@ -84,21 +93,19 @@ export function SessionReportsPanel({
     `/${encodeURIComponent(selected.id)}`;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 border-b border-divider px-3 py-2.5">
-        <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-label font-semibold text-fg">
-              {selected.title}
-            </div>
-            <div className="mt-0.5 text-meta text-faint">
+    <div {...stylex.props(styles.panel)}>
+      <div {...stylex.props(styles.header)}>
+        <div {...stylex.props(styles.headerRow)}>
+          <div {...stylex.props(styles.headerText)}>
+            <div {...stylex.props(styles.title)}>{selected.title}</div>
+            <div {...stylex.props(styles.date)}>
               {formatDate(selected.createdAt)}
             </div>
           </div>
           <Button
             variant="quiet"
             size="sm"
-            className="shrink-0"
+            xstyle={styles.action}
             render={<a href={fullReportUrl} />}
           >
             Open full report
@@ -108,7 +115,7 @@ export function SessionReportsPanel({
           <OptionSelect
             size="sm"
             label="Report from this session"
-            className="mt-2"
+            className={stylex.props(styles.picker).className}
             value={reportKey(selected)}
             options={reports.map((report) => ({
               value: reportKey(report),
@@ -118,9 +125,7 @@ export function SessionReportsPanel({
           />
         )}
         {selected.summary && (
-          <p className="m-0 mt-2 text-label leading-5 text-dim">
-            {selected.summary}
-          </p>
+          <p {...stylex.props(styles.summary)}>{selected.summary}</p>
         )}
       </div>
       <ReportFrame
@@ -132,3 +137,52 @@ export function SessionReportsPanel({
     </div>
   );
 }
+
+const styles = stylex.create({
+  action: { flexShrink: 0 },
+  picker: { marginTop: space.s8 },
+  panel: {
+    display: "flex",
+    height: "100%",
+    minHeight: 0,
+    flexDirection: "column",
+  },
+  header: {
+    flexShrink: 0,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderColor: color.divider,
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+  },
+  headerRow: {
+    display: "flex",
+    alignItems: "flex-start",
+    gap: space.s8,
+  },
+  headerText: {
+    minWidth: 0,
+    flex: 1,
+  },
+  title: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  date: {
+    marginTop: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  summary: {
+    margin: 0,
+    marginTop: space.s8,
+    fontSize: text.label,
+    lineHeight: leading.box20,
+    color: color.dim,
+  },
+});

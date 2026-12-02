@@ -34,10 +34,5 @@ export function WorkspaceDraftIndicator({
   if (!draftKey) return null;
   // The pencil stays beside the hover actions, so pointing at it reads the
   // draft back.
-  return (
-    <DraftPencil
-      draftKey={draftKey}
-      className={pushed ? "ml-1.5" : "ml-auto"}
-    />
-  );
+  return <DraftPencil draftKey={draftKey} offset={pushed ? "gap" : "auto"} />;
 }

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "./sx";
+import { sx, type Styles } from "./sx";
 import { PhoneTopBarAction } from "./top-bar";
 import {
   color,
@@ -213,6 +213,8 @@ export function ResponsiveDialog({
   desktopTransition = "pop",
   sheetClassName,
   modalClassName,
+  sheetXstyle,
+  modalXstyle,
   backdropClassName,
   showPhoneGrabber = true,
   phonePresentation = "sheet",
@@ -238,6 +240,11 @@ export function ResponsiveDialog({
   sheetClassName?: string;
   /** Extra classes for the desktop modal panel (e.g. a fixed size). */
   modalClassName?: string;
+  /** StyleX for the phone sheet / desktop modal panel (a fixed size, its own
+   *  fill), merged after the panel's own look in one stylex.props call so it
+   *  wins by argument order. The enter/exit motion still lands after it. */
+  sheetXstyle?: Styles;
+  modalXstyle?: Styles;
   /** Override the shared backdrop when a surface needs stronger separation. */
   backdropClassName?: string;
   /** Full-screen phone lightboxes close explicitly and have no sheet grabber. */
@@ -416,6 +423,7 @@ export function ResponsiveDialog({
           [
             styles.panel,
             phone ? (phonePage ? styles.page : styles.sheet) : styles.dialog,
+            phone ? sheetXstyle : modalXstyle,
             animated &&
               (phone
                 ? [styles.slide, !shown && styles.slidOut]
@@ -457,23 +465,31 @@ export function SheetIconButton({
  */
 export function SheetBody({
   className,
+  xstyle,
   children,
 }: {
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
   children: React.ReactNode;
 }) {
-  return <div {...sx(styles.body, className)}>{children}</div>;
+  return <div {...sx([styles.body, xstyle], className)}>{children}</div>;
 }
 
 /** The sheet's own heading — the object the actions below it act on. */
 export function SheetTitle({
   className,
+  xstyle,
   children,
 }: {
   className?: string;
+  /** StyleX merged last in the primitive's own stylex.props call, so it wins
+   *  by argument order. Never pass StyleX through `className`. */
+  xstyle?: Styles;
   children: React.ReactNode;
 }) {
-  return <div {...sx(styles.title, className)}>{children}</div>;
+  return <div {...sx([styles.title, xstyle], className)}>{children}</div>;
 }
 
 /** Hairline between two groups of sheet actions. */

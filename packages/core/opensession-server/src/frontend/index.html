@@ -84,12 +84,13 @@
             accents.indexOf(accent) >= 0 ? accent : "sky",
           );
           h.style.colorScheme = eff;
-          // Glass material, per person; mirrors lib/glass-pref.ts.
+          // Glass material, per person, on unless turned off; mirrors
+          // lib/glass-pref.ts.
           var who =
             localStorage.getItem("opensession-user") ||
             localStorage.getItem("backstage-user") ||
             "Anonymous";
-          if (localStorage.getItem("opensession-glass:" + who) === "on")
+          if (localStorage.getItem("opensession-glass:" + who) !== "off")
             h.setAttribute("data-material", "glass");
           var m = document.querySelector('meta[name="theme-color"]');
           // --bg-raised (sidebar + WCO titlebar surface): the desktop PWA paints
@@ -130,20 +131,17 @@
         );
         add("manifest", prefix + "/manifest.webmanifest");
 
-        // Tailwind utilities. The production builder appends its own hashed
-        // tailwind-<hash>.css just before the head close tag — AFTER this script runs,
-        // so the check waits for the parsed document. No such link means Bun's
-        // HMR dev server is serving this page (OPENSESSION_DEV=1), and Bun can't
-        // compile Tailwind: pull the sheet the server compiles for dev instead.
-        // Without it a dev/demo instance renders with no utilities at all.
+        // StyleX. The production builder appends its hashed global-<hash>.css
+        // (base CSS, then the StyleX rules) just before the head close tag —
+        // AFTER this script runs, so the check waits for the parsed document.
+        // No such link means Bun's HMR dev server is serving this page
+        // (OPENSESSION_DEV=1): pull the StyleX sheet its plugin writes.
+        // Without it a dev/demo instance renders with no component styles.
         document.addEventListener("DOMContentLoaded", function () {
           if (
-            !document.querySelector('link[rel="stylesheet"][href*="tailwind-"]')
+            !document.querySelector('link[rel="stylesheet"][href*="global-"]')
           ) {
-            // StyleX first: Tailwind utilities win ties against it, as in
-            // the prod bundle where StyleX ends the global sheet.
             add("stylesheet", prefix + "/stylex.css");
-            add("stylesheet", prefix + "/tailwind.css");
           }
         });
 

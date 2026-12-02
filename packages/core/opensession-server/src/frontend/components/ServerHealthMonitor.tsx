@@ -1,3 +1,14 @@
+import * as stylex from "@stylexjs/stylex";
+import { healthMedia, healthScale } from "../lib/pages.stylex";
+import {
+  color,
+  controlHeight,
+  leading,
+  media,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import { useEffect, useState } from "react";
 import type { ServerResourceSample } from "../../shared/server-resources";
 import { useServerResources } from "../hooks/useServerResources";
@@ -10,7 +21,6 @@ import {
   type ResourceMetric,
 } from "../lib/server-resource-chart";
 import { Button } from "../ui/button";
-import { cn } from "../ui/cn";
 import { Popover } from "../ui/popover";
 import { IconServer, IconX } from "./icons";
 import { FrontendFpsCounter } from "./FrontendFpsCounter";
@@ -38,7 +48,7 @@ function ResourceGraph({
     >
       <path
         d="M1,29 H99"
-        className="stroke-line"
+        {...stylex.props(styles.resourceGraphGlyph)}
         fill="none"
         vectorEffect="non-scaling-stroke"
       />
@@ -89,36 +99,45 @@ function ServerHealthPopover() {
             variant="ghost"
             size="sm"
             // ui-audit-keep: a two-line metric readout, not a label, so it keeps its own tight inset and height.
-            className="shrink-0 gap-1.5 min-h-8 px-1 font-normal [-webkit-app-region:no-drag] [app-region:no-drag] @max-[160px]/server-health:p-0"
+            // Keyed on its own attribute so it outranks Button's resting size.
+            data-health-trigger=""
+            className={stylex.props(styles.trigger).className}
           />
         }
       >
         {/* The sidebar slot measures space left after traffic lights and navigation. */}
-        <span className="hidden @min-[64px]/server-health:@max-[160px]/server-health:flex">
+        <span {...stylex.props(styles.serverHealthPopoverText)}>
           {latest?.cpu != null ? (
             <ResourceGraph
               samples={samples}
               metric="cpu"
-              className="h-5 w-5 text-dim"
+              className={stylex.props(styles.graphGlyph).className}
             />
           ) : (
             <IconServer size={20} />
           )}
         </span>
-        <span className="flex gap-1.5 @max-[160px]/server-health:hidden">
+        <span {...stylex.props(styles.serverHealthPopoverRow)}>
           {RESOURCE_METRICS.map(({ key, shortLabel }) => (
-            <span key={key} className="flex w-9 flex-col gap-0.5">
-              <span className="flex flex-col items-center gap-0.5 text-meta leading-none">
-                <span className="text-faint">{shortLabel}</span>
-                <span className="tabular-nums text-dim">
+            <span key={key} {...stylex.props(styles.serverHealthPopoverStack)}>
+              <span {...stylex.props(styles.serverHealthPopoverStack2)}>
+                <span {...stylex.props(styles.serverHealthPopoverMuted)}>
+                  {shortLabel}
+                </span>
+                <span {...stylex.props(styles.serverHealthPopoverMuted2)}>
                   {formatResourcePercent(resourcePercent(latest, key))}
                 </span>
               </span>
-              <ResourceGraph
-                samples={samples}
-                metric={key}
-                className="h-1 w-full text-dim"
-              />
+              {/* The fixed band holds the line, positioned out of the flex
+                  column: as a flex item the SVG could grow to its own
+                  proportions, pushing each line to a different height. */}
+              <span {...stylex.props(styles.sparkBand)}>
+                <ResourceGraph
+                  samples={samples}
+                  metric={key}
+                  className={stylex.props(styles.sparkLine).className}
+                />
+              </span>
             </span>
           ))}
         </span>
@@ -128,14 +147,14 @@ function ServerHealthPopover() {
         side="bottom"
         align="end"
         initialFocus
-        className="max-h-[var(--available-height)] w-85 max-w-[calc(100vw-16px)] overflow-y-auto p-4 motion-reduce:transition-none"
+        xstyle={styles.popup}
       >
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div {...stylex.props(styles.serverHealthPopoverRow2)}>
           <div>
-            <h2 className="m-0 text-item-title font-semibold text-fg">
+            <h2 {...stylex.props(styles.serverHealthPopoverHeading)}>
               Server health
             </h2>
-            <p className="m-0 mt-1 text-meta text-dim" role="status">
+            <p {...stylex.props(styles.serverHealthPopoverMeta)} role="status">
               {status}
             </p>
           </div>
@@ -149,31 +168,33 @@ function ServerHealthPopover() {
             }
           />
         </div>
-        <div className="space-y-4">
+        <div {...stylex.props(styles.metrics)}>
           {RESOURCE_METRICS.map(({ key, label }) => {
             const value = resourcePercent(latest, key);
             const capacity = key === "cpu" ? null : latest?.[key];
             return (
               <section key={key} aria-label={label}>
-                <div className="flex items-baseline justify-between text-supporting">
-                  <h3 className="m-0 text-supporting font-medium text-fg">
+                <div {...stylex.props(styles.serverHealthPopoverRow3)}>
+                  <h3 {...stylex.props(styles.serverHealthPopoverHeading2)}>
                     {label}
                   </h3>
-                  <span className="tabular-nums text-fg">
+                  <span {...stylex.props(styles.serverHealthPopoverText2)}>
                     {formatResourcePercent(value)}
                   </span>
                 </div>
                 <ResourceGraph
                   samples={samples}
                   metric={key}
-                  className={cn(
-                    "my-2 h-14 w-full",
-                    value !== null && value >= 90
-                      ? "text-yellow"
-                      : "text-accent",
-                  )}
+                  className={
+                    stylex.props(
+                      styles.graphLarge,
+                      value !== null && value >= 90
+                        ? styles.graphHigh
+                        : styles.graphRest,
+                    ).className
+                  }
                 />
-                <p className="m-0 text-meta text-dim">
+                <p {...stylex.props(styles.serverHealthPopoverMeta2)}>
                   {value === null
                     ? state.kind === "loading" ||
                       (state.kind === "ready" && key === "cpu")
@@ -187,14 +208,166 @@ function ServerHealthPopover() {
             );
           })}
         </div>
-        <div className="mt-4 flex justify-between text-meta text-faint">
+        <div {...stylex.props(styles.serverHealthPopoverRow4)}>
           <span>2 minutes ago</span>
           <span>Now · 0–100%</span>
         </div>
-        <p className="m-0 mt-2 text-meta text-faint">
+        <p {...stylex.props(styles.serverHealthPopoverMeta3)}>
           Host resources, not this browser.
         </p>
       </Popover.Popup>
     </Popover.Root>
   );
 }
+
+const styles = stylex.create({
+  trigger: {
+    flexShrink: 0,
+    gap: { default: null, ":is([data-health-trigger])": space.s6 },
+    minHeight: {
+      default: null,
+      ":is([data-health-trigger])": {
+        default: controlHeight.md,
+        [media.phone]: controlHeight.md,
+      },
+    },
+    paddingInline: {
+      default: null,
+      ":is([data-health-trigger])": {
+        default: space.s4,
+        [healthMedia.compact]: space.s0,
+      },
+    },
+    fontWeight: { default: null, ":is([data-health-trigger])": weight.regular },
+    WebkitAppRegion: "no-drag",
+    appRegion: "no-drag",
+  },
+  graphGlyph: {
+    height: controlHeight.xs,
+    width: controlHeight.xs,
+    color: color.dim,
+  },
+  sparkBand: {
+    position: "relative",
+    display: "block",
+    height: space.s4,
+    width: "100%",
+    overflow: "hidden",
+    color: color.dim,
+  },
+  sparkLine: { position: "absolute", inset: 0, width: "100%", height: "100%" },
+  graphLarge: {
+    marginBlock: space.s8,
+    height: healthScale.graphHeight,
+    width: "100%",
+  },
+  graphHigh: { color: color.yellow },
+  graphRest: { color: color.accentInk },
+  popup: {
+    maxHeight: "var(--available-height)",
+    width: healthScale.popupWidth,
+    maxWidth: healthScale.popupMaxWidth,
+    overflowY: "auto",
+    padding: space.s16,
+  },
+  metrics: { display: "flex", flexDirection: "column", gap: space.s16 },
+  resourceGraphGlyph: {
+    stroke: color.line,
+  },
+  serverHealthPopoverText: {
+    display: {
+      default: "none",
+      [healthMedia.roomy]: {
+        default: null,
+        [healthMedia.compact]: "flex",
+      },
+    },
+  },
+  serverHealthPopoverRow: {
+    display: {
+      default: "flex",
+      [healthMedia.compact]: "none",
+    },
+    gap: space.s6,
+  },
+  serverHealthPopoverStack: {
+    display: "flex",
+    width: controlHeight.lg,
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  serverHealthPopoverStack2: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.none,
+  },
+  serverHealthPopoverMuted: {
+    color: color.faint,
+  },
+  serverHealthPopoverMuted2: {
+    color: color.dim,
+    fontVariantNumeric: "tabular-nums",
+  },
+  serverHealthPopoverRow2: {
+    marginBottom: space.s16,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s12,
+  },
+  serverHealthPopoverHeading: {
+    margin: 0,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  serverHealthPopoverMeta: {
+    margin: 0,
+    marginTop: space.s4,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  serverHealthPopoverRow3: {
+    display: "flex",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+  },
+  serverHealthPopoverHeading2: {
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  serverHealthPopoverText2: {
+    color: color.fg,
+    fontVariantNumeric: "tabular-nums",
+  },
+  serverHealthPopoverMeta2: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  serverHealthPopoverRow4: {
+    marginTop: space.s16,
+    display: "flex",
+    justifyContent: "space-between",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  serverHealthPopoverMeta3: {
+    margin: 0,
+    marginTop: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+});

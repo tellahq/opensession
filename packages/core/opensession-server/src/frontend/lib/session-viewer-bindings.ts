@@ -227,9 +227,7 @@ export interface RelatedSession {
 
 export interface SessionViewerSubagentsBinding {
   /** Orchestrator this session was delegated from, when it is a worker
-   * sub-session: its header shows the parent as a crumb before the title.
-   * The workers it spawned in turn are listed in the sidebar, under the
-   * selected workspace (components/sidebar/WorkerRows.tsx). */
+   * sub-session: its header shows the parent as a crumb before the title. */
   parentSession?: RelatedSession | null;
   /**
    * Whether the sub-agent pane (a Task drill-in from this session's transcript,

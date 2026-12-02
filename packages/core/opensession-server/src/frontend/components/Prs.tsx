@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
-import { createPortal } from "react-dom";
 import { z } from "zod";
 import type {
   UnifiedSession,
@@ -30,31 +29,40 @@ import {
 } from "../lib/pr-rows";
 import { Button } from "../ui/button";
 import { ListRow } from "../ui/list-row";
-import { Dot, PulseDot } from "../ui/status";
+import { PulseDot } from "../ui/status";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { ResponsiveDialog } from "../ui/sheet";
+import { Page } from "../ui/page";
 import { toast } from "../ui/toast";
 import { PrQueuePreview } from "./PrQueuePreview";
 import { useCurrentUser } from "./UserPicker";
 import { UserAvatar } from "./UserAvatar";
 import { RepoTile, repoLabel } from "./RepoTile";
 import { usePeople } from "../lib/people";
-import { Menu } from "../ui/menu";
+import { Menu, MenuLabel } from "../ui/menu";
 import { Tooltip } from "../ui/tooltip";
 import { ExpandingSearch } from "./ExpandingSearch";
 import { EmptyState } from "../ui/state";
-import { cn } from "../ui/cn";
+import { prListStyles } from "../lib/pr-list-classes";
+import { focusStyles } from "../ui/focus-styles";
+import { prScale, statsMarker } from "../lib/prs.stylex";
 import {
-  PR_GROUP_LABEL,
-  PR_LIST,
-  LIST_PAGE_SCROLL,
-  PR_PAGE_COLUMN,
-  PR_PAGE_PADDING,
-  PR_ROW,
-  PR_SECTION_LABEL,
-} from "../lib/pr-list-classes";
+  color,
+  corner,
+  geometry,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  leading,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 import {
   IconArchive,
+  IconArrowDownShort,
+  IconArrowUpShort,
   IconDotsHorizontal,
   IconGitMerge,
   IconPeople,
@@ -77,8 +85,6 @@ interface Props {
   onAddToSidebar: (pr: PrPreviewTarget) => Promise<string>;
   /** Open a PR workspace after it is already represented in the sidebar. */
   onOpenWorkspace: (workspaceId: string, pr: PrPreviewTarget) => void;
-  /** The pane's top bar, where this page's controls go. */
-  topbarActionsEl?: HTMLElement | null;
 }
 
 type PrPreviewTarget = Pick<
@@ -134,19 +140,14 @@ function fmtAgentTime(ms: number): string {
   return `${hours >= 10 ? Math.round(hours) : hours.toFixed(1)}h`;
 }
 
-function runningLabel(running: number): string {
-  if (running === 0) return "No agents running";
-  return running === 1 ? "1 agent running" : `${running} agents running`;
-}
-
 // Agent time over the last seven whole days against the seven before them. A
 // percentage is the only shape a trend takes in one clause, and agent time is
 // the field that answers "how much did we get through" without needing a
 // second number beside it. Under 5% is noise at this scale, so it says so
 // rather than reporting a 2% week as movement.
 interface WeekTrend {
-  value: string;
-  detail: string;
+  /** Signed percentage change, or 0 when the weeks are level. */
+  pct: number;
   summary: string;
 }
 
@@ -155,21 +156,36 @@ function weekTrend(stats: HomeStats | null): WeekTrend | null {
   const before = stats?.priorWeek?.durationMs ?? 0;
   if (!now || !before) return null;
   const pct = Math.round(((now - before) / before) * 100);
-  if (Math.abs(pct) < 5) {
-    return {
-      value: "Level",
-      detail: "with last week",
-      summary: "level with last week",
-    };
-  }
-  const direction = pct > 0 ? "busier" : "quieter";
+  if (Math.abs(pct) < 5) return { pct: 0, summary: "level with last week" };
   return {
-    value: `${Math.abs(pct)}%`,
-    detail: `${direction} than last week`,
-    summary: `${Math.abs(pct)}% ${direction} than last week`,
+    pct,
+    summary: `${Math.abs(pct)}% ${pct > 0 ? "busier" : "quieter"} than last week`,
   };
 }
 
+function TrendDetail({ trend }: { trend: WeekTrend | null }) {
+  if (!trend) return <>No week before to compare</>;
+  if (trend.pct === 0) return <>Level with last week</>;
+  const Arrow = trend.pct > 0 ? IconArrowUpShort : IconArrowDownShort;
+  return (
+    <>
+      <span
+        {...stylex.props(
+          styles.trend,
+          trend.pct > 0 ? styles.trendUp : styles.trendDown,
+        )}
+      >
+        <Arrow size={12} dense />
+        {Math.abs(trend.pct)}%
+      </span>
+      vs last week
+    </>
+  );
+}
+
+// One figure. The tile's fill is a wash of ink rather than an opaque grey, so
+// it takes on whatever page it sits on: a tinted Glass panel or an accent
+// stays the same hue inside the tile instead of turning into a grey block.
 function OverviewTile({
   label,
   value,
@@ -179,32 +195,22 @@ function OverviewTile({
 }: {
   label: string;
   value?: string;
-  detail?: string;
+  detail?: React.ReactNode;
   live?: boolean;
   loading?: boolean;
 }) {
   return (
-    <span className="min-w-0 rounded-xl bg-raised px-5 py-4">
-      <span className="flex items-center gap-2 text-label font-medium text-dim">
-        {live === undefined ? null : live ? (
-          <PulseDot size={7} />
-        ) : (
-          <Dot tone="line" size="sm" />
-        )}
-        {label}
+    <span {...stylex.props(styles.tile)}>
+      <span {...stylex.props(styles.tileLabel)}>
+        <span {...stylex.props(styles.truncate)}>{label}</span>
+        {live ? <PulseDot size={7} /> : null}
       </span>
       {loading ? (
-        <span className="mt-2 block h-6 w-16 rounded-sm bg-line motion-safe:animate-pulse" />
+        <span {...stylex.props(styles.tileSkeleton)} />
       ) : (
-        <span className="mt-1 block truncate text-stat font-semibold text-fg">
-          {value}
-        </span>
+        <span {...stylex.props(styles.tileValue)}>{value}</span>
       )}
-      {detail ? (
-        <span className="mt-1 block truncate text-meta text-faint">
-          {detail}
-        </span>
-      ) : null}
+      <span {...stylex.props(styles.tileDetail)}>{loading ? " " : detail}</span>
     </span>
   );
 }
@@ -223,6 +229,7 @@ function OverviewStats({
   onOpenAnalytics?: () => void;
 }) {
   const today = stats?.today;
+  const week = stats?.completeWeek;
   const trend = weekTrend(stats);
   return (
     <ListRow
@@ -238,12 +245,13 @@ function OverviewStats({
       }
       aria-label="Open Analytics"
       aria-busy={!stats}
-      className="grid grid-cols-2 items-stretch gap-3 rounded-xl p-0 tabular-nums desktop:grid-cols-4"
+      variant="bare"
+      {...stylex.props(styles.stats, focusStyles.ringInset, statsMarker)}
     >
       <OverviewTile
         label="Agents running"
         value={String(running)}
-        detail={runningLabel(running)}
+        detail={running > 0 ? "Working now" : "All quiet"}
         live={running > 0}
       />
       <OverviewTile
@@ -255,22 +263,249 @@ function OverviewStats({
       <OverviewTile
         label="Agent time today"
         value={today ? fmtAgentTime(today.durationMs) : undefined}
+        detail={
+          today ? `${fmtCompact(today.outputTokens)} tokens out` : undefined
+        }
         loading={!today}
       />
       <OverviewTile
-        label="Weekly activity"
-        value={trend?.value}
-        detail={trend?.detail}
-        loading={!stats}
+        label="Agent time this week"
+        value={week ? fmtAgentTime(week.durationMs) : undefined}
+        detail={<TrendDetail trend={trend} />}
+        loading={!week}
       />
     </ListRow>
   );
 }
 
+const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
+
 const styles = stylex.create({
+  /** The PR preview: a near-full-window plate on desktop, a whole page on a
+   *  phone, both on the page's own surface. */
+  previewModal: {
+    height: prScale.previewHeight,
+    width: prScale.previewWidth,
+    maxWidth: "none",
+    backgroundColor: color.page,
+  },
+  previewSheet: {
+    top: 0,
+    height: geometry.fullHeight,
+    maxHeight: "none",
+    borderRadius: 0,
+    borderTopLeftRadius: 0,
+    borderTopRightRadius: 0,
+    backgroundColor: color.page,
+    boxShadow: "none",
+  },
   /** A scope trigger gives way before the CTA beside it does. */
   fit: { minWidth: 0 },
   keep: { flexShrink: 0 },
+  // The day's figures: four tiles in one row on a desktop, two on a phone.
+  /** The row of tiles is one route to Analytics; the tiles themselves
+   *  answer its hover, so the row keeps no wash of its own. */
+  stats: {
+    display: "grid",
+    width: "100%",
+    gridTemplateColumns: {
+      default: "repeat(2, minmax(0, 1fr))",
+      [media.desktop]: "repeat(4, minmax(0, 1fr))",
+    },
+    alignItems: "stretch",
+    gap: { default: space.s12, [media.narrow]: space.s8 },
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    padding: 0,
+    textAlign: "left",
+    fontVariantNumeric: "tabular-nums",
+    backgroundColor: color.transparent,
+  },
+  /** A wash of ink rather than an opaque grey, so a tinted Glass panel or
+   *  an accent keeps its hue inside the tile. */
+  tile: {
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: color.hover,
+      [stylex.when.ancestor(":hover", statsMarker)]: {
+        default: color.hover,
+        [media.hover]: color.pressed,
+      },
+    },
+    paddingInline: { default: space.s20, [media.narrow]: space.s16 },
+    paddingBlock: space.s16,
+    transitionProperty: "background-color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  tileLabel: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.dim,
+  },
+  tileSkeleton: {
+    marginTop: space.s10,
+    display: "block",
+    height: prScale.statSkeletonHeight,
+    width: prScale.statSkeleton,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.pressed,
+    animationName: { default: pulse, [media.reducedMotion]: "none" },
+    animationDuration: motion.breath,
+    animationTimingFunction: motion.breathEase,
+    animationIterationCount: "infinite",
+  },
+  tileValue: {
+    marginTop: space.s6,
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.stat,
+    lineHeight: prScale.statLine,
+    letterSpacing: prScale.statTracking,
+    fontWeight: weight.title,
+    color: color.fg,
+  },
+  tileDetail: {
+    marginTop: space.s4,
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s4,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  trend: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s2,
+    fontWeight: weight.medium,
+  },
+  trendUp: { color: color.green },
+  trendDown: { color: color.dim },
+  statsGap: { marginBottom: { default: space.s24, [media.narrow]: space.s16 } },
+  controls: {
+    marginLeft: "auto",
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  scopeLabel: {
+    maxWidth: prScale.scopeLabel,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  /** Sized to the faces and tiles below so every label shares one edge. */
+  menuSpacer: {
+    width: prScale.menuMark,
+    height: prScale.menuMark,
+    flexShrink: 0,
+  },
+  section: { marginBottom: space.s32 },
+  sectionCount: {
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.faint,
+  },
+  group: { marginBottom: space.s20 },
+  groupCount: { fontWeight: weight.medium },
+  rowMark: { display: "flex", alignItems: "center" },
+  dim: { color: color.dim },
+  rowTitleLine: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s8,
+  },
+  rowTitle: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    lineHeight: leading.tight,
+    color: color.fg,
+  },
+  rowNumber: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
+  rowDiff: {
+    display: { default: null, [media.phone]: "none" },
+    justifySelf: "end",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+  },
+  added: { color: color.green },
+  removed: { marginLeft: space.s8, color: color.red },
+  rowAge: {
+    justifySelf: "end",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
+  more: { display: "flex", justifyContent: "center", paddingBottom: space.s16 },
+  previewBar: {
+    display: "flex",
+    minHeight: {
+      default: prScale.previewBar,
+      [media.phone]: prScale.previewBarPhone,
+    },
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.line,
+    backgroundColor: color.panel,
+    paddingInline: space.s12,
+  },
+  previewTitle: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s4,
+    fontSize: text.itemTitle,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  previewGlyph: { flexShrink: 0, color: color.dim },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  previewNumber: {
+    flexShrink: 0,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
+  previewBody: { minHeight: 0, flex: 1 },
 });
 
 function StateIcon({ state }: { state: WorktreeRow["state"] }) {
@@ -289,7 +524,6 @@ export function Prs({
   onOpenAnalytics,
   onAddToSidebar,
   onOpenWorkspace,
-  topbarActionsEl,
 }: Props) {
   const currentUser = useCurrentUser();
   const isPhone = useIsPhone();
@@ -478,7 +712,7 @@ export function Prs({
       {/* Search sits with the page name. The scopes and CTA remain a trailing
           group, so widening the pane grows the quiet space between the two
           jobs instead of separating the field from its heading. */}
-      <div className="ml-auto flex min-w-0 items-center gap-2">
+      <div {...stylex.props(styles.controls)}>
         {people.length > 0 && (
           <Menu.Root>
             <Menu.Trigger
@@ -489,7 +723,7 @@ export function Prs({
                   icon={<IconPeople size={20} />}
                   caret
                 >
-                  <span className="max-w-40 truncate">
+                  <span {...stylex.props(styles.scopeLabel)}>
                     {person === "all" ? "Anyone" : personLabel(person)}
                   </span>
                 </Button>
@@ -502,8 +736,8 @@ export function Prs({
               >
                 <Menu.RadioItem value="all" closeOnClick>
                   {/* Sized to the faces below so every label shares one edge. */}
-                  <span className="size-4.5 shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">Anyone</span>
+                  <span {...stylex.props(styles.menuSpacer)} />
+                  <MenuLabel>Anyone</MenuLabel>
                   <Menu.Check on={person === "all"} />
                 </Menu.RadioItem>
                 {people.map((who) => {
@@ -511,11 +745,11 @@ export function Prs({
                   return (
                     <Menu.RadioItem key={key} value={key} closeOnClick>
                       <UserAvatar name={who.name} size={18} />
-                      <span className="min-w-0 flex-1 truncate">
+                      <MenuLabel>
                         {key === currentUser.toLowerCase()
                           ? `${who.fullName} (you)`
                           : who.fullName}
-                      </span>
+                      </MenuLabel>
                       <Menu.Check on={person === key} />
                     </Menu.RadioItem>
                   );
@@ -535,7 +769,7 @@ export function Prs({
                   icon={<IconRepo size={20} />}
                   caret
                 >
-                  <span className="max-w-40 truncate">
+                  <span {...stylex.props(styles.scopeLabel)}>
                     {repo === "all" ? "All repos" : repoLabel(repo)}
                   </span>
                 </Button>
@@ -548,16 +782,14 @@ export function Prs({
               >
                 <Menu.RadioItem value="all" closeOnClick>
                   {/* Sized to the tiles below so every label shares one edge. */}
-                  <span className="size-4.5 shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">All repos</span>
+                  <span {...stylex.props(styles.menuSpacer)} />
+                  <MenuLabel>All repos</MenuLabel>
                   <Menu.Check on={repo === "all"} />
                 </Menu.RadioItem>
                 {repoOptions.map((name) => (
                   <Menu.RadioItem key={name} value={name} closeOnClick>
                     <RepoTile name={name} size={18} />
-                    <span className="min-w-0 flex-1 truncate">
-                      {repoLabel(name)}
-                    </span>
+                    <MenuLabel>{repoLabel(name)}</MenuLabel>
                     <Menu.Check on={repo === name} />
                   </Menu.RadioItem>
                 ))}
@@ -593,37 +825,36 @@ export function Prs({
               closeOnClick
             >
               <IconArchive size={20} />
-              <span className="min-w-0 flex-1 truncate">Show archived</span>
+              <MenuLabel>Show archived</MenuLabel>
               <Menu.Check on={showArchived} />
             </Menu.CheckboxItem>
           </Menu.Popup>
         </Menu.Root>
-
-        {/* The page's one CTA carries its verb as a glyph as well as a word: at
-          this size a label alone is a coloured rectangle you read, and the plus
-          is what makes it scan as the button that makes something. */}
-        <Button
-          variant="primary"
-          className="shrink-0"
-          icon={<IconPlus size={20} />}
-          onClick={onNewSession}
-        >
-          New session
-        </Button>
       </div>
     </>
   );
+  // The page's one CTA carries its verb as a glyph as well as a word: at
+  // this size a label alone is a coloured rectangle you read, and the plus
+  // is what makes it scan as the button that makes something.
+  const newSession = (
+    <Button
+      variant="primary"
+      icon={<IconPlus size={20} />}
+      onClick={onNewSession}
+    >
+      New session
+    </Button>
+  );
 
   return (
-    // The page frame every other list page in the app uses: one centred
-    // column at the shared width and padding, a PageHeader on top.
-    <div data-page-scroll className={LIST_PAGE_SCROLL}>
-      {topbarActionsEl ? createPortal(actions, topbarActionsEl) : null}
-      <div className={cn(PR_PAGE_COLUMN, PR_PAGE_PADDING)}>
+    // The page frame every list page uses (ui/page.tsx): its name, search
+    // and scopes in the header row, the New session button at its end.
+    <Page title="Pull requests" controls={actions} action={newSession}>
+      <div>
         {/* The page name and search live together in the top bar. The day's
             orientation figures take the same card row Analytics uses, while
             the pull-request sections remain the page's primary content. */}
-        <div className="mb-6 max-[560px]:mb-4">
+        <div {...stylex.props(styles.statsGap)}>
           <OverviewStats
             running={running}
             stats={stats}
@@ -634,7 +865,7 @@ export function Prs({
           <EmptyState
             // A search or a picked person that empties the list is an
             // answer, so only the truly empty page gets the picture.
-            placement={query || person !== "all" ? "block" : "page"}
+            placement={query || person !== "all" ? undefined : "page"}
             icon={<IconPullRequest size={22} />}
             title={
               query
@@ -651,20 +882,22 @@ export function Prs({
                 : "Pick someone else, or set the filter back to anyone."}
           </EmptyState>
         ) : (
-          <div className={PR_LIST}>
+          <div {...stylex.props(prListStyles.list)}>
             {sections.map((section) => (
-              <section key={section.state} className="mb-8">
-                <h2 className={PR_SECTION_LABEL}>
+              <section key={section.state} {...stylex.props(styles.section)}>
+                <h2 {...stylex.props(prListStyles.sectionLabel)}>
                   {section.label}
-                  <span className="text-label font-medium text-faint">
+                  <span {...stylex.props(styles.sectionCount)}>
                     {section.total}
                   </span>
                 </h2>
                 {section.groups.map(([label, rows]) => (
-                  <div key={label} className="mb-5">
-                    <h3 className={PR_GROUP_LABEL}>
+                  <div key={label} {...stylex.props(styles.group)}>
+                    <h3 {...stylex.props(prListStyles.groupLabel)}>
                       {label}
-                      <span className="font-medium">{rows.length}</span>
+                      <span {...stylex.props(styles.groupCount)}>
+                        {rows.length}
+                      </span>
                     </h3>
                     <div>
                       {rows.map((row) => {
@@ -672,7 +905,11 @@ export function Prs({
                         return (
                           <ListRow
                             key={row.key}
-                            className={PR_ROW}
+                            variant="bare"
+                            {...stylex.props(
+                              prListStyles.row,
+                              focusStyles.ring,
+                            )}
                             onClick={() => setPreview(row)}
                             title={`${repoLabel(row.repo)} · ${row.branch}`}
                           >
@@ -681,7 +918,10 @@ export function Prs({
                                 healthy, so the resting mark is drawn as
                                 structure and green now means approved. */}
                             <span
-                              className={`${status.quiet ? "text-dim" : status.className} flex items-center`}
+                              {...stylex.props(
+                                styles.rowMark,
+                                status.quiet ? styles.dim : status.ink,
+                              )}
                               title={status.label}
                             >
                               <StateIcon state={row.state} />
@@ -699,12 +939,12 @@ export function Prs({
                                 in kebab case on most rows and cost the list
                                 half its height; it stays in the row's tooltip,
                                 in search, and in the panel the row opens. */}
-                            <span className="flex min-w-0 items-baseline gap-2">
-                              <span className="truncate text-item-title font-medium leading-tight text-fg">
+                            <span {...stylex.props(styles.rowTitleLine)}>
+                              <span {...stylex.props(styles.rowTitle)}>
                                 {row.title}
                               </span>
                               {row.number && (
-                                <span className="shrink-0 text-meta tabular-nums text-faint">
+                                <span {...stylex.props(styles.rowNumber)}>
                                   #{row.number}
                                 </span>
                               )}
@@ -714,19 +954,19 @@ export function Prs({
                                 is the convention rather than a status, and it
                                 reads at a glance in a way a neutral pair of
                                 numbers does not. */}
-                            <span className="justify-self-end text-meta tabular-nums phone:hidden">
+                            <span {...stylex.props(styles.rowDiff)}>
                               {row.additions !== undefined && (
-                                <span className="text-green">
+                                <span {...stylex.props(styles.added)}>
                                   +{compactDiff(row.additions)}
                                 </span>
                               )}
                               {row.deletions !== undefined && (
-                                <span className="ml-2 text-red">
+                                <span {...stylex.props(styles.removed)}>
                                   −{compactDiff(row.deletions)}
                                 </span>
                               )}
                             </span>
-                            <span className="justify-self-end text-meta tabular-nums text-faint">
+                            <span {...stylex.props(styles.rowAge)}>
                               {compactAge(row.updatedAt)}
                             </span>
                           </ListRow>
@@ -738,7 +978,7 @@ export function Prs({
               </section>
             ))}
             {remainingRows > 0 && (
-              <div className="flex justify-center pb-4">
+              <div {...stylex.props(styles.more)}>
                 <Button
                   variant="ghost"
                   onClick={() =>
@@ -759,17 +999,22 @@ export function Prs({
         phone={isPhone}
         label={preview ? `Pull request: ${preview.title}` : "Pull request"}
         showPhoneGrabber={false}
-        modalClassName="h-[min(820px,85vh)] w-[min(1280px,92vw)] max-w-none bg-surface"
-        sheetClassName="top-0 h-[100dvh] max-h-none bg-surface [border-radius:0]! [box-shadow:none]!"
+        modalXstyle={styles.previewModal}
+        sheetXstyle={styles.previewSheet}
       >
         {preview && (
           <>
-            <div className="flex min-h-13 shrink-0 items-center gap-2 border-b border-line bg-panel px-3 phone:min-h-14">
-              <div className="flex min-w-0 flex-1 items-center gap-2 px-1 text-item-title font-medium text-fg">
-                <IconPullRequest size={20} className="shrink-0 text-dim" />
-                <span className="truncate">{repoLabel(preview.repo)}</span>
+            <div {...stylex.props(styles.previewBar)}>
+              <div {...stylex.props(styles.previewTitle)}>
+                <IconPullRequest
+                  size={20}
+                  {...stylex.props(styles.previewGlyph)}
+                />
+                <span {...stylex.props(styles.truncate)}>
+                  {repoLabel(preview.repo)}
+                </span>
                 {preview.number && (
-                  <span className="shrink-0 font-normal tabular-nums text-faint">
+                  <span {...stylex.props(styles.previewNumber)}>
                     #{preview.number}
                   </span>
                 )}
@@ -778,7 +1023,7 @@ export function Prs({
                 <Button
                   size="lg"
                   variant="default"
-                  className="shrink-0"
+                  xstyle={styles.keep}
                   icon={<IconSidebarLeft size={20} />}
                   onClick={() => {
                     onOpenWorkspace(preview.workspaceId!, preview);
@@ -791,7 +1036,7 @@ export function Prs({
                 <Button
                   size="lg"
                   variant="default"
-                  className="shrink-0"
+                  xstyle={styles.keep}
                   icon={<IconSidebarLeft size={20} />}
                   disabled={addingToSidebar}
                   onClick={() => void addPreviewToSidebar()}
@@ -806,7 +1051,7 @@ export function Prs({
                 onClick={() => setPreview(null)}
               />
             </div>
-            <div className="min-h-0 flex-1">
+            <div {...stylex.props(styles.previewBody)}>
               <PrQueuePreview
                 key={`${preview.repo}:${preview.branch}`}
                 repo={preview.repo}
@@ -825,6 +1070,6 @@ export function Prs({
           </>
         )}
       </ResponsiveDialog>
-    </div>
+    </Page>
   );
 }

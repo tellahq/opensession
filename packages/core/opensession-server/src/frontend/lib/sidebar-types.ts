@@ -52,6 +52,7 @@ export interface Props {
   analyticsActive: boolean;
   /** True while the ChartMogul page is open. */
   chartmogulActive: boolean;
+  meetingsActive: boolean;
   /**
    * Show the row for the session that hasn't started yet: with nothing in the
    * list, the sidebar still has one entry, and the main panel is its input.
@@ -59,8 +60,6 @@ export interface Props {
    * the panel does, instead of flashing while the first list request is out.
    */
   showDraftRow?: boolean;
-  /** Rendered beside Settings in the desktop account footer (the Update nudge). */
-  footerAccessory?: React.ReactNode;
   /** True while the main panel is showing that input. */
   draftRowActive?: boolean;
   /** Rename a project folder. */

@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { composerBoxExpanded } from "../lib/composer-classes";
 import type { ReplySuggestion } from "../lib/reply-suggestions";
 import {
   ACTION_CLEARANCE,
@@ -12,9 +11,18 @@ import {
   SUGGESTIONS_CLEARANCE,
   VIEWER_ACTION_ROW,
   VIEWER_ACTION_ROW_WITH_SCROLL,
-  VIEWER_SUGGESTIONS,
-  VIEWER_SUGGESTIONS_ROW,
 } from "../lib/session-viewer-classes";
+
+const viewerClasses = readFileSync(
+  join(import.meta.dir, "../lib/session-viewer-classes.ts"),
+  "utf8",
+);
+const viewerTokens = readFileSync(
+  join(import.meta.dir, "../lib/viewer.stylex.ts"),
+  "utf8",
+);
+/** StyleX names a class `<file>__<styles>.<key>` under test. */
+const style = (key: string) => `session-viewer-classes__styles.${key}`;
 
 const { ReplySuggestions } = await import("./ReplySuggestions");
 
@@ -46,13 +54,16 @@ describe("ReplySuggestions", () => {
       <ReplySuggestions suggestions={suggestions} onPick={() => {}} />,
     );
 
-    expect(html).toContain("overflow-x-auto");
+    expect(html).toContain("styles.row");
     // Each chip is the floating pill's chip form, which never wraps its label.
     expect(html).toContain("floatingPill.chip");
-    expect(html).toContain(
-      "data-[overflow-end]:[--reply-fade-end:transparent]",
+    const source = readFileSync(
+      join(import.meta.dir, "ReplySuggestions.tsx"),
+      "utf8",
     );
-    expect(html).not.toContain("flex-wrap");
+    expect(source).toContain('overflowX: "auto"');
+    expect(source).toContain('":is([data-overflow-end])": color.transparent');
+    expect(source).not.toContain("flexWrap");
   });
 
   test("the pills start on the composer's own content rail", () => {
@@ -65,24 +76,19 @@ describe("ReplySuggestions", () => {
       Number(pattern.exec(source)?.[1]);
     const SHADOW_PAD = 4;
 
-    const theme = readFileSync(
-      join(import.meta.dir, "../styles/tailwind.css"),
+    // The composer box's `--composer-inset-left`, in its area token file.
+    const box = readFileSync(
+      join(import.meta.dir, "../lib/composer.stylex.ts"),
       "utf8",
     );
-
-    expect(VIEWER_SUGGESTIONS_ROW).toMatch(
-      /(?:^|\s)pl-suggestions-inset(?:\s|$)/,
+    expect(viewerClasses).toMatch(
+      /paddingLeft: \{\s*default: viewerHeader\.suggestionsInset,\s*\[media\.phone\]: viewerHeader\.suggestionsInsetPhone,/,
     );
-    expect(VIEWER_SUGGESTIONS_ROW).toMatch(
-      /\sphone:pl-suggestions-inset-phone(?:\s|$)/,
+    expect(px(viewerTokens, /suggestionsInset: "(\d+)px"/)).toBe(
+      SHADOW_PAD + px(box, /\binsetExpanded:\s*"(\d+)px"/),
     );
-    expect(px(theme, /--spacing-suggestions-inset:\s*(\d+)px;/)).toBe(
-      SHADOW_PAD +
-        px(composerBoxExpanded, /(?:^|\s)\[--composer-inset-left:(\d+)px\]/),
-    );
-    expect(px(theme, /--spacing-suggestions-inset-phone:\s*(\d+)px;/)).toBe(
-      SHADOW_PAD +
-        px(composerBoxExpanded, /\sphone:\[--composer-inset-left:(\d+)px\]/),
+    expect(px(viewerTokens, /suggestionsInsetPhone: "(\d+)px"/)).toBe(
+      SHADOW_PAD + px(box, /\binsetExpandedPhone:\s*"(\d+)px"/),
     );
   });
 
@@ -96,50 +102,67 @@ describe("ReplySuggestions", () => {
     const NEXT_HEIGHT = 40; // `min-h-10` on the Next button in SessionViewer.
     const NEXT_HEIGHT_PHONE = 48; // `h-12` on the phone action bar.
     const PHONE_ROW_GAP = 8;
-    const SPACING_STEP = 4; // Tailwind's px-anchored scale (styles/tailwind.css).
-    const standoff =
-      Number(/\spb-(\d+(?:\.\d+)?)\s/.exec(VIEWER_SUGGESTIONS)?.[1]) *
-      SPACING_STEP;
+    const clearance = (key: string) =>
+      Number(new RegExp(`\\s${key}: "(\\d+)px"`).exec(viewerTokens)?.[1]);
+    // The band's own bottom padding (`suggestions`, a `space` step).
+    const band = viewerClasses.slice(viewerClasses.indexOf("  suggestions: {"));
+    const standoff = Number(/paddingBottom: space\.s(\d+)/.exec(band)?.[1]);
 
     expect(standoff).toBeGreaterThan(0);
-    expect(SUGGESTIONS_CLEARANCE).toBe(
-      `[--suggestions-under:${PILL_HEIGHT + standoff}px]`,
+    expect(clearance("replies")).toBe(PILL_HEIGHT + standoff);
+    expect(clearance("scrollAction")).toBe(SCROLL_HEIGHT + standoff);
+    expect(clearance("next")).toBe(NEXT_HEIGHT + standoff);
+    expect(clearance("nextPhone")).toBe(NEXT_HEIGHT_PHONE + standoff);
+    expect(clearance("nextWithRepliesPhone")).toBe(
+      PILL_HEIGHT + PHONE_ROW_GAP + NEXT_HEIGHT_PHONE + standoff,
     );
-    expect(SCROLL_ACTION_CLEARANCE).toBe(
-      `[--suggestions-under:${SCROLL_HEIGHT + standoff}px]`,
-    );
-    expect(ACTION_CLEARANCE).toContain(
-      `[--suggestions-under:${NEXT_HEIGHT + standoff}px]`,
-    );
-    expect(ACTION_CLEARANCE).toContain(
-      `phone:[--suggestions-under:${NEXT_HEIGHT_PHONE + standoff}px]`,
-    );
+    expect(clearance("none")).toBe(0);
+
+    expect(SUGGESTIONS_CLEARANCE).toContain(style("suggestionsClearance"));
+    expect(SCROLL_ACTION_CLEARANCE).toContain(style("scrollActionClearance"));
+    expect(ACTION_CLEARANCE).toContain(style("actionClearance"));
     expect(ACTION_WITH_REPLIES_CLEARANCE).toContain(
-      `phone:[--suggestions-under:${PILL_HEIGHT + PHONE_ROW_GAP + NEXT_HEIGHT_PHONE + standoff}px]`,
+      style("actionWithRepliesClearance"),
     );
-    expect(ACTION_CLEARANCE).toContain(
-      "phone:[body.kb-open_&]:[--suggestions-under:0px]",
+    // With the keyboard up the phone Next row hides, and only the reply row
+    // is left to clear.
+    expect(viewerClasses).toMatch(
+      /default: clearance\.nextPhone,\s*\[KB_OPEN\]: clearance\.none,/,
     );
-    expect(ACTION_WITH_REPLIES_CLEARANCE).toContain(
-      `phone:[body.kb-open_&]:[--suggestions-under:${PILL_HEIGHT + standoff}px]`,
+    expect(viewerClasses).toMatch(
+      /default: clearance\.nextWithRepliesPhone,\s*\[KB_OPEN\]: clearance\.replies,/,
     );
   });
 
   test("desktop keeps Next on the input's right edge", () => {
-    expect(VIEWER_ACTION_ROW).toContain("justify-end");
+    expect(VIEWER_ACTION_ROW).toContain(style("actionRow"));
+    expect(viewerClasses).toMatch(
+      /actionRow: \{[^}]*justifyContent: "flex-end"/,
+    );
   });
 
   test("desktop centers the reading action between replies and Next", () => {
-    expect(VIEWER_ACTION_ROW_WITH_SCROLL).toContain("desktop:grid");
     expect(VIEWER_ACTION_ROW_WITH_SCROLL).toContain(
-      "desktop:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
+      style("actionRowWithScroll"),
+    );
+    expect(viewerClasses).toContain(
+      'display: { default: "flex", [media.desktop]: "grid" }',
+    );
+    expect(viewerTokens).toContain(
+      'actionRowColumns: "minmax(0, 1fr) auto minmax(0, 1fr)"',
     );
   });
 
   test("phone stacks chips above the centered action bar", () => {
-    expect(VIEWER_ACTION_ROW).toContain("phone:flex-col");
-    expect(VIEWER_ACTION_ROW).toContain("phone:gap-2");
-    expect(VIEWER_ACTION_ROW).toContain("phone:pr-0");
+    expect(viewerClasses).toContain(
+      'flexDirection: { default: null, [media.phone]: "column" }',
+    );
+    expect(viewerClasses).toContain(
+      "gap: { default: space.s12, [media.phone]: space.s8 }",
+    );
+    expect(viewerClasses).toContain(
+      "paddingRight: { default: space.s20, [media.phone]: 0 }",
+    );
   });
 
   test("renders nothing at all when there is nothing to suggest", () => {

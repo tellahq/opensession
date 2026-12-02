@@ -9,9 +9,67 @@ import { onShellUpdated } from "../lib/push";
 import { PERSISTENT_NOTICE_CARD } from "../lib/notification-classes";
 import { chordFromEvent, glyphsFor } from "../lib/shortcuts";
 import { Button } from "../ui/button";
-import { space } from "../ui/tokens.stylex";
+import {
+  color,
+  leading,
+  media,
+  motion,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { SELECTABLE } from "../ui/dialog-styles";
+import { sx } from "../ui/sx";
+import { updateToastScale } from "../lib/sidebar.stylex";
+
+/** The update control slides up into place as it appears (the same motion
+ *  as base-keyframes.css's `update-toast-in`). */
+const toastIn = stylex.keyframes({
+  from: { opacity: 0, transform: updateToastScale.from },
+  to: { opacity: 1, transform: updateToastScale.to },
+});
+
+const pillStyles = stylex.create({
+  // Motion the Button sets none of, so a separate class is safe.
+  enter: {
+    animationName: { default: toastIn, [media.reducedMotion]: "none" },
+    animationDuration: motion.long,
+    animationTimingFunction: motion.ease,
+  },
+  // In the phone app header's brand row it sits after the title.
+  afterTitle: {
+    order: {
+      default: null,
+      [media.phone]: { default: null, ":is(.app-brand *)": 3 },
+    },
+  },
+  copy: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: space.s2,
+  },
+  line: {
+    maxWidth: "100%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontWeight: weight.medium,
+    lineHeight: leading.tight,
+  },
+  title: { fontSize: text.label, color: color.fg },
+  detail: { fontSize: text.meta, color: color.dim },
+  actions: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+});
 import { Tooltip } from "../ui/tooltip";
-import { IconArrowDownCircle } from "./icons";
+import { IconArrowDown } from "./icons";
 
 const styles = stylex.create({
   // The minibar's column gap is 4px; the update icon keeps a little more
@@ -22,12 +80,10 @@ const styles = stylex.create({
 interface Props {
   addHandler: (handler: (msg: WSServerMessage) => void) => () => void;
   // "card" is the standalone notice card. "pill" is the compact topbar
-  // variant that sits next to the brand logo on phones. "footer" is the
-  // desktop one: a small accent button beside Settings at the bottom of the
-  // sidebar, so the nudge lives in the chrome rather than floating over it.
-  // "icon" is the new layout's: one round accent button in the minibar, above
-  // your account, with the words in its tooltip.
-  variant?: "card" | "pill" | "footer" | "icon";
+  // variant that sits next to the brand logo on phones. "icon" is the
+  // desktop one: one round accent button in the minibar, above your account,
+  // with the words in its tooltip.
+  variant?: "card" | "pill" | "icon";
 }
 
 /** Grace before a forced update reloads a VISIBLE tab (hidden tabs reload
@@ -98,8 +154,8 @@ function os1Updates(): ShellUpdates | undefined {
  *
  * Acting is normally optional — new page loads already get the new build; this
  * just nudges already-open tabs — so it's non-blocking (it never covers the
- * composer). Desktop shows a button in the sidebar's account footer; phones
- * show a compact pill in the top bar, right after the brand logo.
+ * composer). Desktop shows a round button in the minibar; phones show a
+ * compact pill in the top bar, right after the brand logo.
  *
  * `force: true` broadcasts (POST /api/admin/frontend-reload — sent before a
  * server-side protocol change that old bundles can't follow) auto-reload
@@ -245,13 +301,9 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
           variant="primary"
           size="md"
           icon={
-            // An arrow in a ring, the mark of an update rather than a
-            // direction. The arrow drops out of the ring and lands again
-            // each time the pointer enters; the ring clips it.
-            <IconArrowDownCircle
-              size={22}
-              arrowClassName="motion-safe:[button:hover:not(:disabled)_&]:animate-arrow-drop"
-            />
+            // A plain arrow down. It drops out of its box and lands again
+            // each time the pointer enters.
+            <IconArrowDown size={22} arrowDrop />
           }
           onClick={refresh}
           disabled={refreshing}
@@ -262,44 +314,14 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
     );
   }
 
-  if (variant === "footer") {
-    const label = refreshing
-      ? restart
-        ? "Restarting…"
-        : "Refreshing…"
-      : forced
-        ? `Update ${secondsLeft}s`
-        : "Update";
-    const hint = forced
-      ? `Updating in ${secondsLeft}s. Click to refresh now.`
-      : restart
-        ? `${PRODUCT_NAME} ${shellVersion ?? "update"} is ready. Restart to install it.`
-        : `New update available${by ? ` (${by})` : ""}. Click to refresh.`;
-    return (
-      <Tooltip label={hint} side="top" multiline>
-        <Button
-          variant="primary"
-          size="sm"
-          className="animate-toast-in motion-reduce:animate-none"
-          onClick={refresh}
-          disabled={refreshing}
-          role="status"
-          aria-live="polite"
-          aria-label={hint}
-        >
-          {label}
-        </Button>
-      </Tooltip>
-    );
-  }
-
   if (variant === "pill") {
     return (
       <Button
         variant="primary"
         size="sm"
-        // In the phone app header's brand row it sits after the title.
-        className="animate-toast-in motion-reduce:animate-none phone:[.app-brand_&]:order-3"
+        className={
+          stylex.props(pillStyles.enter, pillStyles.afterTitle).className
+        }
         onClick={refresh}
         disabled={refreshing}
         role="status"
@@ -325,8 +347,8 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
 
   return (
     <div className={PERSISTENT_NOTICE_CARD} role="status" aria-live="polite">
-      <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
-        <span className="max-w-full truncate text-supporting font-medium leading-tight text-fg">
+      <div {...stylex.props(pillStyles.copy)}>
+        <span {...sx([pillStyles.line, pillStyles.title], SELECTABLE)}>
           {forced
             ? `Updating in ${secondsLeft}s…`
             : restart
@@ -335,13 +357,13 @@ export function UpdatePill({ addHandler, variant = "card" }: Props) {
         </span>
         {detail && (
           <Tooltip label={detail} side="top" multiline>
-            <span className="max-w-full truncate text-meta font-medium leading-tight text-dim">
+            <span {...stylex.props(pillStyles.line, pillStyles.detail)}>
               {detail}
             </span>
           </Tooltip>
         )}
       </div>
-      <div className="flex shrink-0 items-center gap-1">
+      <div {...stylex.props(pillStyles.actions)}>
         <Button
           variant="primary"
           size="sm"

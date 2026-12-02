@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import React, {
   useEffect,
   useEffectEvent,
@@ -7,7 +8,6 @@ import React, {
 } from "react";
 import { RowCardPopup } from "../components/SidebarRowCards";
 import { WsCardBody, WsMobileSheet } from "../components/sidebar/HoverCards";
-import { WorkerRows } from "../components/sidebar/WorkerRows";
 import { WsDetails } from "../components/sidebar/WsDetails";
 import { WorkspaceRow } from "../components/sidebar/WorkspaceRow";
 import { blockingOverlayOpen } from "../lib/blocking-overlay";
@@ -21,7 +21,6 @@ import { sessionHasWorkspace } from "../lib/session-workspace";
 import { absoluteLink, copyToClipboard, sessionPath } from "../lib/share-link";
 import { matchesShortcut } from "../lib/shortcuts";
 import { getLane } from "../lib/lanes";
-import { useNewLayoutPref } from "../lib/new-layout-pref";
 import { isClaimed, ownedBy } from "../lib/sidebar-lanes";
 import { unreadChatsInOrder } from "../lib/unread-chats";
 import { previewSidebarSelection } from "../lib/sidebar-selection";
@@ -42,11 +41,7 @@ import {
 } from "../lib/sidebar-swipe";
 import type { Props, SidebarHandle, WsRow } from "../lib/sidebar-types";
 import { pickUnreadWorkspaceSession } from "../lib/sidebar-unread-session";
-import {
-  workerTreeOrder,
-  workspaceMainSession,
-  type WorkspaceSubagent,
-} from "../lib/sidebar-workspaces";
+import { workspaceMainSession } from "../lib/sidebar-workspaces";
 import { SNOOZE_SOMEDAY, clearSnooze, setSnooze } from "../lib/snoozes";
 import type { UnifiedSession, Workspace } from "../lib/types";
 import { useConfirm } from "../ui/confirm";
@@ -59,6 +54,12 @@ import {
   setRowColor,
   useRowColors,
 } from "../lib/row-colors";
+import { space } from "../ui/tokens.stylex";
+
+// Stretched over the hover card's 12px padding (see the wrapper below).
+const styles = stylex.create({
+  cardBleed: { margin: `calc(-1 * ${space.s12})`, padding: space.s12 },
+});
 
 interface WorkspaceControllerIdentity {
   currentUser: string;
@@ -74,9 +75,6 @@ interface WorkspaceControllerData {
   reads: Record<string, string>;
   activeSnoozeKeys: Set<string>;
   snoozes: Record<string, string>;
-  /** Every workspace's unarchived workers, listed under its row while it is
-   *  selected. */
-  subagentsByWorkspaceId: ReadonlyMap<string, readonly WorkspaceSubagent[]>;
 }
 
 interface WorkspaceControllerState {
@@ -169,7 +167,6 @@ export function useSidebarWorkspaceController({
     reads,
     activeSnoozeKeys,
     snoozes,
-    subagentsByWorkspaceId,
   },
   state: {
     selectedId,
@@ -228,7 +225,6 @@ export function useSidebarWorkspaceController({
 
   const wsSwipeOffset = useRef(0);
   const rowColors = useRowColors();
-  const newLayout = useNewLayoutPref();
 
   function deleteDraftWsRow(row: WsRow) {
     const ws = row.workspace;
@@ -830,12 +826,6 @@ export function useSidebarWorkspaceController({
               : setEditingSessionId(null),
         }
       : null;
-    // The workers this workspace delegated to, nested under its row while it
-    // is the one open: the sidebar is where you hop down into one.
-    const workers =
-      active && row.workspace
-        ? workerTreeOrder(subagentsByWorkspaceId.get(row.workspace.id) ?? [])
-        : [];
 
     return (
       <React.Fragment key={row.key}>
@@ -967,11 +957,6 @@ export function useSidebarWorkspaceController({
             onKeepInSidebar: () => onSetStatus(row.sessions, "mine"),
           }}
         />
-        <WorkerRows
-          items={workers}
-          selectedId={selectedId}
-          onOpen={openSidebarSession}
-        />
       </React.Fragment>
     );
   }
@@ -1019,7 +1004,7 @@ export function useSidebarWorkspaceController({
                 inside it. */}
             <div
               ref={wsCardRef}
-              className="-m-3 p-3"
+              {...stylex.props(styles.cardBleed)}
               onMouseEnter={cancelWsHoverTimers}
               onMouseLeave={scheduleWsHoverClose}
             >
@@ -1034,11 +1019,7 @@ export function useSidebarWorkspaceController({
                   closeWsHover();
                   openSidebarSession(session);
                 }}
-                details={
-                  newLayout ? (
-                    <WsDetails row={wsHover.row} onClose={closeWsHover} />
-                  ) : undefined
-                }
+                details={<WsDetails row={wsHover.row} onClose={closeWsHover} />}
               />
             </div>
           </RowCardPopup>
