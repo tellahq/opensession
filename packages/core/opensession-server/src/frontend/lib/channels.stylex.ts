@@ -88,6 +88,8 @@ export const channelScale = stylex.defineConsts({
   faceOverlap: "-4px",
   /** A message's picture in a feed workspace's Slack pane. */
   paneAvatar: "28px",
+  /** Your picture on the phone list's You row (YouMenu). */
+  youAvatarRow: "28px",
   /** The emoji picker: nine ~36px cells and their gaps, inside the window. */
   emojiPopupWidth: "356px",
   emojiPopupMax: "calc(100vw - 16px)",

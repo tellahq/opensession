@@ -1,3 +1,4 @@
+import { applyMediaSize, mediaSizeFromSrc } from "../lib/media-size";
 import * as stylex from "@stylexjs/stylex";
 import { sx, type Styles } from "../ui/sx";
 import { useAgentMessageSummary } from "../hooks/useAgentMessageSummary";
@@ -1241,13 +1242,20 @@ export function EntryImages({
     >
       {images.map((raw, i) => {
         const src = resolveEntryImageSrc(raw, sessionId);
+        // A still the server measured holds its box before it loads
+        // (lib/media-size.ts, `.md-sized` in base-markdown.css). Pictures a
+        // person sent keep their own preview height and tiles.
+        const size = above ? null : mediaSizeFromSrc(raw);
         return (
           <a
             key={i}
             href={src}
             target="_blank"
             rel="noopener noreferrer"
-            className="md-image-link"
+            className={size ? "md-image-link md-sized" : "md-image-link"}
+            ref={(el) => {
+              if (el && size) applyMediaSize(el, size);
+            }}
           >
             {/* md-image is what opens the lightbox (MediaLightbox.tsx). */}
             <img

@@ -220,4 +220,6 @@ export const sidebarScroll = stylex.defineConsts({
 export const updateToastScale = stylex.defineConsts({
   from: "translateY(12px) scale(0.97)",
   to: "translateY(0) scale(1)",
+  /** A forced update's countdown, "30s" at its widest (UpdatePill). */
+  countdown: "3ch",
 });

@@ -58,6 +58,31 @@ function providerLabel(id: string): string {
   return id;
 }
 
+const DEFAULT_LABEL_KEY = "opensession-sandbox-default-label:";
+
+/** The menu's label the last time the row loaded, or what a new install
+ *  shows: everything on this machine. */
+function readSandboxDefaultLabel(scope: Scope): string {
+  try {
+    const stored = localStorage.getItem(DEFAULT_LABEL_KEY + scope);
+    if (stored) return stored;
+  } catch {
+    // Unreadable storage: fall through to the install default.
+  }
+  return scope === "personal"
+    ? `Organization default · ${providerLabel("none")}`
+    : providerLabel("none");
+}
+
+function rememberSandboxDefaultLabel(scope: Scope, label: string): void {
+  try {
+    if (localStorage.getItem(DEFAULT_LABEL_KEY + scope) !== label)
+      localStorage.setItem(DEFAULT_LABEL_KEY + scope, label);
+  } catch {
+    // Private mode: the next load shows the install default while it loads.
+  }
+}
+
 function SandboxDefaultRow({ scope }: { scope: Scope }) {
   const user = getCurrentUser();
   const [status, setStatus] = useState<SandboxStatusInfo | null>(null);
@@ -80,15 +105,54 @@ function SandboxDefaultRow({ scope }: { scope: Scope }) {
     }
   }, [scope, user]);
 
+  // Remember what the menu says, for the next load's placeholder.
+  useEffect(() => {
+    const defaults = status?.defaults;
+    if (!defaults) return;
+    const workspace = defaults.workspace || "none";
+    const value =
+      scope === "workspace" ? workspace : defaults.personal || "workspace";
+    rememberSandboxDefaultLabel(
+      scope,
+      value === "workspace"
+        ? `Organization default · ${providerLabel(workspace)}`
+        : providerLabel(value),
+    );
+  }, [status, scope]);
+
+  const selectLabel = `${scope === "personal" ? "Personal" : "Workspace"} default environment`;
   if (!status?.defaults) {
+    if (loadError)
+      return (
+        <SettingRow
+          title={scope === "personal" ? "Runs in" : "Default sandbox"}
+          desc={loadError}
+          control={<span {...stylex.props(styles.hint)}>Unavailable</span>}
+        />
+      );
+    // The menu it will be, disabled, showing what it showed last time: a
+    // "Loading…" word in its place was a third of its width, so on a phone
+    // the loaded menu wrapped onto a line of its own and pushed the page
+    // down (see readSandboxDefaultLabel).
+    const pending = readSandboxDefaultLabel(scope);
     return (
       <SettingRow
-        title={scope === "personal" ? "Runs in" : "Default sandbox"}
-        desc={loadError}
+        title={scope === "personal" ? "Runs in" : "New sessions run in"}
+        desc={
+          scope === "personal" ? undefined : (
+            <span {...stylex.props(styles.repoText)}>
+              <span>For everyone in the organization.</span>
+            </span>
+          )
+        }
         control={
-          <span {...stylex.props(styles.hint)}>
-            {loadError ? "Unavailable" : "Loading…"}
-          </span>
+          <Select
+            label={selectLabel}
+            value="pending"
+            options={[{ value: "pending", label: pending }]}
+            onChange={() => {}}
+            disabled
+          />
         }
       />
     );
@@ -202,7 +266,7 @@ function SandboxDefaultRow({ scope }: { scope: Scope }) {
       control={
         <div {...stylex.props(saving ? styles.saving : null)}>
           <Select
-            label={`${scope === "personal" ? "Personal" : "Workspace"} default environment`}
+            label={selectLabel}
             value={value}
             options={options}
             onChange={(next) => void save(next)}

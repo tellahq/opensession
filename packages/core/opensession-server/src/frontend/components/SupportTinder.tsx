@@ -118,8 +118,11 @@ const styles = stylex.create({
     lineHeight: leading.label,
     color: color.dim,
   },
+  // The column's full width, as the deck and the error that replace it are,
+  // so the words are swapped in one box rather than the box resizing.
   dealing: {
     display: "flex",
+    alignSelf: "stretch",
     flex: "1 1 0%",
     alignItems: "center",
     justifyContent: "center",

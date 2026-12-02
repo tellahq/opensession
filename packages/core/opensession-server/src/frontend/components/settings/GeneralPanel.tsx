@@ -19,7 +19,6 @@ import { ListRow } from "../../ui/list-row";
 import { pickFiles } from "../../lib/file-picker";
 import {
   SettingCard,
-  SettingCardSkeleton,
   SettingRow,
   SettingRowControl,
   SettingRowDescription,
@@ -207,11 +206,16 @@ export function OrganizationProfileSection({
   ).toUpperCase();
   const showIcon = !!settings?.organizationIconUrl && !iconFailed;
   const fallbackColor = repoColor(settings?.organizationName || "organization");
+  // Until the settings arrive the card is drawn as it will be, its controls
+  // disabled: a two-row skeleton stood in for four rows whose fields wrap
+  // under their titles on a phone, so Sign-in and everything below it fell
+  // by a third of the screen when the card landed.
+  const locked = busy || !settings;
   const iconEditor = (
     <div {...stylex.props(overlayActionMarker, styles.iconEditor)}>
       <ListRow
         variant="bare"
-        disabled={busy}
+        disabled={locked}
         onClick={() =>
           void pickFiles({ multiple: false, accept: "image/*" }).then(
             ([file]) => {
@@ -269,7 +273,7 @@ export function OrganizationProfileSection({
       data-setup-field="org-name"
       value={draft}
       maxLength={80}
-      disabled={busy}
+      disabled={locked}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => void commitName()}
       onKeyDown={(event) => {
@@ -285,7 +289,7 @@ export function OrganizationProfileSection({
     <>
       {loadError && !settings ? (
         <InlineAlert onRetry={() => void load()}>{loadError}</InlineAlert>
-      ) : settings ? (
+      ) : (
         <>
           <SettingCard xstyle={onboarding ? styles.onboardingCard : null}>
             {onboarding ? (
@@ -328,8 +332,6 @@ export function OrganizationProfileSection({
             )}
           </SettingCard>
         </>
-      ) : (
-        <SettingCardSkeleton rows={2} label="Loading organization settings" />
       )}
     </>
   );
@@ -376,12 +378,11 @@ function SignInSection() {
   return (
     <div {...stylex.props(styles.signIn)}>
       <SettingsGroupLabel>Sign-in</SettingsGroupLabel>
-      {!github ? (
-        failed ? (
-          <InlineAlert>Couldn&rsquo;t load sign-in settings.</InlineAlert>
-        ) : (
-          <SettingCardSkeleton rows={1} label="Loading sign-in" />
-        )
+      {/* While it loads, the row as it will be with nothing pressed: the
+          one-line skeleton was shorter than the row, whose switch wraps
+          under its words on a phone. */}
+      {!github && failed ? (
+        <InlineAlert>Couldn&rsquo;t load sign-in settings.</InlineAlert>
       ) : (
         <SettingCard>
           <SettingRow>
@@ -395,19 +396,19 @@ function SignInSection() {
             <SettingRowControl>
               <Segmented
                 label="Sign in with"
-                value={github.userPrAuth ? "github" : "none"}
+                value={github ? (github.userPrAuth ? "github" : "none") : null}
                 onValueChange={(value) => void select(value)}
               >
                 <SegmentedOption
                   value="none"
-                  disabled={saving}
+                  disabled={saving || !github}
                   xstyle={styles.signInOption}
                 >
                   None
                 </SegmentedOption>
                 <SegmentedOption
                   value="github"
-                  disabled={saving}
+                  disabled={saving || !github}
                   xstyle={styles.signInOption}
                 >
                   GitHub

@@ -1,5 +1,6 @@
 import { repoLabel } from "../lib/repo-label";
 import React, { useEffect, useEffectEvent, useState, useRef } from "react";
+import { preloadDiffHighlighter } from "../lib/diff-highlighter";
 import * as stylex from "@stylexjs/stylex";
 import { createPortal } from "react-dom";
 import type {
@@ -167,6 +168,11 @@ export function DiffPanel({
   gitRefreshTick,
   onShareShipped,
 }: Props) {
+  // Fetch the diff highlighter while the patch is still on its way
+  // (lib/diff-highlighter.ts).
+  useEffect(() => {
+    void preloadDiffHighlighter();
+  }, []);
   const [active, setActive] = useState(0);
   const [view, setView] = useState<"files" | "flow">("files");
   // Sidebar Changes is another code viewer, not a reduced diff. It reads and

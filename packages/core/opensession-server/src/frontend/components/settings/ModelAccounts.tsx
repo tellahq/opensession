@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { useRememberedHeight } from "../../hooks/useRememberedHeight";
 import { usePeople } from "../../lib/people";
 import {
   AUTOMATIONS_ACCOUNT_OWNER,
@@ -1628,6 +1629,12 @@ export function ProviderAccountsSection({
     codex.accounts?.length === 0 &&
     xai.accounts?.length === 0;
   const refreshing = claude.refreshing || codex.refreshing || xai.refreshing;
+  // The card loads at the height it had last time, so what is under it does
+  // not move when the accounts arrive.
+  const { ref: accountsRef, reserved: accountsReserved } = useRememberedHeight(
+    onboarding ? "settings-accounts-onboarding" : "settings-accounts",
+    !loading,
+  );
 
   function refreshUsage() {
     void Promise.allSettled([
@@ -1757,7 +1764,15 @@ export function ProviderAccountsSection({
         </Modal.Content>
       </Modal.Root>
 
-      <SettingCard xstyle={onboarding ? styles.onboardingCard : null}>
+      <SettingCard
+        ref={accountsRef}
+        xstyle={onboarding ? styles.onboardingCard : null}
+        style={
+          loading && accountsReserved
+            ? { minHeight: accountsReserved }
+            : undefined
+        }
+      >
         {loading ? (
           <LoadingState placement="row">Loading accounts…</LoadingState>
         ) : empty ? (

@@ -1448,6 +1448,15 @@ export function AppContent({
                 >
                   <PaneTopRow
                     strip={tabStripShown && renderTabBar(null)}
+                    // A session or a workspace's conversation always draws
+                    // a strip on desktop, from its first tab, which needs the
+                    // list. A review may have no tab (a PR review's own
+                    // workspace), so it reserves nothing.
+                    stripPending={
+                      loading &&
+                      (route.view === "session" ||
+                        (route.view === "workspace" && route.tab !== "review"))
+                    }
                     pageRow={plainTitleRow}
                     sidebarCollapsed={sidebarCollapsed}
                   >

@@ -83,11 +83,15 @@ export function AppMobileHeader({
 }: AppMobileHeaderProps) {
   // Home, Feed, a session and Support: the bar floats over the content.
   // Support scrolls under the bar like a session does: the queue under its
-  // large title, a ticket under its subject.
+  // large title, a ticket under its subject. A workspace link is a session
+  // too: it opens on the workspace's session once the list arrives, so a
+  // docked bar there took 48px only to hand them back, and the whole pane
+  // jumped up under the reader as the splash lifted.
   const floating =
     route.view === "prs" ||
     route.view === "feed" ||
     route.view === "session" ||
+    (route.view === "workspace" && route.tab !== "review") ||
     route.view === "plain";
   return (
     <>

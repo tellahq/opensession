@@ -64,7 +64,7 @@ import { Dot } from "../ui/status";
 import { Checkbox } from "../ui/checkbox";
 import { useResolvedTheme } from "./CodeHighlight";
 import { Spinner } from "../ui/spinner";
-import { EmptyState, InlineAlert } from "../ui/state";
+import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
 import { Menu, MENU_ICON } from "../ui/menu";
 import { useConfirm } from "../ui/confirm";
 import { toast } from "../ui/toast";
@@ -84,6 +84,7 @@ import {
   diffAppearanceOptions,
 } from "../lib/commentable-diff-appearance";
 import { ensureDiffLanguages } from "../lib/diff-languages";
+import { useDiffHighlighterReady } from "../lib/diff-highlighter";
 import { focusStyles } from "../ui/focus-styles";
 import { reviewRow } from "../lib/review-row";
 import {
@@ -257,6 +258,7 @@ export function CommentableDiff({ patch, options }: Props) {
   const resolvedTheme = useResolvedTheme();
   const theme = codeTheme === "system" ? resolvedTheme : codeTheme;
   const surfaceStyle = diffSurfaceStyle(theme, resolvedTheme);
+  const highlighterReady = useDiffHighlighterReady(theme);
   // Parse once per patch and visible order, not once per render: a fresh parse
   // hands every FileDiff a new object, and FileDiff then redraws the whole
   // file, which on a phone throws the reader's scroll position. The compiler
@@ -624,6 +626,13 @@ export function CommentableDiff({ patch, options }: Props) {
 
   if (files.length === 0) {
     return <EmptyState>Nothing to display</EmptyState>;
+  }
+  // An open file draws nothing until the highlighter is attached, then its
+  // body lands at full height and pushes every file under it down. Hold the
+  // list back until then so it arrives once, at its final size
+  // (lib/diff-highlighter.ts). A list of closed headers has nothing to wait for.
+  if (!highlighterReady && mountRank.size > 0) {
+    return <LoadingState>Loading changes…</LoadingState>;
   }
 
   const renderFile = (file: FileDiffMetadata, i: number) => {

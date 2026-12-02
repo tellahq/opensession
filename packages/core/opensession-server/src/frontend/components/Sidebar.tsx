@@ -165,6 +165,7 @@ import {
   space,
 } from "../ui/tokens.stylex";
 import { sidebarScroll } from "../lib/sidebar.stylex";
+import { useRememberedHeight } from "../hooks/useRememberedHeight";
 
 // Re-exported for App.tsx, which holds the sidebar ref.
 export type { SidebarHandle } from "../lib/sidebar-types";
@@ -221,6 +222,9 @@ const styles = stylex.create({
   },
   // Longhands, so they outrank the skeleton's own padding shorthands.
   skeleton: { paddingTop: space.s8, paddingBottom: space.s8 },
+  // Held at the list's remembered height until it settles (the height is
+  // inline); the rows past it are clipped rather than pushing below.
+  listReserved: { overflow: "hidden", flexShrink: 0 },
   skeletonRow: {
     paddingLeft: { default: space.s10, [media.phone]: space.s8 },
     paddingRight: { default: space.s10, [media.phone]: space.s8 },
@@ -229,11 +233,13 @@ const styles = stylex.create({
   },
   // An empty state inset into the rail. Longhands, so they outrank the
   // state's own padding block and gap.
+  // The air is padding, not margin: a margin on the list's last child
+  // collapses out past its bottom, so the list's remembered height came up
+  // short of the room it really takes.
   empty: {
     marginInline: space.s16,
-    marginBlock: space.s32,
-    paddingTop: space.s0,
-    paddingBottom: space.s0,
+    paddingTop: space.s32,
+    paddingBottom: space.s32,
   },
   emptyTight: { rowGap: space.s6, columnGap: space.s6 },
   emptyPhone: { paddingTop: space.s48, paddingBottom: space.s48 },
@@ -294,6 +300,17 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     navigation.openSession(session.id);
   };
   const isPhone = useIsPhone();
+  // The list's loading rows take the room the list took last time, so the
+  // rows, Archived and the setup card under it stay put when it arrives.
+  // The list is whole once the workspaces have landed as well as the
+  // sessions: an empty filter's "No matching workspaces" only shows then.
+  const sessionListLoading = sessionsLoading && sessions.length === 0;
+  const sessionListSettled = !sessionsLoading && workspaceDataReady;
+  const { ref: sessionListRef, reserved: sessionListReserved } =
+    useRememberedHeight(`sidebar-list:${place ?? "all"}`, sessionListSettled);
+  // Held until the workspaces are in too: sessions without their groups
+  // lay out taller than the grouped list that follows a moment later.
+  const sessionListHeld = !sessionListSettled && sessionListReserved !== null;
   const [search, setSearch] = useState("");
   const peopleActivityNow = useSidebarPeopleActivityNow(sessions);
   // Groups are collapsed by default; the expanded set persists per browser
@@ -1681,7 +1698,17 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
             )}
             {workspacesOpen && listsSessions && (
               <div
-                {...stylex.props(sidebarStyles.list, styles.listNoBand)}
+                ref={sessionListRef}
+                {...stylex.props(
+                  sidebarStyles.list,
+                  styles.listNoBand,
+                  sessionListHeld && styles.listReserved,
+                )}
+                style={
+                  sessionListHeld
+                    ? { height: sessionListReserved ?? undefined }
+                    : undefined
+                }
                 data-sidebar-list
               >
                 {/* Needs you heads your own list. A borrowed lens is someone
@@ -1692,7 +1719,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                     onClick={navigation.openNeedsYou}
                   />
                 )}
-                {sessionsLoading && sessions.length === 0 && (
+                {sessionListLoading && (
                   <ListSkeleton
                     variant="bare"
                     rows={8}

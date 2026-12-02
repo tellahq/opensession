@@ -30,7 +30,9 @@ import {
   asksLabel,
   ideasOf,
   plainText,
+  readRoadmapHeaderMemo,
   readRoadmapScope,
+  saveRoadmapHeaderMemo,
   saveRoadmapScope,
   scopeLabel,
   scopeProduct,
@@ -409,6 +411,22 @@ export function Roadmap({
     kind === "idea" ? roadmap?.ideas.find((i) => i.id === selected) : undefined;
   // An open initiative or idea narrows the header: its actions go short.
   const compact = phone || !!initiative || !!idea;
+  const newIdeas = view
+    ? view.ideas.filter((i) => i.status === "new").length
+    : null;
+  // The header's words from the last visit stand in while the roadmap loads
+  // (lib/roadmap-view.ts RoadmapHeaderMemo), so nothing in it moves when the
+  // data lands.
+  const [headerMemo] = useState(() => readRoadmapHeaderMemo(scope));
+  const shownScopeLabel = roadmap ? scopeLabel(roadmap, active) : null;
+  useEffect(() => {
+    if (shownScopeLabel === null || newIdeas === null) return;
+    saveRoadmapHeaderMemo(active, {
+      scopeLabel: shownScopeLabel,
+      newIdeas,
+    });
+  }, [active, shownScopeLabel, newIdeas]);
+  const ideasCount = newIdeas ?? headerMemo.newIdeas;
 
   return (
     <div {...stylex.props(styles.page)}>
@@ -416,7 +434,7 @@ export function Roadmap({
         title="Roadmap"
         controls={
           <div {...stylex.props(styles.actions)}>
-            {roadmap && (
+            {roadmap ? (
               <ProductMenu
                 roadmap={roadmap}
                 scope={active}
@@ -424,6 +442,10 @@ export function Roadmap({
                 onNew={() => setProductDialog("new")}
                 onEdit={setProductDialog}
               />
+            ) : (
+              <Button variant="ghost" size="sm" caret disabled>
+                {headerMemo.scopeLabel}
+              </Button>
             )}
             <Segmented
               label="Roadmap view"
@@ -436,9 +458,7 @@ export function Roadmap({
               <SegmentedOption value="plan">Plan</SegmentedOption>
               <SegmentedOption value="ideas">
                 Ideas
-                {view
-                  ? ` ${view.ideas.filter((i) => i.status === "new").length || ""}`
-                  : ""}
+                {ideasCount ? ` ${ideasCount}` : ""}
               </SegmentedOption>
             </Segmented>
           </div>

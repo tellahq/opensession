@@ -595,6 +595,35 @@ html[data-theme="light"] .composer-hl .cmp-fence {
     max-height: 400px;
   }
 }
+/* A still whose pixel size the server read (transcript-media.ts writes it
+   into the URL, markdown.ts puts it on the link as --media-w/--media-h)
+   holds its box from the first paint: the link takes the width the loaded
+   picture would (its own width, the column, or the height cap times its
+   ratio, whichever is least) and the picture fills it at its ratio. Without
+   it the image was a zero-height box until the file arrived, then grew and
+   pushed the transcript under it down. A tile in a grid keeps its column's
+   width (the grid rule below is more specific). */
+.md-image-link.md-sized {
+  --media-cap: 360px;
+  width: min(
+    100%,
+    calc(var(--media-w) * 1px),
+    calc(var(--media-cap) * var(--media-w) / var(--media-h))
+  );
+}
+.md-figure .md-image-link.md-sized {
+  --media-cap: 480px;
+}
+@media (max-width: 720px) {
+  .md-figure .md-image-link.md-sized {
+    --media-cap: 400px;
+  }
+}
+.md-image-link.md-sized > .md-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--media-w) / var(--media-h);
+}
 /* Two or more session images in a row (markdown.ts groupSessionImageRuns):
    a batch of screenshots reads as a contact sheet, each tile a figure with
    its caption, rather than a stack one viewport tall per image. Two columns

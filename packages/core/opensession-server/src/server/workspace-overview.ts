@@ -111,7 +111,11 @@ export async function isWorkspaceArtifact(
   if (featured.has(src)) return true;
   if (src.startsWith("data:") || src.startsWith("os-blob:")) return true;
   if (src.startsWith("/api/sessions/")) return true;
-  const local = src.match(/^(?:\/[a-z-]+)?\/media\?path=([^&]+)$/i);
+  // A still's URL may carry its pixel size after the path
+  // (transcript-media.ts mediaUrlFor).
+  const local = src.match(
+    /^(?:\/[a-z-]+)?\/media\?path=([^&]+)(?:&size=\d+x\d+)?$/i,
+  );
   if (!local) return false;
   let path: string;
   try {

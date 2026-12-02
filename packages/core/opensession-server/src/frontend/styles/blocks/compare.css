@@ -47,6 +47,23 @@
   height: auto;
   pointer-events: none;
 }
+/* Stills whose pixel size the server read (lib/media-size.ts) hold their
+   boxes before they load: the swipe box takes the width the before still
+   will, and each still keeps its ratio, so the block does not grow from
+   nothing when the files arrive. */
+.md-compare.md-sized {
+  width: min(
+    100%,
+    calc(var(--media-w) * 1px),
+    calc(480px * var(--media-w) / var(--media-h))
+  );
+}
+.md-compare-img.md-sized {
+  aspect-ratio: var(--media-w) / var(--media-h);
+}
+.md-compare .md-compare-before.md-sized {
+  width: 100%;
+}
 /* A transcript image's margin (`.markdown img`) would leave a strip of the
    box above and below the stills. Its edge goes too: with the stills stacked,
    two would double up where the after still shows, so the box draws one over
@@ -197,6 +214,13 @@
   background: var(--bg-panel);
   pointer-events: auto;
   cursor: zoom-in;
+}
+.md-compare-wrap[data-mode="two-up"] .md-compare-img.md-sized {
+  width: min(
+    100%,
+    calc(var(--media-w) * 1px),
+    calc(480px * var(--media-w) / var(--media-h))
+  );
 }
 .md-compare-wrap[data-mode="two-up"] .md-compare::after {
   display: none;

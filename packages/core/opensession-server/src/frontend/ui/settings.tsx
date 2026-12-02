@@ -249,7 +249,7 @@ export function SettingCard({
   xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+}: React.ComponentProps<"div"> & XstyleProp) {
   return (
     <div
       {...SURFACE}

@@ -13,6 +13,7 @@ import { Select, SettingRow } from "./shared";
 import { InlineAlert } from "../../ui/state";
 import { ReposSection } from "../SetupRepos";
 import {
+  cachedRepos,
   configuredNewSessionRepo,
   fetchRepos,
   fetchWorktreeSettings,
@@ -139,8 +140,12 @@ export function SharedCheckoutSetting() {
  * (Settings → Preferences overrides this).
  */
 export function DefaultRepoRow() {
-  const [repos, setRepos] = useState<RepoInfo[]>([]);
-  const [value, setValue] = useState("");
+  // Start from the list and choice this browser saw last, so the menu shows
+  // its repository at its width from the first paint. An empty menu here
+  // widened when the list arrived, which on a phone moved it onto a line of
+  // its own under the row's words.
+  const [repos, setRepos] = useState<RepoInfo[]>(cachedRepos);
+  const [value, setValue] = useState(configuredNewSessionRepo);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     // fetchRepos carries the setting alongside the list, so one load fills

@@ -10,6 +10,7 @@ import {
 import {
   refChipText,
   refLabel,
+  refState,
   refTone,
   summarizePrSeries,
   worstPrRef,
@@ -1643,6 +1644,38 @@ export function PrStatusBar({
             onToggle={surfaceToggle.onToggle}
           />
         )}
+      </div>
+    );
+  }
+
+  // The PR's details are still on their way, but the session list already
+  // names it: draw its button from that ref, so the window row does not
+  // gain a button after it has painted and slide Share and the rest of the
+  // row left under the reader's pointer.
+  const pendingRef =
+    !pr && prResource.isLoading && presented?.source === "primary"
+      ? presented
+      : undefined;
+  if (variant === "header" && surfaceToggle && pendingRef?.number) {
+    return (
+      <div {...stylex.props(prBarStyles.head)}>
+        <PrRefChips
+          refs={siblings}
+          maxInline={0}
+          primaryRepo={primaryRepoId}
+          onOpen={onOpenPrTab}
+        />
+        <PrSurfaceButton
+          pr={{
+            number: pendingRef.number,
+            state: pendingRef.state ?? "OPEN",
+            isDraft: !!pendingRef.isDraft,
+          }}
+          tone={refTone(pendingRef)}
+          label={refState(pendingRef)}
+          pressed={surfaceToggle.pressed}
+          onToggle={surfaceToggle.onToggle}
+        />
       </div>
     );
   }

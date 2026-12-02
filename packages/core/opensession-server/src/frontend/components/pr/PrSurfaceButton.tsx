@@ -21,7 +21,9 @@ export function PrSurfaceButton({
   pressed,
   onToggle,
 }: {
-  pr: PrDetails;
+  /** Only what the button draws, so the session list's ref of the PR can
+   *  stand in while its details load. */
+  pr: Pick<PrDetails, "number" | "state" | "isDraft">;
   tone: PrTone;
   /** The headline, as the strip would say it ("Ready to merge"). */
   label: string;
