@@ -121,6 +121,7 @@ import {
   IconPin,
   IconPeople,
   IconSearch,
+  IconFile,
   IconX,
 } from "../icons";
 import { ChannelCallButton } from "./ChannelCallButton";
@@ -161,6 +162,7 @@ const PIN_GLYPH = <IconPin size={22} />;
 const DOWN_GLYPH = <IconArrowDown size={20} />;
 const UP_GLYPH = <IconArrowUp size={20} />;
 const SEARCH_GLYPH = <IconSearch size={20} />;
+const FILE_GLYPH = <IconFile size={20} aria-hidden />;
 
 function MessageList({
   state,
@@ -1485,6 +1487,24 @@ function ConversationView({
                         <Menu.Label>Search in conversation</Menu.Label>
                       </Menu.Item>
                     )}
+                    {head?.kind === "dm" &&
+                      listed?.userId && (
+                        // Slack's Files tab in a direct message: what was
+                        // shared here, newest first.
+                        <Menu.Item
+                          onClick={() =>
+                            navigate({
+                              view: "channels",
+                              page: "search",
+                              query: `in:<@${listed.userId}>`,
+                              searchTab: "files",
+                            })
+                          }
+                        >
+                          {FILE_GLYPH}
+                          <Menu.Label>Files</Menu.Label>
+                        </Menu.Item>
+                      )}
                     <Menu.Item
                       onClick={() => openConversationInSlack(channelId)}
                     >
