@@ -567,6 +567,20 @@ export function remindMessage(
   });
 }
 
+const customEmojiSchema = z.object({
+  emoji: z.array(z.object({ name: z.string(), url: z.string() })),
+});
+
+/** The workspace's own emoji, by name and image. */
+export async function fetchCustomEmoji(): Promise<
+  z.infer<typeof customEmojiSchema>["emoji"]
+> {
+  const reply = await request<unknown>("/slack/emoji", {
+    label: "Couldn't load your workspace's emoji",
+  });
+  return customEmojiSchema.parse(reply).emoji;
+}
+
 /** You: your card, status, and whether you set yourself away. */
 export function fetchSelf(): Promise<SlackSelf> {
   return request<SlackSelf>("/slack/me", {

@@ -249,9 +249,19 @@ export const text = stylex.defineConsts({
 /**
  * Line heights, as unitless ratios. `label` is every single-line control
  * label (buttons, chips, tabs): 18.6px on a 13px label, 21.4px on a 15px one.
+ *
+ * Unlike the other scales these are `defineVars`, so a surface can retune
+ * the whole rhythm under it with `stylex.createTheme`: Settings sets every
+ * step to body leading and its titles to `title` (`settingsLeading` in
+ * lib/settings.stylex.ts). The defaults are the values everywhere else.
  */
-export const leading = stylex.defineConsts({
+export const leading = stylex.defineVars({
   label: "calc(1.25 / 0.875)",
+  /** The browser's own line, which a `<button>` row keeps from its UA font. */
+  normal: "normal",
+  /** A title's line: its surface's by default, `title` where a surface sets
+   *  a compact title rhythm (Settings). */
+  heading: "inherit",
   /** One line exactly the size of the type: a single-line input centred in
    *  its box. */
   none: "1",
@@ -658,6 +668,14 @@ export const geometry = stylex.defineConsts({
   gridCellMax: "420px",
   /** A divider rule. */
   hairline: "1px",
+  /** Where a transcript step row's words start: its 4px inset, the 22px
+   *  glyph slot (`size-step-glyph`) and the 8px gap. */
+  stepTextIndent: "34px",
+  /** The thumbnails under a run of tool steps: tall enough to tell one
+   *  screenshot from the next, short enough that a run stays one line of
+   *  pictures. */
+  runThumbHeight: "72px",
+  runThumbMaxWidth: "160px",
   /** A select's popup is never narrower than its trigger. */
   anchorWidth: "var(--anchor-width)",
   /** A searchable list: room for a query even off a narrow trigger. */
@@ -1023,6 +1041,9 @@ export const sidebarScale = stylex.defineConsts({
   rowPadCompact: "4px",
   toolPad: "5px",
   toolPadCompact: "4px",
+  /** Channels' conversation rows: Slack's tight list, 30px and 28px. */
+  channelPad: "4px",
+  channelPadCompact: "3px",
   lineHeight: "36px",
   lineHeightCompact: "30px",
   caption: "28px",

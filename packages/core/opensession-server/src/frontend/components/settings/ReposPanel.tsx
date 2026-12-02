@@ -25,8 +25,6 @@ import {
 import { RepoTile } from "../RepoTile";
 import { Radio, RadioGroup } from "../../ui/radio";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "../../ui/sx";
-import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   controlHeight,
@@ -36,6 +34,7 @@ import {
   space,
   text,
   weight,
+  leading,
 } from "../../ui/tokens.stylex";
 
 export function SharedCheckoutSetting() {
@@ -111,9 +110,7 @@ export function SharedCheckoutSetting() {
           <label {...stylex.props(styles.choice)}>
             <Radio value="shared" {...stylex.props(styles.radio)} />
             <span {...stylex.props(styles.choiceText)}>
-              <span {...sx(styles.choiceTitle, SETTINGS_TITLE)}>
-                Local checkout
-              </span>
+              <span {...stylex.props(styles.choiceTitle)}>Local checkout</span>
               <span {...stylex.props(styles.choiceDescription)}>
                 Sessions share one checkout and edit it directly.
               </span>
@@ -122,7 +119,7 @@ export function SharedCheckoutSetting() {
           <label {...stylex.props(styles.choice, styles.choiceAfterFirst)}>
             <Radio value="worktree" {...stylex.props(styles.radio)} />
             <span {...stylex.props(styles.choiceText)}>
-              <span {...sx(styles.choiceTitle, SETTINGS_TITLE)}>
+              <span {...stylex.props(styles.choiceTitle)}>
                 Separate pull request branch
               </span>
               <span {...stylex.props(styles.choiceDescription)}>
@@ -288,6 +285,7 @@ const styles = stylex.create({
     minWidth: 0,
   },
   choiceTitle: {
+    lineHeight: leading.title,
     display: "block",
     fontSize: text.itemTitle,
     fontWeight: weight.medium,

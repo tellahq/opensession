@@ -57,6 +57,8 @@ import {
   weight,
 } from "../../ui/tokens.stylex";
 import { channelScale } from "../../lib/channels.stylex";
+import { useCustomEmoji } from "../../lib/custom-emoji";
+import { highlightRuns } from "../../lib/channel-draft-style";
 import { Textarea } from "../../ui/input";
 import { pasteMarkup, richPaste } from "../../lib/channel-paste";
 import { ListRow } from "../../ui/list-row";
@@ -250,6 +252,7 @@ export function ChannelComposer({
       (draftOf ? readDraft(draftOf.channelId, draftOf.thread) : undefined),
   );
   const [draft, setDraftText] = useState(stored?.text ?? "");
+  const customEmoji = useCustomEmoji();
   const [sending, setSending] = useState(false);
   const [broadcast, setBroadcast] = useState(false);
   const [formatting, setFormatting] = useState(!compact);
@@ -262,6 +265,7 @@ export function ChannelComposer({
   const [highlight, setHighlight] = useState(0);
   const [dismissedAt, setDismissedAt] = useState(-1);
   const textRef = useRef<HTMLTextAreaElement>(null);
+  const mirrorRef = useRef<HTMLDivElement>(null);
   const sendKey = effectiveSendKey("enter");
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
   const canSend =
@@ -327,7 +331,7 @@ export function ChannelComposer({
           ? channelMatches(peekConversations() ?? [], channel.query).map(
               (conversation) => ({ kind: "channel" as const, conversation }),
             )
-          : emojiMatches(emoji!.query)
+          : emojiMatches(emoji!.query, customEmoji)
               .slice(0, 6)
               .map((entry) => ({ kind: "emoji" as const, entry }));
   const active = suggestions[Math.min(highlight, suggestions.length - 1)];
@@ -544,7 +548,15 @@ export function ChannelComposer({
               ) : (
                 <>
                   <span {...stylex.props(styles.emojiChar)}>
-                    {suggestion.entry.char}
+                    {suggestion.entry.url ? (
+                      <img
+                        src={suggestion.entry.url}
+                        alt=""
+                        {...stylex.props(styles.customEmoji)}
+                      />
+                    ) : (
+                      suggestion.entry.char
+                    )}
                   </span>
                   <span {...stylex.props(styles.emojiName)}>
                     :{suggestion.entry.name}:
@@ -594,130 +606,152 @@ export function ChannelComposer({
             )}
           </div>
         )}
-        <Textarea
-          appearance="bare"
-          ref={textRef}
-          // `composer-textarea` stays as a class name hook (the sidebar swipe
-          // guard and SessionViewer's global keys look for it).
-          className="composer-textarea"
-          xstyle={styles.field}
-          placeholder={disabled && disabledHint ? disabledHint : placeholder}
-          value={draft}
-          disabled={disabled}
-          autoFocus={autoFocus}
-          rows={1}
-          // A phone keyboard's return key adds a line; the plane sends.
-          enterKeyHint={isTouchPrimary ? "enter" : "send"}
-          autoCapitalize="sentences"
-          autoCorrect="on"
-          spellCheck
-          aria-label={placeholder}
-          onFocus={loadPeople}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            setCaret(event.target.selectionStart);
-            setHighlight(0);
-          }}
-          onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
-          onPaste={(event) => {
-            const files = Array.from(event.clipboardData.files);
-            if (acceptFiles && files.length) {
-              event.preventDefault();
-              addFiles(files);
-              return;
-            }
-            // Formatted text keeps its bold, links and lists, as in Slack.
-            const html = event.clipboardData.getData("text/html");
-            if (!html) return;
-            const body = new DOMParser().parseFromString(
-              html,
-              "text/html",
-            ).body;
-            const rich = richPaste(
-              pasteMarkup(body),
-              event.clipboardData.getData("text/plain"),
-            );
-            if (!rich) return;
-            event.preventDefault();
-            insert(rich);
-          }}
-          onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing) return;
-            if (suggestions.length) {
-              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        {/* The draft styled as it will read, under a textarea whose own
+            text is transparent: typing stays plain Slack markup. */}
+        <div {...stylex.props(styles.fieldStack)}>
+          <div
+            ref={mirrorRef}
+            aria-hidden
+            {...stylex.props(styles.field, styles.mirror)}
+          >
+            {highlightRuns(draft).map((run, index) => (
+              <span key={index} {...stylex.props(draftLook[run.kind])}>
+                {run.text}
+              </span>
+            ))}
+            {/* A trailing newline still takes its line, as in the textarea. */}
+            {"\u200b"}
+          </div>
+          <Textarea
+            appearance="bare"
+            ref={textRef}
+            onScroll={(event) => {
+              if (mirrorRef.current)
+                mirrorRef.current.scrollTop = event.currentTarget.scrollTop;
+            }}
+            // `composer-textarea` stays as a class name hook (the sidebar swipe
+            // guard and SessionViewer's global keys look for it).
+            className="composer-textarea"
+            xstyle={[styles.field, styles.overMirror]}
+            placeholder={disabled && disabledHint ? disabledHint : placeholder}
+            value={draft}
+            disabled={disabled}
+            autoFocus={autoFocus}
+            rows={1}
+            // A phone keyboard's return key adds a line; the plane sends.
+            enterKeyHint={isTouchPrimary ? "enter" : "send"}
+            autoCapitalize="sentences"
+            autoCorrect="on"
+            spellCheck
+            aria-label={placeholder}
+            onFocus={loadPeople}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setCaret(event.target.selectionStart);
+              setHighlight(0);
+            }}
+            onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
+            onPaste={(event) => {
+              const files = Array.from(event.clipboardData.files);
+              if (acceptFiles && files.length) {
                 event.preventDefault();
-                const step = event.key === "ArrowDown" ? 1 : -1;
-                setHighlight(
-                  (highlight + step + suggestions.length) % suggestions.length,
-                );
+                addFiles(files);
                 return;
               }
-              if ((event.key === "Enter" || event.key === "Tab") && active) {
+              // Formatted text keeps its bold, links and lists, as in Slack.
+              const html = event.clipboardData.getData("text/html");
+              if (!html) return;
+              const body = new DOMParser().parseFromString(
+                html,
+                "text/html",
+              ).body;
+              const rich = richPaste(
+                pasteMarkup(body),
+                event.clipboardData.getData("text/plain"),
+              );
+              if (!rich) return;
+              event.preventDefault();
+              insert(rich);
+            }}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
+              if (suggestions.length) {
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                  event.preventDefault();
+                  const step = event.key === "ArrowDown" ? 1 : -1;
+                  setHighlight(
+                    (highlight + step + suggestions.length) %
+                      suggestions.length,
+                  );
+                  return;
+                }
+                if ((event.key === "Enter" || event.key === "Tab") && active) {
+                  event.preventDefault();
+                  pick(active);
+                  return;
+                }
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  setDismissedAt(context!.start);
+                  return;
+                }
+              }
+              if (event.key === "Escape" && onCancel) {
                 event.preventDefault();
-                pick(active);
+                onCancel();
                 return;
               }
-              if (event.key === "Escape") {
+              if (
+                event.key === "ArrowUp" &&
+                onEditLast &&
+                !draft &&
+                !event.shiftKey &&
+                !event.altKey
+              ) {
                 event.preventDefault();
-                setDismissedAt(context!.start);
+                onEditLast();
                 return;
               }
-            }
-            if (event.key === "Escape" && onCancel) {
-              event.preventDefault();
-              onCancel();
-              return;
-            }
-            if (
-              event.key === "ArrowUp" &&
-              onEditLast &&
-              !draft &&
-              !event.shiftKey &&
-              !event.altKey
-            ) {
-              event.preventDefault();
-              onEditLast();
-              return;
-            }
-            const mod = event.metaKey || event.ctrlKey;
-            if (mod && !event.shiftKey && event.key.toLowerCase() === "b") {
-              event.preventDefault();
-              format("bold");
-              return;
-            }
-            if (mod && !event.shiftKey && event.key.toLowerCase() === "i") {
-              event.preventDefault();
-              format("italic");
-              return;
-            }
-            if (
-              mod &&
-              event.shiftKey &&
-              event.altKey &&
-              event.code === "KeyC"
-            ) {
-              event.preventDefault();
-              format("codeblock");
-              return;
-            }
-            const shifted = SHIFT_FORMATS.get(event.code);
-            if (mod && event.shiftKey && !event.altKey && shifted) {
-              event.preventDefault();
-              format(shifted);
-              return;
-            }
-            if (mod && event.shiftKey && event.code === "KeyU") {
-              event.preventDefault();
-              openLink();
-              return;
-            }
-            if (isSendCombo(event, sendKey)) {
-              event.preventDefault();
-              void send();
-            }
-          }}
-          {...noAutofill}
-        />
+              const mod = event.metaKey || event.ctrlKey;
+              if (mod && !event.shiftKey && event.key.toLowerCase() === "b") {
+                event.preventDefault();
+                format("bold");
+                return;
+              }
+              if (mod && !event.shiftKey && event.key.toLowerCase() === "i") {
+                event.preventDefault();
+                format("italic");
+                return;
+              }
+              if (
+                mod &&
+                event.shiftKey &&
+                event.altKey &&
+                event.code === "KeyC"
+              ) {
+                event.preventDefault();
+                format("codeblock");
+                return;
+              }
+              const shifted = SHIFT_FORMATS.get(event.code);
+              if (mod && event.shiftKey && !event.altKey && shifted) {
+                event.preventDefault();
+                format(shifted);
+                return;
+              }
+              if (mod && event.shiftKey && event.code === "KeyU") {
+                event.preventDefault();
+                openLink();
+                return;
+              }
+              if (isSendCombo(event, sendKey)) {
+                event.preventDefault();
+                void send();
+              }
+            }}
+            {...noAutofill}
+          />
+        </div>
         {attachments.length > 0 && (
           <div {...stylex.props(styles.attachments)}>
             <ImageThumbs
@@ -933,6 +967,12 @@ const styles = stylex.create({
     color: color.faint,
   },
   emojiChar: { fontSize: text.dialogTitle },
+  customEmoji: {
+    display: "block",
+    width: channelScale.emojiPickerImage,
+    height: channelScale.emojiPickerImage,
+    objectFit: "contain",
+  },
   emojiName: { color: color.dim },
   /** `composer` stays on the box as a hook: base.css keys phone keyboard
    *  behaviour off the class name. */
@@ -960,7 +1000,25 @@ const styles = stylex.create({
     scrollbarWidth: "none",
   },
   /** The draft grows with its lines up to 40% of the window. */
+  /** The styled layer and the textarea share one grid cell. */
+  fieldStack: { display: "grid" },
+  mirror: {
+    gridArea: "1 / 1",
+    overflow: "hidden",
+    whiteSpace: "pre-wrap",
+    overflowWrap: "break-word",
+    pointerEvents: "none",
+    fontSize: { default: text.body, [media.phone]: text.inputPhone },
+    color: color.fg,
+  },
+  overMirror: {
+    gridArea: "1 / 1",
+    position: "relative",
+    color: { default: "transparent", "::placeholder": color.faint },
+    caretColor: color.fg,
+  },
   field: {
+    scrollbarGutter: "stable",
     maxHeight: channelScale.draftMaxHeight,
     minHeight: controlHeight.touch,
     paddingInline: space.s14,
@@ -1012,3 +1070,24 @@ const styles = stylex.create({
 const FORMATTING_GLYPH = (
   <span {...stylex.props(styles.formattingGlyph)}>Aa</span>
 );
+
+/** The composer's styled layer, one look per kind of run. */
+const draftLook = stylex.create({
+  plain: {},
+  marker: { color: color.faint },
+  bold: { textShadow: channelScale.draftBold },
+  // An italic face is narrower than the upright one, which would pull the
+  // layer out of line with the caret: italic shows by its faded markers.
+  italic: {},
+  strike: { textDecorationLine: "line-through" },
+  code: {
+    borderRadius: radius.sm,
+    backgroundColor: color.hover,
+  },
+  mention: {
+    borderRadius: radius.sm,
+    backgroundColor: color.accentSoft,
+    color: color.link,
+  },
+  quote: { color: color.dim },
+});

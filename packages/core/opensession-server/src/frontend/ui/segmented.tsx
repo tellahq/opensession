@@ -9,6 +9,7 @@ import {
   controlHeight,
   corner,
   focus,
+  leading,
   material,
   media,
   motion as timing,
@@ -67,6 +68,9 @@ import { duration, ease } from "./motion";
 type Size = "sm" | "md";
 
 const styles = stylex.create({
+  // The <button>'s own line (its UA font's `normal`), as a step a surface
+  // can retune: Settings sets it to body leading.
+  buttonLine: { lineHeight: leading.normal },
   track: {
     display: "inline-flex",
     borderRadius: radius.lg,
@@ -247,6 +251,7 @@ export function SegmentedOption({
       // would shift the ones beside it as the page loads.
       {...sx(
         [
+          styles.buttonLine,
           styles.option,
           size === "sm" ? styles.sm : styles.md,
           selected ? styles.selected : styles.idle,

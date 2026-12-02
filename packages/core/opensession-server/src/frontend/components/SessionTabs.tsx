@@ -41,7 +41,11 @@ import { ArchivedSessionItems } from "./ArchivedSessionItems";
 import { DeleteSessionDialog } from "./DeleteSessionDialog";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { UserAvatar } from "./UserAvatar";
-import { tabCloseSlot, tabStyles as t } from "../lib/session-tab-classes";
+import {
+  tabCloseSlot,
+  tabStyles as t,
+  type TabWidth,
+} from "../lib/session-tab-classes";
 import { tabStripMarker } from "../lib/shell.stylex";
 import { SessionTab } from "./session-tabs/SessionTab";
 import {
@@ -271,6 +275,12 @@ export function SessionTabs({
   // final tab can cross into the other column.
   const tabDragEnabled =
     !isPhone && (inSplit || tabs.length + viewTabs.length > 1);
+  const sessionTabWidth: TabWidth | undefined =
+    !attached || isPhone
+      ? undefined
+      : !inSplit && tabs.length + viewTabs.length === 1
+        ? "solo"
+        : "shared";
   const {
     draftOrder,
     dropSlot,
@@ -776,7 +786,7 @@ export function SessionTabs({
                         colored={!!hex}
                         attached={attached}
                         closeRoom={emptyVisual && !menuInTab}
-                        fixedWidth={attached && !isPhone}
+                        width={sessionTabWidth}
                         style={style}
                         onClick={() => onSelect(session)}
                         title={session.title}

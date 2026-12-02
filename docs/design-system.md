@@ -324,6 +324,24 @@ and keep the newest wording when a later ruling replaces an older one.
   subject, actions in the header.
 - A dialog's close is the round grey glass bubble.
 
+### Charts
+
+- Owner: the chart kit in `components/viz/` (`BarChart`, `LineChart`,
+  `MovementChart`, `StatTile`, `ChartCard`) and the palette in `lib/viz.ts`.
+  A dashboard composes these; it does not draw its own bars or pick its own
+  colours.
+- Bars are bubbles: every bar, and every segment of a stacked bar, is its
+  own capsule parted from the next by a small gap, and each day's bar
+  stands in a faint full-height groove that lifts under the pointer.
+  Fills are top-lit (lighter at the top, a touch deeper at the foot).
+  Lines are monotone curves, never straight segments. (2026-12-01)
+- Series colours come from the palette's slots, one even lightness per
+  theme so no series shouts; slot 2 means good, 4 a warning and 8 bad.
+  (2026-12-01)
+- A Library page that can have a place of its own heads itself with
+  `PinToSidebarButton` (Add to sidebar), which pins it to the minibar on
+  desktop and the tools list on a phone. (2026-12-01)
+
 ### Fitting in
 
 "Doesn't fit the rest" is a pattern question. Before restyling a surface:

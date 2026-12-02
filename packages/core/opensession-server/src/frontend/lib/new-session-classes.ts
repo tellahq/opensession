@@ -4,6 +4,7 @@ import { isApple } from "./platform";
 import {
   color,
   controlHeight,
+  geometry,
   media,
   opacity,
   radius,
@@ -224,12 +225,20 @@ export const newSessionStyles = stylex.create({
   /** The palette's viewport on a phone: the sheet rests on the bottom edge,
    *  lifted by the keyboard's own height (lib/keyboard-inset). The sheet is
    *  anchored to the bottom of the LAYOUT viewport, which iOS does not shrink
-   *  for the keyboard, so without it the composer sits behind the keys. */
+   *  for the keyboard, so without it the composer sits behind the keys.
+   *
+   *  A later StyleX style replaces a property at every width, so each one
+   *  restates the desktop value Modal's viewport gives it. A `null` default
+   *  here would drop it: the palette then stretches to the window's height
+   *  and loses its top inset. */
   viewport: {
-    alignItems: { default: null, [media.phone]: "flex-end" },
-    paddingInline: { default: null, [media.phone]: 0 },
-    paddingBottom: { default: null, [media.phone]: newSession.keyboardInset },
-    paddingTop: { default: null, [media.phone]: space.s12 },
+    alignItems: { default: "flex-start", [media.phone]: "flex-end" },
+    paddingInline: { default: space.s16, [media.phone]: 0 },
+    paddingBottom: {
+      default: space.s16,
+      [media.phone]: newSession.keyboardInset,
+    },
+    paddingTop: { default: geometry.paletteTop, [media.phone]: space.s12 },
   },
 });
 

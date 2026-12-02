@@ -65,8 +65,6 @@ import {
 } from "../../lib/memory-v2";
 import * as stylex from "@stylexjs/stylex";
 import { a11y } from "../../ui/visually-hidden";
-import { sx } from "../../ui/sx";
-import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   controlHeight,
@@ -1317,9 +1315,7 @@ export function MemoryPanel() {
         <SettingCard xstyle={styles.usageCard}>
           <div {...stylex.props(styles.usageRow)}>
             <div>
-              <div {...sx(styles.usageTitle, SETTINGS_TITLE)}>
-                Prompt budget
-              </div>
+              <div {...stylex.props(styles.usageTitle)}>Prompt budget</div>
               <div {...stylex.props(styles.usageCopy)}>
                 {stats.mode === "legacy"
                   ? "Legacy rollback is active. Current facts are injected without v2 retrieval budgets."
@@ -1329,7 +1325,7 @@ export function MemoryPanel() {
               </div>
             </div>
             <div {...stylex.props(styles.usageNumbers)}>
-              <div {...sx(styles.usageValue, SETTINGS_TITLE)}>
+              <div {...stylex.props(styles.usageValue)}>
                 {(stats.ambientUsedBytes || 0).toLocaleString()} /{" "}
                 {(stats.ambientBudgetBytes || 0).toLocaleString()} bytes
               </div>
@@ -1721,6 +1717,7 @@ const styles = stylex.create({
     fontVariantNumeric: "tabular-nums",
   },
   phoneTitle: {
+    lineHeight: leading.title,
     position: "relative",
     zIndex: layer.float,
     margin: 0,
@@ -1921,6 +1918,7 @@ const styles = stylex.create({
     },
   },
   usageTitle: {
+    lineHeight: leading.title,
     fontSize: text.itemTitle,
     fontWeight: weight.strong,
     color: color.fg,
@@ -1942,6 +1940,7 @@ const styles = stylex.create({
     },
   },
   usageValue: {
+    lineHeight: leading.title,
     fontSize: text.itemTitle,
     fontWeight: weight.strong,
     color: color.fg,

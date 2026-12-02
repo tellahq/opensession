@@ -18,6 +18,8 @@ export interface EmojiEntry {
   char: string;
   /** Extra words that should also match this emoji. */
   alias?: string[];
+  /** A workspace's own emoji: its image. `char` is then its ":name:". */
+  url?: string;
 }
 
 export const EMOJI: EmojiEntry[] = [
@@ -389,22 +391,28 @@ const LIMIT = 12;
  * one that merely contains it, and an alias hit sorts last, so ":cry" leads
  * with :cry: rather than a longer name that happens to contain the letters.
  */
-export function emojiMatches(query: string): EmojiEntry[] {
+export function emojiMatches(
+  query: string,
+  custom: readonly EmojiEntry[] = [],
+): EmojiEntry[] {
   const q = query.trim().toLowerCase().replace(/:$/, "");
   if (q.length < EMOJI_MIN_QUERY) return [];
-  return emojiSearch(q).slice(0, LIMIT);
+  return emojiSearch(q, custom).slice(0, LIMIT);
 }
 
 /** Every emoji for a picker search, in the same order: exact name, names
  *  that start with the query, names that contain it, then aliases. */
-export function emojiSearch(query: string): EmojiEntry[] {
+export function emojiSearch(
+  query: string,
+  custom: readonly EmojiEntry[] = [],
+): EmojiEntry[] {
   const q = query.trim().toLowerCase().replace(/^:|:$/g, "");
   if (!q) return [];
-  const exact = BY_NAME.get(q);
+  const exact = BY_NAME.get(q) ?? custom.find((entry) => entry.name === q);
   const prefix: EmojiEntry[] = [];
   const contains: EmojiEntry[] = [];
   const aliased: EmojiEntry[] = [];
-  for (const entry of EMOJI) {
+  for (const entry of [...EMOJI, ...custom]) {
     if (entry === exact) continue;
     if (entry.name.startsWith(q)) prefix.push(entry);
     else if (entry.name.includes(q)) contains.push(entry);

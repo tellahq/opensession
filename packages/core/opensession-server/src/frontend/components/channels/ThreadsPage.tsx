@@ -22,7 +22,11 @@ import {
   type ChannelMessage,
   type ThreadSummary,
 } from "../../lib/api/slack-channels";
-import { peopleLine, toggledReactions } from "../../lib/channel-messages";
+import {
+  peopleLine,
+  toggledReactions,
+  type ReactionLook,
+} from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import {
   conversationLabel,
@@ -57,7 +61,7 @@ function ThreadCard({
   label: string;
   conversation: Parameters<typeof ConversationGlyph>[0]["conversation"];
   onOpen: () => void;
-  onReact: (message: ChannelMessage, name: string, emoji?: string) => void;
+  onReact: (message: ChannelMessage, name: string, look?: ReactionLook) => void;
   onReplied: () => void;
 }) {
   const hidden = thread.replyCount - thread.latest.length;
@@ -199,13 +203,13 @@ export function ThreadsPage({ navigate }: { navigate: Navigate }) {
     channelId: string,
     message: ChannelMessage,
     name: string,
-    emoji?: string,
+    look?: ReactionLook,
   ) {
     const before = message.reactions ?? [];
     const remove = !!before.find((r) => r.name === name)?.mine;
     updateMessage(channelId, message.ts, (m) => ({
       ...m,
-      reactions: toggledReactions(m, name, emoji),
+      reactions: toggledReactions(m, name, look),
     }));
     void setReaction(channelId, message.ts, name, remove).catch((e) => {
       updateMessage(channelId, message.ts, (m) => ({
@@ -253,8 +257,8 @@ export function ThreadsPage({ navigate }: { navigate: Navigate }) {
                     thread: thread.parent.ts,
                   })
                 }
-                onReact={(message, name, emoji) =>
-                  react(thread.channelId, message, name, emoji)
+                onReact={(message, name, look) =>
+                  react(thread.channelId, message, name, look)
                 }
                 onReplied={() => void load(true)}
               />

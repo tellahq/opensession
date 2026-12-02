@@ -59,8 +59,6 @@ import { ClaudeSignInForm } from "./ClaudeSignInForm";
 import { RenameDialog } from "../RenameDialog";
 import { clockOptions } from "../../lib/time";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "../../ui/sx";
-import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   corner,
@@ -2898,7 +2896,7 @@ function AddCodexAccountForm({ onAdded }: { onAdded: () => void }) {
                   <div {...stylex.props(styles.deviceCodeBox)}>
                     <DeviceCode
                       code={login.code}
-                      {...sx(styles.deviceCode, SETTINGS_TITLE)}
+                      {...stylex.props(styles.deviceCode)}
                     />
                   </div>
                 )}
@@ -3143,7 +3141,7 @@ function AddXaiAccountForm({ onAdded }: { onAdded: () => void }) {
                   <div {...stylex.props(styles.deviceCodeBox)}>
                     <DeviceCode
                       code={login.code}
-                      {...sx(styles.deviceCode, SETTINGS_TITLE)}
+                      {...stylex.props(styles.deviceCode)}
                     />
                   </div>
                 )}
@@ -3352,8 +3350,9 @@ const styles = stylex.create({
     },
   },
   accountRow: {
+    // Restated, not null: in xstyle a null unsets SettingRow's own padding.
     paddingInline: {
-      default: null,
+      default: space.s20,
       [media.phone]: space.s16,
     },
     alignItems: "flex-start",
@@ -3374,8 +3373,7 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    // SettingRowDescription is already meta on a phone; a media rule beats its default.
-    fontSize: { default: null, [media.desktop]: text.meta },
+    fontSize: text.meta,
   },
   accountNote: {
     marginTop: space.s6,
@@ -3516,6 +3514,7 @@ const styles = stylex.create({
     marginBlock: space.s8,
   },
   deviceCode: {
+    lineHeight: leading.title,
     // Over DeviceCode's own value (settingsMedia.over).
     fontSize: { default: null, [settingsMedia.over]: text.sectionTitle },
   },

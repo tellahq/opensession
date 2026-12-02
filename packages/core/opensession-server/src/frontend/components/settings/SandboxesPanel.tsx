@@ -41,8 +41,6 @@ import { WorkspaceSandboxDefaults } from "./SandboxDefaults";
 import { SandboxProviderLogo } from "./SandboxProviderLogo";
 import { SandboxSleepSettings } from "./SandboxSleepSettings";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "../../ui/sx";
-import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   controlHeight,
@@ -799,7 +797,7 @@ function ConnectionCard({
             <SandboxProviderLogo provider={connection.provider} />
             <div {...stylex.props(styles.grow)}>
               <div {...stylex.props(styles.providerTitleRow)}>
-                <div {...sx(styles.providerName, SETTINGS_TITLE)}>
+                <div {...stylex.props(styles.providerName)}>
                   {provider.label}
                 </div>
                 {(checking || connection.state !== "not_configured") && (
@@ -1055,7 +1053,7 @@ function ProjectEnvironmentDialog({
           <div {...stylex.props(styles.connect)}>
             <SandboxProviderLogo provider={target.provider} />
             <div>
-              <div {...sx(styles.itemTitle, SETTINGS_TITLE)}>{target.repo}</div>
+              <div {...stylex.props(styles.itemTitle)}>{target.repo}</div>
               <div {...stylex.props(styles.itemCopy)}>
                 {providerLabel(target.provider)}
               </div>
@@ -1279,7 +1277,7 @@ export function SandboxesPanel() {
             {configuredEnvironments.length === 0 && (
               <SettingCard>
                 <div {...stylex.props(styles.empty)}>
-                  <div {...sx(styles.itemTitle, SETTINGS_TITLE)}>
+                  <div {...stylex.props(styles.itemTitle)}>
                     No project snapshots
                   </div>
                   <p {...stylex.props(styles.emptyCopy)}>
@@ -1315,7 +1313,7 @@ export function SandboxesPanel() {
                     <div {...stylex.props(styles.environmentLead)}>
                       <SandboxProviderLogo provider={environment.provider} />
                       <div {...stylex.props(styles.grow)}>
-                        <div {...sx(styles.itemTitle, SETTINGS_TITLE)}>
+                        <div {...stylex.props(styles.itemTitle)}>
                           {environment.repo}
                         </div>
                         <div
@@ -1569,6 +1567,7 @@ const styles = stylex.create({
     gap: space.s8,
   },
   providerName: {
+    lineHeight: leading.title,
     fontSize: text.itemTitle,
     fontWeight: weight.strong,
     color: color.fg,
@@ -1666,6 +1665,7 @@ const styles = stylex.create({
     ["cornerShape"]: corner.squircle,
   },
   itemTitle: {
+    lineHeight: leading.title,
     fontSize: text.itemTitle,
     fontWeight: weight.medium,
     color: color.fg,

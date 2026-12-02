@@ -11,8 +11,10 @@ import { openLightbox } from "../../lib/media-lightbox";
 import {
   fullDate,
   messageTime,
+  reactionLook,
   replySummary,
   timeAgo,
+  type ReactionLook,
 } from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { copyToClipboard } from "../../lib/share-link";
@@ -89,7 +91,7 @@ function Reactions({
 }: {
   reactions: MessageReaction[];
   onToggle?: (reaction: MessageReaction) => void;
-  onAdd?: (name: string, emoji?: string) => void;
+  onAdd?: (name: string, look?: ReactionLook) => void;
 }) {
   return (
     <div {...stylex.props(styles.reactions)}>
@@ -117,7 +119,7 @@ function Reactions({
         <EmojiPicker
           side="bottom"
           align="start"
-          onPick={(entry) => onAdd(entry.name, entry.char)}
+          onPick={(entry) => onAdd(entry.name, reactionLook(entry))}
           trigger={
             <ListRow
               aria-label="Add reaction"
@@ -326,7 +328,7 @@ export function ChannelMessageRow({
   channelId: string;
   head: boolean;
   /** Absent without a Slack grant: reading only. */
-  onReact?: (name: string, emoji?: string) => void;
+  onReact?: (name: string, look?: ReactionLook) => void;
   /** Absent inside a thread. */
   onOpenThread?: () => void;
   /** Opens one of its images in the image viewer. */
@@ -597,7 +599,7 @@ export function ChannelMessageRow({
           {!!message.reactions?.length && (
             <Reactions
               reactions={message.reactions}
-              onToggle={onReact && ((r) => onReact(r.name, r.emoji))}
+              onToggle={onReact && ((r) => onReact(r.name, r))}
               onAdd={onReact}
             />
           )}
@@ -658,7 +660,7 @@ export function ChannelMessageRow({
               <EmojiPicker
                 side="bottom"
                 tooltip="Add reaction…"
-                onPick={(entry) => onReact(entry.name, entry.char)}
+                onPick={(entry) => onReact(entry.name, reactionLook(entry))}
                 trigger={
                   <Button
                     variant="ghost"
@@ -715,7 +717,7 @@ export function ChannelMessageRow({
                 key={name}
                 aria-label={`React with :${name}:`}
                 onClick={() => {
-                  onReact(name, char);
+                  onReact(name, { emoji: char });
                   const entry = emojiByChar(char);
                   if (entry) noteEmojiUse(entry);
                 }}

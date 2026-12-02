@@ -47,6 +47,7 @@ import {
   lastEditable,
   layoutMessages,
   newSince,
+  type ReactionLook,
 } from "../../lib/channel-messages";
 import { docTitle } from "../../lib/brand";
 import { changeMembership } from "../../lib/channel-membership";
@@ -500,18 +501,20 @@ function MessageList({
                       {item.label}
                     </Menu.Trigger>
                     <Menu.Popup align="center">
-                      <Menu.GroupLabel>Jump to</Menu.GroupLabel>
-                      <Menu.Item onClick={toLatest}>
-                        <Menu.Label>Most recent</Menu.Label>
-                      </Menu.Item>
-                      {jumpPresets().map((preset) => (
-                        <Menu.Item
-                          key={preset.label}
-                          onClick={() => jumpToDay(preset.ts)}
-                        >
-                          <Menu.Label>{preset.label}</Menu.Label>
+                      <Menu.Group>
+                        <Menu.GroupLabel>Jump to</Menu.GroupLabel>
+                        <Menu.Item onClick={toLatest}>
+                          <Menu.Label>Most recent</Menu.Label>
                         </Menu.Item>
-                      ))}
+                        {jumpPresets().map((preset) => (
+                          <Menu.Item
+                            key={preset.label}
+                            onClick={() => jumpToDay(preset.ts)}
+                          >
+                            <Menu.Label>{preset.label}</Menu.Label>
+                          </Menu.Item>
+                        ))}
+                      </Menu.Group>
                       <Menu.Separator />
                       <Menu.Item onClick={() => setPickingDate(true)}>
                         <Menu.Label>Jump to a specific date…</Menu.Label>
@@ -634,7 +637,7 @@ function ThreadPanel({
   onReactParent?: (
     message: ChannelMessage,
     name: string,
-    emoji?: string,
+    look?: ReactionLook,
   ) => void;
   onClose?: () => void;
   /** Filling a session's side panel, which brings its own edge and close. */
@@ -700,7 +703,7 @@ function ThreadPanel({
                   onOpenImage={(index) => onOpenImage(parent, index)}
                   onReact={
                     replies.asUser && onReactParent
-                      ? (name, emoji) => onReactParent(parent, name, emoji)
+                      ? (name, look) => onReactParent(parent, name, look)
                       : undefined
                   }
                 />

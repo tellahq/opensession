@@ -51,17 +51,7 @@ import {
   resolveNewSessionModel,
 } from "../lib/default-model-pref";
 import { errorMessage } from "../lib/error-message";
-import {
-  parseMinibarItems,
-  setMinibarItemShown,
-  useMinibarItems,
-} from "../lib/minibar-pref";
 import type { PageAskRequest } from "../lib/page-ask";
-import {
-  onSidebarToolsChanged,
-  readHiddenSidebarTools,
-  setSidebarToolVisible,
-} from "../lib/sidebar-tools";
 import { chartmogulMedia, chartmogulScale } from "../lib/chartmogul.stylex";
 import { analyticsScale, pageMedia } from "../lib/pages.stylex";
 import { viewerScrim } from "../lib/viewer.stylex";
@@ -73,7 +63,6 @@ import { MENU_ICON, Menu } from "../ui/menu";
 import { EmptyState, InlineAlert, Skeleton, SkeletonBar } from "../ui/state";
 import { Dot } from "../ui/status";
 import { toast } from "../ui/toast";
-import { Tooltip } from "../ui/tooltip";
 import {
   blur,
   color,
@@ -91,14 +80,13 @@ import {
 } from "../ui/tokens.stylex";
 import { Page } from "../ui/page";
 import { Composer } from "./Composer";
+import { PinToSidebarButton } from "./PinToSidebarButton";
 import {
   IconArrowUpRight,
   IconChart,
-  IconCheck,
   IconDotsHorizontal,
   IconKey,
   IconLogOut,
-  IconPin,
   IconRefresh,
 } from "./icons";
 import {
@@ -495,29 +483,6 @@ function IntervalMenu({
       </Menu.Popup>
     </Menu.Root>
   );
-}
-
-/** Whether ChartMogul has a place of its own in your navigation: the
- *  minibar on desktop, the tools list on phones. */
-function usePinned(): [boolean, (pinned: boolean) => void] {
-  const minibarShown = !useIsPhone();
-  const minibar = parseMinibarItems(useMinibarItems());
-  const [toolShown, setToolShown] = useState(
-    () => !readHiddenSidebarTools().has("chartmogul"),
-  );
-  useEffect(
-    () =>
-      onSidebarToolsChanged(() =>
-        setToolShown(!readHiddenSidebarTools().has("chartmogul")),
-      ),
-    [],
-  );
-  const pinned = minibarShown ? minibar.has("chartmogul") : toolShown;
-  const setPinned = (next: boolean) => {
-    if (minibarShown) setMinibarItemShown("chartmogul", next);
-    else setSidebarToolVisible("chartmogul", next);
-  };
-  return [pinned, setPinned];
 }
 
 function ConnectForm({
@@ -1139,12 +1104,7 @@ export function ChartMogul({
   const [loading, setLoading] = useState(false);
   const [reload, setReload] = useState(0);
   const [changingKey, setChangingKey] = useState(false);
-  const [pinned, setPinned] = usePinned();
   const isPhone = useIsPhone();
-  const togglePinned = () => {
-    setPinned(!pinned);
-    toast(pinned ? "Removed from your sidebar" : "Added to your sidebar");
-  };
   const [askHeight, setAskHeight] = useState(0);
 
   useEffect(() => {
@@ -1255,24 +1215,7 @@ export function ChartMogul({
       // title, so the pickers keep the row under it to themselves.
       action={
         <>
-          <Tooltip
-            label={
-              pinned
-                ? "In your sidebar. Click to remove it."
-                : "Keep ChartMogul one click away"
-            }
-          >
-            <Button
-              variant="ghost"
-              size="md"
-              icon={pinned ? <IconCheck size={20} /> : <IconPin size={20} />}
-              aria-pressed={pinned}
-              aria-label={isPhone ? "Add to sidebar" : undefined}
-              onClick={togglePinned}
-            >
-              {isPhone ? null : pinned ? "In sidebar" : "Add to sidebar"}
-            </Button>
-          </Tooltip>
+          <PinToSidebarButton page="chartmogul" name="ChartMogul" />
           {status?.connected && (
             <Menu.Root>
               <Menu.Trigger

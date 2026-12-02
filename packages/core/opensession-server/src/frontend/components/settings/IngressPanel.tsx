@@ -71,7 +71,6 @@ import {
 } from "../../ui/tokens.stylex";
 import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 import { sx } from "../../ui/sx";
-import { SETTINGS_TITLE } from "../../lib/settings-title";
 
 const EMPTY_DRAFTS: Record<IngressExposure, string> = {
   cloudflare: "",
@@ -990,7 +989,7 @@ export function IngressPanel({
                     ) : (
                       <div {...stylex.props(styles.surfaces)}>
                         <SettingsForm xstyle={styles.surfaceRow}>
-                          <div {...sx(styles.surfaceTitle, SETTINGS_TITLE)}>
+                          <div {...stylex.props(styles.surfaceTitle)}>
                             Connection method
                           </div>
                           <Segmented
@@ -1022,7 +1021,7 @@ export function IngressPanel({
 
                         <SettingsForm xstyle={styles.surfaceCard}>
                           <div {...stylex.props(styles.surfaceHead)}>
-                            <div {...sx(styles.surfaceName, SETTINGS_TITLE)}>
+                            <div {...stylex.props(styles.surfaceName)}>
                               {method === "custom" ? "Caddy" : "Cloudflare"}
                             </div>
                             <div {...stylex.props(styles.noShrink)}>
@@ -1386,7 +1385,7 @@ export function IngressPanel({
                             </Button>
                           </SettingsFormActions>
                           <div {...stylex.props(styles.advanced)}>
-                            <div {...sx(styles.advancedTitle, SETTINGS_TITLE)}>
+                            <div {...stylex.props(styles.advancedTitle)}>
                               Private by default
                             </div>
                             <p {...stylex.props(styles.advancedCopy)}>
@@ -1764,8 +1763,9 @@ const styles = stylex.create({
   surfaceRow: {
     margin: 0,
     minWidth: 0,
+    // Restated, not null: in xstyle a null unsets SettingsForm's column.
     flexDirection: {
-      default: null,
+      default: "column",
       [media.desktop]: "row",
     },
     alignItems: {
@@ -1785,6 +1785,7 @@ const styles = stylex.create({
     padding: { default: space.s24, [media.phone]: space.s16 },
   },
   surfaceTitle: {
+    lineHeight: leading.title,
     paddingInline: space.s4,
     fontSize: text.itemTitle,
     fontWeight: weight.strong,
@@ -1821,6 +1822,7 @@ const styles = stylex.create({
     gap: space.s16,
   },
   surfaceName: {
+    lineHeight: leading.title,
     minWidth: 0,
     fontSize: text.itemTitle,
     fontWeight: weight.strong,
@@ -1852,6 +1854,7 @@ const styles = stylex.create({
     paddingTop: space.s14,
   },
   advancedTitle: {
+    lineHeight: leading.title,
     fontSize: text.itemTitle,
     fontWeight: weight.medium,
     color: color.fg,

@@ -5,10 +5,13 @@ import { useScrollEdge } from "../hooks/useScrollEdge";
 import { cn } from "./cn";
 import { PageTitle } from "./page-header";
 import { sx } from "./sx";
+import { appBodyMarker } from "./markers.stylex";
+import { paneScale } from "../lib/shell.stylex";
 import {
   color,
   geometry,
   leading,
+  motion,
   space,
   text,
   tracking,
@@ -48,10 +51,33 @@ const styles = stylex.create({
     backgroundColor: color.page,
   },
   header: {
+    position: "relative",
     display: "flex",
     flexShrink: 0,
     alignItems: "center",
     height: geometry.pageHeaderRow,
+    // Clear the floating sidebar control while the sidebar is closed (a
+    // longhand, so it outranks a full-width header's inline padding).
+    paddingLeft: {
+      default: null,
+      [stylex.when.ancestor(":is([data-sidebar-collapsed])", appBodyMarker)]:
+        paneScale.collapsedNav,
+    },
+    // The hairline that only shows once something is under it.
+    "::after": {
+      content: "''",
+      pointerEvents: "none",
+      position: "absolute",
+      insetInline: space.s0,
+      bottom: space.s0,
+      height: geometry.hairline,
+      backgroundColor: color.divider,
+      opacity: 0,
+      transitionProperty: "opacity",
+      transitionDuration: motion.micro,
+      transitionTimingFunction: motion.ease,
+    },
+    ":is([data-scrolled])::after": { opacity: 1 },
   },
   headerFull: { paddingInline: space.s20 },
   row: {
@@ -171,15 +197,10 @@ const styles = stylex.create({
   },
 });
 
-/** The header row's hooks: the desktop shell's drag region (`wco-chrome`),
- *  the inset past the floating sidebar control while the sidebar is closed
- *  (`page-header`, base-platform.css), and the hairline that only shows once
- *  something is under it (`data-scrolled`, set by useScrollEdge). */
-const HEADER_HOOKS =
-  "page-header wco-chrome relative after:pointer-events-none after:absolute after:inset-x-0 " +
-  "after:bottom-0 after:h-px after:bg-divider after:opacity-0 after:transition-opacity after:content-[''] " +
-  "data-[scrolled]:after:opacity-100 " +
-  "[.app-body.sidebar-collapsed_&]:pl-collapsed-nav";
+/** The header row's hooks: the desktop shell's drag region (`wco-chrome`)
+ *  and the window-controls inset (`page-header`, base-platform.css). The
+ *  hairline answers `data-scrolled`, set by useScrollEdge. */
+const HEADER_HOOKS = "page-header wco-chrome";
 
 export interface PageProps {
   title: string;
@@ -255,7 +276,7 @@ export function Page({
     <div {...sx(styles.root, className)}>
       <header
         ref={setBar}
-        {...sx([styles.header, !column && styles.headerFull], cn(HEADER_HOOKS))}
+        {...sx([styles.header, !column && styles.headerFull], HEADER_HOOKS)}
       >
         <div {...stylex.props(styles.row, column && styles.column)}>
           <div {...stylex.props(styles.titleGroup)}>
