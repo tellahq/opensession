@@ -107,19 +107,36 @@ export const video = stylex.defineConsts({
   seekFocusRing: "0 0 0 2px var(--accent)",
   /** The box's corner as a clip: the radius the squircle draws. */
   inlineClip: "inset(0 round calc(calc(14px * var(--rf)) / var(--rf)))",
-  /** Before play: a light wash over the poster that lifts under the
-   *  pointer, and the accent play disc (64px, 48px in a narrow player) with
-   *  a 24-unit glyph drawn at 40px (32px), its triangle about a third of
-   *  that, nudged right to read centred. The disc grows under the pointer. */
+  /** Before play: a soft shade over the poster that lifts under the
+   *  pointer, and the play plate, a 68x48 squircle (52x36 in a narrow
+   *  player) with its glyph drawn at 30px, growing a little under the
+   *  pointer. */
   startWash:
-    "radial-gradient(120% 120% at 50% 0%, transparent 0%, rgb(0 0 0 / 0.28) 100%)",
-  washLifted: "0.6",
-  startDisc: "64px",
-  startGlyph: "40px",
-  grow: "1.08",
-  glyphNudge: "1px 0",
-  /** How far the floating controls sink as they fade out. */
-  controlsDrop: "0 4px",
+    "radial-gradient(120% 120% at 50% 0%, transparent 0%, rgb(0 0 0 / 0.32) 100%)",
+  washLifted: "0.55",
+  plateWidth: "68px",
+  plateHeight: "48px",
+  plateWidthNarrow: "52px",
+  plateHeightNarrow: "36px",
+  startGlyph: "30px",
+  grow: "1.06",
+  /** The controls' eased scrim (styles/scrim.css `scrim-to-b`), in black,
+   *  and the shorter one under the top edge's expand control. */
+  scrimHeight: "120px",
+  scrimInk: "rgb(0 0 0 / 0.7)",
+  scrim:
+    "linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--bg) 0.2%, transparent) 1.8%, color-mix(in srgb, var(--bg) 0.8%, transparent) 4.8%, color-mix(in srgb, var(--bg) 2.1%, transparent) 9%, color-mix(in srgb, var(--bg) 4.2%, transparent) 13.9%, color-mix(in srgb, var(--bg) 7.5%, transparent) 19.8%, color-mix(in srgb, var(--bg) 12.6%, transparent) 27%, color-mix(in srgb, var(--bg) 19.4%, transparent) 35%, color-mix(in srgb, var(--bg) 27.8%, transparent) 43.5%, color-mix(in srgb, var(--bg) 38.2%, transparent) 53%, color-mix(in srgb, var(--bg) 54.1%, transparent) 66%, color-mix(in srgb, var(--bg) 73.8%, transparent) 81%, var(--bg) 100%)",
+  topScrimHeight: "72px",
+  topScrim: "linear-gradient(to bottom, rgb(0 0 0 / 0.42), transparent)",
+  /** The progress line: 3px, 5px under the pointer. */
+  track: "3px",
+  trackThick: "5px",
+  /** The seek bar's hit height on a phone. */
+  seekPhone: "28px",
+  /** White text over a picture: a soft shadow keeps it on light frames. */
+  inkShadow: "0 1px 2px rgb(0 0 0 / 0.5)",
+  /** The preview frame's white edge and the shadow it floats on. */
+  previewEdge: "0 0 0 2px #fff, 0 8px 24px rgb(0 0 0 / 0.35)",
   /** The frame preview over the seek bar. The player halves it in code to
    *  keep the preview inside the bar's ends. */
   previewWidth: "168px",
