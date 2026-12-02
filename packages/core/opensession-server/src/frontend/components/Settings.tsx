@@ -7,6 +7,7 @@ import {
   blur,
   color,
   controlHeight,
+  geometry,
   layer,
   leading,
   media,
@@ -318,7 +319,8 @@ function SectionPanel({
       {section === "providers" && <ProvidersPanel />}
       {section === "sandboxes" && <SandboxesPanel />}
       {section === "runners" && <RunnersPanel />}
-      {section === "connections" && <Connections yours={<YourAccounts />} />}
+      {section === "accounts" && <YourAccounts />}
+      {section === "workspaceConnections" && <Connections />}
       {section === "myAccounts" && <MyAccountsPanel />}
       {section === "keychain" && <KeychainPanel />}
       {section === "memory" && <MemoryPanel />}
@@ -442,7 +444,9 @@ export function Settings({
       (manages || !entry.adminOnly),
   ).map((entry) => ({
     ...entry,
-    parts: SECTIONS.filter((part) => part.page === entry.key),
+    parts: SECTIONS.filter(
+      (part) => part.page === entry.key && (manages || !part.adminOnly),
+    ),
   }));
 
   const [query, setQuery] = useState("");
@@ -861,7 +865,16 @@ const styles = stylex.create({
   clear: { position: "absolute", top: "50%", translate: "0 -50%" },
   clearSheet: { right: space.s0 },
   clearGlass: { right: space.s4 },
-  navLabel: { minWidth: 0, flex: "1 1 0%", lineHeight: leading.body },
+  // Caps centred on the tile whatever the font's own ascent (it differs
+  // between Mac and other systems), then lifted half a pixel so a mostly
+  // lowercase word does not read low beside it.
+  navLabel: {
+    minWidth: 0,
+    flex: "1 1 0%",
+    lineHeight: leading.body,
+    textBox: "trim-both cap alphabetic",
+    translate: geometry.tileLabelLift,
+  },
   navHint: {
     display: "block",
     overflow: "hidden",

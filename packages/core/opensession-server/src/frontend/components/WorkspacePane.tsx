@@ -114,7 +114,7 @@ import { sessionCarriesPr } from "../lib/session-prs";
 import { useRoomAfterResize } from "../lib/shell-resize";
 import type { NewTabMorphOrigin } from "../lib/session-tabs-types";
 import { ArchivedSessionItems } from "./ArchivedSessionItems";
-import { PanelGap } from "./session/PanelGap";
+import { PanelEdgeHandle, PanelGap } from "./session/PanelGap";
 import { RenameDialog } from "./RenameDialog";
 import {
   contentWidth,
@@ -711,7 +711,7 @@ export function WorkspacePane({
         {...stylex.props(sessionPanel.overlay)}
         onClick={() => setPanelOpen(false)}
       />
-      <PanelGap />
+      <PanelGap onResizeStart={sidePanel.onResizeStart} />
       <aside
         {...sx(
           [sessionPanel.shell, sidePanel.entering && sessionPanel.enter],
@@ -719,7 +719,7 @@ export function WorkspacePane({
         )}
         style={sidePanel.style}
       >
-        {sidePanel.resizeHandle}
+        <PanelEdgeHandle onResizeStart={sidePanel.onResizeStart} />
         {/* The header's toggle moves here while the panel is open, so it
             keeps its top-right spot instead of riding the main area's edge. */}
         <div
