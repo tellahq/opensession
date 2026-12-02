@@ -164,7 +164,7 @@ test("every floating phone header control is made of the same glass", async () =
 
   const floatingHeader = appHeader({ detail: false, floating: true });
   // The scroll edge stops at the header while a docked strip is under it.
-  expect(headerClasses).toContain('":is(.app:has(.session-tabs) *)": "100%"');
+  expect(headerClasses).toContain('":is(.app[data-session-tabs] *)": "100%"');
   // The root bar floats over the sidebar list, so its scroll edge fades from
   // the sidebar grey; a pushed page keeps the page colour.
   expect(floatingHeader).toContain(own("overlayRoot"));

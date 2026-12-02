@@ -327,6 +327,31 @@ html:is(.wco, .desktop-shell)
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
+/* The new layout's tab strip leads the window row and stretches to the
+   header's trailing controls, so the stretch past the last tab is the
+   strip's, not the header's. It drags the window too. Not `wco-chrome`:
+   that hook also takes the row's `--row-drop` padding, and the strip sets
+   its own top inset. Each tab's slot (`data-tab-key`, its flares included)
+   stays the page's, so a tab still clicks and reorders. */
+html:is(.wco, .desktop-shell) [data-pane-top-row-tabs] {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+html:is(.wco, .desktop-shell)
+  [data-pane-top-row-tabs]
+  :is(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    [role="button"],
+    [tabindex],
+    [data-tab-key]
+  ) {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
 /* The Settings modal keeps clear of the titlebar row, where the traffic
    lights and the window's drag region stay usable while it is open. */
 html:is(.wco, .desktop-shell) .settings-modal {
@@ -344,14 +369,16 @@ html:is(.wco, .desktop-shell):has(.settings-modal) [data-minibar].wco-chrome {
    menu is mounted, temporarily return the chrome to the page so its outside
    press can dismiss the menu. A hidden keep-mounted popup must not disable
    window dragging indefinitely. */
-html:is(.wco, .desktop-shell):has(.app-menu-popup:not([hidden])) .wco-chrome {
+html:is(.wco, .desktop-shell):has(.app-menu-popup:not([hidden]))
+  :is(.wco-chrome, [data-pane-top-row-tabs]) {
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
 /* The media lightbox floats over the draggable first row. Electron does not
    reliably let an overlapping sibling carve clickable links out of that row,
    so suspend the underlying drag region while the lightbox is mounted. */
-html:is(.wco, .desktop-shell):has([data-media-lightbox]) .wco-chrome {
+html:is(.wco, .desktop-shell):has([data-media-lightbox])
+  :is(.wco-chrome, [data-pane-top-row-tabs]) {
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
