@@ -23,7 +23,8 @@ export function createSidebarCollapseController({
     key.startsWith("lifecycle:") ||
     key.startsWith("inbox:") ||
     key.startsWith("person:") ||
-    key.startsWith("spaces:")
+    key.startsWith("spaces:") ||
+    key.startsWith("team:")
       ? `collapsed:${key}`
       : key;
 
@@ -48,7 +49,8 @@ export function createSidebarCollapseController({
       key.startsWith("project:") ||
       key.startsWith("inbox:") ||
       key.startsWith("person:") ||
-      key.startsWith("spaces:")
+      key.startsWith("spaces:") ||
+      key.startsWith("team:")
     )
       return !expanded.has(`collapsed:${key}`);
     return expanded.has(key);
