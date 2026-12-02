@@ -43,7 +43,7 @@ export function ensureDesk(): Promise<DeskHandle> {
   pending ??= request<{ session?: UnifiedSession | null }>("/desk/ensure", {
     method: "POST",
     body: { user },
-    label: "Couldn't open the Desk",
+    label: "Couldn't open the Hub",
   })
     .then((body) => {
       const { sessionId } = ensureResponseSchema.parse(body);

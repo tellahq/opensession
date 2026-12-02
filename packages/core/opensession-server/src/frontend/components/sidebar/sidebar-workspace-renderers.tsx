@@ -6,7 +6,11 @@ import { sortActiveRows } from "../../lib/active-order";
 import { ActiveReorderItem } from "./ActiveReorderItem";
 import { cn } from "../../ui/cn";
 import type { ReviewQueueItem } from "../../lib/review-queue";
-import { activityBandFor, type ActivityBand } from "../../lib/sidebar-activity";
+import {
+  activityBandFor,
+  holdOpenRowBand,
+  type ActivityBand,
+} from "../../lib/sidebar-activity";
 import {
   SIDEBAR_GROUP,
   SIDEBAR_GROUP_NAME,
@@ -242,7 +246,7 @@ export function createWorkspaceGroupingRenderers({
     }> = [
       { key: "merged", label: "Merged", rows: [], prs: [] },
       { key: "inprogress", label: "In progress", rows: [], prs: [] },
-      { key: "needsaction", label: "Needs action", rows: [], prs: [] },
+      { key: "needsaction", label: "Needs you", rows: [], prs: [] },
       { key: "drafts", label: "Drafts", rows: [], prs: [] },
       { key: "recent", label: "Recent", rows: [], prs: [] },
       { key: "yesterday", label: "Yesterday", rows: [], prs: [] },
@@ -251,11 +255,10 @@ export function createWorkspaceGroupingRenderers({
     const bandFor = (key: ActivityBand) =>
       bands.find((band) => band.key === key)!;
     for (const row of sorted) {
-      const key = activityBandFor(
-        row,
-        todayMs,
-        isDraftWsRow(row),
-        wsPrMerged(row),
+      const key = holdOpenRowBand(
+        row.key,
+        activityBandFor(row, todayMs, isDraftWsRow(row), wsPrMerged(row)),
+        rowOwnsSelection(row),
       );
       bandFor(key).rows.push(row);
     }
