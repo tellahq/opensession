@@ -22,6 +22,7 @@ import {
   Archived,
   ChartMogul,
   Meetings,
+  Roadmap,
   CatchUpDeck,
   NeedsYouPage,
   Databases,
@@ -814,6 +815,7 @@ export function AppContent({
     openFeedItemWorkspace,
     openTicketWorkspace,
     openReviewForSession,
+    openSessionChat,
   } = workspacePanes;
 
   useDeskShowNavigation({
@@ -1245,6 +1247,7 @@ export function AppContent({
     openChartMogul: () => navigate({ view: "chartmogul" }),
     openMeetings: (id) =>
       navigate(id ? { view: "meetings", id } : { view: "meetings" }),
+    openRoadmap: (target) => navigate({ view: "roadmap", ...target }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
     openNeedsYou,
@@ -1255,6 +1258,7 @@ export function AppContent({
     openSession,
     openWorkspace,
     openSessionReview: openReviewForSession,
+    openSessionChat,
     openTicket: openTicketWorkspace,
     openFeedItem: openFeedItemWorkspace,
     openPr: (repo, branch) => navigate({ view: "pr", repo, branch }),
@@ -1571,9 +1575,6 @@ export function AppContent({
                           { replace: true },
                         )
                       }
-                      onBack={() =>
-                        navigate({ view: "reports" }, { replace: true })
-                      }
                       onOpenSession={(id) => navigate({ view: "session", id })}
                       onOpenSupport={(threadId) =>
                         navigate({ view: "support", threadId })
@@ -1603,6 +1604,14 @@ export function AppContent({
                     <ChartMogul connected={connected} onAsk={askFromPage} />
                   ) : route.view === "meetings" ? (
                     <Meetings noteId={route.id} navigate={navigate} />
+                  ) : route.view === "roadmap" ? (
+                    <Roadmap
+                      tab={route.tab ?? "plan"}
+                      selected={route.id}
+                      navigate={navigate}
+                      onAsk={askFromPage}
+                      addHandler={addHandler}
+                    />
                   ) : !settingsActive && isLibraryPageRoute(route) ? (
                     // The new layout: these are pages of the app, not Settings.
                     <ToolPage route={route} navigate={navigate} pane />

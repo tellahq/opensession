@@ -53,6 +53,8 @@ export interface Props {
   /** True while the ChartMogul page is open. */
   chartmogulActive: boolean;
   meetingsActive: boolean;
+  /** True while the Roadmap page is open. */
+  roadmapActive: boolean;
   /**
    * Show the row for the session that hasn't started yet: with nothing in the
    * list, the sidebar still has one entry, and the main panel is its input.

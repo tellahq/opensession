@@ -266,6 +266,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     analyticsActive,
     chartmogulActive,
     meetingsActive,
+    roadmapActive,
     showDraftRow,
     draftRowActive,
     onRenameWorkspace,
@@ -1054,6 +1055,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     analyticsActive,
     chartmogulActive,
     meetingsActive,
+    roadmapActive,
     isPhone,
     toolOrder,
     hiddenTools,
@@ -1070,7 +1072,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     hideRow,
     isDraftWsRow,
     newSessionKeys,
-    renderReviewWsRow,
     renderWsRow,
     renderWsRowImpl,
     rowIsSnoozed,
@@ -1829,13 +1830,11 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                     name: "needsreview",
                     rows: topBandRows(needsReviewRows),
                     prs: groupsByRepo ? [] : requestedPrItems,
-                    renderRow: renderReviewWsRow,
                   })}
                   approved={renderLabeledBand({
                     label: "Approved",
                     name: "approvedreview",
                     rows: topBandRows(approvedReviewRows),
-                    renderRow: renderReviewWsRow,
                   })}
                   awaitingReview={renderLabeledBand({
                     label: "Awaiting review",
@@ -1859,7 +1858,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                             workspaceGrouping: renderWorkspaceGrouping,
                             labeledLane: renderLabeledLane,
                             workspaceRow: renderWsRow,
-                            reviewWorkspaceRow: renderReviewWsRow,
                             prRow: renderPrRow,
                           }}
                           selection={{

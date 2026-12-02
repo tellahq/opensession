@@ -49,6 +49,8 @@ export interface NavigationActions {
   openChartMogul(): void;
   /** Notes from every call you can see (Library → Meetings), or one note. */
   openMeetings(noteId?: string): void;
+  /** The company roadmap (Library → Roadmap): the plan, or its ideas. */
+  openRoadmap(target?: { tab?: "ideas"; id?: string }): void;
   openArchived(): void;
   openCatchUp(): void;
   /** Everything waiting on you: questions, and work you have not checked. */
@@ -60,6 +62,9 @@ export interface NavigationActions {
   openSession(id: string, created?: UnifiedSession | null): void;
   openWorkspace(id: string, preferredSessionId?: string): void;
   openSessionReview(session: UnifiedSession): void;
+  /** A session with its chat in front, forgetting the pane its workspace
+   *  last showed (a review ask comes for the report, not the diff). */
+  openSessionChat(id: string): void;
   openTicket(ticket: SupportThread): Promise<void>;
   openFeedItem(feed: FeedDescriptor, item: FeedItem): Promise<void>;
   openPr(repo: string, branch: string): void;

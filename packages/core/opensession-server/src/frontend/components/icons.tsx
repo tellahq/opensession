@@ -596,6 +596,31 @@ export function IconLeaf(p: IconProps) {
   );
 }
 
+// A cup with a handle and steam: the emoji picker's Food & drink tab.
+export function IconCup(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M5.75 10.75H16.25V14.25A4 4 0 0 1 12.25 18.25H9.75A4 4 0 0 1 5.75 14.25Z"
+      />
+      <path {...stroke} d="M16.25 11.75H17A2 2 0 0 1 17 15.75H16" />
+      <path {...stroke} d="M9 4.75V7.25M12.75 4.75V7.25" />
+    </Svg>
+  );
+}
+
+// A tennis ball's seams: the emoji picker's Activities tab.
+export function IconBall(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle {...stroke} cx="12" cy="12" r="7.25" />
+      <path {...stroke} d="M6.75 7C9.25 9.5 9.25 14.5 6.75 17" />
+      <path {...stroke} d="M17.25 7C14.75 9.5 14.75 14.5 17.25 17" />
+    </Svg>
+  );
+}
+
 // An outlined heart: the emoji picker's Symbols tab.
 export function IconHeart(p: IconProps) {
   return (

@@ -1287,6 +1287,9 @@ export type WSServerMessage =
   | { type: "databases_changed"; databaseId: string; sessionId?: string }
   // The Desk todo list changed (any mutation, any surface — see todos.ts).
   | { type: "todos_changed"; user: string }
+  // The company roadmap changed (server/roadmap.ts): Library → Roadmap
+  // reads it again.
+  | { type: "roadmap_changed" }
   // Slack changed a conversation (agents/slack/channels-live.ts): Channels
   // reads it again with the person's own grant.
   | { type: "slack_activity"; channel: string }
