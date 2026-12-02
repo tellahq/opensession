@@ -279,20 +279,6 @@ export function slackFileUrl(raw: string | null): string | undefined {
 }
 
 /** The demo instance's Slack sidebar: a few channels and people. */
-/** The demo workspace's custom emoji: three drawn badges. */
-function demoCustomEmoji(): { n: string; u: string }[] {
-  const badge = (fill: string, label: string) =>
-    "data:image/svg+xml," +
-    encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="${fill}"/><text x="32" y="43" font-family="sans-serif" font-size="30" font-weight="700" text-anchor="middle" fill="#fff">${label}</text></svg>`,
-    );
-  return [
-    { n: "acme", u: badge("#5b5bd6", "A") },
-    { n: "shipit", u: badge("#1d8842", "S") },
-    { n: "lgtm_badge", u: badge("#c6521a", "OK") },
-  ];
-}
-
 /** The demo's people, for their profile cards. */
 function demoPerson(userId: string): SlackPerson | undefined {
   const people: Record<string, SlackPerson> = {
@@ -506,6 +492,15 @@ function demoBrowse(): BrowseChannel[] {
   });
 }
 
+/** A demo channel's unread flag and latest message, read once `demoReads`
+ *  has a mark at or past it. */
+function demoUnread(id: string, startsUnread: boolean, now: number) {
+  if (!startsUnread) return { unread: false };
+  const latestTs = `${Math.floor(now / 3600) * 3600 - 600}.000000`;
+  const read = demoReads.get(id);
+  return { unread: !read || Number(read) < Number(latestTs), latestTs };
+}
+
 function demoConversations() {
   const now = Date.now() / 1000;
   return {
@@ -523,7 +518,12 @@ function demoConversations() {
           id: channel.id,
           name: channel.name,
           kind: "channel" as const,
-          unread: channel.name === "engineering" || channel.name === "launches",
+          // Unread until read past the latest message, as Slack reports it.
+          ...demoUnread(
+            channel.id,
+            channel.name === "engineering" || channel.name === "launches",
+            now,
+          ),
         })),
       {
         id: "DDEMO0001",
@@ -631,30 +631,13 @@ export async function handleSlackChannelRoutes(
     return Response.json({ users });
   }
 
-  // The emoji picker's catalog: Slack's standard set, and the workspace's
-  // custom emoji (emoji.list through the person's grant, else the app's).
-  if (path === "/api/slack/emoji" && req.method === "GET") {
-    const { customEmojiMap, standardEmojiCatalog } =
-      await import("../../agents/slack/emoji");
-    const headers = { "cache-control": "private, max-age=300" };
-    if (process.env.OPENSESSION_DEMO === "1")
-      return Response.json(
-        { standard: standardEmojiCatalog(), custom: demoCustomEmoji() },
-        { headers },
-      );
-    const caller = callerOf(ctx);
-    if (!caller)
-      return Response.json({ error: "Sign in first" }, { status: 401 });
-    const { mcpUserGrantToken } = await import("../mcp-oauth");
-    const custom = await customEmojiMap(mcpUserGrantToken("slack", caller));
+  // The emoji picker's full standard set in Slack's categories. The same
+  // for everyone, so it needs no grant; custom emoji are /api/slack/emoji.
+  if (path === "/api/slack/emoji/standard" && req.method === "GET") {
+    const { standardEmojiCatalog } = await import("../../agents/slack/emoji");
     return Response.json(
-      {
-        standard: standardEmojiCatalog(),
-        custom: [...custom]
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([n, u]) => ({ n, u })),
-      },
-      { headers },
+      { standard: standardEmojiCatalog() },
+      { headers: { "cache-control": "private, max-age=3600" } },
     );
   }
 
@@ -1228,6 +1211,27 @@ export async function handleSlackChannelRoutes(
         { status: e?.message === "missing_scope" ? 403 : 502 },
       );
     }
+  }
+
+  // The workspace's own emoji, for the picker. Read with your grant
+  // (emoji:read), else the workspace app's token; none on failure.
+  if (path === "/api/slack/emoji" && req.method === "GET") {
+    if (process.env.OPENSESSION_DEMO === "1")
+      return Response.json({ emoji: DEMO_CUSTOM_EMOJI });
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    const { customEmojiMap } = await import("../../agents/slack/emoji");
+    const map = await customEmojiMap(grantToken ?? undefined).catch(
+      () => new Map<string, string>(),
+    );
+    return Response.json({
+      emoji: [...map]
+        .map(([name, url]) => ({ name, url }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    });
   }
 
   // You: your card, status and whether you set yourself away.
@@ -1831,15 +1835,27 @@ export async function handleSlackChannelRoutes(
   if (linkMatch && req.method === "GET") {
     const channelId = decodeURIComponent(linkMatch[1]!);
     const ts = url.searchParams.get("ts") || "";
-    if (!/^\d+\.\d+$/.test(ts))
-      return Response.json({ error: "ts required" }, { status: 400 });
+    // No ts: the conversation's own link.
+    if (ts && !/^\d+\.\d+$/.test(ts))
+      return Response.json({ error: "bad ts" }, { status: 400 });
     if (process.env.OPENSESSION_DEMO === "1")
       return Response.json({
-        url: `https://example.slack.com/archives/${channelId}/p${ts.replace(".", "")}`,
+        url: `https://example.slack.com/archives/${channelId}${ts ? `/p${ts.replace(".", "")}` : ""}`,
       });
     const caller = callerOf(ctx);
     const { mcpUserGrantToken } = await import("../mcp-oauth");
     const grantToken = caller ? mcpUserGrantToken("slack", caller) : undefined;
+    if (!ts) {
+      const { slackConversationLink } =
+        await import("../../agents/slack/conversations");
+      const link =
+        caller && grantToken
+          ? await slackConversationLink(caller, grantToken, channelId)
+          : undefined;
+      return link
+        ? Response.json({ url: link })
+        : Response.json({ error: "Couldn't reach Slack" }, { status: 502 });
+    }
     const { slackApiGet } = await import("../../agents/slack/slack-api");
     const res = await slackApiGet(
       "chat.getPermalink",
@@ -2886,10 +2902,14 @@ async function demoReaction(
 
 /** Search over the demo's in-memory conversations. */
 function demoSearch(query: string, sort: "score" | "timestamp") {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  // Slack's in:#name keeps to one channel.
+  const scope = terms.find((term) => term.startsWith("in:#"))?.slice(4);
+  const words = terms.filter((term) => !term.startsWith("in:#"));
   const conversations = demoConversations().conversations;
   const results = [];
   for (const conversation of conversations) {
+    if (scope && conversation.name.toLowerCase() !== scope) continue;
     const history = demoHistory(conversation.id);
     const threads = [...demoHistories.entries()].filter(([key]) =>
       key.startsWith(`${conversation.id}:`),
@@ -3077,3 +3097,14 @@ function demoSent() {
     ],
   };
 }
+
+/** Demo workspace emoji: plain drawn badges, so nothing is fetched. */
+const demoBadge = (fill: string, label: string) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${fill}"/><text x="16" y="21" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">${label}</text></svg>`,
+  )}`;
+const DEMO_CUSTOM_EMOJI = [
+  { name: "lgtm", url: demoBadge("#2f9e5b", "OK") },
+  { name: "ship-it", url: demoBadge("#3b6fd8", "GO") },
+  { name: "this-is-fine", url: demoBadge("#d9822b", "!") },
+];

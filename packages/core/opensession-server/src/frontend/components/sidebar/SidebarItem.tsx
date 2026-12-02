@@ -1,3 +1,5 @@
+import * as stylex from "@stylexjs/stylex";
+import { a11y } from "../../ui/visually-hidden";
 import { StatusDot, Dot } from "../../ui/status";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { useShortcutKeys } from "../../hooks/useShortcutBindings";
@@ -11,8 +13,10 @@ import {
   sidebarRow,
   sidebarRowChip,
   sidebarRowChipStyles,
-  sidebarSwipeAction,
+  SIDEBAR_SWIPE_GLYPH,
+  sidebarSwipeActionStyles,
   SIDEBAR_ROW_META_INDENT,
+  sidebarStyles,
 } from "../../lib/sidebar-classes";
 import {
   isClaimed,
@@ -37,7 +41,17 @@ import {
 } from "../../lib/sidebar-swipe";
 import type { LaneChoice } from "../../lib/sidebar-types";
 import type { UnifiedSession } from "../../lib/types";
-import { cn } from "../../ui/cn";
+import { sidebarRowMarker } from "../../ui/markers.stylex";
+import {
+  color,
+  controlHeight,
+  geometry,
+  media,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { rowMetaScale } from "../../lib/sidebar.stylex";
 import { Popover } from "../../ui/popover";
 import {
   BottomSheet,
@@ -88,6 +102,49 @@ type SwipeRowStyle = React.CSSProperties & { "--swipe-action-w": string };
    visible with a 44px touch target because every row there is waiting to be
    added. */
 
+const styles = stylex.create({
+  railRow: { display: "flex", minWidth: 0, alignItems: "center" },
+  linear: { color: color.purple },
+  // The meta line's ink: faint, brighter on an unread row.
+  metaInk: {
+    whiteSpace: "nowrap",
+    fontSize: { default: text.meta, [media.phone]: text.label },
+    fontWeight: weight.regular,
+    color: {
+      default: color.faint,
+      [stylex.when.ancestor(":is([data-unread])", sidebarRowMarker)]: color.dim,
+    },
+  },
+  metaInline: {
+    marginLeft: "auto",
+    display: "flex",
+    minWidth: controlHeight.xl,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: space.s4,
+    paddingLeft: space.s10,
+  },
+  // On hover the trailing action takes the time's place.
+  metaYields: {
+    opacity: {
+      default: null,
+      [stylex.when.ancestor(":hover", sidebarRowMarker)]: {
+        default: null,
+        [media.hover]: 0,
+      },
+    },
+  },
+  metaBlock: {
+    marginTop: space.s2,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s4,
+    overflow: "hidden",
+  },
+  separator: { opacity: rowMetaScale.separatorOpacity },
+});
+
 export function SidebarItem({
   session,
   selected,
@@ -96,6 +153,7 @@ export function SidebarItem({
   mine,
   showOwner = !mine,
   alwaysShowAddToSidebar = false,
+  showRepoInCard = false,
   onKeepInSidebar,
   onClick,
   onArchive: onArchiveRequest,
@@ -122,6 +180,8 @@ export function SidebarItem({
   showOwner?: boolean;
   /** Team rows are all unkept work, so their add affordance stays visible. */
   alwaysShowAddToSidebar?: boolean;
+  /** Name the repo in the hover card, for a list that does not group by it. */
+  showRepoInCard?: boolean;
   /** Keeps the row through the viewer's own rule (unhide, then claim) rather
    *  than a lane claim. Set on the Viewing row, which always offers it. */
   onKeepInSidebar?: () => void;
@@ -326,7 +386,7 @@ export function SidebarItem({
   // tab is where an exact last-activity stamp belongs.
   if (session.linearIssue) {
     metaParts.push(
-      <span key="lin" className="text-purple">
+      <span key="lin" {...stylex.props(styles.linear)}>
         {session.linearIssue.identifier}
       </span>,
     );
@@ -365,7 +425,7 @@ export function SidebarItem({
         {isPhone && !canKeepInSidebar && (
           <ListRow
             variant="bare"
-            className={sidebarSwipeAction({
+            xstyle={sidebarSwipeActionStyles({
               side: "archive",
               open: openSide === "archive",
               dragging: dragging,
@@ -378,14 +438,14 @@ export function SidebarItem({
             }}
             title="Archive session"
           >
-            <IconArchive size={22} />
+            <IconArchive size={22} className={SIDEBAR_SWIPE_GLYPH} />
             <span>Archive</span>
           </ListRow>
         )}
         {isPhone && (
           <ListRow
             variant="bare"
-            className={sidebarSwipeAction({
+            xstyle={sidebarSwipeActionStyles({
               side: pinned ? "starOn" : "star",
               open: openSide === "star",
               dragging: dragging,
@@ -398,7 +458,11 @@ export function SidebarItem({
             }}
             title={pinned ? "Unpin session" : "Pin session"}
           >
-            <IconPin size={22} fill={pinned ? "currentColor" : "none"} />
+            <IconPin
+              size={22}
+              fill={pinned ? "currentColor" : "none"}
+              className={SIDEBAR_SWIPE_GLYPH}
+            />
             <span>{pinned ? "Unpin" : "Pin"}</span>
           </ListRow>
         )}
@@ -484,14 +548,22 @@ export function SidebarItem({
           {/* The shared rail gap, as every other family takes it: with the
 			    SIDEBAR_RAIL slot in front, that pair is what puts every title on
 			    one rail. */}
-          <div className={cn("flex min-w-0 items-center", SIDEBAR_RAIL_GAP)}>
+          <div
+            className={`${stylex.props(styles.railRow).className} ${SIDEBAR_RAIL_GAP}`}
+          >
             {/* Questions stay blue. A stopped run is red, so it cannot look as
 				    though it is waiting for a reply. */}
             <span className={SIDEBAR_RAIL}>
               {waitingForInput && (
-                <span className="sr-only">Waiting for your input</span>
+                <span {...stylex.props(a11y.visuallyHidden)}>
+                  Waiting for your input
+                </span>
               )}
-              {failed && <span className="sr-only">Last run failed</span>}
+              {failed && (
+                <span {...stylex.props(a11y.visuallyHidden)}>
+                  Last run failed
+                </span>
+              )}
               {waitingForInput ? (
                 <StatusDot state="waiting" />
               ) : failed ? (
@@ -509,7 +581,7 @@ export function SidebarItem({
             {editing ? (
               <Input
                 size="sm"
-                className="min-w-0 flex-1 font-medium desktop:text-item-title"
+                xstyle={sidebarStyles.rename}
                 value={draft}
                 autoFocus
                 onChange={(e) => setDraft(e.target.value)}
@@ -548,17 +620,17 @@ export function SidebarItem({
                 // use and wins over it, because "you were asked" is the stronger
                 // signal — and it names who asked, which a dot cannot.
                 <span
-                  className="relative ml-1 flex shrink-0 items-center"
+                  {...stylex.props(sidebarStyles.mention)}
                   title={mentionLabel(mention, session.id)}
                   aria-label={mentionLabel(mention, session.id)}
                 >
-                  <UserAvatar name={mention} size={16} className="shrink-0" />
+                  <UserAvatar name={mention} size={16} />
                   {/* The accent mark that says this face is asking for you, the
                     same accent an unread notification wears. */}
                   <Dot
                     tone="accent"
                     size="badge"
-                    className="absolute -right-0.5 -bottom-0.5 ring-2 ring-panel"
+                    xstyle={sidebarStyles.mentionDot}
                   />
                 </span>
               )}
@@ -567,24 +639,24 @@ export function SidebarItem({
 				    hover it fades and the trailing action takes its place. */}
             {compactMeta && !editing && metaParts.length > 0 && (
               <span
-                className={cn(
-                  "ml-auto flex min-w-10 shrink-0 items-center justify-end gap-1 pl-2.5 whitespace-nowrap text-meta text-faint phone:text-label group-data-[unread]:text-dim",
-                  !isPhone && "group-hover:opacity-0",
+                {...stylex.props(
+                  styles.metaInk,
+                  styles.metaInline,
+                  !isPhone && styles.metaYields,
                 )}
               >
                 {metaParts.map((part, i) => (
                   <React.Fragment key={i}>
-                    {i > 0 && <span className="opacity-50">·</span>}
+                    {i > 0 && (
+                      <span {...stylex.props(styles.separator)}>·</span>
+                    )}
                     {part}
                   </React.Fragment>
                 ))}
               </span>
             )}
             {!editing && hasDraft(`session:${session.id}`) && (
-              <DraftPencil
-                draftKey={`session:${session.id}`}
-                className="ml-1.5"
-              />
+              <DraftPencil draftKey={`session:${session.id}`} offset="gap" />
             )}
           </div>
           {/* The block meta lives on its own line below the title. The row itself
@@ -592,14 +664,11 @@ export function SidebarItem({
 			    its own. */}
           {!compactMeta && (
             <div
-              className={cn(
-                "mt-0.5 flex items-center gap-1 overflow-hidden whitespace-nowrap text-meta text-faint phone:text-label group-data-[unread]:text-dim",
-                SIDEBAR_ROW_META_INDENT,
-              )}
+              className={`${stylex.props(styles.metaInk, styles.metaBlock).className} ${SIDEBAR_ROW_META_INDENT}`}
             >
               {metaParts.map((part, i) => (
                 <React.Fragment key={i}>
-                  {i > 0 && <span className="opacity-50">·</span>}
+                  {i > 0 && <span {...stylex.props(styles.separator)}>·</span>}
                   {part}
                 </React.Fragment>
               ))}
@@ -676,7 +745,7 @@ export function SidebarItem({
         </Popover.Trigger>
       </div>
       <RowCardPopup>
-        <SessionCardBody session={session} />
+        <SessionCardBody session={session} showRepo={showRepoInCard} />
       </RowCardPopup>
       {sheetOpen && (
         <MobileActionSheet

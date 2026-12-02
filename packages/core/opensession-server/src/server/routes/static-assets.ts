@@ -17,7 +17,6 @@ import {
 import {
   REPO_ROOT,
   devStylexCss,
-  devTailwindCss,
   frontend,
   frontendDistFile,
   frontendSourcePath,
@@ -150,27 +149,10 @@ export async function handleStaticAssetsRoutes(
 ): Promise<Response | undefined> {
   const { req, url, path, publicPrefix } = ctx;
 
-  // Dev-mode Tailwind sheet. In prod the utilities ride in the built bundle
-  // as a hashed asset and index.html links it directly; under
-  // OPENSESSION_DEV=1 the UI comes from Bun's HMR server, which can't compile
-  // Tailwind — index.html's bootstrap script requests this instead when it
-  // finds no hashed sheet. 404 in prod, so the request never happens twice.
-  if (path === "/tailwind.css" && req.method === "GET") {
-    const css = await devTailwindCss();
-    if (!css) return new Response("Not found", { status: 404 });
-    return new Response(css, {
-      headers: {
-        "Content-Type": "text/css; charset=utf-8",
-        // Recompiled on every frontend edit — never let a reload keep an
-        // old sheet.
-        "Cache-Control": "no-store",
-      },
-    });
-  }
-
-  // Dev-mode StyleX sheet, the counterpart of /tailwind.css above: the
-  // HMR server's StyleX plugin writes it, index.html's bootstrap links it
-  // just ahead of the Tailwind sheet so the two cascade as they do in prod.
+  // Dev-mode StyleX sheet. In prod the StyleX rules end the hashed global
+  // sheet; under OPENSESSION_DEV=1 the UI comes from Bun's HMR server, whose
+  // StyleX plugin writes this file, and index.html's bootstrap links it when
+  // it finds no hashed sheet. 404 in prod.
   if (path === "/stylex.css" && req.method === "GET") {
     const css = await devStylexCss();
     if (css === null) return new Response("Not found", { status: 404 });

@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useNavigation } from "../../hooks/useNavigation";
 import { useChannelNotifications } from "../../hooks/useChannelNotifications";
+import { useChannelMutes } from "../../lib/channel-mute";
 import type { Route } from "../../lib/app-route";
 import {
   parseMinibarItems,
@@ -39,7 +40,7 @@ import {
   space,
   stroke,
 } from "../../ui/tokens.stylex";
-import { minibarScale } from "../../lib/shell.stylex";
+import { bubbleHostMarker, minibarScale } from "../../lib/shell.stylex";
 import {
   ContextMenu,
   Menu,
@@ -131,7 +132,7 @@ const styles = stylex.create({
     height: controlHeight.xl,
     flexShrink: 0,
     placeItems: "center",
-    color: color.accent,
+    color: color.accentInk,
     animationName: {
       default: "update-toast-in",
       [media.reducedMotion]: "none",
@@ -215,6 +216,10 @@ function PlaceButton({
         aria-label={unread ? `${label}, new activity` : label}
         // Lights the tile: Button's lit state covers the place you are in.
         aria-current={active ? "page" : undefined}
+        // A bubble reads its tile's hover, press and open state; and as its
+        // own plate it drops the tile's wash (base-global.css).
+        xstyle={badged ? bubbleHostMarker : undefined}
+        data-bubble-host={badged ? "" : undefined}
         // Called bare: a navigation action handed the click event would read
         // it as its own optional argument.
         onClick={() => onClick()}
@@ -383,6 +388,7 @@ export function Minibar({
   const channelsUnread = hasUnreadConversation(
     useSlackConversations().payload?.conversations,
     useHiddenChannels(),
+    useChannelMutes(),
   );
   const unread = (item: MinibarItem) =>
     item.id === "channels" && channelsUnread;

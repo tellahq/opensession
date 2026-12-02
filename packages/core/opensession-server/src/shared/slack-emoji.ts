@@ -1,7 +1,7 @@
 /**
- * The emoji picker's catalog on the wire: Slack's standard emoji in Slack's
- * picker categories, plus the workspace's custom emoji. Short keys, because
- * the standard list is ~1,900 rows.
+ * The emoji picker's full standard set on the wire, in Slack's picker
+ * categories (the workspace's own emoji come from /api/slack/emoji). Short
+ * keys, because the list is ~1,900 rows.
  */
 
 export type EmojiCategoryId =
@@ -24,17 +24,8 @@ export interface WireEmoji {
   a?: string[];
   /** The Unicode name in lower case, searched as keywords. */
   w?: string;
-  /** Skin tones 2 to 6 (Slack's `skin-tone-2` … `skin-tone-6`), in order. */
-  t?: string[];
-}
-
-export interface WireCustomEmoji {
-  n: string;
-  /** Image URL. */
-  u: string;
 }
 
 export interface EmojiCatalogPayload {
   standard: { id: EmojiCategoryId; entries: WireEmoji[] }[];
-  custom: WireCustomEmoji[];
 }

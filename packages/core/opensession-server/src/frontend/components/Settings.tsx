@@ -1,7 +1,23 @@
 import React, { useEffect, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { useScrollEdge } from "../hooks/useScrollEdge";
 import { cn } from "../ui/cn";
+import {
+  blur,
+  color,
+  controlHeight,
+  layer,
+  leading,
+  media,
+  motion,
+  radius,
+  shadow,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
+import { settingsLeading } from "../lib/settings.stylex";
 import {
   SETTINGS_CONTENT_SHEET,
   SETTINGS_CARDS,
@@ -35,7 +51,10 @@ import {
 import { matchSections, type SectionHit } from "../lib/settings-search";
 import {
   SECTIONS,
+  LIBRARY_PAGE_SECTIONS,
   TOOL_SECTIONS,
+  pageOf,
+  pageParts,
   scopeLabel,
   type SettingsSectionKey,
   type ToolSectionKey,
@@ -46,8 +65,10 @@ import { ModalCloseButton } from "../ui/modal";
 import { ListRow } from "../ui/list-row";
 import {
   SETTINGS_PLATE,
+  SettingsHeader,
   SettingsInSheet,
-  SettingsTitleMark,
+  SettingsPanel,
+  SettingsPart,
 } from "../ui/settings";
 import { PhonePage, SheetIconButton } from "../ui/sheet";
 import { GlyphTile } from "./GlyphTile";
@@ -93,22 +114,16 @@ export type { SettingsSectionKey, ToolSectionKey };
 const GALLERY_SECTIONS = new Set<SettingsSectionKey>(["library"]);
 
 // Settings is a dense mix of headings, row titles, labels, descriptions,
-// fields, and tool panels. Body roles share 150% leading; heading and title
-// roles stay compact at 110%. The descendant rules deliberately beat local
-// one-off leading utilities so every section follows the page-level rhythm.
-// `data-setting-title` and `data-top-bar-title` are how StyleX row, form and
-// phone bar titles are named here, since they carry no title class.
-const SETTINGS_LEADING =
-  "leading-body [&_*]:!leading-body " +
-  "[&_[data-setting-title]]:!leading-title [&_[data-top-bar-title]]:!leading-title " +
-  "[&_.settings-title]:!leading-title " +
-  "[&_h1]:!leading-title [&_h2]:!leading-title [&_h3]:!leading-title " +
-  "[&_h4]:!leading-title [&_h5]:!leading-title [&_h6]:!leading-title " +
-  "[&_.font-title]:!leading-title [&_.text-item-title]:!leading-title " +
-  "[&_.text-dialog-title]:!leading-title [&_.text-section-title]:!leading-title " +
-  "[&_.text-page-title]:!leading-title [&_.text-stat]:!leading-title";
+// fields, and tool panels. Body roles share 150% leading and titles stay
+// compact at 110%, whatever their primitive sets elsewhere: the root takes
+// `settingsLeading`, which retunes every leading step under it.
+function settingsLeadingClass(): string {
+  return stylex.props(settingsLeading, styles.leading).className ?? "";
+}
 
-type Section = (typeof SECTIONS)[number];
+type Section = (typeof SECTIONS)[number] & {
+  parts?: (typeof SECTIONS)[number][];
+};
 type SectionGroup = { group?: string; items: Section[] };
 type FilteredGroup = { group?: string; hits: SectionHit<Section>[] };
 
@@ -153,16 +168,6 @@ function filterGroups(groups: SectionGroup[], query: string): FilteredGroup[] {
 const NAV_TILE = 22;
 const SHEET_TILE = 28;
 
-/** The tile a page's title leads with: its nav row's, a size up. */
-const TITLE_TILE = 30;
-
-function titleMark(key: SettingsSectionKey): React.ReactNode {
-  const section = SECTIONS.find((entry) => entry.key === key);
-  return section ? (
-    <GlyphTile tone={section.tone} size={TITLE_TILE} glyph={section.icon} />
-  ) : null;
-}
-
 /** One row of the desktop nav. */
 function NavRow({
   icon,
@@ -178,7 +183,7 @@ function NavRow({
   return (
     <ListRow
       variant="bare"
-      className={SETTINGS_NAV_ROW}
+      xstyle={SETTINGS_NAV_ROW}
       data-active={active || undefined}
       onClick={onClick}
     >
@@ -213,14 +218,10 @@ function NavSearch({
   // or stick the strip around it without moving the icons off the field.
   return (
     <div className={className} ref={ref}>
-      <div className="relative">
-        <IconSearch
-          size={20}
-          className={cn(
-            // z-1: the glass field blurs what is under it, the glyph included.
-            "pointer-events-none absolute top-1/2 left-3 z-1 -translate-y-1/2 text-faint",
-          )}
-        />
+      <div {...stylex.props(styles.searchBox)}>
+        {/* Over the field: the glass blurs what is under it, the glyph
+            included. */}
+        <IconSearch size={20} {...stylex.props(styles.searchGlyph)} />
         <Input
           value={value}
           // type=search for the phone keyboard's Search key; the native
@@ -234,25 +235,12 @@ function NavSearch({
           autoCapitalize="off"
           autoCorrect="off"
           size={sheet ? "lg" : "md"}
-          className={cn(
-            "[&::-webkit-search-cancel-button]:hidden",
-            // `rounded-full`, not the app's squircle corner: a capsule is what
-            // iOS puts a search field in, and base.css grants the squircle to
-            // every `rounded-*` EXCEPT this one, so it is also the spelling
-            // that gets true round ends rather than a superellipse.
+          xstyle={[
+            styles.search,
             sheet
-              ? cn(
-                  "h-10 rounded-full border-transparent bg-raised pl-10 text-input-phone",
-                  value && "pr-10",
-                )
-              : // Glass on the tinted window: a frosted capsule with no
-                // outline, firming up when it takes focus instead of
-                // drawing an accent border around itself.
-                cn(
-                  "rounded-full border-transparent bg-bg/55 pl-10 smooth-shadow-xs backdrop-blur-md focus:border-transparent focus:bg-bg/90",
-                  value && "pr-8",
-                ),
-          )}
+              ? [styles.searchSheet, !!value && styles.searchSheetFilled]
+              : [styles.searchGlass, !!value && styles.searchGlassFilled],
+          ]}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") onSubmit();
@@ -274,9 +262,10 @@ function NavSearch({
             size="sm"
             icon={<IconX size={20} />}
             aria-label="Clear search"
-            className={cn(
-              "absolute top-1/2 -translate-y-1/2",
-              sheet ? "right-0" : "right-1",
+            // Placement only: Button sets no position, inset or translate.
+            {...stylex.props(
+              styles.clear,
+              sheet ? styles.clearSheet : styles.clearGlass,
             )}
             onClick={() => onChange("")}
           />
@@ -337,6 +326,78 @@ function SectionPanel({
   );
 }
 
+/** Where a part of a merged page sits, for links that open it. */
+const partId = (key: SettingsSectionKey) => `settings-part-${key}`;
+
+/**
+ * A Settings page: one section's panel, or a page made of parts (Account
+ * and Keychain; System's Domains, Storage, Deploys, Audit log and
+ * Papercuts), each under its own section title. A link to a part opens its
+ * page scrolled to it.
+ */
+function SettingsPage({
+  section,
+  repo,
+  onOpenRepo,
+  children,
+}: {
+  section: SettingsSectionKey;
+  repo?: string;
+  onOpenRepo: (id?: string) => void;
+  children?: React.ReactNode;
+}) {
+  const page = pageOf(section);
+  const parts = pageParts(page);
+  useEffect(() => {
+    if (section === page) return;
+    const scrollTo = () =>
+      document
+        .getElementById(partId(section))
+        ?.scrollIntoView({ block: "start" });
+    const frame = requestAnimationFrame(scrollTo);
+    // The parts above it fill in as their data loads; land on it again then.
+    const timer = window.setTimeout(scrollTo, 400);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [section, page]);
+
+  const panelOf = (key: SettingsSectionKey) => (
+    <SectionPanel section={key} repo={repo} onOpenRepo={onOpenRepo}>
+      {children}
+    </SectionPanel>
+  );
+  if (parts.length <= 1) return panelOf(page);
+  return (
+    <>
+      {parts[0] !== page && (
+        <SettingsPanel>
+          <SettingsHeader
+            title={SECTIONS.find((entry) => entry.key === page)?.label}
+          />
+        </SettingsPanel>
+      )}
+      {parts.map((key, index) => (
+        <section
+          key={key}
+          id={partId(key)}
+          {...stylex.props(
+            styles.part,
+            index > 0
+              ? styles.partAfter
+              : parts[0] !== page && styles.partUnderTitle,
+          )}
+        >
+          <SettingsPart.Provider value={key !== page}>
+            {panelOf(key)}
+          </SettingsPart.Provider>
+        </section>
+      ))}
+    </>
+  );
+}
+
 export function Settings({
   onBack,
   section,
@@ -363,12 +424,18 @@ export function Settings({
   children?: React.ReactNode;
 }) {
   const isPhone = useIsPhone();
-  // On desktop Automations, Goals and Security are pages of the app, so
+  // On desktop the sections Library lists are pages of the app, so
   // Settings stops listing them there.
-  const toolPages = !isPhone;
-  const offered = SECTIONS.filter(
-    (entry) => !(toolPages && TOOL_SECTIONS.has(entry.key)),
-  );
+  const libraryPages = !isPhone;
+  // Parts of another section's page are not rows of their own; their page
+  // carries them, so a search for one still finds it.
+  const offered: Section[] = SECTIONS.filter(
+    (entry) =>
+      !entry.page && !(libraryPages && LIBRARY_PAGE_SECTIONS.has(entry.key)),
+  ).map((entry) => ({
+    ...entry,
+    parts: SECTIONS.filter((part) => part.page === entry.key),
+  }));
 
   const [query, setQuery] = useState("");
   // The search field is a sibling above the section list, not its parent, so
@@ -388,13 +455,22 @@ export function Settings({
   const close = () => setClosing(true);
 
   // Esc closes the modal from anywhere in it, fields included, unless a menu
-  // or dialog opened from Settings is up (that Esc closes the popup), or a
-  // field used it (search clears first). Popups in the page beneath do not
-  // count: it is inert, and a kept-mounted one is in the DOM while hidden.
+  // or dialog opened from Settings is up (that Esc closes the popup), or the
+  // search has text to clear. It listens in the capture phase: a popover left
+  // open in the inert page beneath still dismisses on Esc from the document,
+  // and stops the key there, so a bubbling listener never heard it. Popups in
+  // that page do not count either, nor a kept-mounted one while hidden.
   useEffect(() => {
     if (isPhone) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLInputElement &&
+        target.type === "search" &&
+        target.value
+      )
+        return;
       const popupOpen = [
         ...document.querySelectorAll(
           '[role="dialog"]:not([data-settings-modal]), [role="alertdialog"], [role="menu"], [role="listbox"]',
@@ -403,16 +479,18 @@ export function Settings({
         (popup) => !popup.closest("[inert]") && popup.getClientRects().length,
       );
       if (popupOpen) return;
+      event.preventDefault();
+      event.stopPropagation();
       setClosing(true);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [isPhone]);
 
   const panel = (key: SettingsSectionKey) => (
-    <SectionPanel section={key} repo={repo} onOpenRepo={onSelectRepo}>
+    <SettingsPage section={key} repo={repo} onOpenRepo={onSelectRepo}>
       {children}
-    </SectionPanel>
+    </SettingsPage>
   );
 
   if (isPhone)
@@ -433,30 +511,27 @@ export function Settings({
   // A bare /settings lands on Account, the first personal section, on desktop.
   // Keep the section out of the URL so phones can stay at the nav root.
   const active = section ?? "myAccounts";
+  const activePage = pageOf(active);
   // One sidebar: Personal, Organization, Server. Repositories is one row; each
   // repository's own page opens from its list.
   const shown = filterGroups(
     groupSections(offered, (entry) => entry.group ?? scopeLabel(entry.scope)),
     query,
   );
-  const firstHit = shown[0]?.hits[0]?.item;
+  const firstHit = shown[0]?.hits[0];
   const renderGroup = (g: FilteredGroup, index: number) => (
     <div className={SETTINGS_NAV_GROUP} key={g.group ?? index}>
       {g.group && <div className={SETTINGS_NAV_CAPTION}>{g.group}</div>}
-      {g.hits.map(({ item: s, hint }) => (
+      {g.hits.map(({ item: s, hint, part }) => (
         <NavRow
           key={s.key}
           icon={<GlyphTile tone={s.tone} size={NAV_TILE} glyph={s.icon} />}
-          active={active === s.key}
-          onClick={() => onSelect(s.key)}
+          active={activePage === s.key}
+          onClick={() => onSelect(part ?? s.key)}
         >
-          <span className="min-w-0 flex-1">
+          <span {...stylex.props(styles.navLabel)}>
             {s.label}
-            {hint && (
-              <span className="block truncate text-meta font-normal text-faint">
-                {hint}
-              </span>
-            )}
+            {hint && <span {...stylex.props(styles.navHint)}>{hint}</span>}
           </span>
         </NavRow>
       ))}
@@ -464,7 +539,7 @@ export function Settings({
   );
 
   return (
-    <div className={cn(SETTINGS_MODAL, SETTINGS_LEADING)}>
+    <div className={cn(SETTINGS_MODAL, settingsLeadingClass())}>
       <div
         aria-hidden="true"
         className={closing ? SETTINGS_SCRIM_CLOSING : SETTINGS_SCRIM}
@@ -491,14 +566,16 @@ export function Settings({
               ref={setSearchBar}
               value={query}
               onChange={setQuery}
-              onSubmit={() => firstHit && onSelect(firstHit.key)}
+              onSubmit={() =>
+                firstHit && onSelect(firstHit.part ?? firstHit.item.key)
+              }
               className={SETTINGS_NAV_SEARCH}
             />
             {/* The attribute is what useScrollEdge finds the scrollport by. */}
             <div data-settings-nav-scroll className={SETTINGS_NAV_LIST}>
               {shown.map(renderGroup)}
               {shown.length === 0 && (
-                <div className="px-2.5 py-3 text-meta text-faint">
+                <div {...stylex.props(styles.navEmpty)}>
                   Nothing matches “{query}”.
                 </div>
               )}
@@ -521,14 +598,12 @@ export function Settings({
             ) : (
               <div
                 className={
-                  GALLERY_SECTIONS.has(active)
+                  GALLERY_SECTIONS.has(activePage)
                     ? SETTINGS_PANEL_FRAME_GALLERY
                     : SETTINGS_PANEL_FRAME
                 }
               >
-                <SettingsTitleMark.Provider value={titleMark(active)}>
-                  {panel(active)}
-                </SettingsTitleMark.Provider>
+                {panel(active)}
               </div>
             )}
           </div>
@@ -561,7 +636,7 @@ function MobileSettings({
 }) {
   const [query, setQuery] = useState("");
   const shown = filterGroups(groups, query);
-  const firstHit = shown[0]?.hits[0]?.item;
+  const firstHit = shown[0]?.hits[0];
   // Keep the last opened section mounted while popping back to the root, so
   // the detail page has content during its slide-out.
   const [lastSection, setLastSection] = useState<SettingsSectionKey | null>(
@@ -573,21 +648,24 @@ function MobileSettings({
 
   const detail = section ?? null;
   const shownSection = detail ?? lastSection;
-  const shownLabel = SECTIONS.find((s) => s.key === shownSection)?.label;
-  const pageEase = "transition-transform duration-long ease-standard";
+  // The bar names the page; a part of it is a section title on the page.
+  const shownLabel = SECTIONS.find(
+    (s) => shownSection && s.key === pageOf(shownSection),
+  )?.label;
 
   return (
     <PhonePage
       onClose={onBack}
       label="Settings"
-      className={cn("settings-sheet", SETTINGS_LEADING)}
+      className={cn("settings-sheet", settingsLeadingClass())}
     >
       {(dismiss) => (
         <SettingsInSheet.Provider value>
           <PhoneTopBar>
             {detail && (
               <SheetIconButton
-                className="absolute left-3"
+                // Placement only: Button sets no position or inset.
+                {...stylex.props(styles.barStart)}
                 onClick={() => onShowRoot?.()}
                 aria-label="Back to settings"
               >
@@ -602,7 +680,7 @@ function MobileSettings({
               {detail ? shownLabel : "Settings"}
             </PhoneTopBarTitle>
             <SheetIconButton
-              className="absolute right-3"
+              {...stylex.props(styles.barEnd)}
               onClick={dismiss}
               aria-label="Close settings"
             >
@@ -610,15 +688,11 @@ function MobileSettings({
             </SheetIconButton>
           </PhoneTopBar>
 
-          <div className="relative min-h-0 flex-1 overflow-hidden">
+          <div {...stylex.props(styles.pages)}>
             {/* Root page: grouped section list over a bottom search bar.
 						    Parked slightly left while a detail page covers it, iOS-style. */}
             <div
-              className={cn(
-                "absolute inset-0",
-                pageEase,
-                detail && "-translate-x-1/3",
-              )}
+              {...stylex.props(styles.page, detail && styles.rootParked)}
               aria-hidden={!!detail}
             >
               <div className={SETTINGS_SHEET_LIST}>
@@ -626,12 +700,12 @@ function MobileSettings({
                   <div key={g.group}>
                     <div className={SETTINGS_SHEET_CAPTION}>{g.group}</div>
                     <div className={SETTINGS_PLATE}>
-                      {g.hits.map(({ item: s, hint }) => (
+                      {g.hits.map(({ item: s, hint, part }) => (
                         <ListRow
                           variant="bare"
                           key={s.key}
-                          className={SETTINGS_SHEET_ROW}
-                          onClick={() => onSelect(s.key)}
+                          xstyle={SETTINGS_SHEET_ROW}
+                          onClick={() => onSelect(part ?? s.key)}
                         >
                           <span className={SETTINGS_SHEET_GLYPH}>
                             <GlyphTile
@@ -650,7 +724,7 @@ function MobileSettings({
                           </span>
                           <IconChevronRight
                             size={20}
-                            className="shrink-0 text-faint"
+                            {...stylex.props(styles.chevron)}
                           />
                         </ListRow>
                       ))}
@@ -673,17 +747,19 @@ function MobileSettings({
                 sheet
                 value={query}
                 onChange={setQuery}
-                onSubmit={() => firstHit && onSelect(firstHit.key)}
+                onSubmit={() =>
+                  firstHit && onSelect(firstHit.part ?? firstHit.item.key)
+                }
                 className={SETTINGS_SHEET_SEARCH_BAR}
               />
             </div>
 
             {/* Detail page: the picked section's panel, slid in from the right. */}
             <div
-              className={cn(
-                "absolute inset-0 flex flex-col bg-surface",
-                pageEase,
-                detail ? "translate-x-0" : "translate-x-full",
+              {...stylex.props(
+                styles.page,
+                styles.detail,
+                !detail && styles.detailOut,
               )}
               aria-hidden={!detail}
             >
@@ -705,3 +781,114 @@ function MobileSettings({
     </PhonePage>
   );
 }
+
+const styles = stylex.create({
+  leading: { lineHeight: leading.body },
+  // A part of a merged page: clear of the scroller's top edge when a link
+  // lands on it, and a section's worth of air above the ones after the
+  // first, which is what separates it from the part above.
+  part: { scrollMarginTop: space.s24 },
+  partAfter: { marginTop: space.s48 },
+  // Padding, not margin: a margin collapses into the title's own.
+  partUnderTitle: { paddingTop: space.s20 },
+  searchBox: { position: "relative" },
+  searchGlyph: {
+    pointerEvents: "none",
+    position: "absolute",
+    top: "50%",
+    left: space.s12,
+    zIndex: layer.tableHead,
+    translate: "0 -50%",
+    color: color.faint,
+  },
+  // A capsule, not the app's squircle: what iOS puts a search field in, with
+  // true round ends rather than a superellipse. The native cancel button
+  // goes; the field draws its own.
+  search: {
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    borderColor: color.transparent,
+    paddingLeft: space.s40,
+    "::-webkit-search-cancel-button": { display: "none" },
+  },
+  // Phone sheet: the cards' own fill, touch height, and a 16px value so iOS
+  // does not zoom. Hover and focus deepen it as Input's own fill does.
+  searchSheet: {
+    height: controlHeight.xl,
+    fontSize: text.inputPhone,
+    backgroundColor: {
+      default: color.raised,
+      ":hover": { default: color.raised, [media.hover]: color.pressed },
+      ":focus": color.pressed,
+      ":disabled": color.hover,
+    },
+  },
+  searchSheetFilled: { paddingRight: space.s40 },
+  // Glass on the tinted window: a frosted capsule with no outline, in the
+  // cards' fill so it reads lighter than the nav it sits on (the page colour
+  // read as a dark hole in dark mode), firming up when it takes focus
+  // instead of drawing an accent edge.
+  searchGlass: {
+    backgroundColor: {
+      default: `color-mix(in srgb, ${color.settingsCard} 80%, transparent)`,
+      ":hover": {
+        default: `color-mix(in srgb, ${color.settingsCard} 80%, transparent)`,
+        [media.hover]: color.settingsCard,
+      },
+      ":focus": color.settingsCard,
+      ":disabled": color.hover,
+    },
+    boxShadow: shadow.xs,
+    backdropFilter: blur.md,
+    WebkitBackdropFilter: blur.md,
+  },
+  searchGlassFilled: { paddingRight: space.s32 },
+  // The clear button: a squircle in the desktop field, and on a phone a 44px
+  // circle centred on the capsule's round end.
+  clear: { position: "absolute", top: "50%", translate: "0 -50%" },
+  clearSheet: { right: space.s0 },
+  clearGlass: { right: space.s4 },
+  navLabel: { minWidth: 0, flex: "1 1 0%", lineHeight: leading.body },
+  navHint: {
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.body,
+    color: color.faint,
+  },
+  navEmpty: {
+    paddingInline: space.s10,
+    paddingBlock: space.s12,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  barStart: { position: "absolute", left: space.s12 },
+  barEnd: { position: "absolute", right: space.s12 },
+  pages: {
+    position: "relative",
+    minHeight: 0,
+    flex: "1 1 0%",
+    overflow: "hidden",
+  },
+  // The root page and the detail page over it, sliding iOS-style.
+  page: {
+    position: "absolute",
+    inset: space.s0,
+    transitionProperty: "transform, translate, scale, rotate",
+    transitionDuration: motion.long,
+    transitionTimingFunction: motion.ease,
+  },
+  rootParked: { translate: "calc(-100% / 3) 0" },
+  detail: {
+    display: "flex",
+    flexDirection: "column",
+    backgroundColor: color.page,
+    translate: "0 0",
+  },
+  detailOut: { translate: "100% 0" },
+  chevron: { flexShrink: 0, color: color.faint },
+});

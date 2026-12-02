@@ -98,12 +98,20 @@ export function IconArrowUpToLine(p: IconProps) {
   );
 }
 
-export function IconArrowDown(p: IconProps) {
+/** `arrowDrop` makes the arrow drop out of the icon's box and land again
+ *  while the button holding it is hovered (base-global.css,
+ *  `data-arrow-drop`); the svg's own box clips it. */
+export function IconArrowDown({
+  arrowDrop = false,
+  ...p
+}: IconProps & { arrowDrop?: boolean }) {
   return (
-    <Svg {...p}>
-      {ARROW_DOWN_PATHS.map((d) => (
-        <path key={d} {...stroke} d={d} />
-      ))}
+    <Svg {...p} overflow="hidden">
+      <g data-arrow-drop={arrowDrop ? "" : undefined}>
+        {ARROW_DOWN_PATHS.map((d) => (
+          <path key={d} {...stroke} d={d} />
+        ))}
+      </g>
     </Svg>
   );
 }
@@ -126,33 +134,6 @@ export function IconArrowDownShort(p: IconProps) {
     <Svg {...p}>
       <path {...stroke} d="M18 12L12 18L6 12" />
       <path {...stroke} d="M12 6v11" />
-    </Svg>
-  );
-}
-
-/** An arrow down in a ring: an update to take, where IconArrowDown is a
- *  direction and IconDownload is a file. `arrowClassName` moves the arrow
- *  alone, and the ring clips it, so it can drop out of the ring and land
- *  again inside it. */
-export function IconArrowDownCircle({
-  arrowClassName,
-  ...p
-}: IconProps & { arrowClassName?: string }) {
-  const clipId = React.useId();
-  return (
-    <Svg {...p}>
-      <defs>
-        <clipPath id={clipId}>
-          <circle cx="12" cy="12" r="6.5" />
-        </clipPath>
-      </defs>
-      <circle {...stroke} cx="12" cy="12" r="7.25" />
-      <g clipPath={`url(#${clipId})`}>
-        <g className={arrowClassName}>
-          <path {...stroke} d="M9 12.75L12 15.75L15 12.75" />
-          <path {...stroke} d="M12 8.25v7" />
-        </g>
-      </g>
     </Svg>
   );
 }
@@ -1922,6 +1903,23 @@ export function IconBell(p: IconProps) {
         {...stroke}
         d="M9.75 16.5C9.75 17.74 10.76 18.75 12 18.75C13.24 18.75 14.25 17.74 14.25 16.5"
       />
+    </Svg>
+  );
+}
+
+/** IconBell struck through: a conversation that tells you nothing. */
+export function IconBellOff(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        d="M17.25 12V10C17.25 7.1 14.9 4.75 12 4.75C9.1 4.75 6.75 7.1 6.75 10V12L4.75 16.25H19.25L17.25 12Z"
+      />
+      <path
+        {...stroke}
+        d="M9.75 16.5C9.75 17.74 10.76 18.75 12 18.75C13.24 18.75 14.25 17.74 14.25 16.5"
+      />
+      <path {...stroke} d="M4.75 4.75L19.25 19.25" />
     </Svg>
   );
 }

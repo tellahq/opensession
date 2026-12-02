@@ -4,7 +4,18 @@ import { fileSrc, type ChannelMessage } from "../../lib/api/slack-channels";
 import { messageImages, stepImage } from "../../lib/channel-images";
 import { messageTime, timeAgo } from "../../lib/channel-messages";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import {
+  color,
+  layer,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
 import { Tooltip } from "../../ui/tooltip";
 import {
   IconArrowUpRight,
@@ -83,23 +94,20 @@ export function ImageViewer({
   const src = fileSrc(file.full ?? file.thumb);
   const replies = message.replyCount ?? 0;
   return (
-    <div
-      role="dialog"
-      aria-label={file.name}
-      className="absolute inset-0 z-float flex flex-col bg-surface"
-    >
-      <header className="flex min-h-14 shrink-0 items-center gap-3 border-b border-divider-soft py-2 pr-2 pl-5 phone:pl-3">
+    <div role="dialog" aria-label={file.name} {...stylex.props(styles.root)}>
+      <header {...stylex.props(styles.header)}>
         <UserAvatar
           name={message.userName}
           image={message.avatarUrl}
           size={32}
-          className="shrink-0 rounded-md"
+          xstyle={styles.shrink0}
+          style={{ borderRadius: radius.md }}
         />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-label font-semibold text-fg">
+        <div {...stylex.props(styles.who)}>
+          <span {...stylex.props(styles.truncate, styles.name)}>
             {message.userName}
           </span>
-          <span className="truncate text-meta text-dim">
+          <span {...stylex.props(styles.truncate, styles.where)}>
             {phone
               ? file.name
               : `${timeAgo(message.ts)} at ${messageTime(message.ts)} in ${channelLabel}, ${file.name}`}
@@ -159,27 +167,23 @@ export function ImageViewer({
         </Tooltip>
       </header>
       <div
-        className={cn(
-          "flex min-h-0 flex-1 bg-panel",
-          zoomed
-            ? "overflow-auto"
-            : "items-center justify-center p-6 phone:p-2",
+        {...stylex.props(
+          styles.stage,
+          zoomed ? styles.stageZoomed : styles.stageFit,
         )}
       >
         <img
           key={src}
           src={src}
           alt={file.name}
-          className={cn(
-            "block",
-            zoomed
-              ? "m-auto max-w-none"
-              : "max-h-full max-w-full object-contain",
+          {...stylex.props(
+            styles.picture,
+            zoomed ? styles.pictureZoomed : styles.pictureFit,
           )}
         />
       </div>
       {images.length > 1 && (
-        <div className="flex shrink-0 items-center justify-center gap-2 border-t border-divider-soft py-1.5 pb-[max(6px,env(safe-area-inset-bottom))]">
+        <div {...stylex.props(styles.pager)}>
           <Button
             variant="ghost"
             size="md"
@@ -187,7 +191,7 @@ export function ImageViewer({
             aria-label="Previous image"
             onClick={() => step(-1)}
           />
-          <span className="text-meta text-dim tabular-nums">
+          <span {...stylex.props(styles.count)}>
             {index + 1} of {images.length}
           </span>
           <Button
@@ -202,3 +206,76 @@ export function ImageViewer({
     </div>
   );
 }
+
+const styles = stylex.create({
+  /** Over the conversation column, edge to edge. */
+  root: {
+    position: "absolute",
+    inset: 0,
+    zIndex: layer.float,
+    display: "flex",
+    flexDirection: "column",
+    backgroundColor: color.page,
+  },
+  header: {
+    display: "flex",
+    minHeight: channelScale.viewerHeaderMin,
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s12,
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.dividerSoft,
+    paddingBlock: space.s8,
+    paddingRight: space.s8,
+    paddingLeft: { default: space.s20, [media.phone]: space.s12 },
+  },
+  shrink0: { flexShrink: 0 },
+  who: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+  },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  name: { fontSize: text.label, fontWeight: weight.strong, color: color.fg },
+  where: { fontSize: text.meta, fontWeight: weight.regular, color: color.dim },
+  stage: {
+    display: "flex",
+    minHeight: 0,
+    flex: "1 1 0%",
+    backgroundColor: color.panel,
+  },
+  stageZoomed: { overflow: "auto" },
+  stageFit: {
+    alignItems: "center",
+    justifyContent: "center",
+    padding: { default: space.s24, [media.phone]: space.s8 },
+  },
+  picture: { display: "block" },
+  pictureZoomed: { margin: "auto", maxWidth: "none" },
+  pictureFit: { maxHeight: "100%", maxWidth: "100%", objectFit: "contain" },
+  /** Previous, which one of how many, next. */
+  pager: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.s8,
+    borderTopWidth: stroke.hairline,
+    borderTopStyle: "solid",
+    borderTopColor: color.dividerSoft,
+    paddingTop: space.s6,
+    paddingBottom: channelScale.viewerPagerBottom,
+  },
+  count: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.dim,
+  },
+});

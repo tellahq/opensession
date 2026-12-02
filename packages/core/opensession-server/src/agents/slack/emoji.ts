@@ -49,14 +49,12 @@ const CATEGORY_OF: Record<string, EmojiCategoryId> = {
   Flags: "flags",
 };
 
-const TONES = ["1F3FB", "1F3FC", "1F3FD", "1F3FE", "1F3FF"];
-
 let standardCatalog: EmojiCatalogPayload["standard"] | null = null;
 
 /**
  * Every standard emoji in Slack's picker categories and order (the
- * dataset's sort_order), with its other short names, its Unicode name as
- * search words and its five skin tones where it has them. Built once.
+ * dataset's sort_order), with its other short names and its Unicode name
+ * as search words. Built once.
  */
 export function standardEmojiCatalog(): EmojiCatalogPayload["standard"] {
   if (standardCatalog) return standardCatalog;
@@ -76,11 +74,6 @@ export function standardEmojiCatalog(): EmojiCatalogPayload["standard"] {
     );
     if (others.length) entry.a = others;
     if (raw.name) entry.w = String(raw.name).toLowerCase();
-    const variations = raw.skin_variations as
-      | Record<string, { unified: string }>
-      | undefined;
-    if (variations && TONES.every((tone) => variations[tone]))
-      entry.t = TONES.map((tone) => unifiedToChar(variations[tone]!.unified));
     const list = byCategory.get(id) ?? [];
     list.push({ order: raw.sort_order ?? 0, e: entry });
     byCategory.set(id, list);

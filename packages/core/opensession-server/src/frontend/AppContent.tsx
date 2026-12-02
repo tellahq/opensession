@@ -10,6 +10,7 @@ import {
 import { HuddleDock } from "./components/huddle/HuddleDock";
 import { AppMobileHeader } from "./components/AppMobileHeader";
 import { AppSessionPane } from "./components/AppSessionPane";
+import { PanelTabDropPreview } from "./components/session/PanelTabDropPreview";
 import { AppShell } from "./components/AppShell";
 import { AppSidebar } from "./components/AppSidebar";
 import { PaneTopRow } from "./components/shell/PaneTopRow";
@@ -20,6 +21,7 @@ import {
   Analytics,
   Archived,
   ChartMogul,
+  Meetings,
   CatchUpDeck,
   Databases,
   Feed,
@@ -89,7 +91,7 @@ import { buildAppCommandActions } from "./components/app-command-actions";
 import {
   parseRoute,
   routePath,
-  isToolView,
+  isLibraryPageRoute,
   settingsRoute,
   settingsSectionOf,
   type Route,
@@ -496,7 +498,12 @@ export function AppContent({
   // The Desk heads the sessions list; ⌘J and the command menu open it too.
   const openDesk = () => {
     ensureDesk().then(
-      (id) => navigate({ view: "session", id }),
+      // The list leaves the Desk out, so drop in the server's copy first;
+      // an unknown id would wait for a list refresh before it showed.
+      (desk) => {
+        if (desk.session) inject(desk.session, { sticky: true });
+        navigate({ view: "session", id: desk.id });
+      },
       () => showToast("Couldn't open the Desk"),
     );
   };
@@ -511,7 +518,7 @@ export function AppContent({
     openDesk,
   });
 
-  const { listedSession, currentSession } = useActiveSession({
+  const { listedSession, currentSession, splashUp } = useActiveSession({
     route,
     sessions,
     optimisticSession,
@@ -1246,6 +1253,8 @@ export function AppContent({
       ),
     openAnalytics: () => navigate({ view: "analytics" }),
     openChartMogul: () => navigate({ view: "chartmogul" }),
+    openMeetings: (id) =>
+      navigate(id ? { view: "meetings", id } : { view: "meetings" }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
     openChannels: (id, thread) =>
@@ -1472,6 +1481,7 @@ export function AppContent({
                       )}
                     </TopBar>
                   </PaneTopRow>
+                  <PanelTabDropPreview />
                   {splitDropSide && (
                     <div
                       {...stylex.props(
@@ -1600,7 +1610,9 @@ export function AppContent({
                     <Analytics />
                   ) : route.view === "chartmogul" ? (
                     <ChartMogul connected={connected} onAsk={askFromPage} />
-                  ) : !settingsActive && isToolView(route.view) ? (
+                  ) : route.view === "meetings" ? (
+                    <Meetings noteId={route.id} navigate={navigate} />
+                  ) : !settingsActive && isLibraryPageRoute(route) ? (
                     // The new layout: these are pages of the app, not Settings.
                     <ToolPage route={route} navigate={navigate} pane />
                   ) : route.view === "feed" ? (
@@ -1746,10 +1758,17 @@ export function AppContent({
                             );
                           }
                           // Opening an existing session is the common wait
-                          // and it is short: a bare accent arc says enough.
+                          // and it is short: a bare accent arc, centred in
+                          // the pane, says enough. While the launch logo is
+                          // still up it already says it, so nothing joins it.
                           if (isLoading && route.id !== pendingSessionId) {
+                            if (splashUp) return null;
                             return (
-                              <div role="status" aria-label="Loading session">
+                              <div
+                                role="status"
+                                aria-label="Loading session"
+                                {...stylex.props(styles.sessionLoading)}
+                              >
                                 <PageLoader
                                   weight={3}
                                   xstyle={styles.sessionLoader}

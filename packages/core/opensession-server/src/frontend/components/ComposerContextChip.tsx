@@ -1,28 +1,68 @@
 import React from "react";
 import { motion } from "motion/react";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { chip as chipGeometry } from "../lib/composer.stylex";
+import {
+  color,
+  opacity,
+  radius,
+  space,
+  stroke,
+  text,
+  tint,
+  weight,
+} from "../ui/tokens.stylex";
 import { duration, ease } from "../ui/motion";
 import { Tooltip } from "../ui/tooltip";
 import { ChipRemove } from "../ui/chip-remove";
 
-/** Per-tone colour, spelled out in full: Tailwind scans source as text, so a
- *  class assembled from the tone name would never be generated. Neutral keeps
- *  an edge against the plain composer. Note and Ask use their tinted fills
- *  alone for cleaner labels on the matching composer washes. */
+const styles = stylex.create({
+  chip: {
+    display: "inline-flex",
+    height: chipGeometry.height,
+    maxWidth: "100%",
+    alignItems: "center",
+    gap: space.s4,
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
+    paddingInline: space.s8,
+    fontSize: text.label,
+    fontWeight: weight.medium,
+  },
+  glyph: { display: "inline-flex", flexShrink: 0, alignItems: "center" },
+  label: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  meta: { flexShrink: 0, fontWeight: weight.regular, color: color.faint },
+  /** Two boxes, because the chip is what changes the composer's height. */
+  collapse: { overflow: "hidden" },
+  arrival: { marginBottom: space.s4, display: "flex", transformOrigin: "left" },
+});
+
+/** Per-tone colour. Neutral keeps an edge against the plain composer. Note
+ *  and Ask use their tinted fills alone for cleaner labels on the matching
+ *  composer washes. */
+const tones = stylex.create({
+  neutralBox: {
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: tint.line60,
+    backgroundColor: color.page,
+    color: color.fg,
+  },
+  neutralIcon: { color: color.faint, opacity: opacity.glyphMuted },
+  noteBox: { backgroundColor: tint.yellowTint16, color: color.yellow },
+  noteIcon: { color: color.yellow },
+  askBox: { backgroundColor: tint.green16, color: color.green },
+  askIcon: { color: color.green },
+});
 const CHIP_TONE = {
-  neutral: {
-    box: "border border-line/60 bg-surface text-fg",
-    icon: "text-faint opacity-60",
-  },
-  note: {
-    box: "bg-yellow-tint/16 text-yellow",
-    icon: "text-yellow",
-  },
-  ask: {
-    box: "bg-green/16 text-green",
-    icon: "text-green",
-  },
-} as const;
+  neutral: { box: tones.neutralBox, icon: tones.neutralIcon },
+  note: { box: tones.noteBox, icon: tones.noteIcon },
+  ask: { box: tones.askBox, icon: tones.askIcon },
+};
 
 /**
  * The row of context that sits directly above the composer's field: a small
@@ -70,23 +110,16 @@ export function ComposerContextChip({
 }) {
   const colours = CHIP_TONE[tone];
   const chip = (
-    <div
-      className={cn(
-        "inline-flex h-7 max-w-full items-center gap-1 rounded-full px-2 text-label font-medium",
-        colours.box,
-      )}
-    >
+    <div {...stylex.props(styles.chip, colours.box)}>
       {/* No optical nudge on either glyph. Every icon this chip carries is
 			    drawn on the shared 24 grid with its ink centred (IconEye, IconNote,
 			    IconX all span 4.75-19.25 about y=12), and a brand tile is a solid
 			    square, so a translate here only pushes the mark off the row's
 			    centre: measured, it sat 1px below while the label's ink sat 0.5px
 			    above, which is the 1.5px step you can see at Retina. */}
-      <span className={cn("inline-flex shrink-0 items-center", colours.icon)}>
-        {icon}
-      </span>
-      <span className="truncate">{label}</span>
-      {meta && <span className="shrink-0 font-normal text-faint">{meta}</span>}
+      <span {...stylex.props(styles.glyph, colours.icon)}>{icon}</span>
+      <span {...stylex.props(styles.label)}>{label}</span>
+      {meta && <span {...stylex.props(styles.meta)}>{meta}</span>}
       {onRemove && (
         <ChipRemove
           onClick={onRemove}
@@ -109,13 +142,13 @@ export function ComposerContextChip({
       animate={{ height: "auto", opacity: 1 }}
       exit={{ height: 0, opacity: 0 }}
       transition={{ type: "tween", duration: duration.base, ease }}
-      className="overflow-hidden"
+      {...stylex.props(styles.collapse)}
     >
       <motion.div
         initial={{ y: 2, scale: 0.98 }}
         animate={{ y: 0, scale: 1 }}
         transition={{ type: "tween", duration: duration.micro, ease }}
-        className="mb-1 flex origin-left"
+        {...stylex.props(styles.arrival)}
       >
         {title ? <Tooltip label={title}>{chip}</Tooltip> : chip}
       </motion.div>

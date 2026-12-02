@@ -340,6 +340,13 @@ export function fetchPermalink(
   });
 }
 
+/** A conversation's own Slack link. */
+export function fetchConversationLink(id: string): Promise<{ url: string }> {
+  return request(`${channelPath(id)}/permalink`, {
+    label: "Couldn't get the conversation link",
+  });
+}
+
 /** A thread you are in, as the Threads page shows it. */
 export interface ThreadSummary {
   channelId: string;
@@ -568,10 +575,24 @@ export function remindMessage(
   });
 }
 
+const customEmojiSchema = z.object({
+  emoji: z.array(z.object({ name: z.string(), url: z.string() })),
+});
+
+/** The workspace's own emoji, by name and image. */
+export async function fetchCustomEmoji(): Promise<
+  z.infer<typeof customEmojiSchema>["emoji"]
+> {
+  const reply = await request<unknown>("/slack/emoji", {
+    label: "Couldn't load your workspace's emoji",
+  });
+  return customEmojiSchema.parse(reply).emoji;
+}
+
 /** You: your card, status, and whether you set yourself away. */
-/** The emoji picker's catalog: Slack's standard set and custom emoji. */
+/** The emoji picker's full standard set, in Slack's categories. */
 export function fetchEmojiCatalog(): Promise<EmojiCatalogPayload> {
-  return request<EmojiCatalogPayload>("/slack/emoji", {
+  return request<EmojiCatalogPayload>("/slack/emoji/standard", {
     label: "Couldn't load emoji",
   });
 }

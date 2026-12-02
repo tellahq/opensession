@@ -19,3 +19,18 @@ describe("opening a conversation at a message", () => {
     expect(needsOlder([], "5.0", true, 3)).toBe(false);
   });
 });
+
+test("a jump to a date lands on the first message from then", async () => {
+  const { dayTs, jumpPresets, landingTs } = await import("./channel-jump");
+  const loaded = [{ ts: "100.0" }, { ts: "200.0" }, { ts: "300.0" }];
+  expect(landingTs(loaded, "200.0")).toBe("200.0");
+  expect(landingTs(loaded, "150.5")).toBe("200.0");
+  expect(landingTs(loaded, "1.000000")).toBe("100.0");
+  expect(landingTs(loaded, "400.0")).toBeUndefined();
+  const now = new Date(2026, 11, 8, 15, 30);
+  expect(dayTs(now)).toBe(`${new Date(2026, 11, 8).getTime() / 1000}.000000`);
+  expect(jumpPresets(now)[1]).toEqual({
+    label: "Last week",
+    ts: `${new Date(2026, 11, 1).getTime() / 1000}.000000`,
+  });
+});

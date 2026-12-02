@@ -1,3 +1,18 @@
+import * as stylex from "@stylexjs/stylex";
+import { channelPage } from "../../lib/channel-page";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  corner,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
 import { useEffect, useEffectEvent, useState } from "react";
 import type { Route } from "../../lib/app-route";
 import {
@@ -7,7 +22,11 @@ import {
   type ChannelMessage,
   type ThreadSummary,
 } from "../../lib/api/slack-channels";
-import { peopleLine, toggledReactions } from "../../lib/channel-messages";
+import {
+  peopleLine,
+  toggledReactions,
+  type ReactionLook,
+} from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import {
   conversationLabel,
@@ -28,7 +47,7 @@ const POLL_MS = 60_000;
 
 // A row's hover wash takes the card's corner less the card's 4px of air, so
 // the two stay concentric.
-const ROW_IN_CARD = "rounded-lg";
+const ROW_IN_CARD = classString(channelPage.cardRow);
 
 function ThreadCard({
   thread,
@@ -42,12 +61,7 @@ function ThreadCard({
   label: string;
   conversation: Parameters<typeof ConversationGlyph>[0]["conversation"];
   onOpen: () => void;
-  onReact: (
-    message: ChannelMessage,
-    name: string,
-    emoji?: string,
-    url?: string,
-  ) => void;
+  onReact: (message: ChannelMessage, name: string, look?: ReactionLook) => void;
   onReplied: () => void;
 }) {
   const hidden = thread.replyCount - thread.latest.length;
@@ -58,36 +72,41 @@ function ThreadCard({
   ]);
   const direct = conversation.kind === "dm" || conversation.kind === "group";
   return (
-    <section aria-label={`Thread in ${label}`} className="flex flex-col gap-2">
+    <section
+      aria-label={`Thread in ${label}`}
+      {...stylex.props(channelPage.group)}
+    >
       {/* The conversation it is in, on the message text's left edge. */}
       <ListRow
         onClick={onOpen}
-        className="w-auto items-center gap-2 self-start px-1.5 py-1"
+        variant="bare"
+        xstyle={[channelPage.groupHead, channelPage.hug, focusStyles.ringInset]}
       >
         <ConversationGlyph conversation={conversation} size={20} />
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate text-item-title font-semibold text-fg">
-            {label}
-          </span>
+        <span {...stylex.props(styles.names)}>
+          <span {...stylex.props(channelPage.groupTitle)}>{label}</span>
           {people && (
-            <span className="truncate text-meta text-faint">{people}</span>
+            <span
+              {...stylex.props(channelPage.truncate, channelPage.groupMeta)}
+            >
+              {people}
+            </span>
           )}
         </span>
       </ListRow>
-      <div className="flex flex-col rounded-xl bg-panel p-1">
+      <div {...stylex.props(channelPage.card)}>
         <ChannelMessageRow
           channelId={thread.channelId}
           message={thread.parent}
           head
           className={ROW_IN_CARD}
-          onReact={(name, emoji, url) =>
-            onReact(thread.parent, name, emoji, url)
-          }
+          onReact={(name, emoji) => onReact(thread.parent, name, emoji)}
         />
         {hidden > 0 && (
           <ListRow
             onClick={onOpen}
-            className="my-0.5 w-auto items-center self-start py-1 pr-2 pl-message-text text-meta font-semibold text-link hover:underline"
+            variant="bare"
+            xstyle={[styles.more, focusStyles.ringInset]}
           >
             Show {hidden} more {hidden === 1 ? "reply" : "replies"}
           </ListRow>
@@ -99,10 +118,10 @@ function ThreadCard({
             message={reply}
             head
             className={ROW_IN_CARD}
-            onReact={(name, emoji, url) => onReact(reply, name, emoji, url)}
+            onReact={(name, emoji) => onReact(reply, name, emoji)}
           />
         ))}
-        <div className="px-3 pt-1.5 pb-2">
+        <div {...stylex.props(styles.reply)}>
           <ChannelComposer
             compact
             placeholder="Reply"
@@ -184,14 +203,13 @@ export function ThreadsPage({ navigate }: { navigate: Navigate }) {
     channelId: string,
     message: ChannelMessage,
     name: string,
-    emoji?: string,
-    url?: string,
+    look?: ReactionLook,
   ) {
     const before = message.reactions ?? [];
     const remove = !!before.find((r) => r.name === name)?.mine;
     updateMessage(channelId, message.ts, (m) => ({
       ...m,
-      reactions: toggledReactions(m, name, emoji, url),
+      reactions: toggledReactions(m, name, look),
     }));
     void setReaction(channelId, message.ts, name, remove).catch((e) => {
       updateMessage(channelId, message.ts, (m) => ({
@@ -219,7 +237,7 @@ export function ThreadsPage({ navigate }: { navigate: Navigate }) {
           Threads you reply in show here.
         </EmptyState>
       ) : (
-        <div className="flex flex-col gap-8 pb-10">
+        <div {...stylex.props(channelPage.groups, styles.threads)}>
           {threads.map((thread) => {
             const { label, conversation } = conversationLabel(
               conversations,
@@ -239,8 +257,8 @@ export function ThreadsPage({ navigate }: { navigate: Navigate }) {
                     thread: thread.parent.ts,
                   })
                 }
-                onReact={(message, name, emoji, url) =>
-                  react(thread.channelId, message, name, emoji, url)
+                onReact={(message, name, look) =>
+                  react(thread.channelId, message, name, look)
                 }
                 onReplied={() => void load(true)}
               />
@@ -251,3 +269,42 @@ export function ThreadsPage({ navigate }: { navigate: Navigate }) {
     </Page>
   );
 }
+
+const styles = stylex.create({
+  names: { display: "flex", minWidth: 0, flexDirection: "column" },
+  /** Show the replies between the parent and the latest ones: a link on the
+   *  message text's edge. */
+  more: {
+    display: "flex",
+    width: "auto",
+    minWidth: 0,
+    alignSelf: "flex-start",
+    alignItems: "center",
+    textAlign: "left",
+    marginBlock: space.s2,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    paddingTop: space.s4,
+    paddingBottom: space.s4,
+    paddingRight: space.s8,
+    paddingLeft: channelScale.messageText,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.link,
+    textDecoration: {
+      default: "none",
+      ":hover": { default: "none", [media.hover]: "underline" },
+    },
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+  },
+  reply: {
+    paddingInline: space.s12,
+    paddingTop: space.s6,
+    paddingBottom: space.s8,
+  },
+  threads: { gap: space.s32 },
+});

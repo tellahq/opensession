@@ -50,6 +50,8 @@ export const APPLICATION_CATALOG_NAMESPACES = [
   // Comment threads per session (comment-threads.ts). Imported once from
   // their own export directory plus the legacy session-notes files.
   "comment-threads",
+  // Notes from calls, per note and per place (meeting-notes.ts).
+  "meeting-notes",
 ] as const;
 
 export type ApplicationCatalogNamespace =

@@ -7,6 +7,7 @@ import {
   shortWhen,
   toggledReactions,
   tsBefore,
+  unreadBannerLabel,
 } from "./channel-messages";
 
 const at = (date: string, user = "UADA"): ChannelMessage => ({
@@ -52,7 +53,17 @@ test("toggles the person's own reaction", () => {
     reactions: [{ name: "eyes", count: 1, mine: true }],
   };
   expect(toggledReactions(mine, "eyes")).toEqual([]);
-  expect(toggledReactions(message, "+1", "👍").at(-1)).toEqual({
+  // A workspace emoji draws its image until Slack's copy arrives.
+  expect(
+    toggledReactions(message, "partyparrot", {
+      url: "https://emoji.example.test/partyparrot.gif",
+    }).at(-1),
+  ).toMatchObject({
+    name: "partyparrot",
+    url: "https://emoji.example.test/partyparrot.gif",
+    mine: true,
+  });
+  expect(toggledReactions(message, "+1", { emoji: "👍" }).at(-1)).toEqual({
     name: "+1",
     count: 1,
     emoji: "👍",
@@ -108,4 +119,54 @@ test("marking unread moves the cursor just before the message", () => {
   expect(tsBefore("1795.000100")).toBe("1795.000099");
   expect(tsBefore("1795.000000")).toBe("1794.999999");
   expect(tsBefore("1795.5")).toBe("1795.499999");
+});
+
+test("the time's tooltip names the whole date, the jump counts new messages", async () => {
+  const { fullDate, newSince } = await import("./channel-messages");
+  const ts = String(new Date(2026, 11, 1, 15, 5).getTime() / 1000);
+  const label = fullDate(ts, new Date(2026, 11, 2));
+  expect(label).toContain("December 1");
+  expect(label).not.toContain("2026");
+  expect(fullDate(ts, new Date(2027, 0, 2))).toContain("2026");
+  const m = (t: string, extra = {}) => ({
+    ts: t,
+    text: "",
+    userName: "Ada",
+    isBot: false,
+    ...extra,
+  });
+  const list = [m("1.0"), m("2.0"), m("3.0", { mine: true }), m("4.0")];
+  expect(newSince(list, "1.0")).toBe(2);
+  expect(newSince(list, undefined)).toBe(0);
+});
+
+test("+:emoji: reads as a reaction to the latest message", async () => {
+  const { plusReaction } = await import("./channel-messages");
+  expect(plusReaction("+:thumbsup:")).toBe("thumbsup");
+  expect(plusReaction(" +:ship-it: ")).toBe("ship-it");
+  expect(plusReaction("+:wave::skin-tone-3:")).toBe("wave::skin-tone-3");
+  expect(plusReaction(":thumbsup:")).toBeUndefined();
+  expect(plusReaction("+:thumbsup: nice")).toBeUndefined();
+  expect(plusReaction("+1")).toBeUndefined();
+  expect(plusReaction("+🎉")).toBe("tada");
+  expect(plusReaction("+🎉🎉")).toBeUndefined();
+});
+
+test("the unread bar counts others' messages from the New line", () => {
+  const now = new Date(2026, 11, 2, 12, 0);
+  const ts = (h: number, m: number) =>
+    String(new Date(2026, 11, 2, h, m).getTime() / 1000);
+  const messages = [
+    { ...at("2026-12-02T08:00:00"), ts: ts(8, 0) },
+    { ...at("2026-12-02T09:41:00"), ts: ts(9, 41) },
+    { ...at("2026-12-02T09:50:00"), ts: ts(9, 50), mine: true },
+    { ...at("2026-12-02T10:00:00"), ts: ts(10, 0) },
+  ];
+  const label = unreadBannerLabel(messages, ts(9, 41), now);
+  expect(label).toStartWith("2 new messages since ");
+  expect(label).toContain("41");
+  const yesterday = String(new Date(2026, 11, 1, 9, 0).getTime() / 1000);
+  expect(unreadBannerLabel(messages, yesterday, now)).toMatch(
+    /^3 new messages since \D*1\D*$/,
+  );
 });

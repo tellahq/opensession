@@ -19,10 +19,11 @@ export type Styles = StyleXArray<
 export type SxProps = { className?: string; style?: CSSProperties };
 
 /**
- * `stylex.props` plus the caller's `className` and `style`, for a primitive
- * that still accepts both while its call sites migrate. The caller's classes
- * land last: the StyleX sheet is linked ahead of the Tailwind utilities, so a
- * caller's utility wins a tie the way tailwind-merge let it before.
+ * `stylex.props` plus the caller's `className` and `style`. The caller's
+ * className is for hook names (a platform hook, a data-driven selector in
+ * base CSS); styling a primitive goes through its `xstyle`, merged inside
+ * the `styles` argument, so it wins by argument order instead of tying with
+ * the primitive's own classes on stylesheet order.
  */
 export function sx(
   styles: Styles,

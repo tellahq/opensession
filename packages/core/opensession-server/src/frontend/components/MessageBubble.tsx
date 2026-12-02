@@ -325,6 +325,7 @@ const styles = stylex.create({
     position: "absolute",
     display: "block",
     color: color.dim,
+    // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
     opacity: {
       default: 0,
       [stylex.when.ancestor(":hover", reasoningRowMarker)]: {
@@ -941,7 +942,7 @@ function MsgTime({ ts }: { ts?: string }) {
 function TeammateAvatar({ name }: { name: string }) {
   return (
     <span {...stylex.props(styles.inlineFlex)} aria-hidden="true">
-      <UserAvatar name={name} size={16} />
+      <UserAvatar name={name} size={12} />
     </span>
   );
 }
@@ -1560,9 +1561,9 @@ export const MessageBubble = function MessageBubble({
         data-eid={e.id}
       >
         <div {...sx(msgStyles.label, "msg-label")}>
-          <TeammateAvatar name={e.sender} />
           {e.sender} · via Slack
           <MsgTime ts={e.timestamp} />
+          <TeammateAvatar name={e.sender} />
         </div>
         <EntryImages images={e.images} sessionId={sessionId} right above />
         <ClampedBody
@@ -1659,17 +1660,16 @@ export const MessageBubble = function MessageBubble({
       >
         {fromOther && (
           <div {...sx(msgStyles.label, "msg-label")}>
-            <TeammateAvatar name={fromOther} />
             {fromOther}
-            <MsgTime ts={e.timestamp} />
+            <TeammateAvatar name={fromOther} />
           </div>
         )}
         {/* One stack anchors the quiet actions below both the bubble and attachments. */}
         <div {...stylex.props(styles.bubbleStack)}>
-          {/* A teammate's turn shows its time in the label and offers
-              Comment out front: copy and edit stay with your own words. */}
+          {/* Every turn's time sits under it. A teammate's offers Comment
+              out front: copy and edit stay with your own words. */}
           <BubbleMeta
-            ts={fromOther ? undefined : e.timestamp}
+            ts={e.timestamp}
             onEdit={!fromOther && onEdit ? () => onEdit(e) : undefined}
             pending={
               !fromOther && pendingDelivery && onDeletePending

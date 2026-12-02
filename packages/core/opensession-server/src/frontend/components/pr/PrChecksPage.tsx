@@ -1,9 +1,23 @@
 import { prCheckGroups } from "../../lib/pr-commit-days";
 import { checkClass, formatCheckDuration } from "../../lib/pr-status-derive";
-import { CHECK_TEXT } from "../../lib/pr-tone-classes";
+import * as stylex from "@stylexjs/stylex";
+import { CHECK_TEXT, pulseStyles } from "../../lib/pr-tone-classes";
+import { checkRowMarker } from "../../lib/prs.stylex";
+import { SELECTABLE } from "../../ui/dialog-styles";
+import { focusStyles } from "../../ui/focus-styles";
+import { sx } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import type { PrCheck } from "../../lib/types";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
 import { Dot } from "../../ui/status";
 import { IconArrowUpRight, IconCheck, IconSparkle, IconX } from "../icons";
 
@@ -59,27 +73,18 @@ export function PrChecksPage({
   ].filter(Boolean);
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto bg-surface">
-      <div className="flex w-full flex-col gap-6 py-6">
-        <header className="flex items-center gap-3 px-6">
+    <main {...stylex.props(styles.main)}>
+      <div {...stylex.props(styles.column)}>
+        <header {...stylex.props(styles.header)}>
           {summary.total > 0 && (
-            <span
-              className={cn(
-                "grid size-9 shrink-0 place-items-center rounded-full bg-control",
-                CHECK_TEXT[tone],
-              )}
-            >
+            <span {...stylex.props(styles.badge, CHECK_TEXT[tone])}>
               <StatusGlyph rank={tone} />
             </span>
           )}
-          <div className="min-w-0 flex-1">
-            <h2 className="m-0 text-item-title font-semibold text-fg">
-              {headline}
-            </h2>
+          <div {...stylex.props(styles.grow)}>
+            <h2 {...stylex.props(styles.headline)}>{headline}</h2>
             {counts.length > 0 && (
-              <p className="m-0 text-supporting text-dim">
-                {counts.join(", ")}
-              </p>
+              <p {...sx(styles.counts, SELECTABLE)}>{counts.join(", ")}</p>
             )}
           </div>
           {summary.failed > 0 && onFixChecks && (
@@ -93,11 +98,9 @@ export function PrChecksPage({
           )}
         </header>
         {groups.map((group) => (
-          <section key={group.name} className="flex flex-col gap-2">
-            <h3 className="m-0 px-6 text-supporting font-semibold text-dim">
-              {group.name}
-            </h3>
-            <ul className="m-0 list-none divide-y divide-divider overflow-hidden border-y border-divider p-0">
+          <section key={group.name} {...stylex.props(styles.group)}>
+            <h3 {...sx(styles.groupName, SELECTABLE)}>{group.name}</h3>
+            <ul {...stylex.props(styles.list)}>
               {group.checks.map((check, index) => (
                 <CheckItem key={`${check.name}:${index}`} check={check} />
               ))}
@@ -112,13 +115,14 @@ export function PrChecksPage({
 function StatusGlyph({ rank }: { rank: string }) {
   if (rank === "check-success") return <IconCheck size={20} aria-hidden />;
   if (rank === "check-failure") return <IconX size={20} aria-hidden />;
-  return (
-    <Dot
-      tone="current"
-      className={cn(
-        rank === "check-pending" && "pr-check-mark-pending animate-live",
-      )}
-    />
+  // A running check breathes, and keeps breathing under reduced motion
+  // (`data-pulse`, base-theme.css).
+  return rank === "check-pending" ? (
+    <span data-pulse {...stylex.props(styles.pulseHost, pulseStyles.live)}>
+      <Dot tone="current" />
+    </span>
+  ) : (
+    <Dot tone="current" />
   );
 }
 
@@ -138,22 +142,15 @@ function CheckItem({ check }: { check: PrCheck }) {
       : RANK_LABEL[rank];
   const row = (
     <>
-      <span
-        className={cn(
-          "grid size-5 shrink-0 place-items-center",
-          CHECK_TEXT[rank] || "text-faint",
-        )}
-      >
+      <span {...stylex.props(styles.mark, CHECK_TEXT[rank] ?? styles.faint)}>
         <StatusGlyph rank={rank} />
       </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-label font-semibold text-fg">
-          {check.name}
-        </span>
-        <span className="block truncate text-meta text-dim">{detail}</span>
+      <span {...stylex.props(styles.grow)}>
+        <span {...stylex.props(styles.name)}>{check.name}</span>
+        <span {...stylex.props(styles.detail)}>{detail}</span>
       </span>
       {check.url && (
-        <span className="inline-flex shrink-0 items-center gap-0.5 text-meta text-faint group-hover:text-fg">
+        <span {...stylex.props(styles.out)}>
           Details
           <IconArrowUpRight dense size={14} aria-hidden />
         </span>
@@ -161,10 +158,15 @@ function CheckItem({ check }: { check: PrCheck }) {
     </>
   );
   return (
-    <li>
+    <li {...stylex.props(styles.item)}>
       {check.url ? (
         <a
-          className="group flex min-w-0 items-center gap-3 px-6 py-2.5 text-inherit no-underline hover:bg-hover"
+          {...stylex.props(
+            styles.row,
+            styles.link,
+            focusStyles.ringInset,
+            checkRowMarker,
+          )}
           href={check.url}
           target="_blank"
           rel="noopener"
@@ -172,8 +174,131 @@ function CheckItem({ check }: { check: PrCheck }) {
           {row}
         </a>
       ) : (
-        <div className="flex min-w-0 items-center gap-3 px-6 py-2.5">{row}</div>
+        <div {...stylex.props(styles.row)}>{row}</div>
       )}
     </li>
   );
 }
+
+const truncate = {
+  display: "block",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+} as const;
+
+const styles = stylex.create({
+  main: {
+    minHeight: 0,
+    flex: 1,
+    overflowY: "auto",
+    backgroundColor: color.page,
+  },
+  column: {
+    display: "flex",
+    width: "100%",
+    flexDirection: "column",
+    gap: space.s24,
+    paddingBlock: space.s24,
+  },
+  header: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s12,
+    paddingInline: space.s24,
+  },
+  badge: {
+    display: "grid",
+    width: controlHeight.lg,
+    height: controlHeight.lg,
+    flexShrink: 0,
+    placeItems: "center",
+    borderRadius: radius.pill,
+    backgroundColor: color.control,
+  },
+  grow: { minWidth: 0, flex: 1 },
+  headline: {
+    margin: 0,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  counts: {
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  group: { display: "flex", flexDirection: "column", gap: space.s8 },
+  groupName: {
+    margin: 0,
+    paddingInline: space.s24,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  list: {
+    margin: 0,
+    listStyle: "none",
+    overflow: "hidden",
+    borderBlockStyle: "solid",
+    borderBlockWidth: stroke.hairline,
+    borderBlockColor: color.divider,
+    padding: 0,
+  },
+  /** The rule between two checks. */
+  item: {
+    borderTopStyle: "solid",
+    borderTopWidth: { default: stroke.hairline, ":first-child": 0 },
+    borderTopColor: color.divider,
+  },
+  pulseHost: { display: "inline-flex" },
+  mark: {
+    display: "grid",
+    width: space.s20,
+    height: space.s20,
+    flexShrink: 0,
+    placeItems: "center",
+  },
+  faint: { color: color.faint },
+  name: {
+    ...truncate,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  detail: {
+    ...truncate,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  out: {
+    display: "inline-flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s2,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: {
+      default: color.faint,
+      [stylex.when.ancestor(":hover", checkRowMarker)]: color.fg,
+    },
+  },
+  row: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s12,
+    paddingInline: space.s24,
+    paddingBlock: space.s10,
+  },
+  link: {
+    color: "inherit",
+    textDecorationLine: "none",
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+  },
+});

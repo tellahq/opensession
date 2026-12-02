@@ -23,3 +23,16 @@ export function groupSearchResults(
   }
   return [...groups.values()];
 }
+
+/** Recent searches, newest first: this one added, a repeat moved to the
+ *  front (whatever its case), at most `max`. */
+export function withRecentSearch(
+  recent: readonly string[],
+  query: string,
+  max = 8,
+): string[] {
+  const q = query.trim();
+  if (!q) return [...recent];
+  const key = q.toLowerCase();
+  return [q, ...recent.filter((r) => r.toLowerCase() !== key)].slice(0, max);
+}

@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { openMessageComments } from "../../lib/message-comments";
 import { motion } from "motion/react";
+import * as stylex from "@stylexjs/stylex";
 import { createThreadApi } from "../../lib/api";
 import { rangeForAnchor, anchorEntryElement } from "../../lib/comment-anchor";
 import { stackCards } from "../../lib/comment-layout";
@@ -22,6 +23,22 @@ import type { CommentThread } from "../../lib/types";
 import { useCommentDraft } from "../../lib/comment-draft";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
+import { SELECTABLE } from "../../ui/dialog-styles";
+import { focusStyles } from "../../ui/focus-styles";
+import { reviewRow } from "../../lib/review-row";
+import { reviewSize } from "../../lib/review.stylex";
+import {
+  color,
+  corner,
+  media,
+  motion as motionToken,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import { ListRow } from "../../ui/list-row";
 import { duration, ease } from "../../ui/motion";
 import { ResponsiveDialog } from "../../ui/sheet";
@@ -505,10 +522,12 @@ export function InlineComments({
   const renderCard = (id: string) => {
     if (id === DRAFT_ID)
       return (
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2">
+        <div {...stylex.props(styles.draft)}>
+          <div {...stylex.props(styles.draftHead)}>
             <UserAvatar name={me} size={20} />
-            <span className="text-supporting font-semibold text-fg">{me}</span>
+            <span className={cn(SELECTABLE, stylex.props(styles.me).className)}>
+              {me}
+            </span>
           </div>
           {draftComposer}
         </div>
@@ -530,11 +549,8 @@ export function InlineComments({
 
   return (
     <>
-      <div
-        ref={overlayRef}
-        className="pointer-events-none absolute inset-0 z-5 overflow-hidden"
-      >
-        <div ref={layerRef} className="absolute inset-x-0 top-0">
+      <div ref={overlayRef} {...stylex.props(styles.overlay)}>
+        <div ref={layerRef} {...stylex.props(styles.layer)}>
           {cards.map((card) => {
             const isActive = card.id === activeId || card.id === DRAFT_ID;
             return (
@@ -560,12 +576,8 @@ export function InlineComments({
       </div>
 
       {openCount > 0 || threads.length > 0 ? (
-        <Button
-          variant="soft"
-          icon={<IconMessages size={20} />}
-          onClick={() => setListOpen(true)}
-          aria-label={`Comments, ${openCount} open`}
-          className="absolute top-2 z-6 phone:top-[calc(var(--header-h)+4px)]"
+        <div
+          {...stylex.props(styles.listButton)}
           // Beside the workspace summary when it covers the corner.
           style={{
             right: geometry
@@ -573,8 +585,15 @@ export function InlineComments({
               : 12,
           }}
         >
-          {openCount > 0 ? String(openCount) : "Comments"}
-        </Button>
+          <Button
+            variant="soft"
+            icon={<IconMessages size={20} />}
+            onClick={() => setListOpen(true)}
+            aria-label={`Comments, ${openCount} open`}
+          >
+            {openCount > 0 ? String(openCount) : "Comments"}
+          </Button>
+        </div>
       ) : null}
 
       {/* Phone: the thread or the draft in a bottom sheet. */}
@@ -587,9 +606,9 @@ export function InlineComments({
         phone={isPhone}
         label={draft ? "New comment" : "Comment"}
       >
-        <div className="flex max-h-[80dvh] flex-col gap-3 overflow-y-auto px-4 pb-4 pt-1">
-          <div className="flex items-center gap-2">
-            <span className="text-item-title font-semibold text-fg">
+        <div {...stylex.props(styles.sheet)}>
+          <div {...stylex.props(styles.sheetHead)}>
+            <span {...stylex.props(styles.title)}>
               {draft ? "New comment" : "Comment"}
             </span>
             <Button
@@ -600,12 +619,17 @@ export function InlineComments({
                 setActiveId(null);
                 if (draft && !savingId) onDraftChange(null);
               }}
-              className="ml-auto"
+              xstyle={styles.close}
             />
           </div>
           {draft ? (
             <>
-              <blockquote className="m-0 line-clamp-3 border-l-2 border-yellow pl-2.5 text-supporting text-dim">
+              <blockquote
+                className={cn(
+                  SELECTABLE,
+                  stylex.props(styles.passage).className,
+                )}
+              >
                 {draft.anchor.exact}
               </blockquote>
               {draftComposer}
@@ -692,10 +716,7 @@ function MarginCard({
       transition={{ type: "tween", duration: duration.micro, ease }}
       onPointerDown={onActivate}
       onWheel={onWheel}
-      className={cn(
-        "pointer-events-auto absolute overflow-y-auto overscroll-contain rounded-xl bg-popup p-3 [--smooth-ring-color:var(--floating-ring)] motion-safe:transition-[top,box-shadow] motion-safe:duration-micro",
-        active ? "z-2 smooth-shadow-ring-md" : "smooth-shadow-ring-sm",
-      )}
+      {...stylex.props(styles.card, active && styles.cardActive)}
       style={{ top, left, width, maxHeight }}
     >
       {children}
@@ -736,22 +757,19 @@ function CommentsList({
       onClose={onClose}
       phone={isPhone}
       label="Comments"
-      modalClassName="w-[min(560px,92vw)]"
     >
-      <div className="flex max-h-[80dvh] min-h-0 flex-col">
-        <div className="flex items-center gap-2 px-4 pb-2 pt-3">
-          <span className="text-item-title font-semibold text-fg">
-            Comments
-          </span>
+      <div {...stylex.props(styles.list)}>
+        <div {...stylex.props(styles.listHead)}>
+          <span {...stylex.props(styles.title)}>Comments</span>
           <Button
             variant="quiet"
             icon={<IconX size={20} />}
             aria-label="Close"
             onClick={onClose}
-            className="ml-auto"
+            xstyle={styles.close}
           />
         </div>
-        <div className="flex gap-1 px-4 pb-2" role="tablist">
+        <div {...stylex.props(styles.tabs)} role="tablist">
           {(
             [
               ["open", "Open"],
@@ -771,9 +789,11 @@ function CommentsList({
             </Button>
           ))}
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3">
+        <div {...stylex.props(styles.listBody)}>
           {shown.length === 0 ? (
-            <div className="px-2 py-8 text-center text-supporting text-faint">
+            <div
+              className={cn(SELECTABLE, stylex.props(styles.empty).className)}
+            >
               {filter === "resolved"
                 ? "No resolved comments"
                 : filter === "mine"
@@ -786,24 +806,32 @@ function CommentsList({
               return (
                 <ListRow
                   key={thread.id}
+                  variant="bare"
                   onClick={() => onOpen(thread)}
-                  className="flex-col gap-1.5 rounded-control px-2.5 py-2.5"
+                  xstyle={[reviewRow.row, styles.row, focusStyles.ringInset]}
                 >
                   {thread.anchor ? (
-                    <ThreadPassage thread={thread} className="line-clamp-2" />
+                    <ThreadPassage thread={thread} lines={2} />
                   ) : (
-                    <span className="text-meta text-faint">
+                    <span {...stylex.props(styles.meta)}>
                       Note on the session
                     </span>
                   )}
-                  <span className="flex min-w-0 items-center gap-2">
+                  <span {...stylex.props(styles.byline)}>
                     <UserAvatar name={thread.createdBy} size={18} />
-                    <span className="min-w-0 truncate text-supporting text-fg">
-                      <span className="font-semibold">{thread.createdBy}</span>{" "}
+                    <span
+                      className={cn(
+                        SELECTABLE,
+                        stylex.props(styles.preview).className,
+                      )}
+                    >
+                      <span {...stylex.props(styles.strong)}>
+                        {thread.createdBy}
+                      </span>{" "}
                       {threadPreview(thread)}
                     </span>
                   </span>
-                  <span className="text-meta text-faint">
+                  <span {...stylex.props(styles.meta)}>
                     {thread.comments.length > 1
                       ? `${thread.comments.length - 1} ${thread.comments.length === 2 ? "reply" : "replies"} · `
                       : ""}
@@ -819,3 +847,138 @@ function CommentsList({
     </ResponsiveDialog>
   );
 }
+
+const styles = stylex.create({
+  draft: { display: "flex", flexDirection: "column", gap: space.s8 },
+  draftHead: { display: "flex", alignItems: "center", gap: space.s8 },
+  me: { fontSize: text.label, fontWeight: weight.strong, color: color.fg },
+  // The margin cards' layer: over the transcript, catching no taps but the
+  // cards' own.
+  overlay: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    zIndex: 5,
+    overflow: "hidden",
+  },
+  layer: { position: "absolute", insetInline: 0, top: 0 },
+  listButton: {
+    position: "absolute",
+    top: {
+      default: space.s8,
+      [media.phone]: reviewSize.commentsButtonTopPhone,
+    },
+    zIndex: 6,
+    display: "flex",
+  },
+  sheet: {
+    display: "flex",
+    maxHeight: reviewSize.commentsListMax,
+    flexDirection: "column",
+    gap: space.s12,
+    overflowY: "auto",
+    paddingInline: space.s16,
+    paddingBottom: space.s16,
+    paddingTop: space.s4,
+  },
+  sheetHead: { display: "flex", alignItems: "center", gap: space.s8 },
+  title: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  close: { marginInlineStart: "auto" },
+  passage: {
+    margin: 0,
+    overflow: "hidden",
+    display: "-webkit-box",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: 3,
+    borderLeftStyle: "solid",
+    borderLeftWidth: stroke.double,
+    borderLeftColor: color.yellow,
+    paddingLeft: space.s10,
+    fontSize: text.label,
+    color: color.dim,
+    fontWeight: weight.regular,
+  },
+  card: {
+    pointerEvents: "auto",
+    position: "absolute",
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    borderRadius: radius.xl,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.popup,
+    padding: space.s12,
+    "--smooth-ring-color": color.floatingRing,
+    boxShadow: shadow.ringSm,
+    transitionProperty: {
+      default: "top, box-shadow",
+      [media.reducedMotion]: "none",
+    },
+    transitionTimingFunction: motionToken.ease,
+    transitionDuration: motionToken.micro,
+  },
+  cardActive: { zIndex: 2, boxShadow: shadow.ringMd },
+  list: {
+    display: "flex",
+    maxHeight: reviewSize.commentsListMax,
+    minHeight: 0,
+    flexDirection: "column",
+  },
+  listHead: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    paddingInline: space.s16,
+    paddingBottom: space.s8,
+    paddingTop: space.s12,
+  },
+  tabs: {
+    display: "flex",
+    gap: space.s4,
+    paddingInline: space.s16,
+    paddingBottom: space.s8,
+  },
+  listBody: {
+    minHeight: 0,
+    flex: 1,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    paddingInline: space.s8,
+    paddingBottom: space.s12,
+  },
+  empty: {
+    paddingInline: space.s8,
+    paddingBlock: space.s32,
+    textAlign: "center",
+    fontSize: text.label,
+    color: color.faint,
+    fontWeight: weight.regular,
+  },
+  row: {
+    flexDirection: "column",
+    gap: space.s6,
+    borderRadius: radius.control,
+    paddingInline: space.s10,
+    paddingBlock: space.s10,
+  },
+  meta: { fontSize: text.meta, color: color.faint, fontWeight: weight.regular },
+  byline: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  preview: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    color: color.fg,
+    fontWeight: weight.regular,
+  },
+  strong: { fontWeight: weight.strong },
+});

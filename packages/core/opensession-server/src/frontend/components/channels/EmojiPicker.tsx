@@ -5,29 +5,49 @@ import {
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
+  type RefObject,
 } from "react";
+import * as stylex from "@stylexjs/stylex";
 import { flushSync } from "react-dom";
 import type { EmojiCategoryId } from "../../../shared/slack-emoji";
 import { useIsPhone } from "../../hooks/useIsPhone";
+import { channelScale } from "../../lib/channels.stylex";
+import { useCustomEmoji } from "../../lib/custom-emoji";
 import type { EmojiEntry } from "../../lib/emoji";
 import { loadEmojiCatalog, useEmojiCatalog } from "../../lib/emoji-catalog";
-import {
-  searchCatalog,
-  TONE_HANDS,
-  withTone,
-  type PickerEmoji,
-} from "../../lib/emoji-catalog-model";
+import { searchCatalog } from "../../lib/emoji-catalog-model";
 import { frequentEmoji, parseHistory } from "../../lib/emoji-frequent";
 import {
   noteEmojiUse,
-  setEmojiTone,
+  setSkinTone,
   useEmojiHistory,
-  useEmojiTone,
+  useSkinTone,
 } from "../../lib/emoji-frequent-pref";
-import { cn } from "../../ui/cn";
+import {
+  SKIN_TONES,
+  TONE_SAMPLE,
+  tonedChar,
+  withSkinTone,
+  type SkinTone,
+} from "../../lib/emoji-skin";
+import { focusStyles } from "../../ui/focus-styles";
 import { Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
+import { Menu } from "../../ui/menu";
 import { Popover } from "../../ui/popover";
+import {
+  color,
+  controlHeight,
+  corner,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import { Tooltip } from "../../ui/tooltip";
 import {
   IconBall,
@@ -47,7 +67,7 @@ type SectionId = "frequent" | "results" | EmojiCategoryId;
 interface Section {
   id: SectionId;
   label: string;
-  entries: PickerEmoji[];
+  entries: readonly EmojiEntry[];
 }
 
 const TAB_ICON = {
@@ -64,27 +84,28 @@ const TAB_ICON = {
   custom: <IconSparkle size={20} />,
 } satisfies Record<SectionId, ReactNode>;
 
-const TONE_LABELS = [
-  "Default",
-  "Light",
-  "Medium-light",
-  "Medium",
-  "Medium-dark",
-  "Dark",
-];
+const TONE_NAMES: ReadonlyMap<SkinTone, string> = new Map([
+  [1, "Default skin tone"],
+  [2, "Light skin tone"],
+  [3, "Medium-light skin tone"],
+  [4, "Medium skin tone"],
+  [5, "Medium-dark skin tone"],
+  [6, "Dark skin tone"],
+]);
 
-/** One emoji as the picker draws it: the character, or a custom image. */
-function Glyph({ entry }: { entry: PickerEmoji }) {
+/** One emoji as the picker draws it: the character in the person's skin
+ *  tone, or a workspace emoji's image. */
+function Glyph({ entry, tone }: { entry: EmojiEntry; tone: SkinTone }) {
   return entry.url ? (
     <img
       src={entry.url}
       alt=""
       loading="lazy"
       draggable={false}
-      className="size-6 object-contain"
+      {...stylex.props(styles.custom)}
     />
   ) : (
-    entry.char
+    tonedChar(entry.char, tone)
   );
 }
 
@@ -97,17 +118,18 @@ function EmojiGrid({
   onHover,
 }: {
   section: Section;
-  tone: number;
+  tone: SkinTone;
   /** The keyboard cursor's index in this section, or -1. */
   active: number;
   cellId: (section: SectionId, index: number) => string;
-  onPick: (entry: PickerEmoji) => void;
+  /** Gets the entry as listed; the tone is the picker's to apply. */
+  onPick: (entry: EmojiEntry) => void;
   onHover: (section: SectionId, index: number) => void;
 }) {
   return (
     // Slack's size: a 24px glyph in a ~36px cell, nine to a row (eight on a
     // phone, so each cell stays near a 44px target).
-    <div className="grid grid-cols-9 gap-0.5 phone:grid-cols-8">
+    <div {...stylex.props(styles.grid)}>
       {section.entries.map((entry, index) => (
         <ListRow
           key={entry.name}
@@ -115,14 +137,18 @@ function EmojiGrid({
           // The search field drives the grid with arrow keys, so the cells
           // are not each a Tab stop.
           tabIndex={-1}
-          data-active={index === active ? "" : undefined}
           title={`:${entry.name}:`}
           aria-label={`:${entry.name}:`}
-          className="aspect-square min-h-0 w-full items-center justify-center p-0 text-page-title leading-none data-[active]:bg-hover"
+          variant="bare"
+          xstyle={[
+            styles.cell,
+            index === active && styles.cellActive,
+            focusStyles.ringInset,
+          ]}
           onPointerEnter={() => onHover(section.id, index)}
           onClick={() => onPick(entry)}
         >
-          <Glyph entry={withTone(entry, tone)} />
+          <Glyph entry={entry} tone={tone} />
         </ListRow>
       ))}
     </div>
@@ -132,11 +158,11 @@ function EmojiGrid({
 /**
  * Slack's emoji picker: a search field, category tabs, your most used emoji
  * first, then every standard emoji in Slack's categories and the
- * workspace's custom ones. A tab jumps to its category and lights up as you
- * scroll through it. Arrow keys move through the grid from the search
- * field and Enter picks; the strip at the bottom names the emoji under the
- * pointer or cursor and holds the skin tone. Picking closes the picker and
- * counts toward Frequently used. `trigger` is the button that opens it.
+ * workspace's own. A tab jumps to its category and lights up as you scroll
+ * through it. Arrow keys move through the grid from the search field and
+ * Enter picks; the strip at the bottom names the emoji under the pointer or
+ * cursor and holds the skin tone. Picking closes the picker and counts
+ * toward Frequently used. `trigger` is the button that opens it.
  */
 export function EmojiPicker({
   trigger,
@@ -144,50 +170,64 @@ export function EmojiPicker({
   side = "top",
   align = "end",
   tooltip,
+  open: openProp,
+  onClose,
+  anchor,
 }: {
-  trigger: ReactElement;
+  /** The button that opens it; none for a picker only `open` shows. */
+  trigger?: ReactElement;
+  /** Opened from elsewhere, such as a keyboard shortcut. */
+  open?: boolean;
+  onClose?: () => void;
+  /** Where it sits when it has no trigger. */
+  anchor?: RefObject<HTMLElement | null>;
   /** Shown on hover over the trigger. */
   tooltip?: string;
   onPick: (entry: EmojiEntry) => void;
   side?: "top" | "bottom";
   align?: "start" | "end";
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOpen] = useState(false);
+  const open = openProp ?? ownOpen;
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<SectionId>("frequent");
   const [cursor, setCursor] = useState<{
     section: SectionId;
     index: number;
   } | null>(null);
-  const [toneOpen, setToneOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const baseId = useId();
   const phone = useIsPhone();
   const cols = phone ? 8 : 9;
   const catalog = useEmojiCatalog();
   const history = useEmojiHistory();
-  const tone = useEmojiTone();
+  const tone = useSkinTone();
+  // The workspace's own emoji: in Frequently used, and last, as in Slack.
+  const custom = useCustomEmoji();
   const searching = !!query.trim();
   // Two full rows.
-  const frequent = frequentEmoji(parseHistory(history), cols * 2, (name) =>
-    catalog.byName.get(name),
+  const frequent = frequentEmoji(
+    parseHistory(history),
+    cols * 2,
+    custom,
+    (name) => catalog.byName.get(name),
   );
+  const tabs: Section[] = [
+    { id: "frequent", label: "Frequently used", entries: frequent },
+    ...catalog.categories,
+    ...(custom.length
+      ? [{ id: "custom" as const, label: "Custom", entries: custom }]
+      : []),
+  ];
   const sections: Section[] = searching
     ? [
         {
           id: "results",
           label: "Search results",
-          entries: searchCatalog(catalog, query),
+          entries: searchCatalog(catalog, query, custom),
         },
       ]
-    : [
-        { id: "frequent", label: "Frequently used", entries: frequent },
-        ...catalog.categories,
-      ];
-  const tabs: Section[] = [
-    { id: "frequent", label: "Frequently used", entries: frequent },
-    ...catalog.categories,
-  ];
+    : tabs;
   const visible = sections.filter((section) => section.entries.length);
   const current = cursor
     ? sections.find((section) => section.id === cursor.section)?.entries[
@@ -201,25 +241,24 @@ export function EmojiPicker({
 
   function close() {
     setOpen(false);
+    onClose?.();
     setQuery("");
     setActive("frequent");
     setCursor(null);
-    setToneOpen(false);
   }
 
-  function pick(entry: PickerEmoji) {
+  function pick(entry: EmojiEntry) {
     noteEmojiUse(entry);
-    onPick(withTone(entry, tone));
+    onPick(withSkinTone(entry, tone));
     close();
   }
 
   // The tab of the last section whose heading has scrolled to the top; the
-  // last one once the list is scrolled to its end.
+  // last one once the list is scrolled to its end. The rendered sections
+  // are `sections`, in order, so index them rather than read ids back.
   function followScroll() {
     const el = scrollRef.current;
     if (!el || searching) return;
-    // The rendered sections are `sections`, in order, so index them rather
-    // than read an id back out of the DOM.
     const nodes = [...el.querySelectorAll<HTMLElement>("[data-section]")];
     let at = 0;
     nodes.forEach((node, index) => {
@@ -312,13 +351,12 @@ export function EmojiPicker({
     <Popover.Root
       open={open}
       onOpenChange={(next) => {
-        if (next) {
-          loadEmojiCatalog();
-          setOpen(true);
-        } else close();
+        if (!next) return close();
+        loadEmojiCatalog();
+        setOpen(true);
       }}
     >
-      {tooltip ? (
+      {!trigger ? null : tooltip ? (
         <Tooltip label={tooltip}>
           <Popover.Trigger render={trigger} />
         </Tooltip>
@@ -328,7 +366,8 @@ export function EmojiPicker({
       <Popover.Popup
         side={side}
         align={align}
-        className="flex w-89 max-w-[calc(100vw-16px)] flex-col gap-2 p-2"
+        xstyle={styles.popup}
+        anchor={anchor}
         aria-label="Emoji"
         initialFocus
       >
@@ -346,12 +385,10 @@ export function EmojiPicker({
           }}
           onKeyDown={onSearchKey}
         />
-        {/* Ten tabs fit a desktop row at 32px; a phone keeps 44px targets
-          and scrolls the row sideways. */}
         <div
           role="group"
           aria-label="Categories"
-          className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-divider-soft pb-1.5 [scrollbar-width:none]"
+          {...stylex.props(styles.tabs)}
         >
           {tabs.map((tab) => (
             <Tooltip key={tab.id} label={tab.label}>
@@ -360,7 +397,8 @@ export function EmojiPicker({
                 aria-current={
                   !searching && active === tab.id ? "true" : undefined
                 }
-                className="size-8 min-h-0 shrink-0 items-center justify-center p-0 text-dim aria-[current=true]:text-fg phone:size-11"
+                variant="bare"
+                xstyle={[styles.cell, styles.tab, focusStyles.ringInset]}
                 onClick={() => jump(tab.id)}
               >
                 {TAB_ICON[tab.id]}
@@ -371,12 +409,10 @@ export function EmojiPicker({
         <div
           ref={scrollRef}
           onScroll={followScroll}
-          className="relative max-h-80 overflow-y-auto"
+          {...stylex.props(styles.scroll)}
         >
           {searching && !visible.length ? (
-            <p className="py-6 text-center text-meta text-faint">
-              No emoji match
-            </p>
+            <p {...stylex.props(styles.none)}>No emoji match</p>
           ) : (
             sections.map((section, index) => (
               <section
@@ -386,9 +422,9 @@ export function EmojiPicker({
               >
                 {!searching && (
                   <h3
-                    className={cn(
-                      "px-1 pb-1 text-meta font-semibold text-dim",
-                      index ? "pt-2" : "pt-0",
+                    {...stylex.props(
+                      styles.heading,
+                      index > 0 && styles.headingAfter,
                     )}
                   >
                     {section.label}
@@ -408,59 +444,178 @@ export function EmojiPicker({
         </div>
         {/* Slack's preview strip: the emoji under the pointer or cursor,
           large, with its name, and the skin tone at the end. */}
-        <div className="flex min-h-11 shrink-0 items-center gap-2 border-t border-divider-soft pt-2">
-          {toneOpen ? (
-            <div
-              role="radiogroup"
-              aria-label="Skin tone"
-              className="flex flex-1 items-center gap-0.5"
-            >
-              {TONE_HANDS.map((hand, index) => (
-                <Tooltip key={hand} label={TONE_LABELS[index]!}>
+        <div {...stylex.props(styles.strip)}>
+          <span aria-hidden="true" {...stylex.props(styles.preview)}>
+            {current && <Glyph entry={current} tone={tone} />}
+          </span>
+          <span {...stylex.props(styles.previewName)}>
+            {current ? (
+              `:${withSkinTone(current, tone).name}:`
+            ) : (
+              <span {...stylex.props(styles.previewHint)}>Pick an emoji</span>
+            )}
+          </span>
+          <Menu.Root>
+            <Tooltip label="Skin tone">
+              <Menu.Trigger
+                render={
                   <ListRow
-                    role="radio"
-                    aria-checked={tone === index}
-                    aria-label={TONE_LABELS[index]}
-                    aria-current={tone === index ? "true" : undefined}
-                    className="size-9 min-h-0 items-center justify-center p-0 text-dialog-title leading-none phone:size-11"
-                    onClick={() => {
-                      setEmojiTone(index);
-                      setToneOpen(false);
-                    }}
-                  >
-                    {hand}
-                  </ListRow>
-                </Tooltip>
-              ))}
-            </div>
-          ) : (
-            <>
-              <span
-                aria-hidden="true"
-                className="flex size-9 shrink-0 items-center justify-center text-page-title leading-none"
+                    aria-label={TONE_NAMES.get(tone)}
+                    variant="bare"
+                    xstyle={[
+                      styles.cell,
+                      styles.tab,
+                      styles.toneTrigger,
+                      focusStyles.ringInset,
+                    ]}
+                  />
+                }
               >
-                {current && <Glyph entry={withTone(current, tone)} />}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-label">
-                {current ? (
-                  <span className="text-fg">:{current.name}:</span>
-                ) : (
-                  <span className="text-faint">Pick an emoji</span>
-                )}
-              </span>
-              <Tooltip label="Skin tone">
-                <ListRow
-                  aria-label={`Skin tone: ${TONE_LABELS[tone]}`}
-                  className="size-9 min-h-0 shrink-0 items-center justify-center p-0 text-dialog-title leading-none phone:size-11"
-                  onClick={() => setToneOpen(true)}
-                >
-                  {TONE_HANDS[tone]}
-                </ListRow>
-              </Tooltip>
-            </>
-          )}
+                {tonedChar(TONE_SAMPLE, tone)}
+              </Menu.Trigger>
+            </Tooltip>
+            <Menu.Popup align="end">
+              {SKIN_TONES.map((option) => (
+                <Menu.Item key={option} onClick={() => setSkinTone(option)}>
+                  <span aria-hidden {...stylex.props(styles.toneGlyph)}>
+                    {tonedChar(TONE_SAMPLE, option)}
+                  </span>
+                  <Menu.Label>{TONE_NAMES.get(option)}</Menu.Label>
+                </Menu.Item>
+              ))}
+            </Menu.Popup>
+          </Menu.Root>
         </div>
       </Popover.Popup>
     </Popover.Root>
   );
 }
+
+const styles = stylex.create({
+  /** A workspace emoji's image, the size of the glyphs beside it. */
+  custom: {
+    width: channelScale.emojiPickerImage,
+    height: channelScale.emojiPickerImage,
+    objectFit: "contain",
+  },
+  /** Nine ~36px cells and their gaps, inside the window. */
+  popup: {
+    display: "flex",
+    width: channelScale.emojiPopupWidth,
+    maxWidth: channelScale.emojiPopupMax,
+    flexDirection: "column",
+    gap: space.s8,
+    padding: space.s8,
+  },
+  toneTrigger: { flexShrink: 0, fontSize: text.itemTitle },
+  toneGlyph: { fontSize: text.itemTitle },
+  /** Ten tabs fit a desktop row at 32px; a phone keeps 44px targets and
+   *  scrolls the row sideways. */
+  tabs: {
+    display: "flex",
+    flexShrink: 0,
+    gap: space.s2,
+    overflowX: "auto",
+    scrollbarWidth: "none",
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.dividerSoft,
+    paddingBottom: space.s6,
+  },
+  scroll: {
+    position: "relative",
+    maxHeight: channelScale.emojiGridMaxHeight,
+    overflowY: "auto",
+  },
+  grid: {
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(9, minmax(0, 1fr))",
+      [media.phone]: "repeat(8, minmax(0, 1fr))",
+    },
+    gap: space.s2,
+  },
+  /** One emoji: a square of the list row's wash, at a glyph's size. */
+  cell: {
+    display: "flex",
+    width: "100%",
+    aspectRatio: "1 / 1",
+    minWidth: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    textAlign: "left",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    padding: 0,
+    fontSize: text.pageTitle,
+    lineHeight: leading.none,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+      ":is([aria-current])": color.selected,
+    },
+    transitionProperty:
+      "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  /** The keyboard cursor's cell, washed as if hovered. */
+  cellActive: { backgroundColor: color.hover },
+  /** A category: its glyph, lit while its section is in view. */
+  tab: {
+    flexShrink: 0,
+    width: { default: controlHeight.md, [media.phone]: controlHeight.touch },
+    height: { default: controlHeight.md, [media.phone]: controlHeight.touch },
+    aspectRatio: "auto",
+    fontSize: null,
+    color: { default: color.dim, ":is([aria-current=true])": color.fg },
+  },
+  /** Kept a bare `<p>` and `<h3>`: they keep their default margins. */
+  none: {
+    paddingBlock: space.s24,
+    textAlign: "center",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  heading: {
+    paddingInline: space.s4,
+    paddingBottom: space.s4,
+    paddingTop: 0,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  headingAfter: { paddingTop: space.s8 },
+  /** The preview strip under the grid, a hairline above it. */
+  strip: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    borderTopWidth: stroke.hairline,
+    borderTopStyle: "solid",
+    borderTopColor: color.dividerSoft,
+    paddingTop: space.s6,
+  },
+  preview: {
+    display: "flex",
+    flexShrink: 0,
+    width: controlHeight.lg,
+    height: controlHeight.lg,
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: text.pageTitle,
+    lineHeight: leading.none,
+  },
+  previewName: {
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    color: color.fg,
+  },
+  previewHint: { color: color.faint },
+});

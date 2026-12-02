@@ -469,7 +469,10 @@ export function markConversationRead(
 }
 
 /** The person's own Slack user id, for telling their reactions apart. */
-const selfIds = new Map<string, { token: string; id: string }>();
+const selfIds = new Map<
+  string,
+  { token: string; id: string; teamUrl?: string }
+>();
 export async function slackSelfId(
   caller: string,
   token: string,
@@ -478,6 +481,22 @@ export async function slackSelfId(
   if (cached?.token === token) return cached.id;
   const auth = await slackApiGet("auth.test", {}, token).catch(() => null);
   if (!auth?.ok || typeof auth.user_id !== "string") return undefined;
-  selfIds.set(caller, { token, id: auth.user_id });
+  selfIds.set(caller, {
+    token,
+    id: auth.user_id,
+    teamUrl: typeof auth.url === "string" ? auth.url : undefined,
+  });
   return auth.user_id;
+}
+
+/** A conversation's own Slack link, from the workspace address auth.test
+ *  gave (read once with the person's id). */
+export async function slackConversationLink(
+  caller: string,
+  token: string,
+  channelId: string,
+): Promise<string | undefined> {
+  await slackSelfId(caller, token);
+  const base = selfIds.get(caller)?.teamUrl;
+  return base ? `${base.replace(/\/?$/, "/")}archives/${channelId}` : undefined;
 }

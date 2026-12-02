@@ -2,6 +2,7 @@ import { repoLabel } from "../lib/repo-label";
 import { cleanSessionTitle } from "../lib/session-title";
 import { AGENT_NAME } from "../lib/brand";
 import React, { useEffect, useState } from "react";
+import * as stylex from "@stylexjs/stylex";
 import type {
   UnifiedSession,
   WSClientMessage,
@@ -19,6 +20,23 @@ import { UnderlineTabs } from "../ui/tabs";
 import { ExpandingSearch } from "./ExpandingSearch";
 import { IconBranches, IconChevronLeft, IconPullRequest } from "./icons";
 import { PrStateIcon } from "./pr/PrStateIcon";
+import { cn } from "../ui/cn";
+import { focusStyles } from "../ui/focus-styles";
+import { reviewRow } from "../lib/review-row";
+import { reviewTable } from "../lib/review.stylex";
+import {
+  color,
+  corner,
+  leading,
+  media,
+  motion,
+  radius,
+  space,
+  stroke,
+  text,
+  tracking,
+  weight,
+} from "../ui/tokens.stylex";
 
 interface Props {
   sessions: UnifiedSession[];
@@ -46,40 +64,111 @@ function stateRank(state: UnifiedSession["prState"]): number {
 }
 
 /* ── Table geometry ──────────────────────────────────────────────────────────
-   The row grid and its cells are shared by the header row and every PR row, so
-   they live here as finished utility strings rather than being repeated (and
-   drifting) at each call site.
+   The row grid and its cells are shared by the header row and every PR row.
 
-   Two responsive steps, and both are ranges rather than a stack of max-*
-   variants: ≤1180px drops the Review and Author columns, and ≤720px turns the
-   grid into a wrapped card that shows them again. Writing the middle step as
-   `desktop:max-[1180px]` keeps it independent of how Tailwind happens to
-   order two max-* variants against each other. */
-const ROW =
-  "grid w-full grid-cols-[92px_minmax(0,1fr)_156px_132px_116px_132px_78px] items-center gap-3.5 border-b border-line px-5 text-left max-[1180px]:grid-cols-[88px_minmax(0,1fr)_150px_118px_78px]";
+   Two responsive steps, and both are ranges rather than a stack of max-width
+   queries: below 1180px drops the Review and Author columns, and at phone
+   width the grid turns into a wrapped card that shows them again. The middle
+   step is nested under the desktop query, so it stays independent of how two
+   max-width queries order against each other. */
+const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
 
-const C_STATE = "flex items-center gap-1.5 text-meta font-medium phone:order-1";
-const C_TITLE =
-  "flex min-w-0 flex-col gap-1 phone:order-2 phone:flex-[1_1_calc(100%-90px)]";
-const C_CHECKS = "phone:order-3 phone:inline-flex";
-const C_CHANGES =
-  "phone:order-4 phone:inline-flex phone:flex-row phone:items-center phone:gap-2";
-const C_REVIEW = "desktop:max-[1180px]:hidden phone:order-5 phone:inline-flex";
-const C_AUTHOR =
-  "flex min-w-0 items-center gap-2 desktop:max-[1180px]:hidden phone:order-6 phone:inline-flex";
-const C_UPDATED =
-  "text-meta whitespace-nowrap text-faint tabular-nums phone:order-7 phone:ml-auto";
+const table = stylex.create({
+  row: {
+    display: "grid",
+    width: "100%",
+    gridTemplateColumns: {
+      default: reviewTable.columns,
+      [reviewTable.narrow]: reviewTable.columnsNarrow,
+    },
+    alignItems: "center",
+    gap: space.s14,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.line,
+    paddingInline: space.s20,
+    textAlign: "left",
+  },
+  state: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    order: { default: null, [media.phone]: 1 },
+  },
+  title: {
+    display: "flex",
+    minWidth: 0,
+    flexDirection: "column",
+    gap: space.s4,
+    order: { default: null, [media.phone]: 2 },
+    flex: { default: null, [media.phone]: reviewTable.titlePhone },
+  },
+  checks: {
+    order: { default: null, [media.phone]: 3 },
+    display: { default: null, [media.phone]: "inline-flex" },
+  },
+  changes: {
+    order: { default: null, [media.phone]: 4 },
+    display: { default: null, [media.phone]: "inline-flex" },
+    flexDirection: { default: null, [media.phone]: "row" },
+    alignItems: { default: null, [media.phone]: "center" },
+    gap: { default: null, [media.phone]: space.s8 },
+  },
+  review: {
+    order: { default: null, [media.phone]: 5 },
+    display: {
+      default: null,
+      [media.phone]: "inline-flex",
+      [media.desktop]: { default: null, [reviewTable.narrow]: "none" },
+    },
+  },
+  author: {
+    display: {
+      default: "flex",
+      [media.phone]: "inline-flex",
+      [media.desktop]: { default: "flex", [reviewTable.narrow]: "none" },
+    },
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s8,
+    order: { default: null, [media.phone]: 6 },
+  },
+  updated: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    whiteSpace: "nowrap",
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+    order: { default: null, [media.phone]: 7 },
+    marginLeft: { default: null, [media.phone]: "auto" },
+  },
+});
 
 /** "—" and other absent values, wherever a cell has nothing to say. */
-const DIM = "text-meta text-faint";
+const absent = stylex.create({
+  text: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
+});
 
-/** Ink per PR state — replaces the render-time `rv-state-${key}`. */
+/** Ink per PR state, and per CI rollup tone. */
+const ink = stylex.create({
+  open: { color: color.green },
+  draft: { color: color.dim },
+  merged: { color: color.purple },
+  closed: { color: color.red },
+  green: { color: color.green },
+  red: { color: color.red },
+  yellow: { color: color.yellow },
+  faint: { color: color.faint },
+});
+
 const STATE_TONE = {
-  open: "text-green",
-  draft: "text-dim",
-  merged: "text-purple",
-  closed: "text-red",
-} satisfies Record<StateKind, string>;
+  open: ink.open,
+  draft: ink.draft,
+  merged: ink.merged,
+  closed: ink.closed,
+} satisfies Record<StateKind, typeof ink.open>;
 
 const STATE_META = {
   open: { key: "open", label: "Open" },
@@ -96,14 +185,14 @@ type ChecksTone = "pass" | "fail" | "pending";
  *  means "still running". */
 const CHECKS_TONE: Record<
   ChecksTone,
-  { dot: DotTone; pulse?: string; label: string }
+  { dot: DotTone; live?: boolean; label: typeof ink.green }
 > = {
-  pass: { dot: "green", label: "text-green" },
-  fail: { dot: "red", label: "text-red" },
+  pass: { dot: "green", label: ink.green },
+  fail: { dot: "red", label: ink.red },
   pending: {
     dot: "yellow",
-    pulse: "rv-check-dot-pending animate-live",
-    label: "text-yellow",
+    live: true,
+    label: ink.yellow,
   },
 };
 
@@ -141,7 +230,7 @@ function needsReview(s: UnifiedSession): boolean {
 /** Compact CI rollup: a tone dot, count, and a thin proportional bar. */
 function ChecksCell({ s }: { s: UnifiedSession }) {
   const c = s.prChecks;
-  if (!c || c.total === 0) return <span className={DIM}>–</span>;
+  if (!c || c.total === 0) return <span {...stylex.props(absent.text)}>–</span>;
   const tone: ChecksTone =
     c.failed > 0 ? "fail" : c.pending > 0 ? "pending" : "pass";
   const label =
@@ -153,20 +242,24 @@ function ChecksCell({ s }: { s: UnifiedSession }) {
   const pct = (n: number) => `${(n / c.total) * 100}%`;
   return (
     <span
-      className="inline-flex items-center gap-1.5 text-meta"
+      {...stylex.props(cells.checks)}
       title={`${c.passed} passed · ${c.failed} failed · ${c.pending} pending · ${c.total} total`}
     >
-      <Dot tone={CHECKS_TONE[tone].dot} className={CHECKS_TONE[tone].pulse} />
-      <span className={`whitespace-nowrap ${CHECKS_TONE[tone].label}`}>
+      <Dot
+        tone={CHECKS_TONE[tone].dot}
+        className={
+          CHECKS_TONE[tone].live
+            ? cn("rv-check-dot-pending", stylex.props(cells.live).className)
+            : undefined
+        }
+      />
+      <span {...stylex.props(cells.nowrap, CHECKS_TONE[tone].label)}>
         {label}
       </span>
-      <span
-        className="inline-flex h-1 w-12 shrink-0 overflow-hidden rounded-full bg-active phone:hidden"
-        aria-hidden
-      >
-        <span className="h-full bg-green" style={{ width: pct(c.passed) }} />
-        <span className="h-full bg-red" style={{ width: pct(c.failed) }} />
-        <span className="h-full bg-yellow" style={{ width: pct(c.pending) }} />
+      <span {...stylex.props(cells.bar)} aria-hidden>
+        <span {...stylex.props(cells.fill(pct(c.passed)), cells.pass)} />
+        <span {...stylex.props(cells.fill(pct(c.failed)), cells.fail)} />
+        <span {...stylex.props(cells.fill(pct(c.pending)), cells.pending)} />
       </span>
     </span>
   );
@@ -174,21 +267,22 @@ function ChecksCell({ s }: { s: UnifiedSession }) {
 
 function ReviewCell({ s }: { s: UnifiedSession }) {
   const d = s.prReviewDecision || "";
-  const review = "text-meta font-medium whitespace-nowrap";
-  if ((s.prState || "OPEN") !== "OPEN") return <span className={DIM}>–</span>;
-  if (d === "APPROVED")
-    return <span className={`${review} text-green`}>Approved</span>;
+  const review = (tone: typeof ink.green) => stylex.props(cells.review, tone);
+  if ((s.prState || "OPEN") !== "OPEN")
+    return <span {...stylex.props(absent.text)}>–</span>;
+  if (d === "APPROVED") return <span {...review(ink.green)}>Approved</span>;
   if (d === "CHANGES_REQUESTED")
-    return <span className={`${review} text-yellow`}>Changes</span>;
-  if (s.prIsDraft) return <span className={`${review} text-faint`}>Draft</span>;
-  return <span className={`${review} text-faint`}>Review required</span>;
+    return <span {...review(ink.yellow)}>Changes</span>;
+  if (s.prIsDraft) return <span {...review(ink.faint)}>Draft</span>;
+  return <span {...review(ink.faint)}>Review required</span>;
 }
 
 function ChangesCell({ s }: { s: UnifiedSession }) {
   const add = s.prAdditions ?? 0;
   const del = s.prDeletions ?? 0;
   const files = s.prChangedFiles ?? 0;
-  if (!s.prChangedFiles && !add && !del) return <span className={DIM}>–</span>;
+  if (!s.prChangedFiles && !add && !del)
+    return <span {...stylex.props(absent.text)}>–</span>;
   const total = add + del || 1;
   const blocks = 5;
   const greens = Math.max(add > 0 ? 1 : 0, Math.round((add / total) * blocks));
@@ -196,22 +290,22 @@ function ChangesCell({ s }: { s: UnifiedSession }) {
   const grays = Math.max(0, blocks - greens - reds);
   return (
     <span
-      className="inline-flex flex-col gap-1"
+      {...stylex.props(cells.changes)}
       title={`${files} file${files === 1 ? "" : "s"} changed`}
     >
-      <span className="inline-flex gap-1.5 text-meta tabular-nums">
-        <span className="text-green">+{add}</span>
-        <span className="text-red">−{del}</span>
+      <span {...stylex.props(cells.counts)}>
+        <span {...stylex.props(ink.green)}>+{add}</span>
+        <span {...stylex.props(ink.red)}>−{del}</span>
       </span>
-      <span className="inline-flex gap-0.5" aria-hidden>
+      <span {...stylex.props(cells.blocks)} aria-hidden>
         {Array.from({ length: greens }).map((_, i) => (
-          <span key={`g${i}`} className="size-2 rounded-xs bg-green" />
+          <span key={`g${i}`} {...stylex.props(cells.block, cells.pass)} />
         ))}
         {Array.from({ length: reds }).map((_, i) => (
-          <span key={`r${i}`} className="size-2 rounded-xs bg-red" />
+          <span key={`r${i}`} {...stylex.props(cells.block, cells.fail)} />
         ))}
         {Array.from({ length: grays }).map((_, i) => (
-          <span key={`n${i}`} className="size-2 rounded-xs bg-line-strong" />
+          <span key={`n${i}`} {...stylex.props(cells.block, cells.rest)} />
         ))}
       </span>
     </span>
@@ -341,8 +435,8 @@ export function Reviews({
   // the app sidebar.
   if (selected) {
     return (
-      <div className="flex h-full min-h-0 flex-col bg-surface">
-        <div className="hidden shrink-0 items-center border-b border-divider px-3 py-2 phone:flex">
+      <div {...stylex.props(page.detail)}>
+        <div {...stylex.props(page.back)}>
           <Button
             variant="ghost"
             icon={<IconChevronLeft size={20} />}
@@ -351,7 +445,7 @@ export function Reviews({
             Pull requests
           </Button>
         </div>
-        <div className="min-h-0 flex-1">
+        <div {...stylex.props(page.fill)}>
           <PrPanel
             onOpenPr={onOpenPr}
             key={selected.id}
@@ -369,13 +463,11 @@ export function Reviews({
   }
 
   return (
-    <div className="relative flex min-h-0 flex-1">
-      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto phone:overflow-x-hidden">
-        <div className="sticky top-0 z-3 bg-surface px-5 pt-4">
-          <div className="mb-3 flex items-center justify-between gap-4">
-            <h1 className="m-0 text-section-title font-title tracking-tight">
-              Reviews
-            </h1>
+    <div {...stylex.props(page.root)}>
+      <div {...stylex.props(page.scroller)}>
+        <div {...stylex.props(page.head)}>
+          <div {...stylex.props(page.titleRow)}>
+            <h1 {...stylex.props(page.title)}>Reviews</h1>
             <ExpandingSearch
               label="Search pull requests"
               query={query}
@@ -386,7 +478,7 @@ export function Reviews({
               underline sits on top of it. The negative margin cancels the
               header's padding. Five tabs + counts don't fit a phone, so
               below 720px the strip scrolls edge to edge instead. */}
-          <div className="-mx-5 border-b border-divider px-5 phone:overflow-x-auto phone:[scrollbar-width:none] phone:[&::-webkit-scrollbar]:hidden">
+          <div {...stylex.props(page.tabs)}>
             <UnderlineTabs.Root
               label="Filter pull requests"
               value={filter}
@@ -394,7 +486,7 @@ export function Reviews({
                 const tab = TABS.find((t) => t.key === value);
                 if (tab) setFilter(tab.key);
               }}
-              className="min-h-10"
+              className={stylex.props(page.tabsRoot).className}
             >
               {TABS.map((t) => (
                 <UnderlineTabs.Tab key={t.key} value={t.key} count={t.count}>
@@ -407,23 +499,20 @@ export function Reviews({
               as one block. Negative side margins cancel the header's padding so its
               divider spans the full width. */}
           {filtered.length > 0 && (
-            <div
-              className={`${ROW} -mx-5 bg-surface py-2 text-meta font-semibold tracking-tight text-faint phone:hidden`}
-              role="row"
-            >
-              <span className={C_STATE}>Status</span>
-              <span className={C_TITLE}>Pull request</span>
-              <span className={C_CHECKS}>Checks</span>
-              <span className={C_REVIEW}>Review</span>
-              <span className={C_CHANGES}>Changes</span>
-              <span className={C_AUTHOR}>Author</span>
-              <span className={C_UPDATED}>Updated</span>
+            <div {...stylex.props(table.row, page.columns)} role="row">
+              <span {...stylex.props(table.state)}>Status</span>
+              <span {...stylex.props(table.title)}>Pull request</span>
+              <span {...stylex.props(table.checks)}>Checks</span>
+              <span {...stylex.props(table.review)}>Review</span>
+              <span {...stylex.props(table.changes)}>Changes</span>
+              <span {...stylex.props(table.author)}>Author</span>
+              <span {...stylex.props(table.updated)}>Updated</span>
             </div>
           )}
         </div>
 
         {filtered.length === 0 ? (
-          <div className="flex flex-1 justify-center">
+          <div {...stylex.props(page.empty)}>
             <EmptyState
               placement={prSessions.length === 0 ? "page" : "block"}
               icon={<IconPullRequest size={22} />}
@@ -441,67 +530,79 @@ export function Reviews({
             </EmptyState>
           </div>
         ) : (
-          <div className="flex flex-col" role="table">
+          <div {...stylex.props(page.list)} role="table">
             {filtered.map((s) => {
               const meta = stateMeta(s);
               return (
                 <ListRow
                   key={s.prUrl}
-                  className={`${ROW} group rounded-none py-2.5 text-item-title text-fg phone:flex phone:flex-wrap phone:items-center phone:gap-x-3 phone:gap-y-2 phone:px-4 phone:py-3.5`}
+                  variant="bare"
+                  xstyle={[
+                    reviewRow.row,
+                    table.row,
+                    page.row,
+                    focusStyles.ringInset,
+                  ]}
                   onClick={() => onSelect(s.id)}
                   role="row"
                 >
                   <span
-                    className={`${C_STATE} ${STATE_TONE[meta.key]}`}
+                    {...stylex.props(table.state, STATE_TONE[meta.key])}
                     role="cell"
                   >
                     <PrStateIcon
                       state={s.prState || "OPEN"}
                       isDraft={s.prIsDraft}
                     />
-                    <span className="whitespace-nowrap">{meta.label}</span>
+                    <span {...stylex.props(cells.nowrap)}>{meta.label}</span>
                   </span>
-                  <span className={C_TITLE} role="cell">
-                    <span className="flex min-w-0 items-baseline gap-2">
-                      <span className="truncate text-item-title leading-tight font-medium">
+                  <span {...stylex.props(table.title)} role="cell">
+                    <span {...stylex.props(cells.titleLine)}>
+                      <span {...stylex.props(cells.truncate, cells.prTitle)}>
                         {cleanTitle(s)}
                       </span>
                       {prNum(s) && (
-                        <span className="shrink-0 text-meta text-faint tabular-nums">
+                        <span {...stylex.props(absent.text, cells.number)}>
                           {prNum(s)}
                         </span>
                       )}
                     </span>
-                    <span className="flex min-w-0 items-center gap-3 text-meta text-faint">
+                    <span {...stylex.props(absent.text, cells.facts)}>
                       {multiRepo && (
                         <Badge>
                           {s.repo ? repoLabel(s.repo) : "repository"}
                         </Badge>
                       )}
                       {s.branch && (
-                        <span className="inline-flex min-w-0 max-w-full items-center gap-1 overflow-hidden text-meta text-dim [&>svg]:shrink-0 [&>svg]:opacity-70">
-                          <IconBranches dense size={14} />
-                          <span className="truncate">{s.branch}</span>
+                        <span {...stylex.props(cells.branch)}>
+                          <IconBranches
+                            dense
+                            size={14}
+                            {...stylex.props(cells.branchGlyph)}
+                          />
+                          <span {...stylex.props(cells.truncate)}>
+                            {s.branch}
+                          </span>
                         </span>
                       )}
                       {s.linearIssue && (
-                        <Badge className="tracking-wide">
+                        <Badge className={stylex.props(cells.wide).className}>
                           {s.linearIssue.identifier}
                         </Badge>
                       )}
                       {s.isRunning && <WorkingPill />}
                     </span>
                   </span>
-                  <span className={C_CHECKS} role="cell">
+                  <span {...stylex.props(table.checks)} role="cell">
                     <ChecksCell s={s} />
                   </span>
-                  <span className={C_REVIEW} role="cell">
+                  <span {...stylex.props(table.review)} role="cell">
                     <ReviewCell s={s} />
                   </span>
-                  <span className={C_CHANGES} role="cell">
+                  <span {...stylex.props(table.changes)} role="cell">
                     <ChangesCell s={s} />
                   </span>
-                  <span className={C_AUTHOR} role="cell">
+                  <span {...stylex.props(table.author)} role="cell">
                     {s.prAuthor ? (
                       <>
                         {(() => {
@@ -514,29 +615,29 @@ export function Reviews({
                           );
                           return src ? (
                             <img
-                              className="size-5.5 shrink-0 rounded-avatar bg-active"
+                              {...stylex.props(cells.avatar)}
                               src={src}
                               alt=""
                               loading="lazy"
                             />
                           ) : (
                             <span
-                              className="inline-flex size-5.5 shrink-0 items-center justify-center rounded-avatar bg-active text-meta font-semibold text-faint"
+                              {...stylex.props(cells.avatar, cells.initial)}
                               aria-hidden
                             >
                               {s.prAuthor.charAt(0).toUpperCase()}
                             </span>
                           );
                         })()}
-                        <span className="truncate text-meta text-dim">
+                        <span {...stylex.props(cells.truncate, cells.who)}>
                           {s.prAuthor}
                         </span>
                       </>
                     ) : (
-                      <span className={DIM}>–</span>
+                      <span {...stylex.props(absent.text)}>–</span>
                     )}
                   </span>
-                  <span className={C_UPDATED} role="cell">
+                  <span {...stylex.props(table.updated)} role="cell">
                     {relativeTime(s.prUpdatedAt || s.lastActivity)}
                   </span>
                 </ListRow>
@@ -548,3 +649,200 @@ export function Reviews({
     </div>
   );
 }
+
+const cells = stylex.create({
+  live: {
+    animationName: pulse,
+    animationDuration: motion.pulse,
+    animationTimingFunction: "ease-in-out",
+    animationIterationCount: "infinite",
+  },
+  checks: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+  },
+  nowrap: { whiteSpace: "nowrap" },
+  bar: {
+    display: { default: "inline-flex", [media.phone]: "none" },
+    height: space.s4,
+    width: space.s48,
+    flexShrink: 0,
+    overflow: "hidden",
+    borderRadius: radius.pill,
+    backgroundColor: color.active,
+  },
+  fill: (width: string) => ({ height: "100%", width }),
+  pass: { backgroundColor: color.green },
+  fail: { backgroundColor: color.red },
+  pending: { backgroundColor: color.yellow },
+  rest: { backgroundColor: color.lineStrong },
+  review: {
+    fontSize: text.meta,
+    fontWeight: weight.medium,
+    whiteSpace: "nowrap",
+  },
+  changes: { display: "inline-flex", flexDirection: "column", gap: space.s4 },
+  counts: {
+    display: "inline-flex",
+    gap: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+  },
+  blocks: { display: "inline-flex", gap: space.s2 },
+  block: {
+    width: space.s8,
+    height: space.s8,
+    borderRadius: radius.xs,
+    ["cornerShape"]: corner.squircle,
+  },
+  titleLine: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "baseline",
+    gap: space.s8,
+  },
+  truncate: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  prTitle: {
+    fontSize: text.itemTitle,
+    lineHeight: leading.tight,
+    fontWeight: weight.medium,
+  },
+  number: { flexShrink: 0, fontVariantNumeric: "tabular-nums" },
+  facts: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s12,
+  },
+  branch: {
+    display: "inline-flex",
+    minWidth: 0,
+    maxWidth: "100%",
+    alignItems: "center",
+    gap: space.s4,
+    overflow: "hidden",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+  branchGlyph: { flexShrink: 0, opacity: 0.7 },
+  wide: { letterSpacing: tracking.wide },
+  avatar: {
+    width: reviewTable.avatar,
+    height: reviewTable.avatar,
+    flexShrink: 0,
+    borderRadius: reviewTable.avatarRadius,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.active,
+  },
+  initial: {
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  who: { fontSize: text.meta, fontWeight: weight.regular, color: color.dim },
+});
+
+const page = stylex.create({
+  detail: {
+    display: "flex",
+    height: "100%",
+    minHeight: 0,
+    flexDirection: "column",
+    backgroundColor: color.page,
+  },
+  back: {
+    display: { default: "none", [media.phone]: "flex" },
+    flexShrink: 0,
+    alignItems: "center",
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.divider,
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
+  },
+  fill: { minHeight: 0, flex: 1 },
+  root: { position: "relative", display: "flex", minHeight: 0, flex: 1 },
+  scroller: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+    overflowY: "auto",
+    overflowX: { default: null, [media.phone]: "hidden" },
+  },
+  head: {
+    position: "sticky",
+    top: 0,
+    zIndex: 3,
+    backgroundColor: color.page,
+    paddingInline: space.s20,
+    paddingTop: space.s16,
+  },
+  titleRow: {
+    marginBottom: space.s12,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s16,
+  },
+  title: {
+    margin: 0,
+    fontSize: text.sectionTitle,
+    fontWeight: weight.title,
+    letterSpacing: tracking.tight,
+  },
+  // Full-bleed hairline under the tab strip; the active tab's underline sits
+  // on top of it. Five tabs and counts don't fit a phone, so there the strip
+  // scrolls edge to edge.
+  tabs: {
+    marginInline: `calc(-1 * ${space.s20})`,
+    borderBottomStyle: "solid",
+    borderBottomWidth: stroke.hairline,
+    borderBottomColor: color.divider,
+    paddingInline: space.s20,
+    overflowX: { default: null, [media.phone]: "auto" },
+    scrollbarWidth: { default: null, [media.phone]: "none" },
+    "::-webkit-scrollbar": {
+      display: { default: null, [media.phone]: "none" },
+    },
+  },
+  tabsRoot: { minHeight: space.s40 },
+  // The header row pins with the sticky header; negative margins cancel the
+  // header's padding so its divider spans the full width.
+  columns: {
+    marginInline: `calc(-1 * ${space.s20})`,
+    backgroundColor: color.page,
+    paddingBlock: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    letterSpacing: tracking.tight,
+    color: color.faint,
+    display: { default: "grid", [media.phone]: "none" },
+  },
+  empty: { display: "flex", flex: 1, justifyContent: "center" },
+  list: { display: "flex", flexDirection: "column" },
+  row: {
+    display: { default: "grid", [media.phone]: "flex" },
+    flexWrap: { default: null, [media.phone]: "wrap" },
+    alignItems: "center",
+    columnGap: { default: space.s14, [media.phone]: space.s12 },
+    rowGap: { default: space.s14, [media.phone]: space.s8 },
+    borderRadius: 0,
+    paddingInline: { default: space.s20, [media.phone]: space.s16 },
+    paddingBlock: { default: space.s10, [media.phone]: space.s14 },
+    fontSize: text.itemTitle,
+    color: color.fg,
+  },
+});

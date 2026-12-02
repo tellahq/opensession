@@ -5,7 +5,6 @@ import {
   composerEmojiMatches,
   fallbackCatalog,
   searchCatalog,
-  withTone,
 } from "./emoji-catalog-model";
 import { emojiMatches } from "./emoji";
 
@@ -14,13 +13,7 @@ const payload: EmojiCatalogPayload = {
     {
       id: "people",
       entries: [
-        {
-          n: "+1",
-          c: "👍",
-          a: ["thumbsup"],
-          w: "thumbs up sign",
-          t: ["👍🏻", "👍🏼", "👍🏽", "👍🏾", "👍🏿"],
-        },
+        { n: "+1", c: "👍", a: ["thumbsup"], w: "thumbs up sign" },
         { n: "firefighter", c: "🧑‍🚒", w: "firefighter" },
       ],
     },
@@ -31,26 +24,29 @@ const payload: EmojiCatalogPayload = {
       entries: [{ n: "flag-nl", c: "🇳🇱", w: "netherlands flag" }],
     },
   ],
-  custom: [{ n: "partyparrot", u: "https://emoji.example.test/parrot.gif" }],
 };
 
-const names = (list: { name: string }[]) => list.map((entry) => entry.name);
+const custom = [
+  {
+    name: "partyparrot",
+    char: ":partyparrot:",
+    url: "https://emoji.example.test/parrot.gif",
+  },
+];
+
+const names = (list: readonly { name: string }[]) =>
+  list.map((entry) => entry.name);
 
 describe("emoji catalog", () => {
-  test("keeps Slack's categories and puts custom emoji last", () => {
+  test("keeps Slack's categories, labelled in sentence case", () => {
     const catalog = buildCatalog(payload);
     expect(catalog.categories.map((c) => c.id)).toEqual([
       "people",
       "food",
       "travel",
       "flags",
-      "custom",
     ]);
-    expect(catalog.categories.at(-1)!.entries[0]).toMatchObject({
-      name: "partyparrot",
-      char: "",
-      url: "https://emoji.example.test/parrot.gif",
-    });
+    expect(catalog.categories[1]!.label).toBe("Food & drink");
   });
 
   test("other short names and the hand-picked words find an emoji", () => {
@@ -72,19 +68,17 @@ describe("emoji catalog", () => {
     const catalog = buildCatalog(payload);
     expect(names(searchCatalog(catalog, "netherlands"))).toEqual(["flag-nl"]);
     expect(names(searchCatalog(catalog, "slice"))).toEqual(["pizza"]);
-    expect(names(searchCatalog(catalog, "parrot"))).toEqual(["partyparrot"]);
     expect(searchCatalog(catalog, " ")).toEqual([]);
   });
 
-  test("a skin tone names it the way Slack does", () => {
-    const thumbs = buildCatalog(payload).byName.get("+1")!;
-    expect(withTone(thumbs, 0)).toBe(thumbs);
-    expect(withTone(thumbs, 3)).toMatchObject({
-      name: "+1::skin-tone-4",
-      char: "👍🏽",
-    });
-    const pizza = buildCatalog(payload).byName.get("pizza")!;
-    expect(withTone(pizza, 3)).toBe(pizza);
+  test("the workspace's own emoji are searched too", () => {
+    const catalog = buildCatalog(payload);
+    expect(names(searchCatalog(catalog, "parrot", custom))).toEqual([
+      "partyparrot",
+    ]);
+    expect(names(searchCatalog(catalog, "partyparrot", custom))).toEqual([
+      "partyparrot",
+    ]);
   });
 
   test("composer suggestions keep the hand-picked order, then fill", () => {

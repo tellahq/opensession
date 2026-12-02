@@ -1,3 +1,6 @@
+import * as stylex from "@stylexjs/stylex";
+import { color, leading, space, text, weight } from "../../ui/tokens.stylex";
+import { huddleScale } from "../../lib/channels.stylex";
 import { useEffect, useRef, useState } from "react";
 import { sendHuddleChat } from "../../lib/huddle";
 import type { HuddleChatMessage } from "../../lib/types";
@@ -28,15 +31,15 @@ export function HuddleChat({ messages }: { messages: HuddleChatMessage[] }) {
   }, [count]);
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div {...stylex.props(styles.chat)}>
       <div
         ref={listRef}
         role="log"
         aria-label="Huddle chat"
-        className="flex max-h-55 flex-col gap-1.5 overflow-y-auto px-0.5"
+        {...stylex.props(styles.log)}
       >
         {count === 0 ? (
-          <p className="m-0 text-meta text-faint">
+          <p {...stylex.props(styles.empty)}>
             Nothing yet. Messages last as long as the huddle.
           </p>
         ) : (
@@ -46,25 +49,21 @@ export function HuddleChat({ messages }: { messages: HuddleChatMessage[] }) {
               messages[i - 1]?.user === m.user &&
               m.at - (messages[i - 1]?.at ?? 0) < 120_000;
             return (
-              <div key={m.id} className="min-w-0">
+              <div key={m.id} {...stylex.props(styles.message)}>
                 {!continued && (
-                  <div className="flex items-baseline gap-1.5 text-meta">
-                    <span className="truncate font-semibold text-fg">
-                      {m.user}
-                    </span>
-                    <span className="shrink-0 text-faint">{clock(m.at)}</span>
+                  <div {...stylex.props(styles.head)}>
+                    <span {...stylex.props(styles.name)}>{m.user}</span>
+                    <span {...stylex.props(styles.time)}>{clock(m.at)}</span>
                   </div>
                 )}
-                <p className="m-0 whitespace-pre-wrap break-words text-sm text-fg">
-                  {m.text}
-                </p>
+                <p {...stylex.props(styles.text)}>{m.text}</p>
               </div>
             );
           })
         )}
       </div>
       <form
-        className="flex items-center gap-1"
+        {...stylex.props(styles.form)}
         onSubmit={(event) => {
           event.preventDefault();
           sendHuddleChat(draft);
@@ -76,7 +75,7 @@ export function HuddleChat({ messages }: { messages: HuddleChatMessage[] }) {
           maxLength={2000}
           placeholder="Message the huddle"
           aria-label="Message the huddle"
-          className="min-w-0 flex-1"
+          xstyle={styles.field}
           onChange={(event) => setDraft(event.target.value)}
         />
         <Button variant="soft" type="submit" disabled={!draft.trim()}>
@@ -86,3 +85,47 @@ export function HuddleChat({ messages }: { messages: HuddleChatMessage[] }) {
     </div>
   );
 }
+
+const styles = stylex.create({
+  chat: { display: "flex", flexDirection: "column", gap: space.s6 },
+  log: {
+    display: "flex",
+    maxHeight: huddleScale.chatMaxHeight,
+    flexDirection: "column",
+    gap: space.s6,
+    overflowY: "auto",
+    paddingInline: space.s2,
+  },
+  empty: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  message: { minWidth: 0 },
+  head: {
+    display: "flex",
+    alignItems: "baseline",
+    gap: space.s6,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+  },
+  name: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  time: { flexShrink: 0, color: color.faint },
+  text: {
+    margin: 0,
+    whiteSpace: "pre-wrap",
+    overflowWrap: "break-word",
+    fontSize: text.label,
+    lineHeight: leading.label,
+    color: color.fg,
+  },
+  form: { display: "flex", alignItems: "center", gap: space.s4 },
+  field: { minWidth: 0, flex: "1 1 0%" },
+});

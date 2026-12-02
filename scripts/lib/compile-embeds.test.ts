@@ -26,11 +26,11 @@ test("viewer dist writes every served asset except the string shell", async () =
   const files = new Map<string, Blob>([
     ["/", new Blob(["<!doctype html>"], { type: "text/html" })],
     ["/main.js", new Blob(["console.log(1)"])],
-    ["/utilities.css", new Blob([".p{padding:0}"])],
+    ["/viewer.svg", new Blob(["<svg/>"])],
   ]);
   expect(await writeSimulatorViewerDist(files, dist)).toEqual([
     "main.js",
-    "utilities.css",
+    "viewer.svg",
   ]);
   expect(await readFile(join(dist, "main.js"), "utf8")).toBe("console.log(1)");
   await expect(
@@ -42,7 +42,7 @@ test("embed manifest imports each built asset as a file and maps its served path
   const root = await scratch();
   const dist = join(root, "dist");
   await mkdir(join(dist, "ignored-dir"), { recursive: true });
-  for (const name of ["main.js", "main.css", "utilities.css", ".hidden"])
+  for (const name of ["main.js", "main.css", "viewer.svg", ".hidden"])
     await writeFile(join(dist, name), name);
   const modulePath = join(
     root,
@@ -54,7 +54,7 @@ test("embed manifest imports each built asset as a file and maps its served path
     'import __v0 from "../../../../../dist/main.css" with { type: "file" };',
   );
   expect(source).toContain('"/main.js": __v1,');
-  expect(source).toContain('"/utilities.css": __v2,');
+  expect(source).toContain('"/viewer.svg": __v2,');
   expect(source).toContain("export const EMBEDDED_SIMULATOR_VIEWER = {");
   expect(source).not.toContain(".hidden");
   expect(source).not.toContain("ignored-dir");

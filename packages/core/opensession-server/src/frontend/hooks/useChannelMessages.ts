@@ -14,6 +14,7 @@ import {
   firstUnread,
   toggledReactions,
   tsBefore,
+  type ReactionLook,
 } from "../lib/channel-messages";
 import { errorMessage } from "../lib/error-message";
 import { setReadMark } from "../lib/channel-read-marks";
@@ -49,13 +50,7 @@ export interface ChannelMessagesState {
   send: (text: string, broadcast?: boolean, files?: File[]) => Promise<boolean>;
   /** Have Slack send it later (Unix seconds). */
   schedule: (text: string, postAt: number) => Promise<boolean>;
-  react: (
-    message: ChannelMessage,
-    name: string,
-    emoji?: string,
-    /** A custom emoji's image. */
-    url?: string,
-  ) => void;
+  react: (message: ChannelMessage, name: string, look?: ReactionLook) => void;
   /** The ts of the message open for editing. */
   editing: string | null;
   setEditing: (ts: string | null) => void;
@@ -312,17 +307,12 @@ export function useChannelMessages(
     setMessages((previous) => previous.map((m) => (m.ts === ts ? next(m) : m)));
   }
 
-  function react(
-    message: ChannelMessage,
-    name: string,
-    emoji?: string,
-    url?: string,
-  ) {
+  function react(message: ChannelMessage, name: string, look?: ReactionLook) {
     const before = message.reactions ?? [];
     const remove = !!before.find((r) => r.name === name)?.mine;
     replace(message.ts, (m) => ({
       ...m,
-      reactions: toggledReactions(m, name, emoji, url),
+      reactions: toggledReactions(m, name, look),
     }));
     void setReaction(channelId, message.ts, name, remove).catch((e) => {
       replace(message.ts, (m) => ({ ...m, reactions: before }));

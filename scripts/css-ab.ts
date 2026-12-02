@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * Computed-style A/B for the Tailwind migration: the measurement half, where
+ * Computed-style A/B for CSS changes: the measurement half, where
  * css-shots.ts is the visual half. Screenshots prove a surface still looks
  * right; this proves every longhand the browser resolved is unchanged, which
  * is what "migrate without redesigning" actually means.

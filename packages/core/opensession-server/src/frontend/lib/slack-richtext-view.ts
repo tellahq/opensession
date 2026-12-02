@@ -1,5 +1,17 @@
 // Small rules for drawing rich text the way Slack's client does.
+import * as stylex from "@stylexjs/stylex";
 import type { RichStyle } from "../../shared/slack-richtext";
+import type { Styles } from "../ui/sx";
+import {
+  color,
+  corner,
+  font,
+  geometry,
+  radius,
+  space,
+  weight,
+} from "../ui/tokens.stylex";
+import { channelScale } from "./channels.stylex";
 
 const BULLETS = ["disc", "circle", "square"] as const;
 const NUMBERS = ["decimal", "lower-alpha", "lower-roman"] as const;
@@ -14,20 +26,39 @@ export function listMarker(
   return set[indent % set.length]!;
 }
 
-/** Tailwind classes for a styled run. Inline code reads as Slack's red
- *  monospace on a soft well. */
-export function richStyleClass(style: RichStyle | undefined): string {
-  if (!style) return "";
-  const out: string[] = [];
-  if (style.bold) out.push("font-semibold");
-  if (style.italic) out.push("italic");
-  if (style.strike && style.underline)
-    out.push("[text-decoration-line:line-through_underline]");
-  else if (style.strike) out.push("line-through");
-  else if (style.underline) out.push("underline");
-  if (style.code)
-    out.push("rounded-sm bg-hover px-1 py-px font-mono text-[0.88em] text-red");
-  return out.join(" ");
+const styles = stylex.create({
+  bold: { fontWeight: weight.strong },
+  italic: { fontStyle: "italic" },
+  strikeUnderline: { textDecorationLine: "line-through underline" },
+  strike: { textDecorationLine: "line-through" },
+  underline: { textDecorationLine: "underline" },
+  /** Inline code reads as Slack's red monospace on a soft well. */
+  code: {
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.hover,
+    paddingInline: space.s4,
+    paddingBlock: geometry.hairline,
+    fontFamily: font.mono,
+    fontSize: channelScale.inlineCode,
+    color: color.red,
+  },
+});
+
+/** The StyleX styles for a styled run, to pass in the run's own
+ *  `stylex.props` call after its base look. */
+export function richStyles(style: RichStyle | undefined): Styles {
+  if (!style) return [];
+  return [
+    style.bold && styles.bold,
+    style.italic && styles.italic,
+    style.strike && style.underline
+      ? styles.strikeUnderline
+      : style.strike
+        ? styles.strike
+        : style.underline && styles.underline,
+    style.code && styles.code,
+  ];
 }
 
 /** A date element in the reader's own time, as Slack shows it. */

@@ -17,14 +17,12 @@ describe("standard emoji catalog", () => {
       expect(category.entries.length).toBeGreaterThan(50);
   });
 
-  test("carries other short names, search words and five skin tones", () => {
+  test("carries other short names and search words", () => {
     const people = standardEmojiCatalog()[0]!.entries;
     expect(people[0]?.n).toBe("grinning");
     const thumbs = people.find((e) => e.n === "+1");
     expect(thumbs).toMatchObject({ c: "👍", a: ["thumbsup"] });
     expect(thumbs?.w).toContain("thumbs up");
-    expect(thumbs?.t).toHaveLength(5);
-    expect(thumbs?.t?.[2]).toBe("👍🏽");
   });
 
   test("each short name appears once", () => {

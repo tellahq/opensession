@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 import { useSetupStatus } from "../../hooks/useSetupStatus";
 import type { SettingsSectionKey } from "../../lib/settings-sections";
@@ -9,7 +10,9 @@ import {
   type SetupWidgetItem,
 } from "../../lib/setup-widget";
 import { Button } from "../../ui/button";
-import { cn } from "../../ui/cn";
+import { SELECTABLE } from "../../ui/dialog-styles";
+import { focusStyles } from "../../ui/focus-styles";
+import { sx } from "../../ui/sx";
 import { Tooltip } from "../../ui/tooltip";
 import {
   IconBranches,
@@ -26,6 +29,228 @@ import {
   IconX,
 } from "../icons";
 import { ListRow } from "../../ui/list-row";
+import {
+  color,
+  controlHeight,
+  corner,
+  geometry,
+  layer,
+  leading,
+  media,
+  motion,
+  radius,
+  shadow,
+  space,
+  stroke,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { sidebarClearance } from "../../lib/sidebar.stylex";
+
+const pressable = {
+  transitionProperty: "background-color, color, scale",
+  transitionTimingFunction: motion.ease,
+  transitionDuration: motion.micro,
+  backgroundColor: {
+    default: null,
+    ":hover": { default: null, [media.hover]: color.hover },
+  },
+  scale: { default: null, ":active": motion.pressScale },
+} as const;
+
+const styles = stylex.create({
+  step: {
+    display: "flex",
+    minHeight: {
+      default: controlHeight.lg,
+      [media.phone]: controlHeight.touch,
+    },
+    width: "100%",
+    alignItems: "center",
+    gap: space.s6,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s6,
+    textAlign: "left",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    ...pressable,
+  },
+  dim: { color: color.dim },
+  fg: { color: color.fg },
+  stepIcon: {
+    display: "flex",
+    width: geometry.popupRow,
+    height: geometry.popupRow,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.dim,
+  },
+  label: {
+    minWidth: 0,
+    flex: "1 1 0%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  checkDone: { marginRight: space.s4, flexShrink: 0, color: color.accentInk },
+  checkTodo: {
+    marginRight: space.s4,
+    display: "flex",
+    width: controlHeight.xs,
+    height: controlHeight.xs,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.line,
+    color: color.transparent,
+  },
+  plate: {
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.dividerSoft,
+    backgroundColor: color.popupGlass,
+    backdropFilter: "var(--popup-blur)",
+    boxShadow: shadow.sm,
+    ["cornerShape"]: corner.squircle,
+  },
+  pill: {
+    marginInline: space.s8,
+    marginBottom: space.s8,
+    display: "flex",
+    flex: "none",
+    alignItems: "center",
+    gap: space.s8,
+    borderRadius: radius.xl,
+    paddingBlock: space.s6,
+    paddingRight: space.s6,
+    paddingLeft: space.s12,
+  },
+  pillText: {
+    display: "flex",
+    minWidth: 0,
+    flex: "1 1 0%",
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: space.s2,
+  },
+  pillTitle: {
+    maxWidth: "100%",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    lineHeight: leading.tight,
+    color: color.fg,
+  },
+  pillCount: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    lineHeight: leading.tight,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  pillActions: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+  panel: {
+    zIndex: layer.shellOverlay,
+    flex: "none",
+    borderRadius: radius.xxl,
+    padding: space.s8,
+  },
+  panelDesktop: { marginInline: space.s8, marginBottom: space.s8 },
+  panelPhone: {
+    marginInline: space.s12,
+    marginTop: space.s12,
+    marginBottom: sidebarClearance.fab,
+  },
+  head: {
+    display: "flex",
+    minHeight: controlHeight.xl,
+    alignItems: "center",
+    gap: space.s8,
+    paddingLeft: space.s8,
+  },
+  title: {
+    margin: 0,
+    flexShrink: 0,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  progress: {
+    marginLeft: "auto",
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  track: {
+    height: space.s4,
+    width: controlHeight.md,
+    overflow: "hidden",
+    borderRadius: radius.capsule,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.active,
+  },
+  fill: {
+    height: "100%",
+    borderRadius: radius.capsule,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.accent,
+  },
+  count: {
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
+  },
+  shrink0: { flexShrink: 0 },
+  completed: {
+    display: "flex",
+    minHeight: {
+      default: controlHeight.xl,
+      [media.phone]: controlHeight.touch,
+    },
+    width: "100%",
+    alignItems: "center",
+    gap: space.s8,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s8,
+    textAlign: "left",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: {
+      default: color.dim,
+      ":hover": { default: null, [media.hover]: color.fg },
+    },
+    ...pressable,
+  },
+  completedCheck: {
+    marginLeft: space.s4,
+    flexShrink: 0,
+    color: color.accentInk,
+  },
+  chevron: {
+    marginRight: space.s2,
+    flexShrink: 0,
+    transitionProperty: "transform, translate, scale, rotate",
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  chevronOpen: { rotate: "90deg" },
+  column: { display: "flex", flexDirection: "column" },
+});
 
 function SetupStepIcon({ id }: { id: SetupWidgetItem["id"] }) {
   switch (id) {
@@ -63,34 +288,29 @@ function SetupStep({
     <ListRow
       variant="bare"
       type="button"
-      className={cn(
-        "focus-ring flex min-h-9 w-full items-center gap-1.5 rounded-control px-1.5 text-left text-label font-medium transition-[background-color,color,scale] duration-micro hover:bg-hover active:scale-press phone:min-h-11",
-        complete ? "text-dim" : "text-fg",
-      )}
+      xstyle={[
+        styles.step,
+        complete ? styles.dim : styles.fg,
+        focusStyles.ring,
+      ]}
       onClick={() =>
         item.target === "new-session"
           ? onNewSession()
           : onOpenSettings(item.target)
       }
     >
-      <span
-        className="flex size-7 shrink-0 items-center justify-center text-dim"
-        aria-hidden="true"
-      >
+      <span {...stylex.props(styles.stepIcon)} aria-hidden="true">
         <SetupStepIcon id={item.id} />
       </span>
-      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      <span {...stylex.props(styles.label)}>{item.label}</span>
       {complete ? (
         <IconCheckCircleFilled
           size={20}
-          className="mr-1 shrink-0 text-accent"
+          {...stylex.props(styles.checkDone)}
           aria-hidden="true"
         />
       ) : (
-        <span
-          className="mr-1 flex size-5 shrink-0 items-center justify-center rounded-full border border-line text-transparent"
-          aria-hidden="true"
-        >
+        <span {...stylex.props(styles.checkTodo)} aria-hidden="true">
           <IconCheck size={20} />
         </span>
       )}
@@ -127,19 +347,17 @@ export function SetupWidget({
     return (
       <aside
         aria-label="Get started"
-        className="mx-2 mb-2 flex flex-none items-center gap-2 rounded-xl border border-divider-soft bg-popup-glass py-1.5 pr-1.5 pl-3 [backdrop-filter:var(--popup-blur)] smooth-shadow-sm"
+        {...stylex.props(styles.plate, styles.pill)}
         onPointerEnter={() => void setup.refetch()}
         onFocusCapture={() => void setup.refetch()}
       >
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
-          <span className="max-w-full truncate text-supporting font-medium leading-tight text-fg">
-            Get started
-          </span>
-          <span className="tabular-nums text-meta leading-tight text-faint">
+        <div {...stylex.props(styles.pillText)}>
+          <span {...sx(styles.pillTitle, SELECTABLE)}>Get started</span>
+          <span {...stylex.props(styles.pillCount)}>
             {completed.length} of {items.length}
           </span>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div {...stylex.props(styles.pillActions)}>
           <Button
             variant="primary"
             size="sm"
@@ -167,36 +385,34 @@ export function SetupWidget({
   return (
     <aside
       aria-labelledby="sidebar-setup-title"
-      className={cn(
-        "z-shell-overlay flex-none rounded-2xl border border-divider-soft bg-popup-glass p-2 [backdrop-filter:var(--popup-blur)] smooth-shadow-sm",
-        placement === "desktop" ? "mx-2 mb-2" : "mx-3 mt-3 mb-fab-clearance",
+      {...stylex.props(
+        styles.plate,
+        styles.panel,
+        placement === "desktop" ? styles.panelDesktop : styles.panelPhone,
       )}
       style={placement === "phone" ? { order: 100 } : undefined}
       onPointerEnter={() => void setup.refetch()}
       onFocusCapture={() => void setup.refetch()}
     >
-      <div className="flex min-h-10 items-center gap-2 pl-2">
-        <h2
-          id="sidebar-setup-title"
-          className="m-0 shrink-0 text-label font-semibold text-fg"
-        >
+      <div {...stylex.props(styles.head)}>
+        <h2 id="sidebar-setup-title" {...stylex.props(styles.title)}>
           Get started
         </h2>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div {...stylex.props(styles.progress)}>
           <div
             role="progressbar"
             aria-label="Setup progress"
             aria-valuemin={0}
             aria-valuemax={items.length}
             aria-valuenow={completed.length}
-            className="h-1 w-8 overflow-hidden rounded-capsule bg-active"
+            {...stylex.props(styles.track)}
           >
             <div
-              className="h-full rounded-capsule bg-accent"
+              {...stylex.props(styles.fill)}
               style={{ width: `${progress}%` }}
             />
           </div>
-          <span className="tabular-nums text-meta text-faint">
+          <span {...stylex.props(styles.count)}>
             {completed.length} of {items.length}
           </span>
         </div>
@@ -204,7 +420,7 @@ export function SetupWidget({
           <Button
             variant="quiet"
             size="xl"
-            className="shrink-0"
+            xstyle={styles.shrink0}
             aria-label="Dismiss setup checklist"
             icon={<IconX size={20} />}
             onClick={() => {
@@ -221,24 +437,24 @@ export function SetupWidget({
             variant="bare"
             type="button"
             aria-expanded={completedOpen}
-            className="focus-ring flex min-h-10 w-full items-center gap-2 rounded-control px-2 text-left text-label font-medium text-dim transition-[background-color,color,scale] duration-micro hover:bg-hover hover:text-fg active:scale-press phone:min-h-11"
+            xstyle={[styles.completed, focusStyles.ring]}
             onClick={() => setCompletedOpen((open) => !open)}
           >
             <IconCheckCircleFilled
               size={20}
-              className="ml-1 shrink-0 text-accent"
+              {...stylex.props(styles.completedCheck)}
             />
-            <span className="min-w-0 flex-1 truncate">{completedLabel}</span>
+            <span {...stylex.props(styles.label)}>{completedLabel}</span>
             <IconChevronRight
               size={20}
-              className={cn(
-                "mr-0.5 shrink-0 transition-transform duration-micro",
-                completedOpen && "rotate-90",
+              {...stylex.props(
+                styles.chevron,
+                completedOpen && styles.chevronOpen,
               )}
             />
           </ListRow>
           {completedOpen && (
-            <div className="flex flex-col">
+            <div {...stylex.props(styles.column)}>
               {completed.map((item) => (
                 <SetupStep
                   key={item.id}
@@ -253,7 +469,7 @@ export function SetupWidget({
         </div>
       )}
 
-      <div className="flex flex-col">
+      <div {...stylex.props(styles.column)}>
         {visibleItems.map((item) => (
           <SetupStep
             key={item.id}

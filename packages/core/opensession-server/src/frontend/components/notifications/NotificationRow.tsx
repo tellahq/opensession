@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useRef, useState, type CSSProperties, type TouchEvent } from "react";
 import type { NotificationKind } from "../../lib/api/notifications";
 import {
-  INBOX_AVATAR_CUT,
+  inboxAvatarCut,
   INBOX_LEAD,
   INBOX_ROW,
   INBOX_ROW_ACTIONS,
@@ -68,7 +68,7 @@ const KIND: Record<NotificationKind, { Icon: KindIcon; tone: KindTone }> = {
 
 const lead = stylex.create({
   // The kind as a small coloured bubble on the picture's corner. The gap
-  // around it is cut out of the picture (INBOX_AVATAR_CUT), not painted.
+  // around it is cut out of the picture (inboxAvatarCut), not painted.
   badge: {
     position: "absolute",
     right: `calc(-1 * ${space.s4})`,
@@ -125,7 +125,7 @@ function RowLead({ thread }: { thread: NotificationThread }) {
             login={person.login}
             size={32}
             edge={false}
-            className={INBOX_AVATAR_CUT}
+            xstyle={inboxAvatarCut}
           />
           <span {...stylex.props(lead.badge, badgeTone[tone])}>
             <Icon size={12} dense />

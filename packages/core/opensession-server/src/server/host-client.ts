@@ -274,6 +274,8 @@ export interface HostedRunOpts {
   fastMode?: boolean;
   speed?: SessionSpeed; // unset falls back to fastMode; "ultrafast" needs Astra or Sol and a Pro $500 login
   pstackMode?: boolean;
+  /** See RunAgentOpts.compaction. */
+  compaction?: { atTokens: number; keepRecentTokens: number };
   accountId?: string;
   accountStrict?: boolean;
   usageCredits?: boolean;
@@ -500,6 +502,7 @@ async function* runAgentInProcess(
       fastMode: opts.fastMode,
       speed: opts.speed,
       pstackMode: opts.pstackMode,
+      compaction: opts.compaction,
       accountId: opts.accountId,
       accountStrict: opts.accountStrict,
       usageCredits: opts.usageCredits,
@@ -643,6 +646,7 @@ function hostedRunRecord(spec: RunHostSpec): ActiveRunRecord {
     fastMode: spec.fastMode,
     speed: spec.speed,
     pstackMode: spec.pstackMode,
+    compaction: spec.compaction,
     accountId: spec.accountId,
     accountStrict: spec.accountStrict,
     usageCredits: spec.usageCredits,
@@ -723,6 +727,7 @@ async function spawnHostRun(
     fastMode: opts.fastMode,
     speed: opts.speed,
     pstackMode: opts.pstackMode,
+    compaction: opts.compaction,
     accountId: opts.accountId,
     accountStrict: opts.accountStrict,
     usageCredits: opts.usageCredits,

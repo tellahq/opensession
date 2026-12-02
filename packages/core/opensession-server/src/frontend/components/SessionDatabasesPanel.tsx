@@ -1,3 +1,5 @@
+import * as stylex from "@stylexjs/stylex";
+import { color, space, text, weight } from "../ui/tokens.stylex";
 /**
  * The databases one session created or wrote to, on the session's info page
  * beside its reports. A session that filled a database should show it there
@@ -52,7 +54,8 @@ export function formatDatabaseSize(bytes: number): string {
 }
 
 export function databaseDetail(meta: DatabaseMeta): string {
-  return `${meta.tableCount} table${meta.tableCount === 1 ? "" : "s"} · ${formatDatabaseSize(meta.sizeBytes)}`;
+  const tables = `${meta.tableCount} table${meta.tableCount === 1 ? "" : "s"}`;
+  return `${tables} · ${formatDatabaseSize(meta.sizeBytes)}`;
 }
 
 export function SessionDatabasesPanel({
@@ -66,30 +69,70 @@ export function SessionDatabasesPanel({
   // The same card the overview's other sections sit in (Review, Changes),
   // so a database reads as one more fact about the session, not a stray list.
   return (
-    <Card className="px-3 py-2.5">
-      <div className="mb-1 flex items-center gap-1.5 text-label text-dim">
+    <Card {...stylex.props(styles.card)}>
+      <div {...stylex.props(styles.heading)}>
         <IconDatabase size={16} dense />
         Databases
       </div>
       {databases.map((meta) => (
-        <ListRow
-          key={meta.id}
-          // Outdented by its own padding, so the name sits on the heading's
-          // left edge.
-          className="-mx-2 w-[calc(100%+16px)] items-center"
-          onClick={() => onOpen(meta.id)}
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-label font-medium text-fg">
-              {meta.name}
+        // Outdented by the row's own padding, so the name sits on the
+        // heading's left edge.
+        <div key={meta.id} {...stylex.props(styles.rowBleed)}>
+          <ListRow align="center" onClick={() => onOpen(meta.id)}>
+            <span {...stylex.props(styles.text)}>
+              <span {...stylex.props(styles.name)}>{meta.name}</span>
+              <span {...stylex.props(styles.detail)}>
+                {databaseDetail(meta)} · updated {shortTime(meta.updatedAt)}
+              </span>
             </span>
-            <span className="block truncate text-meta text-faint">
-              {databaseDetail(meta)} · updated {shortTime(meta.updatedAt)}
-            </span>
-          </span>
-          <IconChevronRight size={20} className="shrink-0 text-faint" />
-        </ListRow>
+            <IconChevronRight size={20} {...stylex.props(styles.chevron)} />
+          </ListRow>
+        </div>
       ))}
     </Card>
   );
 }
+
+const styles = stylex.create({
+  card: {
+    paddingInline: space.s12,
+    paddingBlock: space.s10,
+  },
+  rowBleed: {
+    marginInline: `-${space.s8}`,
+  },
+  heading: {
+    marginBottom: space.s4,
+    display: "flex",
+    alignItems: "center",
+    gap: space.s6,
+    fontSize: text.label,
+    color: color.dim,
+  },
+  text: {
+    minWidth: 0,
+    flex: 1,
+  },
+  name: {
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.medium,
+    color: color.fg,
+  },
+  detail: {
+    display: "block",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  chevron: {
+    flexShrink: 0,
+    color: color.faint,
+  },
+});

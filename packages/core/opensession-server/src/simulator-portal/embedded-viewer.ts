@@ -2,7 +2,7 @@
  * Prebuilt simulator viewer embedded into the compiled single-executable build.
  *
  * A `bun build --compile` binary carries no `src/frontend/simulator` tree and
- * no Tailwind CLI, so the viewer that a simulator Portal serves has to travel
+ * no bundler, so the viewer that a simulator Portal serves has to travel
  * INSIDE the executable, exactly like the SPA in server/embedded-frontend.ts.
  * scripts/build-compile.ts overwrites this file with generated
  * `import … with { type: "file" }` statements, one per built viewer asset, so
@@ -15,7 +15,7 @@
  */
 
 export interface EmbeddedSimulatorViewer {
-  /** Served path (e.g. "/main.js" or "/utilities.css") → in-binary file path. */
+  /** Served path (e.g. "/main.js" or "/main.css") → in-binary file path. */
   assets: Record<string, string>;
 }
 

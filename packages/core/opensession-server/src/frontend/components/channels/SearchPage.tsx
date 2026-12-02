@@ -1,3 +1,17 @@
+import * as stylex from "@stylexjs/stylex";
+import { channelPage, channelState } from "../../lib/channel-page";
+import { focusStyles } from "../../ui/focus-styles";
+import { classString } from "../../ui/sx";
+import {
+  color,
+  controlHeight,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
+import { channelScale } from "../../lib/channels.stylex";
 import { useEffect, useState } from "react";
 import type { Route } from "../../lib/app-route";
 import {
@@ -18,7 +32,12 @@ import { ListRow } from "../../ui/list-row";
 import { Page } from "../../ui/page";
 import { Segmented, SegmentedOption } from "../../ui/segmented";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
-import { IconSearch } from "../icons";
+import { IconClock, IconSearch } from "../icons";
+import {
+  clearRecentSearches,
+  rememberSearch,
+  useRecentSearches,
+} from "../../lib/channel-recent-searches";
 import { ChannelMessageRow } from "./ChannelMessageRow";
 import { ConversationGlyph } from "./ConversationList";
 
@@ -32,6 +51,9 @@ const SEARCH_GLYPH = <IconSearch size={22} />;
  * Matches are grouped by conversation, best first or newest first, and each
  * opens its conversation (or thread) at the message.
  */
+const ONLY_SCOPE = /^in:\S+$/;
+const CLOCK_GLYPH = <IconClock size={20} />;
+
 export function SearchPage({
   query,
   navigate,
@@ -46,6 +68,7 @@ export function SearchPage({
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const { payload } = useSlackConversations();
+  const recent = useRecentSearches();
 
   useEffect(() => {
     setDraft(query ?? "");
@@ -55,6 +78,7 @@ export function SearchPage({
     setPages([]);
     setError(null);
     if (!query) return;
+    rememberSearch(query);
     let alive = true;
     setLoading(true);
     void searchMessages(query, { sort })
@@ -91,7 +115,7 @@ export function SearchPage({
   const filters = (
     <form
       role="search"
-      className="flex w-full flex-wrap items-center gap-2.5"
+      {...stylex.props(styles.filters)}
       onSubmit={(event) => {
         event.preventDefault();
         const next = draft.trim();
@@ -107,7 +131,13 @@ export function SearchPage({
         aria-label="Search Slack"
         placeholder="Search messages"
         value={draft}
-        autoFocus={!query}
+        // Opened from a conversation as just "in:#name": its latest
+        // messages show, and the field waits for the words to look for.
+        autoFocus={!query || ONLY_SCOPE.test(query)}
+        onFocus={(event) => {
+          const end = event.currentTarget.value.length;
+          event.currentTarget.setSelectionRange(end, end);
+        }}
         enterKeyHint="search"
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
@@ -116,7 +146,7 @@ export function SearchPage({
           event.preventDefault();
           event.currentTarget.form?.requestSubmit();
         }}
-        className="min-w-0 flex-1 basis-60"
+        xstyle={styles.query}
       />
       <Segmented
         label="Sort"
@@ -133,13 +163,36 @@ export function SearchPage({
 
   return (
     <Page title="Search" controls={filters}>
-      {!query ? (
+      {!query && recent.length ? (
+        // Slack's recent searches: one click runs it again.
+        <section aria-label="Recent searches" {...stylex.props(styles.recent)}>
+          <div {...stylex.props(styles.recentHead)}>
+            <h2 {...stylex.props(styles.recentTitle)}>Recent searches</h2>
+            <Button variant="ghost" size="sm" onClick={clearRecentSearches}>
+              Clear
+            </Button>
+          </div>
+          {recent.map((past) => (
+            <ListRow
+              key={past}
+              variant="bare"
+              xstyle={[styles.recentRow, focusStyles.ringInset]}
+              onClick={() =>
+                navigate({ view: "channels", page: "search", query: past })
+              }
+            >
+              {CLOCK_GLYPH}
+              <span {...stylex.props(styles.recentText)}>{past}</span>
+            </ListRow>
+          ))}
+        </section>
+      ) : !query ? (
         <EmptyState placement="page" icon={SEARCH_GLYPH} title="Search Slack">
           Find messages in every conversation you can read. Slack's modifiers
           work too, like in:#design or from:@name.
         </EmptyState>
       ) : loading && !results.length ? (
-        <LoadingState className="py-12" />
+        <LoadingState xstyle={channelState.pad48} />
       ) : error && !results.length ? (
         <InlineAlert
           appearance="plain"
@@ -152,8 +205,8 @@ export function SearchPage({
           Try other words, or fewer of them.
         </EmptyState>
       ) : (
-        <div className="flex flex-col gap-6 pb-10">
-          <p className="m-0 text-meta text-dim tabular-nums">
+        <div {...stylex.props(channelPage.groups)}>
+          <p {...stylex.props(styles.count)}>
             {last && last.total > results.length
               ? `${results.length} of ${last.total} messages`
               : `${results.length} ${results.length === 1 ? "message" : "messages"}`}
@@ -169,25 +222,31 @@ export function SearchPage({
               <section
                 key={group.channelId}
                 aria-label={label}
-                className="flex flex-col gap-2"
+                {...stylex.props(channelPage.group)}
               >
                 <ListRow
                   onClick={() =>
                     navigate({ view: "channels", id: group.channelId })
                   }
-                  className="w-auto items-center gap-2 self-start px-1.5 py-1 text-item-title font-semibold text-fg"
+                  variant="bare"
+                  xstyle={[
+                    channelPage.groupHead,
+                    channelPage.hug,
+                    styles.headTitle,
+                    focusStyles.ringInset,
+                  ]}
                 >
                   <ConversationGlyph conversation={conversation} size={20} />
-                  <span className="truncate">{label}</span>
+                  <span {...stylex.props(channelPage.truncate)}>{label}</span>
                 </ListRow>
-                <div className="flex flex-col rounded-xl bg-panel p-1">
+                <div {...stylex.props(channelPage.card)}>
                   {group.results.map((result) => (
                     <ChannelMessageRow
                       key={result.message.ts}
                       channelId={result.channelId}
                       message={result.message}
                       head
-                      className="rounded-lg"
+                      className={classString(channelPage.cardRow)}
                       inThread={!!result.threadTs}
                       onJump={() => open(result)}
                     />
@@ -206,3 +265,67 @@ export function SearchPage({
     </Page>
   );
 }
+
+const styles = stylex.create({
+  recent: { display: "flex", flexDirection: "column", gap: space.s2 },
+  recentHead: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingBottom: space.s4,
+  },
+  recentTitle: {
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  recentRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s10,
+    minHeight: {
+      default: controlHeight.md,
+      [media.phone]: controlHeight.touch,
+    },
+    paddingInline: space.s8,
+    borderRadius: radius.md,
+    color: color.dim,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+  },
+  recentText: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.fg,
+  },
+  filters: {
+    display: "flex",
+    width: "100%",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: space.s10,
+  },
+  query: {
+    minWidth: 0,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: channelScale.queryBasis,
+  },
+  count: {
+    margin: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    fontVariantNumeric: "tabular-nums",
+    color: color.dim,
+  },
+  headTitle: {
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+});

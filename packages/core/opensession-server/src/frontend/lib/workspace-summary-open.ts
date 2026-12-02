@@ -34,26 +34,6 @@ export function openWorkspaceSummary(): void {
 }
 
 /**
- * The new layout's one header button for the summary and the side panel,
- * which are one surface at two widths: the card floats over the pane's
- * gutter, docked it is the side panel with the same rows on top.
- *
- * The button is only in the header while the panel is closed (open, the
- * panel's own strip carries it), so it decides between closed and the card.
- * A card that is up closes. Otherwise it opens as the card when the pane has
- * room for one, and docked when the card would cover the chat, or when the
- * session has nothing for a card to say.
- */
-export function summaryToggleAction(state: {
-  cardVisible: boolean;
-  cardRoom: boolean;
-  hasCard: boolean;
-}): "close-card" | "open-card" | "dock" {
-  if (state.cardVisible) return "close-card";
-  return state.hasCard && state.cardRoom ? "open-card" : "dock";
-}
-
-/**
  * The header width at which the card stops covering anything.
  *
  * The card floats over the session column's right gutter, and the transcript

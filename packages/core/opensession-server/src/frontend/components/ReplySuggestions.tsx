@@ -5,7 +5,8 @@ import type { ReplySuggestion } from "../lib/reply-suggestions";
 import { CopyCheck, useCopy } from "../ui/copy";
 import { duration, ease } from "../ui/motion";
 import { Tooltip } from "../ui/tooltip";
-import { cn } from "../ui/cn";
+import * as stylex from "@stylexjs/stylex";
+import { color, space } from "../ui/tokens.stylex";
 import { FloatingPillButton } from "../ui/floating-pill-button";
 import { IconArrowUpRight, IconCopy } from "./icons";
 
@@ -40,6 +41,38 @@ import { IconArrowUpRight, IconCopy } from "./icons";
  * Its height is fixed because SUGGESTIONS_CLEARANCE is measured from it.
  */
 
+const FADE = `linear-gradient(to right, var(--reply-fade-start) 0, ${color.mask} ${space.s16}, ${color.mask} calc(100% - ${space.s16}), var(--reply-fade-end) 100%)`;
+
+const styles = stylex.create({
+  /** One row that scrolls sideways rather than wrapping: a second line costs
+   *  the transcript real height, and these are optional. The caller floats it
+   *  over the transcript, so the row spans the whole column while the chips
+   *  fill only part of it: nothing but the chips takes a click. */
+  row: {
+    display: "flex",
+    gap: space.s6,
+    overflowX: "auto",
+    scrollbarWidth: "none",
+    "::-webkit-scrollbar": { display: "none" },
+    pointerEvents: "none",
+    // Fade only the edge with more content. A hard clip beside Next made a
+    // complete chip look broken, while the fade says the row scrolls.
+    "--reply-fade-start": {
+      default: color.mask,
+      ":is([data-overflow-start])": color.transparent,
+    },
+    "--reply-fade-end": {
+      default: color.mask,
+      ":is([data-overflow-end])": color.transparent,
+    },
+    WebkitMaskImage: FADE,
+    maskImage: FADE,
+  },
+  chip: { pointerEvents: "auto", flexShrink: 0 },
+  dim: { color: color.dim },
+  faint: { color: color.faint },
+});
+
 interface Props {
   suggestions: ReplySuggestion[];
   /** Deterministic zero-latency actions (copy fences, human-action URLs). */
@@ -61,7 +94,7 @@ function CopyQuickActionPill({
     action.value.length > 140 ? action.value.slice(0, 140) + "…" : action.value;
   return (
     <motion.div
-      className="pointer-events-auto shrink-0"
+      {...stylex.props(styles.chip)}
       initial={{ opacity: 0, y: 3 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: duration.base, ease, delay }}
@@ -77,7 +110,12 @@ function CopyQuickActionPill({
           <CopyCheck
             copied={copied}
             size={14}
-            idle={<IconCopy size={20} className="text-dim" />}
+            idle={
+              <IconCopy
+                size={20}
+                className={stylex.props(styles.dim).className}
+              />
+            }
           />
           <span>{copied ? "Copied" : action.label}</span>
         </FloatingPillButton>
@@ -123,23 +161,10 @@ export function ReplySuggestions({
   return (
     <div
       ref={rowRef}
-      className={cn(
-        // One row that scrolls sideways rather than wrapping: a second line
-        // costs the transcript real height, and these are optional.
-        "flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-        // Fade only the edge with more content. A hard clip beside Next made
-        // a complete chip look broken, while the fade says the row scrolls.
-        "[--reply-fade-start:#000] [--reply-fade-end:#000] " +
-          "data-[overflow-start]:[--reply-fade-start:transparent] data-[overflow-end]:[--reply-fade-end:transparent] " +
-          "[-webkit-mask-image:linear-gradient(to_right,var(--reply-fade-start)_0,#000_16px,#000_calc(100%_-_16px),var(--reply-fade-end)_100%)] " +
-          "[mask-image:linear-gradient(to_right,var(--reply-fade-start)_0,#000_16px,#000_calc(100%_-_16px),var(--reply-fade-end)_100%)]",
-        // The caller floats this over the transcript, so the row spans the
-        // whole column while the chips fill only part of it. Nothing but the
-        // chips may take a click: the rest of that band is transcript you
-        // should still be able to select and reach.
-        "pointer-events-none",
-        className,
-      )}
+      // The caller's placement classes land after the row's own.
+      className={`${stylex.props(styles.row).className ?? ""}${
+        className ? ` ${className}` : ""
+      }`}
     >
       {quickActions.map((action, i) =>
         action.kind === "copy" ? (
@@ -151,7 +176,7 @@ export function ReplySuggestions({
         ) : (
           <motion.div
             key={action.id}
-            className="pointer-events-auto shrink-0"
+            {...stylex.props(styles.chip)}
             initial={{ opacity: 0, y: 3 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: duration.base, ease, delay: i * 0.04 }}
@@ -165,7 +190,10 @@ export function ReplySuggestions({
                 aria-label={action.label}
               >
                 <span>{action.label}</span>
-                <IconArrowUpRight size={20} className="text-faint" />
+                <IconArrowUpRight
+                  size={20}
+                  className={stylex.props(styles.faint).className}
+                />
               </FloatingPillButton>
             </Tooltip>
           </motion.div>
@@ -178,7 +206,7 @@ export function ReplySuggestions({
         // injected props are known to get lost.
         <motion.div
           key={`${s.label}-${i}`}
-          className="pointer-events-auto shrink-0"
+          {...stylex.props(styles.chip)}
           // The row arrives seconds after the turn ends, so it fades in from
           // its own size rather than sliding: something appearing above the
           // composer while you are reading should not also move. The small

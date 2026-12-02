@@ -1,3 +1,4 @@
+import * as stylex from "@stylexjs/stylex";
 import * as React from "react";
 import { useShortcutsVersion } from "../hooks/useShortcutBindings";
 import {
@@ -5,10 +6,24 @@ import {
   SHORTCUT_COMMANDS,
   SHORTCUT_GROUPS,
   SHORTCUT_REFERENCE,
+  CHANNEL_SHORTCUTS,
 } from "../lib/shortcuts";
 import { Button } from "../ui/button";
 import { Modal, useEnterOnMount } from "../ui/modal";
-import { cn } from "../ui/cn";
+import { cheatSheet, onboardingText } from "../lib/onboarding.stylex";
+import {
+  color,
+  controlHeight,
+  corner,
+  leading,
+  media,
+  radius,
+  space,
+  stroke,
+  text,
+  tracking,
+  weight,
+} from "../ui/tokens.stylex";
 import { IconX } from "./icons";
 
 /**
@@ -65,8 +80,8 @@ function CheatSheet({
       }}
     >
       <Modal.Content variant="palette" width="3xl" initialFocus={listRef}>
-        <div className="flex items-center gap-3 border-b border-divider px-5 py-4">
-          <Modal.Title className="m-0 min-w-0 flex-1 text-item-title font-semibold leading-tight tracking-tight text-fg">
+        <div {...stylex.props(styles.header)}>
+          <Modal.Title {...stylex.props(styles.title)}>
             Keyboard shortcuts
           </Modal.Title>
           {onCustomize && (
@@ -80,17 +95,13 @@ function CheatSheet({
               <Button
                 variant="quiet"
                 size="md"
-                className="-mr-1.5"
+                xstyle={styles.close}
                 icon={<IconX size={20} />}
               />
             }
           />
         </div>
-        <div
-          ref={listRef}
-          tabIndex={-1}
-          className="max-h-[68dvh] overflow-y-auto overscroll-contain px-5 py-4 outline-none"
-        >
+        <div ref={listRef} tabIndex={-1} {...stylex.props(styles.list)}>
           <ShortcutCheatSheetBody />
         </div>
       </Modal.Content>
@@ -108,7 +119,7 @@ export function ShortcutCheatSheetBody() {
   // actually answers to rather than the shipped defaults.
   useShortcutsVersion();
   return (
-    <div className="columns-1 gap-8 desktop:columns-2">
+    <div {...stylex.props(styles.columns)}>
       {SHORTCUT_GROUPS.map((group) => {
         const rows = SHORTCUT_COMMANDS.filter((c) => c.group === group);
         if (rows.length === 0) return null;
@@ -129,6 +140,11 @@ export function ShortcutCheatSheetBody() {
           <Row key={entry.title} title={entry.title} keys={entry.keys} />
         ))}
       </Section>
+      <Section title="Channels">
+        {CHANNEL_SHORTCUTS.map((entry) => (
+          <Row key={entry.title} title={entry.title} keys={entry.keys} />
+        ))}
+      </Section>
     </div>
   );
 }
@@ -143,11 +159,9 @@ function Section({
   return (
     // `break-inside-avoid` on the section, not the rows: a group split down
     // the middle reads as two groups sharing a name.
-    <section className="mb-5 break-inside-avoid">
-      <h3 className="m-0 mb-1.5 text-label font-semibold text-faint">
-        {title}
-      </h3>
-      <ul className="m-0 flex list-none flex-col p-0">{children}</ul>
+    <section {...stylex.props(styles.section)}>
+      <h3 {...stylex.props(styles.sectionTitle)}>{title}</h3>
+      <ul {...stylex.props(styles.rows)}>{children}</ul>
     </section>
   );
 }
@@ -157,16 +171,16 @@ function Section({
  *  there to be claimed. */
 function Row({ title, keys }: { title: string; keys?: string[] }) {
   return (
-    <li className="flex min-h-8 items-center justify-between gap-4 py-0.5">
-      <span className="min-w-0 truncate text-supporting text-fg">{title}</span>
+    <li {...stylex.props(styles.row)}>
+      <span {...stylex.props(styles.rowTitle)}>{title}</span>
       {keys && keys.length > 0 ? (
-        <span className="flex shrink-0 items-center gap-1">
+        <span {...stylex.props(styles.keys)}>
           {keys.map((key, i) => (
             <Keycap key={`${key}-${i}`}>{key}</Keycap>
           ))}
         </span>
       ) : (
-        <span className="shrink-0 text-meta text-faint">Not set</span>
+        <span {...stylex.props(styles.unset)}>Not set</span>
       )}
     </li>
   );
@@ -177,14 +191,101 @@ function Row({ title, keys }: { title: string; keys?: string[] }) {
  *  panel is the wrong module for an overlay to import from, and the two are
  *  four declarations that have never diverged. */
 function Keycap({ children }: { children: React.ReactNode }) {
-  return (
-    <kbd
-      className={cn(
-        "inline-flex min-w-6 items-center justify-center rounded-md border border-line-strong bg-hover px-1.5 py-0.5",
-        "font-sans text-meta text-dim",
-      )}
-    >
-      {children}
-    </kbd>
-  );
+  return <kbd {...stylex.props(styles.keycap)}>{children}</kbd>;
 }
+
+const styles = stylex.create({
+  header: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s12,
+    borderBottomWidth: stroke.hairline,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.divider,
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+  },
+  title: {
+    margin: 0,
+    minWidth: 0,
+    flex: 1,
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    lineHeight: leading.tight,
+    letterSpacing: tracking.tight,
+    color: color.fg,
+  },
+  close: { marginInlineEnd: cheatSheet.closeBleed },
+  list: {
+    maxHeight: cheatSheet.listMaxHeight,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+    outlineStyle: "none",
+  },
+  /** Multi-column rather than a grid: the groups are different lengths. */
+  columns: {
+    columnCount: { default: 1, [media.desktop]: 2 },
+    gap: space.s32,
+  },
+  /** Whole on the section, not the rows: a group split down the middle reads
+   *  as two groups sharing a name. */
+  section: { marginBottom: space.s20, breakInside: "avoid" },
+  sectionTitle: {
+    margin: 0,
+    marginBottom: space.s6,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
+  rows: {
+    margin: 0,
+    display: "flex",
+    listStyleType: "none",
+    flexDirection: "column",
+    padding: 0,
+  },
+  row: {
+    display: "flex",
+    minHeight: controlHeight.md,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s16,
+    paddingBlock: space.s2,
+  },
+  rowTitle: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    fontWeight: weight.regular,
+    color: color.fg,
+  },
+  keys: { display: "flex", flexShrink: 0, alignItems: "center", gap: space.s4 },
+  unset: {
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.faint,
+  },
+  keycap: {
+    display: "inline-flex",
+    minWidth: space.s24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    borderStyle: "solid",
+    borderWidth: stroke.hairline,
+    borderColor: color.lineStrong,
+    backgroundColor: color.hover,
+    paddingInline: space.s6,
+    paddingBlock: space.s2,
+    fontFamily: onboardingText.sans,
+    fontSize: text.meta,
+    fontWeight: weight.regular,
+    color: color.dim,
+  },
+});

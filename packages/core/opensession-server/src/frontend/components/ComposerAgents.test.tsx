@@ -34,7 +34,6 @@ describe("PlanChecklist", () => {
     expect(html).toContain("status__toneDot.md status__toneDot.green");
     expect(html).toContain("status__toneDot.md status__toneDot.yellow");
     expect(html).toContain("status__toneDot.md status__toneDot.line");
-    expect(html).not.toContain("animate-agents");
     expect(html).not.toContain("<svg");
   });
 });
@@ -47,14 +46,14 @@ describe("ComposerAgents plan summary", () => {
     );
 
     expect(html).toContain('aria-expanded="false"');
-    expect(html.split("animate-agents").length - 1).toBe(1);
+    expect(html.split("ComposerAgents__styles.live").length - 1).toBe(1);
     expect(html).toContain("Simplify the plan markers");
     expect(html.indexOf("1/3")).toBeLessThan(
       html.indexOf("Simplify the plan markers"),
     );
     expect(html).not.toContain("Inspect the current behavior");
     // Caret points up: the card opens upward, away from the composer.
-    expect(html).toContain("rotate-180");
+    expect(html).toContain("ComposerAgents__styles.caretUp");
   });
 
   test("uses the checklist marker instead of a duplicate footer dot while open", () => {
@@ -75,7 +74,7 @@ describe("ComposerAgents plan summary", () => {
       html.indexOf("1/3"),
     );
     expect(html.indexOf("1/3")).toBeLessThan(html.lastIndexOf(">Plan<"));
-    expect(html).not.toContain("rotate-180");
+    expect(html).not.toContain("ComposerAgents__styles.caretUp");
     expect(html.match(/Simplify the plan markers/g)).toHaveLength(1);
   });
 });

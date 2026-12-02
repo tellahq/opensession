@@ -309,6 +309,12 @@ export const tabStyles = stylex.create({
    * turns into the curve without a step. The flare's corner and the tab's top
    * corners are the same radius in the same shape.
    *
+   * The clip also drops the box's outer pixel column: a tab whose label is
+   * not a whole number of pixels wide puts the next tab's flares on a
+   * fractional x, where the shadow's antialiased edge showed as a pale
+   * hairline. That column only holds the end of the bottom stroke, which the
+   * outline under it repeats.
+   *
    * They belong to this wrapper, not to the tab: a tab can clip itself (an
    * empty tab does, for its opening morph), and a flare is outside its box.
    */
@@ -337,7 +343,7 @@ export const tabStyles = stylex.create({
       borderBottomStyle: "solid",
       borderColor: tabScale.edge,
       boxShadow: tabScale.flareFill,
-      clipPath: "inset(0)",
+      clipPath: `inset(0 0 0 ${stroke.hairline})`,
     },
     "::after": {
       content: '""',
@@ -358,7 +364,7 @@ export const tabStyles = stylex.create({
       borderBottomStyle: "solid",
       borderColor: tabScale.edge,
       boxShadow: tabScale.flareFill,
-      clipPath: "inset(0)",
+      clipPath: `inset(0 ${stroke.hairline} 0 0)`,
     },
   },
   itemAttachedColored: { "--tab-fill": tabScale.fillColored },
@@ -544,7 +550,9 @@ export const tabStyles = stylex.create({
   },
   /** New-layout session tabs share one width, open or not, so selecting a
    *  tab never resizes it and never slides its neighbours. */
-  fixedWidth: { width: tabScale.width, maxWidth: "none" },
+  widthShared: { width: tabScale.width, maxWidth: "none" },
+  /** The only tab in an unsplit strip has the row to itself. */
+  widthSolo: { width: tabScale.widthSolo, maxWidth: "none" },
 
   /** The label gives way inside the tab's cap and fades its end when it is
    *  genuinely clipped (`data-overflow`, measured by the component). */
@@ -749,11 +757,20 @@ export type TabState = {
   attached?: boolean;
 };
 
+/** A new-layout session tab's fixed width: shared by every tab in the strip,
+ *  or wider for a lone tab. */
+export type TabWidth = "shared" | "solo";
+
+const widthStyle = (width: TabWidth | undefined) =>
+  width === "solo"
+    ? tabStyles.widthSolo
+    : width === "shared" && tabStyles.widthShared;
+
 /** A tab's whole look for its state, in one `stylex.props` call so each
  *  state's colour set replaces the plain one rather than racing it. */
 export function tabStyle(
   { active, waiting, colored, attached }: TabState,
-  { closeRoom = false, fixedWidth = false } = {},
+  { closeRoom = false, width }: { closeRoom?: boolean; width?: TabWidth } = {},
 ) {
   const ink = active || waiting ? tabStyles.inkStrong : tabStyles.inkQuiet;
   if (attached) {
@@ -766,7 +783,7 @@ export function tabStyle(
           : tabStyles.tabAttachedIdleColored),
       ink,
       closeRoom && tabStyles.closeRoom,
-      fixedWidth && tabStyles.fixedWidth,
+      widthStyle(width),
     ];
   }
   return [
@@ -782,7 +799,7 @@ export function tabStyle(
         ? tabStyles.surfaceActive
         : tabStyles.surfaceIdle,
     closeRoom && tabStyles.closeRoom,
-    fixedWidth && tabStyles.fixedWidth,
+    widthStyle(width),
   ];
 }
 

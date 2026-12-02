@@ -268,7 +268,7 @@ function ProgressRow({
               <UserAvatar
                 name={person.name}
                 size={22}
-                className={stylex.props(i > 0 && styles.face).className}
+                xstyle={i > 0 && styles.face}
               />
             </Tooltip>
           ))}

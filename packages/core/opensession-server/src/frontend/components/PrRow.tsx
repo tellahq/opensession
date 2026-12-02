@@ -1,12 +1,14 @@
 import { StatusDot } from "../ui/status";
 import React from "react";
+import * as stylex from "@stylexjs/stylex";
+import { color, media } from "../ui/tokens.stylex";
 import type { ReviewQueueItem } from "../lib/review-queue";
 import { isBotAuthor } from "../lib/pr-comments";
 import { prStatusMark } from "../lib/pr-status";
 import {
   SIDEBAR_RAIL,
   SIDEBAR_ROW_TITLE,
-  SIDEBAR_WS_ACTION,
+  SIDEBAR_WS_ACTION_STYLES,
   sidebarRowActions,
   sidebarRowTime,
 } from "../lib/sidebar-classes";
@@ -19,7 +21,6 @@ import {
   type IconSize,
   IconX,
 } from "./icons";
-import { cn } from "../ui/cn";
 import { ContextMenu, MenuLabel } from "../ui/menu";
 import { Popover } from "../ui/popover";
 import { Tooltip } from "../ui/tooltip";
@@ -55,7 +56,7 @@ function PrStateMark({
   const status = prStatusMark(item.pr);
   return (
     <span title={item.status || status.label}>
-      <IconPullRequest size={size} className={status.className} />
+      <IconPullRequest size={size} {...stylex.props(status.ink)} />
     </span>
   );
 }
@@ -163,9 +164,9 @@ export function PrRow({
                 <span
                   role="button"
                   tabIndex={0}
-                  // One colour, picked here rather than stacking two `text-*`
-                  // utilities, whose winner would be Tailwind's ordering.
-                  className={cn(SIDEBAR_WS_ACTION, "text-accent")}
+                  // One colour, picked here rather than stacking two class
+                  // strings, whose winner would be stylesheet order.
+                  {...stylex.props(SIDEBAR_WS_ACTION_STYLES, styles.pinned)}
                   aria-label="Unpin pull request"
                   onMouseEnter={card.close}
                   onClick={(e) => {
@@ -187,7 +188,7 @@ export function PrRow({
               <span
                 role="button"
                 tabIndex={0}
-                className={cn(SIDEBAR_WS_ACTION, "text-faint hover:text-fg")}
+                {...stylex.props(SIDEBAR_WS_ACTION_STYLES, styles.close)}
                 aria-label="Close pull request"
                 onMouseEnter={card.close}
                 onClick={(e) => {
@@ -231,3 +232,14 @@ export function PrRow({
     </Popover.Root>
   );
 }
+
+const styles = stylex.create({
+  /** A pinned action stays accent even under the pointer. */
+  pinned: { color: color.accentInk },
+  close: {
+    color: {
+      default: color.faint,
+      ":hover": { default: color.faint, [media.hover]: color.fg },
+    },
+  },
+});

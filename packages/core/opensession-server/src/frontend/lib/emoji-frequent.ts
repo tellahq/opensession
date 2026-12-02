@@ -1,4 +1,4 @@
-import type { EmojiEntry } from "./emoji";
+import { emojiByName, type EmojiEntry } from "./emoji";
 
 /**
  * Frequently used emoji, as the top of Slack's picker shows them. The history
@@ -34,6 +34,8 @@ export const FREQUENT_DEFAULTS = [
 ];
 
 export function parseHistory(raw: string): string[] {
+  // Kept as stored: a name may be a workspace emoji or one from the full
+  // set; frequentEmoji skips what it cannot resolve.
   return raw.split(" ").filter(Boolean);
 }
 
@@ -42,16 +44,23 @@ export function recordUse(history: string[], name: string): string[] {
   return [name, ...history].slice(0, FREQUENT_HISTORY);
 }
 
-/** The most used first; names `lookup` no longer knows are skipped. Two
- *  names of one emoji (`+1`, `thumbsup`) count together. */
-export function frequentEmoji<T extends EmojiEntry>(
+/**
+ * The most used first, padded with the defaults. `custom` is the workspace's
+ * own emoji, so the ones you use count too; `lookup` resolves the rest (the
+ * picker passes the full standard set). Names neither knows are skipped, and
+ * two names of one emoji (`+1`, `thumbsup`) count together.
+ */
+export function frequentEmoji(
   history: string[],
   limit: number,
-  lookup: (name: string) => T | undefined,
-): T[] {
-  const count = new Map<T, number>();
+  custom: readonly EmojiEntry[] = [],
+  lookup: (name: string) => EmojiEntry | undefined = emojiByName,
+): EmojiEntry[] {
+  const customByName = new Map(custom.map((entry) => [entry.name, entry]));
+  const resolve = (name: string) => lookup(name) ?? customByName.get(name);
+  const count = new Map<EmojiEntry, number>();
   history.forEach((name) => {
-    const entry = lookup(name);
+    const entry = resolve(name);
     // Map order is first use, which is the newest: the tie-break.
     if (entry) count.set(entry, (count.get(entry) ?? 0) + 1);
   });
@@ -59,7 +68,7 @@ export function frequentEmoji<T extends EmojiEntry>(
     (a, b) => count.get(b)! - count.get(a)!,
   );
   for (const name of FREQUENT_DEFAULTS) {
-    const entry = lookup(name);
+    const entry = resolve(name);
     if (entry && !count.has(entry)) {
       count.set(entry, 0);
       ranked.push(entry);

@@ -19,6 +19,8 @@ export const tabScale = stylex.defineConsts({
   /** The tabs' width cap, and in a split strip never past the column. */
   width: "200px",
   maxWidth: "min(200px, 100cqw)",
+  /** A workspace's only tab, wider so more of its title shows. */
+  widthSolo: "280px",
   /** An attached tab's fill: the page, or the page tinted by its swatch. */
   fill: "var(--bg)",
   fillColored: "color-mix(in srgb, var(--tab-color) 14%, var(--bg))",
@@ -132,9 +134,10 @@ export const paneScale = stylex.defineConsts({
   splitHole:
     "linear-gradient(#000 0 0) left var(--split-hole-x, -999px) top var(--split-hole-y, 0px) / var(--split-hole-w, 0px) var(--split-hole-h, 0px) no-repeat, var(--pane-corner-tr) left calc(var(--split-hole-x, -999px) - var(--pane-r)) top var(--split-hole-y, 0px) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-tl) left calc(var(--split-hole-x, -999px) + var(--split-hole-w, 0px)) top var(--split-hole-y, 0px) / var(--split-tl) var(--split-tl) no-repeat, var(--pane-corner-br) left calc(var(--split-hole-x, -999px) - var(--pane-r)) top calc(var(--split-hole-y, 0px) + var(--split-hole-h, 0px) - var(--pane-r)) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-bl) left calc(var(--split-hole-x, -999px) + var(--split-hole-w, 0px)) top calc(var(--split-hole-y, 0px) + var(--split-hole-h, 0px) - var(--pane-r)) / var(--pane-r) var(--pane-r) no-repeat",
   /** The side panel's gap (PanelGap): it runs up through the window row,
-   *  and its corners start on the row's bottom line. */
+   *  and its corners start on the row's bottom line. The panel's top-left
+   *  is `--panel-side-tl`: 0 while its first tab is the open one. */
   panelHole:
-    "linear-gradient(#000 0 0) left var(--panel-hole-x, -999px) top 0 / var(--panel-hole-w, 0px) var(--panel-hole-h, 0px) no-repeat, var(--pane-corner-tr) left calc(var(--panel-hole-x, -999px) - var(--pane-r)) top calc(var(--desktop-header-h) - 1px) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-tl) left calc(var(--panel-hole-x, -999px) + var(--panel-hole-w, 0px)) top calc(var(--desktop-header-h) - 1px) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-br) left calc(var(--panel-hole-x, -999px) - var(--pane-r)) top calc(var(--panel-hole-h, 0px) - var(--pane-r)) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-bl) left calc(var(--panel-hole-x, -999px) + var(--panel-hole-w, 0px)) top calc(var(--panel-hole-h, 0px) - var(--pane-r)) / var(--pane-r) var(--pane-r) no-repeat",
+    "linear-gradient(#000 0 0) left var(--panel-hole-x, -999px) top 0 / var(--panel-hole-w, 0px) var(--panel-hole-h, 0px) no-repeat, var(--pane-corner-tr) left calc(var(--panel-hole-x, -999px) - var(--pane-r)) top calc(var(--desktop-header-h) - 1px) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-tl) left calc(var(--panel-hole-x, -999px) + var(--panel-hole-w, 0px)) top calc(var(--desktop-header-h) - 1px) / var(--panel-side-tl, var(--pane-r)) var(--panel-side-tl, var(--pane-r)) no-repeat, var(--pane-corner-br) left calc(var(--panel-hole-x, -999px) - var(--pane-r)) top calc(var(--panel-hole-h, 0px) - var(--pane-r)) / var(--pane-r) var(--pane-r) no-repeat, var(--pane-corner-bl) left calc(var(--panel-hole-x, -999px) + var(--panel-hole-w, 0px)) top calc(var(--panel-hole-h, 0px) - var(--pane-r)) / var(--pane-r) var(--pane-r) no-repeat",
   /** The phone's docked tab strip: its 44px + and 2px of padding each way. */
   stripClearance: "48px",
   /** The collapsed desktop sidebar's floating controls the title clears. */
@@ -195,3 +198,75 @@ export const minibarScale = stylex.defineConsts({
   /** A place's unread dot rides 2px past its glyph's top-right corner. */
   dotBleed: "-2px",
 });
+
+/**
+ * The Bubbly minibar icons (components/shell/BubbleGlyph.tsx). Each place is
+ * a glossy jelly bubble in its own colour: the hues are the artwork's own,
+ * not the app's accent, so they sit outside the token set the way the app
+ * icon does. `1` is the light that pools at the bottom, `2` the body, `3` the
+ * deep edge.
+ */
+export const bubbleTone = stylex.defineConsts({
+  lime1: "#dcff8a",
+  lime2: "#86d81f",
+  lime3: "#4e9e0c",
+  cyan1: "#b5f7ff",
+  cyan2: "#3fd1ec",
+  cyan3: "#1597c0",
+  pink1: "#ffd0e0",
+  pink2: "#f679a8",
+  pink3: "#d64d80",
+  coral1: "#ffd6c8",
+  coral2: "#ff7d5c",
+  coral3: "#d9482a",
+  magenta1: "#ff9fe0",
+  magenta2: "#ff1ead",
+  magenta3: "#c8008a",
+});
+
+/** The bubble's material, read through its tone's `--bubble-1..3`. */
+export const bubbleScale = stylex.defineConsts({
+  size: "32px",
+  body: "radial-gradient(62% 40% at 50% 100%, color-mix(in srgb, var(--bubble-1) 80%, white) 0%, transparent 100%), radial-gradient(110% 110% at 50% 28%, var(--bubble-2) 38%, var(--bubble-3) 100%)",
+  edge: "inset 0 0 0 0.5px color-mix(in srgb, var(--bubble-3) 80%, transparent), inset 0 -2px 4px color-mix(in srgb, var(--bubble-1) 70%, transparent), 0 1.5px 3px rgb(0 0 0 / 0.22), var(--bubble-ring)",
+  noRing: "0 0 #0000",
+  /** The open place: a halo of the bubble's own colour. */
+  openRing: "0 0 0 3px color-mix(in srgb, var(--bubble-2) 38%, transparent)",
+  transitionProperty: "box-shadow, scale, filter, opacity",
+  transitionDuration: "200ms, 250ms, 200ms, 200ms",
+  transitionEase: "ease, cubic-bezier(0.3, 1.6, 0.5, 1), ease, ease",
+  hoverScale: "1.08",
+  pressScale: "0.94",
+  /** A place you are not in steps back a little. */
+  restFilter: "saturate(0.75)",
+  /** "When open": grey glass until the tile is open or hovered. */
+  quietFilter: "saturate(0) brightness(var(--bubble-off))",
+  restOpacity: "0.8",
+  /** The gloss: a bright cap over the top half, over the glyph too. */
+  glossInset: "4% 14% auto",
+  glossHeight: "47%",
+  glossRadius: "50% 50% 44% 44% / 64% 64% 36% 36%",
+  gloss:
+    "linear-gradient(180deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.18) 78%, rgb(255 255 255 / 0))",
+  glyph: "66%",
+  glyphShadow:
+    "drop-shadow(0 0.6px 0.8px color-mix(in srgb, var(--bubble-3) 85%, transparent))",
+  lightBottom: "color-mix(in srgb, white 62%, var(--bubble-1))",
+  backTop: "color-mix(in srgb, white 45%, var(--bubble-1))",
+  backBottom: "color-mix(in srgb, var(--bubble-1) 70%, var(--bubble-2))",
+  shade: "color-mix(in srgb, var(--bubble-3) 80%, black)",
+  shadeOpacity: "0.55",
+  shineOpacity: "0.9",
+  gapWidth: "2.2",
+  detail: "color-mix(in srgb, var(--bubble-3) 70%, black)",
+  detailOpacity: "0.75",
+  /** Something new: a glossy red badge riding the rim. */
+  badge: "12px",
+  badgeBleed: "-2px",
+  badgeFill:
+    "radial-gradient(70% 50% at 50% 22%, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0) 100%), radial-gradient(100% 100% at 50% 30%, color-mix(in srgb, var(--red) 80%, white), var(--red) 60%, color-mix(in srgb, var(--red) 80%, black))",
+  badgeEdge: "0 0 0 2px var(--sidebar-bg), 0 1px 2px 2px rgb(0 0 0 / 0.12)",
+});
+
+/** On the minibar tile a bubble sits in: its hover, press and open state. */
+export const bubbleHostMarker = stylex.defineMarker();
