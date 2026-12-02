@@ -45,7 +45,9 @@ import { ExpandingSearch } from "./ExpandingSearch";
 import { EmptyState } from "../ui/state";
 import { prListStyles } from "../lib/pr-list-classes";
 import { focusStyles } from "../ui/focus-styles";
-import { prScale, statsMarker } from "../lib/prs.stylex";
+import { prScale } from "../lib/prs.stylex";
+import { statGroupMarker } from "../ui/markers.stylex";
+import { StatTile } from "./viz/chart-kit";
 import {
   color,
   corner,
@@ -61,8 +63,6 @@ import {
 } from "../ui/tokens.stylex";
 import {
   IconArchive,
-  IconArrowDownShort,
-  IconArrowUpShort,
   IconDotsHorizontal,
   IconGitMerge,
   IconPeople,
@@ -163,56 +163,19 @@ function weekTrend(stats: HomeStats | null): WeekTrend | null {
   };
 }
 
-function TrendDetail({ trend }: { trend: WeekTrend | null }) {
-  if (!trend) return <>No week before to compare</>;
-  if (trend.pct === 0) return <>Level with last week</>;
-  const Arrow = trend.pct > 0 ? IconArrowUpShort : IconArrowDownShort;
-  return (
-    <>
-      <span
-        {...stylex.props(
-          styles.trend,
-          trend.pct > 0 ? styles.trendUp : styles.trendDown,
-        )}
-      >
-        <Arrow size={12} dense />
-        {Math.abs(trend.pct)}%
-      </span>
-      vs last week
-    </>
-  );
+/** The week's change as a stat tile's delta: up is good news here, since it
+ *  is work getting done, and down is only quieter, not bad. */
+function trendDelta(trend: WeekTrend | null) {
+  if (!trend || trend.pct === 0) return undefined;
+  return {
+    label: `${trend.pct > 0 ? "+" : "−"}${Math.abs(trend.pct)}%`,
+    good: trend.pct > 0 ? true : null,
+  };
 }
 
-// One figure. The tile's fill is a wash of ink rather than an opaque grey, so
-// it takes on whatever page it sits on: a tinted Glass panel or an accent
-// stays the same hue inside the tile instead of turning into a grey block.
-function OverviewTile({
-  label,
-  value,
-  detail,
-  live,
-  loading,
-}: {
-  label: string;
-  value?: string;
-  detail?: React.ReactNode;
-  live?: boolean;
-  loading?: boolean;
-}) {
-  return (
-    <span {...stylex.props(styles.tile)}>
-      <span {...stylex.props(styles.tileLabel)}>
-        <span {...stylex.props(styles.truncate)}>{label}</span>
-        {live ? <PulseDot size={7} /> : null}
-      </span>
-      {loading ? (
-        <span {...stylex.props(styles.tileSkeleton)} />
-      ) : (
-        <span {...stylex.props(styles.tileValue)}>{value}</span>
-      )}
-      <span {...stylex.props(styles.tileDetail)}>{loading ? " " : detail}</span>
-    </span>
-  );
+function trendSub(trend: WeekTrend | null): string {
+  if (!trend) return "No week before to compare";
+  return trend.pct === 0 ? "Level with last week" : "vs last week";
 }
 
 // A compact version of Analytics' stat grid. These are the four figures that
@@ -246,39 +209,36 @@ function OverviewStats({
       aria-label="Open Analytics"
       aria-busy={!stats}
       variant="bare"
-      {...stylex.props(styles.stats, focusStyles.ringInset, statsMarker)}
+      {...stylex.props(styles.stats, focusStyles.ringInset, statGroupMarker)}
     >
-      <OverviewTile
+      <StatTile
         label="Agents running"
         value={String(running)}
-        detail={running > 0 ? "Working now" : "All quiet"}
-        live={running > 0}
+        sub={running > 0 ? "Working now" : "All quiet"}
+        indicator={running > 0 ? <PulseDot size={7} /> : undefined}
       />
-      <OverviewTile
+      <StatTile
         label="Sessions today"
         value={today ? fmtCompact(today.sessions) : undefined}
-        detail={today ? `${today.turns.toLocaleString()} turns` : undefined}
+        sub={today ? `${today.turns.toLocaleString()} turns` : undefined}
         loading={!today}
       />
-      <OverviewTile
+      <StatTile
         label="Agent time today"
         value={today ? fmtAgentTime(today.durationMs) : undefined}
-        detail={
-          today ? `${fmtCompact(today.outputTokens)} tokens out` : undefined
-        }
+        sub={today ? `${fmtCompact(today.outputTokens)} tokens out` : undefined}
         loading={!today}
       />
-      <OverviewTile
+      <StatTile
         label="Agent time this week"
         value={week ? fmtAgentTime(week.durationMs) : undefined}
-        detail={<TrendDetail trend={trend} />}
+        delta={trendDelta(trend)}
+        sub={trendSub(trend)}
         loading={!week}
       />
     </ListRow>
   );
 }
-
-const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
 
 const styles = stylex.create({
   /** The PR preview: a near-full-window plate on desktop, a whole page on a
@@ -321,83 +281,6 @@ const styles = stylex.create({
     fontVariantNumeric: "tabular-nums",
     backgroundColor: color.transparent,
   },
-  /** A wash of ink rather than an opaque grey, so a tinted Glass panel or
-   *  an accent keeps its hue inside the tile. */
-  tile: {
-    display: "flex",
-    minWidth: 0,
-    flexDirection: "column",
-    borderRadius: radius.xxl,
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: {
-      default: color.hover,
-      [stylex.when.ancestor(":hover", statsMarker)]: {
-        default: color.hover,
-        [media.hover]: color.pressed,
-      },
-    },
-    paddingInline: { default: space.s20, [media.narrow]: space.s16 },
-    paddingBlock: space.s16,
-    transitionProperty: "background-color",
-    transitionDuration: motion.micro,
-    transitionTimingFunction: motion.ease,
-  },
-  tileLabel: {
-    display: "flex",
-    minWidth: 0,
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: space.s8,
-    fontSize: text.label,
-    fontWeight: weight.medium,
-    color: color.dim,
-  },
-  tileSkeleton: {
-    marginTop: space.s10,
-    display: "block",
-    height: prScale.statSkeletonHeight,
-    width: prScale.statSkeleton,
-    borderRadius: radius.md,
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: color.pressed,
-    animationName: { default: pulse, [media.reducedMotion]: "none" },
-    animationDuration: motion.breath,
-    animationTimingFunction: motion.breathEase,
-    animationIterationCount: "infinite",
-  },
-  tileValue: {
-    marginTop: space.s6,
-    display: "block",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.stat,
-    lineHeight: prScale.statLine,
-    letterSpacing: prScale.statTracking,
-    fontWeight: weight.title,
-    color: color.fg,
-  },
-  tileDetail: {
-    marginTop: space.s4,
-    display: "flex",
-    minWidth: 0,
-    alignItems: "center",
-    gap: space.s4,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.faint,
-  },
-  trend: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: space.s2,
-    fontWeight: weight.medium,
-  },
-  trendUp: { color: color.green },
-  trendDown: { color: color.dim },
   statsGap: { marginBottom: { default: space.s24, [media.narrow]: space.s16 } },
   controls: {
     marginLeft: "auto",
