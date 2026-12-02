@@ -292,8 +292,11 @@ and keep the newest wording when a later ruling replaces an older one.
 - A running row shimmers its words; it does not trail a spinner that reads
   as a separate control.
 - The spinner is the shared arc in the theme's ink, sized by placement,
-  over a faint full track so it always reads as one circle. A halo around
-  another glyph drops the track. (2026-12-02)
+  over a faint full track so it always reads as one circle. (2026-12-02)
+- A header glyph that starts something keeps its place while it starts:
+  `SpinnerHalo` turns a hairline arc around it, with no track, instead of
+  swapping it for a spinner (the preview globe, the Portal play button).
+  (2026-12-02)
 - Guard: `content-loading-mark` counts a `LoadingState` labelled
   "Loading…" or with no label, where a skeleton would say what is coming.
 
@@ -372,14 +375,15 @@ and keep the newest wording when a later ruling replaces an older one.
 ### Tables
 
 - Owner: `DataGrid` (`ui/data-grid.tsx`).
-- Rows a person scans are a `DataGrid`, and a grid is a card: the dashboard
-  card's material (`[data-viz-card]`, glass under Glass), inset on the
-  page's gutter, hugging its rows and scrolling inside its own corners
-  once they outgrow the column. Its pager or count is the card's foot
-  (`footer`), and the header row is small faint labels on the card's paper.
-  A table never runs edge to edge under the page header. (2026-12-02)
-- Guard: none in source; `DataGrid` draws its own card, so a caller cannot
-  get the bare sheet back without leaving the primitive.
+- Rows a person scans are a `DataGrid`, and a grid is part of the page,
+  never a card or panel floating on it: it runs edge to edge across its
+  column, rows parted by hairlines, header labels small and faint on the
+  page's own fill, the first and last values on the page gutter so they
+  line up with the text above. It hugs its rows with the count or pager
+  (`footer`) right under the last one, and scrolls in place once the rows
+  outgrow the column. (2026-12-02)
+- Guard: none in source; `DataGrid` draws its own frame, so a caller
+  cannot put it in a card without leaving the primitive.
 
 ### Fitting in
 
