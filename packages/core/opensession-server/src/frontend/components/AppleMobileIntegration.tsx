@@ -111,6 +111,8 @@ const styles = stylex.create({
     gap: space.s8,
   },
   rowTitle: {
+    // A title: its surface's line (Settings sets titles to 1.1).
+    lineHeight: leading.heading,
     fontSize: text.itemTitle,
     fontWeight: weight.strong,
     color: color.fg,

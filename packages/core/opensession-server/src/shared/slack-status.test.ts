@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  dndPausedUntil,
   STATUS_PRESETS,
   StatusBody,
   statusError,
@@ -37,4 +38,25 @@ test("a status body takes Slack emoji codes and clears when empty", () => {
 test("a missing scope asks to reconnect", () => {
   expect(statusError("missing_scope")).toContain("Reconnect Slack");
   expect(statusError("nope")).toBe("Couldn't update your status");
+});
+
+test("dndPausedUntil reads a snooze or the schedule in effect", () => {
+  const now = 1_000_000;
+  expect(dndPausedUntil({ ok: false, error: "missing_scope" }, now)).toBe(0);
+  expect(dndPausedUntil(null, now)).toBe(0);
+  const snoozed = { ok: true, snooze_enabled: true, snooze_endtime: now + 60 };
+  expect(dndPausedUntil(snoozed, now)).toBe(now + 60);
+  expect(dndPausedUntil({ ...snoozed, snooze_endtime: now - 1 }, now)).toBe(0);
+  const schedule = {
+    ok: true,
+    dnd_enabled: true,
+    next_dnd_start_ts: now - 10,
+    next_dnd_end_ts: now + 3600,
+  };
+  expect(dndPausedUntil(schedule, now)).toBe(now + 3600);
+  expect(
+    dndPausedUntil({ ...schedule, next_dnd_start_ts: now + 10 }, now),
+  ).toBe(0);
+  expect(dndPausedUntil({ ...schedule, dnd_enabled: false }, now)).toBe(0);
+  expect(dndPausedUntil({ ...schedule, ...snoozed }, now)).toBe(now + 3600);
 });

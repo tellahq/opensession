@@ -411,7 +411,7 @@ html.wco .wco-nav-pane {
 html.wco .app-body.sidebar-collapsed .viewer-header,
 html.wco .app-body.sidebar-collapsed .detail-topbar-title,
 html.wco .app-body.sidebar-collapsed .page-header {
-  padding-left: calc(env(titlebar-area-x, 78px) + var(--spacing-collapsed-nav));
+  padding-left: calc(env(titlebar-area-x, 78px) + var(--collapsed-nav));
 }
 /* The new layout (components/shell/Minibar.tsx). The minibar covers its own
    52px of the traffic lights' width, so the pane's floating controls clear
@@ -451,7 +451,7 @@ html.wco .app-body.sidebar-collapsed [data-minibar] ~ * .viewer-header,
 html.wco .app-body.sidebar-collapsed [data-minibar] ~ * .detail-topbar-title,
 html.wco .app-body.sidebar-collapsed [data-minibar] ~ * .page-header {
   padding-left: calc(
-    max(env(titlebar-area-x, 78px) - 52px, 8px) + var(--spacing-collapsed-nav)
+    max(env(titlebar-area-x, 78px) - 52px, 8px) + var(--collapsed-nav)
   );
 }
 html.wco .app-body.sidebar-collapsed [data-pane-top-row-tabs] {

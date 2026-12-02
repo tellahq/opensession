@@ -59,8 +59,9 @@ describe("renderInternalMcpCapabilities", () => {
     // opensession-html, one more server at the usual ~150 chars, and from
     // 7,700 for the ~100-char rule to link child sessions in a report, and
     // from 7,800 for opensession-gpu, from 7,900 for opensession-usage, and
-    // from 8,000 for opensession-chartmogul.
-    expect(note.length).toBeLessThan(8_200);
+    // from 8,000 for opensession-chartmogul, and from 8,200 for
+    // opensession-roadmap.
+    expect(note.length).toBeLessThan(8_600);
   });
 
   test("is empty when nothing internal is mounted", () => {

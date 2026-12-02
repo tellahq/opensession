@@ -21,6 +21,18 @@ import {
   withConfigMutationLock,
 } from "../config-mutation";
 import { validateEnvValue } from "../env-file-edit";
+import { randomUUID } from "crypto";
+import {
+  JOINING_ROLE,
+  addRoleError,
+  canManage,
+  isMemberRole,
+  memberRole,
+  roleChangeError,
+  viewerMember,
+  viewerRole,
+} from "../roles";
+import { webAuthRequired } from "../web-auth";
 import { githubCredentialForLogin } from "../github-auth";
 import { fetchWithTimeout } from "../shared/fetch-with-timeout";
 import type { RouteContext } from "./context";
@@ -69,10 +81,13 @@ function validateMemberFields(
     if (value === null && allowNullDeletes) continue;
     if (typeof value !== "boolean") return `${field}: must be a boolean`;
   }
+  if ("role" in body && !isMemberRole(body.role))
+    return "role: must be owner, admin or member";
   const known = new Set<string>([
     ...STRING_FIELDS,
     ...STRING_ARRAY_FIELDS,
     ...BOOLEAN_FIELDS,
+    "role",
   ]);
   for (const key of Object.keys(body)) {
     if (!known.has(key)) return `unknown field: ${key}`;
@@ -97,6 +112,13 @@ export function rawTeam(config: Record<string, unknown>): MemberPatch[] {
   return team.filter(
     (m): m is MemberPatch => !!m && typeof m === "object" && !Array.isArray(m),
   );
+}
+
+/** The parsed roster, for the role rules. */
+function parsedTeam(team: MemberPatch[]): TeamMember[] {
+  return team
+    .map(parseTeamMember)
+    .filter((member): member is TeamMember => !!member);
 }
 
 function memberName(entry: MemberPatch): string {
@@ -292,7 +314,7 @@ async function syncGithubOrganizationMembers(
     for (const login of logins) {
       const key = login.toLowerCase();
       if (githubLogins.has(key) || names.has(key)) continue;
-      team.push({ name: login, github: login });
+      team.push({ name: login, github: login, role: JOINING_ROLE });
       githubLogins.add(key);
       names.add(key);
       added++;
@@ -334,7 +356,19 @@ export async function handleSetupTeamRoutes(
 
   if (path === "/api/setup/team" && req.method === "GET") {
     const { configuredIdentity } = await import("../config");
-    return Response.json({ members: configuredIdentity().team });
+    const team = configuredIdentity().team;
+    const viewer = viewerMember(ctx.authUser ?? null, team);
+    return Response.json({
+      // Every row carries its role as it counts, so a member from before
+      // roles reads as the Admin it is.
+      members: team.map((m) => ({ ...m, role: memberRole(m) })),
+      viewer: {
+        name: viewer?.name ?? null,
+        role: viewerRole(ctx.authUser ?? null, team),
+      },
+      // Without sign-in nobody can be told apart and roles are not checked.
+      rolesEnforced: webAuthRequired(),
+    });
   }
 
   if (path === "/api/setup/team/sync-github" && req.method === "POST") {
@@ -355,6 +389,15 @@ export async function handleSetupTeamRoutes(
     return withConfigMutationLock(async () => {
       const config = await rawConfig();
       const team = rawTeam(config);
+      const parsed = parsedTeam(team);
+      const role = member.role ?? JOINING_ROLE;
+      const denied = addRoleError(
+        viewerRole(ctx.authUser ?? null, parsed),
+        role,
+        parsed,
+      );
+      if (denied) return Response.json({ error: denied }, { status: 403 });
+      member.role = role;
       const key = member.name.trim().toLowerCase();
       if (team.some((m) => memberName(m) === key)) {
         return Response.json(
@@ -369,7 +412,7 @@ export async function handleSetupTeamRoutes(
           { status: 409 },
         );
       }
-      team.push({ ...body, name: member.name });
+      team.push({ ...body, name: member.name, role });
       (config.identity as Record<string, unknown>).team = team;
       await persistRawConfig(config);
       audit({
@@ -382,10 +425,52 @@ export async function handleSetupTeamRoutes(
     });
   }
 
-  const memberMatch = path.match(/^\/api\/setup\/team\/([^/]+)(\/remove)?$/);
+  const memberMatch = path.match(
+    /^\/api\/setup\/team\/([^/]+)(\/remove|\/sign-out)?$/,
+  );
   if (memberMatch) {
     const targetName = decodeURIComponent(memberMatch[1]).trim().toLowerCase();
-    const isRemove = !!memberMatch[2];
+    const isRemove = memberMatch[2] === "/remove";
+
+    // Sign out everywhere: a new membership incarnation, which every
+    // existing web session for the member no longer matches (web-auth.ts
+    // refreshWebIdentity). Yourself, or anyone you could change.
+    if (memberMatch[2] === "/sign-out" && req.method === "POST") {
+      return withConfigMutationLock(async () => {
+        const config = await rawConfig();
+        const team = rawTeam(config);
+        const idx = team.findIndex((m) => memberName(m) === targetName);
+        const target = idx === -1 ? undefined : parseTeamMember(team[idx]);
+        if (!target) {
+          return Response.json(
+            { error: "Team member not found" },
+            { status: 404 },
+          );
+        }
+        const parsed = parsedTeam(team);
+        const self =
+          viewerMember(ctx.authUser ?? null, parsed)?.name.toLowerCase() ===
+          targetName;
+        const actor = viewerRole(ctx.authUser ?? null, parsed);
+        const denied = self
+          ? null
+          : !actor || actor === "member"
+            ? "Only an admin can sign other members out."
+            : memberRole(target) === "owner" && actor !== "owner"
+              ? "Only an owner can sign an owner out."
+              : null;
+        if (denied) return Response.json({ error: denied }, { status: 403 });
+        team[idx] = { ...team[idx], authGeneration: randomUUID() };
+        (config.identity as Record<string, unknown>).team = team;
+        await persistRawConfig(config);
+        audit({
+          kind: "setup_team_update",
+          action: "sign_out_everywhere",
+          member: target.name,
+        });
+        return Response.json({ ok: true });
+      });
+    }
 
     if (isRemove && req.method === "POST") {
       return withConfigMutationLock(async () => {
@@ -399,6 +484,17 @@ export async function handleSetupTeamRoutes(
           );
         }
         const removed = team[idx];
+        const target = parseTeamMember(removed);
+        const parsed = parsedTeam(team);
+        const denied =
+          target &&
+          roleChangeError(
+            viewerRole(ctx.authUser ?? null, parsed),
+            target,
+            null,
+            parsed,
+          );
+        if (denied) return Response.json({ error: denied }, { status: 403 });
         team.splice(idx, 1);
         (config.identity as Record<string, unknown>).team = team;
         await persistRawConfig(config);
@@ -411,7 +507,7 @@ export async function handleSetupTeamRoutes(
       });
     }
 
-    if (!isRemove && req.method === "PUT") {
+    if (!memberMatch[2] && req.method === "PUT") {
       const body = (await req.json().catch(() => null)) as MemberPatch | null;
       if (!body || typeof body !== "object" || Array.isArray(body)) {
         return Response.json({ error: "Invalid JSON body" }, { status: 400 });
@@ -428,6 +524,16 @@ export async function handleSetupTeamRoutes(
             { status: 404 },
           );
         }
+        // A Member edits only their own entry; others are an admin's.
+        const roster = parsedTeam(team);
+        const self =
+          viewerMember(ctx.authUser ?? null, roster)?.name.toLowerCase() ===
+          targetName;
+        if (!self && !canManage(viewerRole(ctx.authUser ?? null, roster)))
+          return Response.json(
+            { error: "Only an admin can change other members." },
+            { status: 403 },
+          );
         const merged: MemberPatch = { ...team[idx] };
         for (const [key, value] of Object.entries(body)) {
           if (value === null) delete merged[key];
@@ -439,6 +545,20 @@ export async function handleSetupTeamRoutes(
             { error: "The merged member is invalid (name is required)" },
             { status: 400 },
           );
+        }
+        if ("role" in body) {
+          const current = parseTeamMember(team[idx]);
+          const roster = parsedTeam(team);
+          const denied =
+            current &&
+            isMemberRole(body.role) &&
+            roleChangeError(
+              viewerRole(ctx.authUser ?? null, roster),
+              current,
+              body.role,
+              roster,
+            );
+          if (denied) return Response.json({ error: denied }, { status: 403 });
         }
         const newKey = parsed.name.trim().toLowerCase();
         if (

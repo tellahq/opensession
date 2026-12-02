@@ -14,8 +14,10 @@ import {
   firstUnread,
   toggledReactions,
   tsBefore,
+  type ReactionLook,
 } from "../lib/channel-messages";
 import { errorMessage } from "../lib/error-message";
+import { keepUnchanged } from "../lib/keep-unchanged";
 import { setReadMark } from "../lib/channel-read-marks";
 import { scheduledWhen } from "../../shared/slack-scheduled";
 import {
@@ -49,7 +51,7 @@ export interface ChannelMessagesState {
   send: (text: string, broadcast?: boolean, files?: File[]) => Promise<boolean>;
   /** Have Slack send it later (Unix seconds). */
   schedule: (text: string, postAt: number) => Promise<boolean>;
-  react: (message: ChannelMessage, name: string, emoji?: string) => void;
+  react: (message: ChannelMessage, name: string, look?: ReactionLook) => void;
   /** The ts of the message open for editing. */
   editing: string | null;
   setEditing: (ts: string | null) => void;
@@ -169,7 +171,13 @@ export function useChannelMessages(
                   (m) => !m.pending && Number(m.ts) < Number(oldest),
                 )
               : [];
-            return [...older, ...page.messages, ...pending];
+            // A poll that changed nothing leaves the list as it was, so the
+            // rows on screen are not rebuilt every few seconds.
+            return keepUnchanged(
+              previous,
+              [...older, ...page.messages, ...pending],
+              (m) => m.ts,
+            );
           });
           setLoadedKey(conversationKey(channelId, thread));
           setError(null);
@@ -306,12 +314,12 @@ export function useChannelMessages(
     setMessages((previous) => previous.map((m) => (m.ts === ts ? next(m) : m)));
   }
 
-  function react(message: ChannelMessage, name: string, emoji?: string) {
+  function react(message: ChannelMessage, name: string, look?: ReactionLook) {
     const before = message.reactions ?? [];
     const remove = !!before.find((r) => r.name === name)?.mine;
     replace(message.ts, (m) => ({
       ...m,
-      reactions: toggledReactions(m, name, emoji),
+      reactions: toggledReactions(m, name, look),
     }));
     void setReaction(channelId, message.ts, name, remove).catch((e) => {
       replace(message.ts, (m) => ({ ...m, reactions: before }));

@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { SidePanelPage, SidePanelTab } from "../../lib/side-panel-open";
+import type {
+  SidePanelDockable,
+  SidePanelPage,
+  SidePanelTab,
+} from "../../lib/side-panel-open";
 import { SidePanelHost } from "./SidePanelHost";
 
 const noop = () => {};
@@ -9,6 +13,7 @@ function render(
   page: SidePanelPage,
   tabs: SidePanelTab[],
   availableTabs: SidePanelTab[] = tabs,
+  movableTabs: SidePanelDockable[] = ["review", "browser", "portals"],
 ) {
   return renderToStaticMarkup(
     <SidePanelHost
@@ -25,7 +30,8 @@ function render(
       availableTabs={availableTabs}
       onCloseTab={noop}
       onMoveToMain={noop}
-      browserLabel="ios-simulator"
+      movableTabs={movableTabs}
+      portalsLabel="ios-simulator"
       livePortals={1}
       runningAgents={0}
       terminalMounted={false}
@@ -33,23 +39,31 @@ function render(
       sessionId="session-1"
       changes={<div>Changes page</div>}
       review={<div>Review page</div>}
-      browser={
+      browser={<div>Browser page</div>}
+      portals={
         <iframe title="Pinned portal" src="https://portal.example.test" />
       }
-      portals={<div>Portals page</div>}
       agents={<div>Agents page</div>}
     />,
   );
 }
 
 test("the panel shows its open tabs and the selected page", () => {
-  const html = render("browser", ["changes", "browser"]);
+  const html = render("portals", ["changes", "portals"]);
   expect(html).toContain('title="Pinned portal"');
+  // The Portals tab is named after the app it shows.
   expect(html).toContain("ios-simulator");
   expect(html).toContain("Changes");
   expect(html).not.toContain("Changes page");
-  expect(html).not.toContain("Portals");
   expect(html).toContain('aria-label="Move to main tabs"');
+});
+
+test("Changes opens full width when it can, and stays in the strip", () => {
+  const html = render("changes", ["changes"], ["changes"], ["changes"]);
+  expect(html).toContain('aria-label="Open full width"');
+  expect(render("changes", ["changes"], ["changes"], [])).not.toContain(
+    "Open full width",
+  );
 });
 
 test("a tab the session cannot show stays out and its page falls back", () => {

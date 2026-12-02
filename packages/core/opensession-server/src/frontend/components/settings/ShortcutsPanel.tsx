@@ -18,7 +18,9 @@ import {
   SHORTCUT_COMMANDS,
   SHORTCUT_GROUPS,
   SHORTCUT_REFERENCE,
+  CHANNEL_SHORTCUTS,
   type Chord,
+  type ShortcutReference,
   type ShortcutId,
 } from "../../lib/shortcuts";
 import { Input } from "../../ui/input";
@@ -240,13 +242,14 @@ export function ShortcutsPanel() {
     // Bindings feed the haystack, so a rebind re-filters an open search.
   })();
 
+  const matchesQuery = (r: ShortcutReference) =>
+    `${r.title} ${r.description} ${r.keys.join(" ")}`.toLowerCase().includes(q);
   const referenceMatches = q
-    ? SHORTCUT_REFERENCE.filter((r) =>
-        `${r.title} ${r.description} ${r.keys.join(" ")}`
-          .toLowerCase()
-          .includes(q),
-      )
+    ? SHORTCUT_REFERENCE.filter(matchesQuery)
     : SHORTCUT_REFERENCE;
+  const channelMatches = q
+    ? CHANNEL_SHORTCUTS.filter(matchesQuery)
+    : CHANNEL_SHORTCUTS;
 
   function renderRow(id: ShortcutId) {
     const command = shortcutCommand(id);
@@ -445,9 +448,32 @@ export function ShortcutsPanel() {
         </>
       )}
 
-      {matches.length === 0 && referenceMatches.length === 0 && (
-        <SettingsHint>No shortcuts match “{query.trim()}”.</SettingsHint>
+      {channelMatches.length > 0 && (
+        <>
+          <SettingsGroupLabel>Channels</SettingsGroupLabel>
+          <SettingCard>
+            {channelMatches.map((entry) => (
+              <SettingRow key={entry.title}>
+                <SettingRowText>
+                  <SettingRowTitle>{entry.title}</SettingRowTitle>
+                  <SettingRowDescription>
+                    {entry.description}
+                  </SettingRowDescription>
+                </SettingRowText>
+                <SettingRowControl>
+                  <ChordKeys keys={entry.keys} />
+                </SettingRowControl>
+              </SettingRow>
+            ))}
+          </SettingCard>
+        </>
       )}
+
+      {matches.length === 0 &&
+        referenceMatches.length === 0 &&
+        channelMatches.length === 0 && (
+          <SettingsHint>No shortcuts match “{query.trim()}”.</SettingsHint>
+        )}
     </SettingsPanel>
   );
 }

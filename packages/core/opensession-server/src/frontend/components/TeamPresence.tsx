@@ -225,9 +225,7 @@ function Face({
       <UserAvatar
         name={member.person.name}
         size={size}
-        className={
-          stylex.props(status && state === "away" && styles.away).className
-        }
+        xstyle={status && state === "away" && styles.away}
         style={{
           // The ring paints the row's own colour just outside the picture,
           // so the face in front cuts a clean gap into the one behind it

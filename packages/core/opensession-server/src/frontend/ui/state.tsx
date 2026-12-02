@@ -391,6 +391,12 @@ const styles = stylex.create({
     backgroundColor: color.hover,
   },
   barSupporting: { marginTop: space.s8, height: space.s10 },
+  /** A stat tile's figure: the stat type's cap height, under its label. */
+  barFigure: {
+    marginTop: space.s8,
+    height: space.s24,
+    borderRadius: radius.md,
+  },
   barWidth: (width: string) => ({ width }),
 
   column: { display: "flex", flexDirection: "column" },
@@ -835,7 +841,8 @@ export function SkeletonBar({
 }: React.ComponentPropsWithoutRef<"div"> & {
   /** How much of the row the line it stands in for takes, e.g. `"62%"`. */
   width?: string;
-  line?: "title" | "supporting";
+  /** `figure` stands in for a stat tile's large number. */
+  line?: "title" | "supporting" | "figure";
   /** Placement only, merged last in the primitive's own stylex.props call. */
   xstyle?: LayoutStyles;
 }) {
@@ -846,6 +853,7 @@ export function SkeletonBar({
         [
           styles.bar,
           line === "supporting" && styles.barSupporting,
+          line === "figure" && styles.barFigure,
           width !== undefined && styles.barWidth(width),
           xstyle,
         ],

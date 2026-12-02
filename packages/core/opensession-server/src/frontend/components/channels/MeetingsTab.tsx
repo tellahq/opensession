@@ -21,7 +21,7 @@ import { clockOptions } from "../../lib/time";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
 import { ListRow } from "../../ui/list-row";
-import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../../ui/state";
 import type { Styles } from "../../ui/sx";
 import {
   color,
@@ -297,7 +297,14 @@ export function MeetingList({
         {error}
       </InlineAlert>
     );
-  if (!notes) return <LoadingState xstyle={styles.centered} />;
+  if (!notes)
+    return (
+      <div {...stylex.props(styles.tabList)}>
+        <div {...stylex.props(styles.tabColumn)}>
+          <ListSkeleton variant="bare" rows={4} lines={2} />
+        </div>
+      </div>
+    );
   if (!notes.length)
     return (
       <EmptyState
@@ -495,7 +502,9 @@ export function MeetingNotePanel({
           {error}
         </InlineAlert>
       ) : !note ? (
-        <LoadingState xstyle={styles.centered} />
+        <div {...stylex.props(styles.panelBody)}>
+          <ListSkeleton variant="bare" rows={5} lines={2} />
+        </div>
       ) : (
         <div {...stylex.props(styles.panelBody)}>
           <h2 {...stylex.props(styles.noteTitle)}>{note.title}</h2>

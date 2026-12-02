@@ -334,7 +334,7 @@ function MemberList({ details }: { details: ChannelDetails }) {
               name={member.name}
               image={member.image}
               size={32}
-              className={classString(styles.shrink0)}
+              xstyle={styles.shrink0}
               style={{ borderRadius: radius.md }}
             />
             <span {...stylex.props(styles.memberName)}>{member.name}</span>
@@ -368,7 +368,7 @@ function PinsList({
     <div {...stylex.props(styles.pins)}>
       {pins.reconnect && (
         <InlineAlert appearance="plain">
-          Reconnect Slack in Settings, Account to see bookmarks and pins.
+          Reconnect Slack in Settings, Connections to see bookmarks and pins.
         </InlineAlert>
       )}
       {pins.bookmarks.length > 0 && (

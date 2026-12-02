@@ -505,6 +505,22 @@ as that user in the folders they are given. What it adds:
 Other macOS users on a shared computer can still reach a loopback port. Do not
 use "This Mac" on a computer shared with people you do not trust.
 
+## Roadmap
+
+The interactive-only `opensession-roadmap` server reads and edits the
+instance's one company roadmap (Library → Roadmap): the company direction,
+its products (each with its own direction and repositories), initiatives,
+and ideas with the evidence behind them. Its writes change a plan
+every teammate sees and every interactive session reads, so automation runs do
+not mount it: untrusted ticket text must not rewrite the plan. A workflow
+script started from an interactive session may call the reads and
+`suggest_idea` only (`WORKFLOW_ROADMAP_TOOLS` in `workflow-mcp.ts`); every
+other roadmap tool is refused there. Signal links are stored only when they
+are `http(s)` URLs. The company direction and its Now and Next initiative
+titles, plus the same for each product whose repositories the session works
+in, ride interactive prompts as fenced `roadmap` context; ideas, which carry
+customer text, never do.
+
 ## Local folders
 
 The interactive-only `opensession-local-folders` server lets a session read,
@@ -876,6 +892,46 @@ sign-in there is, so an app without it refuses every attempt with
 `device_flow_disabled`, and nobody can get in. `startGithubDeviceFlow` maps
 that one code to a sentence naming the switch, since it is the failure that
 locks out a whole instance at once.
+
+### Member roles
+
+Each roster entry has a role: Owner, Admin or Member (`server/roles.ts`).
+An entry without one predates roles and counts as an Admin. A GitHub
+sign-in or an organization import joins as a Member; whoever turns sign-in
+on, or completes setup, is the Owner when there is none yet.
+
+The member routes (`routes/setup-team.ts`) check the role of the verified
+viewer: only Admins and Owners add members, change roles, remove members
+or sign someone else out everywhere; only an Owner makes an Owner or
+changes or removes one; and the last Owner cannot be demoted or removed.
+A roster with no Owner lets an Admin name the first. Signing out everywhere
+rotates the member's `authGeneration`, which every existing web session for
+them then fails to match.
+
+A Member edits only their own roster entry.
+
+The organization's other settings are an Admin's too. `routes/admin-gate.ts`
+holds one table of the API paths behind the admin-only Settings pages
+(Models and API keys, Repositories, Connections, General, and the Server
+group's Machines and System) and refuses a Member's write to any of them
+before a route runs, with the audit log closed to a Member's reads as well.
+Personal connections stay open: your own GitHub, Claude, Codex and xAI
+accounts, and your own MCP sign-in; a shared MCP sign-in is checked in
+`routes/connections.ts`. Runner registration and heartbeats authenticate
+with their own tokens and pass. The local automation principal passes,
+since it is the host itself.
+
+Agent tools follow the person behind the turn (`interactive-mcp.ts`): a
+Member's turn gets no Runner or self-deploy server, and the admin server
+leaves out its MCP connection tools (`managesOrganization`). A machine's turn on a Member's session (a worker
+report, an agent message) is judged as the session's creator.
+
+`/api/auth/status` reports the viewer's role, and the web app and the
+native app hide the admin-only pages from a Member. That is presentation;
+the server checks either way.
+
+Roles need a verified identity. Without web sign-in everyone is treated as
+an Owner, since the name picker cannot tell people apart.
 
 ## Self-management tools (Slack + interactive Open Session sessions)
 

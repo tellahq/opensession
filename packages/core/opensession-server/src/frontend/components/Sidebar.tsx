@@ -135,12 +135,15 @@ import { SupportQueueList } from "./SupportQueueList";
 import { placeNavGroups } from "./shell/place-nav-model";
 import { ChannelsSidebar } from "./channels/ChannelsSidebar";
 import { DraftRow } from "./sidebar/DraftRow";
-import { DeskRow } from "./sidebar/DeskRow";
-import { ensureDesk, useDeskId } from "../lib/desk";
+import { NeedsYouRow } from "./sidebar/NeedsYouRow";
 import { toast } from "../ui/toast";
 import { FeedRow } from "./sidebar/FeedRows";
 import { FilterPopover, RepoFilterChip } from "./sidebar/Filters";
 import { PeopleBand } from "./sidebar/PeopleBand";
+import { TeamViewMenu } from "./sidebar/TeamViewMenu";
+import { personGroupsByRepo } from "../lib/sidebar-people";
+import { useTeamGrouping } from "../lib/team-grouping-pref";
+import { repoLabel } from "../lib/repo-label";
 import { PersonalBand } from "./sidebar/PersonalBand";
 import { ProjectBands } from "./sidebar/ProjectBands";
 import { SetupWidget } from "./sidebar/SetupWidget";
@@ -263,12 +266,14 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     analyticsActive,
     chartmogulActive,
     meetingsActive,
+    roadmapActive,
     showDraftRow,
     draftRowActive,
     onRenameWorkspace,
     onDeleteWorkspace,
     archivedActive,
     catchUpActive,
+    needsYouActive,
     place,
     toolPage,
     channelId,
@@ -541,6 +546,10 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   }, [savedRepoOrder, completeRepoOrder]);
 
   const roster = usePeople();
+  // Team's one list or its band per repo. Only the Team place offers the
+  // choice; the Team band under your sessions in the classic layout stays one
+  // list.
+  const teamByRepo = useTeamGrouping() === "repo" && place === "team";
   const canonical = useCanonicalNames(roster);
   const people = sidebarPeople(sessions, canonical, openPrs ?? []);
 
@@ -882,6 +891,8 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
         mine={false}
         showOwner={false}
         alwaysShowAddToSidebar
+        // Under a repo band the band names it; in one list nothing does.
+        showRepoInCard={!teamByRepo}
         onClick={() => openSidebarSession(session)}
         onArchive={(current) => archiveWithNext(session, current)}
         pinned={pin.pinned}
@@ -943,20 +954,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   // (its flag waits for the first list request to settle, which the local
   // `productEmpty` above cannot know); this decides where it can be shown.
   const draftRow = !!showDraftRow && !isPhone && !sessionsError;
-  // Your Desk heads your own list. A borrowed lens is someone else's list, and
-  // their Desk is not yours to open.
-  const deskId = useDeskId();
-  const deskSession = sessions.find(
-    (session) => session.desk && (!deskId || session.id === deskId),
-  );
-  const deskSelected =
-    !!selectedId && (selectedId === deskId || selectedId === deskSession?.id);
-  function openDesk() {
-    ensureDesk().then(
-      (id) => navigation.openSession(id),
-      () => toast("Couldn't open the Desk"),
-    );
-  }
   // The open session when it is not in your sidebar heads the list as a
   // Viewing row with the add mark. When the list already shows it (a
   // teammate's row the lens keeps), that row carries the same mark instead.
@@ -1058,6 +1055,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     analyticsActive,
     chartmogulActive,
     meetingsActive,
+    roadmapActive,
     isPhone,
     toolOrder,
     hiddenTools,
@@ -1074,7 +1072,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     hideRow,
     isDraftWsRow,
     newSessionKeys,
-    renderReviewWsRow,
     renderWsRow,
     renderWsRowImpl,
     rowIsSnoozed,
@@ -1571,7 +1568,12 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
 		    them. */}
       {!isPhone &&
         (placeGroups && place ? (
-          <PlaceNav place={place} density={density} groups={placeGroups} />
+          <PlaceNav
+            place={place}
+            density={density}
+            groups={placeGroups}
+            actions={place === "team" ? <TeamViewMenu /> : undefined}
+          />
         ) : (
           sidebarChrome
         ))}
@@ -1682,11 +1684,12 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                 {...stylex.props(sidebarStyles.list, styles.listNoBand)}
                 data-sidebar-list
               >
+                {/* Needs you heads your own list. A borrowed lens is someone
+                    else's list, and what waits on them is not yours. */}
                 {!borrowedLens && (
-                  <DeskRow
-                    selected={deskSelected}
-                    running={!!deskSession?.isRunning}
-                    onClick={openDesk}
+                  <NeedsYouRow
+                    selected={!!needsYouActive}
+                    onClick={navigation.openNeedsYou}
                   />
                 )}
                 {sessionsLoading && sessions.length === 0 && (
@@ -1827,13 +1830,11 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                     name: "needsreview",
                     rows: topBandRows(needsReviewRows),
                     prs: groupsByRepo ? [] : requestedPrItems,
-                    renderRow: renderReviewWsRow,
                   })}
                   approved={renderLabeledBand({
                     label: "Approved",
                     name: "approvedreview",
                     rows: topBandRows(approvedReviewRows),
-                    renderRow: renderReviewWsRow,
                   })}
                   awaitingReview={renderLabeledBand({
                     label: "Awaiting review",
@@ -1857,7 +1858,6 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                             workspaceGrouping: renderWorkspaceGrouping,
                             labeledLane: renderLabeledLane,
                             workspaceRow: renderWsRow,
-                            reviewWorkspaceRow: renderReviewWsRow,
                             prRow: renderPrRow,
                           }}
                           selection={{
@@ -1928,7 +1928,28 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
           )}
 
           {/* ── Team: independently collapsible active teammates ── */}
-          {listsTeam && (
+          {listsTeam &&
+            teamByRepo &&
+            activePersonGroups.length > 0 &&
+            // Split by repo: one band per repo in place of Working now, each
+            // with the same people inside, folded per repo.
+            personGroupsByRepo(activePersonGroups, (session) =>
+              repoLabel(sessionRepo(session)),
+            ).map(({ repo, groups: repoGroups }, index, all) => (
+              <PeopleBand
+                key={repo}
+                title={repo}
+                tightEnd={index < all.length - 1}
+                groupKeyPrefix={`team:${repo}:person:`}
+                groups={repoGroups}
+                open={isOpen(`team:${repo}`)}
+                isGroupOpen={isOpen}
+                onToggleBand={() => toggleGroup(`team:${repo}`)}
+                onToggleGroup={toggleGroup}
+                renderSession={renderPersonSession}
+              />
+            ))}
+          {listsTeam && !(teamByRepo && activePersonGroups.length > 0) && (
             <PeopleBand
               // In the Team place the place names them; the band says when.
               title={place === "team" ? "Working now" : "Team"}

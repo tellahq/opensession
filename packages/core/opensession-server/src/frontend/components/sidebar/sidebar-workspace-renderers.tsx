@@ -6,7 +6,11 @@ import { sortActiveRows } from "../../lib/active-order";
 import { ActiveReorderItem } from "./ActiveReorderItem";
 import { cn } from "../../ui/cn";
 import type { ReviewQueueItem } from "../../lib/review-queue";
-import { activityBandFor, type ActivityBand } from "../../lib/sidebar-activity";
+import {
+  activityBandFor,
+  holdOpenRowBand,
+  type ActivityBand,
+} from "../../lib/sidebar-activity";
 import {
   SIDEBAR_GROUP,
   SIDEBAR_GROUP_NAME,
@@ -88,8 +92,7 @@ export function createWorkspaceGroupingRenderers({
   // the rest of the project it belongs to. The repo-less groupings have no
   // band to nest in, so there the same lane stands on its own
   // (renderLabeledBand). `ns` keeps each repo's copy collapsible on its own.
-  // Needs review draws its rows with renderReviewWsRow, whose click opens the
-  // Review tab, and is the only lane that also carries session-less PR rows:
+  // Needs review is the only lane that also carries session-less PR rows:
   // the GitHub review requests pointed at you.
   function renderLabeledLane({
     label,
@@ -97,14 +100,12 @@ export function createWorkspaceGroupingRenderers({
     rows,
     prs = [],
     ns = "",
-    renderRow = renderWsRow,
   }: {
     label: string;
     name: string;
     rows: WsRow[];
     prs?: ReviewQueueItem[];
     ns?: string;
-    renderRow?: (row: WsRow) => React.ReactNode;
   }) {
     if (rows.length === 0 && prs.length === 0) return null;
     const gkey = `${ns}${name}`;
@@ -128,7 +129,7 @@ export function createWorkspaceGroupingRenderers({
         </SidebarHeaderButton>
         {rows
           .filter((r) => open || rowOwnsSelection(r))
-          .map((r) => renderRow(r))}
+          .map((r) => renderWsRow(r))}
         {prs.filter((i) => open || prRowSelected(i)).map(renderPrRow)}
       </div>
     );
@@ -242,7 +243,7 @@ export function createWorkspaceGroupingRenderers({
     }> = [
       { key: "merged", label: "Merged", rows: [], prs: [] },
       { key: "inprogress", label: "In progress", rows: [], prs: [] },
-      { key: "needsaction", label: "Needs action", rows: [], prs: [] },
+      { key: "needsaction", label: "Needs you", rows: [], prs: [] },
       { key: "drafts", label: "Drafts", rows: [], prs: [] },
       { key: "recent", label: "Recent", rows: [], prs: [] },
       { key: "yesterday", label: "Yesterday", rows: [], prs: [] },
@@ -251,11 +252,10 @@ export function createWorkspaceGroupingRenderers({
     const bandFor = (key: ActivityBand) =>
       bands.find((band) => band.key === key)!;
     for (const row of sorted) {
-      const key = activityBandFor(
-        row,
-        todayMs,
-        isDraftWsRow(row),
-        wsPrMerged(row),
+      const key = holdOpenRowBand(
+        row.key,
+        activityBandFor(row, todayMs, isDraftWsRow(row), wsPrMerged(row)),
+        rowOwnsSelection(row),
       );
       bandFor(key).rows.push(row);
     }

@@ -1,29 +1,17 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useState } from "react";
 import type { MeetingNoteSummary } from "../../shared/meeting-notes";
-import { useIsPhone } from "../hooks/useIsPhone";
 import { fetchAllMeetingNotes } from "../lib/api/meeting-notes";
 import type { Route } from "../lib/app-route";
 import { docTitle } from "../lib/brand";
 import { errorMessage } from "../lib/error-message";
-import {
-  parseMinibarItems,
-  setMinibarItemShown,
-  useMinibarItems,
-} from "../lib/minibar-pref";
-import {
-  onSidebarToolsChanged,
-  readHiddenSidebarTools,
-  setSidebarToolVisible,
-} from "../lib/sidebar-tools";
-import { Button } from "../ui/button";
-import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
-import { toast } from "../ui/toast";
-import { color, space } from "../ui/tokens.stylex";
-import { Tooltip } from "../ui/tooltip";
 import { Page } from "../ui/page";
+import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
+import type { Styles } from "../ui/sx";
+import { color, space } from "../ui/tokens.stylex";
 import { MeetingNotePanel, MeetingRows } from "./channels/MeetingsTab";
-import { IconCheck, IconNote, IconPin } from "./icons";
+import { IconNote } from "./icons";
+import { PinToSidebarButton } from "./PinToSidebarButton";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
 
@@ -39,28 +27,8 @@ const styles = stylex.create({
   empty: { marginInline: "auto" },
 });
 
-/** Whether Meetings has a place of its own in your navigation: the minibar
- *  on a desktop, the tools list on a phone, which has no minibar. */
-function usePinned(): [boolean, (pinned: boolean) => void] {
-  const minibarShown = !useIsPhone();
-  const minibar = parseMinibarItems(useMinibarItems());
-  const [toolShown, setToolShown] = useState(
-    () => !readHiddenSidebarTools().has("meetings"),
-  );
-  useEffect(
-    () =>
-      onSidebarToolsChanged(() =>
-        setToolShown(!readHiddenSidebarTools().has("meetings")),
-      ),
-    [],
-  );
-  const pinned = minibarShown ? minibar.has("meetings") : toolShown;
-  const setPinned = (next: boolean) => {
-    if (minibarShown) setMinibarItemShown("meetings", next);
-    else setSidebarToolVisible("meetings", next);
-  };
-  return [pinned, setPinned];
-}
+/** A StyleX class string for a primitive that still takes `className`. */
+const cls = (...list: Styles[]) => stylex.props(list).className;
 
 /**
  * Meetings: the notes of every call you can see, from channels and sessions
@@ -74,8 +42,6 @@ export function Meetings({
   noteId?: string;
   navigate: Navigate;
 }) {
-  const isPhone = useIsPhone();
-  const [pinned, setPinned] = usePinned();
   const [notes, setNotes] = useState<MeetingNoteSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -101,43 +67,23 @@ export function Meetings({
       replace: !!noteId && !!id,
     });
 
-  const pin = (
-    <Tooltip
-      label={
-        pinned
-          ? "In your sidebar. Click to remove it."
-          : "Keep Meetings one click away"
-      }
-    >
-      <Button
-        variant="ghost"
-        size="md"
-        icon={pinned ? <IconCheck size={20} /> : <IconPin size={20} />}
-        aria-pressed={pinned}
-        aria-label={isPhone ? "Add to sidebar" : undefined}
-        onClick={() => {
-          setPinned(!pinned);
-          toast(pinned ? "Removed from your sidebar" : "Added to your sidebar");
-        }}
-      >
-        {isPhone ? null : pinned ? "In sidebar" : "Add to sidebar"}
-      </Button>
-    </Tooltip>
-  );
-
   return (
     <div {...stylex.props(styles.page)}>
-      <Page title="Meetings" action={pin}>
+      <Page
+        title="Meetings"
+        count={notes?.length || null}
+        action={<PinToSidebarButton page="meetings" name="Meetings" />}
+      >
         {error ? (
-          <InlineAlert appearance="plain" xstyle={styles.state}>
+          <InlineAlert appearance="plain" className={cls(styles.state)}>
             {error}
           </InlineAlert>
         ) : !notes ? (
-          <LoadingState xstyle={styles.state} />
+          <ListSkeleton variant="bare" rows={4} lines={2} />
         ) : !notes.length ? (
           <EmptyState
             placement="page"
-            xstyle={styles.empty}
+            className={cls(styles.empty)}
             icon={<IconNote size={22} />}
             title="No meeting notes yet"
           >

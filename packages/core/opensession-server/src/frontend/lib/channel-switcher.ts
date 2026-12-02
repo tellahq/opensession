@@ -58,3 +58,22 @@ export function stepConversation(
   if (at < 0) return step > 0 ? order[0] : order.at(-1);
   return order[(at + step + order.length) % order.length];
 }
+
+/**
+ * Slack's Option+Shift+Up and Down: the nearest unread conversation above or
+ * below `current` in `order`, wrapping around, never `current` itself.
+ */
+export function stepUnreadConversation(
+  order: readonly string[],
+  unread: ReadonlySet<string>,
+  current: string | undefined,
+  step: 1 | -1,
+): string | undefined {
+  const at = current ? order.indexOf(current) : -1;
+  const start = at < 0 ? (step > 0 ? -1 : order.length) : at;
+  for (let i = 1; i <= order.length; i += 1) {
+    const id = order[(start + step * i + order.length * 2) % order.length];
+    if (id && id !== current && unread.has(id)) return id;
+  }
+  return undefined;
+}

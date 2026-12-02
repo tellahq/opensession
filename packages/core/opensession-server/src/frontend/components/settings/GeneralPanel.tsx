@@ -41,8 +41,6 @@ import { setupRequest, type SetupGithub } from "../setup-shared";
 import { SetupRestart } from "../SetupRestart";
 import { DefaultRepoRow, SharedCheckoutSetting } from "./ReposPanel";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "../../ui/sx";
-import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   controlHeight,
@@ -224,15 +222,12 @@ export function OrganizationProfileSection({
         aria-label={
           showIcon ? "Change organization icon" : "Upload organization icon"
         }
-        {...sx(
-          [
-            focusStyles.ring,
-            uploadMarker,
-            styles.iconButton,
-            onboarding ? styles.iconButtonLarge : styles.iconButtonSize,
-          ],
-          SETTINGS_TITLE,
-        )}
+        xstyle={[
+          focusStyles.ring,
+          uploadMarker,
+          styles.iconButton,
+          onboarding ? styles.iconButtonLarge : styles.iconButtonSize,
+        ]}
         style={
           showIcon
             ? undefined
@@ -252,7 +247,6 @@ export function OrganizationProfileSection({
         ) : (
           initials
         )}
-        {/* ui-audit-keep: the upload hint over an avatar that is itself the button. */}
         <span {...stylex.props(styles.uploadHint)}>
           <IconArrowUpToLine size={20} />
         </span>
@@ -465,6 +459,7 @@ const styles = stylex.create({
     lineHeight: leading.body,
   },
   iconButton: {
+    lineHeight: leading.title,
     position: "relative",
     display: "flex",
     flexShrink: 0,
@@ -505,6 +500,7 @@ const styles = stylex.create({
     borderRadius: "inherit",
     backgroundColor: tint.black50,
     color: color.onScrim,
+    // ui-audit-keep: the upload hint over an avatar that is itself the button.
     opacity: {
       default: 0,
       [stylex.when.ancestor(":hover", uploadMarker)]: {

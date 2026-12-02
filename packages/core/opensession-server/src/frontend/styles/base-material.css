@@ -252,6 +252,17 @@ html[data-material="glass"]
       --settings-plate: var(--bg-raised);
       --button-surface: var(--control-surface);
       --bubble-user: var(--bg-panel);
+      /* The composer is made of the summary card's paper (the tinted
+         popup surface below), not the neutral control grey it resolves to
+         on <html>, so the input at the foot of the panel carries the theme
+         like the card over it. The flaps tucked under it follow from it
+         and the tinted panel here. */
+      --composer-surface: var(--popup-surface);
+      --composer-flap-surface: color-mix(
+        in srgb,
+        var(--bg-panel) 80%,
+        var(--composer-surface)
+      );
     }
 
     /* With an accent picked, your bubble keeps the accent wash it wears
@@ -273,6 +284,13 @@ html[data-material="glass"]
       --bg-active: oklch(from var(--glass-tint) 0.89 calc(c * 0.09) h);
       --settings-plate: oklch(from var(--glass-tint) 0.985 calc(c * 0.04) h);
       --bubble-user: color-mix(in srgb, var(--accent) 22%, var(--bg-panel));
+      /* Light sets the flap a small step below the tinted page, as the
+         flat look's #fafafa sits below its white page. Mixed from the
+         box's paper it came out the page's own colour, so the bar over
+         the composer had no edge against the page. */
+      --composer-flap-surface: oklch(
+        from var(--glass-tint) 0.955 calc(c * 0.06) h
+      );
     }
   }
 

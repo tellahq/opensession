@@ -17,10 +17,12 @@ import { lazyServerRecord } from "./inprocess-mcp";
 import { deskNavigationMcp } from "./desk-navigation-mcp";
 import { createSessionsMcpServer } from "../agents/slack/sessions-tools";
 import {
+  humanPrompter,
   interactivePrompter,
   sessionCreationOwner,
   waitContinuationOwner,
 } from "./session-actors";
+import { canManage, personRole } from "./roles";
 import { isDevInstance } from "./dev-mode";
 import { createRunnersMcpServer } from "./runners-mcp";
 import { createAdminMcpServer } from "../agents/slack/admin-tools";
@@ -47,6 +49,7 @@ import {
 } from "../agents/slack/goal-tools";
 import { createPapercutsMcpServer } from "../agents/slack/papercuts-tools";
 import { createTodosMcpServer } from "../agents/slack/todos-tools";
+import { createRoadmapMcpServer } from "../agents/slack/roadmap-tools";
 import { createSearchMcpServer } from "../agents/slack/search-tools";
 import { createAssetsMcpServer } from "../agents/slack/assets-tools";
 import { createChartsMcpServer } from "./charts-mcp";
@@ -197,12 +200,28 @@ export function plainDiscussionSessionMcp(
   };
 }
 
+/**
+ * Whether the person behind a turn manages the organization (roles.ts). Their
+ * own turn decides; a machine's turn (a worker report, an agent message)
+ * falls back to whoever started the session, so a Member's session never
+ * picks up admin tools through one.
+ */
+function turnManages(user?: string, sessionId?: string): boolean {
+  const person =
+    humanPrompter(user) ??
+    (sessionId ? findSession(sessionId)?.createdBy : undefined);
+  return canManage(personRole(person));
+}
+
 export function interactiveMcpServers(
   user?: string,
   sessionId?: string,
   promptEntryId?: string,
 ): Record<string, unknown> {
   const createdBy = user || productName();
+  // A Member's turn gets no Runner or self-deploy tools, and the admin
+  // server's MCP connection tools stay locked.
+  const manages = turnManages(user, sessionId);
   return lazyServerRecord({
     "opensession-sessions": () =>
       createSessionsMcpServer({
@@ -227,13 +246,19 @@ export function interactiveMcpServers(
         isPrivate: false,
         createdBy,
         isAdmin: true,
+        managesOrganization: manages,
         // A person who pressed send; scheduled ticks and machine actors
         // resolve to undefined and cannot set an automation's mcpRunAs.
         actingUser: interactivePrompter(user) ?? undefined,
       }),
     // Runners are deliberately trusted persistent machines for platform-locked
     // work. Interactive-only: untrusted automation text must never reach one.
-    "opensession-runners": () => createRunnersMcpServer({ user, sessionId }),
+    ...(manages
+      ? {
+          "opensession-runners": () =>
+            createRunnersMcpServer({ user, sessionId }),
+        }
+      : {}),
     // Long-running goals: create/list/steer persistent, self-pacing missions.
     "opensession-goals": () =>
       createGoalsMcpServer({
@@ -256,7 +281,7 @@ export function interactiveMcpServers(
     // Withheld from dev instances too: the script targets the PRODUCTION
     // service/state (opensession.service, ~/.opensession-deploy), so a
     // throwaway preview must never carry a tool that restarts prod.
-    ...(isDevInstance()
+    ...(isDevInstance() || !manages
       ? {}
       : {
           "opensession-self-deploy": () =>
@@ -594,6 +619,21 @@ export function interactiveMcpServers(
             createTodosMcpServer({
               sessionId,
               user: createdBy,
+            }),
+          // The company roadmap (Library → Roadmap): read the direction and
+          // plan, file ideas with their evidence, link work and post
+          // progress. Interactive-only: automation input does not get to
+          // change the company's plan.
+          "opensession-roadmap": () =>
+            createRoadmapMcpServer({
+              sessionId,
+              user: createdBy,
+              // The default product: the one this session's repository
+              // belongs to. A scratch session works in none.
+              repos: async () => {
+                const s = findSession(sessionId);
+                return s && s.mode !== "scratch" ? await sessionRepoIds(s) : [];
+              },
             }),
           // "Check back on this later": a durable kernel-timer prompt delivered
           // to THIS session (scheduled-prompts.ts). Interactive-only: it

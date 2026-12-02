@@ -19,7 +19,6 @@ import {
   IconCopy,
   IconFeed,
   IconDatabase,
-  IconDesk,
   IconFile,
   IconGear,
   IconInbox,
@@ -39,6 +38,8 @@ import {
 
 interface BuildAppCommandActionsOptions {
   currentSession: UnifiedSession | null;
+  /** The viewer manages the organization (offered admin-only settings). */
+  managesOrganization: boolean;
   currentTheme: EffectiveTheme;
   copyLinkPath: string | null;
   isPhone: boolean;
@@ -64,11 +65,12 @@ interface BuildAppCommandActionsOptions {
   >["archive"]["reopenLastArchived"];
   toggleSidebarCollapsed: () => void;
   showToast: (message: string) => void;
-  openDesk: () => void;
+  openNeedsYou: () => void;
 }
 
 export function buildAppCommandActions({
   currentSession,
+  managesOrganization,
   currentTheme,
   copyLinkPath,
   isPhone,
@@ -85,7 +87,7 @@ export function buildAppCommandActions({
   reopenLastArchived,
   toggleSidebarCollapsed,
   showToast,
-  openDesk,
+  openNeedsYou,
 }: BuildAppCommandActionsOptions): CommandPaletteAction[] {
   // Same target as the ⌘G/⌘⇧G chords: the primary branch's PR, else the
   // first linked repo PR on a multi-repo session.
@@ -235,13 +237,13 @@ export function buildAppCommandActions({
       : []),
     {
       id: "desk",
-      label: "Open Desk",
-      description: "Coordinate your other sessions from one place",
+      label: "Needs you",
+      description: "Questions from your sessions and work to check",
       category: "Navigate",
-      keywords: ["coordinator", "concierge", "assistant"],
+      keywords: ["inbox", "unread", "questions", "hub", "desk", "triage"],
       shortcut: shortcutPrimaryKeys("desk") ?? undefined,
-      icon: <IconDesk size={20} />,
-      run: openDesk,
+      icon: <IconInbox size={20} />,
+      run: openNeedsYou,
     },
     {
       id: "tasks",
@@ -444,9 +446,11 @@ export function buildAppCommandActions({
     // Every Settings section, straight from the nav's own table — the palette
     // used to reach three of them, and only because those three happen to have
     // their own top-level routes.
-    ...settingsPaletteActions().map(({ section, ...action }) => ({
-      ...action,
-      run: () => navigate({ view: "settings", section }),
-    })),
+    ...settingsPaletteActions(managesOrganization).map(
+      ({ section, ...action }) => ({
+        ...action,
+        run: () => navigate({ view: "settings", section }),
+      }),
+    ),
   ];
 }

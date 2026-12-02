@@ -188,7 +188,12 @@ const newestFirst = (a: DeskWorkItem, b: DeskWorkItem) =>
  * The user's live state. Cheap: one cached sessions read (2s TTL, the same
  * one the sessions list uses), one reads file, one todos file.
  */
-export async function buildDeskState(user: string): Promise<DeskState> {
+export async function buildDeskState(
+  user: string,
+  /** Rows kept per bucket: the briefing and the board want a glance, the
+   *  Needs you page wants the whole list. */
+  limit = MAX_PER_BUCKET,
+): Promise<DeskState> {
   const now = Date.now();
   const reads = getReads(user);
   const waiting: DeskWorkItem[] = [];
@@ -199,6 +204,9 @@ export async function buildDeskState(user: string): Promise<DeskState> {
     // The Desk never lists itself, and never another person's work.
     if (s.desk) continue;
     if (!samePerson(s.createdBy, user)) continue;
+    // Archived work is done with, and a spawned worker answers to its
+    // parent, as in the sidebar.
+    if (s.archived || s.parentSessionId) continue;
 
     const question = askSummary(s.id);
     if (question || s.runState === "ask_blocked") {
@@ -209,13 +217,13 @@ export async function buildDeskState(user: string): Promise<DeskState> {
       running.push(toItem(s));
       continue;
     }
-    // Finished. It earns a place only while it's recent AND unread — a
-    // session with no read mark at all was never opened, which is exactly
-    // the case that needs eyes, so it counts too.
+    // Finished. It earns a place only while it's recent AND unread, by the
+    // sidebar's rule (lib/reads.ts): new activity since you last opened it.
+    // A session never opened has no mark and does not count, so the Hub's
+    // Needs you and the sidebar's Needs you list the same work.
     const age = now - new Date(s.lastActivity).getTime();
     if (Number.isNaN(age) || age > REVIEW_WINDOW_MS) continue;
-    const mark = reads[s.id];
-    if (mark && !isUnread(s.lastActivity, mark)) continue;
+    if (!isUnread(s.lastActivity, reads[s.id])) continue;
     review.push(toItem(s));
   }
 
@@ -251,22 +259,22 @@ export async function buildDeskState(user: string): Promise<DeskState> {
   review.sort(newestFirst);
 
   const allTodos = await listTodos({ user, status: "open", limit: 50 });
-  const todos = allTodos.slice(0, MAX_PER_BUCKET).map((t) => ({
+  const todos = allTodos.slice(0, limit).map((t) => ({
     id: t.id,
     text: t.text,
     ...(t.due ? { due: t.due } : {}),
   }));
 
   return {
-    waiting: waiting.slice(0, MAX_PER_BUCKET),
-    running: running.slice(0, MAX_PER_BUCKET),
-    review: review.slice(0, MAX_PER_BUCKET),
+    waiting: waiting.slice(0, limit),
+    running: running.slice(0, limit),
+    review: review.slice(0, limit),
     todos,
     more: {
-      waiting: Math.max(0, waiting.length - MAX_PER_BUCKET),
-      running: Math.max(0, running.length - MAX_PER_BUCKET),
-      review: Math.max(0, review.length - MAX_PER_BUCKET),
-      todos: Math.max(0, allTodos.length - MAX_PER_BUCKET),
+      waiting: Math.max(0, waiting.length - limit),
+      running: Math.max(0, running.length - limit),
+      review: Math.max(0, review.length - limit),
+      todos: Math.max(0, allTodos.length - limit),
     },
     generatedAt: new Date().toISOString(),
   };

@@ -614,6 +614,7 @@ try {
     effort: spec.effort,
     fastMode: spec.fastMode,
     speed: spec.speed,
+    compaction: spec.compaction,
     accountId: spec.accountId,
     accountStrict: spec.accountStrict,
     usageCredits: spec.usageCredits,

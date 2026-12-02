@@ -33,6 +33,7 @@ import { toast } from "../../ui/toast";
 import { Tooltip } from "../../ui/tooltip";
 import { IconCopy } from "../icons";
 import { PersonPopover } from "./PersonCard";
+import { SlackLink } from "./SlackLink";
 import {
   slackBlocks,
   type SlackBlock,
@@ -77,14 +78,9 @@ function Inline({ node }: { node: SlackInline }): ReactNode {
       return <span {...stylex.props(styles.tag)}>{node.label}</span>;
     case "link":
       return (
-        <a
-          href={node.href}
-          target="_blank"
-          rel="noreferrer"
-          {...stylex.props(styles.link)}
-        >
+        <SlackLink href={node.href} look={stylex.props(styles.link)}>
           {node.label}
-        </a>
+        </SlackLink>
       );
   }
 }
@@ -124,14 +120,12 @@ function RichRun({ node }: { node: RichInline }): ReactNode {
       );
     case "link":
       return (
-        <a
+        <SlackLink
           href={node.url}
-          target="_blank"
-          rel="noreferrer"
-          {...stylex.props(styles.link, richStyles(node.style))}
+          look={stylex.props(styles.link, richStyles(node.style))}
         >
           {node.text}
-        </a>
+        </SlackLink>
       );
     case "user":
       return (
@@ -198,8 +192,6 @@ function CodeBlock({ text }: { text: string }) {
   return (
     <div {...stylex.props(styles.codeBlock, codeBlockMarker)}>
       <pre {...stylex.props(styles.pre)}>{text}</pre>
-      {/* ui-audit-keep: Slack reveals a code block's copy on hover; touch
-          screens always show it. */}
       <div {...stylex.props(styles.copy)}>
         <Tooltip label="Copy code">
           <Button
@@ -401,6 +393,7 @@ const styles = stylex.create({
     position: "absolute",
     top: space.s4,
     right: space.s4,
+    // ui-audit-keep: Slack reveals a code block's copy on hover; touch always shows it.
     opacity: {
       default: 0,
       [media.touch]: 1,

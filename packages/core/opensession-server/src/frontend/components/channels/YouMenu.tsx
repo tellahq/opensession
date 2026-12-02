@@ -11,7 +11,6 @@ import { scheduledWhen } from "../../../shared/slack-scheduled";
 import * as stylex from "@stylexjs/stylex";
 import { Button } from "../../ui/button";
 import { focusStyles } from "../../ui/focus-styles";
-import { classString } from "../../ui/sx";
 import {
   color,
   controlHeight,
@@ -29,7 +28,7 @@ import { ListRow } from "../../ui/list-row";
 import { Dot } from "../../ui/status";
 import { toast } from "../../ui/toast";
 import { Tooltip } from "../../ui/tooltip";
-import { IconMoon, IconSmile, IconX } from "../icons";
+import { IconBellOff, IconMoon, IconSmile, IconX } from "../icons";
 import { UserAvatar } from "../UserAvatar";
 import { StatusDialog, type CurrentStatus } from "./StatusDialog";
 
@@ -82,7 +81,10 @@ export function YouMenu({
     if (ok) load();
   };
   const clears = self.statusExpiresAt
-    ? `Until ${scheduledWhen(self.statusExpiresAt).replace(/^(Today|Tomorrow)/, (day) => day.toLowerCase())}`
+    ? `Until ${until(self.statusExpiresAt)}`
+    : "";
+  const paused = self.pausedUntil
+    ? `Notifications paused until ${until(self.pausedUntil)}`
     : "";
   const avatar = (
     <span {...stylex.props(styles.avatar)}>
@@ -121,9 +123,11 @@ export function YouMenu({
               <span {...stylex.props(styles.truncate, styles.meta)}>
                 {hasStatus
                   ? `${person.statusEmoji ?? ""} ${person.statusText ?? ""}`.trim()
-                  : active
-                    ? "Active, set a status"
-                    : "Away, set a status"}
+                  : paused
+                    ? paused
+                    : active
+                      ? "Active, set a status"
+                      : "Away, set a status"}
               </span>
             </span>
           </Menu.Trigger>
@@ -147,7 +151,7 @@ export function YouMenu({
               name={person.name}
               image={person.avatarUrl}
               size={36}
-              className={classString(styles.shrink0)}
+              xstyle={styles.shrink0}
               style={{ borderRadius: radius.lg }}
             />
             <div {...stylex.props(styles.names)}>
@@ -164,6 +168,12 @@ export function YouMenu({
               </span>
             </div>
           </div>
+          {paused && (
+            <div {...stylex.props(styles.paused)}>
+              {PAUSED_ICON}
+              <span {...stylex.props(styles.truncate)}>{paused}</span>
+            </div>
+          )}
           {hasStatus && (
             <div {...stylex.props(styles.status)}>
               <span {...stylex.props(styles.truncate, styles.statusText)}>
@@ -214,6 +224,15 @@ export function YouMenu({
     </>
   );
 }
+
+/** "9:41 AM" today, "tomorrow at 9:00 AM" or "Fri, Dec 4 at 9:00 AM". */
+function until(seconds: number): string {
+  return scheduledWhen(seconds)
+    .replace(/^Today at /, "")
+    .replace(/^Tomorrow/, "tomorrow");
+}
+
+const PAUSED_ICON = <IconBellOff size={20} />;
 
 const styles = stylex.create({
   avatar: { position: "relative", display: "flex", flexShrink: 0 },
@@ -286,6 +305,17 @@ const styles = stylex.create({
     paddingBottom: space.s8,
   },
   statusText: { fontSize: text.label, color: color.fg },
+  /** Slack's Do Not Disturb, as Slack's menu shows it under your name. */
+  paused: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s6,
+    paddingInline: space.s12,
+    paddingBottom: space.s8,
+    fontSize: text.meta,
+    color: color.dim,
+  },
   clears: {
     fontSize: text.meta,
     fontWeight: weight.regular,

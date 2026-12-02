@@ -41,6 +41,7 @@ import {
   sinceLabel,
   spansYears,
   storedViewFor,
+  zoomRange,
   suggestedQuestions,
   type StoredView,
 } from "../lib/chartmogul-view";
@@ -51,17 +52,7 @@ import {
   resolveNewSessionModel,
 } from "../lib/default-model-pref";
 import { errorMessage } from "../lib/error-message";
-import {
-  parseMinibarItems,
-  setMinibarItemShown,
-  useMinibarItems,
-} from "../lib/minibar-pref";
 import type { PageAskRequest } from "../lib/page-ask";
-import {
-  onSidebarToolsChanged,
-  readHiddenSidebarTools,
-  setSidebarToolVisible,
-} from "../lib/sidebar-tools";
 import { chartmogulMedia, chartmogulScale } from "../lib/chartmogul.stylex";
 import { analyticsScale, pageMedia } from "../lib/pages.stylex";
 import { viewerScrim } from "../lib/viewer.stylex";
@@ -73,7 +64,6 @@ import { MENU_ICON, Menu } from "../ui/menu";
 import { EmptyState, InlineAlert, Skeleton, SkeletonBar } from "../ui/state";
 import { Dot } from "../ui/status";
 import { toast } from "../ui/toast";
-import { Tooltip } from "../ui/tooltip";
 import {
   blur,
   color,
@@ -91,14 +81,13 @@ import {
 } from "../ui/tokens.stylex";
 import { Page } from "../ui/page";
 import { Composer } from "./Composer";
+import { PinToSidebarButton } from "./PinToSidebarButton";
 import {
   IconArrowUpRight,
   IconChart,
-  IconCheck,
   IconDotsHorizontal,
   IconKey,
   IconLogOut,
-  IconPin,
   IconRefresh,
 } from "./icons";
 import {
@@ -264,7 +253,6 @@ const styles = stylex.create({
     borderTopColor: color.line,
   },
   pushEnd: { marginInlineStart: "auto" },
-  ghostValue: { marginTop: space.s8 },
   ghostPlot: { position: "relative", marginTop: space.s16 },
   ghostGrid: {
     position: "absolute",
@@ -446,6 +434,10 @@ function writeStoredView(view: StoredView) {
   }
 }
 
+/** The charts that raise the same reading together: hover a month on one
+ *  and every card shows it. */
+const SYNC = "chartmogul";
+
 /** The bucket every chart on the page counts by, as the bar's other
  *  pickers are: a quiet button naming the choice, a menu of the rest.
  *  Only the buckets that chart the span well are offered. */
@@ -495,29 +487,6 @@ function IntervalMenu({
       </Menu.Popup>
     </Menu.Root>
   );
-}
-
-/** Whether ChartMogul has a place of its own in your navigation: the
- *  minibar on desktop, the tools list on phones. */
-function usePinned(): [boolean, (pinned: boolean) => void] {
-  const minibarShown = !useIsPhone();
-  const minibar = parseMinibarItems(useMinibarItems());
-  const [toolShown, setToolShown] = useState(
-    () => !readHiddenSidebarTools().has("chartmogul"),
-  );
-  useEffect(
-    () =>
-      onSidebarToolsChanged(() =>
-        setToolShown(!readHiddenSidebarTools().has("chartmogul")),
-      ),
-    [],
-  );
-  const pinned = minibarShown ? minibar.has("chartmogul") : toolShown;
-  const setPinned = (next: boolean) => {
-    if (minibarShown) setMinibarItemShown("chartmogul", next);
-    else setSidebarToolVisible("chartmogul", next);
-  };
-  return [pinned, setPinned];
 }
 
 function ConnectForm({
@@ -804,11 +773,7 @@ function DashboardSkeleton() {
         {TILE_LABELS.map((width) => (
           <VizCard key={width} xstyle={styles.tilePad}>
             <SkeletonBar width={width} />
-            <SkeletonBar
-              width="72%"
-              xstyle={styles.ghostValue}
-              style={{ height: 22 }}
-            />
+            <SkeletonBar width="72%" line="figure" />
             <SkeletonBar width="48%" line="supporting" />
           </VizCard>
         ))}
@@ -824,7 +789,16 @@ function DashboardSkeleton() {
   );
 }
 
-function Dashboard({ summary }: { summary: ChartMogulSummary }) {
+function Dashboard({
+  summary,
+  onRange,
+}: {
+  summary: ChartMogulSummary;
+  /** A stretch dragged out on a chart: the page zooms to it. */
+  onRange: (from: string, to: string) => void;
+}) {
+  const zoom = (first: string, last: string) =>
+    onRange(...zoomRange(first, last, summary, todayIsoDay()));
   const money = moneyFormat(summary.account.currency);
   const { points, movements, interval } = summary;
   const dates = points.map((point) => point.date);
@@ -924,6 +898,9 @@ function Dashboard({ summary }: { summary: ChartMogulSummary }) {
           >
             <LineChart
               label="MRR over time"
+              onZoom={zoom}
+              lastInProgress={partial}
+              sync={SYNC}
               labels={dates}
               series={[{ label: "MRR", color: slot(1) }]}
               values={mrr.values}
@@ -943,6 +920,7 @@ function Dashboard({ summary }: { summary: ChartMogulSummary }) {
         >
           <MovementChart
             label="Net MRR movements over time"
+            sync={SYNC}
             labels={movements.map((m) => m.date)}
             gains={gains}
             losses={losses}
@@ -965,6 +943,9 @@ function Dashboard({ summary }: { summary: ChartMogulSummary }) {
         <ChartCard title="Customers" subtitle="Paying customers">
           <LineChart
             label="Customers over time"
+            onZoom={zoom}
+            lastInProgress={partial}
+            sync={SYNC}
             labels={dates}
             series={[{ label: "Customers", color: slot(5) }]}
             values={customers.values}
@@ -977,6 +958,9 @@ function Dashboard({ summary }: { summary: ChartMogulSummary }) {
         <ChartCard title="ARPA" subtitle="Average revenue per account">
           <LineChart
             label="ARPA over time"
+            onZoom={zoom}
+            lastInProgress={partial}
+            sync={SYNC}
             labels={dates}
             series={[{ label: "ARPA", color: slot(7) }]}
             values={arpa.values}
@@ -994,6 +978,8 @@ function Dashboard({ summary }: { summary: ChartMogulSummary }) {
         >
           <LineChart
             label="Churn rates over time"
+            onZoom={zoom}
+            sync={SYNC}
             labels={wholeDates}
             series={churnSeries}
             values={whole.map((p) => [p.customerChurnRate, p.mrrChurnRate])}
@@ -1139,12 +1125,7 @@ export function ChartMogul({
   const [loading, setLoading] = useState(false);
   const [reload, setReload] = useState(0);
   const [changingKey, setChangingKey] = useState(false);
-  const [pinned, setPinned] = usePinned();
   const isPhone = useIsPhone();
-  const togglePinned = () => {
-    setPinned(!pinned);
-    toast(pinned ? "Removed from your sidebar" : "Added to your sidebar");
-  };
   const [askHeight, setAskHeight] = useState(0);
 
   useEffect(() => {
@@ -1255,24 +1236,7 @@ export function ChartMogul({
       // title, so the pickers keep the row under it to themselves.
       action={
         <>
-          <Tooltip
-            label={
-              pinned
-                ? "In your sidebar. Click to remove it."
-                : "Keep ChartMogul one click away"
-            }
-          >
-            <Button
-              variant="ghost"
-              size="md"
-              icon={pinned ? <IconCheck size={20} /> : <IconPin size={20} />}
-              aria-pressed={pinned}
-              aria-label={isPhone ? "Add to sidebar" : undefined}
-              onClick={togglePinned}
-            >
-              {isPhone ? null : pinned ? "In sidebar" : "Add to sidebar"}
-            </Button>
-          </Tooltip>
+          <PinToSidebarButton page="chartmogul" name="ChartMogul" />
           {status?.connected && (
             <Menu.Root>
               <Menu.Trigger
@@ -1368,7 +1332,7 @@ export function ChartMogul({
             {live && !summary && !error && <DashboardSkeleton />}
             {live && summary && (
               <div {...stylex.props(styles.fade, loading && styles.loading)}>
-                <Dashboard summary={summary} />
+                <Dashboard summary={summary} onRange={setRange} />
               </div>
             )}
           </div>

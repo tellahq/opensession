@@ -10,6 +10,7 @@ import {
 import { HuddleDock } from "./components/huddle/HuddleDock";
 import { AppMobileHeader } from "./components/AppMobileHeader";
 import { AppSessionPane } from "./components/AppSessionPane";
+import { PanelTabDropPreview } from "./components/session/PanelTabDropPreview";
 import { AppShell } from "./components/AppShell";
 import { AppSidebar } from "./components/AppSidebar";
 import { PaneTopRow } from "./components/shell/PaneTopRow";
@@ -21,7 +22,9 @@ import {
   Archived,
   ChartMogul,
   Meetings,
+  Roadmap,
   CatchUpDeck,
+  NeedsYouPage,
   Databases,
   Feed,
   FirstMile,
@@ -58,6 +61,7 @@ import {
   UserGate,
   getCurrentUser,
   useCurrentUser,
+  useManagesOrganization,
 } from "./components/UserPicker";
 import { useActiveSession } from "./hooks/useActiveSession";
 import { useAppDocumentInteractions } from "./hooks/useAppDocumentInteractions";
@@ -90,13 +94,12 @@ import { buildAppCommandActions } from "./components/app-command-actions";
 import {
   parseRoute,
   routePath,
-  isToolView,
+  isLibraryPageRoute,
   settingsRoute,
   settingsSectionOf,
   type Route,
 } from "./lib/app-route";
 import { useDeskShowNavigation } from "./hooks/useDeskShowNavigation";
-import { ensureDesk } from "./lib/desk";
 import {
   appContentStyles as styles,
   appShellStyles as shell,
@@ -494,13 +497,8 @@ export function AppContent({
     startNewSessionCreate(draft);
   };
 
-  // The Desk heads the sessions list; ⌘J and the command menu open it too.
-  const openDesk = () => {
-    ensureDesk().then(
-      (id) => navigate({ view: "session", id }),
-      () => showToast("Couldn't open the Desk"),
-    );
-  };
+  // Needs you heads the sessions list; ⌘J and the command menu open it too.
+  const openNeedsYou = () => navigate({ view: "needsyou" });
   const copyLinkPathRef = useAppGlobalHotkeys({
     commandMenuRef,
     paletteOpenRef,
@@ -509,10 +507,10 @@ export function AppContent({
     toggleSidebarCollapsed,
     showToast,
     setShortcutsOpen,
-    openDesk,
+    openNeedsYou,
   });
 
-  const { listedSession, currentSession } = useActiveSession({
+  const { listedSession, currentSession, splashUp } = useActiveSession({
     route,
     sessions,
     optimisticSession,
@@ -818,6 +816,7 @@ export function AppContent({
     openFeedItemWorkspace,
     openTicketWorkspace,
     openReviewForSession,
+    openSessionChat,
   } = workspacePanes;
 
   useDeskShowNavigation({
@@ -1009,8 +1008,10 @@ export function AppContent({
     navigate({ view: "session", id });
   };
   const currentTheme = effectiveTheme();
+  const managesOrganization = useManagesOrganization();
   const commandActions = buildAppCommandActions({
     currentSession,
+    managesOrganization,
     currentTheme,
     copyLinkPath,
     isPhone,
@@ -1027,7 +1028,7 @@ export function AppContent({
     reopenLastArchived,
     toggleSidebarCollapsed,
     showToast,
-    openDesk,
+    openNeedsYou,
   });
   const openSession = (id: string, created?: UnifiedSession | null) => {
     // Opening a session means foregrounding its chat tab. Callers inside a
@@ -1249,8 +1250,10 @@ export function AppContent({
     openChartMogul: () => navigate({ view: "chartmogul" }),
     openMeetings: (id) =>
       navigate(id ? { view: "meetings", id } : { view: "meetings" }),
+    openRoadmap: (target) => navigate({ view: "roadmap", ...target }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
+    openNeedsYou,
     openChannels: (id, thread) =>
       navigate(
         id && thread ? { view: "channels", id, thread } : channelsRoute(id),
@@ -1258,6 +1261,7 @@ export function AppContent({
     openSession,
     openWorkspace,
     openSessionReview: openReviewForSession,
+    openSessionChat,
     openTicket: openTicketWorkspace,
     openFeedItem: openFeedItemWorkspace,
     openPr: (repo, branch) => navigate({ view: "pr", repo, branch }),
@@ -1475,6 +1479,7 @@ export function AppContent({
                       )}
                     </TopBar>
                   </PaneTopRow>
+                  <PanelTabDropPreview />
                   {splitDropSide && (
                     <div
                       {...stylex.props(
@@ -1573,9 +1578,6 @@ export function AppContent({
                           { replace: true },
                         )
                       }
-                      onBack={() =>
-                        navigate({ view: "reports" }, { replace: true })
-                      }
                       onOpenSession={(id) => navigate({ view: "session", id })}
                       onOpenSupport={(threadId) =>
                         navigate({ view: "support", threadId })
@@ -1605,7 +1607,15 @@ export function AppContent({
                     <ChartMogul connected={connected} onAsk={askFromPage} />
                   ) : route.view === "meetings" ? (
                     <Meetings noteId={route.id} navigate={navigate} />
-                  ) : !settingsActive && isToolView(route.view) ? (
+                  ) : route.view === "roadmap" ? (
+                    <Roadmap
+                      tab={route.tab ?? "plan"}
+                      selected={route.id}
+                      navigate={navigate}
+                      onAsk={askFromPage}
+                      addHandler={addHandler}
+                    />
+                  ) : !settingsActive && isLibraryPageRoute(route) ? (
                     // The new layout: these are pages of the app, not Settings.
                     <ToolPage route={route} navigate={navigate} pane />
                   ) : route.view === "feed" ? (
@@ -1672,6 +1682,13 @@ export function AppContent({
                     />
                   ) : route.view === "channels" ? (
                     <ChannelsPage route={route} navigate={navigate} />
+                  ) : route.view === "needsyou" ? (
+                    <NeedsYouPage
+                      sessions={sessions}
+                      send={send}
+                      connected={connected}
+                      onOpenSession={(id) => navigate({ view: "session", id })}
+                    />
                   ) : route.view === "catchup" ? (
                     <CatchUpDeck
                       sessions={sessions}
@@ -1751,10 +1768,17 @@ export function AppContent({
                             );
                           }
                           // Opening an existing session is the common wait
-                          // and it is short: a bare accent arc says enough.
+                          // and it is short: a bare accent arc, centred in
+                          // the pane, says enough. While the launch logo is
+                          // still up it already says it, so nothing joins it.
                           if (isLoading && route.id !== pendingSessionId) {
+                            if (splashUp) return null;
                             return (
-                              <div role="status" aria-label="Loading session">
+                              <div
+                                role="status"
+                                aria-label="Loading session"
+                                {...stylex.props(styles.sessionLoading)}
+                              >
                                 <PageLoader
                                   weight={3}
                                   xstyle={styles.sessionLoader}

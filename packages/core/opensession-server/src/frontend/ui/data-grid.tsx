@@ -9,11 +9,17 @@
  * server that orders them. Numbers sit on the right in tabular figures, a
  * NULL is named rather than left blank, and long text truncates on the cell
  * with the whole value on hover, so a wide row never sets the page's width.
+ *
+ * A grid is part of the page, not a panel floating on it: it runs edge to
+ * edge across the column it is given, rows parted by hairlines, its first
+ * and last values on the page's gutter, so it lines up with the text above
+ * it. It hugs its rows, with the caller's count or pager right under the
+ * last one, and scrolls in place once the rows outgrow the column.
  */
 
 import React from "react";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "./sx";
+import type { StyleXStyles } from "@stylexjs/stylex";
 import {
   color,
   corner,
@@ -33,7 +39,16 @@ const RULE = {
 } as const;
 
 const styles = stylex.create({
-  scroller: { minHeight: 0, minWidth: 0, flex: "1", overflow: "auto" },
+  // Hugs its rows, and stops at the column's foot, where the rows scroll
+  // in place instead.
+  frame: {
+    display: "flex",
+    minHeight: 0,
+    minWidth: 0,
+    flex: "0 1 auto",
+    flexDirection: "column",
+  },
+  scroller: { minHeight: 0, minWidth: 0, flex: "1 1 auto", overflow: "auto" },
   table: {
     width: "max-content",
     minWidth: "100%",
@@ -62,9 +77,19 @@ const styles = stylex.create({
     ...RULE,
     whiteSpace: "nowrap",
     paddingInline: space.s12,
-    paddingBlock: space.s6,
+    paddingTop: space.s12,
+    paddingBottom: space.s8,
+    fontSize: text.meta,
     fontWeight: weight.medium,
-    color: color.dim,
+    color: color.faint,
+  },
+  // The outer columns sit on the page's gutter, so the first and last values
+  // line up with the text and controls above the grid and the foot below.
+  edgeStart: {
+    paddingInlineStart: { default: space.s16, [media.phone]: space.s12 },
+  },
+  edgeEnd: {
+    paddingInlineEnd: { default: space.s16, [media.phone]: space.s12 },
   },
   left: { textAlign: "left" },
   right: { textAlign: "right" },
@@ -77,6 +102,7 @@ const styles = stylex.create({
     backgroundColor: color.transparent,
     paddingInline: space.s4,
     paddingBlock: space.s2,
+    font: "inherit",
     color: {
       default: "inherit",
       ":hover": { default: null, [media.hover]: color.fg },
@@ -95,9 +121,24 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
     paddingInline: space.s12,
-    paddingBlock: space.s6,
+    paddingBlock: space.s8,
     verticalAlign: "top",
     color: color.fg,
+  },
+  foot: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s12,
+    paddingInlineStart: { default: space.s16, [media.phone]: space.s12 },
+    paddingInlineEnd: { default: space.s8, [media.phone]: space.s4 },
+    paddingTop: space.s6,
+    // On a phone the foot is the screen's last line: clear the home bar.
+    paddingBottom: { default: space.s6, [media.phone]: geometry.pagePadBottom },
+    fontSize: text.meta,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
   },
   numeric: { textAlign: "right", fontVariantNumeric: "tabular-nums" },
   null: { fontStyle: "italic", color: color.faint },
@@ -116,7 +157,8 @@ export function DataGrid({
   rows,
   sort,
   onSort,
-  className,
+  footer,
+  xstyle,
 }: {
   columns: string[];
   rows: DataGridCell[][];
@@ -124,7 +166,14 @@ export function DataGrid({
   sort?: DataGridSort;
   /** Present when the caller can reorder; header cells become buttons. */
   onSort?: (sort: DataGridSort) => void;
-  className?: string;
+  /** The grid's foot: a count, a pager. Pinned while the rows scroll. */
+  footer?: React.ReactNode;
+  /** Where the card sits; by default it hugs its rows up to the column's height. */
+  xstyle?: StyleXStyles<{
+    flex?: string | number | null;
+    margin?: string | number | null;
+    marginTop?: string | number | null;
+  }>;
 }) {
   // A column is numeric when every present value in it is a number, so a
   // column of ids lines up on the right and a column of names on the left.
@@ -146,83 +195,93 @@ export function DataGrid({
     });
   };
   return (
-    <div {...sx(styles.scroller, className)}>
-      <table {...stylex.props(styles.table)}>
-        <thead {...stylex.props(styles.head)}>
-          <tr>
-            {columns.map((column, index) => {
-              const active = sort?.column === column;
-              const label = (
-                <span {...stylex.props(styles.headLabel)}>
-                  <span {...stylex.props(styles.truncate)}>{column}</span>
-                  {active &&
-                    (sort.dir === "asc" ? (
-                      <IconArrowUp
-                        size={14}
-                        dense
-                        {...stylex.props(styles.arrow)}
-                      />
+    <div {...stylex.props(styles.frame, xstyle)}>
+      <div {...stylex.props(styles.scroller)}>
+        <table {...stylex.props(styles.table)}>
+          <thead {...stylex.props(styles.head)}>
+            <tr>
+              {columns.map((column, index) => {
+                const active = sort?.column === column;
+                const label = (
+                  <span {...stylex.props(styles.headLabel)}>
+                    <span {...stylex.props(styles.truncate)}>{column}</span>
+                    {active &&
+                      (sort.dir === "asc" ? (
+                        <IconArrowUp
+                          size={14}
+                          dense
+                          {...stylex.props(styles.arrow)}
+                        />
+                      ) : (
+                        <IconArrowDown
+                          size={14}
+                          dense
+                          {...stylex.props(styles.arrow)}
+                        />
+                      ))}
+                  </span>
+                );
+                return (
+                  <th
+                    key={column}
+                    scope="col"
+                    aria-sort={
+                      active
+                        ? sort.dir === "asc"
+                          ? "ascending"
+                          : "descending"
+                        : undefined
+                    }
+                    {...stylex.props(
+                      styles.th,
+                      numeric[index] ? styles.right : styles.left,
+                      index === 0 && styles.edgeStart,
+                      index === columns.length - 1 && styles.edgeEnd,
+                    )}
+                  >
+                    {onSort ? (
+                      <button
+                        type="button"
+                        {...stylex.props(styles.sort)}
+                        onClick={() => toggle(column)}
+                      >
+                        {label}
+                      </button>
                     ) : (
-                      <IconArrowDown
-                        size={14}
-                        dense
-                        {...stylex.props(styles.arrow)}
-                      />
-                    ))}
-                </span>
-              );
-              return (
-                <th
-                  key={column}
-                  scope="col"
-                  aria-sort={
-                    active
-                      ? sort.dir === "asc"
-                        ? "ascending"
-                        : "descending"
-                      : undefined
-                  }
-                  {...stylex.props(
-                    styles.th,
-                    numeric[index] ? styles.right : styles.left,
-                  )}
-                >
-                  {onSort ? (
-                    <button
-                      type="button"
-                      {...stylex.props(styles.sort)}
-                      onClick={() => toggle(column)}
-                    >
-                      {label}
-                    </button>
-                  ) : (
-                    label
-                  )}
-                </th>
-              );
-            })}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, rowIndex) => (
-            <tr key={rowIndex} {...stylex.props(styles.row)}>
-              {row.map((cell, index) => (
-                <td
-                  key={index}
-                  {...stylex.props(styles.td, numeric[index] && styles.numeric)}
-                  title={cell === null ? undefined : String(cell)}
-                >
-                  {cell === null ? (
-                    <span {...stylex.props(styles.null)}>NULL</span>
-                  ) : (
-                    String(cell)
-                  )}
-                </td>
-              ))}
+                      label
+                    )}
+                  </th>
+                );
+              })}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((row, rowIndex) => (
+              <tr key={rowIndex} {...stylex.props(styles.row)}>
+                {row.map((cell, index) => (
+                  <td
+                    key={index}
+                    {...stylex.props(
+                      styles.td,
+                      numeric[index] && styles.numeric,
+                      index === 0 && styles.edgeStart,
+                      index === row.length - 1 && styles.edgeEnd,
+                    )}
+                    title={cell === null ? undefined : String(cell)}
+                  >
+                    {cell === null ? (
+                      <span {...stylex.props(styles.null)}>NULL</span>
+                    ) : (
+                      String(cell)
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {footer && <div {...stylex.props(styles.foot)}>{footer}</div>}
     </div>
   );
 }

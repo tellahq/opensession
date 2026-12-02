@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { useManagesOrganization } from "./UserPicker";
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../ui/button";
 import { Field, Input } from "../ui/input";
@@ -110,6 +111,8 @@ export function ReposSection({
   compact?: boolean;
   showLifecycleStatus?: boolean;
 }) {
+  // A Member sees the repositories; adding and changing them is an admin's.
+  const manages = useManagesOrganization();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pendingRepo, setPendingRepo] = useState<PendingRepo | null>(null);
   const [pickerError, setPickerError] = useState<string | null>(null);
@@ -143,14 +146,18 @@ export function ReposSection({
           the default-repository card and keeps the group's own gap. */}
       <SettingsGroupLabel
         actions={
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={pendingRepo !== null}
-            onClick={() => setPickerOpen(true)}
-          >
-            {pendingRepo ? PENDING_VERB[pendingRepo.action] : "Add repository"}
-          </Button>
+          manages && (
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={pendingRepo !== null}
+              onClick={() => setPickerOpen(true)}
+            >
+              {pendingRepo
+                ? PENDING_VERB[pendingRepo.action]
+                : "Add repository"}
+            </Button>
+          )
         }
       >
         {repos.length === 0
@@ -221,12 +228,14 @@ export function ReposSection({
                 )}
                 {/* Same ⋯ menu as the settings page: a compact row is still a
 								    repo someone may need to repoint or re-mode. */}
-                <RepoActionsMenu
-                  repo={repo}
-                  appearance={appearance.get(repo.id)}
-                  onChanged={onChanged}
-                  onRepoUpdated={onRepoUpdated}
-                />
+                {manages && (
+                  <RepoActionsMenu
+                    repo={repo}
+                    appearance={appearance.get(repo.id)}
+                    onChanged={onChanged}
+                    onRepoUpdated={onRepoUpdated}
+                  />
+                )}
               </SettingRow>
             );
           })
@@ -259,13 +268,14 @@ function RepositoryRow({
   onOpen?: () => void;
 }) {
   const lifecycle = repoLifecycleState(repo);
+  const manages = useManagesOrganization();
 
   if (onOpen)
     return (
       <ListRow
         variant="bare"
         onClick={onOpen}
-        {...stylex.props(styles.openRow, focusStyles.ringInset)}
+        xstyle={[styles.openRow, focusStyles.ringInset]}
       >
         <RepoTile name={repo.id} size={28} />
         <span {...stylex.props(styles.openRowTitle)} title={repo.path}>
@@ -306,12 +316,14 @@ function RepositoryRow({
         <span {...stylex.props(styles.chipDesktop)}>
           <StateChip tone={lifecycle.tone} label={lifecycle.label} />
         </span>
-        <RepoActionsMenu
-          repo={repo}
-          appearance={appearance}
-          onChanged={onChanged}
-          onRepoUpdated={onRepoUpdated}
-        />
+        {manages && (
+          <RepoActionsMenu
+            repo={repo}
+            appearance={appearance}
+            onChanged={onChanged}
+            onRepoUpdated={onRepoUpdated}
+          />
+        )}
       </div>
     </SettingRow>
   );
@@ -1473,6 +1485,8 @@ const styles = stylex.create({
   alertClose: { marginTop: space.s6 },
   /** A repo row that opens its page: ListRow's row, edge to edge. */
   openRow: {
+    // The button's own line, which Settings retunes.
+    lineHeight: leading.normal,
     display: "flex",
     width: "100%",
     minWidth: 0,

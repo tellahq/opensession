@@ -40,7 +40,7 @@ import {
   space,
   stroke,
 } from "../../ui/tokens.stylex";
-import { minibarScale } from "../../lib/shell.stylex";
+import { bubbleHostMarker, minibarScale } from "../../lib/shell.stylex";
 import {
   ContextMenu,
   Menu,
@@ -166,7 +166,7 @@ function PlaceGlyph({
   return (
     <span {...stylex.props(styles.glyph)}>
       {icon}
-      {unread && !badged && <Dot tone="accent" xstyle={styles.unreadDot} />}
+      {unread && !badged && <Dot tone="red" xstyle={styles.unreadDot} />}
     </span>
   );
 }
@@ -196,6 +196,7 @@ function PlaceButton({
   active,
   unread = false,
   onClick,
+  onWarm,
   icon,
   badged,
 }: {
@@ -204,6 +205,8 @@ function PlaceButton({
   /** Something new waits there. */
   unread?: boolean;
   onClick: () => void;
+  /** A hover: start loading what the click opens. */
+  onWarm?: () => void;
   icon: ReactNode;
   badged?: boolean;
 }) {
@@ -216,9 +219,14 @@ function PlaceButton({
         aria-label={unread ? `${label}, new activity` : label}
         // Lights the tile: Button's lit state covers the place you are in.
         aria-current={active ? "page" : undefined}
+        // A bubble reads its tile's hover, press and open state; and as its
+        // own plate it drops the tile's wash (base-global.css).
+        xstyle={badged ? bubbleHostMarker : undefined}
+        data-bubble-host={badged ? "" : undefined}
         // Called bare: a navigation action handed the click event would read
         // it as its own optional argument.
         onClick={() => onClick()}
+        onPointerEnter={onWarm}
       />
     </Tooltip>
   );
@@ -354,8 +362,8 @@ export function Minibar({
   const supportIsPage = useSupportIsPage();
   const iconStyle = useMinibarIconsPref();
   // A place's glyph, or its bubble under the Bubbly minibar icons setting.
-  // A bubble carries its own badge: the accent dot vanished against a
-  // bubble of the accent's own hue.
+  // A bubble carries its own glossy badge; a flat glyph gets the plain red
+  // dot, like the bell.
   const bubbly = (id: string) => iconStyle !== "flat" && isBubblePlace(id);
   const glyph = (id: string, flat: ReactNode, unread: boolean) =>
     iconStyle !== "flat" && isBubblePlace(id) ? (
@@ -434,6 +442,9 @@ export function Minibar({
               // The inbox lives in Activity, so its unread notifications do.
               unread={unread(item)}
               onClick={() => open(item)}
+              // Not when it is the place on screen: the click changes
+              // nothing then.
+              onWarm={place === item.place ? undefined : item.warm}
               icon={glyph(item.id, item.icon, unread(item))}
               badged={bubbly(item.id)}
             />

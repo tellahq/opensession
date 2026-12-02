@@ -275,6 +275,7 @@ import {
   sessionRepoIds,
   sessionWorkspaceIsRemote,
 } from "./session-repos";
+import { roadmapNoteForTurn } from "./roadmap-context";
 import {
   automationSessionMcp,
   interactiveMcpServers,
@@ -3328,6 +3329,20 @@ async function runSessionPromptInner(
       sessionWorkspaceIsRemote(session),
     );
     if (memoryContext) prompt = `${memoryContext}\n\n${prompt}`;
+  }
+
+  // Where the company is going (Library → Roadmap), and the plan of the
+  // product whose repository this is, so the agent can weigh its work
+  // against it. Sent when it changed since this session last saw
+  // it, not every turn. Not for automation or Plain discussion runs, whose
+  // replies can reach outside the team.
+  if (!isAutomationSession && !session.plainDiscussionId) {
+    const roadmapNote = await roadmapNoteForTurn(
+      session.id,
+      session.mode === "scratch" ? [] : await sessionRepoIds(session),
+    );
+    if (roadmapNote)
+      prompt = `${wrapContext(roadmapNote, "roadmap")}\n\n${prompt}`;
   }
 
   // @session:<id> mentions → footer resolving them for the agent's

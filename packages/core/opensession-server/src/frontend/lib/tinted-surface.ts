@@ -32,9 +32,8 @@
  * · A note bubble in the transcript is also `transparent`: it tints the page it
  *   sits on.
  *
- * Returned as a raw colour rather than a utility because every caller hands the
- * value to inline style or a custom property, and Tailwind cannot compile a
- * colour it only sees at runtime.
+ * Returned as a raw colour because every caller hands the value to inline
+ * style or a custom property: it is only known at runtime.
  */
 
 function tint(ink: string, percent: number, base: string): string {

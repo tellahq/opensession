@@ -96,3 +96,45 @@ export function sidebarPersonSessions(
 
   return Array.from(groups.values());
 }
+
+export interface SidebarRepoPeople {
+  repo: string;
+  groups: SidebarPersonSessions[];
+}
+
+/**
+ * The same people, split into one list per repo: Team's "Split by repo". A
+ * person working in two repos appears under both, each time with only that
+ * repo's sessions. The busiest repo leads; people keep their incoming order
+ * inside each repo.
+ */
+export function personGroupsByRepo(
+  groups: SidebarPersonSessions[],
+  repoOf: (session: UnifiedSession) => string,
+): SidebarRepoPeople[] {
+  const repos = new Map<string, Map<string, SidebarPersonSessions>>();
+  for (const group of groups) {
+    for (const session of group.activeSessions) {
+      const repo = repoOf(session);
+      let people = repos.get(repo);
+      if (!people) {
+        people = new Map();
+        repos.set(repo, people);
+      }
+      let person = people.get(group.key);
+      if (!person) {
+        person = { key: group.key, label: group.label, activeSessions: [] };
+        people.set(group.key, person);
+      }
+      person.activeSessions.push(session);
+    }
+  }
+  const count = (people: SidebarPersonSessions[]) =>
+    people.reduce((total, group) => total + group.activeSessions.length, 0);
+  return Array.from(repos, ([repo, people]) => ({
+    repo,
+    groups: Array.from(people.values()),
+  })).sort(
+    (a, b) => count(b.groups) - count(a.groups) || a.repo.localeCompare(b.repo),
+  );
+}

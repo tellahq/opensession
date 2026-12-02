@@ -45,3 +45,47 @@ export function decodeDrafts(raw: string | null): ChannelDraft[] {
     })
     .sort((a, b) => b.at - a.at);
 }
+
+/** The ui-pref drafts follow you across devices in. */
+export const DRAFTS_PREF = "channel-drafts";
+/** The server's cap on a long pref value. */
+export const DRAFTS_PREF_MAX = 16_384;
+
+export interface SyncedDrafts {
+  /** When the list last changed, in ms: the newer list wins. */
+  at: number;
+  drafts: ChannelDraft[];
+}
+
+/** The list as stored on the server: the newest drafts that fit. */
+export function encodeSynced(
+  drafts: readonly ChannelDraft[],
+  at: number,
+  max = DRAFTS_PREF_MAX,
+): string {
+  const kept = [...drafts].sort((a, b) => b.at - a.at);
+  let raw = JSON.stringify({ at, drafts: kept });
+  while (raw.length > max && kept.length) {
+    kept.pop();
+    raw = JSON.stringify({ at, drafts: kept });
+  }
+  return raw;
+}
+
+const syncedSchema = z.object({ at: z.number(), drafts: z.unknown() });
+
+export function decodeSynced(raw: string | undefined): SyncedDrafts | null {
+  if (!raw) return null;
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  const parsed = syncedSchema.safeParse(json);
+  if (!parsed.success) return null;
+  return {
+    at: parsed.data.at,
+    drafts: decodeDrafts(JSON.stringify(parsed.data.drafts ?? [])),
+  };
+}

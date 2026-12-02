@@ -25,15 +25,48 @@ import {
 } from "../ui/settings";
 import { toast } from "../ui/toast";
 import { color, font, space, text, weight } from "../ui/tokens.stylex";
-import { IconLink, IconPencil, IconTrash } from "./icons";
-import { setupRequest, type TeamMember } from "./setup-shared";
+import { OptionSelect } from "../ui/select";
+import { IconLink, IconLogOut, IconPencil, IconTrash } from "./icons";
+import { setupRequest, type MemberRole, type TeamMember } from "./setup-shared";
 import { UserAvatar } from "./UserAvatar";
-import { useAuthStatus } from "./UserPicker";
+import { useAuthStatus, useManagesOrganization } from "./UserPicker";
 
 // Settings → Setup → Team: the manageable roster. The identity table drives
 // commit attribution, `allowedUsers` MCP scoping, and GitHub sign-in, so each
 // member row stays concise while every identifier remains available in the
 // edit dialog. Add/edit go through a small dialog; remove is confirmed.
+
+const ROLE_LABEL: Record<MemberRole, string> = {
+  owner: "Owner",
+  admin: "Admin",
+  member: "Member",
+};
+
+/** Who is looking, and whether the server checks roles at all (it does
+ *  only with GitHub sign-in, where people can be told apart). */
+type Viewer = { name: string | null; role: MemberRole | null };
+
+/** What the viewer may do to a member, mirroring server/roles.ts so the
+ *  page offers only what the server would accept. */
+function permissions(
+  viewer: Viewer,
+  member: TeamMember,
+  members: TeamMember[],
+) {
+  const manages = viewer.role === "owner" || viewer.role === "admin";
+  const target = member.role ?? "admin";
+  const owners = members.filter((m) => m.role === "owner").length;
+  const changes = manages && (target !== "owner" || viewer.role === "owner");
+  return {
+    // A Member edits only their own entry (routes/setup-team.ts).
+    edit: member.name === viewer.name || manages,
+    changeRole: changes && !(target === "owner" && owners <= 1),
+    // The first owner may be named by an admin; after that only owners.
+    makeOwner: viewer.role === "owner" || (manages && owners === 0),
+    remove: changes && !(target === "owner" && owners <= 1),
+    signOut: member.name === viewer.name || changes,
+  };
+}
 
 type TeamMemberUpdate = Partial<{
   name: string;
@@ -63,8 +96,11 @@ export function TeamSection({
   showCount?: boolean;
 }) {
   const auth = useAuthStatus();
+  const managesTeam = useManagesOrganization();
   const githubAuth = auth?.required === true;
   const [members, setMembers] = useState<TeamMember[] | null>(null);
+  const [viewer, setViewer] = useState<Viewer>({ name: null, role: null });
+  const [rolesEnforced, setRolesEnforced] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [inviteCopied, setInviteCopied] = useState(false);
@@ -76,10 +112,14 @@ export function TeamSection({
 
   const load = useCallback(async () => {
     try {
-      const body = await setupRequest<{ members: TeamMember[] }>(
-        "/api/setup/team",
-      );
+      const body = await setupRequest<{
+        members: TeamMember[];
+        viewer?: Viewer;
+        rolesEnforced?: boolean;
+      }>("/api/setup/team");
       setMembers(body.members);
+      if (body.viewer) setViewer(body.viewer);
+      setRolesEnforced(body.rolesEnforced === true);
       setLoadFailed(false);
     } catch {
       setLoadFailed(true);
@@ -98,6 +138,9 @@ export function TeamSection({
       }>("/api/setup/team/sync-github", { method: "POST" });
       setMembers(body.members);
       setLoadFailed(false);
+      // The import answers with the roster only; who is looking comes from
+      // the ordinary read.
+      void load();
       setGithubOrganization(body.synced ? body.organization : null);
       setGithubSyncError(body.error ?? null);
     } catch {
@@ -132,16 +175,18 @@ export function TeamSection({
         xstyle={!title && styles.flush}
         actions={
           <>
-            <Button
-              size="sm"
-              variant="default"
-              onClick={() => {
-                setEditing(null);
-                setDialogOpen(true);
-              }}
-            >
-              {addLabel}
-            </Button>
+            {managesTeam && (
+              <Button
+                size="sm"
+                variant="default"
+                onClick={() => {
+                  setEditing(null);
+                  setDialogOpen(true);
+                }}
+              >
+                {addLabel}
+              </Button>
+            )}
             {githubAuth && (
               <Button size="sm" variant="default" onClick={copyInviteLink}>
                 {inviteCopied ? "Invite link copied" : "Copy invite link"}
@@ -187,6 +232,9 @@ export function TeamSection({
               <MemberRow
                 key={m.name}
                 member={m}
+                can={permissions(viewer, m, members)}
+                signInOn={rolesEnforced}
+                onChanged={handleMutated}
                 compact={compact}
                 onEdit={() => {
                   setEditing(m);
@@ -200,10 +248,10 @@ export function TeamSection({
       )}
       <SettingsHint>
         {githubAuth
-          ? "Anyone with GitHub who can reach this server can join, and every member can manage the workspace."
+          ? "Anyone with GitHub who can reach this server can join as a member. Admins manage members."
           : githubOrganization
             ? `Imported from the ${githubOrganization} GitHub organization.`
-            : "Only a name is required."}
+            : "Only a name is required. Roles apply once GitHub sign-in is on."}
       </SettingsHint>
       <MemberDialog
         open={dialogOpen}
@@ -220,17 +268,45 @@ export function TeamSection({
   );
 }
 
+type MemberPermissions = ReturnType<typeof permissions>;
+
 function MemberRow({
   member,
+  can,
+  signInOn,
+  onChanged,
   compact,
   onEdit,
   onRemoved,
 }: {
   member: TeamMember;
+  can: MemberPermissions;
+  /** GitHub sign-in is on, so there are sessions to sign out of. */
+  signInOn: boolean;
+  onChanged: () => void | Promise<void>;
   compact: boolean;
   onEdit: () => void;
   onRemoved: () => void | Promise<void>;
 }) {
+  const role = member.role ?? "admin";
+  const [saving, setSaving] = useState(false);
+  async function changeRole(next: MemberRole) {
+    if (next === role) return;
+    setSaving(true);
+    try {
+      await setupRequest(`/api/setup/team/${encodeURIComponent(member.name)}`, {
+        method: "PUT",
+        json: { role: next },
+      });
+      toast(`${member.name} is now ${ROLE_LABEL[next].toLowerCase()}`);
+      await onChanged();
+    } catch (error) {
+      toast(errorMessage(error, "Could not change the role"), {
+        variant: "error",
+      });
+    }
+    setSaving(false);
+  }
   const details = [member.email, member.github && `@${member.github}`].filter(
     Boolean,
   );
@@ -250,8 +326,31 @@ function MemberRow({
           </SettingRowDescription>
         )}
       </SettingRowText>
-      <SettingRowControl>
-        <MemberActions member={member} onEdit={onEdit} onRemoved={onRemoved} />
+      <SettingRowControl xstyle={styles.controls}>
+        {can.changeRole ? (
+          <OptionSelect
+            label={`Role for ${member.name}`}
+            value={role}
+            disabled={saving}
+            options={(["owner", "admin", "member"] as const).map((value) => ({
+              value,
+              label: ROLE_LABEL[value],
+              disabled: value === "owner" && !can.makeOwner,
+            }))}
+            onChange={(next) => void changeRole(next)}
+          />
+        ) : (
+          <span {...stylex.props(styles.role)}>{ROLE_LABEL[role]}</span>
+        )}
+        {(can.edit || can.remove || (signInOn && can.signOut)) && (
+          <MemberActions
+            member={member}
+            can={can}
+            signInOn={signInOn}
+            onEdit={onEdit}
+            onRemoved={onRemoved}
+          />
+        )}
       </SettingRowControl>
     </SettingRow>
   );
@@ -259,10 +358,14 @@ function MemberRow({
 
 function MemberActions({
   member,
+  can,
+  signInOn,
   onEdit,
   onRemoved,
 }: {
   member: TeamMember;
+  can: MemberPermissions;
+  signInOn: boolean;
   onEdit: () => void;
   onRemoved: () => void | Promise<void>;
 }) {
@@ -289,6 +392,18 @@ function MemberActions({
     }
   }
 
+  async function signOutEverywhere() {
+    try {
+      await setupRequest(
+        `/api/setup/team/${encodeURIComponent(member.name)}/sign-out`,
+        { method: "POST" },
+      );
+      toast(`${member.name} is signed out everywhere`);
+    } catch (error) {
+      toast(errorMessage(error, "Could not sign out"), { variant: "error" });
+    }
+  }
+
   return (
     <>
       <Menu.Root>
@@ -297,14 +412,24 @@ function MemberActions({
           render={<RowMenuButton />}
         />
         <Menu.Popup align="end" sideOffset={4}>
-          <Menu.Item onClick={onEdit}>
-            <IconPencil size={20} className={MENU_ICON} />
-            Edit member
-          </Menu.Item>
-          <Menu.Item tone="danger" onClick={() => setConfirmOpen(true)}>
-            <IconTrash size={20} />
-            Remove member
-          </Menu.Item>
+          {can.edit && (
+            <Menu.Item onClick={onEdit}>
+              <IconPencil size={20} className={MENU_ICON} />
+              Edit member
+            </Menu.Item>
+          )}
+          {signInOn && can.signOut && (
+            <Menu.Item onClick={() => void signOutEverywhere()}>
+              <IconLogOut size={20} className={MENU_ICON} />
+              Sign out everywhere
+            </Menu.Item>
+          )}
+          {can.remove && (
+            <Menu.Item tone="danger" onClick={() => setConfirmOpen(true)}>
+              <IconTrash size={20} />
+              Remove member
+            </Menu.Item>
+          )}
         </Menu.Popup>
       </Menu.Root>
       <Modal.Root
@@ -650,6 +775,15 @@ function MemberDialog({
 
 const styles = stylex.create({
   flush: { marginTop: 0 },
+  // A role the viewer cannot change: read, not a control.
+  role: { fontSize: text.label, color: color.dim },
+  // The role and the row menu sit on one line, centred on each other.
+  controls: {
+    display: "flex",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.s8,
+  },
   truncate: {
     overflow: "hidden",
     textOverflow: "ellipsis",

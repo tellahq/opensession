@@ -6,6 +6,7 @@ import {
   SHORTCUT_COMMANDS,
   SHORTCUT_GROUPS,
   SHORTCUT_REFERENCE,
+  CHANNEL_SHORTCUTS,
 } from "../lib/shortcuts";
 import { Button } from "../ui/button";
 import { Modal, useEnterOnMount } from "../ui/modal";
@@ -136,6 +137,11 @@ export function ShortcutCheatSheetBody() {
       })}
       <Section title="Always on">
         {SHORTCUT_REFERENCE.map((entry) => (
+          <Row key={entry.title} title={entry.title} keys={entry.keys} />
+        ))}
+      </Section>
+      <Section title="Channels">
+        {CHANNEL_SHORTCUTS.map((entry) => (
           <Row key={entry.title} title={entry.title} keys={entry.keys} />
         ))}
       </Section>

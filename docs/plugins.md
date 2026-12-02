@@ -161,10 +161,10 @@ request is a much better citizen than one that duplicates the fetch.
 
 ### Per-plugin scoped CSS
 
-Compile each plugin's Tailwind pass inside `@scope ([data-plugin="<id>"])`.
-Without it, a plugin's plain `.flex-col` beats the host's `sm:flex-row`, because
-a media query adds no specificity. This is not hypothetical; it is the first bug
-a plugin ships.
+Compile each plugin's stylesheet inside `@scope ([data-plugin="<id>"])`.
+Without it, a plugin's plain `.stack { flex-direction: column }` can beat a
+host rule set inside a media query, because a media query adds no specificity.
+This is not hypothetical; it is the first bug a plugin ships.
 
 ### Distribution: git packages now, code tier later
 

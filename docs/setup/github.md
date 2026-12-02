@@ -857,7 +857,7 @@ What turns on (`packages/core/opensession-server/src/server/github-auth.ts`, `we
   non-least-privilege runs only — automations, unattended kinds, and any
   run carrying a deny-set stay credential-free. Trusted GitHub code workflows
   receive the repository-scoped App credential instead. Teammates manage their
-  own connection under Settings → Account.
+  own connection under Settings → Connections.
 
 ## Connecting GitHub in simple mode
 

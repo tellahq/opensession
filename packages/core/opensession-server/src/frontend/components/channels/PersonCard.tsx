@@ -8,7 +8,6 @@ import { useSlackConversations } from "../../lib/slack-conversations";
 import * as stylex from "@stylexjs/stylex";
 import { channelState } from "../../lib/channel-page";
 import { Button } from "../../ui/button";
-import { classString } from "../../ui/sx";
 import { color, radius, space, text, weight } from "../../ui/tokens.stylex";
 import { channelScale } from "../../lib/channels.stylex";
 import { Dot } from "../../ui/status";
@@ -102,7 +101,7 @@ function PersonCardBody({
           name={person?.name ?? name}
           image={person?.avatarUrl ?? avatarUrl}
           size={56}
-          className={classString(styles.shrink0)}
+          xstyle={styles.shrink0}
           style={{ borderRadius: radius.lg }}
         />
         <div {...stylex.props(styles.names)}>

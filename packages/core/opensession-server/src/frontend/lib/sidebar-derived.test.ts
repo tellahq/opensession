@@ -433,6 +433,26 @@ describe("sidebar derived data", () => {
     expect(result.prRowItems.map(({ pr }) => pr.url)).toEqual([visible.url]);
   });
 
+  test("keeps a review asked of you while PR rows are hidden", () => {
+    const watched = pr(3);
+    const asked = { ...pr(4), reviewRequested: ["jaap"] };
+    const result = deriveSidebarPrRows({
+      openPrs: [watched, asked],
+      sessions: [],
+      currentUser: "Jaap",
+      githubLogin: "jaap",
+      workspaceRows: [],
+      workspaceDataReady: true,
+      filter: filter({ prs: "none" }),
+      search: "",
+    });
+
+    expect(result.prRowItems.map(({ pr: item }) => item.url)).toEqual([
+      asked.url,
+    ]);
+    expect(result.prRowItems[0]?.source).toBe("requested");
+  });
+
   test("derives stable activity and display ordering", () => {
     const sessions = [
       session("older", {

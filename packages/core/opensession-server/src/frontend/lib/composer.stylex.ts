@@ -15,7 +15,7 @@ export const composerBox = stylex.defineConsts({
   /** The desktop edge, `smooth-shadow-ring-soft` tinted to the composer's
    *  border: a soft drop with a 35% ring. */
   ringSoft:
-    "0 3px 10px -3px color-mix(in srgb, var(--tw-shadow-color, black) 4%, transparent), 0 20px 56px -16px color-mix(in srgb, var(--tw-shadow-color, black) 12%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--composer-border) 35%, transparent)",
+    "0 3px 10px -3px color-mix(in srgb, black 4%, transparent), 0 20px 56px -16px color-mix(in srgb, black 12%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--composer-border) 35%, transparent)",
   /** How far the "+" menu reaches left to meet the box's outer edge, one per
    *  box shape: the padding plus the 1px border. */
   insetExpanded: "15px",

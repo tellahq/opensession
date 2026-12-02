@@ -300,9 +300,13 @@ export async function handleSetupRoutes(
               connectedAccount?.name?.trim() ||
               connectedLogin ||
               LOCAL_USER_NAME;
+            // The person setting the instance up is its Owner (roles.ts).
             team.push({
               name,
               ...(connectedLogin ? { github: connectedLogin } : {}),
+              ...(team.some((m) => m.role === "owner")
+                ? {}
+                : { role: "owner" }),
             });
           }
           (config.identity as Record<string, unknown>).team = team;

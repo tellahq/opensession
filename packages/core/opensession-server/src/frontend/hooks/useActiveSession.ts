@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { Route } from "../lib/app-route";
 import type { UnifiedSession } from "../lib/types";
 import type { useAppRoute } from "./useAppRoute";
@@ -66,6 +66,14 @@ export function useActiveSession({
     navigate,
   ]);
   const shellLoading = loading && !currentSession;
+  // Whether the launch splash's logo still holds the screen. Anything that
+  // would stand in for the same wait (the session loader) stays out until it
+  // is gone, so the window never shows the logo and a spinner at once.
+  const [splashUp, setSplashUp] = useState(
+    () =>
+      typeof document !== "undefined" &&
+      document.getElementById("splash") !== null,
+  );
 
   // Tear down the launch splash (rendered in index.html) once there is
   // something to draw. Mounting is not that moment: React mounts as soon as the
@@ -82,7 +90,10 @@ export function useActiveSession({
     const hide = () => {
       if (!splash) return;
       splash.classList.add("splash-hide");
-      removal = setTimeout(() => splash.remove(), SPLASH_EXIT_MS);
+      removal = setTimeout(() => {
+        splash.remove();
+        setSplashUp(false);
+      }, SPLASH_EXIT_MS);
     };
     if (!shellLoading) {
       // The window is only handed over when there is something in it: the
@@ -107,5 +118,5 @@ export function useActiveSession({
     return () => clearTimeout(timer);
   }, [shellLoading, setLaunchComplete]);
 
-  return { listedSession, currentSession, shellLoading };
+  return { listedSession, currentSession, shellLoading, splashUp };
 }

@@ -2,7 +2,15 @@ import * as stylex from "@stylexjs/stylex";
 import { channelPage, channelState } from "../../lib/channel-page";
 import { focusStyles } from "../../ui/focus-styles";
 import { classString } from "../../ui/sx";
-import { color, space, text, weight } from "../../ui/tokens.stylex";
+import {
+  color,
+  controlHeight,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import { channelScale } from "../../lib/channels.stylex";
 import { useEffect, useState } from "react";
 import type { Route } from "../../lib/app-route";
@@ -11,7 +19,15 @@ import {
   type SearchResult,
   type SearchResultsPage,
 } from "../../lib/api/slack-channels";
-import { groupSearchResults } from "../../lib/channel-search";
+import {
+  groupSearchResults,
+  hasSearchToken,
+  SEARCH_DATES,
+  searchDateOf,
+  toggleSearchToken,
+  withSearchDate,
+} from "../../lib/channel-search";
+import { Menu } from "../../ui/menu";
 import { jumpKey, requestJump } from "../../lib/channel-jump";
 import { errorMessage } from "../../lib/error-message";
 import {
@@ -24,7 +40,12 @@ import { ListRow } from "../../ui/list-row";
 import { Page } from "../../ui/page";
 import { Segmented, SegmentedOption } from "../../ui/segmented";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
-import { IconSearch } from "../icons";
+import { IconCheck, IconClock, IconSearch } from "../icons";
+import {
+  clearRecentSearches,
+  rememberSearch,
+  useRecentSearches,
+} from "../../lib/channel-recent-searches";
 import { ChannelMessageRow } from "./ChannelMessageRow";
 import { ConversationGlyph } from "./ConversationList";
 
@@ -38,6 +59,17 @@ const SEARCH_GLYPH = <IconSearch size={22} />;
  * Matches are grouped by conversation, best first or newest first, and each
  * opens its conversation (or thread) at the message.
  */
+const ONLY_SCOPE = /^in:\S+$/;
+const CLOCK_GLYPH = <IconClock size={20} />;
+const ON_GLYPH = <IconCheck size={20} />;
+
+/** Slack's one-tap filters, each a modifier in the query. */
+const TOGGLES: readonly { token: string; label: string }[] = [
+  { token: "from:me", label: "From me" },
+  { token: "has:link", label: "Has link" },
+  { token: "is:thread", label: "In threads" },
+];
+
 export function SearchPage({
   query,
   navigate,
@@ -52,6 +84,7 @@ export function SearchPage({
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const { payload } = useSlackConversations();
+  const recent = useRecentSearches();
 
   useEffect(() => {
     setDraft(query ?? "");
@@ -61,6 +94,7 @@ export function SearchPage({
     setPages([]);
     setError(null);
     if (!query) return;
+    rememberSearch(query);
     let alive = true;
     setLoading(true);
     void searchMessages(query, { sort })
@@ -113,7 +147,13 @@ export function SearchPage({
         aria-label="Search Slack"
         placeholder="Search messages"
         value={draft}
-        autoFocus={!query}
+        // Opened from a conversation as just "in:#name": its latest
+        // messages show, and the field waits for the words to look for.
+        autoFocus={!query || ONLY_SCOPE.test(query)}
+        onFocus={(event) => {
+          const end = event.currentTarget.value.length;
+          event.currentTarget.setSelectionRange(end, end);
+        }}
         enterKeyHint="search"
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
@@ -139,12 +179,48 @@ export function SearchPage({
 
   return (
     <Page title="Search" controls={filters}>
-      {!query ? (
+      {!query && recent.length ? (
+        // Slack's recent searches: one click runs it again.
+        <section aria-label="Recent searches" {...stylex.props(styles.recent)}>
+          <div {...stylex.props(styles.recentHead)}>
+            <h2 {...stylex.props(styles.recentTitle)}>Recent searches</h2>
+            <Button variant="ghost" size="sm" onClick={clearRecentSearches}>
+              Clear
+            </Button>
+          </div>
+          {recent.map((past) => (
+            <ListRow
+              key={past}
+              variant="bare"
+              xstyle={[styles.recentRow, focusStyles.ringInset]}
+              onClick={() =>
+                navigate({ view: "channels", page: "search", query: past })
+              }
+            >
+              {CLOCK_GLYPH}
+              <span {...stylex.props(styles.recentText)}>{past}</span>
+            </ListRow>
+          ))}
+        </section>
+      ) : !query ? (
         <EmptyState placement="page" icon={SEARCH_GLYPH} title="Search Slack">
           Find messages in every conversation you can read. Slack's modifiers
           work too, like in:#design or from:@name.
         </EmptyState>
-      ) : loading && !results.length ? (
+      ) : null}
+      {query && (
+        <SearchFilters
+          query={query}
+          onChange={(next) =>
+            next.trim() &&
+            navigate(
+              { view: "channels", page: "search", query: next },
+              { replace: true },
+            )
+          }
+        />
+      )}
+      {!query ? null : loading && !results.length ? (
         <LoadingState xstyle={channelState.pad48} />
       ) : error && !results.length ? (
         <InlineAlert
@@ -219,7 +295,123 @@ export function SearchPage({
   );
 }
 
+/** The filter row under a search, as Slack's: a date menu and one-tap
+ *  toggles. Each writes its modifier into the query, so the field shows
+ *  what is being searched. */
+function SearchFilters({
+  query,
+  onChange,
+}: {
+  query: string;
+  onChange: (query: string) => void;
+}) {
+  const date = searchDateOf(query);
+  const dateLabel =
+    date === "custom"
+      ? "Custom date"
+      : (SEARCH_DATES.find(({ id }) => id === date)?.label ?? "Any time");
+  return (
+    <div role="group" aria-label="Filters" {...stylex.props(styles.chips)}>
+      <Menu.Root>
+        <Menu.Trigger
+          render={
+            <Button
+              variant="soft"
+              size="md"
+              icon={date === "any" ? undefined : ON_GLYPH}
+              caret
+              xstyle={styles.chip}
+              data-on={date === "any" ? undefined : ""}
+              aria-label={`Date, ${dateLabel}`}
+            >
+              {date === "any" ? "Date" : dateLabel}
+            </Button>
+          }
+        />
+        <Menu.Popup align="start">
+          <Menu.RadioGroup
+            value={date}
+            onValueChange={(next) => {
+              const pick = SEARCH_DATES.find(({ id }) => id === next);
+              if (pick) onChange(withSearchDate(query, pick.id));
+            }}
+          >
+            {SEARCH_DATES.map(({ id, label }) => (
+              <Menu.RadioItem key={id} value={id} closeOnClick>
+                <Menu.Label>{label}</Menu.Label>
+                <Menu.Check on={date === id} />
+              </Menu.RadioItem>
+            ))}
+          </Menu.RadioGroup>
+        </Menu.Popup>
+      </Menu.Root>
+      {TOGGLES.map(({ token, label }) => {
+        const on = hasSearchToken(query, token);
+        return (
+          <Button
+            key={token}
+            variant="soft"
+            size="md"
+            icon={on ? ON_GLYPH : undefined}
+            aria-pressed={on}
+            xstyle={styles.chip}
+            onClick={() => onChange(toggleSearchToken(query, token))}
+          >
+            {label}
+          </Button>
+        );
+      })}
+    </div>
+  );
+}
+
 const styles = stylex.create({
+  /** One row that swipes sideways on a phone, as Slack's filters do. */
+  chips: {
+    display: "flex",
+    flexWrap: { default: "wrap", [media.phone]: "nowrap" },
+    overflowX: { default: null, [media.phone]: "auto" },
+    scrollbarWidth: "none",
+    alignItems: "center",
+    gap: space.s8,
+    marginBottom: space.s16,
+  },
+  recent: { display: "flex", flexDirection: "column", gap: space.s2 },
+  recentHead: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingBottom: space.s4,
+  },
+  recentTitle: {
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  recentRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s10,
+    minHeight: {
+      default: controlHeight.md,
+      [media.phone]: controlHeight.touch,
+    },
+    paddingInline: space.s8,
+    borderRadius: radius.md,
+    color: color.dim,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+  },
+  recentText: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.fg,
+  },
   filters: {
     display: "flex",
     width: "100%",
@@ -233,6 +425,7 @@ const styles = stylex.create({
     flexShrink: 1,
     flexBasis: channelScale.queryBasis,
   },
+  chip: { flexShrink: 0 },
   count: {
     margin: 0,
     fontSize: text.meta,

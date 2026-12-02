@@ -1,5 +1,8 @@
 import { BASE_PATH, stripBasePath } from "./base";
-import type { SettingsSectionKey } from "./settings-sections";
+import {
+  LIBRARY_PAGE_SECTIONS,
+  type SettingsSectionKey,
+} from "./settings-sections";
 import { assetSuffix, splitSessionRef, subagentSuffix } from "./share-link";
 
 export type Route =
@@ -22,6 +25,9 @@ export type Route =
   | { view: "analytics" }
   | { view: "chartmogul" }
   | { view: "meetings"; id?: string }
+  /** The company roadmap: the plan, or the ideas behind it, with one
+   *  initiative or idea open beside the list. */
+  | { view: "roadmap"; tab?: "ideas"; id?: string }
   | { view: "tasks" }
   | { view: "reviews"; id?: string }
   | { view: "supporttinder" }
@@ -37,6 +43,7 @@ export type Route =
   | { view: "archived" }
   | { view: "inbox" }
   | { view: "catchup" }
+  | { view: "needsyou" }
   | {
       view: "channels";
       id?: string;
@@ -89,6 +96,8 @@ const SETTINGS_SECTIONS: ReadonlySet<string> = new Set<SettingsSectionKey>([
   "library",
   "connections",
   "memory",
+  "machines",
+  "server",
   "ingress",
   "storage",
   "deploys",
@@ -237,6 +246,13 @@ export function parseRoute(pathname: string): Route {
     return meetingsPage[1]
       ? { view: "meetings", id: decodeURIComponent(meetingsPage[1]) }
       : { view: "meetings" };
+  const roadmap = path.match(/^\/roadmap(\/ideas)?(?:\/([^/]+))?$/);
+  if (roadmap) {
+    const route: Extract<Route, { view: "roadmap" }> = { view: "roadmap" };
+    if (roadmap[1]) route.tab = "ideas";
+    if (roadmap[2]) route.id = decodeURIComponent(roadmap[2]);
+    return route;
+  }
   if (path === "/feed" || path === "/people") return { view: "feed" };
   if (path === "/tasks") return { view: "tasks" };
   if (path === "/issues") return { view: "issues" };
@@ -284,6 +300,7 @@ export function parseRoute(pathname: string): Route {
   if (path === "/archived") return { view: "archived" };
   if (path === "/inbox") return { view: "inbox" };
   if (path === "/catchup") return { view: "catchup" };
+  if (path === "/needs-you") return { view: "needsyou" };
   if (path === "/support-tinder") return { view: "supporttinder" };
   const reviews = path.match(/^\/reviews(?:\/(.+))?$/);
   if (reviews) {
@@ -328,6 +345,8 @@ export function routePath(route: Route): string {
       return route.id
         ? `${BASE_PATH}/meetings/${encodeURIComponent(route.id)}`
         : `${BASE_PATH}/meetings`;
+    case "roadmap":
+      return `${BASE_PATH}/roadmap${route.tab === "ideas" ? "/ideas" : ""}${route.id ? `/${encodeURIComponent(route.id)}` : ""}`;
     case "feed":
       return `${BASE_PATH}/feed`;
     case "tasks":
@@ -362,6 +381,8 @@ export function routePath(route: Route): string {
       return `${BASE_PATH}/inbox`;
     case "catchup":
       return `${BASE_PATH}/catchup`;
+    case "needsyou":
+      return `${BASE_PATH}/needs-you`;
     case "channels":
       if (route.page === "search" && route.query)
         return `${BASE_PATH}/channels/search/${encodeURIComponent(route.query)}`;
@@ -388,6 +409,16 @@ export function settingsSectionOf(
 ): SettingsSectionKey | undefined {
   if (route.view === "settings") return route.section;
   return isToolView(route.view) ? route.view : undefined;
+}
+
+/**
+ * Whether desktop shows this route as a page of the app (Library lists it)
+ * rather than in the Settings window: the tool views, and the Settings
+ * sections in `LIBRARY_PAGE_SECTIONS`. Phones keep all of them in the sheet.
+ */
+export function isLibraryPageRoute(route: Route): boolean {
+  const section = settingsSectionOf(route);
+  return !!section && LIBRARY_PAGE_SECTIONS.has(section);
 }
 
 export function isSettingsRoute(route: Route): boolean {

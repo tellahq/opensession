@@ -68,9 +68,6 @@ export const headerTitle = stylex.create({
   },
 });
 
-/** The rename field's sizing as one class string, for `Input`'s className. */
-export const HEADER_RENAME = classString(headerTitle.rename);
-
 /** The name as one class string, for primitives that take a `className`. */
 export const HEADER_NAME = classString(headerTitle.name);
 

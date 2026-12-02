@@ -5,10 +5,14 @@ import { useScrollEdge } from "../hooks/useScrollEdge";
 import { cn } from "./cn";
 import { PageTitle } from "./page-header";
 import { sx } from "./sx";
+import { appBodyMarker } from "./markers.stylex";
+import { paneScale } from "../lib/shell.stylex";
 import {
   color,
   geometry,
+  layer,
   leading,
+  motion,
   space,
   text,
   tracking,
@@ -48,10 +52,33 @@ const styles = stylex.create({
     backgroundColor: color.page,
   },
   header: {
+    position: "relative",
     display: "flex",
     flexShrink: 0,
     alignItems: "center",
     height: geometry.pageHeaderRow,
+    // Clear the floating sidebar control while the sidebar is closed (a
+    // longhand, so it outranks a full-width header's inline padding).
+    paddingLeft: {
+      default: null,
+      [stylex.when.ancestor(":is([data-sidebar-collapsed])", appBodyMarker)]:
+        paneScale.collapsedNav,
+    },
+    // The hairline that only shows once something is under it.
+    "::after": {
+      content: "''",
+      pointerEvents: "none",
+      position: "absolute",
+      insetInline: space.s0,
+      bottom: space.s0,
+      height: geometry.hairline,
+      backgroundColor: color.divider,
+      opacity: 0,
+      transitionProperty: "opacity",
+      transitionDuration: motion.micro,
+      transitionTimingFunction: motion.ease,
+    },
+    ":is([data-scrolled])::after": { opacity: 1 },
   },
   headerFull: { paddingInline: space.s20 },
   row: {
@@ -118,6 +145,16 @@ const styles = stylex.create({
     paddingTop: space.s8,
     paddingBottom: geometry.pageBottom,
   },
+  // The content's own header row is the first thing in the column.
+  columnBodyHeaded: { paddingTop: space.s0 },
+  // A header row inside the scroller, held at its top: the page's fill
+  // covers the rows passing under it.
+  headerSticky: {
+    position: "sticky",
+    top: space.s0,
+    zIndex: layer.sticky,
+    backgroundColor: color.page,
+  },
   fill: {
     display: "flex",
     minHeight: 0,
@@ -171,18 +208,16 @@ const styles = stylex.create({
   },
 });
 
-/** The header row's hooks: the desktop shell's drag region (`wco-chrome`),
- *  the inset past the floating sidebar control while the sidebar is closed
- *  (`page-header`, base-platform.css), and the hairline that only shows once
- *  something is under it (`data-scrolled`, set by useScrollEdge). */
-const HEADER_HOOKS =
-  "page-header wco-chrome relative after:pointer-events-none after:absolute after:inset-x-0 " +
-  "after:bottom-0 after:h-px after:bg-divider after:opacity-0 after:transition-opacity after:content-[''] " +
-  "data-[scrolled]:after:opacity-100 " +
-  "[.app-body.sidebar-collapsed_&]:pl-collapsed-nav";
+/** The header row's hooks: the desktop shell's drag region (`wco-chrome`)
+ *  and the window-controls inset (`page-header`, base-platform.css). The
+ *  hairline answers `data-scrolled`, set by useScrollEdge. */
+const HEADER_HOOKS = "page-header wco-chrome";
 
 export interface PageProps {
-  title: string;
+  /** Left out by a page whose content names itself: a Settings panel shown
+   *  as a page (ui/settings.tsx `SettingsAsPage`), whose own header becomes
+   *  this row, held at the top of the scroller. */
+  title?: string;
   /** How many there are, in faint ink after the name ("Notifications 3"). */
   count?: number | string | null;
   /** The page's own controls: search, filters, a segmented switch. They sit
@@ -210,8 +245,6 @@ export function Page({
   children,
 }: PageProps) {
   const isPhone = useIsPhone();
-  const [bar, setBar] = React.useState<HTMLElement | null>(null);
-  useScrollEdge(bar, "[data-page-scroll]");
   const column = width === "column";
   const hasCount = count !== undefined && count !== null && count !== "";
 
@@ -220,7 +253,7 @@ export function Page({
       <>
         <div {...stylex.props(styles.phoneHead)}>
           <div {...stylex.props(styles.phoneTitleGroup)}>
-            <PageTitle>{title}</PageTitle>
+            {title !== undefined && <PageTitle>{title}</PageTitle>}
             {hasCount && (
               <span {...stylex.props(styles.phoneCount)}>{count}</span>
             )}
@@ -253,24 +286,26 @@ export function Page({
 
   return (
     <div {...sx(styles.root, className)}>
-      <header
-        ref={setBar}
-        {...sx([styles.header, !column && styles.headerFull], cn(HEADER_HOOKS))}
-      >
-        <div {...stylex.props(styles.row, column && styles.column)}>
-          <div {...stylex.props(styles.titleGroup)}>
-            <h1 {...stylex.props(styles.title)}>{title}</h1>
-            {hasCount && <span {...stylex.props(styles.count)}>{count}</span>}
-          </div>
-          <div {...stylex.props(styles.controls)}>{controls}</div>
-          {action && <div {...stylex.props(styles.action)}>{action}</div>}
-        </div>
-      </header>
+      {title !== undefined && (
+        <PageHeaderRow
+          title={title}
+          count={count}
+          controls={controls}
+          action={action}
+          width={width}
+        />
+      )}
       {scroll ? (
         <div data-page-scroll {...stylex.props(styles.scroll)}>
           <div
             {...stylex.props(
-              column ? [styles.column, styles.columnBody] : styles.fill,
+              column
+                ? [
+                    styles.column,
+                    styles.columnBody,
+                    title === undefined && styles.columnBodyHeaded,
+                  ]
+                : styles.fill,
             )}
           >
             {children}
@@ -280,6 +315,60 @@ export function Page({
         <div {...stylex.props(styles.fill)}>{children}</div>
       )}
     </div>
+  );
+}
+
+export interface PageHeaderRowProps {
+  title: React.ReactNode;
+  /** Before the title: the Back control of a page inside a page (one
+   *  repository under Repositories). */
+  leading?: React.ReactNode;
+  count?: PageProps["count"];
+  controls?: React.ReactNode;
+  action?: React.ReactNode;
+  width?: PageWidth;
+  /** Inside the page's scroller rather than above it (a Settings panel shown
+   *  as a page), held at the top as the rows scroll under it. */
+  sticky?: boolean;
+}
+
+/** A page's header row on desktop: `Page` draws it above its content, and a
+ *  Settings panel shown as a page draws it as its own first row. */
+export function PageHeaderRow({
+  title,
+  leading,
+  count,
+  controls,
+  action,
+  width = "column",
+  sticky = false,
+}: PageHeaderRowProps) {
+  const [bar, setBar] = React.useState<HTMLElement | null>(null);
+  useScrollEdge(bar, "[data-page-scroll]");
+  const column = width === "column" && !sticky;
+  const hasCount = count !== undefined && count !== null && count !== "";
+  return (
+    <header
+      ref={setBar}
+      {...sx(
+        [
+          styles.header,
+          width === "full" && styles.headerFull,
+          sticky && styles.headerSticky,
+        ],
+        HEADER_HOOKS,
+      )}
+    >
+      <div {...stylex.props(styles.row, column && styles.column)}>
+        {leading}
+        <div {...stylex.props(styles.titleGroup)}>
+          <h1 {...stylex.props(styles.title)}>{title}</h1>
+          {hasCount && <span {...stylex.props(styles.count)}>{count}</span>}
+        </div>
+        <div {...stylex.props(styles.controls)}>{controls}</div>
+        {action && <div {...stylex.props(styles.action)}>{action}</div>}
+      </div>
+    </header>
   );
 }
 

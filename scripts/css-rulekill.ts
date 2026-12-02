@@ -269,21 +269,20 @@ try {
    question that actually matters (is the hand-written sheet being served) and
    does not expire when the last legacy rule goes. */
   const sanity = await evaluate(`(() => {
-  const d = document.createElement('div'); d.className = 'p-3'; document.body.appendChild(d);
-  const tw = getComputedStyle(d).padding; d.className = 'app';
+  const d = document.createElement('div'); d.className = 'app'; document.body.appendChild(d);
   const global = getComputedStyle(d).flexDirection; d.remove();
-  return { tw, global, theme: document.documentElement.dataset.theme,
+  return { global, theme: document.documentElement.dataset.theme,
            path: location.pathname, w: innerWidth, els: document.querySelectorAll('*').length };
 })()`);
   console.log(
     `route=${sanity.path} w=${sanity.w} theme=${sanity.theme} els=${sanity.els}`,
   );
   console.log(
-    `sanity: tailwind p-3=${sanity.tw} (want 12px); global .app flex-direction=${sanity.global} (want column)`,
+    `sanity: global .app flex-direction=${sanity.global} (want column)`,
   );
-  if (sanity.tw !== "12px" || sanity.global !== "column") {
+  if (sanity.global !== "column") {
     throw new Error(
-      "STOP: both sheets must be live or every verdict is 'identical' for the wrong reason",
+      "STOP: the global sheet must be live or every verdict is 'identical' for the wrong reason",
     );
   }
 

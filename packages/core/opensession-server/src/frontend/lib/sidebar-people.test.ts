@@ -4,6 +4,7 @@ import { AGENT_NAME } from "./brand";
 import type { Person } from "./people";
 import {
   PERSON_RECENT_ACTIVITY_MS,
+  personGroupsByRepo,
   sessionIsRecentlyActive,
   sidebarPersonSessions,
 } from "./sidebar-people";
@@ -150,5 +151,56 @@ describe("sidebar person sessions", () => {
       AGENT_PERSON_KEY,
     ]);
     expect(groups.map((group) => group.label)).toEqual(["Michiel", AGENT_NAME]);
+  });
+});
+
+describe("person groups by repo", () => {
+  test("splits each person across the repos they work in, busiest repo first", () => {
+    const byRepo = personGroupsByRepo(
+      [
+        {
+          key: "ada",
+          label: "Ada",
+          activeSessions: [
+            session("a1", { repo: "acme-web" }),
+            session("a2", { repo: "acme-api" }),
+            session("a3", { repo: "acme-api" }),
+          ],
+        },
+        {
+          key: "bo",
+          label: "Bo",
+          activeSessions: [session("b1", { repo: "acme-web" })],
+        },
+        {
+          key: "cy",
+          label: "Cy",
+          activeSessions: [session("c1", { repo: "acme-api" })],
+        },
+      ],
+      (s) => s.repo ?? "none",
+    );
+
+    expect(
+      byRepo.map(({ repo, groups }) => [
+        repo,
+        groups.map((g) => [g.key, g.activeSessions.map((s) => s.id)]),
+      ]),
+    ).toEqual([
+      [
+        "acme-api",
+        [
+          ["ada", ["a2", "a3"]],
+          ["cy", ["c1"]],
+        ],
+      ],
+      [
+        "acme-web",
+        [
+          ["ada", ["a1"]],
+          ["bo", ["b1"]],
+        ],
+      ],
+    ]);
   });
 });

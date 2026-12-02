@@ -12,8 +12,14 @@ import { sx, type Styles } from "./sx";
  *  variant here, where ui-audit can see it. Never StyleX through className. */
 type XstyleProp = { xstyle?: Styles };
 import { focusStyles } from "./focus-styles";
-import { IconChevronRight, IconDotsHorizontal } from "../components/icons";
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconDotsHorizontal,
+} from "../components/icons";
+import { Tooltip } from "./tooltip";
 import { Button, type ButtonProps } from "./button";
+import { PageHeaderRow } from "./page";
 import {
   color,
   controlHeight,
@@ -36,11 +42,22 @@ import {
 export const SettingsInSheet = React.createContext(false);
 
 /**
- * The section's coloured tile (components/GlyphTile), which the desktop
- * Settings window sets so a page's title leads with the same mark as its row
- * in the nav, the way a macOS settings pane names itself.
+ * True inside a part of a merged Settings page (Keychain on Account, Domains
+ * on System). The part's header names a section of the page rather than the
+ * page, so it steps down to a section title, and shows in the phone sheet
+ * too, whose bar names only the page.
  */
-export const SettingsTitleMark = React.createContext<React.ReactNode>(null);
+export const SettingsPart = React.createContext(false);
+
+/**
+ * True where a Settings section is a page of the app rather than a pane of
+ * the Settings window (Repositories, Skills and Memory in the new layout's
+ * Library, components/LibrarySettingsPage.tsx). The panel then fills the
+ * page's column, and its header is the page's header row (ui/page.tsx
+ * `PageHeaderRow`): the same title size as every other page, its actions at
+ * the right, no sentence under it.
+ */
+export const SettingsAsPage = React.createContext(false);
 
 export function SettingsPanel({
   className,
@@ -48,7 +65,17 @@ export function SettingsPanel({
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
-  return <div {...props} {...sx([styles.panel, xstyle], className, style)} />;
+  const asPage = React.useContext(SettingsAsPage);
+  return (
+    <div
+      {...props}
+      {...sx(
+        [styles.panel, asPage && styles.panelPage, xstyle],
+        className,
+        style,
+      )}
+    />
+  );
 }
 
 /**
@@ -61,6 +88,7 @@ export function SettingsHeader({
   title,
   description,
   actions,
+  pageBack,
   className,
   style,
   ...props
@@ -68,26 +96,52 @@ export function SettingsHeader({
   title: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
+  /** A sub-page's way back (one repository, one kind of memory). As a page
+   *  (`SettingsAsPage`) it leads the header row as a chevron, where the
+   *  Settings window draws a Back row of its own instead. */
+  pageBack?: { label: string; onClick: () => void };
 }) {
   const inSheet = React.useContext(SettingsInSheet);
-  const mark = React.useContext(SettingsTitleMark);
-  // In the sheet a header with only its title would be an empty gap.
-  if (inSheet && !description && !actions) return null;
+  const asPage = React.useContext(SettingsAsPage);
+  const part = React.useContext(SettingsPart);
+  if (asPage)
+    return (
+      <PageHeaderRow
+        title={title}
+        leading={
+          pageBack && (
+            <Tooltip label={pageBack.label}>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<IconChevronLeft size={20} />}
+                aria-label={`Back to ${pageBack.label}`}
+                onClick={pageBack.onClick}
+              />
+            </Tooltip>
+          )
+        }
+        action={actions}
+        sticky
+      />
+    );
+  // In the sheet a page header with only its title would be an empty gap.
+  if (inSheet && !part && !description && !actions) return null;
   return (
     <header {...props} {...sx(styles.header, className, style)}>
       <div {...stylex.props(styles.shrinkable)}>
-        {!inSheet && (
-          <h1
-            {...stylex.props(styles.pageTitle, mark != null && styles.marked)}
-          >
-            {mark}
-            {title}
-          </h1>
+        {part ? (
+          <h2 {...stylex.props(styles.pageTitle, styles.partTitle)}>{title}</h2>
+        ) : (
+          !inSheet && <h1 {...stylex.props(styles.pageTitle)}>{title}</h1>
         )}
         {description && (
           <p
             {...sx(
-              [styles.headerDescription, !inSheet && styles.belowTitle],
+              [
+                styles.headerDescription,
+                (part || !inSheet) && styles.belowTitle,
+              ],
               SELECTABLE,
             )}
           >
@@ -550,6 +604,7 @@ export function SettingsFormActions({
 
 const styles = stylex.create({
   panel: { width: "100%", maxWidth: geometry.settingsColumn },
+  panelPage: { maxWidth: "none" },
   header: {
     marginBottom: space.s20,
     display: "flex",
@@ -559,14 +614,15 @@ const styles = stylex.create({
     paddingInline: space.s20,
   },
   shrinkable: { minWidth: 0 },
+  partTitle: { fontSize: text.sectionTitle },
   pageTitle: {
     margin: space.s0,
     fontSize: text.pageTitle,
+    lineHeight: leading.heading,
     fontWeight: weight.title,
     letterSpacing: tracking.title,
     color: color.fg,
   },
-  marked: { display: "flex", alignItems: "center", gap: space.s12 },
   // 400, like every supporting line: base.css runs the app at 500.
   headerDescription: {
     margin: space.s0,
@@ -635,6 +691,7 @@ const styles = stylex.create({
   },
   rowTitle: {
     fontSize: text.itemTitle,
+    lineHeight: leading.heading,
     fontWeight: weight.medium,
     color: color.fg,
   },
@@ -645,6 +702,8 @@ const styles = stylex.create({
     color: color.dim,
   },
   linkRow: {
+    // The <button>'s own line, which Settings retunes to body leading.
+    lineHeight: leading.normal,
     display: "flex",
     width: "100%",
     alignItems: "center",
@@ -709,6 +768,7 @@ const styles = stylex.create({
   formTitle: {
     marginBottom: space.s16,
     fontSize: text.itemTitle,
+    lineHeight: leading.heading,
     fontWeight: weight.strong,
     color: color.fg,
   },
