@@ -3,6 +3,7 @@ import { isGitHubAttribution } from "@tellahq/opensession-protocol/notices";
 import { pastedTextLineLabel } from "@tellahq/opensession-protocol/pasted-text";
 import { Reorder } from "motion/react";
 import type { TranscriptEntry } from "../lib/types";
+import { attachedFileRefs } from "../lib/images";
 import {
   queueAttribution,
   classifyQueuedContent,
@@ -30,6 +31,7 @@ import { sx } from "../ui/sx";
 import { TextShimmer } from "../ui/text-shimmer";
 import { Tooltip } from "../ui/tooltip";
 import { useIsPhone } from "../hooks/useIsPhone";
+import { FileBadge } from "./FileChips";
 import { IconArrowUp, IconPencil, IconPullRequest, IconTrash } from "./icons";
 
 /** The label carries its own motion instead of standing next to a spinner:
@@ -139,7 +141,8 @@ const styles = stylex.create({
     fontWeight: weight.strong,
     color: color.faint,
   },
-  /** What rides with the text: "· 3 images · Pasted text 60 lines". */
+  /** What rides with the text: "· 3 images · clip.mp4 · Pasted text 60
+   *  lines". */
   note: { whiteSpace: "nowrap", color: color.faint },
   /** A row's controls, at its trailing edge (written first, painted last).
    *  The negative block margins keep the cluster from setting the height of
@@ -182,7 +185,10 @@ interface Props {
 }
 
 interface QueueContentProps {
-  item: Pick<QueueReceipt, "content" | "user" | "images" | "pastedTexts">;
+  item: Pick<
+    QueueReceipt,
+    "content" | "user" | "images" | "files" | "pastedTexts"
+  >;
   classified: TranscriptEntry;
   currentUser: string;
   github?: boolean;
@@ -210,23 +216,42 @@ function QueueContent({
       ? `Pasted text ${pastedTextLineLabel(pasted[0]!)}`
       : `${pasted.length} pasted texts`
     : null;
-  const notes = [
-    imageCount > 1 ? `${imageCount} images` : null,
-    pastedLabel,
-  ].filter(Boolean);
+  const files = attachedFileRefs(item.files);
+  const firstFile = files[0];
   const isReview = classified.notice?.kind === "review-handoff";
   const from = isReview ? null : queueAttribution(classified, currentUser);
-  const body = isReview
+  const text = isReview
     ? `${classified.notice!.title} · Runs after this turn`
     : classified.content;
+  // A message that is only a file reads as that file, not an empty line.
+  const fileOnly = !text.trim() && !firstImage && firstFile;
+  const body = fileOnly ? firstFile.name : text;
+  const otherFiles = fileOnly ? files.length - 1 : files.length;
+  const notes = [
+    imageCount > 1 ? `${imageCount} images` : null,
+    otherFiles === 1 && !fileOnly
+      ? firstFile!.name
+      : otherFiles > 0
+        ? `${otherFiles} ${fileOnly ? "more " : ""}${otherFiles === 1 ? "file" : "files"}`
+        : null,
+    pastedLabel,
+  ].filter(Boolean);
 
   return (
     <div {...stylex.props(styles.content)}>
       {isReview && (
         <IconPullRequest size={20} {...stylex.props(styles.glyph)} />
       )}
-      {firstImage && (
+      {firstImage ? (
         <img {...stylex.props(styles.thumb)} src={firstImage} alt="" />
+      ) : (
+        firstFile && (
+          <FileBadge
+            name={firstFile.name}
+            path={firstFile.path}
+            type={firstFile.type}
+          />
+        )
       )}
       {/* Genuine user content: `.selectable` opts it back in from the app
           chrome's global selection block. */}

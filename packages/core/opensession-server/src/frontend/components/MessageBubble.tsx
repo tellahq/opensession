@@ -29,7 +29,8 @@ import { MediaExpandButton } from "../ui/media-expand";
 import { CopyCheck, useCopy } from "../ui/copy";
 import { BASE_PATH } from "../lib/base";
 import { resolveEntryImageSrc } from "../lib/osBlob";
-import { extBadge } from "../lib/images";
+import { attachmentKind } from "../lib/images";
+import { FileBadge } from "./FileChips";
 import { useOpenAsset, useOpenAssetPaths } from "../lib/open-asset";
 import { assetPathForMediaSrc } from "../lib/asset-preview";
 import { fullTime, shortTime } from "../lib/time";
@@ -1335,10 +1336,12 @@ function EntryFiles({
           download={f.name}
           title={f.name}
         >
-          <span {...stylex.props(fileChip.badge)}>{extBadge(f.name)}</span>
+          <FileBadge name={f.name} path={f.path} />
           <span {...stylex.props(fileChip.meta)}>
             <span {...stylex.props(fileChip.name)}>{f.name}</span>
-            <span {...stylex.props(fileChip.sub)}>Attachment</span>
+            <span {...stylex.props(fileChip.sub)}>
+              {attachmentKind(f.name)}
+            </span>
           </span>
         </a>
       ))}

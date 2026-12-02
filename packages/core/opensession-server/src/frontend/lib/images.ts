@@ -460,3 +460,43 @@ export function extBadge(name: string): string {
   if (dot <= 0 || dot === name.length - 1) return "File";
   return name.slice(dot + 1, dot + 5).toUpperCase();
 }
+
+/** Containers a browser plays inline, so a frame of one can stand in for its
+ *  type badge. Other video formats keep the badge. */
+const PLAYABLE_VIDEO_EXTS = new Set(["mp4", "m4v", "mov", "webm"]);
+
+/** Whether an attachment is a video the browser can draw a frame of. */
+export function isPlayableVideo(name: string, type?: string): boolean {
+  if (type && /^video\/(mp4|quicktime|webm|x-m4v)$/.test(type)) return true;
+  const dot = name.lastIndexOf(".");
+  return dot > 0 && PLAYABLE_VIDEO_EXTS.has(name.slice(dot + 1).toLowerCase());
+}
+
+/** A staged attachment as a queue receipt or outbox item carries it: the
+ *  wire types it `unknown`, so read only the fields a preview needs. */
+export interface AttachedFileRef {
+  name: string;
+  path?: string;
+  type?: string;
+}
+
+export function attachedFileRefs(files: unknown): AttachedFileRef[] {
+  if (!Array.isArray(files)) return [];
+  return files.flatMap((f): AttachedFileRef[] => {
+    if (!f || typeof f !== "object") return [];
+    const { name, path, type } = f as Record<string, unknown>;
+    if (typeof name !== "string" || !name) return [];
+    return [
+      {
+        name,
+        path: typeof path === "string" ? path : undefined,
+        type: typeof type === "string" ? type : undefined,
+      },
+    ];
+  });
+}
+
+/** What a file chip's second line says about the file. */
+export function attachmentKind(name: string, type?: string): string {
+  return isPlayableVideo(name, type) ? "Video" : "Attachment";
+}
