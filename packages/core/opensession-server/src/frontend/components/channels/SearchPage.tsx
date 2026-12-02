@@ -2,7 +2,15 @@ import * as stylex from "@stylexjs/stylex";
 import { channelPage, channelState } from "../../lib/channel-page";
 import { focusStyles } from "../../ui/focus-styles";
 import { classString } from "../../ui/sx";
-import { color, space, text, weight } from "../../ui/tokens.stylex";
+import {
+  color,
+  controlHeight,
+  media,
+  radius,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import { channelScale } from "../../lib/channels.stylex";
 import { useEffect, useState } from "react";
 import type { Route } from "../../lib/app-route";
@@ -24,7 +32,12 @@ import { ListRow } from "../../ui/list-row";
 import { Page } from "../../ui/page";
 import { Segmented, SegmentedOption } from "../../ui/segmented";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
-import { IconSearch } from "../icons";
+import { IconClock, IconSearch } from "../icons";
+import {
+  clearRecentSearches,
+  rememberSearch,
+  useRecentSearches,
+} from "../../lib/channel-recent-searches";
 import { ChannelMessageRow } from "./ChannelMessageRow";
 import { ConversationGlyph } from "./ConversationList";
 
@@ -39,6 +52,7 @@ const SEARCH_GLYPH = <IconSearch size={22} />;
  * opens its conversation (or thread) at the message.
  */
 const ONLY_SCOPE = /^in:\S+$/;
+const CLOCK_GLYPH = <IconClock size={20} />;
 
 export function SearchPage({
   query,
@@ -54,6 +68,7 @@ export function SearchPage({
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const { payload } = useSlackConversations();
+  const recent = useRecentSearches();
 
   useEffect(() => {
     setDraft(query ?? "");
@@ -63,6 +78,7 @@ export function SearchPage({
     setPages([]);
     setError(null);
     if (!query) return;
+    rememberSearch(query);
     let alive = true;
     setLoading(true);
     void searchMessages(query, { sort })
@@ -147,7 +163,30 @@ export function SearchPage({
 
   return (
     <Page title="Search" controls={filters}>
-      {!query ? (
+      {!query && recent.length ? (
+        // Slack's recent searches: one click runs it again.
+        <section aria-label="Recent searches" {...stylex.props(styles.recent)}>
+          <div {...stylex.props(styles.recentHead)}>
+            <h2 {...stylex.props(styles.recentTitle)}>Recent searches</h2>
+            <Button variant="ghost" size="sm" onClick={clearRecentSearches}>
+              Clear
+            </Button>
+          </div>
+          {recent.map((past) => (
+            <ListRow
+              key={past}
+              variant="bare"
+              xstyle={[styles.recentRow, focusStyles.ringInset]}
+              onClick={() =>
+                navigate({ view: "channels", page: "search", query: past })
+              }
+            >
+              {CLOCK_GLYPH}
+              <span {...stylex.props(styles.recentText)}>{past}</span>
+            </ListRow>
+          ))}
+        </section>
+      ) : !query ? (
         <EmptyState placement="page" icon={SEARCH_GLYPH} title="Search Slack">
           Find messages in every conversation you can read. Slack's modifiers
           work too, like in:#design or from:@name.
@@ -228,6 +267,42 @@ export function SearchPage({
 }
 
 const styles = stylex.create({
+  recent: { display: "flex", flexDirection: "column", gap: space.s2 },
+  recentHead: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingBottom: space.s4,
+  },
+  recentTitle: {
+    margin: 0,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.dim,
+  },
+  recentRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.s10,
+    minHeight: {
+      default: controlHeight.md,
+      [media.phone]: controlHeight.touch,
+    },
+    paddingInline: space.s8,
+    borderRadius: radius.md,
+    color: color.dim,
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+    },
+  },
+  recentText: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    color: color.fg,
+  },
   filters: {
     display: "flex",
     width: "100%",

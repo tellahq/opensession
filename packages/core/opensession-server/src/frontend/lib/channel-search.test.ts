@@ -18,3 +18,11 @@ test("groups results by conversation, in the order the best match came", () => {
   expect(groups.map((g) => g.channelId)).toEqual(["C2", "C1"]);
   expect(groups[0]!.results.map((r) => r.message.ts)).toEqual(["3.0", "1.0"]);
 });
+
+test("recent searches keep the newest first, once each", async () => {
+  const { withRecentSearch } = await import("./channel-search");
+  expect(withRecentSearch(["a", "b"], "c")).toEqual(["c", "a", "b"]);
+  expect(withRecentSearch(["a", "B"], " b ")).toEqual(["b", "a"]);
+  expect(withRecentSearch(["a"], "  ")).toEqual(["a"]);
+  expect(withRecentSearch(["a", "b", "c"], "d", 3)).toEqual(["d", "a", "b"]);
+});
