@@ -42,10 +42,10 @@ touches an in-process tool:
 | --- | --- | --- | --- |
 | [`opensession-sessions`](#opensession-sessions) | 26 | interactive, Slack loop, automation | Automation runs get it ONLY with the human-set `selfImprove` flag, and then in the `automationSelf` build below. A person's own turn in an automation-owned session gets the full build (`isAdmin` + `humanResume`). |
 | [`opensession-admin`](#opensession-admin) | 15 | interactive, Slack loop | – |
-| [`opensession-runners`](#opensession-runners) | 5 | interactive | – |
+| [`opensession-runners`](#opensession-runners) | 5 | interactive | Only on an Owner's or Admin's turn (roles.ts): a Runner is a trusted machine. |
 | [`opensession-goals`](#opensession-goals) | 8 | interactive | – |
 | [`opensession-search`](#opensession-search) | 2 | interactive, automation | – |
-| [`opensession-self-deploy`](#opensession-self-deploy) | 2 | interactive | Withheld from dev instances (isDevInstance()) — the script targets the production service and state. |
+| [`opensession-self-deploy`](#opensession-self-deploy) | 2 | interactive | Withheld from dev instances (isDevInstance()) — the script targets the production service and state. Also withheld from a Member's turn (roles.ts). |
 | [`opensession-humans`](#opensession-humans) | 3 | interactive, Slack loop, goal wake | Interactive runs need a session id (the answer routes back to it). |
 | [`opensession-keychain`](#opensession-keychain) | 14 | interactive | Needs a session id. |
 | [`opensession-publish`](#opensession-publish) | 4 | interactive | Needs a session id. |
@@ -82,7 +82,7 @@ touches an in-process tool:
 | [`opensession-github`](#opensession-github) | 4 | Slack loop | – |
 | [`opensession-goal-self`](#opensession-goal-self) | 6 | goal wake | Only on a session that carries a goalId. |
 
-41 servers, 206 tools.
+41 servers, 207 tools.
 
 ## opensession-sessions
 
@@ -364,6 +364,7 @@ Run bounded commands on trusted persistent machines (Runners).
 - **Source** `packages/core/opensession-server/src/server/runners-mcp.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
 - **Runs** interactive
+- **Condition** Only on an Owner's or Admin's turn (roles.ts): a Runner is a trusted machine.
 
 ### `list_runners`
 
@@ -480,7 +481,7 @@ Promote frontend-only releases without restart, or standard-deploy other source 
 - **Source** `packages/core/opensession-server/src/server/self-deploy.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
 - **Runs** interactive
-- **Condition** Withheld from dev instances (isDevInstance()) — the script targets the production service and state.
+- **Condition** Withheld from dev instances (isDevInstance()) — the script targets the production service and state. Also withheld from a Member's turn (roles.ts).
 
 ### `deploy_self`
 
