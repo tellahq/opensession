@@ -23,6 +23,7 @@ import {
   ChartMogul,
   Meetings,
   Roadmap,
+  LibraryHome,
   CatchUpDeck,
   NeedsYouPage,
   Databases,
@@ -1251,6 +1252,7 @@ export function AppContent({
     openMeetings: (id) =>
       navigate(id ? { view: "meetings", id } : { view: "meetings" }),
     openRoadmap: (target) => navigate({ view: "roadmap", ...target }),
+    openLibrary: () => navigate({ view: "library" }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
     openNeedsYou,
@@ -1604,6 +1606,8 @@ export function AppContent({
                     />
                   ) : route.view === "analytics" ? (
                     <Analytics />
+                  ) : route.view === "library" ? (
+                    <LibraryHome navigate={navigate} />
                   ) : route.view === "chartmogul" ? (
                     <ChartMogul connected={connected} onAsk={askFromPage} />
                   ) : route.view === "meetings" ? (
