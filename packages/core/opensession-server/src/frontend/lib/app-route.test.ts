@@ -143,3 +143,8 @@ describe("issues route", () => {
     expect(routePath({ view: "issues" })).toBe(`${BASE_PATH}/issues`);
   });
 });
+
+test("Needs you has its own page", () => {
+  expect(parseRoute("/needs-you")).toEqual({ view: "needsyou" });
+  expect(routePath({ view: "needsyou" })).toBe(`${BASE_PATH}/needs-you`);
+});

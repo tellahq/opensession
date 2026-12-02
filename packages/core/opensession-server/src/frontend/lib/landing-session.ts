@@ -123,6 +123,22 @@ export function workspaceSessionSeed(
 }
 
 /**
+ * What a Review-only workspace's new tab is created from: its newest closed
+ * session, or else the workspace itself, which the server accepts as the
+ * source of a plain share tab. Stack, ask and duplicate need a real session.
+ */
+export function reviewOnlyTabSource(
+  archivedNewestFirst: UnifiedSession[],
+  seed: UnifiedSession,
+  mode: "share" | "stack" | "ask",
+  duplicate: boolean,
+): UnifiedSession | undefined {
+  const archived = newSessionSource(null, [], archivedNewestFirst);
+  if (archived) return archived;
+  return mode === "share" && !duplicate ? seed : undefined;
+}
+
+/**
  * Keep the workspace's main session at the leading edge while preserving the
  * user's saved order for every sibling session.
  */

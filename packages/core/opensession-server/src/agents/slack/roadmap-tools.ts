@@ -1,8 +1,14 @@
 /**
  * opensession-roadmap: the company roadmap for agents (store in
- * src/server/roadmap.ts, page in Library → Roadmap). Read the direction,
- * initiatives and ideas; file customer wishes and product ideas with their
- * evidence; link work and post progress on initiatives.
+ * src/server/roadmap.ts, page in Library → Roadmap). Read the company and
+ * product directions, initiatives and ideas; file customer wishes and
+ * product ideas with their evidence; link work and post progress on
+ * initiatives.
+ *
+ * Every item belongs to the company level or one product. A product is
+ * named by id or name; without one, a new idea or initiative goes to the
+ * product whose repository this session works in, when there is exactly
+ * one.
  *
  * Interactive-only, like the other opensession-* servers that write shared
  * state: a person is driving the turn. Automation runs never carry it, so
@@ -13,6 +19,7 @@ import { z } from "zod";
 import { createSdkMcpServer, tool } from "../../server/inprocess-mcp";
 import {
   createInitiative,
+  createProduct,
   getRoadmap,
   linkWork,
   postInitiativeUpdate,
@@ -20,8 +27,10 @@ import {
   suggestIdea,
   updateIdea,
   updateInitiative,
+  updateProduct,
 } from "../../server/roadmap";
 import {
+  COMPANY_LABEL,
   HEALTH_LABELS,
   HORIZON_LABELS,
   IDEA_STATUS_LABELS,
@@ -31,10 +40,14 @@ import {
   SIGNAL_SOURCES,
   SIGNAL_SOURCE_LABELS,
   ideaDemand,
-  initiativesIn,
+  inScope,
+  productName,
+  productsForRepos,
   rankIdeas,
+  resolveProduct,
   type Idea,
   type Initiative,
+  type ProductScope,
   type Roadmap,
 } from "../../shared/roadmap";
 
@@ -44,6 +57,9 @@ export interface RoadmapToolContext {
   sessionId?: string;
   /** Who is driving, for attribution. */
   user?: string;
+  /** The registered repositories this session works in (none for a scratch
+   *  session), for the default product. Resolved per call. */
+  repos?: () => Promise<string[]> | string[];
 }
 
 function text(s: string) {
@@ -63,6 +79,13 @@ function asks(idea: Idea): string {
   const n = ideaDemand(idea);
   return `${n} ask${n === 1 ? "" : "s"}`;
 }
+
+const PRODUCT_ARG = z
+  .string()
+  .optional()
+  .describe(
+    'A product id or name, or "company" for the level above every product. Defaults to the product of this session\'s repository.',
+  );
 
 function initiativeLine(i: Initiative, roadmap: Roadmap): string {
   const ideas = roadmap.ideas.filter((idea) => idea.initiativeId === i.id);
@@ -87,13 +110,13 @@ function initiativeLine(i: Initiative, roadmap: Roadmap): string {
     .join("\n");
 }
 
-function ideaLine(idea: Idea, roadmap: Roadmap): string {
+function ideaLine(idea: Idea, roadmap: Roadmap, showProduct: boolean): string {
   const plannedIn = idea.initiativeId
     ? roadmap.initiatives.find((i) => i.id === idea.initiativeId)?.title
     : undefined;
   const last = idea.signals[idea.signals.length - 1];
   return [
-    `- [${idea.id}] ${idea.title} (${asks(idea)}, ${IDEA_STATUS_LABELS[idea.status]}${plannedIn ? ` in "${plannedIn}"` : ""})`,
+    `- [${idea.id}] ${idea.title} (${showProduct ? `${productName(roadmap, idea.product)}, ` : ""}${asks(idea)}, ${IDEA_STATUS_LABELS[idea.status]}${plannedIn ? ` in "${plannedIn}"` : ""})`,
     idea.problem ? `  ${clip(idea.problem, 200)}` : null,
     last
       ? `  Latest: ${SIGNAL_SOURCE_LABELS[last.source]}${last.who ? ` (${last.who})` : ""}: ${clip(last.text, 200)}`
@@ -103,17 +126,23 @@ function ideaLine(idea: Idea, roadmap: Roadmap): string {
     .join("\n");
 }
 
-export function renderRoadmap(roadmap: Roadmap, ideaLimit = 15): string {
-  const parts: string[] = [];
-  parts.push(
-    `## Direction\n${roadmap.direction.text.trim() || "(Not written yet. Ask the person whether to draft one with set_direction.)"}`,
-  );
+/** One level's plan: its direction, then its initiatives by horizon. */
+function renderLevel(
+  roadmap: Roadmap,
+  title: string,
+  direction: string,
+  items: Initiative[],
+): string {
+  const parts = [
+    `# ${title}`,
+    `Direction: ${direction.trim() || "(not written yet)"}`,
+  ];
   for (const horizon of ROADMAP_HORIZONS) {
-    const items = initiativesIn(roadmap, horizon);
+    const here = items.filter((i) => i.horizon === horizon);
     if (horizon === "done") {
-      if (items.length)
+      if (here.length)
         parts.push(
-          `## Done\n${items
+          `## Done\n${here
             .slice(-10)
             .map((i) => `- [${i.id}] ${i.title}`)
             .join("\n")}`,
@@ -121,16 +150,64 @@ export function renderRoadmap(roadmap: Roadmap, ideaLimit = 15): string {
       continue;
     }
     parts.push(
-      `## ${HORIZON_LABELS[horizon]}\n${items.length ? items.map((i) => initiativeLine(i, roadmap)).join("\n") : "(none)"}`,
+      `## ${HORIZON_LABELS[horizon]}\n${here.length ? here.map((i) => initiativeLine(i, roadmap)).join("\n") : "(none)"}`,
     );
   }
-  const open = rankIdeas(roadmap.ideas.filter((i) => i.status === "new"));
+  return parts.join("\n");
+}
+
+export function renderRoadmap(
+  roadmap: Roadmap,
+  scope: ProductScope = "all",
+  ideaLimit = 15,
+  here: string[] = [],
+): string {
+  const parts: string[] = [];
+  if (roadmap.products.length)
+    parts.push(
+      `Products: ${roadmap.products
+        .map(
+          (p) =>
+            `${p.name} [${p.id}]${p.repos.length ? ` (repos ${p.repos.join(", ")})` : ""}`,
+        )
+        .join(
+          "; ",
+        )}.${here.length ? ` This session works on ${here.join(", ")}.` : ""}`,
+    );
+  if (scope === "all" || scope === "company")
+    parts.push(
+      renderLevel(
+        roadmap,
+        roadmap.products.length ? COMPANY_LABEL : "Roadmap",
+        roadmap.direction.text ||
+          "(Not written yet. Ask the person whether to draft one with set_direction.)",
+        roadmap.initiatives.filter((i) => !i.product),
+      ),
+    );
+  for (const product of roadmap.products) {
+    if (scope !== "all" && scope !== product.id) continue;
+    if (scope === product.id)
+      parts.push(
+        `Company direction: ${roadmap.direction.text.trim() || "(not written yet)"}`,
+      );
+    parts.push(
+      renderLevel(
+        roadmap,
+        product.name,
+        product.direction.text,
+        roadmap.initiatives.filter((i) => i.product === product.id),
+      ),
+    );
+  }
+  const open = rankIdeas(
+    roadmap.ideas.filter((i) => i.status === "new" && inScope(i, scope)),
+  );
   parts.push(
-    `## Ideas not yet planned (${open.length}, most asked first)\n${
+    `# Ideas not yet planned (${open.length}, most asked first)\n${
       open.length
         ? open
             .slice(0, ideaLimit)
-            .map((idea) => ideaLine(idea, roadmap))
+            .map((idea) => ideaLine(idea, roadmap, scope === "all"))
             .join("\n") +
           (open.length > ideaLimit
             ? `\n…${open.length - ideaLimit} more (list_ideas)`
@@ -143,12 +220,50 @@ export function renderRoadmap(roadmap: Roadmap, ideaLimit = 15): string {
 
 export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
   const by = ctx.user || undefined;
+  const sessionProducts = async (roadmap: Roadmap) =>
+    productsForRepos(roadmap, (await ctx.repos?.()) ?? []);
+
+  /** A scope from a tool's `product` argument: the named one, or "all". */
+  const scopeOf = (roadmap: Roadmap, ref?: string): ProductScope => {
+    const want = ref?.trim().toLowerCase();
+    if (!want || want === "all") return "all";
+    return resolveProduct(roadmap, ref)?.id ?? "company";
+  };
+
+  /** The product a new item goes to: the named one, else this session's
+   *  when it works on exactly one. Undefined is the company level. */
+  const productFor = async (
+    roadmap: Roadmap,
+    ref?: string,
+  ): Promise<string | undefined> => {
+    if (ref?.trim()) return resolveProduct(roadmap, ref)?.id;
+    const mine = await sessionProducts(roadmap);
+    return mine.length === 1 ? mine[0]!.id : undefined;
+  };
+
   const tools = [
     tool(
       "get_roadmap",
-      "Read the company roadmap: the direction (where the company is going), the initiatives on Now, Next and Later with health and latest progress, and the most-asked ideas not yet planned. Read it before judging what matters, proposing product work or filing ideas.",
-      {},
-      async () => text(renderRoadmap(await getRoadmap())),
+      "Read the company roadmap: the products and the repositories each covers, the company direction and each product's, the initiatives on Now, Next and Later with health and latest progress, and the most-asked ideas not yet planned. Read it before judging what matters, proposing product work or filing ideas.",
+      {
+        product: z
+          .string()
+          .optional()
+          .describe(
+            'Only this product (id or name) with the company direction, or "company" for the level above the products. Omit for everything.',
+          ),
+      },
+      async (args: { product?: string }) => {
+        try {
+          const roadmap = await getRoadmap();
+          const mine = (await sessionProducts(roadmap)).map((p) => p.name);
+          return text(
+            renderRoadmap(roadmap, scopeOf(roadmap, args.product), 15, mine),
+          );
+        } catch (e) {
+          return fail(e);
+        }
+      },
     ),
     tool(
       "get_initiative",
@@ -164,11 +279,11 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
         return text(
           [
             `# ${i.title} [${i.id}]`,
-            `${HORIZON_LABELS[i.horizon]}${i.health ? ` · ${HEALTH_LABELS[i.health]}` : ""}${i.target ? ` · ${i.target}` : ""}${i.owner ? ` · owner ${i.owner}` : ""}`,
+            `${productName(roadmap, i.product)} · ${HORIZON_LABELS[i.horizon]}${i.health ? ` · ${HEALTH_LABELS[i.health]}` : ""}${i.target ? ` · ${i.target}` : ""}${i.owner ? ` · owner ${i.owner}` : ""}`,
             i.summary || "(No summary.)",
             `## Updates\n${i.updates.length ? i.updates.map((u) => `- ${u.at.slice(0, 10)}${u.by ? ` ${u.by}` : ""}${u.health ? ` [${HEALTH_LABELS[u.health]}]` : ""}: ${u.text}`).join("\n") : "(none)"}`,
             `## Linked work\n${i.links.length ? i.links.map((l) => `- ${l.kind}: ${l.title ? `${l.title} ` : ""}${l.ref}`).join("\n") : "(none)"}`,
-            `## Ideas\n${ideas.length ? ideas.map((idea) => ideaLine(idea, roadmap)).join("\n") : "(none)"}`,
+            `## Ideas\n${ideas.length ? ideas.map((idea) => ideaLine(idea, roadmap, false)).join("\n") : "(none)"}`,
           ].join("\n\n"),
         );
       },
@@ -181,6 +296,12 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
           .enum(["new", "planned", "dismissed", "all"])
           .optional()
           .describe("Default new (not yet planned)."),
+        product: z
+          .string()
+          .optional()
+          .describe(
+            'Only this product (id or name), or "company". Omit for every product.',
+          ),
         query: z
           .string()
           .optional()
@@ -189,30 +310,43 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
           ),
         limit: z.number().optional().describe("Default 30, max 200."),
       },
-      async (args: { status?: string; query?: string; limit?: number }) => {
-        const roadmap = await getRoadmap();
-        const status = args.status || "new";
-        const q = args.query?.trim().toLowerCase();
-        const ideas = rankIdeas(
-          roadmap.ideas.filter(
-            (idea) =>
-              (status === "all" || idea.status === status) &&
-              (!q ||
-                [
-                  idea.title,
-                  idea.problem ?? "",
-                  ...idea.signals.map((s) => s.text),
-                ]
-                  .join(" ")
-                  .toLowerCase()
-                  .includes(q)),
-          ),
-        ).slice(0, Math.min(200, Math.max(1, args.limit || 30)));
-        return text(
-          ideas.length
-            ? ideas.map((idea) => ideaLine(idea, roadmap)).join("\n")
-            : "No ideas match.",
-        );
+      async (args: {
+        status?: string;
+        product?: string;
+        query?: string;
+        limit?: number;
+      }) => {
+        try {
+          const roadmap = await getRoadmap();
+          const scope = scopeOf(roadmap, args.product);
+          const status = args.status || "new";
+          const q = args.query?.trim().toLowerCase();
+          const ideas = rankIdeas(
+            roadmap.ideas.filter(
+              (idea) =>
+                inScope(idea, scope) &&
+                (status === "all" || idea.status === status) &&
+                (!q ||
+                  [
+                    idea.title,
+                    idea.problem ?? "",
+                    ...idea.signals.map((s) => s.text),
+                  ]
+                    .join(" ")
+                    .toLowerCase()
+                    .includes(q)),
+            ),
+          ).slice(0, Math.min(200, Math.max(1, args.limit || 30)));
+          return text(
+            ideas.length
+              ? ideas
+                  .map((idea) => ideaLine(idea, roadmap, scope === "all"))
+                  .join("\n")
+              : "No ideas match.",
+          );
+        } catch (e) {
+          return fail(e);
+        }
       },
     ),
     tool(
@@ -229,6 +363,9 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
           .string()
           .optional()
           .describe("The problem behind the ask, in a sentence or two."),
+        product: PRODUCT_ARG.describe(
+          'The product the ask is about (id or name), or "company" when it spans them. Defaults to the product of this session\'s repository; pass it when the ask is about another product, as a support ticket often is.',
+        ),
         idea_id: z
           .string()
           .optional()
@@ -255,6 +392,7 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
       async (args: {
         title?: string;
         problem?: string;
+        product?: string;
         idea_id?: string;
         source: string;
         evidence: string;
@@ -262,10 +400,13 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
         url?: string;
       }) => {
         try {
+          const roadmap = await getRoadmap();
+          const product = await productFor(roadmap, args.product);
           const { idea, merged } = await suggestIdea(
             {
               title: args.title,
               problem: args.problem,
+              product: product ?? "company",
               ideaId: args.idea_id,
               signal: {
                 source: args.source,
@@ -280,7 +421,7 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
           return text(
             merged
               ? `Added the evidence to "${idea.title}" [${idea.id}], now ${asks(idea)}.`
-              : `Filed "${idea.title}" [${idea.id}].`,
+              : `Filed "${idea.title}" [${idea.id}] under ${productName(roadmap, idea.product)}.`,
           );
         } catch (e) {
           return fail(e);
@@ -289,12 +430,16 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
     ),
     tool(
       "update_idea",
-      "Change an idea: plan it into an initiative, dismiss it, reopen it, or fix its title or problem. Only when the person asks.",
+      "Change an idea: plan it into an initiative, dismiss it, reopen it, move it to another product, or fix its title or problem. Only when the person asks.",
       {
         idea_id: z.string(),
         title: z.string().optional(),
         problem: z.string().optional(),
         status: z.enum(IDEA_STATUSES).optional(),
+        product: z
+          .string()
+          .optional()
+          .describe('Move it to this product (id or name), or "company".'),
         initiative_id: z
           .string()
           .optional()
@@ -305,6 +450,7 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
         title?: string;
         problem?: string;
         status?: string;
+        product?: string;
         initiative_id?: string;
       }) => {
         try {
@@ -314,6 +460,7 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
               title: args.title,
               problem: args.problem,
               status: args.status,
+              product: args.product,
               initiativeId: args.initiative_id,
             },
             by,
@@ -390,6 +537,7 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
           .describe(
             "Markdown: what it is, why it matters, how we know it worked.",
           ),
+        product: PRODUCT_ARG,
         horizon: z.enum(ROADMAP_HORIZONS).optional().describe("Default next."),
         target: z.string().optional().describe("Free text: 'Q1 2027'."),
         owner: z.string().optional(),
@@ -397,14 +545,17 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
       async (args: {
         title: string;
         summary?: string;
+        product?: string;
         horizon?: string;
         target?: string;
         owner?: string;
       }) => {
         try {
-          const i = await createInitiative(args, by);
+          const roadmap = await getRoadmap();
+          const product = await productFor(roadmap, args.product);
+          const i = await createInitiative({ ...args, product }, by);
           return text(
-            `Created "${i.title}" [${i.id}] on ${HORIZON_LABELS[i.horizon]}.`,
+            `Created "${i.title}" [${i.id}] on ${HORIZON_LABELS[i.horizon]} under ${productName(roadmap, i.product)}.`,
           );
         } catch (e) {
           return fail(e);
@@ -413,11 +564,15 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
     ),
     tool(
       "update_initiative",
-      "Change an initiative: title, summary, horizon (now, next, later, done), health, target or owner. Only when the person asks for it or agrees to it.",
+      "Change an initiative: title, summary, product, horizon (now, next, later, done), health, target or owner. Only when the person asks for it or agrees to it.",
       {
         initiative_id: z.string(),
         title: z.string().optional(),
         summary: z.string().optional(),
+        product: z
+          .string()
+          .optional()
+          .describe('Move it to this product (id or name), or "company".'),
         horizon: z.enum(ROADMAP_HORIZONS).optional(),
         health: z.enum(INITIATIVE_HEALTHS).optional(),
         target: z.string().optional(),
@@ -427,6 +582,7 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
         initiative_id: string;
         title?: string;
         summary?: string;
+        product?: string;
         horizon?: string;
         health?: string;
         target?: string;
@@ -443,12 +599,57 @@ export function createRoadmapMcpServer(ctx: RoadmapToolContext) {
     ),
     tool(
       "set_direction",
-      "Replace the company direction: a few short paragraphs (Markdown) on where the company is going. Every session reads it. Only with the person's agreement on the exact text.",
-      { text: z.string() },
-      async (args: { text: string }) => {
+      "Replace a direction: the company's, or one product's. A few short paragraphs (Markdown) on where it is going. Every session reads the company direction, and sessions in a product's repositories read that product's. Only with the person's agreement on the exact text.",
+      {
+        text: z.string(),
+        product: z
+          .string()
+          .optional()
+          .describe(
+            "A product id or name for that product's direction. Omit (or company) for the company direction.",
+          ),
+      },
+      async (args: { text: string; product?: string }) => {
         try {
-          await setDirection(args.text, by);
+          await setDirection(args.text, by, args.product);
           return text("Saved the direction.");
+        } catch (e) {
+          return fail(e);
+        }
+      },
+    ),
+    tool(
+      "save_product",
+      "Add a product to the roadmap, or change one: its name and the registered repositories that belong to it (sessions in those repositories read its plan). Only when the person asks.",
+      {
+        product: z
+          .string()
+          .optional()
+          .describe("An existing product's id or name. Omit to add one."),
+        name: z.string().optional().describe("Needed when adding."),
+        repos: z
+          .array(z.string())
+          .optional()
+          .describe("Registered repository ids; replaces the list."),
+      },
+      async (args: { product?: string; name?: string; repos?: string[] }) => {
+        try {
+          const roadmap = await getRoadmap();
+          const existing = args.product
+            ? resolveProduct(roadmap, args.product)
+            : undefined;
+          if (args.product && !existing)
+            return text('"company" is not a product.');
+          const saved = existing
+            ? await updateProduct(
+                existing.id,
+                { name: args.name, repos: args.repos },
+                by,
+              )
+            : await createProduct({ name: args.name, repos: args.repos }, by);
+          return text(
+            `Saved ${saved.name} [${saved.id}]${saved.repos.length ? ` with ${saved.repos.join(", ")}` : " with no repositories yet"}.`,
+          );
         } catch (e) {
           return fail(e);
         }

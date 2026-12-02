@@ -29,12 +29,16 @@ type PinnablePage = MinibarItemId & SidebarToolId;
 export function PinToSidebarButton({
   page,
   name,
+  compact = false,
 }: {
   page: PinnablePage;
   /** The page's name, for the tooltip ("Keep Analytics one click away"). */
   name: string;
+  /** Icon only, as on a phone: for a header narrowed by a side panel. */
+  compact?: boolean;
 }) {
   const isPhone = useIsPhone();
+  const iconOnly = isPhone || compact;
   const minibar = parseMinibarItems(useMinibarItems());
   const [toolShown, setToolShown] = useState(
     () => !readHiddenSidebarTools().has(page),
@@ -65,10 +69,10 @@ export function PinToSidebarButton({
         size="md"
         icon={pinned ? <IconCheck size={20} /> : <IconPin size={20} />}
         aria-pressed={pinned}
-        aria-label={isPhone ? "Add to sidebar" : undefined}
+        aria-label={iconOnly ? "Add to sidebar" : undefined}
         onClick={toggle}
       >
-        {isPhone ? null : pinned ? "In sidebar" : "Add to sidebar"}
+        {iconOnly ? null : pinned ? "In sidebar" : "Add to sidebar"}
       </Button>
     </Tooltip>
   );

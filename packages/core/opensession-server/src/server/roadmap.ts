@@ -15,6 +15,8 @@ import {
   IDEA_STATUSES,
   ROADMAP_HORIZONS,
   SIGNAL_SOURCES,
+  productSlug,
+  resolveProduct,
   sameIdeaTitle,
   type Idea,
   type IdeaStatus,
@@ -23,6 +25,7 @@ import {
   type Roadmap,
   type RoadmapHorizon,
   type RoadmapLink,
+  type RoadmapProduct,
   type RoadmapSignal,
   type RoadmapUpdate,
   type SignalSource,
@@ -50,6 +53,9 @@ const LIMITS = {
   who: 120,
   url: 2_000,
   initiatives: 300,
+  products: 20,
+  productName: 60,
+  reposPerProduct: 50,
   ideas: 3_000,
   signalsPerIdea: 200,
   updatesPerInitiative: 200,
@@ -98,6 +104,7 @@ async function readStore(): Promise<Roadmap> {
       const parsed = JSON.parse(text) as Partial<Roadmap>;
       return {
         direction: parsed.direction ?? { ...EMPTY_ROADMAP.direction },
+        products: parsed.products ?? [],
         initiatives: parsed.initiatives ?? [],
         ideas: parsed.ideas ?? [],
       };
@@ -147,27 +154,124 @@ function findIdea(store: Roadmap, id: string): Idea {
   return item;
 }
 
+/** The product an item is filed under: a known product's id, or undefined
+ *  for the company level. Names resolve too, any case. */
+function productOf(store: Roadmap, ref: unknown): string | undefined {
+  return typeof ref === "string" ? resolveProduct(store, ref)?.id : undefined;
+}
+
 // ── Direction ────────────────────────────────────────────────────────────────
 
+/** The company's direction, or a product's (`product`, an id or a name). */
 export async function setDirection(
   text: string,
   by?: string,
+  product?: string,
 ): Promise<Roadmap["direction"]> {
   const direction = await mutate((store) => {
-    store.direction = {
+    const next = {
       text: clean(text, LIMITS.direction),
       updatedAt: now(),
       ...(by ? { updatedBy: by } : {}),
     };
-    return store.direction;
+    const owner = resolveProduct(store, product);
+    if (owner) owner.direction = next;
+    else store.direction = next;
+    return next;
   });
-  audit({ kind: "roadmap_direction", by, message: direction.text });
+  audit({
+    kind: "roadmap_direction",
+    by,
+    product,
+    message: direction.text,
+  });
   return direction;
+}
+
+// ── Products ─────────────────────────────────────────────────────────────────
+
+function cleanRepos(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const repos = value
+    .filter((r): r is string => typeof r === "string")
+    .map((r) => r.trim().slice(0, 200))
+    .filter(Boolean);
+  return [...new Set(repos)].slice(0, LIMITS.reposPerProduct);
+}
+
+export async function createProduct(
+  input: { name?: unknown; repos?: unknown },
+  by?: string,
+): Promise<RoadmapProduct> {
+  const name = clean(input.name, LIMITS.productName);
+  if (!name) throw new Error("a product needs a name");
+  const product = await mutate((store) => {
+    if (store.products.length >= LIMITS.products)
+      throw new Error("there are too many products");
+    if (store.products.some((p) => p.name.toLowerCase() === name.toLowerCase()))
+      throw new Error(`there is already a product called ${name}`);
+    const base = productSlug(name);
+    let id = base === "company" || base === "all" ? `${base}-product` : base;
+    for (let n = 2; store.products.some((p) => p.id === id); n++)
+      id = `${base}-${n}`;
+    const product: RoadmapProduct = {
+      id,
+      name,
+      repos: cleanRepos(input.repos),
+      direction: { text: "" },
+      createdAt: now(),
+      ...(by ? { createdBy: by } : {}),
+    };
+    store.products.push(product);
+    return product;
+  });
+  audit({ kind: "roadmap_product_added", by, message: name });
+  return product;
+}
+
+export async function updateProduct(
+  id: string,
+  patch: { name?: unknown; repos?: unknown },
+  by?: string,
+): Promise<RoadmapProduct> {
+  const product = await mutate((store) => {
+    const product = store.products.find((p) => p.id === id);
+    if (!product) throw new Error(`unknown product "${id}"`);
+    const name = clean(patch.name, LIMITS.productName);
+    if (name) {
+      if (
+        store.products.some(
+          (p) => p.id !== id && p.name.toLowerCase() === name.toLowerCase(),
+        )
+      )
+        throw new Error(`there is already a product called ${name}`);
+      product.name = name;
+    }
+    if (patch.repos !== undefined) product.repos = cleanRepos(patch.repos);
+    return product;
+  });
+  audit({ kind: "roadmap_product_updated", by, message: product.name });
+  return product;
+}
+
+/** Remove a product. Its initiatives and ideas stay, at the company level. */
+export async function deleteProduct(id: string, by?: string): Promise<void> {
+  const name = await mutate((store) => {
+    const product = store.products.find((p) => p.id === id);
+    if (!product) throw new Error(`unknown product "${id}"`);
+    store.products = store.products.filter((p) => p.id !== id);
+    for (const item of [...store.initiatives, ...store.ideas])
+      if (item.product === id) delete item.product;
+    return product.name;
+  });
+  audit({ kind: "roadmap_product_deleted", by, message: name });
 }
 
 // ── Initiatives ──────────────────────────────────────────────────────────────
 
 export interface InitiativeInput {
+  /** A product id or name; absent for the company level. */
+  product?: unknown;
   title?: unknown;
   summary?: unknown;
   horizon?: unknown;
@@ -206,14 +310,18 @@ export async function createInitiative(
   await mutate((store) => {
     if (store.initiatives.length >= LIMITS.initiatives)
       throw new Error("the roadmap is full: close or delete an initiative");
+    const product = productOf(store, input.product);
+    if (product) item.product = product;
     store.initiatives.push(item);
   });
   audit({ kind: "roadmap_initiative_added", by, message: title });
   return item;
 }
 
-/** `null` clears an optional field. */
+/** `null` clears an optional field; `product: null` moves it to the
+ *  company level. */
 export interface InitiativePatch {
+  product?: unknown;
   title?: unknown;
   summary?: unknown;
   horizon?: unknown;
@@ -231,6 +339,12 @@ export async function updateInitiative(
     const item = findInitiative(store, id);
     const title = clean(patch.title, LIMITS.title);
     if (title) item.title = title;
+    if (patch.product === null) delete item.product;
+    else if (typeof patch.product === "string") {
+      const product = productOf(store, patch.product);
+      if (product) item.product = product;
+      else delete item.product;
+    }
     if (typeof patch.summary === "string")
       item.summary = clean(patch.summary, LIMITS.summary);
     if (isHorizon(patch.horizon) && patch.horizon !== item.horizon) {
@@ -391,6 +505,9 @@ export async function suggestIdea(
   input: {
     title?: unknown;
     problem?: unknown;
+    /** A product id or name for a new idea; absent for the company level.
+     *  Evidence added to an idea that exists keeps that idea's product. */
+    product?: unknown;
     ideaId?: unknown;
     initiativeId?: unknown;
     signal?: SignalInput;
@@ -415,10 +532,17 @@ export async function suggestIdea(
     if (store.ideas.length >= LIMITS.ideas)
       throw new Error("the idea list is full: dismiss or delete some ideas");
     const initiativeId = clean(input.initiativeId, 200);
-    if (initiativeId) findInitiative(store, initiativeId);
+    const initiative = initiativeId
+      ? findInitiative(store, initiativeId)
+      : undefined;
+    // Planned into an initiative, an idea takes that initiative's product.
+    const product = initiative
+      ? initiative.product
+      : productOf(store, input.product);
     const at = now();
     const idea: Idea = {
       id: newId("idea"),
+      ...(product ? { product } : {}),
       title,
       ...(optional(input.problem, LIMITS.summary)
         ? { problem: optional(input.problem, LIMITS.summary) }
@@ -442,6 +566,8 @@ export async function suggestIdea(
 }
 
 export interface IdeaPatch {
+  /** A product id or name; null moves it to the company level. */
+  product?: unknown;
   title?: unknown;
   problem?: unknown;
   status?: unknown;
@@ -458,6 +584,12 @@ export async function updateIdea(
     const idea = findIdea(store, id);
     const title = clean(patch.title, LIMITS.title);
     if (title) idea.title = title;
+    if (patch.product === null) delete idea.product;
+    else if (typeof patch.product === "string") {
+      const product = productOf(store, patch.product);
+      if (product) idea.product = product;
+      else delete idea.product;
+    }
     if (patch.problem === null) delete idea.problem;
     else if (typeof patch.problem === "string") {
       const problem = optional(patch.problem, LIMITS.summary);

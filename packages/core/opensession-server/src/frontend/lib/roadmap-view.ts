@@ -3,10 +3,15 @@
 // component-only.
 
 import {
+  COMPANY_LABEL,
   ideaDemand,
+  inScope,
+  productName,
   type Idea,
   type InitiativeHealth,
+  type ProductScope,
   type Roadmap,
+  type RoadmapProduct,
   type SignalSource,
 } from "../../shared/roadmap";
 
@@ -69,4 +74,49 @@ export function selectionKind(
 export function sourcesLine(idea: Pick<Idea, "signals">): string {
   const sources = new Set(idea.signals.map((s) => s.source));
   return [...sources].map((s) => s[0]!.toUpperCase() + s.slice(1)).join(", ");
+}
+
+/** The roadmap as one scope sees it: every initiative and idea, the company
+ *  level's, or one product's. Directions and products stay whole. */
+export function scopedRoadmap(roadmap: Roadmap, scope: ProductScope): Roadmap {
+  if (scope === "all") return roadmap;
+  return {
+    ...roadmap,
+    initiatives: roadmap.initiatives.filter((i) => inScope(i, scope)),
+    ideas: roadmap.ideas.filter((i) => inScope(i, scope)),
+  };
+}
+
+export function scopeLabel(roadmap: Roadmap, scope: ProductScope): string {
+  if (scope === "all") return "All products";
+  if (scope === "company") return COMPANY_LABEL;
+  return productName(roadmap, scope);
+}
+
+/** The product a scope names, if it names one. */
+export function scopeProduct(
+  roadmap: Roadmap,
+  scope: ProductScope,
+): RoadmapProduct | undefined {
+  return roadmap.products.find((p) => p.id === scope);
+}
+
+const SCOPE_KEY = "opensession-roadmap-scope";
+
+/** The product picked last in this browser; All until one is. */
+export function readRoadmapScope(): ProductScope {
+  try {
+    return localStorage.getItem(SCOPE_KEY) || "all";
+  } catch {
+    return "all";
+  }
+}
+
+export function saveRoadmapScope(scope: ProductScope): void {
+  try {
+    if (scope === "all") localStorage.removeItem(SCOPE_KEY);
+    else localStorage.setItem(SCOPE_KEY, scope);
+  } catch {
+    // Private mode: the pick lasts for this page only.
+  }
 }

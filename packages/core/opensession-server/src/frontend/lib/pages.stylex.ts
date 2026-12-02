@@ -108,3 +108,9 @@ export const catchUpScale = stylex.defineConsts({
   barTop: "max(12px, env(safe-area-inset-top))",
   deckColumn: "640px",
 });
+
+/** Needs you: where a thread's text starts inside its card, past the row's
+ *  16px inset, the 36px faces and their 8px gap (SessionThread). */
+export const needsYouScale = stylex.defineConsts({
+  textInset: "60px",
+});

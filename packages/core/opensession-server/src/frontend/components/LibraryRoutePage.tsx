@@ -69,7 +69,6 @@ export function LibraryRoutePage({
       onSelect={(automationId, reportId) =>
         navigate({ view: "reports", automationId, reportId }, { replace: true })
       }
-      onBack={() => navigate({ view: "reports" }, { replace: true })}
       onOpenSession={openSession}
       onOpenSupport={(threadId) => navigate({ view: "support", threadId })}
       onOpenNewSession={onOpenNewSession}

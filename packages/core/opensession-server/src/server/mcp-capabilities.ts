@@ -289,6 +289,10 @@ export function sessionsGuidance(toolNames?: readonly string[]): string {
     );
   else if (has.has("task_status"))
     parts.push("Follow tasks this session started with `task_status`.");
+  if (has.has("request_review"))
+    parts.push(
+      "In a Code session, have a change reviewed before it ships with `request_review` instead of writing a review brief for `spawn_task`.",
+    );
   if (has.has("suggest_task"))
     parts.push(
       "`suggest_task` is only for a drive-by finding: self-contained work unrelated to the current request that this session will not pick up. Follow-ups go in your reply as a plain suggestion.",

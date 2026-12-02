@@ -10,7 +10,11 @@ import {
  *  A chart's SVG is the one vega draws into its canvas (vega-chart.ts); a
  *  before/after slider's two stills are both here (compare-block.ts). */
 export const GALLERY_SELECTOR =
-  "img.md-image, video.md-video, .md-compare > img, .md-mermaid > svg, .md-chart-canvas > svg";
+  "img.md-image, video.md-video, video.md-player-video, .md-compare > img, .md-mermaid > svg, .md-chart-canvas > svg";
+
+/** The hook class on the <video> inside a transcript's player
+ *  (components/media/TranscriptVideo), which joins the gallery above. */
+export const PLAYER_VIDEO_CLASS = "md-player-video";
 
 /** The session input a desktop viewer keeps above its scrim: the child of
  *  the marked host that holds Composer's box (`.composer`), lifted by
@@ -48,7 +52,11 @@ function galleryItem(node: Element): LightboxItem | null {
     };
   }
   if (node instanceof HTMLVideoElement) {
-    return { kind: "video", src: node.src };
+    // A video part way through opens where it was; one played to the end
+    // opens from the start.
+    const startAt =
+      node.currentTime > 0 && !node.ended ? node.currentTime : undefined;
+    return { kind: "video", src: node.src, startAt };
   }
   return diagramItem(node);
 }

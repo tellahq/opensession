@@ -19,7 +19,20 @@ import {
   type SearchResult,
   type SearchResultsPage,
 } from "../../lib/api/slack-channels";
-import { groupSearchResults } from "../../lib/channel-search";
+import {
+  groupSearchResults,
+  hasSearchToken,
+  SEARCH_DATES,
+  searchDateOf,
+  searchFromOf,
+  withSearchFrom,
+  toggleSearchToken,
+  withSearchDate,
+} from "../../lib/channel-search";
+import { Menu } from "../../ui/menu";
+import { Combobox } from "../../ui/combobox";
+import { fetchSlackUsers } from "../../lib/api/shipped-changes";
+import type { SlackMentionUser } from "../../../shared/slack-mentions";
 import { jumpKey, requestJump } from "../../lib/channel-jump";
 import { errorMessage } from "../../lib/error-message";
 import {
@@ -32,7 +45,7 @@ import { ListRow } from "../../ui/list-row";
 import { Page } from "../../ui/page";
 import { Segmented, SegmentedOption } from "../../ui/segmented";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
-import { IconClock, IconSearch } from "../icons";
+import { IconCheck, IconClock, IconSearch } from "../icons";
 import {
   clearRecentSearches,
   rememberSearch,
@@ -53,6 +66,14 @@ const SEARCH_GLYPH = <IconSearch size={22} />;
  */
 const ONLY_SCOPE = /^in:\S+$/;
 const CLOCK_GLYPH = <IconClock size={20} />;
+const ON_GLYPH = <IconCheck size={20} />;
+
+/** Slack's one-tap filters, each a modifier in the query. */
+const TOGGLES: readonly { token: string; label: string }[] = [
+  { token: "from:me", label: "From me" },
+  { token: "has:link", label: "Has link" },
+  { token: "is:thread", label: "In threads" },
+];
 
 export function SearchPage({
   query,
@@ -191,7 +212,20 @@ export function SearchPage({
           Find messages in every conversation you can read. Slack's modifiers
           work too, like in:#design or from:@name.
         </EmptyState>
-      ) : loading && !results.length ? (
+      ) : null}
+      {query && (
+        <SearchFilters
+          query={query}
+          onChange={(next) =>
+            next.trim() &&
+            navigate(
+              { view: "channels", page: "search", query: next },
+              { replace: true },
+            )
+          }
+        />
+      )}
+      {!query ? null : loading && !results.length ? (
         <LoadingState xstyle={channelState.pad48} />
       ) : error && !results.length ? (
         <InlineAlert
@@ -266,7 +300,151 @@ export function SearchPage({
   );
 }
 
+/** The filter row under a search, as Slack's: a date menu and one-tap
+ *  toggles. Each writes its modifier into the query, so the field shows
+ *  what is being searched. */
+function SearchFilters({
+  query,
+  onChange,
+}: {
+  query: string;
+  onChange: (query: string) => void;
+}) {
+  const date = searchDateOf(query);
+  const dateLabel =
+    date === "custom"
+      ? "Custom date"
+      : (SEARCH_DATES.find(({ id }) => id === date)?.label ?? "Any time");
+  return (
+    <div role="group" aria-label="Filters" {...stylex.props(styles.chips)}>
+      <Menu.Root>
+        <Menu.Trigger
+          render={
+            <Button
+              variant="soft"
+              size="md"
+              icon={date === "any" ? undefined : ON_GLYPH}
+              caret
+              xstyle={styles.chip}
+              data-on={date === "any" ? undefined : ""}
+              aria-label={`Date, ${dateLabel}`}
+            >
+              {date === "any" ? "Date" : dateLabel}
+            </Button>
+          }
+        />
+        <Menu.Popup align="start">
+          <Menu.RadioGroup
+            value={date}
+            onValueChange={(next) => {
+              const pick = SEARCH_DATES.find(({ id }) => id === next);
+              if (pick) onChange(withSearchDate(query, pick.id));
+            }}
+          >
+            {SEARCH_DATES.map(({ id, label }) => (
+              <Menu.RadioItem key={id} value={id} closeOnClick>
+                <Menu.Label>{label}</Menu.Label>
+                <Menu.Check on={date === id} />
+              </Menu.RadioItem>
+            ))}
+          </Menu.RadioGroup>
+        </Menu.Popup>
+      </Menu.Root>
+      <FromFilter query={query} onChange={onChange} />
+      {TOGGLES.map(({ token, label }) => {
+        const on = hasSearchToken(query, token);
+        return (
+          <Button
+            key={token}
+            variant="soft"
+            size="md"
+            icon={on ? ON_GLYPH : undefined}
+            aria-pressed={on}
+            xstyle={styles.chip}
+            onClick={() => onChange(toggleSearchToken(query, token))}
+          >
+            {label}
+          </Button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Anyone, as the From list's first row. */
+const ANYONE: SlackMentionUser = { id: "", name: "Anyone" };
+
+/** Slack's From filter: one person's messages, picked from a list that
+ *  narrows as you type. */
+function FromFilter({
+  query,
+  onChange,
+}: {
+  query: string;
+  onChange: (query: string) => void;
+}) {
+  const [people, setPeople] = useState<SlackMentionUser[]>([]);
+  useEffect(() => {
+    void fetchSlackUsers().then(setPeople);
+  }, []);
+  const fromId = searchFromOf(query);
+  const from = fromId ? people.find((p) => p.id === fromId) : undefined;
+  const fromLabel = fromId ? (from?.realName ?? from?.name ?? "Someone") : "";
+  const items = [ANYONE, ...people];
+  return (
+    <Combobox.Root
+      items={items}
+      value={from ?? ANYONE}
+      autoHighlight
+      itemToStringLabel={(person: SlackMentionUser) =>
+        person.realName ? `${person.realName} ${person.name}` : person.name
+      }
+      isItemEqualToValue={(item, current) => item.id === current.id}
+      onValueChange={(next) => {
+        if (next) onChange(withSearchFrom(query, next.id || null));
+      }}
+    >
+      <Combobox.ButtonTrigger
+        render={
+          <Button
+            variant="soft"
+            size="md"
+            icon={fromId ? ON_GLYPH : undefined}
+            caret
+            data-on={fromId ? "" : undefined}
+            aria-label={fromId ? `From, ${fromLabel}` : "From"}
+            xstyle={styles.chip}
+          />
+        }
+      >
+        {fromId ? `From ${fromLabel}` : "From"}
+      </Combobox.ButtonTrigger>
+      <Combobox.Popup
+        searchPlaceholder="Find a person"
+        searchLabel="Find a person"
+        emptyText="No one matches"
+      >
+        {(person: SlackMentionUser) => (
+          <Combobox.Item key={person.id || "anyone"} value={person}>
+            {person.realName || person.name}
+          </Combobox.Item>
+        )}
+      </Combobox.Popup>
+    </Combobox.Root>
+  );
+}
+
 const styles = stylex.create({
+  /** One row that swipes sideways on a phone, as Slack's filters do. */
+  chips: {
+    display: "flex",
+    flexWrap: { default: "wrap", [media.phone]: "nowrap" },
+    overflowX: { default: null, [media.phone]: "auto" },
+    scrollbarWidth: "none",
+    alignItems: "center",
+    gap: space.s8,
+    marginBottom: space.s16,
+  },
   recent: { display: "flex", flexDirection: "column", gap: space.s2 },
   recentHead: {
     display: "flex",
@@ -316,6 +494,7 @@ const styles = stylex.create({
     flexShrink: 1,
     flexBasis: channelScale.queryBasis,
   },
+  chip: { flexShrink: 0 },
   count: {
     margin: 0,
     fontSize: text.meta,

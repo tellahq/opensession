@@ -508,16 +508,18 @@ use "This Mac" on a computer shared with people you do not trust.
 ## Roadmap
 
 The interactive-only `opensession-roadmap` server reads and edits the
-instance's one company roadmap (Library → Roadmap): the direction,
-initiatives, and ideas with the evidence behind them. Its writes change a plan
+instance's one company roadmap (Library → Roadmap): the company direction,
+its products (each with its own direction and repositories), initiatives,
+and ideas with the evidence behind them. Its writes change a plan
 every teammate sees and every interactive session reads, so automation runs do
 not mount it: untrusted ticket text must not rewrite the plan. A workflow
 script started from an interactive session may call the reads and
 `suggest_idea` only (`WORKFLOW_ROADMAP_TOOLS` in `workflow-mcp.ts`); every
 other roadmap tool is refused there. Signal links are stored only when they
-are `http(s)` URLs. The direction and the Now and Next initiative titles ride
-interactive prompts as fenced `roadmap` context; ideas, which carry customer
-text, never do.
+are `http(s)` URLs. The company direction and its Now and Next initiative
+titles, plus the same for each product whose repositories the session works
+in, ride interactive prompts as fenced `roadmap` context; ideas, which carry
+customer text, never do.
 
 ## Local folders
 
@@ -906,9 +908,30 @@ A roster with no Owner lets an Admin name the first. Signing out everywhere
 rotates the member's `authGeneration`, which every existing web session for
 them then fails to match.
 
+A Member edits only their own roster entry.
+
+The organization's other settings are an Admin's too. `routes/admin-gate.ts`
+holds one table of the API paths behind the admin-only Settings pages
+(Models and API keys, Repositories, Connections, General, and the Server
+group's Machines and System) and refuses a Member's write to any of them
+before a route runs, with the audit log closed to a Member's reads as well.
+Personal connections stay open: your own GitHub, Claude, Codex and xAI
+accounts, and your own MCP sign-in; a shared MCP sign-in is checked in
+`routes/connections.ts`. Runner registration and heartbeats authenticate
+with their own tokens and pass. The local automation principal passes,
+since it is the host itself.
+
+Agent tools follow the person behind the turn (`interactive-mcp.ts`): a
+Member's turn gets no Runner or self-deploy server, and the admin server
+leaves out its MCP connection tools (`managesOrganization`). A machine's turn on a Member's session (a worker
+report, an agent message) is judged as the session's creator.
+
+`/api/auth/status` reports the viewer's role, and the web app and the
+native app hide the admin-only pages from a Member. That is presentation;
+the server checks either way.
+
 Roles need a verified identity. Without web sign-in everyone is treated as
-an Owner, since the name picker cannot tell people apart. Other settings
-are not yet limited by role.
+an Owner, since the name picker cannot tell people apart.
 
 ## Self-management tools (Slack + interactive Open Session sessions)
 

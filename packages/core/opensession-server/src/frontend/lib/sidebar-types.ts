@@ -75,6 +75,8 @@ export interface Props {
   ) => void | Promise<void>;
   /** True while the archived view is open — highlights the Archived row. */
   archivedActive: boolean;
+  /** The Needs you page is open. */
+  needsYouActive?: boolean;
   /** True while the catch-up deck is open — highlights its entry. */
   catchUpActive: boolean;
   /** The Docs page open, if any: Library marks Docs and the page's row. */

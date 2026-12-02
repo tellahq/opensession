@@ -32,6 +32,7 @@ import {
   newSessionSource,
   sessionNeverRan,
   workspaceSessionSeed,
+  reviewOnlyTabSource,
 } from "../lib/landing-session";
 import { setLane, type Lane } from "../lib/lanes";
 import { dedupeViewers, otherViewers } from "../lib/presence";
@@ -1194,18 +1195,16 @@ export function useSessionTabs({
     if (!src && activeWorkspaceId && wsRecord) {
       // Paint and route the local tab now. The cold archived-session lookup can
       // take several seconds, but it is needed only when the server persists it.
-      src = workspaceSessionSeed(wsRecord, getCurrentUser());
-      persistedSource = (async () => {
-        await (async () => {
-          const archived =
-            await fetchWorkspaceArchivedSessions(activeWorkspaceId);
-          const source = newSessionSource(null, [], archived);
+      // Without one the + still opens a tab: see reviewOnlyTabSource.
+      const seed = workspaceSessionSeed(wsRecord, getCurrentUser());
+      src = seed;
+      persistedSource = fetchWorkspaceArchivedSessions(activeWorkspaceId)
+        .catch((): UnifiedSession[] => [])
+        .then((archived) => {
+          const source = reviewOnlyTabSource(archived, seed, mode, duplicate);
           if (source) return source;
-        })().catch(async () => {
-          // Fall through to the existing session-less composer below.
+          throw new MissingWorkspaceSessionSourceError();
         });
-        throw new MissingWorkspaceSessionSourceError();
-      })();
     }
     if (!src) {
       openSessionlessWorkspaceComposer();

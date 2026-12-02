@@ -55,6 +55,8 @@ export interface NavigationActions {
   openRoadmap(target?: { tab?: "ideas"; id?: string }): void;
   openArchived(): void;
   openCatchUp(): void;
+  /** Everything waiting on you: questions, and work you have not checked. */
+  openNeedsYou(): void;
   /** The Channels place: a conversation id, `threads` or `drafts`, or
    *  whatever you last had open there. */
   openChannels(target?: string, thread?: string): void;
@@ -62,6 +64,9 @@ export interface NavigationActions {
   openSession(id: string, created?: UnifiedSession | null): void;
   openWorkspace(id: string, preferredSessionId?: string): void;
   openSessionReview(session: UnifiedSession): void;
+  /** A session with its chat in front, forgetting the pane its workspace
+   *  last showed (a review ask comes for the report, not the diff). */
+  openSessionChat(id: string): void;
   openTicket(ticket: SupportThread): Promise<void>;
   openFeedItem(feed: FeedDescriptor, item: FeedItem): Promise<void>;
   openPr(repo: string, branch: string): void;

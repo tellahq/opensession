@@ -29,7 +29,7 @@ import { OptionSelect } from "../ui/select";
 import { IconLink, IconLogOut, IconPencil, IconTrash } from "./icons";
 import { setupRequest, type MemberRole, type TeamMember } from "./setup-shared";
 import { UserAvatar } from "./UserAvatar";
-import { useAuthStatus } from "./UserPicker";
+import { useAuthStatus, useManagesOrganization } from "./UserPicker";
 
 // Settings → Setup → Team: the manageable roster. The identity table drives
 // commit attribution, `allowedUsers` MCP scoping, and GitHub sign-in, so each
@@ -58,6 +58,8 @@ function permissions(
   const owners = members.filter((m) => m.role === "owner").length;
   const changes = manages && (target !== "owner" || viewer.role === "owner");
   return {
+    // A Member edits only their own entry (routes/setup-team.ts).
+    edit: member.name === viewer.name || manages,
     changeRole: changes && !(target === "owner" && owners <= 1),
     // The first owner may be named by an admin; after that only owners.
     makeOwner: viewer.role === "owner" || (manages && owners === 0),
@@ -94,6 +96,7 @@ export function TeamSection({
   showCount?: boolean;
 }) {
   const auth = useAuthStatus();
+  const managesTeam = useManagesOrganization();
   const githubAuth = auth?.required === true;
   const [members, setMembers] = useState<TeamMember[] | null>(null);
   const [viewer, setViewer] = useState<Viewer>({ name: null, role: null });
@@ -172,16 +175,18 @@ export function TeamSection({
         xstyle={!title && styles.flush}
         actions={
           <>
-            <Button
-              size="sm"
-              variant="default"
-              onClick={() => {
-                setEditing(null);
-                setDialogOpen(true);
-              }}
-            >
-              {addLabel}
-            </Button>
+            {managesTeam && (
+              <Button
+                size="sm"
+                variant="default"
+                onClick={() => {
+                  setEditing(null);
+                  setDialogOpen(true);
+                }}
+              >
+                {addLabel}
+              </Button>
+            )}
             {githubAuth && (
               <Button size="sm" variant="default" onClick={copyInviteLink}>
                 {inviteCopied ? "Invite link copied" : "Copy invite link"}
@@ -337,13 +342,15 @@ function MemberRow({
         ) : (
           <span {...stylex.props(styles.role)}>{ROLE_LABEL[role]}</span>
         )}
-        <MemberActions
-          member={member}
-          can={can}
-          signInOn={signInOn}
-          onEdit={onEdit}
-          onRemoved={onRemoved}
-        />
+        {(can.edit || can.remove || (signInOn && can.signOut)) && (
+          <MemberActions
+            member={member}
+            can={can}
+            signInOn={signInOn}
+            onEdit={onEdit}
+            onRemoved={onRemoved}
+          />
+        )}
       </SettingRowControl>
     </SettingRow>
   );
@@ -405,10 +412,12 @@ function MemberActions({
           render={<RowMenuButton />}
         />
         <Menu.Popup align="end" sideOffset={4}>
-          <Menu.Item onClick={onEdit}>
-            <IconPencil size={20} className={MENU_ICON} />
-            Edit member
-          </Menu.Item>
+          {can.edit && (
+            <Menu.Item onClick={onEdit}>
+              <IconPencil size={20} className={MENU_ICON} />
+              Edit member
+            </Menu.Item>
+          )}
           {signInOn && can.signOut && (
             <Menu.Item onClick={() => void signOutEverywhere()}>
               <IconLogOut size={20} className={MENU_ICON} />

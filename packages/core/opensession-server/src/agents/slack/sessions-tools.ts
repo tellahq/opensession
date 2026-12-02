@@ -46,6 +46,7 @@ import {
 } from "@tellahq/opensession-protocol/tool-presentation";
 import { z } from "zod";
 import {
+  pathExists,
   readJsonOrUndefined,
   readTextIfExists,
 } from "../../server/shared/async-fs";
@@ -639,6 +640,140 @@ export async function spawnTaskImpl(
     createdBy,
     createdAt,
   };
+}
+
+export interface RequestReviewArgs {
+  /** What to look at especially, on top of the reviewer's usual bar. */
+  focus?: string;
+  /** Ref the change is measured from; defaults to origin/<default branch>. */
+  base?: string;
+  /** Which of this session's repos to review; defaults to the primary. */
+  repo?: string;
+}
+
+/** What the shared reviewer brings to an on-request review. */
+export interface ChangeReviewer {
+  /** In a checkout other sessions share (a shared main clone), the files the
+   *  requesting session wrote; undefined for a checkout of its own. */
+  ownPaths?: string[];
+  /** The owner-edited PR review prompt (or the shipped default). */
+  prompt: string;
+  /** The model the review runs on, already inverted from the author's. */
+  model?: string;
+  learnedRules: string;
+  defaultBranch: string;
+}
+
+async function defaultChangeReviewer(
+  session: SessionSummary,
+  checkout: { repo: string; dir: string },
+): Promise<ChangeReviewer> {
+  const [
+    { resolveReviewConfig },
+    { learnedRulesSection },
+    inversion,
+    wt,
+    { sessionTouchedPaths },
+  ] = await Promise.all([
+    import("../github/webhook"),
+    import("../github/learned-rules"),
+    import("../github/model-inversion"),
+    import("../../server/worktree"),
+    import("../../server/session-touched"),
+  ]);
+  const authorModel = session.model;
+  const repo = wt.getRepo(checkout.repo);
+  const { config } = await resolveReviewConfig();
+  const family = inversion.familyOf(authorModel);
+  const inverted = inversion.inverseReviewModel(
+    family ? { family, source: "requesting session" } : null,
+    config.model,
+  );
+  return {
+    // Same scoping as the Changes tab: in a shared clone only this
+    // session's own files are its change.
+    ownPaths: (await wt.isSharedCheckoutDir(checkout.dir))
+      ? await sessionTouchedPaths(session, checkout.dir)
+      : undefined,
+    prompt: config.prompt,
+    model: inverted?.model ?? config.model,
+    learnedRules: await learnedRulesSection(repo.ghRepo),
+    defaultBranch: repo.defaultBranch,
+  };
+}
+
+/**
+ * Run the PR reviewer on this session's own change: a read-only child that
+ * shares the session's checkout, reads the committed and uncommitted diff, and
+ * reports a verdict and findings back here. One reviewer (prompt, learned rules, model
+ * inversion) instead of a review brief written fresh in every session.
+ */
+export async function requestReviewImpl(
+  args: RequestReviewArgs,
+  ctx: SessionsToolContext,
+  deps: SpawnTaskDeps = defaultSpawnDeps(),
+  requestId?: string,
+  loadReviewer: typeof defaultChangeReviewer = defaultChangeReviewer,
+): Promise<SpawnTaskResult> {
+  const caller = ctx.currentSessionId;
+  const parent = caller ? deps.control.getSession(caller) : undefined;
+  const checkout =
+    parent?.mode === "code"
+      ? await resolveSessionRepoContext(parent, args.repo).catch(() => null)
+      : null;
+  if (!parent || !checkout)
+    return {
+      ok: false,
+      error:
+        "request_review reviews this session's own change, so it needs a Code session with a checkout" +
+        (args.repo ? ` in ${args.repo}.` : "."),
+    };
+  // The reviewer reads the checkout on this host. A Runner's or a volume
+  // Sandbox's files live on that machine, and a missing directory would drop
+  // the child onto the default-branch ask checkout: refuse rather than review
+  // some other tree.
+  const { hasRemoteWorkspace } =
+    await import("../../server/sandbox/workspace-exec");
+  if (hasRemoteWorkspace(parent) || !(await pathExists(checkout.dir)))
+    return {
+      ok: false,
+      error:
+        "request_review can't reach this session's checkout from here (it lives on a Runner or in a Sandbox, or is missing), so it would review another tree.",
+    };
+  const reviewer = await loadReviewer(parent, checkout);
+  if (reviewer.ownPaths && !reviewer.ownPaths.length)
+    return {
+      ok: false,
+      error:
+        "This session shares its checkout with other sessions and has not changed any files there yet, so there is nothing of its own to review.",
+    };
+  const { buildChangeReviewPrompt } = await import("../github/prompts");
+  const { familyOf } = await import("../github/model-inversion");
+  const prompt = buildChangeReviewPrompt({
+    base: reviewer.prompt,
+    baseRef: args.base?.trim() || `origin/${reviewer.defaultBranch}`,
+    focus: args.focus,
+    checkoutDir: checkout.dir,
+    paths: reviewer.ownPaths,
+    authorFamily: familyOf(parent.model),
+    learnedRules: reviewer.learnedRules,
+  });
+  return spawnTaskImpl(
+    // Ask mode is the read-only tool policy, and an ask child of a code
+    // session shares the parent's checkout (session-control-wiring.ts), so
+    // the reviewer sees uncommitted work and cannot change it. No Sandbox:
+    // the reviewer has to stand on the host that holds that checkout.
+    {
+      prompt,
+      repo: checkout.repo,
+      mode: "ask",
+      model: reviewer.model,
+      sandbox: false,
+    },
+    ctx,
+    deps,
+    requestId,
+  );
 }
 
 /** Task-facing state view: running / waiting (blocked on a question) / done /
@@ -1711,6 +1846,42 @@ export function createSessionsMcpServer(
           if (!res.ok) return text(res.error);
           return text(
             `Spawned task \`${res.taskId}\` — ${res.url}\nMetadata: createdBy=${JSON.stringify(res.createdBy)} · createdAt=${res.createdAt}. It runs in the background. To wait for it, register wait_for kind=session_turn with session_id=${res.taskId} and end your turn; read its state with task_status(taskId)${ctx.isAdmin ? ", answer questions with answer_session_question," : ""} and stop it with cancel_task.`,
+          );
+        },
+      ),
+      tool(
+        "request_review",
+        "Have the team's code reviewer review this session's own change before it ships: the commits on this branch plus edits not committed yet. It is the same reviewer that reviews pull requests (its prompt, the calibration it learned in this repo, and a model from another family than this session's), run as a read-only child on this checkout that reports back here with a verdict and findings by severity. Code sessions only. Use it instead of writing your own review brief for spawn_task. Returns {taskId, url} at once; wait with wait_for kind=session_turn, then address the findings.",
+        {
+          focus: z
+            .string()
+            .optional()
+            .describe(
+              "What to look at especially, e.g. 'parity with the Node handler' or 'the migration's rollback'. Leave out for a general review.",
+            ),
+          base: z
+            .string()
+            .optional()
+            .describe(
+              "Ref the change is measured from. Defaults to origin/<default branch>; pass a commit to review only what came after it.",
+            ),
+          repo: z
+            .string()
+            .optional()
+            .describe(
+              "Which of this session's repos to review, for a multi-repo session. Defaults to the primary.",
+            ),
+        },
+        async (args: RequestReviewArgs, extra: any) => {
+          const res = await requestReviewImpl(
+            args,
+            ctx,
+            undefined,
+            durableToolRequestId(ctx, "request_review", extra, args),
+          );
+          if (!res.ok) return text(res.error);
+          return text(
+            `Review started \`${res.taskId}\`: ${res.url}\nTo wait for it, register wait_for kind=session_turn with session_id=${res.taskId} and end your turn. It reports a verdict and findings by severity.`,
           );
         },
       ),

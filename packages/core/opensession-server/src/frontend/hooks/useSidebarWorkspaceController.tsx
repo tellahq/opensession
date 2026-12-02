@@ -38,6 +38,7 @@ import {
   swipeCommitOffset,
 } from "../lib/sidebar-swipe";
 import type { Props, SidebarHandle, WsRow } from "../lib/sidebar-types";
+import { reviewAskerFor, rowIsOwnWork } from "../lib/review-queue";
 import { pickUnreadWorkspaceSession } from "../lib/sidebar-unread-session";
 import { workspaceMainSession } from "../lib/sidebar-workspaces";
 import { SNOOZE_SOMEDAY, clearSnooze, setSnooze } from "../lib/snoozes";
@@ -687,7 +688,9 @@ export function useSidebarWorkspaceController({
   // or remembered tab. Rows with no unread activity keep their normal routing.
   // A row opens its session even under Needs review: the chat carries the
   // report, the proof and the Merge button, which is what a reviewer who
-  // merges needs. Review is a tab away once the workspace is open.
+  // merges needs. Review is a tab away once the workspace is open. A row
+  // asking you for a review also forgets the pane its workspace last showed,
+  // or a PR whose Review you once opened would land there again.
   function openWsRow(row: WsRow) {
     const mainSession = workspaceMainSession(row);
     const unreadSession = pickUnreadWorkspaceSession(
@@ -695,6 +698,15 @@ export function useSidebarWorkspaceController({
       selectedId,
       reads,
     );
+    const chatSession = unreadSession ?? mainSession;
+    if (
+      chatSession &&
+      !rowIsOwnWork(row, currentUser) &&
+      reviewAskerFor(row, currentUser)
+    ) {
+      navigation.openSessionChat(chatSession.id);
+      return;
+    }
     if (unreadSession) {
       if (row.workspace)
         navigation.openWorkspace(row.workspace.id, unreadSession.id);

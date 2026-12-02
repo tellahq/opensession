@@ -7,6 +7,7 @@ import {
   blur,
   color,
   controlHeight,
+  geometry,
   layer,
   leading,
   media,
@@ -53,6 +54,7 @@ import {
   SECTIONS,
   LIBRARY_PAGE_SECTIONS,
   TOOL_SECTIONS,
+  isAdminOnlySection,
   pageOf,
   pageParts,
   scopeLabel,
@@ -78,6 +80,7 @@ import { IconChevronLeft, IconChevronRight, IconSearch, IconX } from "./icons";
 import { KeychainPanel } from "./settings/KeychainPanel";
 import { RepoPage } from "./settings/RepoPage";
 import { MyAccountsPanel } from "./MyAccounts";
+import { YourAccounts } from "./settings/YourAccounts";
 import { AuditPanel } from "./settings/AuditPanel";
 import { DeploysPanel } from "./settings/DeploysPanel";
 import { GeneralPanel } from "./settings/GeneralPanel";
@@ -95,6 +98,8 @@ import { SandboxesPanel } from "./settings/SandboxesPanel";
 import { StoragePanel } from "./settings/StoragePanel";
 import { RunnersPanel } from "./settings/RunnersPanel";
 import { SettingsAccountCard, SettingsAccountFooter } from "./SettingsAccount";
+import { useManagesOrganization } from "./UserPicker";
+import { EmptyState } from "../ui/state";
 
 // Settings: on desktop a modal over the page it was opened from, with
 // Personal, Organization and Server tabs across the top, the tab's sections in
@@ -314,7 +319,8 @@ function SectionPanel({
       {section === "providers" && <ProvidersPanel />}
       {section === "sandboxes" && <SandboxesPanel />}
       {section === "runners" && <RunnersPanel />}
-      {section === "connections" && <Connections />}
+      {section === "accounts" && <YourAccounts />}
+      {section === "workspaceConnections" && <Connections />}
       {section === "myAccounts" && <MyAccountsPanel />}
       {section === "keychain" && <KeychainPanel />}
       {section === "memory" && <MemoryPanel />}
@@ -429,12 +435,18 @@ export function Settings({
   const libraryPages = !isPhone;
   // Parts of another section's page are not rows of their own; their page
   // carries them, so a search for one still finds it.
+  // A Member is not shown the organization's admin-only pages.
+  const manages = useManagesOrganization();
   const offered: Section[] = SECTIONS.filter(
     (entry) =>
-      !entry.page && !(libraryPages && LIBRARY_PAGE_SECTIONS.has(entry.key)),
+      !entry.page &&
+      !(libraryPages && LIBRARY_PAGE_SECTIONS.has(entry.key)) &&
+      (manages || !entry.adminOnly),
   ).map((entry) => ({
     ...entry,
-    parts: SECTIONS.filter((part) => part.page === entry.key),
+    parts: SECTIONS.filter(
+      (part) => part.page === entry.key && (manages || !part.adminOnly),
+    ),
   }));
 
   const [query, setQuery] = useState("");
@@ -487,11 +499,16 @@ export function Settings({
     return () => window.removeEventListener("keydown", onKey, true);
   }, [isPhone]);
 
-  const panel = (key: SettingsSectionKey) => (
-    <SettingsPage section={key} repo={repo} onOpenRepo={onSelectRepo}>
-      {children}
-    </SettingsPage>
-  );
+  const panel = (key: SettingsSectionKey) =>
+    !manages && isAdminOnlySection(key) ? (
+      <SettingsPanel>
+        <EmptyState placement="page" title="Only an admin can see this page" />
+      </SettingsPanel>
+    ) : (
+      <SettingsPage section={key} repo={repo} onOpenRepo={onSelectRepo}>
+        {children}
+      </SettingsPage>
+    );
 
   if (isPhone)
     return (
@@ -848,7 +865,16 @@ const styles = stylex.create({
   clear: { position: "absolute", top: "50%", translate: "0 -50%" },
   clearSheet: { right: space.s0 },
   clearGlass: { right: space.s4 },
-  navLabel: { minWidth: 0, flex: "1 1 0%", lineHeight: leading.body },
+  // Caps centred on the tile whatever the font's own ascent (it differs
+  // between Mac and other systems), then lifted half a pixel so a mostly
+  // lowercase word does not read low beside it.
+  navLabel: {
+    minWidth: 0,
+    flex: "1 1 0%",
+    lineHeight: leading.body,
+    textBox: "trim-both cap alphabetic",
+    translate: geometry.tileLabelLift,
+  },
   navHint: {
     display: "block",
     overflow: "hidden",

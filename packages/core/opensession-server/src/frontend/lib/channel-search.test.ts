@@ -1,6 +1,14 @@
 import { expect, test } from "bun:test";
 import type { SearchResult } from "./api/slack-channels";
-import { groupSearchResults } from "./channel-search";
+import {
+  groupSearchResults,
+  hasSearchToken,
+  searchDateOf,
+  searchFromOf,
+  withSearchFrom,
+  toggleSearchToken,
+  withSearchDate,
+} from "./channel-search";
 
 const result = (channelId: string, ts: string): SearchResult => ({
   channelId,
@@ -25,4 +33,40 @@ test("recent searches keep the newest first, once each", async () => {
   expect(withRecentSearch(["a", "B"], " b ")).toEqual(["b", "a"]);
   expect(withRecentSearch(["a"], "  ")).toEqual(["a"]);
   expect(withRecentSearch(["a", "b", "c"], "d", 3)).toEqual(["d", "a", "b"]);
+});
+
+test("date filters swap Slack's date modifiers", () => {
+  const now = new Date(2026, 11, 2, 9, 30);
+  expect(withSearchDate("launch", "today", now)).toBe("launch on:2026-12-02");
+  expect(withSearchDate("launch on:2026-12-02", "yesterday", now)).toBe(
+    "launch on:2026-12-01",
+  );
+  expect(withSearchDate("after:2026-01-01 launch", "week", now)).toBe(
+    "launch after:2026-11-24",
+  );
+  expect(withSearchDate("launch", "month", now)).toBe(
+    "launch after:2026-11-01",
+  );
+  expect(withSearchDate("launch during:march", "any", now)).toBe("launch");
+  expect(searchDateOf("launch", now)).toBe("any");
+  expect(searchDateOf("launch after:2026-11-24", now)).toBe("week");
+  expect(searchDateOf("launch on:2026-12-01", now)).toBe("yesterday");
+  expect(searchDateOf("launch during:march", now)).toBe("custom");
+});
+
+test("toggles a modifier in and out, whatever its case", () => {
+  expect(toggleSearchToken("launch", "from:me")).toBe("launch from:me");
+  expect(toggleSearchToken("From:Me  launch", "from:me")).toBe("launch");
+  expect(hasSearchToken("launch HAS:LINK", "has:link")).toBe(true);
+  expect(hasSearchToken("launch", "has:link")).toBe(false);
+});
+
+test("a From filter keeps to one person", () => {
+  expect(withSearchFrom("launch", "U123")).toBe("launch from:<@U123>");
+  expect(withSearchFrom("from:<@U123> launch", "U456")).toBe(
+    "launch from:<@U456>",
+  );
+  expect(withSearchFrom("launch from:<@U123>", null)).toBe("launch");
+  expect(searchFromOf("launch from:<@u123>")).toBe("U123");
+  expect(searchFromOf("launch from:me")).toBeUndefined();
 });

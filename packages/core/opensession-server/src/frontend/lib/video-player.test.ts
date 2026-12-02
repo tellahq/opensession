@@ -4,6 +4,7 @@ import {
   fractionAt,
   playerKeyAction,
   rateLabel,
+  videoNameFromSrc,
 } from "./video-player";
 
 test("reads times the way a player shows them", () => {
@@ -39,4 +40,14 @@ test("a pointer's place on the bar stays between the ends", () => {
   expect(fractionAt(50, 100, 200)).toBe(0);
   expect(fractionAt(400, 100, 200)).toBe(1);
   expect(fractionAt(10, 0, 0)).toBe(0);
+});
+
+test("names a video by its file", () => {
+  expect(videoNameFromSrc("/media?path=%2Ftmp%2Fdemo%2Fsplit%20clip.mp4")).toBe(
+    "split clip.mp4",
+  );
+  expect(videoNameFromSrc("https://example.test/files/demo.webm")).toBe(
+    "demo.webm",
+  );
+  expect(videoNameFromSrc("/media?path=")).toBe("Video");
 });

@@ -1,4 +1,5 @@
 import { Input } from "../ui/input";
+import { useManagesOrganization } from "./UserPicker";
 import { IntegrationsSection } from "./settings/IntegrationsSection";
 import { GITHUB_APP_GRANT_PERMISSIONS } from "../../shared/github-app-permissions";
 import React, {
@@ -390,7 +391,14 @@ interface McpOauthStatus {
   manualToken?: boolean;
 }
 
+/**
+ * Settings → Connections, last part: what the whole workspace shares. Apps
+ * (integrations whose events start sessions), MCP servers (the tools every
+ * session gets, each with an optional workspace sign-in) and Feed projects.
+ * Your own sign-ins and keychain are the parts above it.
+ */
 export function Connections() {
+  const managesOrganization = useManagesOrganization();
   const [data, setData] = useState<ConnectionsData | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
@@ -445,16 +453,14 @@ export function Connections() {
     if (data?.mcpServers) void loadOauth(data.mcpServers);
   }, [data, loadOauth]);
 
-  async function handleOauthConnect(
-    server: McpConnection,
-    scope: "shared" | "me",
-  ) {
+  // The workspace's grant. A person's own is under Your accounts.
+  async function handleOauthConnect(server: McpConnection) {
     try {
       const { url } = await request<{ url: string }>(
         `/connections/mcp/${encodeURIComponent(server.name)}/oauth/start`,
         {
           method: "POST",
-          body: { scope },
+          body: { scope: "shared" },
           label: `Could not connect ${server.name}`,
         },
       );
@@ -473,15 +479,10 @@ export function Connections() {
     }
   }
 
-  async function handleOauthDisconnect(
-    server: McpConnection,
-    scope: "shared" | "me",
-  ) {
+  async function handleOauthDisconnect(server: McpConnection) {
     try {
       await request(
-        `/connections/mcp/${encodeURIComponent(server.name)}/oauth${
-          scope === "me" ? "?scope=me" : ""
-        }`,
+        `/connections/mcp/${encodeURIComponent(server.name)}/oauth`,
         {
           method: "DELETE",
           label: `Could not disconnect ${server.name}`,
@@ -538,9 +539,13 @@ export function Connections() {
     }
   }
 
+  // The workspace's apps and servers are an admin's to change; a Member's
+  // Connections is their own accounts and keychain, the parts above.
+  if (!managesOrganization) return null;
+
   return (
     <SettingsPanel>
-      <SettingsHeader title="Connections" />
+      <SettingsHeader title="Workspace" />
       <IntegrationsSection />
 
       {removeError && (
@@ -610,43 +615,40 @@ export function Connections() {
                             <LockIcon /> {s.allowedUsers!.join(", ")}
                           </span>
                         )}
-                        {oauthByName[s.name]?.shared ||
-                        oauthByName[s.name]?.users.length ? (
+                        {/* People's own sign-ins are each person's
+                            business (Your accounts); the row says whether
+                            the workspace has one. */}
+                        {oauthByName[s.name]?.shared ? (
                           <span
                             {...stylex.props(styles.badge, styles.badgeOn)}
-                            title={[
-                              oauthByName[s.name]?.shared
-                                ? `Workspace grant${oauthByName[s.name]!.shared!.connectedBy ? ` (by ${oauthByName[s.name]!.shared!.connectedBy})` : ""}`
-                                : null,
-                              oauthByName[s.name]!.users.length
-                                ? `Personal: ${oauthByName[s.name]!.users.join(", ")}`
-                                : null,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
+                            title={
+                              oauthByName[s.name]!.shared!.connectedBy
+                                ? `Signed in by ${oauthByName[s.name]!.shared!.connectedBy}`
+                                : undefined
+                            }
                           >
-                            OAuth
-                            {oauthByName[s.name]?.shared ? " · workspace" : ""}
-                            {oauthByName[s.name]!.users.length
-                              ? ` · ${oauthByName[s.name]!.users.join(", ")}`
-                              : ""}
+                            Workspace sign-in
                           </span>
                         ) : null}
                       </div>
                       <div {...stylex.props(styles.truncate, styles.blurb)}>
                         {MCP_BLURBS.get(s.name) || "MCP server"}
                       </div>
-                      <div {...stylex.props(styles.target)}>
-                        <span {...stylex.props(styles.transport)}>
-                          {s.transport}
-                        </span>
-                        <span
-                          {...stylex.props(styles.truncate)}
-                          title={s.target}
-                        >
-                          {s.target}
-                        </span>
-                      </div>
+                      {/* How it runs (command or URL) matters only when
+                          it fails, so it shows then, with the error. */}
+                      {meta.bad && (
+                        <div {...stylex.props(styles.target)}>
+                          <span {...stylex.props(styles.transport)}>
+                            {s.transport}
+                          </span>
+                          <span
+                            {...stylex.props(styles.truncate)}
+                            title={s.target}
+                          >
+                            {s.target}
+                          </span>
+                        </div>
+                      )}
                       {meta.bad && s.detail && (
                         <div
                           {...stylex.props(styles.truncate, styles.detail)}
@@ -666,9 +668,7 @@ export function Connections() {
                         {(s.transport === "http" ||
                           oauthByName[s.name]?.capable) && (
                           <>
-                            <Menu.Item
-                              onClick={() => handleOauthConnect(s, "shared")}
-                            >
+                            <Menu.Item onClick={() => handleOauthConnect(s)}>
                               <IconPlus
                                 size={20}
                                 {...stylex.props(styles.faint)}
@@ -676,15 +676,6 @@ export function Connections() {
                               {oauthByName[s.name]?.shared
                                 ? "Reconnect (workspace)"
                                 : "Connect (workspace)"}
-                            </Menu.Item>
-                            <Menu.Item
-                              onClick={() => handleOauthConnect(s, "me")}
-                            >
-                              <IconPlus
-                                size={20}
-                                {...stylex.props(styles.faint)}
-                              />
-                              Connect my account
                             </Menu.Item>
                             {s.transport === "http" &&
                             oauthByName[s.name]?.manualToken ? (
@@ -696,17 +687,12 @@ export function Connections() {
                                 Connect with API token
                               </Menu.Item>
                             ) : null}
-                            {oauthByName[s.name]?.shared ||
-                            oauthByName[s.name]?.users.length ? (
+                            {/* Your own sign-in is under Your accounts at
+                                the top of the page; this menu manages the
+                                workspace's. */}
+                            {oauthByName[s.name]?.shared ? (
                               <Menu.Item
-                                onClick={() =>
-                                  handleOauthDisconnect(
-                                    s,
-                                    oauthByName[s.name]?.shared
-                                      ? "shared"
-                                      : "me",
-                                  )
-                                }
+                                onClick={() => handleOauthDisconnect(s)}
                               >
                                 <IconTrash
                                   size={20}

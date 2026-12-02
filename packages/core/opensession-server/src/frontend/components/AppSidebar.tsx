@@ -434,6 +434,7 @@ export function AppSidebar({
           }
           onUnreadChatsChange={setUnreadChats}
           archivedActive={route.view === "archived"}
+          needsYouActive={route.view === "needsyou"}
           place={desktop ? places.current : undefined}
           toolPage={
             isLibraryPageRoute(route) ? settingsSectionOf(route) : undefined

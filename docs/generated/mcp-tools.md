@@ -40,12 +40,12 @@ touches an in-process tool:
 
 | Server | Tools | Runs | Condition |
 | --- | --- | --- | --- |
-| [`opensession-sessions`](#opensession-sessions) | 25 | interactive, Slack loop, automation | Automation runs get it ONLY with the human-set `selfImprove` flag, and then in the `automationSelf` build below. A person's own turn in an automation-owned session gets the full build (`isAdmin` + `humanResume`). |
+| [`opensession-sessions`](#opensession-sessions) | 26 | interactive, Slack loop, automation | Automation runs get it ONLY with the human-set `selfImprove` flag, and then in the `automationSelf` build below. A person's own turn in an automation-owned session gets the full build (`isAdmin` + `humanResume`). |
 | [`opensession-admin`](#opensession-admin) | 15 | interactive, Slack loop | – |
-| [`opensession-runners`](#opensession-runners) | 5 | interactive | – |
+| [`opensession-runners`](#opensession-runners) | 5 | interactive | Only on an Owner's or Admin's turn (roles.ts): a Runner is a trusted machine. |
 | [`opensession-goals`](#opensession-goals) | 8 | interactive | – |
 | [`opensession-search`](#opensession-search) | 2 | interactive, automation | – |
-| [`opensession-self-deploy`](#opensession-self-deploy) | 2 | interactive | Withheld from dev instances (isDevInstance()) — the script targets the production service and state. |
+| [`opensession-self-deploy`](#opensession-self-deploy) | 2 | interactive | Withheld from dev instances (isDevInstance()) — the script targets the production service and state. Also withheld from a Member's turn (roles.ts). |
 | [`opensession-humans`](#opensession-humans) | 3 | interactive, Slack loop, goal wake | Interactive runs need a session id (the answer routes back to it). |
 | [`opensession-keychain`](#opensession-keychain) | 14 | interactive | Needs a session id. |
 | [`opensession-publish`](#opensession-publish) | 4 | interactive | Needs a session id. |
@@ -74,7 +74,7 @@ touches an in-process tool:
 | [`opensession-databases`](#opensession-databases) | 8 | interactive, automation | Needs a session id. |
 | [`opensession-docs`](#opensession-docs) | 5 | interactive | – |
 | [`opensession-chartmogul`](#opensession-chartmogul) | 5 | interactive | Only once the instance has a ChartMogul API key (the ChartMogul page in Library connects one). |
-| [`opensession-roadmap`](#opensession-roadmap) | 10 | interactive | – |
+| [`opensession-roadmap`](#opensession-roadmap) | 11 | interactive | – |
 | [`opensession-turn`](#opensession-turn) | 2 | automation | – |
 | [`opensession-health`](#opensession-health) | 1 | automation | – |
 | [`opensession-usage`](#opensession-usage) | 1 | interactive, automation | – |
@@ -83,7 +83,7 @@ touches an in-process tool:
 | [`opensession-github`](#opensession-github) | 4 | Slack loop | – |
 | [`opensession-goal-self`](#opensession-goal-self) | 6 | goal wake | Only on a session that carries a goalId. |
 
-42 servers, 210 tools.
+42 servers, 212 tools.
 
 ## opensession-sessions
 
@@ -179,6 +179,12 @@ Migrate an existing session onto the Pi engine by flipping its model to a pi/* i
 
 Delegate a self-contained task to a child session and return IMMEDIATELY with {taskId, url} — the lightweight alternative to create_session + send_to_session choreography when you just want work done and a handle to poll. The child is created through the same code path as create_session (it shares this session's worktree in code mode when repos match, inherits your user, is linked as a child, and is told to report back here); poll it with task_status and stop it with cancel_task. Mode defaults to 'code' (pass a branch, or isolatedWorktree true for a generated one, unless the child can share this session's code worktree); use 'ask' for read-only investigation. Loop guard: spawned children may delegate one further level, then spawn_task refuses (depth ≥ 2). This tool ALWAYS creates a child of this session, so it is not the tool for a person's "start a new session" request; that means a top-level session, which is create_session with standalone true wherever create_session is offered. Not available from automation sessions.
 
+### `request_review`
+
+`mcp__opensession-sessions__request_review` · input: `focus` (string), `base` (string), `repo` (string)
+
+Have the team's code reviewer review this session's own change before it ships: the commits on this branch plus edits not committed yet. It is the same reviewer that reviews pull requests (its prompt, the calibration it learned in this repo, and a model from another family than this session's), run as a read-only child on this checkout that reports back here with a verdict and findings by severity. Code sessions only. Use it instead of writing your own review brief for spawn_task. Returns {taskId, url} at once; wait with wait_for kind=session_turn, then address the findings.
+
 ### `task_status`
 
 `mcp__opensession-sessions__task_status` · input: `taskId` (string, required), `transcript_lines` (number)
@@ -247,11 +253,11 @@ Archive or unarchive every session of a workspace (ws-…), including automation
 
 ### Variant · selfImprove automation (isAdmin: false, automationSelf: true)
 
-Built for: automation. 16 tools, without `answer_session_question`, `send_to_session`, `send_file_to_session`, `cancel_session`, `reparent_session`, `create_session`, `migrate_session_engine`, `archive_session`, `archive_workspace`.
+Built for: automation. 17 tools, without `answer_session_question`, `send_to_session`, `send_file_to_session`, `cancel_session`, `reparent_session`, `create_session`, `migrate_session_engine`, `archive_session`, `archive_workspace`.
 
 ### Variant · wake of a person's wait in an automation-owned session (isAdmin: false, waitContinuation: true)
 
-Built for: automation. 7 tools, without `answer_session_question`, `send_to_session`, `send_file_to_session`, `cancel_session`, `reparent_session`, `create_session`, `migrate_session_engine`, `spawn_task`, `cancel_task`, `get_session_reviewer`, `set_session_reviewer`, `remove_session_reviewer`, `accept_session_review`, `list_collaborators`, `add_collaborator`, `remove_collaborator`, `archive_session`, `archive_workspace`.
+Built for: automation. 7 tools, without `answer_session_question`, `send_to_session`, `send_file_to_session`, `cancel_session`, `reparent_session`, `create_session`, `migrate_session_engine`, `spawn_task`, `request_review`, `cancel_task`, `get_session_reviewer`, `set_session_reviewer`, `remove_session_reviewer`, `accept_session_review`, `list_collaborators`, `add_collaborator`, `remove_collaborator`, `archive_session`, `archive_workspace`.
 
 ## opensession-admin
 
@@ -359,6 +365,7 @@ Run bounded commands on trusted persistent machines (Runners).
 - **Source** `packages/core/opensession-server/src/server/runners-mcp.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
 - **Runs** interactive
+- **Condition** Only on an Owner's or Admin's turn (roles.ts): a Runner is a trusted machine.
 
 ### `list_runners`
 
@@ -475,7 +482,7 @@ Promote frontend-only releases without restart, or standard-deploy other source 
 - **Source** `packages/core/opensession-server/src/server/self-deploy.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
 - **Runs** interactive
-- **Condition** Withheld from dev instances (isDevInstance()) — the script targets the production service and state.
+- **Condition** Withheld from dev instances (isDevInstance()) — the script targets the production service and state. Also withheld from a Member's turn (roles.ts).
 
 ### `deploy_self`
 
@@ -1514,9 +1521,9 @@ The company roadmap: direction, initiatives on Now, Next and Later, and ideas wi
 
 ### `get_roadmap`
 
-`mcp__opensession-roadmap__get_roadmap` · input: none
+`mcp__opensession-roadmap__get_roadmap` · input: `product` (string)
 
-Read the company roadmap: the direction (where the company is going), the initiatives on Now, Next and Later with health and latest progress, and the most-asked ideas not yet planned. Read it before judging what matters, proposing product work or filing ideas.
+Read the company roadmap: the products and the repositories each covers, the company direction and each product's, the initiatives on Now, Next and Later with health and latest progress, and the most-asked ideas not yet planned. Read it before judging what matters, proposing product work or filing ideas.
 
 ### `get_initiative`
 
@@ -1526,21 +1533,21 @@ One initiative in full: summary, every progress update, linked sessions and pull
 
 ### `list_ideas`
 
-`mcp__opensession-roadmap__list_ideas` · input: `status` ("new" | "planned" | "dismissed" | "all"), `query` (string), `limit` (number)
+`mcp__opensession-roadmap__list_ideas` · input: `status` ("new" | "planned" | "dismissed" | "all"), `product` (string), `query` (string), `limit` (number)
 
 List roadmap ideas, most asked first. Check here before suggest_idea so a repeated ask adds to the idea that exists.
 
 ### `suggest_idea`
 
-`mcp__opensession-roadmap__suggest_idea` · input: `title` (string), `problem` (string), `idea_id` (string), `source` ("customer" | "team" | "agent" | "data", required), `evidence` (string, required), `who` (string), `url` (string)
+`mcp__opensession-roadmap__suggest_idea` · input: `title` (string), `problem` (string), `product` (string), `idea_id` (string), `source` ("customer" | "team" | "agent" | "data", required), `evidence` (string, required), `who` (string), `url` (string)
 
 File a customer wish or product idea on the roadmap, with the evidence behind it. Use it whenever you come across one: a customer asking for something in a ticket or call, a teammate's request in Slack, a gap or rough edge you noticed in the product, a pattern in the data. When the idea already exists (list_ideas), pass its idea_id so this evidence adds to its demand. One idea per call.
 
 ### `update_idea`
 
-`mcp__opensession-roadmap__update_idea` · input: `idea_id` (string, required), `title` (string), `problem` (string), `status` ("new" | "planned" | "dismissed"), `initiative_id` (string)
+`mcp__opensession-roadmap__update_idea` · input: `idea_id` (string, required), `title` (string), `problem` (string), `status` ("new" | "planned" | "dismissed"), `product` (string), `initiative_id` (string)
 
-Change an idea: plan it into an initiative, dismiss it, reopen it, or fix its title or problem. Only when the person asks.
+Change an idea: plan it into an initiative, dismiss it, reopen it, move it to another product, or fix its title or problem. Only when the person asks.
 
 ### `link_work`
 
@@ -1556,21 +1563,27 @@ Post a progress update on an initiative: what moved, what is next, what is block
 
 ### `create_initiative`
 
-`mcp__opensession-roadmap__create_initiative` · input: `title` (string, required), `summary` (string), `horizon` ("now" | "next" | "later" | "done"), `target` (string), `owner` (string)
+`mcp__opensession-roadmap__create_initiative` · input: `title` (string, required), `summary` (string), `product` (string), `horizon` ("now" | "next" | "later" | "done"), `target` (string), `owner` (string)
 
 Add an initiative to the roadmap. Only when the person asks for it or agrees to it.
 
 ### `update_initiative`
 
-`mcp__opensession-roadmap__update_initiative` · input: `initiative_id` (string, required), `title` (string), `summary` (string), `horizon` ("now" | "next" | "later" | "done"), `health` ("on-track" | "at-risk" | "off-track"), `target` (string), `owner` (string)
+`mcp__opensession-roadmap__update_initiative` · input: `initiative_id` (string, required), `title` (string), `summary` (string), `product` (string), `horizon` ("now" | "next" | "later" | "done"), `health` ("on-track" | "at-risk" | "off-track"), `target` (string), `owner` (string)
 
-Change an initiative: title, summary, horizon (now, next, later, done), health, target or owner. Only when the person asks for it or agrees to it.
+Change an initiative: title, summary, product, horizon (now, next, later, done), health, target or owner. Only when the person asks for it or agrees to it.
 
 ### `set_direction`
 
-`mcp__opensession-roadmap__set_direction` · input: `text` (string, required)
+`mcp__opensession-roadmap__set_direction` · input: `text` (string, required), `product` (string)
 
-Replace the company direction: a few short paragraphs (Markdown) on where the company is going. Every session reads it. Only with the person's agreement on the exact text.
+Replace a direction: the company's, or one product's. A few short paragraphs (Markdown) on where it is going. Every session reads the company direction, and sessions in a product's repositories read that product's. Only with the person's agreement on the exact text.
+
+### `save_product`
+
+`mcp__opensession-roadmap__save_product` · input: `product` (string), `name` (string), `repos` (string[])
+
+Add a product to the roadmap, or change one: its name and the registered repositories that belong to it (sessions in those repositories read its plan). Only when the person asks.
 
 ## opensession-turn
 

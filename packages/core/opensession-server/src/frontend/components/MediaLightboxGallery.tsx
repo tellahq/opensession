@@ -76,6 +76,7 @@ import { screenLayer } from "../ui/screen-layer";
 import { Textarea } from "../ui/input";
 import { MediaButton } from "../ui/media-button";
 import { MediaLightboxViewer } from "./MediaLightboxViewer";
+import { StageVideo } from "./media/StageVideo";
 import {
   IconDownload,
   IconArrowUpRight,
@@ -1009,16 +1010,13 @@ export function MediaLightboxGallery({
                 if (e.target === e.currentTarget) requestClose();
               }}
             >
-              <video
+              <StageVideo
                 key={item.src}
                 src={item.src}
-                controls
+                startAt={item.startAt}
+                corners="xxl"
                 autoPlay
-                muted
-                playsInline
-                // Same hairline as the photo: a dark first frame needs
-                // an edge against the scrim just as much.
-                {...stylex.props(styles.video)}
+                lifted
               />
             </div>
           )}
@@ -1470,6 +1468,8 @@ const styles = stylex.create({
     alignSelf: "stretch",
   },
   videoStage: {
+    // The player's width reads the stage's height (StageVideo).
+    containerType: "size",
     display: "flex",
     minHeight: 0,
     minWidth: 0,
@@ -1477,18 +1477,6 @@ const styles = stylex.create({
     alignItems: "center",
     justifyContent: "center",
     alignSelf: "stretch",
-  },
-  video: {
-    maxHeight: "100%",
-    minHeight: 0,
-    maxWidth: "100%",
-    minWidth: 0,
-    borderRadius: radius.xxl,
-    ["cornerShape"]: corner.squircle,
-    borderStyle: "solid",
-    borderWidth: stroke.hairline,
-    borderColor: color.line,
-    boxShadow: shadow.md,
   },
   arrow: {
     position: "absolute",
