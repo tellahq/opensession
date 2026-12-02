@@ -67,6 +67,7 @@ import {
 } from "../../lib/channel-commands";
 import { emojiByName, type EmojiEntry } from "../../lib/emoji";
 import { docTitle } from "../../lib/brand";
+import { splitSearchQuery } from "../../lib/channel-search";
 import { changeMembership } from "../../lib/channel-membership";
 import {
   channelsRoute,
@@ -927,6 +928,16 @@ export function ChannelsPage(props: {
   );
 }
 
+/** The browser tab's words for each Channels page. */
+const PAGE_TITLES = new Map<string, string>([
+  ["threads", "Threads"],
+  ["drafts", "Drafts & sent"],
+  ["search", "Search"],
+  ["activity", "Activity"],
+  ["unreads", "Unreads"],
+  ["browse", "Browse channels"],
+]);
+
 /** Slack's Shift+Esc: every unread conversation outside Hidden marked read,
  *  after a confirm. Unreads takes the key first for its own list. */
 function MarkAllReadKey() {
@@ -977,6 +988,15 @@ function ChannelsPlace({
   const phone = useIsPhone();
   const { payload, error } = useSlackConversations(!route.id || phone);
   const pullToRefresh = usePullToRefresh(refreshConversations);
+  // The tab reads the page, as a conversation's does its name.
+  const pageTitle = route.id
+    ? undefined
+    : route.page === "search" && splitSearchQuery(route.query ?? "").text
+      ? `Search: ${splitSearchQuery(route.query ?? "").text}`
+      : (PAGE_TITLES.get(route.page ?? "") ?? "Channels");
+  useEffect(() => {
+    if (pageTitle) document.title = docTitle(pageTitle);
+  }, [pageTitle]);
   const navigation = useNavigation();
 
   // Option+Up and Down step through the sidebar's conversations, as in
