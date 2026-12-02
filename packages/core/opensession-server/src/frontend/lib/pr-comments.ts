@@ -8,7 +8,7 @@ export function isOutdatedReviewComment(body: string): boolean {
 /**
  * Is this GitHub author a machine? The instance's own bot (the login the
  * agent's reviews and replies post as, `policy.githubBotLogins`) plus the
- * suffixes GitHub hands its apps.
+ * suffixes GitHub hands its apps, and the `app/<slug>` the gh CLI names one by.
  */
 export function isBotAuthor(author?: string | null): boolean {
   const login = author?.trim().toLowerCase();
@@ -16,7 +16,8 @@ export function isBotAuthor(author?: string | null): boolean {
   return (
     GITHUB_BOT_LOGINS.has(login) ||
     login.endsWith("[bot]") ||
-    login.endsWith("-bot")
+    login.endsWith("-bot") ||
+    login.startsWith("app/")
   );
 }
 

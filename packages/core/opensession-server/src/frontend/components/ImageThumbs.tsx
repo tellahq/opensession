@@ -6,7 +6,7 @@ import {
   type ImageRegionAnnotation,
   type LightboxItem,
 } from "../lib/media-lightbox";
-import { IconX } from "./icons";
+import { IconPlay, IconX } from "./icons";
 import * as stylex from "@stylexjs/stylex";
 import { thumb } from "../lib/composer.stylex";
 import {
@@ -35,6 +35,24 @@ const styles = stylex.create({
     gap: space.s8,
   },
   item: { position: "relative", lineHeight: 0 },
+  /** A video tile: the frame sits on a quiet plate until it decodes. */
+  video: { backgroundColor: color.hover },
+  /** The play button over a video's frame, so it reads as a video and not
+   *  a picture. Centred on the tile; the tile is the control. */
+  play: {
+    position: "absolute",
+    inset: 0,
+    margin: "auto",
+    display: "flex",
+    width: space.s24,
+    height: space.s24,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.pill,
+    backgroundColor: color.scrimSheet,
+    color: color.onScrim,
+    pointerEvents: "none",
+  },
   pending: { position: "relative" },
   image: {
     height: thumb.height,
@@ -177,6 +195,55 @@ export function ImageThumbs({
           )}
         </div>
       ))}
+    </div>
+  );
+}
+
+/**
+ * A staged video, shown the way a staged image is: a frame of it at the
+ * thumbnail's height with a play button, opening in the media viewer.
+ */
+export function VideoThumb({
+  src,
+  onRemove,
+  disabled,
+}: {
+  /** The `/media?path=` URL the upload landed at. */
+  src: string;
+  onRemove: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className={host(styles.item)}>
+      <MediaButton
+        xstyle={styles.mediaCorner}
+        onClick={(event) =>
+          openLightbox([{ kind: "video", src }], 0, event.currentTarget)
+        }
+        aria-label="Play video"
+      >
+        {/* `#t` seeks past a black first frame; metadata preload is enough
+            for the browser to paint it. */}
+        <video
+          src={`${src}#t=0.1`}
+          preload="metadata"
+          muted
+          playsInline
+          tabIndex={-1}
+          aria-hidden
+          {...stylex.props(styles.image, styles.video)}
+        />
+        <span {...stylex.props(styles.play)}>
+          <IconPlay size={14} dense />
+        </span>
+      </MediaButton>
+      <OverlayAction
+        icon={<IconX size={20} />}
+        onClick={onRemove}
+        disabled={disabled}
+        aria-label="Remove video"
+        title="Remove video"
+      />
     </div>
   );
 }

@@ -245,12 +245,15 @@ const styles = stylex.create({
   // visible text is only the title, and lighting the row is what says how
   // far the target reaches.
   //
-  // The separator is the row's own `::after`, inset past the repo tile (the
-  // row's inset, the 18px tile and the gap: 40px, 48px on a phone) and gone
-  // on the last row. It also clears out around the highlight: the hovered
-  // row hides its own, and the one above a hovered row hides its too, so a
-  // lit row is a clean slab rather than a strip with a line cutting its
-  // corner.
+  // The separator is the row's own `::before` on its top edge, inset past
+  // the repo tile (the row's inset, the 18px tile and the gap: 40px, 48px on
+  // a phone) and gone on the first row. It also clears out around the
+  // highlight: the hovered row hides its own, and the one under a hovered
+  // row hides its too, so a lit row is a clean slab rather than a strip with
+  // a line cutting its corner. It sits on top, not bottom, so that second
+  // case is a sibling selector: asking the row below with `:has(+ li:hover)`
+  // would restyle the whole page on every DOM change
+  // (styles/has-selectors.test.ts).
   row: {
     position: "relative",
     zIndex: { default: null, [media.phone]: 1 },
@@ -272,12 +275,12 @@ const styles = stylex.create({
     transitionProperty: "color, background-color, transform",
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
-    "::after": {
+    "::before": {
       content: "''",
       pointerEvents: "none",
       position: "absolute",
       right: space.s12,
-      bottom: space.s0,
+      top: space.s0,
       left: { default: space.s40, [media.phone]: space.s48 },
       height: stroke.hairline,
       backgroundColor: color.line,
@@ -285,9 +288,9 @@ const styles = stylex.create({
         default: null,
         ":hover": { default: null, [media.hover]: 0 },
         ":focus-within": 0,
-        [stylex.when.ancestor(":last-child", archivedItemMarker)]: 0,
-        [stylex.when.ancestor(":has(+ li:hover)", archivedItemMarker)]: 0,
-        [stylex.when.ancestor(":has(+ li:focus-within)", archivedItemMarker)]:
+        [stylex.when.ancestor(":first-child", archivedItemMarker)]: 0,
+        [stylex.when.ancestor(":is(li:hover + *)", archivedItemMarker)]: 0,
+        [stylex.when.ancestor(":is(li:focus-within + *)", archivedItemMarker)]:
           0,
       },
       transitionProperty: "opacity",
