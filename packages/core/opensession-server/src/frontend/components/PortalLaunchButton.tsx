@@ -5,7 +5,7 @@ import type { PreviewPortalRecipe, PreviewStatus } from "../lib/api";
 import { portalTargetFor, type PortalTarget } from "../lib/portals";
 import { Button } from "../ui/button";
 import { Menu } from "../ui/menu";
-import { SpinnerHalo } from "../ui/spinner";
+import { GlyphShimmer } from "../ui/glyph-shimmer";
 import { toast } from "../ui/toast";
 import { Tooltip } from "../ui/tooltip";
 import { IconPlayOutline } from "./icons";
@@ -97,12 +97,12 @@ export function PortalLaunchButton({
   // Green while a Portal runs: the glyph carries it, so the Button keeps
   // its own ghost look.
   const running = portals.some((portal) => portal.target);
-  // Starting keeps the play glyph and turns a hairline arc around it, the
-  // same halo the preview globe wears while a deploy builds.
+  // Starting keeps the play glyph and lets it breathe, like the preview
+  // globe while its deploy is on the way.
   const icon = (
-    <SpinnerHalo spinning={busy}>
+    <GlyphShimmer active={busy}>
       <IconPlayOutline size={20} {...stylex.props(running && styles.running)} />
-    </SpinnerHalo>
+    </GlyphShimmer>
   );
   const label = busy
     ? `Starting ${pending?.recipe.name ?? "Portal"}`

@@ -27,7 +27,8 @@ import {
 import { viewTabScope } from "../lib/kept-frames";
 import { findPrWorkspaceId } from "../lib/pr-workspace";
 import { markRead } from "../lib/reads";
-import type { ReviewQueueItem } from "../lib/review-queue";
+import { takeReviewAskLanding } from "../lib/review-ask-landing";
+import { prOwnerSessionId, type ReviewQueueItem } from "../lib/review-queue";
 import {
   sessionCarriesPr,
   sessionHasPr,
@@ -121,6 +122,17 @@ export function useWorkspacePanes({
     ? workspaces.find((p) => p.id === routeWorkspaceId) || null
     : null;
   const wsKey = routeWorkspaceId ?? wsKeyFor(currentSession);
+  // Open a session with its chat in front. A workspace remembers the pane it
+  // last showed, so a PR whose Review you once opened would land there again;
+  // a review ask comes for the agent's report, so forget that pane first.
+  const openSessionChat = (id: string, options?: { replace?: boolean }) => {
+    const key = wsKeyFor(sessionsRef.current.find((s) => s.id === id));
+    if (key) {
+      saveActiveViewTab(key, null);
+      if (key === wsKey) setActiveViewTabState(null);
+    }
+    navigate({ view: "session", id }, options);
+  };
   const wsRecord =
     routeWorkspace ??
     (currentSession?.workspaceId
@@ -363,6 +375,7 @@ export function useWorkspacePanes({
   // Read through an effect event so the redirect doesn't re-run when the
   // refresh closure moves.
   const redirectRefreshWorkspaces = useEffectEvent(refreshWorkspaces);
+  const redirectToSessionChat = useEffectEvent(openSessionChat);
   useEffect(() => {
     let stale = false;
     const toWorkspace = (
@@ -375,6 +388,15 @@ export function useWorkspacePanes({
     };
     if (route.view === "pr") {
       setPrRefMissing(false);
+      // A review-request notification opens the chat of the session that
+      // made the PR (lib/review-ask-landing). Without one, Review it is.
+      const askedFrom = takeReviewAskLanding(route)
+        ? prOwnerSessionId(sessionsRef.current, route)
+        : null;
+      if (askedFrom) {
+        redirectToSessionChat(askedFrom, { replace: true });
+        return;
+      }
       // A deep link (or a fallback that landed here) whose workspace this
       // client already knows resolves without the round-trip, so the review
       // opens rather than the page spending the wait as a spinner.
@@ -640,7 +662,16 @@ export function useWorkspacePanes({
   // the workspace carries several PRs — each has its own row, and without it
   // they'd all land on the primary. Falls back to the legacy preview routes if
   // the resolve fails, so a click is never dead.
+  //
+  // A PR an agent made (an automation run, usually: its session has no
+  // workspace row to cover the PR) opens that session instead. Its chat holds
+  // the report, the proof and the Merge button, which is what the person who
+  // merges needs; Review stays one tab away.
   const openPrWorkspace = async (item: ReviewQueueItem) => {
+    if (item.sessionId) {
+      openSessionChat(item.sessionId);
+      return;
+    }
     await (async () => {
       const { workspaceId } = await resolveWorkspaceApi({
         pr: {

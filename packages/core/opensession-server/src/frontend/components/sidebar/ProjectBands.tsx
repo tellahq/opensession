@@ -38,10 +38,8 @@ interface ProjectBandRenderers {
     rows: WsRow[];
     prs?: ReviewQueueItem[];
     ns?: string;
-    renderRow?: (row: WsRow) => React.ReactNode;
   }) => React.ReactNode;
   workspaceRow: (row: WsRow) => React.ReactNode;
-  reviewWorkspaceRow: (row: WsRow) => React.ReactNode;
   prRow: (item: ReviewQueueItem) => React.ReactNode;
 }
 
@@ -332,14 +330,12 @@ export function ProjectBands({
                     rows: project.needsReviewRows,
                     prs: project.requestedPrs,
                     ns: `repo:${project.repo}::`,
-                    renderRow: renderers.reviewWorkspaceRow,
                   })}
                   {renderers.labeledLane({
                     label: "Approved",
                     name: "approvedreview",
                     rows: project.approvedRows,
                     ns: `repo:${project.repo}::`,
-                    renderRow: renderers.reviewWorkspaceRow,
                   })}
                   {renderers.labeledLane({
                     label: "Awaiting review",
@@ -360,7 +356,7 @@ export function ProjectBands({
                   selectedRows.length > 0 ||
                   selectedPrs.length > 0) && (
                   <div {...stylex.props(styles.rows)}>
-                    {selectedReviewRows.map(renderers.reviewWorkspaceRow)}
+                    {selectedReviewRows.map(renderers.workspaceRow)}
                     {selectedRows.map(renderers.workspaceRow)}
                     {selectedPrs.map(renderers.prRow)}
                   </div>

@@ -286,6 +286,27 @@ function newest(sessions: UnifiedSession[]): UnifiedSession | null {
   );
 }
 
+/**
+ * The live session that made a PR, by the same ownership rule the queue uses,
+ * or null for a PR nobody made in Open Session. A PR addressed by number alone
+ * matches on the number the server attached to the session.
+ */
+export function prOwnerSessionId(
+  sessions: UnifiedSession[],
+  pr: { repo: string; branch?: string; number?: number },
+): string | null {
+  const owners =
+    pr.branch !== undefined
+      ? indexOwnedBranches(sessions).get(branchKey(pr.repo, pr.branch)) || []
+      : sessions.filter(
+          (session) =>
+            !session.archived &&
+            sessionRepo(session) === pr.repo &&
+            session.prNumber === pr.number,
+        );
+  return newest(owners)?.id || null;
+}
+
 function classify(
   pr: ReviewQueuePr,
   source: ReviewSource,

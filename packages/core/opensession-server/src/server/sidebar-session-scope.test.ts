@@ -344,4 +344,24 @@ describe("scopeSessionsForSidebar", () => {
       ).map((row) => row.id),
     ).toEqual(["mine"]);
   });
+
+  test("keeps another owner's automation run whose PR asks you to review", () => {
+    const rows = [
+      session("asks-me", {
+        automation: "triage",
+        startedBy: undefined,
+        prReviewRequested: ["ada"],
+      }),
+      session("other", { automation: "triage", startedBy: undefined }),
+    ];
+    expect(
+      scopeSessionsForSidebar(
+        rows,
+        scope(),
+        context({
+          automations: new Map([["triage", { owner: "Grace" }]]),
+        }),
+      ).map((row) => row.id),
+    ).toEqual(["asks-me"]);
+  });
 });
