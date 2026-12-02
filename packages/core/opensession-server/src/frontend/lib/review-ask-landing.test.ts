@@ -5,7 +5,11 @@ describe("review ask landing", () => {
   test("is taken once, by the PR the notification named", () => {
     noteReviewAskLink("/pr/opensession/auto-rulings");
     expect(
-      takeReviewAskLanding({ view: "pr", repo: "opensession", branch: "other" }),
+      takeReviewAskLanding({
+        view: "pr",
+        repo: "opensession",
+        branch: "other",
+      }),
     ).toBe(false);
     expect(
       takeReviewAskLanding({
