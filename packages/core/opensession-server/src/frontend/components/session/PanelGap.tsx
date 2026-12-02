@@ -56,6 +56,8 @@ export function PanelGap({
       {onResizeStart && (
         <div
           {...stylex.props(paneGapStyles.panelGapHandle)}
+          // WORKSPACE_SHELL's hook for leaving the lit line in its cut.
+          data-panel-gap-handle
           onMouseDown={onResizeStart}
         />
       )}

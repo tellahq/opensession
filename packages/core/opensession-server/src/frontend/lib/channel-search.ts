@@ -127,3 +127,46 @@ export function withSearchFrom(query: string, userId: string | null): string {
   const rest = tokens(query).filter((t) => !FROM_PERSON.test(t));
   return (userId ? [...rest, `from:<@${userId}>`] : rest).join(" ");
 }
+
+const IN_TOKEN = /^in:/i;
+const IN_CHANNEL = /^in:<#([CG][A-Z0-9]+)(?:\|[^>]*)?>$/i;
+const IN_NAME = /^in:#(\S+)$/i;
+
+/** The channel a query keeps to, by Slack's `in:<#id>` or `in:#name`. */
+export function searchInOf(
+  query: string,
+): { id: string } | { name: string } | undefined {
+  for (const t of tokens(query)) {
+    const id = IN_CHANNEL.exec(t)?.[1];
+    if (id) return { id: id.toUpperCase() };
+    const name = IN_NAME.exec(t)?.[1];
+    if (name) return { name: name.toLowerCase() };
+  }
+  return undefined;
+}
+
+/** The query kept to this channel, or to every conversation (null). */
+export function withSearchIn(query: string, channelId: string | null): string {
+  const rest = tokens(query).filter((t) => !IN_TOKEN.test(t));
+  return (channelId ? [...rest, `in:<#${channelId}>`] : rest).join(" ");
+}
+
+/** A query as the Search field shows it: the words, with the person and
+ *  channel filters (Slack ids no one reads) left to their chips. */
+export interface SearchFieldParts {
+  text: string;
+  filters: string[];
+}
+
+export function splitSearchQuery(query: string): SearchFieldParts {
+  const text: string[] = [];
+  const filters: string[] = [];
+  for (const t of tokens(query))
+    (FROM_PERSON.test(t) || IN_CHANNEL.test(t) ? filters : text).push(t);
+  return { text: text.join(" "), filters };
+}
+
+/** What the field holds, joined back to the chips' filters. */
+export function joinSearchQuery(text: string, filters: readonly string[]) {
+  return [...tokens(text), ...filters].join(" ");
+}

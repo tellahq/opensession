@@ -176,7 +176,11 @@ const styles = stylex.create({
     zIndex: { default: null, [media.phone]: 1 },
     touchAction: { default: null, [media.phone]: "pan-y" },
     transform: { default: null, [media.phone]: inboxScale.swipeOffset },
-    "::after": {
+    // The separator rides on the top edge of every row but the first, so
+    // the row under a lit one drops it with a sibling selector. Asking the
+    // row above with `:has(+ li:hover)` instead would restyle the whole page
+    // on every DOM change (styles/has-selectors.test.ts).
+    "::before": {
       content: '""',
       display: {
         default: null,
@@ -185,7 +189,7 @@ const styles = stylex.create({
       pointerEvents: "none",
       position: "absolute",
       right: space.s12,
-      bottom: 0,
+      top: 0,
       left: {
         default: inboxScale.ruleStart,
         [media.phone]: inboxScale.ruleStartPhone,
@@ -199,9 +203,9 @@ const styles = stylex.create({
         default: null,
         ":hover": 0,
         ":focus-within": 0,
-        [stylex.when.ancestor(":last-child", inboxRowItemMarker)]: 0,
-        [stylex.when.ancestor(":has(+ li:hover)", inboxRowItemMarker)]: 0,
-        [stylex.when.ancestor(":has(+ li:focus-within)", inboxRowItemMarker)]:
+        [stylex.when.ancestor(":first-child", inboxRowItemMarker)]: 0,
+        [stylex.when.ancestor(":is(li:hover + *)", inboxRowItemMarker)]: 0,
+        [stylex.when.ancestor(":is(li:focus-within + *)", inboxRowItemMarker)]:
           0,
       },
     },
@@ -400,7 +404,7 @@ export const INBOX_SWIPE_DONE = classString(
  */
 export const INBOX_ROW = classString(styles.row, inboxRowMarker);
 
-/** The last row, and the row above a lit one, drop their separator. */
+/** The first row, and the row under a lit one, drop their separator. */
 export const INBOX_ROW_ITEM = classString(inboxRowItemMarker);
 
 /** Who it is from: their picture, with what kind of news it is on a small

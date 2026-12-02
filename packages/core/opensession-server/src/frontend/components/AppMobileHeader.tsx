@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import { useAncestorFlag } from "../hooks/useAncestorFlag";
 import type { useAppRoute } from "../hooks/useAppRoute";
 import type { useAppShell } from "../hooks/useAppShell";
 import type { useWebSocket } from "../hooks/useWebSocket";
@@ -48,6 +49,7 @@ interface AppMobileHeaderProps {
   topbarTitle: string;
   phoneTitleHandedOver: boolean;
   commandMenuRef: RefObject<CommandMenuHandle | null>;
+  appHeaderEl: ReturnType<typeof useAppShell>["mobileTopbar"]["appHeaderEl"];
   setAppHeaderEl: ReturnType<
     typeof useAppShell
   >["mobileTopbar"]["setAppHeaderEl"];
@@ -76,6 +78,7 @@ export function AppMobileHeader({
   topbarTitle,
   phoneTitleHandedOver,
   commandMenuRef,
+  appHeaderEl,
   setAppHeaderEl,
   setHeaderRepoEl,
   setHeaderStatusEl,
@@ -89,6 +92,9 @@ export function AppMobileHeader({
     route.view === "feed" ||
     route.view === "session" ||
     route.view === "plain";
+  // The pane reads "the bar floats over me" off the app root
+  // (`--pane-header-h`, lib/app-shell-classes.ts).
+  useAncestorFlag(appHeaderEl, ".app", "data-header-overlay", floating);
   return (
     <>
       {/* Mobile-only top bar. On the sidebar-root page the organization icon

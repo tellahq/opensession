@@ -16,6 +16,7 @@ import {
   weight,
 } from "../ui/tokens.stylex";
 import { paneScale } from "./shell.stylex";
+import { panelGapScale } from "./pane-gap.stylex";
 
 /**
  * The application shell, in StyleX: what used to be `.app-body`,
@@ -62,6 +63,13 @@ const ROW_BACKDROP =
   ":is(html.material-backdrop [data-new-layout] *):has([data-pane-top-row]:not([data-in-panel]) > :not(:empty))";
 const ROW_SEE_THROUGH =
   ":is(html:is(.material-backdrop, [data-material=glass]) [data-new-layout] *):has([data-pane-top-row]:not([data-in-panel]) > :not(:empty))";
+/** The same panel while no media viewer is open. Its cut-out corners are a
+ *  mask, and a mask makes a stacking context, which would keep the session
+ *  input under the viewer's scrim (LIGHTBOX_COMPOSER_SELECTOR) while the
+ *  viewer still leaves room for it. Under the scrim the corners cannot be
+ *  seen, so the cut goes while it is up. */
+const ROW_SEE_THROUGH_UNLIT =
+  ":is(html:is(.material-backdrop, [data-material=glass]):not([data-lightbox-composer]) [data-new-layout] *):has([data-pane-top-row]:not([data-in-panel]) > :not(:empty))";
 
 /** The window row's height beside the minibar, keyed on the platform the
  *  way the desktop shell places its traffic lights. */
@@ -192,7 +200,7 @@ export const appShellStyles = stylex.create({
     borderTopLeftRadius: { default: null, [NO_ROW]: paneScale.radius },
     borderTopRightRadius: { default: null, [NO_ROW]: paneScale.radius },
     ["cornerShape"]: "var(--cs)",
-    mask: { default: null, [ROW_SEE_THROUGH]: paneScale.backdropCut },
+    mask: { default: null, [ROW_SEE_THROUGH_UNLIT]: paneScale.backdropCut },
     // The gaps between pages are chrome too (lib/pane-gap-classes): a
     // split's (SessionSplit) and the side panel's (PanelGap). Each is cut out
     // the same way: the gap itself, and the two pages' inner corners at
@@ -204,6 +212,16 @@ export const appShellStyles = stylex.create({
     "--panel-hole": {
       default: null,
       ":is([data-new-layout] *):has([data-panel-gap])": paneScale.panelHole,
+    },
+    // While the side panel's gap handle is hovered or dragged, the cut
+    // leaves its lit line standing down the middle of the gap.
+    "--panel-hole-line": {
+      default: null,
+      ":has([data-panel-gap-handle]:hover)": {
+        default: null,
+        [media.hover]: panelGapScale.handleLine,
+      },
+      ":is(body.resizing-panel *)": panelGapScale.handleLine,
     },
     // The first tab stands on the panel's left edge. While it is the open
     // one its side is that edge carried straight up, so the panel has no
@@ -272,8 +290,8 @@ export const appShellStyles = stylex.create({
    *
    * On phones it is a page pushed over the sidebar. `--pane-header-h` is how
    * much room the pane's own chrome (the docked tab strip, the transcript's
-   * top padding) leaves for the top bar: under a floating
-   * `.app-header-overlay` (home, a session) the bar covers the pane's first
+   * top padding) leaves for the top bar: under a floating bar
+   * (`.app[data-header-overlay]`: home, a session) it covers the pane's first
    * `--header-h` pixels; on every other route the bar stays in flow above
    * the pane, which already starts below it. `position: fixed` chrome inside
    * the pane is viewport-relative and keeps using `--header-h`.
@@ -292,7 +310,7 @@ export const appShellStyles = stylex.create({
       default: null,
       [media.phone]: {
         default: geometry.headerHeight,
-        ":is(.app:not(:has(.app-header-overlay)) *)": space.s0,
+        ":is(.app:not([data-header-overlay]) *)": space.s0,
       },
     },
     // `transform`, which is what the transition beside it names, and what
@@ -499,7 +517,7 @@ export const appShellStyles = stylex.create({
     "::after": {
       content: {
         default: '""',
-        ":is(.detail-pane:has(.session-tabs) *)": "none",
+        ":is(.detail-pane[data-session-tabs] *)": "none",
       },
       display: {
         default: null,

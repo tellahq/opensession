@@ -44,6 +44,23 @@ describe("inboxLeadPerson", () => {
     ).toEqual({ name: "octocat", login: "octocat" });
   });
 
+  test("a bot author is a robot, never its app logo", () => {
+    const pr = { type: "pr" as const, id: "acme#1", title: "PR" };
+    expect(
+      inboxLeadPerson(thread({ actor: "acme-agent[bot]", subject: pr }), "Me"),
+    ).toEqual({ name: "acme-agent[bot]", bot: true });
+    expect(
+      inboxLeadPerson(
+        thread({
+          kind: "review_requested",
+          subject: pr,
+          body: "Opened by app/acme-agent",
+        }),
+        "Me",
+      ),
+    ).toEqual({ name: "app/acme-agent", bot: true });
+  });
+
   test("a reminder is your own, and nobody else is invented", () => {
     expect(
       inboxLeadPerson(
