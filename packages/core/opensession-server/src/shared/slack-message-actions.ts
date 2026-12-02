@@ -58,8 +58,8 @@ export function messageActionError(
 ): string {
   if (error === "missing_scope")
     return action === "pin"
-      ? "Reconnect Slack in Settings, Account to pin from here"
-      : "Reconnect Slack in Settings, Account to set reminders from here";
+      ? "Reconnect Slack in Settings, Connections to pin from here"
+      : "Reconnect Slack in Settings, Connections to set reminders from here";
   if (error === "not_in_channel") return "Join the channel first";
   if (error === "too_many_pins") return "This channel has too many pins";
   if (error === "cannot_parse") return "Pick a time in the future";

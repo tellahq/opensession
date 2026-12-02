@@ -137,7 +137,7 @@ export function statusExpiration(
 /** Slack's refusal to change your status or presence, in one sentence. */
 export function statusError(error?: string): string {
   if (error === "missing_scope")
-    return "Reconnect Slack in Settings, Account to set your status";
+    return "Reconnect Slack in Settings, Connections to set your status";
   if (error === "invalid_profile" || error === "profile_set_failed")
     return "Slack didn't accept that status";
   if (error === "ratelimited") return "Slack is busy, try again in a minute";
