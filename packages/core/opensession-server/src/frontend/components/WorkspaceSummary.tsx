@@ -1387,7 +1387,9 @@ export function WorkspaceSummaryBody({
       )}
     >
       {/* These two group names are selector hooks: their DOM boxes disappear via
-			    `display: contents`, but they are the actual siblings around the PR band. */}
+			    `display: contents`, but they are the actual siblings around the PR band.
+			    The band flags the PR group with `data-band` and `data-band-alone`
+			    (PrStatusBar), so the groups after it never need a `:has()`. */}
       <div
         ref={embedded ? undefined : prGroupRef}
         data-flush={(!embedded && !prGroupRef) || undefined}
@@ -1988,7 +1990,7 @@ const styles = stylex.create({
       default: space.s12,
       ":first-child": space.s4,
       [stylex.when.ancestor(
-        ":is(.ws-summary-pr-group:has(> .ws-summary-band:last-child) + .ws-summary-review-group)",
+        ":is(.ws-summary-pr-group[data-band-alone] + .ws-summary-review-group)",
         wsGroupMarker,
       )]: space.s4,
     },
