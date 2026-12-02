@@ -6,11 +6,17 @@
  * weekly share left, because routing rotates through the accounts and the
  * pool runs dry together. A scoped cap (Claude's Fable week) is listed on its
  * account but left out of the provider figure, since it stops one model only.
+ *
+ * The minibar's ring follows one model, the one new sessions start on: most
+ * people run nearly everything on it, so its pool is the number that decides
+ * their week. That figure does count the model's own cap.
  */
 import type { ProviderAccountOption } from "./api";
 import {
   accountAvailableTo,
+  lowestRemaining,
   remainingTone,
+  rowsForModel,
   weeklyRemainingRows,
   type WeeklyRemainingRow,
 } from "./account-limits";
@@ -109,4 +115,43 @@ export function tightestProvider(
     if (!tightest || s.remaining < tightest.remaining!) tightest = s;
   }
   return tightest;
+}
+
+export interface ModelLimitSummary {
+  /** Whole percent the model's pool has left this week. */
+  remaining: number;
+  tone: WeeklyRemainingRow["tone"];
+}
+
+/**
+ * What `model`'s pool has left this week: the mean, over the accounts of
+ * `provider` the viewer can run on, of the limit that stops that model on
+ * each (its scoped cap when it has one, as the model menu reads it). A
+ * used-up account counts as empty; one with unknown usage is left out.
+ */
+export function modelLimitSummary(
+  accounts: ProviderAccountOption[],
+  viewer: string,
+  provider: LimitProvider,
+  model: string,
+  now = Date.now(),
+): ModelLimitSummary | undefined {
+  const rows = weeklyRemainingRows(accounts, viewer, now);
+  const known: number[] = [];
+  for (const a of accounts) {
+    if (a.provider !== provider || !accountAvailableTo(a, viewer)) continue;
+    const row = lowestRemaining(
+      rowsForModel(
+        rows.filter((r) => r.accountId === a.id),
+        model,
+      ),
+    );
+    if (row) known.push(a.usable ? row.remaining : 0);
+    else if (!a.usable) known.push(0);
+  }
+  if (known.length === 0) return undefined;
+  const remaining = Math.round(
+    known.reduce((sum, n) => sum + n, 0) / known.length,
+  );
+  return { remaining, tone: remainingTone(remaining) };
 }

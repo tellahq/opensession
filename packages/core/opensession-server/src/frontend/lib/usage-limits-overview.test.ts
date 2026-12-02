@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { AccountLimit } from "./account-limits";
 import type { ProviderAccountOption } from "./api";
-import { tightestProvider, usageLimitsOverview } from "./usage-limits-overview";
+import {
+  modelLimitSummary,
+  tightestProvider,
+  usageLimitsOverview,
+} from "./usage-limits-overview";
 
 const NOW = Date.parse("2026-09-03T20:40:00Z");
 const inHours = (h: number) => new Date(NOW + h * 3_600_000).toISOString();
@@ -84,5 +88,33 @@ describe("usageLimitsOverview", () => {
       ["xAI", null, "ok"],
     ]);
     expect(tightestProvider(summaries)?.provider).toBe("claude");
+  });
+});
+
+describe("modelLimitSummary", () => {
+  const accounts = [
+    account({ id: "a", limits: [week(40), week(90, "Fable")] }),
+    account({ id: "b", limits: [week(20), week(50, "Fable")] }),
+    account({ id: "c", usable: false, limits: [week(100)] }),
+  ];
+
+  test("a model with its own weekly cap reads that cap", () => {
+    // (10 + 50 + 0) / 3
+    expect(
+      modelLimitSummary(accounts, "kent", "claude", "claude-fable-4-8", NOW),
+    ).toEqual({ remaining: 20, tone: "warn" });
+  });
+
+  test("another model reads the account-wide week", () => {
+    // (60 + 80 + 0) / 3
+    expect(
+      modelLimitSummary(accounts, "kent", "claude", "claude-sonnet-5", NOW),
+    ).toEqual({ remaining: 47, tone: "ok" });
+  });
+
+  test("no account of that provider: nothing to show", () => {
+    expect(
+      modelLimitSummary(accounts, "kent", "codex", "gpt-5.6", NOW),
+    ).toBeUndefined();
   });
 });

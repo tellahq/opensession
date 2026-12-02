@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import {
+  fetchModels,
   fetchProviderAccounts,
   type ProviderAccountOption,
 } from "../../lib/api";
 import { useNavigation } from "../../hooks/useNavigation";
+import { useDefaultModelPreference } from "../../hooks/useDefaultModelPreference";
+import { baseModelId } from "../../lib/model-engine";
+import { preferredNewSessionModel } from "../../lib/new-session-model";
 import {
+  modelLimitSummary,
   tightestProvider,
   usageLimitsOverview,
   type AccountLimitLine,
@@ -238,25 +243,59 @@ const RING_TONE: Record<WeeklyRemainingRow["tone"], ContextRingTone> = {
 };
 
 /**
+ * The model new sessions start on: this person's default when the catalog
+ * still offers it, else the instance's. Undefined until the catalog loads.
+ */
+function useStartingModel() {
+  const [catalog, setCatalog] = useState<Awaited<
+    ReturnType<typeof fetchModels>
+  > | null>(null);
+  const { preferredDefaultModel } = useDefaultModelPreference();
+  useEffect(() => {
+    fetchModels().then(setCatalog, () => {});
+  }, []);
+  if (!catalog) return undefined;
+  const id =
+    preferredNewSessionModel({
+      models: catalog.models,
+      default: catalog.default,
+      modelPref: preferredDefaultModel,
+    }) || catalog.default;
+  return catalog.models.find((m) => m.id === baseModelId(id));
+}
+
+/**
  * The minibar's usage tile, above the organization: a ring filled as far as
- * the tightest provider has spent its week, opening onto every provider you
- * can run on. The composer carries no limits glance of its own; the model
+ * the pool of your default model has spent its week (or, for a model no
+ * subscription serves, the tightest provider), opening onto every provider
+ * you can run on. The composer carries no limits glance of its own; the model
  * menu still shows the account a conversation runs on.
  */
 export function UsageLimitsTile() {
   const { accounts, reload } = useLimitAccounts();
   const navigation = useNavigation();
   const viewer = useCurrentUser();
-  const tightest = tightestProvider(
-    usageLimitsOverview(accounts ?? [], viewer),
-  );
-  const used = tightest ? 100 - tightest.remaining! : 0;
-  const label = tightest
-    ? `Usage limits, ${tightest.label} ${tightest.remaining}% left this week`
-    : "Usage limits";
+  const model = useStartingModel();
+  const forModel =
+    model?.accountProvider && accounts
+      ? modelLimitSummary(accounts, viewer, model.accountProvider, model.id)
+      : undefined;
+  const tightest = forModel
+    ? undefined
+    : tightestProvider(usageLimitsOverview(accounts ?? [], viewer));
+  const glance = forModel ?? tightest;
+  const left = glance?.remaining ?? null;
+  const subject = forModel ? model!.label : tightest?.label;
+  const label =
+    left === null
+      ? "Usage limits"
+      : `Usage limits, ${subject} ${left}% left this week`;
   return (
     <Menu.Root onOpenChange={(open) => open && reload()}>
-      <Tooltip label="Usage limits" side="right">
+      <Tooltip
+        label={left === null ? "Usage limits" : `${subject} · ${left}% left`}
+        side="right"
+      >
         <Menu.Trigger
           render={
             <Button
@@ -264,8 +303,8 @@ export function UsageLimitsTile() {
               size="xl"
               icon={
                 <ContextRing
-                  frac={used / 100}
-                  tone={RING_TONE[tightest?.tone ?? "ok"]}
+                  frac={left === null ? 0 : (100 - left) / 100}
+                  tone={RING_TONE[glance?.tone ?? "ok"]}
                   size={20}
                 />
               }
@@ -275,6 +314,29 @@ export function UsageLimitsTile() {
         />
       </Tooltip>
       <Menu.Popup side="right" align="end">
+        {forModel && model && (
+          <>
+            <Menu.Group>
+              <Menu.GroupLabel>Your default model</Menu.GroupLabel>
+              <Menu.Item
+                onClick={() => navigation.openSettings("preferences")}
+                title="Change it in Preferences"
+              >
+                <BrandMark
+                  name={model.accountProvider!}
+                  size={20}
+                  className={stylex.props(styles.mark).className}
+                />
+                <Menu.Label>{model.label}</Menu.Label>
+                <Remaining
+                  remaining={forModel.remaining}
+                  tone={forModel.tone}
+                />
+              </Menu.Item>
+            </Menu.Group>
+            <Menu.Separator />
+          </>
+        )}
         <Menu.Group>
           <Menu.GroupLabel>Left this week</Menu.GroupLabel>
           <UsageLimitsItems accounts={accounts} />
