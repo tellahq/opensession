@@ -444,6 +444,13 @@ const demoText = new Map<string, string>();
 
 /** A demo channel's bookmarks and pins: #design has both. */
 function demoPins(channelId: string) {
+  // The direct message with Ada has her first message pinned.
+  if (channelId === "DDEMO0001")
+    return {
+      bookmarks: [],
+      pins: demoHistory(channelId).slice(0, 1),
+      reconnect: false,
+    };
   if (channelId !== "CDEMO0001")
     return { bookmarks: [], pins: [], reconnect: false };
   const history = demoHistory(channelId);

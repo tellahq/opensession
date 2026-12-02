@@ -1188,6 +1188,10 @@ function ConversationView({
   const head = info ?? listed;
   const label = head ? displayName(head) : "";
   const isChannel = info?.kind === "channel" || info?.kind === "private";
+  // A direct message's other person: its pins and files open like a
+  // channel's.
+  const dmUserId =
+    info?.kind === "dm" && listed?.userId ? listed.userId : undefined;
   const [joining, setJoining] = useState(false);
   // Which details tab is open, for this channel only (it closes when you
   // switch channels).
@@ -1425,7 +1429,7 @@ function ConversationView({
                     {info.memberCount}
                   </ListRow>
                 )}
-              {isChannel && info && (
+              {(isChannel || dmUserId) && info && (
                 <Tooltip label="Pinned and bookmarks">
                   <Button
                     variant="ghost"
@@ -1487,24 +1491,14 @@ function ConversationView({
                         <Menu.Label>Search in conversation</Menu.Label>
                       </Menu.Item>
                     )}
-                    {head?.kind === "dm" &&
-                      listed?.userId && (
-                        // Slack's Files tab in a direct message: what was
-                        // shared here, newest first.
-                        <Menu.Item
-                          onClick={() =>
-                            navigate({
-                              view: "channels",
-                              page: "search",
-                              query: `in:<@${listed.userId}>`,
-                              searchTab: "files",
-                            })
-                          }
-                        >
-                          {FILE_GLYPH}
-                          <Menu.Label>Files</Menu.Label>
-                        </Menu.Item>
-                      )}
+                    {dmUserId && (
+                      // Slack's Files tab in a direct message: what was
+                      // shared here, newest first.
+                      <Menu.Item onClick={() => setDetailsTab("files")}>
+                        {FILE_GLYPH}
+                        <Menu.Label>Files</Menu.Label>
+                      </Menu.Item>
+                    )}
                     <Menu.Item
                       onClick={() => openConversationInSlack(channelId)}
                     >
@@ -1637,9 +1631,10 @@ function ConversationView({
             />
           )}
           {leaveDialog}
-          {isChannel && info && (
+          {(isChannel || dmUserId) && info && (
             <ChannelDetailsDialog
               channelId={channelId}
+              dmUserId={dmUserId}
               conversation={info}
               tab={detailsTab}
               onTab={setDetailsTab}
