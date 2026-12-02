@@ -15,7 +15,6 @@ import {
   shadow,
   space,
   text,
-  tint,
   weight,
 } from "../ui/tokens.stylex";
 import { settingsLeading } from "../lib/settings.stylex";
@@ -52,6 +51,7 @@ import {
 import { matchSections, type SectionHit } from "../lib/settings-search";
 import {
   SECTIONS,
+  LIBRARY_PAGE_SECTIONS,
   TOOL_SECTIONS,
   scopeLabel,
   type SettingsSectionKey,
@@ -61,11 +61,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { ModalCloseButton } from "../ui/modal";
 import { ListRow } from "../ui/list-row";
-import {
-  SETTINGS_PLATE,
-  SettingsInSheet,
-  SettingsTitleMark,
-} from "../ui/settings";
+import { SETTINGS_PLATE, SettingsInSheet } from "../ui/settings";
 import { PhonePage, SheetIconButton } from "../ui/sheet";
 import { GlyphTile } from "./GlyphTile";
 import { PhoneTopBar, PhoneTopBarTitle } from "../ui/top-bar";
@@ -161,16 +157,6 @@ function filterGroups(groups: SectionGroup[], query: string): FilteredGroup[] {
  *  sheet's 28px glyph slot on a phone, as macOS and iOS settings draw them. */
 const NAV_TILE = 22;
 const SHEET_TILE = 28;
-
-/** The tile a page's title leads with: its nav row's, a size up. */
-const TITLE_TILE = 30;
-
-function titleMark(key: SettingsSectionKey): React.ReactNode {
-  const section = SECTIONS.find((entry) => entry.key === key);
-  return section ? (
-    <GlyphTile tone={section.tone} size={TITLE_TILE} glyph={section.icon} />
-  ) : null;
-}
 
 /** One row of the desktop nav. */
 function NavRow({
@@ -356,11 +342,11 @@ export function Settings({
   children?: React.ReactNode;
 }) {
   const isPhone = useIsPhone();
-  // On desktop Automations, Goals and Security are pages of the app, so
+  // On desktop the sections Library lists are pages of the app, so
   // Settings stops listing them there.
-  const toolPages = !isPhone;
+  const libraryPages = !isPhone;
   const offered = SECTIONS.filter(
-    (entry) => !(toolPages && TOOL_SECTIONS.has(entry.key)),
+    (entry) => !(libraryPages && LIBRARY_PAGE_SECTIONS.has(entry.key)),
   );
 
   const [query, setQuery] = useState("");
@@ -526,9 +512,7 @@ export function Settings({
                     : SETTINGS_PANEL_FRAME
                 }
               >
-                <SettingsTitleMark.Provider value={titleMark(active)}>
-                  {panel(active)}
-                </SettingsTitleMark.Provider>
+                {panel(active)}
               </div>
             )}
           </div>
@@ -737,13 +721,18 @@ const styles = stylex.create({
     },
   },
   searchSheetFilled: { paddingRight: space.s40 },
-  // Glass on the tinted window: a frosted capsule with no outline, firming
-  // up when it takes focus instead of drawing an accent edge.
+  // Glass on the tinted window: a frosted capsule with no outline, in the
+  // cards' fill so it reads lighter than the nav it sits on (the page colour
+  // read as a dark hole in dark mode), firming up when it takes focus
+  // instead of drawing an accent edge.
   searchGlass: {
     backgroundColor: {
-      default: tint.page55,
-      ":hover": { default: tint.page55, [media.hover]: color.pressed },
-      ":focus": tint.page90,
+      default: `color-mix(in srgb, ${color.settingsCard} 80%, transparent)`,
+      ":hover": {
+        default: `color-mix(in srgb, ${color.settingsCard} 80%, transparent)`,
+        [media.hover]: color.settingsCard,
+      },
+      ":focus": color.settingsCard,
       ":disabled": color.hover,
     },
     boxShadow: shadow.xs,

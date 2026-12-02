@@ -136,7 +136,7 @@ import { placeNavGroups } from "./shell/place-nav-model";
 import { ChannelsSidebar } from "./channels/ChannelsSidebar";
 import { DraftRow } from "./sidebar/DraftRow";
 import { DeskRow } from "./sidebar/DeskRow";
-import { ensureDesk, useDeskId } from "../lib/desk";
+import { ensureDesk, useDeskId, warmDesk } from "../lib/desk";
 import { toast } from "../ui/toast";
 import { FeedRow } from "./sidebar/FeedRows";
 import { FilterPopover, RepoFilterChip } from "./sidebar/Filters";
@@ -963,7 +963,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     !!selectedId && (selectedId === deskId || selectedId === deskSession?.id);
   function openDesk() {
     ensureDesk().then(
-      (id) => navigation.openSession(id),
+      (desk) => navigation.openSession(desk.id, desk.session),
       () => toast("Couldn't open the Desk"),
     );
   }
@@ -1702,6 +1702,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                     selected={deskSelected}
                     running={!!deskSession?.isRunning}
                     onClick={openDesk}
+                    onWarm={warmDesk}
                   />
                 )}
                 {sessionsLoading && sessions.length === 0 && (

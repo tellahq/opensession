@@ -8,6 +8,7 @@ export { Databases } from "./Databases";
 export { Feed } from "./Feed";
 export { Goals } from "./Goals";
 export { Issues } from "./Issues";
+export { LibrarySettingsPage } from "./LibrarySettingsPage";
 export { Meetings } from "./Meetings";
 export { Prs } from "./Prs";
 export { Reports } from "./Reports";

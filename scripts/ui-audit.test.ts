@@ -7,6 +7,7 @@ import {
   countStateRestyles,
   countContentLoadingMarks,
   countChartsOutsideKit,
+  countStatsOutsideKit,
   stringConstants,
   countStylexRawValues,
   countUtilityClasses,
@@ -214,4 +215,14 @@ test("chart-outside-kit counts charts drawn outside components/viz", () => {
     // niceTicks(10) in a comment does not count
   `;
   expect(countChartsOutsideKit(src)).toBe(3);
+});
+
+test("stat-outside-kit counts figures set in the stat type by hand", () => {
+  const src = `
+    const tile = stylex.create({ value: { fontSize: text.stat } });
+    <span className="text-stat font-semibold">{n}</span>
+    <span className="text-status text-stats">{n}</span>
+    // text.stat in a comment does not count
+  `;
+  expect(countStatsOutsideKit(src)).toBe(2);
 });

@@ -447,6 +447,8 @@ export const appShellStyles = stylex.create({
   },
   dropPreviewLeft: { left: space.s8 },
   dropPreviewRight: { right: space.s8 },
+  /** A side panel tab dragged over the pane: the whole pane takes it. */
+  dropPreviewFull: { left: space.s8, right: space.s8, width: "auto" },
 
   /**
    * The hairline a chrome row grows once content has scrolled underneath it
@@ -612,6 +614,7 @@ export const PAGE_VIEWS: ReadonlySet<Route["view"]> = new Set<Route["view"]>([
   "archived",
   "inbox",
   "tasks",
+  "meetings",
   "new",
 ]);
 

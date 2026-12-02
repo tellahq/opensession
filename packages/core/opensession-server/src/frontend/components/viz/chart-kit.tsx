@@ -37,12 +37,16 @@ import {
 } from "../../lib/viz";
 import { Button } from "../../ui/button";
 import { Card, type CardStyles } from "../../ui/card";
+import { statGroupMarker } from "../../ui/markers.stylex";
+import { SkeletonBar } from "../../ui/state";
 import { Dot } from "../../ui/status";
 import { sx, type Styles } from "../../ui/sx";
 import {
   color,
   corner,
   layer,
+  media,
+  motion,
   opacity,
   radius,
   shadow,
@@ -151,13 +155,43 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     color: color.dim,
   },
-  tile: { paddingInline: space.s20, paddingBlock: space.s16 },
+  tile: {
+    position: "relative",
+    paddingInline: space.s20,
+    paddingBlock: space.s16,
+  },
+  /** A wash over the whole tile while the row of tiles it sits in (marked
+   *  with `statGroupMarker`) is under the pointer, so a row that is one
+   *  action answers as one. Over the fill, so it reads on any material. */
+  tileWash: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    borderRadius: "inherit",
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: color.transparent,
+      [stylex.when.ancestor(":hover", statGroupMarker)]: {
+        default: color.transparent,
+        [media.hover]: color.hover,
+      },
+    },
+    transitionProperty: "background-color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
   tileLabel: {
-    ...truncate,
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space.s8,
     fontSize: text.label,
     fontWeight: weight.medium,
     color: color.dim,
   },
+  tileLabelText: truncate,
+
   tileValue: {
     marginTop: space.s4,
     fontSize: text.stat,
@@ -590,48 +624,68 @@ export function StatTile({
   sub,
   delta,
   period,
+  indicator,
+  loading,
 }: {
   label: string;
   /** The period the figure is read from, when it is not the one the other
    *  tiles end on ("Nov" for a rate that skips a month still running). */
   period?: string;
-  value: string;
+  value?: string;
   /** Rendered a step down from the figure, so "1.3K" reads and "h" annotates. */
   unit?: string;
-  sub?: string;
+  sub?: React.ReactNode;
   /** The change behind the figure, led by `sub` ("+4.5% vs Dec"). Green
    *  when it is good news, red when it is not, which is not always up:
    *  churn going up is bad. */
   delta?: { label: string; good: boolean | null };
+  /** A live mark at the label's far end (a pulsing dot for work running). */
+  indicator?: React.ReactNode;
+  /** The figure has not arrived: the label stays and the figure and its
+   *  line are ghosts, so the number lands in place. */
+  loading?: boolean;
 }) {
   return (
     <VizCard xstyle={styles.tile}>
-      <div {...stylex.props(styles.tileLabel)}>{label}</div>
-      <div {...stylex.props(styles.tileValue)}>
-        {value}
-        {unit && <span {...stylex.props(styles.tileUnit)}>{unit}</span>}
+      <span aria-hidden {...stylex.props(styles.tileWash)} />
+      <div {...stylex.props(styles.tileLabel)}>
+        <span {...stylex.props(styles.tileLabelText)}>{label}</span>
+        {indicator}
       </div>
-      {/* A line of its own, so tiles of every width read the same. */}
-      {period && <div {...stylex.props(styles.tilePeriod)}>{period}</div>}
-      {(sub || delta) && (
-        <div {...stylex.props(styles.tileSub)}>
-          {delta && (
-            <span
-              {...stylex.props(
-                styles.delta,
-                delta.good === true
-                  ? styles.good
-                  : delta.good === false
-                    ? styles.bad
-                    : styles.neutral,
+      {loading ? (
+        <>
+          <SkeletonBar width="44%" line="figure" />
+          <SkeletonBar width="62%" line="supporting" />
+        </>
+      ) : (
+        <>
+          <div {...stylex.props(styles.tileValue)}>
+            {value}
+            {unit && <span {...stylex.props(styles.tileUnit)}>{unit}</span>}
+          </div>
+          {/* A line of its own, so tiles of every width read the same. */}
+          {period && <div {...stylex.props(styles.tilePeriod)}>{period}</div>}
+          {(sub || delta) && (
+            <div {...stylex.props(styles.tileSub)}>
+              {delta && (
+                <span
+                  {...stylex.props(
+                    styles.delta,
+                    delta.good === true
+                      ? styles.good
+                      : delta.good === false
+                        ? styles.bad
+                        : styles.neutral,
+                  )}
+                >
+                  {delta.label}
+                </span>
               )}
-            >
-              {delta.label}
-            </span>
+              {delta && sub ? " " : null}
+              {sub}
+            </div>
           )}
-          {delta && sub ? " " : null}
-          {sub}
-        </div>
+        </>
       )}
     </VizCard>
   );

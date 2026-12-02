@@ -486,6 +486,16 @@ export function countChartsOutsideKit(source: string): number {
   );
 }
 
+/** A figure set in the stat type (`text.stat`, `text-stat`): a summary
+ *  number drawn by hand instead of by the kit's `StatTile`. */
+export function countStatsOutsideKit(source: string): number {
+  const code = stripComments(source);
+  return (
+    occurrences(code, /\btext\.stat\b/g) +
+    occurrences(code, /(?<![\w-])text-stat(?![\w-])/g)
+  );
+}
+
 export function countContentLoadingMarks(source: string): number {
   let n = 0;
   for (const { children } of jsxElements(source, "LoadingState"))
@@ -649,6 +659,17 @@ const SIGNALS: Signal[] = [
       "a chart from components/viz (LineChart, MovementChart, BarChart in ChartCard); a new kind of chart is a new component there, on Recharts",
     exempt: ["components/viz/", "lib/viz.ts"],
     count: countChartsOutsideKit,
+  },
+  {
+    id: "stat-outside-kit",
+    instead:
+      "StatTile from components/viz/chart-kit in a grid; a row of tiles that opens its dashboard is one button marked statGroupMarker",
+    exempt: [
+      "components/viz/",
+      "components/DesignSystemGallery.tsx",
+      "lib/design-system-route.ts",
+    ],
+    count: countStatsOutsideKit,
   },
 ];
 

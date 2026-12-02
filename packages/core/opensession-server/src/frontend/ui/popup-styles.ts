@@ -83,10 +83,11 @@ export const popup = stylex.create({
     ["cornerShape"]: corner.squircle,
     paddingInline: space.s8,
     paddingBlock: space.s4,
-    // The desktop row is the native menu's 28px; a finger's row on a phone,
-    // the way the platform's own menus size it.
+    // 32px on desktop: at the native menu's 28px, 14px rows read cramped
+    // beside the sidebar's taller rows. A finger's row on a phone, the way
+    // the platform's own menus size it.
     minHeight: {
-      default: geometry.popupRow,
+      default: controlHeight.md,
       [media.phone]: controlHeight.touch,
     },
     textAlign: "left",

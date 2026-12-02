@@ -321,7 +321,12 @@ function EntryCard({ entry }: { entry: LibraryEntry }) {
   );
 }
 
-export function LibraryPanel() {
+export function LibraryPanel({
+  title = "Library",
+}: {
+  /** The new layout's Library lists this page as Skills. */
+  title?: string;
+} = {}) {
   const [entries, setEntries] = useState<LibraryEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -351,7 +356,7 @@ export function LibraryPanel() {
     })).filter((group) => group.entries.length > 0);
   })();
 
-  const header = <SettingsHeader title="Library" />;
+  const header = <SettingsHeader title={title} />;
 
   if (error)
     return (

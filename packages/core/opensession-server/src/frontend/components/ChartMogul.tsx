@@ -253,7 +253,6 @@ const styles = stylex.create({
     borderTopColor: color.line,
   },
   pushEnd: { marginInlineStart: "auto" },
-  ghostValue: { marginTop: space.s8 },
   ghostPlot: { position: "relative", marginTop: space.s16 },
   ghostGrid: {
     position: "absolute",
@@ -774,11 +773,7 @@ function DashboardSkeleton() {
         {TILE_LABELS.map((width) => (
           <VizCard key={width} xstyle={styles.tilePad}>
             <SkeletonBar width={width} />
-            <SkeletonBar
-              width="72%"
-              xstyle={styles.ghostValue}
-              style={{ height: 22 }}
-            />
+            <SkeletonBar width="72%" line="figure" />
             <SkeletonBar width="48%" line="supporting" />
           </VizCard>
         ))}

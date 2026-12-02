@@ -2157,6 +2157,7 @@ export async function resumeInterruptedRuns(
                   effort: run.effort,
                   fastMode: run.fastMode,
                   speed: run.speed,
+                  compaction: run.compaction,
                   mcpServers: run.mcpServers ?? "all",
                   inProcessMcp: run.osSessionId
                     ? await inProcessMcpFor?.(run.osSessionId, run.user)
@@ -2273,6 +2274,7 @@ export async function resumeInterruptedRuns(
                 effort: run.effort,
                 fastMode: run.fastMode,
                 speed: run.speed,
+                compaction: run.compaction,
                 mcpServers: run.mcpServers ?? "all",
                 inProcessMcp: run.osSessionId
                   ? await inProcessMcpFor?.(run.osSessionId, run.user)
@@ -2381,6 +2383,7 @@ export async function resumeInterruptedRuns(
               effort: run.effort,
               fastMode: run.fastMode,
               speed: run.speed,
+              compaction: run.compaction,
               mcpServers: run.mcpServers ?? "all",
               inProcessMcp: run.osSessionId
                 ? await inProcessMcpFor?.(run.osSessionId, run.user)

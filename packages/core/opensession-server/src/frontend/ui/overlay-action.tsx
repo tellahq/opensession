@@ -2,7 +2,7 @@ import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import { Button, type ButtonProps } from "./button";
 import { overlayActionMarker } from "./markers.stylex";
-import { color, layer, media, radius, space } from "./tokens.stylex";
+import { color, layer, media, radius, shadow, space } from "./tokens.stylex";
 
 export type OverlayActionProps = Omit<ButtonProps, "size" | "variant">;
 
@@ -15,9 +15,12 @@ export const OVERLAY_ACTION_HOST =
   stylex.props(overlayActionMarker).className ?? "";
 
 const styles = stylex.create({
-  // White in both themes, so the action stays distinct from any image or
-  // colour under it. A disc at every width: on desktop a small icon-only
-  // Button is a squircle, which on a thumbnail's corner read as a tile.
+  // A white disc in both themes and under either material, so the action
+  // stays distinct from any image or colour under it. Its whole plate is set
+  // here rather than taken from the default variant: that one is graphite in
+  // dark mode (a pale glyph and a dark ring on white) and edgeless under
+  // Glass. A disc at every width: on desktop a small icon-only Button is a
+  // squircle, which on a thumbnail's corner read as a tile.
   action: {
     borderRadius: radius.pill,
     ["cornerShape"]: null,
@@ -26,6 +29,13 @@ const styles = stylex.create({
     top: `calc(-1 * ${space.s8})`,
     zIndex: layer.overPreview,
     backgroundColor: color.overlaySurface,
+    backgroundImage: "none",
+    borderColor: color.overlayEdge,
+    boxShadow: shadow.sm,
+    color: {
+      default: color.overlayInk,
+      ":hover": { default: null, [media.hover]: color.overlayInkHover },
+    },
     transitionProperty: "opacity, scale",
     // Pointer devices reveal it on hover; keyboard focus always does; touch
     // has no hover path, so it stays visible there.
