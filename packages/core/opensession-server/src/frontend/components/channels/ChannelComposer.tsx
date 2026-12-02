@@ -31,7 +31,8 @@ import {
 import { peekConversations } from "../../lib/slack-conversations";
 import type { Conversation } from "../../lib/api/slack-channels";
 import { emojiContextAt, emojiMatches, type EmojiEntry } from "../../lib/emoji";
-import { noteEmojiUse } from "../../lib/emoji-frequent-pref";
+import { noteEmojiUse, useSkinTone } from "../../lib/emoji-frequent-pref";
+import { tonedChar } from "../../lib/emoji-skin";
 import { pickFiles } from "../../lib/file-picker";
 import { isApple, isTouchPrimary } from "../../lib/platform";
 import { effectiveSendKey, isSendCombo } from "../../lib/send-key";
@@ -275,6 +276,7 @@ export function ChannelComposer({
   const [caret, setCaret] = useState(0);
   const [highlight, setHighlight] = useState(0);
   const [dismissedAt, setDismissedAt] = useState(-1);
+  const skinTone = useSkinTone();
   const textRef = useRef<HTMLTextAreaElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
   const sendKey = effectiveSendKey("enter");
@@ -442,7 +444,7 @@ export function ChannelComposer({
             ? `#${suggestion.conversation.name} `
             : suggestion.kind === "command"
               ? `/${suggestion.command.name} `
-              : suggestion.entry.char;
+              : tonedChar(suggestion.entry.char, skinTone);
     const picked =
       suggestion.kind === "person"
         ? new Map(mentions).set(suggestion.user.name, suggestion.user.id)
@@ -589,7 +591,7 @@ export function ChannelComposer({
                         {...stylex.props(styles.customEmoji)}
                       />
                     ) : (
-                      suggestion.entry.char
+                      tonedChar(suggestion.entry.char, skinTone)
                     )}
                   </span>
                   <span {...stylex.props(styles.emojiName)}>

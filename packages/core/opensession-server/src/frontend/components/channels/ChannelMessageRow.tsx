@@ -68,7 +68,12 @@ import { VideoPlayer } from "../media/VideoPlayer";
 import { AudioClip, FileCard } from "./MessageFileCards";
 import { EmojiPicker } from "./EmojiPicker";
 import { emojiByChar } from "../../lib/emoji";
-import { noteEmojiUse, useEmojiHistory } from "../../lib/emoji-frequent-pref";
+import {
+  noteEmojiUse,
+  useEmojiHistory,
+  useSkinTone,
+} from "../../lib/emoji-frequent-pref";
+import { withSkinTone } from "../../lib/emoji-skin";
 import { frequentEmoji, parseHistory } from "../../lib/emoji-frequent";
 import { useCustomEmoji } from "../../lib/custom-emoji";
 import type { EmojiEntry } from "../../lib/emoji";
@@ -95,12 +100,14 @@ function HoverReactions({
 }) {
   const history = useEmojiHistory();
   const custom = useCustomEmoji();
+  const tone = useSkinTone();
   const pick = (entry: EmojiEntry) => {
     noteEmojiUse(entry);
-    onReact(entry.name, reactionLook(entry));
+    const toned = withSkinTone(entry, tone);
+    onReact(toned.name, reactionLook(toned));
   };
   return frequentEmoji(parseHistory(history), 3, custom).map((entry) => (
-    <Tooltip key={entry.name} label={`:${entry.name}:`}>
+    <Tooltip key={entry.name} label={`:${withSkinTone(entry, tone).name}:`}>
       <ListRow
         variant="bare"
         aria-label={`React with :${entry.name}:`}
@@ -110,7 +117,7 @@ function HoverReactions({
         {entry.url ? (
           <img src={entry.url} alt="" {...stylex.props(styles.customEmoji)} />
         ) : (
-          entry.char
+          withSkinTone(entry, tone).char
         )}
       </ListRow>
     </Tooltip>
