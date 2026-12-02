@@ -17,6 +17,7 @@ import { dayLabel, peopleLine, shortWhen } from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { renderMarkdown } from "../../lib/markdown";
 import { meetingsGeometry } from "../../lib/meetings.stylex";
+import { facepileAvatarStyle } from "../../lib/presence";
 import { clockOptions } from "../../lib/time";
 import { Button } from "../../ui/button";
 import { cn } from "../../ui/cn";
@@ -119,6 +120,18 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
     fontSize: text.meta,
     color: color.faint,
+  },
+  faces: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+  },
+  faceTucked: { marginInlineStart: meetingsGeometry.faceTuck },
+  facesMore: {
+    marginInlineStart: space.s6,
+    fontSize: text.meta,
+    color: color.faint,
+    fontVariantNumeric: "tabular-nums",
   },
   rowTime: {
     flexShrink: 0,
@@ -363,11 +376,12 @@ export function MeetingRows({
                   <span {...stylex.props(styles.rowText)}>
                     <span {...stylex.props(styles.rowTitle)}>{note.title}</span>
                     <span {...stylex.props(styles.rowSub)}>
-                      {[showPlace ? note.place : "", peopleLine(note.attendees)]
+                      {[showPlace ? note.place : "", duration(note)]
                         .filter(Boolean)
                         .join(" · ")}
                     </span>
                   </span>
+                  <Faces note={note} />
                   <span {...stylex.props(styles.rowTime)}>
                     {clock(note.startedAt)}
                   </span>
@@ -378,6 +392,34 @@ export function MeetingRows({
         </section>
       ))}
     </div>
+  );
+}
+
+/** Who was there, as an overlapping row of pictures: the first three, then
+ *  how many more. */
+function Faces({ note }: { note: MeetingNoteSummary }) {
+  const people = [...new Set(note.attendees.filter(Boolean))];
+  if (!people.length) return null;
+  const shown = people.slice(0, 3);
+  const more = people.length - shown.length;
+  return (
+    <span
+      {...stylex.props(styles.faces)}
+      aria-label={peopleLine(people)}
+      title={peopleLine(people)}
+    >
+      {shown.map((name, index) => (
+        <UserAvatar
+          key={name}
+          name={name}
+          image={note.avatars?.[name]}
+          size={22}
+          xstyle={index > 0 && styles.faceTucked}
+          style={facepileAvatarStyle(index, shown.length, "var(--bg)")}
+        />
+      ))}
+      {more > 0 && <span {...stylex.props(styles.facesMore)}>+{more}</span>}
+    </span>
   );
 }
 
@@ -515,7 +557,11 @@ export function MeetingNotePanel({
           <div {...stylex.props(styles.people)}>
             {note.attendees.map((name) => (
               <span key={name} {...stylex.props(styles.person)}>
-                <UserAvatar name={name} size={20} />
+                <UserAvatar
+                  name={name}
+                  image={note.avatars?.[name]}
+                  size={20}
+                />
                 {name}
               </span>
             ))}
