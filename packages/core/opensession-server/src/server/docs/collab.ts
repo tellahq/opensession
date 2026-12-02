@@ -42,6 +42,9 @@ import { merge3 } from "./merge";
 import type { DocsService } from "./service";
 
 const SAVE_DEBOUNCE_MS = 700;
+/** What a pinned editor hears when its page cannot be found. */
+const PAGE_GONE =
+  "This page was deleted, moved out of this space, or replaced.";
 /** A pinned page's lookup raced a move: look again. */
 const RETRY = Symbol("docs-pin-retry");
 const SAVE_MAX_MS = 4_000;
@@ -65,6 +68,9 @@ interface Conn {
   /** Awareness client ids this connection controls. */
   clients: Set<number>;
   queue: Uint8Array[] | null;
+  /** Opened as the page was written (a card): it leaves when a push makes
+   *  it unclear which file that page became. */
+  pin?: DocsPagePin;
 }
 
 /** A frame held while its page moved, with who sent it: it outlives the
@@ -137,6 +143,7 @@ export class DocsCollab {
       handOff: (space, paths, write, commit) =>
         this.handOff(space, paths, write, commit),
       onRemove: (space, path) => this.remove(space, path),
+      onUnclear: (space, path) => this.retirePinned(space, path),
       fence: (space, paths) => this.fence(space, paths),
       reserve: (space, paths) => this.reserve(space, paths),
     };
@@ -354,8 +361,7 @@ export class DocsCollab {
             connId,
             control({
               t: "error",
-              message:
-                "This page was deleted, moved out of this space, or replaced.",
+              message: PAGE_GONE,
             }),
           );
           this.transport.close(connId, 4404, "not found");
@@ -376,6 +382,7 @@ export class DocsCollab {
       room,
       clients: new Set(),
       queue: early,
+      pin,
     };
     this.conns.set(connId, conn);
     room.conns.set(connId, conn);
@@ -863,6 +870,40 @@ export class DocsCollab {
     this.rooms.delete(room.key);
     if (room.saveTimer) clearTimeout(room.saveTimer);
     room.doc.destroy();
+  }
+
+  /**
+   * A push left it unclear which file this page became: the editors who
+   * opened it as it was written leave with PAGE_GONE, so none of them edits
+   * a page that may be another. Those who opened the path stay. With
+   * nobody left the room goes without saving, so what the pinned editors
+   * typed for the old page is not written into a file that may be new.
+   */
+  retirePinned(space: string, path: string) {
+    const room = this.rooms.get(roomKey(space, path));
+    if (!room || room.closed) return;
+    const pinned = [...room.conns.values()].filter((conn) => conn.pin);
+    if (!pinned.length) return;
+    const message = control({ t: "error", message: PAGE_GONE });
+    for (const conn of pinned) {
+      this.transport.send(conn.id, message);
+      this.transport.close(conn.id, 4404, "not found");
+      this.conns.delete(conn.id);
+      room.conns.delete(conn.id);
+      if (conn.clients.size)
+        awarenessProtocol.removeAwarenessStates(
+          room.awareness,
+          [...conn.clients],
+          null,
+        );
+    }
+    if (room.conns.size) return;
+    room.closed = true;
+    this.rooms.delete(room.key);
+    if (room.saveTimer) clearTimeout(room.saveTimer);
+    if (room.closeTimer) clearTimeout(room.closeTimer);
+    void rm(this.statePath(space, path), { force: true }).catch(() => {});
+    void room.saving.finally(() => room.doc.destroy());
   }
 
   /** Who is in each open page, for presence in lists. */

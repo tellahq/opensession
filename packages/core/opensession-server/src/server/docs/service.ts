@@ -106,6 +106,9 @@ interface SpaceState {
 /** A file a merge changed, with what it held before (null: new). */
 interface MergedFile {
   path: string;
+  /** git's status letter: A, M, D, R (renamed from `from`), C (copied). */
+  status: string;
+  from?: string;
   before: string | null;
 }
 
@@ -153,6 +156,12 @@ export interface DocsServiceHooks {
   /** A page went to the trash; its room closes. */
   onRemove?: (space: string, path: string) => void;
   /**
+   * A push changed this page while another page appeared beside it, so
+   * which file the page became is unclear: editors who opened it as it
+   * was written (pinned) leave; those who opened the path stay.
+   */
+  onUnclear?: (space: string, path: string) => void;
+  /**
    * Write any pending edits of these pages to disk and hold new ones until
    * the returned release, so a move or delete works on their final state.
    * Release after `onMove` or `onRemove`: held edits then land on the
@@ -181,13 +190,17 @@ class FenceGrew extends Error {}
 const SYNC_INTERVAL_MS = 3_000;
 const TEXT_LIMIT = 50_000;
 
-/** Who commits what Docs itself writes. A commit by anyone else (a
- *  session pushing to the shared repository) is a change from outside, and
- *  `locate` does not take its renames on trust. */
+/** Who commits what Docs itself writes, as history shows it. Not proof of
+ *  where a commit came from: a push can name anyone. Docs marks its own
+ *  commits with a note in its checkout instead (OURS_NOTES). */
 const DOCS_COMMITTER = {
   name: "Open Session Docs",
   email: "docs-service@opensession.local",
 };
+
+/** Notes on the commits Docs made itself, kept only in its checkout: they
+ *  are never fetched or pushed, so a push cannot claim to be Docs. */
+const OURS_NOTES = "docs-own";
 
 function authorEnv(author?: DocsAuthor): Record<string, string> {
   const name = author?.name || "Open Session";
@@ -198,6 +211,18 @@ function authorEnv(author?: DocsAuthor): Record<string, string> {
     GIT_COMMITTER_NAME: DOCS_COMMITTER.name,
     GIT_COMMITTER_EMAIL: DOCS_COMMITTER.email,
   });
+}
+
+/** Note the checkout's HEAD as a commit Docs made (OURS_NOTES). */
+async function markOurs(cwd: string): Promise<void> {
+  await git(
+    ["notes", `--ref=${OURS_NOTES}`, "add", "-f", "-m", OURS_NOTES, "HEAD"],
+    {
+      cwd,
+      env: authorEnv(),
+      check: false,
+    },
+  );
 }
 
 function sha(content: string | Uint8Array): string {
@@ -348,6 +373,7 @@ export class DocsService {
       cwd: work,
       env: authorEnv(),
     });
+    await markOurs(work);
     await git(["push", "-q", "-u", "origin", "main"], { cwd: work });
   }
 
@@ -362,6 +388,7 @@ export class DocsService {
       cwd: work,
       env: authorEnv(),
     });
+    await markOurs(work);
     await git(["push", "-q", "origin", "main"], { cwd: work, check: false });
   }
 
@@ -1197,7 +1224,8 @@ export class DocsService {
         "-C",
         "--name-status",
         "-z",
-        "--format=%x01%H%x02%P%x02%ce",
+        `--notes=${OURS_NOTES}`,
+        "--format=%x01%H%x02%P%x02%N",
         `${version}..HEAD`,
       ],
       { cwd },
@@ -1205,13 +1233,11 @@ export class DocsService {
     const commits: { ours: boolean; fields: string[] }[] = [];
     for (const field of stdout.split("\0")) {
       if (field.startsWith("\x01")) {
-        const [, parents = "", committer = ""] = field
-          .slice(1)
-          .trim()
-          .split("\x02");
-        // A merge brings in what others pushed, whoever committed it.
+        const [, parents = "", note = ""] = field.slice(1).split("\x02");
+        // Only a commit Docs noted as its own counts as one; a merge
+        // brings in what others pushed.
         const ours =
-          committer === DOCS_COMMITTER.email && !parents.trim().includes(" ");
+          note.trim() === OURS_NOTES && !parents.trim().includes(" ");
         commits.push({ ours, fields: [] });
       } else if (field) commits.at(-1)?.fields.push(field);
     }
@@ -1934,6 +1960,7 @@ export class DocsService {
     });
     if (staged.code === 0) return;
     await git(["commit", "-q", "-m", message], { cwd, env: authorEnv(author) });
+    await markOurs(cwd);
     await this.pushOrMerge(space);
   }
 
@@ -1955,8 +1982,22 @@ export class DocsService {
   private async merged(space: string, changes: MergedFile[]) {
     if (!changes.length) return;
     this.state(space).index = null;
-    for (const { path, before } of changes) {
+    // Everything merged came from outside. A page changed beside a new
+    // one (or a copy of it) may have been moved with its path reused:
+    // the same rule as `locate`.
+    const pageAdded = changes.some(
+      (c) => (c.status === "A" || c.status === "C") && isPagePath(c.path),
+    );
+    const copiedFrom = new Set(
+      changes.filter((c) => c.status === "C").map((c) => c.from),
+    );
+    for (const { path, status, from, before } of changes) {
       if (!isPagePath(path)) continue;
+      // A rename: its open page follows it, as for a move made here.
+      if (status === "R" && from && isPagePath(from))
+        this.hooks.onMove?.(space, from, path);
+      if (status === "M" && (pageAdded || copiedFrom.has(path)))
+        this.hooks.onUnclear?.(space, path);
       const text = await readFile(this.abs(space, path), "utf8").catch(
         () => null,
       );
@@ -1988,20 +2029,28 @@ export class DocsService {
       cwd,
       env: authorEnv(),
     });
-    const { stdout } = await git(["diff", "--name-only", before, "HEAD"], {
-      cwd,
-    });
-    const paths = stdout
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
+    const { stdout } = await git(
+      ["diff", "--name-status", "-M", "-C", "-z", before, "HEAD"],
+      { cwd },
+    );
+    const fields = stdout.split("\0").filter(Boolean);
+    const files: Omit<MergedFile, "before">[] = [];
+    for (let i = 0; i < fields.length;) {
+      const status = fields[i++].trim().charAt(0);
+      if (status === "R" || status === "C") {
+        const from = fields[i++];
+        files.push({ path: fields[i++], status, from });
+      } else files.push({ path: fields[i++], status });
+    }
     return Promise.all(
-      paths.map(async (path) => {
-        const old = await git(["show", `${before}:${path}`], {
+      files.map(async (file) => {
+        // A renamed page's before is the file it was renamed from.
+        const was = file.status === "R" ? file.from : file.path;
+        const old = await git(["show", `${before}:${was}`], {
           cwd,
           check: false,
         });
-        return { path, before: old.code === 0 ? old.stdout : null };
+        return { ...file, before: old.code === 0 ? old.stdout : null };
       }),
     );
   }
@@ -2041,7 +2090,9 @@ export class DocsService {
       return files;
     });
     await this.merged(space, changed);
-    return changed.map((file) => file.path);
+    return changed.flatMap((file) =>
+      file.from && file.status === "R" ? [file.from, file.path] : [file.path],
+    );
   }
 
   async close(): Promise<void> {

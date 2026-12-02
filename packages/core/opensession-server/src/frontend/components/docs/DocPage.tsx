@@ -1,3 +1,4 @@
+import type { Route } from "../../lib/app-route";
 import type { Editor } from "@tiptap/core";
 import * as stylex from "@stylexjs/stylex";
 import { useRef, useState, useSyncExternalStore } from "react";
@@ -100,6 +101,7 @@ export function DocPage({
   phoneActionsEl,
   onAskAgent,
   pin,
+  visit,
 }: {
   space: string;
   path: string;
@@ -116,12 +118,15 @@ export function DocPage({
   /** Open the page as it was written (from a card's Open): the page this
    *  names, even if another took `path` since. */
   pin?: DocsPagePin;
+  /** The navigation that showed this page: a new one looks the page up
+   *  again (useDocsPageSession). */
+  visit?: Route;
 }) {
   const isPhone = useIsPhone();
   // The page's live connection, kept across a rename and shared with
   // anyone else showing it. When the server moves the page, the address
   // follows.
-  const session = useDocsPageSession(space, path, pin);
+  const session = useDocsPageSession(space, path, pin, visit);
   const {
     provider,
     generation,

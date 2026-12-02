@@ -2,6 +2,7 @@ import { stringAttr, awarenessUser } from "./docs-editor/attrs";
 import { caretInk, DocsCollabProvider, type CollabStatus } from "./docs-collab";
 import { useState } from "react";
 import type { DocsPagePin } from "../../shared/docs/types";
+import type { Route } from "./app-route";
 
 /** Someone else on the page, for the faces in its header. */
 export interface DocsViewer {
@@ -235,24 +236,29 @@ export function docsPageSession(
 }
 
 /**
- * The session a mounted page shows. It is looked up once per page (space
- * and path) and then kept, also once it is gone: a page that was deleted
- * goes on showing that, instead of a lookup that skips dead sessions
- * opening it again. A rename moves the path to the same session, so the
- * lookup for the new path finds it.
+ * The session a mounted page shows. It is looked up once per visit (page
+ * and `visit`) and then kept, also once it is gone: a page that was
+ * deleted goes on showing that, instead of a lookup that skips dead
+ * sessions opening it again. A new visit (`visit` is the route of each
+ * navigation) looks again, so a page made later at the same path opens
+ * fresh. A rename replaces the route, and the new lookup finds the same
+ * live session at its new path.
  */
 export function useDocsPageSession(
   space: string,
   path: string,
   pin?: DocsPagePin,
+  visit?: Route,
 ): DocsPageSession {
   const key = `${space}\u0000${path}`;
   const [held, setHeld] = useState(() => ({
     key,
+    visit,
     session: docsPageSession(space, path, pin),
   }));
-  if (held.key === key && !held.session.closed) return held.session;
+  if (held.key === key && held.visit === visit && !held.session.closed)
+    return held.session;
   const session = docsPageSession(space, path, pin);
-  setHeld({ key, session });
+  setHeld({ key, visit, session });
   return session;
 }

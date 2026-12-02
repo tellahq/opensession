@@ -1,3 +1,4 @@
+import type { Route } from "../../lib/app-route";
 import * as stylex from "@stylexjs/stylex";
 import { useCallback } from "react";
 import type { DocsPagePin } from "../../../shared/docs/types";
@@ -21,6 +22,7 @@ export function Docs({
   phoneActionsEl,
   onAskAgent,
   pin,
+  visit,
 }: {
   space?: string;
   path?: string;
@@ -33,6 +35,7 @@ export function Docs({
   phoneActionsEl?: HTMLElement | null;
   onAskAgent: (prompt: string) => void;
   pin?: DocsPagePin;
+  visit?: Route;
 }) {
   const userName = useCurrentUser();
   const spaces = useDocsSpaces();
@@ -77,6 +80,7 @@ export function Docs({
       phoneActionsEl={phoneActionsEl}
       onAskAgent={onAskAgent}
       pin={pin}
+      visit={visit}
     />
   );
 }
