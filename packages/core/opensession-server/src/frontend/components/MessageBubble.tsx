@@ -243,7 +243,22 @@ const styles = stylex.create({
   metaReveal: {
     transitionProperty: "opacity",
     transitionTimingFunction: motion.ease,
-    transitionDuration: motion.micro,
+    // Shown on a resting pointer only, so a sweep across the transcript
+    // does not flash every row it crosses; it leaves a step slower.
+    transitionDuration: {
+      default: motion.standard,
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: motion.standard,
+        [media.hover]: motion.micro,
+      },
+    },
+    transitionDelay: {
+      default: "0s",
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: "0s",
+        [media.hover]: motion.hoverIntent,
+      },
+    },
     // ui-audit-keep: a message's actions show with the message's hover, as in ChatGPT; touch always shows them.
     opacity: {
       default: 0,
@@ -266,7 +281,7 @@ const styles = stylex.create({
     fontWeight: weight.medium,
     lineHeight: leading.none,
     whiteSpace: "nowrap",
-    color: color.faint,
+    color: tint.faint75,
     userSelect: "none",
     "::selection": { backgroundColor: transcriptColor.selectionMask },
   },

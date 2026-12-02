@@ -1,4 +1,5 @@
 import React from "react";
+import { useMaterialPref } from "../lib/glass-pref";
 import {
   MARK_TILE_GLOSS,
   MARK_TILE_LIFT,
@@ -15,6 +16,10 @@ import {
  *
  * The glyph fills about 70% of the plate (the icons carry their own inset),
  * the proportion a macOS settings tile has.
+ *
+ * Under the Calm style (lib/glass-pref) there is no plate: the plain glyph
+ * in the row's own ink at the app's stroke, in the same box, as the
+ * minibar's flat glyphs.
  */
 export function GlyphTile({
   tone,
@@ -25,6 +30,17 @@ export function GlyphTile({
   size: number;
   glyph: React.ReactElement<{ size?: number; style?: React.CSSProperties }>;
 }) {
+  const calm = useMaterialPref() === "calm";
+  if (calm)
+    return (
+      <span
+        aria-hidden
+        className={markTileClass(size)}
+        style={{ width: size, height: size }}
+      >
+        {React.cloneElement(glyph, { size: size <= 28 ? 20 : 22 })}
+      </span>
+    );
   return (
     <span
       aria-hidden

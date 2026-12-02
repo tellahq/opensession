@@ -248,7 +248,9 @@ export function parseRoute(pathname: string): Route {
   if (path === "/analytics") return { view: "analytics" };
   if (path === "/chartmogul") return { view: "chartmogul" };
   if (path === "/library") return { view: "library" };
-  if (path === "/mcp-analytics") return { view: "mcpanalytics" };
+  // /mcp-analytics was the page's first name; old links still land.
+  if (path === "/posthog" || path === "/mcp-analytics")
+    return { view: "mcpanalytics" };
   const meetingsPage = path.match(/^\/meetings(?:\/([^/]+))?$/);
   if (meetingsPage)
     return meetingsPage[1]
@@ -353,7 +355,7 @@ export function routePath(route: Route): string {
     case "library":
       return `${BASE_PATH}/library`;
     case "mcpanalytics":
-      return `${BASE_PATH}/mcp-analytics`;
+      return `${BASE_PATH}/posthog`;
     case "meetings":
       return route.id
         ? `${BASE_PATH}/meetings/${encodeURIComponent(route.id)}`
