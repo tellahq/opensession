@@ -31,7 +31,7 @@ import { useEffect } from "react";
  *
  * @param bar   the chrome row to mark, or null before it mounts
  * @param selector matched against `bar.parentElement` to find the scroll
- *   container beneath it
+ *   container beneath it, or else against the bar's own ancestors
  */
 export function useScrollEdge(bar: HTMLElement | null, selector: string): void {
   useEffect(() => {
@@ -43,7 +43,11 @@ export function useScrollEdge(bar: HTMLElement | null, selector: string): void {
 
     const update = () => {
       frame = 0;
-      const next = root.querySelector<HTMLElement>(selector);
+      // A row held at the top of its own scroller (a sticky page header)
+      // finds it among its ancestors instead.
+      const next =
+        root.querySelector<HTMLElement>(selector) ??
+        bar.closest<HTMLElement>(selector);
       if (next !== scroller) {
         scroller?.removeEventListener("scroll", schedule);
         scroller = next;

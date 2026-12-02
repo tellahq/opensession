@@ -15,7 +15,7 @@
 // applies this rule on every route it commits, and keeps the answer on the
 // history entry so Back and a reload restore it.
 
-import type { Route } from "./app-route";
+import { isLibraryPageRoute, type Route } from "./app-route";
 
 export type Place = "sessions" | "channels" | "team" | "support" | "library";
 
@@ -37,10 +37,18 @@ const PLACE_OF_VIEW: Partial<Record<Route["view"], Place>> = {
   analytics: "library",
   chartmogul: "library",
   meetings: "library",
+  roadmap: "library",
   automations: "library",
   goals: "library",
   security: "library",
 };
+
+/** The place a route names: its view's, or Library for a Settings section
+ *  Library lists (Repositories, Skills, Memory), which desktop shows there
+ *  as a page. */
+function namedPlace(route: Route): Place | undefined {
+  return isLibraryPageRoute(route) ? "library" : PLACE_OF_VIEW[route.view];
+}
 
 /**
  * A place the route alone does not give, which its history entry therefore
@@ -65,7 +73,7 @@ function keepsConversations(place: Place): place is "team" {
 
 /** The place `route` shows in when nothing says otherwise. */
 export function defaultPlaceOf(route: Route): Place {
-  return PLACE_OF_VIEW[route.view] ?? "sessions";
+  return namedPlace(route) ?? "sessions";
 }
 
 /** What an entry showing `route` in `place` has to record, if anything. */
@@ -79,9 +87,7 @@ export function placeOverride(
 
 /** The place `route` shows in, given the place you were in before it. */
 export function placeOfRoute(route: Route, last: Place): Place {
-  return (
-    PLACE_OF_VIEW[route.view] ?? (keepsConversations(last) ? last : "sessions")
-  );
+  return namedPlace(route) ?? (keepsConversations(last) ? last : "sessions");
 }
 
 /** A conversation: the kind of route the Sessions place returns to. */

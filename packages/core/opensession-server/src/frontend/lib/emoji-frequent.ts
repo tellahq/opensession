@@ -34,7 +34,9 @@ export const FREQUENT_DEFAULTS = [
 ];
 
 export function parseHistory(raw: string): string[] {
-  return raw.split(" ").filter((name) => !!emojiByName(name));
+  // Kept as stored: a name may be a workspace emoji or one from the full
+  // set; frequentEmoji skips what it cannot resolve.
+  return raw.split(" ").filter(Boolean);
 }
 
 /** The history after one more pick. */
@@ -42,29 +44,35 @@ export function recordUse(history: string[], name: string): string[] {
   return [name, ...history].slice(0, FREQUENT_HISTORY);
 }
 
+/**
+ * The most used first, padded with the defaults. `custom` is the workspace's
+ * own emoji, so the ones you use count too; `lookup` resolves the rest (the
+ * picker passes the full standard set). Names neither knows are skipped, and
+ * two names of one emoji (`+1`, `thumbsup`) count together.
+ */
 export function frequentEmoji(
   history: string[],
   limit: number,
-  /** The workspace's own emoji, so the ones you use count too. */
   custom: readonly EmojiEntry[] = [],
+  lookup: (name: string) => EmojiEntry | undefined = emojiByName,
 ): EmojiEntry[] {
   const customByName = new Map(custom.map((entry) => [entry.name, entry]));
-  const count = new Map<string, number>();
-  const firstSeen = new Map<string, number>();
-  history.forEach((name, index) => {
-    count.set(name, (count.get(name) ?? 0) + 1);
-    if (!firstSeen.has(name)) firstSeen.set(name, index);
+  const resolve = (name: string) => lookup(name) ?? customByName.get(name);
+  const count = new Map<EmojiEntry, number>();
+  history.forEach((name) => {
+    const entry = resolve(name);
+    // Map order is first use, which is the newest: the tie-break.
+    if (entry) count.set(entry, (count.get(entry) ?? 0) + 1);
   });
   const ranked = [...count.keys()].sort(
-    (a, b) =>
-      count.get(b)! - count.get(a)! || firstSeen.get(a)! - firstSeen.get(b)!,
+    (a, b) => count.get(b)! - count.get(a)!,
   );
-  const names = [
-    ...ranked,
-    ...FREQUENT_DEFAULTS.filter((name) => !count.has(name)),
-  ];
-  return names
-    .map((name) => emojiByName(name) ?? customByName.get(name))
-    .filter((entry): entry is EmojiEntry => !!entry)
-    .slice(0, limit);
+  for (const name of FREQUENT_DEFAULTS) {
+    const entry = resolve(name);
+    if (entry && !count.has(entry)) {
+      count.set(entry, 0);
+      ranked.push(entry);
+    }
+  }
+  return ranked.slice(0, limit);
 }

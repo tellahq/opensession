@@ -22,6 +22,9 @@ export const sidebarRowMarker = stylex.defineMarker();
 export const sidebarBandMarker = stylex.defineMarker();
 /** The Workspaces header row: its caption brightens with the row's hover. */
 export const sidebarWorkspacesHeadMarker = stylex.defineMarker();
+/** A row of stat tiles that is one action (a summary that opens its
+ *  dashboard): each tile's wash shows while the row is hovered. */
+export const statGroupMarker = stylex.defineMarker();
 /** A page's empty state: its sheets of paper fan out with its hover. */
 export const emptyArtMarker = stylex.defineMarker();
 /**
@@ -37,3 +40,5 @@ export const emptyArtMarker = stylex.defineMarker();
  *     [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: color.fg }
  */
 export const appBodyMarker = stylex.defineMarker();
+/** A Feed entry: its reference and size show with the entry's hover. */
+export const feedItemMarker = stylex.defineMarker();

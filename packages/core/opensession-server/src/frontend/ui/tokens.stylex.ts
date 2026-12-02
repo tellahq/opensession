@@ -126,10 +126,16 @@ export const color = stylex.defineConsts({
   settingsPlateEdge: "var(--settings-plate-edge)",
   settingsCanvas: "var(--settings-canvas)",
   settingsNav: "var(--settings-nav)",
+  /** A card on the settings canvas, and the nav's search field. */
+  settingsCard: "var(--settings-card)",
   /** `line` at a third: closes a block's shape without reading as a rule. */
   dividerSoft: "var(--divider-soft)",
-  /** A control over an image: white in both themes. */
+  /** A control over an image: white in both themes, so its glyph and edge
+   *  are light-theme ink in both themes too. */
   overlaySurface: "#fff",
+  overlayInk: "#646464",
+  overlayInkHover: "#1a1a1a",
+  overlayEdge: "#e2e2e2",
   /** The app's chrome column (sidebar, and the phone top bar at rest). */
   sidebar: "var(--sidebar-bg)",
   /** The phone top bar's floating controls: a thinned fill, its edge. */
@@ -344,6 +350,10 @@ export const opacity = stylex.defineConsts({
   pressedSegment: "0.35",
   /** Text that is itself the tap target (the session title) while pressed. */
   pressedText: "0.6",
+  /** The full ring behind a spinner's arc: there, but well behind it. */
+  spinnerTrack: "0.25",
+  /** SpinnerHalo's arc, a little see-through over the glyph's ink. */
+  spinnerHalo: "0.9",
 });
 
 export const motion = stylex.defineConsts({
@@ -533,6 +543,9 @@ export const geometry = stylex.defineConsts({
   countBadge: "16px",
   countBadgePhone: "18px",
   countBadgeOffset: "-2px",
+  /** SpinnerHalo: the 20px spinner grown to 22px, so its arc clears a 20px
+   *  glyph's own outline. */
+  spinnerHaloScale: "1.1",
   switchTrackW: "54px",
   switchTrackH: "24px",
   switchThumbW: "32px",

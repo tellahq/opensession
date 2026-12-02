@@ -6,7 +6,6 @@ import { useStagingDeploy } from "../hooks/useStagingDeploy";
 import { stagingHref } from "../lib/preview-url";
 import * as stylex from "@stylexjs/stylex";
 import { markStyles } from "../lib/pr-tone-classes";
-import { prScale } from "../lib/prs.stylex";
 import { focusStyles } from "../ui/focus-styles";
 import {
   color,
@@ -19,7 +18,7 @@ import {
 } from "../ui/tokens.stylex";
 import { Tooltip } from "../ui/tooltip";
 import { Button, type ButtonLayoutStyles } from "../ui/button";
-import { Spinner } from "../ui/spinner";
+import { SpinnerHalo } from "../ui/spinner";
 import { toast } from "../ui/toast";
 import { CopyCheck, useCopy } from "../ui/copy";
 import { ContextMenu, MENU_ICON, MenuLabel } from "../ui/menu";
@@ -204,14 +203,7 @@ export function StagingLink({
     copied ? (
       <CopyCheck copied size={size} idle={restingIcon(size)} />
     ) : (
-      <span {...stylex.props(styles.globe)}>
-        {spinning && (
-          <span {...stylex.props(styles.ring)}>
-            <Spinner size="lg" weight={1} />
-          </span>
-        )}
-        {restingIcon(size)}
-      </span>
+      <SpinnerHalo spinning={spinning}>{restingIcon(size)}</SpinnerHalo>
     );
 
   /* The parenthetical is built from whatever hints this surface actually has:
@@ -405,20 +397,6 @@ const styles = stylex.create({
     animationDuration: motion.pulse,
     animationTimingFunction: "ease-in-out",
     animationIterationCount: "infinite",
-  },
-  /* Spinning arc around the globe while the preview environment builds. It
-     picks up the amber/green icon tone and sits just outside the thin globe
-     circle at a hairline weight, so it reads as a halo, not a second
-     outline: the 20px spinner grown to 22px. */
-  ring: {
-    pointerEvents: "none",
-    position: "absolute",
-    top: "50%",
-    left: "50%",
-    display: "flex",
-    translate: "-50% -50%",
-    scale: prScale.ringScale,
-    opacity: prScale.ringOpacity,
   },
   inline: { display: "inline-flex" },
   plainLink: { textDecorationLine: "none" },

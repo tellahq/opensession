@@ -11,6 +11,7 @@ import {
   IconDatabase,
   IconDollarCircle,
   IconFile,
+  IconFlag,
   IconHash,
   IconIssue,
   IconLifebuoy,
@@ -162,5 +163,12 @@ export const MINIBAR_ITEMS: readonly MinibarItem[] = [
     icon: <IconNote size={24} />,
     open: (navigation) => navigation.openMeetings(),
     onPage: onView("meetings"),
+  },
+  {
+    id: "roadmap",
+    label: "Roadmap",
+    icon: <IconFlag size={24} />,
+    open: (navigation) => navigation.openRoadmap(),
+    onPage: onView("roadmap"),
   },
 ];

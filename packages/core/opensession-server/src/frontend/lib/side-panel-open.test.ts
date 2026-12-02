@@ -22,18 +22,24 @@ function memoryStorage(initial?: Record<string, string>) {
 
 describe("workspace side panel preference", () => {
   test("a session starts closed, on the summary card", () => {
-    expect(sidePanelViewFor(undefined, false, "changes")).toEqual({
+    expect(sidePanelViewFor(undefined, null, "changes")).toEqual({
       open: false,
       page: "changes",
     });
   });
 
   test("a session with a browser attached starts open on it", () => {
-    expect(sidePanelViewFor(undefined, true, "changes")).toEqual({
+    expect(sidePanelViewFor(undefined, "browser", "changes")).toEqual({
       open: true,
       page: "browser",
     });
-    expect(sidePanelViewFor({ open: false }, true, "changes").open).toBe(false);
+    expect(sidePanelViewFor(undefined, "portals", "changes")).toEqual({
+      open: true,
+      page: "portals",
+    });
+    expect(sidePanelViewFor({ open: false }, "browser", "changes").open).toBe(
+      false,
+    );
   });
 
   test("each session keeps its own open state and page", () => {
@@ -43,11 +49,11 @@ describe("workspace side panel preference", () => {
       storage,
     );
     const views = sidePanelViews(storage);
-    expect(sidePanelViewFor(views.a, false, "changes")).toEqual({
+    expect(sidePanelViewFor(views.a, null, "changes")).toEqual({
       open: true,
       page: "review",
     });
-    expect(sidePanelViewFor(views.b, false, "agents")).toEqual({
+    expect(sidePanelViewFor(views.b, null, "agents")).toEqual({
       open: false,
       page: "agents",
     });

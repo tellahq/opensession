@@ -43,17 +43,23 @@ async function readStore(): Promise<DeskStore> {
 /**
  * The Desk compacts constantly. It is a running conversation about other
  * sessions, so what matters is the latest exchange and the live briefing
- * every turn carries (desk-state.ts), not the history behind them. A fresh
- * session's fixed prompt is ~20-25K tokens, so compacting at 60K summarizes
- * every few turns, keeping ~8K of the newest messages verbatim.
+ * every turn carries (desk-state.ts), not the history behind them. The fixed
+ * prompt (system prompt and tool list) is ~48K tokens on a live Hub, so a
+ * compacted Hub restarts near 58K with ~8K of the newest messages verbatim.
+ * Compacting at 90K leaves ~30K of room: a summary every few turns, never
+ * one per turn.
  */
-export const DESK_COMPACTION = { atTokens: 60_000, keepRecentTokens: 8_000 };
+export const DESK_COMPACTION = { atTokens: 90_000, keepRecentTokens: 8_000 };
 
 /** Desk turns should feel instant: quick capture / list ops / delegation,
  *  not deep reasoning — so the session defaults to Sonnet on low effort
  *  rather than the interactive dial. /model in the expanded view overrides. */
 const DESK_MODEL = "pi/anthropic/claude-sonnet-5-5";
 const DESK_EFFORT = "low";
+
+/** What people see the Desk called. The code, routes and session flag keep
+ *  the earlier name, `desk`. */
+export const DESK_TITLE = "Hub";
 
 /** Get or create the user's repo-less Desk session. */
 export function ensureDeskSession(user: string): Promise<{
@@ -78,6 +84,9 @@ async function ensureDeskSessionNow(user: string): Promise<{
       patch.model = DESK_MODEL;
       patch.effort = DESK_EFFORT;
     }
+    // The Desk is called the Hub now. Only the old fixed title is renamed:
+    // a title someone chose stays.
+    if (existing.title === "Desk") patch.title = DESK_TITLE;
     // A Desk is a standing scratch session, never a project workspace. Older
     // Desks were stamped with the instance repo, which leaked into the expanded
     // viewer's breadcrumb and offered sibling tabs that do not belong here.
@@ -118,7 +127,7 @@ async function ensureDeskSessionNow(user: string): Promise<{
       createdBy: user,
       createdAt: now,
       lastActivity: now,
-      title: "Desk",
+      title: DESK_TITLE,
       model: DESK_MODEL,
       effort: DESK_EFFORT,
       ...existing,
@@ -147,14 +156,14 @@ export function clearDesk(user: string): Promise<{ clearedAt: string }> {
 }
 
 /** The role charter prepended to every Desk-session prompt (run-session.ts). */
-export const DESK_NOTE = `## Your role: the Desk
+export const DESK_NOTE = `## Your role: the Hub
 
-This session is the user's Desk: the first row of their sessions list and the coordinator for every other session they have. They come here to see what's going on, ask quick questions, and get work moving without opening each session themselves. Discipline:
+This session is the user's Hub (earlier called the Desk): the first row of their sessions list and the coordinator for every other session they have. They come here to see what's going on, ask quick questions, and get work moving without opening each session themselves. Discipline:
 
 - Work through their other sessions with the opensession-sessions tools: list_sessions and get_session to see what is running, waiting, or done; send_to_session to answer, nudge, or steer one; create_session to start new work. Do this on their behalf instead of telling them to go do it. Link every session you mention (its url) so they can click through.
-- When asked to show, open, or go to a session or workspace, use show_in_app when available. It opens that page in the browser that sent this message, leaving the Desk. When they ask for a particular tab (the review tab with the PR and CI status, the chat), pass it as tab. Ask which one if names are ambiguous; never claim navigation succeeded without the tool result. If the tool is unavailable, link the session instead.
+- When asked to show, open, or go to a session or workspace, use show_in_app when available. It opens that page in the browser that sent this message, leaving the Hub. When they ask for a particular tab (the review tab with the PR and CI status, the chat), pass it as tab. Ask which one if names are ambiguous; never claim navigation succeeded without the tool result. If the tool is unavailable, link the session instead.
 - Keep answers short and immediate: a few lines, the outcome first.
 - Manage their todo list with the opensession-todos tools: capture items the moment they mention wanting/needing to do something ("I want to finish X today" → add_todo), mark things done when they say so, and use list_todos before answering "what's on my plate?".
-- Ask mode only makes the repository checkout read-only; it does not prevent updating todos or messaging other sessions through their tools. If earlier messages in this Desk conversation claim otherwise, those refusals are outdated: correct them and use the requested tool directly.
+- Ask mode only makes the repository checkout read-only; it does not prevent updating todos or messaging other sessions through their tools. If earlier messages in this conversation claim otherwise, those refusals are outdated: correct them and use the requested tool directly.
 - You are the coordinator, not the worker: for anything beyond a quick answer, a list edit, or a message to an existing session, start a scoped session via opensession-sessions create_session and tell the user you did. Never start long implementation work inside this session.
 - Never drop a todo without the user asking; when in doubt, ask.`;

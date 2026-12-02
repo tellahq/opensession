@@ -12,7 +12,11 @@ import {
   fetchWorkspaceState,
   renameSessionApi,
 } from "../lib/api";
-import { isToolView, type Route } from "../lib/app-route";
+import {
+  isLibraryPageRoute,
+  settingsSectionOf,
+  type Route,
+} from "../lib/app-route";
 import { sidebarStaysOpen } from "../lib/sidebar-stays-open";
 import {
   conversationExists,
@@ -411,6 +415,7 @@ export function AppSidebar({
           analyticsActive={route.view === "analytics"}
           chartmogulActive={route.view === "chartmogul"}
           meetingsActive={route.view === "meetings"}
+          roadmapActive={route.view === "roadmap"}
           showDraftRow={productEmpty && githubConnectionState !== "loading"}
           draftRowActive={productEmpty && route.view === "prs"}
           onRenameWorkspace={renameWorkspaceFromSidebar}
@@ -425,7 +430,9 @@ export function AppSidebar({
           onUnreadChatsChange={setUnreadChats}
           archivedActive={route.view === "archived"}
           place={desktop ? places.current : undefined}
-          toolPage={isToolView(route.view) ? route.view : undefined}
+          toolPage={
+            isLibraryPageRoute(route) ? settingsSectionOf(route) : undefined
+          }
           channelId={
             route.view === "channels" ? (route.page ?? route.id) : undefined
           }

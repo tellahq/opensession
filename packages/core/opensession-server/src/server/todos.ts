@@ -249,7 +249,7 @@ async function sweepReminders(): Promise<void> {
         if (channel)
           await sendSlackMessage(
             channel,
-            `It's ${personaName()} — reminder from your Desk: ${t.text}`,
+            `It's ${personaName()}. Reminder from your Hub: ${t.text}`,
           );
       }
     } catch (e) {

@@ -17,6 +17,7 @@ import type { RichAttachment, RichBlock } from "../../../shared/slack-rich";
 import type { RichTextBlock } from "../../../shared/slack-richtext";
 import type { ChannelBookmark } from "../../../shared/slack-pins";
 import type { SlackSelf, StatusBody } from "../../../shared/slack-status";
+import type { EmojiCatalogPayload } from "../../../shared/slack-emoji";
 import { BASE_PATH } from "../base";
 import { BASE, request } from "./request";
 
@@ -589,6 +590,13 @@ export async function fetchCustomEmoji(): Promise<
 }
 
 /** You: your card, status, and whether you set yourself away. */
+/** The emoji picker's full standard set, in Slack's categories. */
+export function fetchEmojiCatalog(): Promise<EmojiCatalogPayload> {
+  return request<EmojiCatalogPayload>("/slack/emoji/standard", {
+    label: "Couldn't load emoji",
+  });
+}
+
 export function fetchSelf(): Promise<SlackSelf> {
   return request<SlackSelf>("/slack/me", {
     label: "Couldn't load your status",

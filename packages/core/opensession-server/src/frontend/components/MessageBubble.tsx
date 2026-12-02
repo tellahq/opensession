@@ -942,7 +942,7 @@ function MsgTime({ ts }: { ts?: string }) {
 function TeammateAvatar({ name }: { name: string }) {
   return (
     <span {...stylex.props(styles.inlineFlex)} aria-hidden="true">
-      <UserAvatar name={name} size={14} />
+      <UserAvatar name={name} size={12} />
     </span>
   );
 }
@@ -1561,9 +1561,9 @@ export const MessageBubble = function MessageBubble({
         data-eid={e.id}
       >
         <div {...sx(msgStyles.label, "msg-label")}>
-          <TeammateAvatar name={e.sender} />
           {e.sender} · via Slack
           <MsgTime ts={e.timestamp} />
+          <TeammateAvatar name={e.sender} />
         </div>
         <EntryImages images={e.images} sessionId={sessionId} right above />
         <ClampedBody
@@ -1660,8 +1660,8 @@ export const MessageBubble = function MessageBubble({
       >
         {fromOther && (
           <div {...sx(msgStyles.label, "msg-label")}>
-            <TeammateAvatar name={fromOther} />
             {fromOther}
+            <TeammateAvatar name={fromOther} />
           </div>
         )}
         {/* One stack anchors the quiet actions below both the bubble and attachments. */}

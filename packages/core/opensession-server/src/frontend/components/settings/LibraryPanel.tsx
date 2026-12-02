@@ -12,6 +12,7 @@ import {
   IconBolt,
   IconChart,
   IconDollarCircle,
+  IconFlag,
   IconCheckCircle,
   type IconComponent,
   IconInbox,
@@ -107,6 +108,7 @@ const TOOL_GLYPHS = new Map<string, Glyph>([
   ["reports", { icon: IconStack, tone: "indigo" }],
   ["analytics", { icon: IconChart, tone: "sky" }],
   ["chartmogul", { icon: IconDollarCircle, tone: "green" }],
+  ["roadmap", { icon: IconFlag, tone: "violet" }],
 ]);
 
 /**
@@ -321,7 +323,12 @@ function EntryCard({ entry }: { entry: LibraryEntry }) {
   );
 }
 
-export function LibraryPanel() {
+export function LibraryPanel({
+  title = "Library",
+}: {
+  /** The new layout's Library lists this page as Skills. */
+  title?: string;
+} = {}) {
   const [entries, setEntries] = useState<LibraryEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -351,7 +358,7 @@ export function LibraryPanel() {
     })).filter((group) => group.entries.length > 0);
   })();
 
-  const header = <SettingsHeader title="Library" />;
+  const header = <SettingsHeader title={title} />;
 
   if (error)
     return (

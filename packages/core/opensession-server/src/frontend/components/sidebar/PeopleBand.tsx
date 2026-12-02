@@ -40,6 +40,8 @@ const styles = stylex.create({
  */
 export function PeopleBand({
   title = "Team",
+  groupKeyPrefix = "person:",
+  tightEnd = false,
   emptyHint,
   groups,
   open,
@@ -49,6 +51,12 @@ export function PeopleBand({
   renderSession,
 }: {
   title?: string;
+  /** Where each person's open state is kept. Team's repo bands list the same
+   *  person once per repo, so each repo gives its people their own keys. */
+  groupKeyPrefix?: string;
+  /** Another band of the same list follows (Team's repo bands), so this one
+   *  closes with the short gap rather than the end of a section. */
+  tightEnd?: boolean;
   emptyHint?: string;
   groups: SidebarPersonSessions[];
   open: boolean;
@@ -69,7 +77,7 @@ export function PeopleBand({
       {...stylex.props(
         sidebarStyles.independentSection,
         sidebarStyles.bandTop,
-        sidebarStyles.bandEnd,
+        tightEnd ? sidebarStyles.bandEndTight : sidebarStyles.bandEnd,
       )}
     >
       <div className={sidebarBandHeading()} data-sticky-head>
@@ -97,7 +105,7 @@ export function PeopleBand({
       {open && (
         <div className={SIDEBAR_INDEPENDENT_SCROLL}>
           {groups.map((group) => {
-            const groupKey = `person:${group.key}`;
+            const groupKey = `${groupKeyPrefix}${group.key}`;
             const personOpen = isGroupOpen(groupKey);
             return (
               <React.Fragment key={group.key}>

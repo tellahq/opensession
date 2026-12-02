@@ -10,6 +10,7 @@ import {
 import { HuddleDock } from "./components/huddle/HuddleDock";
 import { AppMobileHeader } from "./components/AppMobileHeader";
 import { AppSessionPane } from "./components/AppSessionPane";
+import { PanelTabDropPreview } from "./components/session/PanelTabDropPreview";
 import { AppShell } from "./components/AppShell";
 import { AppSidebar } from "./components/AppSidebar";
 import { PaneTopRow } from "./components/shell/PaneTopRow";
@@ -21,6 +22,7 @@ import {
   Archived,
   ChartMogul,
   Meetings,
+  Roadmap,
   CatchUpDeck,
   Databases,
   Feed,
@@ -90,7 +92,7 @@ import { buildAppCommandActions } from "./components/app-command-actions";
 import {
   parseRoute,
   routePath,
-  isToolView,
+  isLibraryPageRoute,
   settingsRoute,
   settingsSectionOf,
   type Route,
@@ -494,11 +496,17 @@ export function AppContent({
     startNewSessionCreate(draft);
   };
 
-  // The Desk heads the sessions list; ⌘J and the command menu open it too.
+  // The Hub (the Desk in code) heads the sessions list; ⌘J and the command
+  // menu open it too.
   const openDesk = () => {
     ensureDesk().then(
-      (id) => navigate({ view: "session", id }),
-      () => showToast("Couldn't open the Desk"),
+      // The list leaves the Desk out, so drop in the server's copy first;
+      // an unknown id would wait for a list refresh before it showed.
+      (desk) => {
+        if (desk.session) inject(desk.session, { sticky: true });
+        navigate({ view: "session", id: desk.id });
+      },
+      () => showToast("Couldn't open the Hub"),
     );
   };
   const copyLinkPathRef = useAppGlobalHotkeys({
@@ -1249,6 +1257,7 @@ export function AppContent({
     openChartMogul: () => navigate({ view: "chartmogul" }),
     openMeetings: (id) =>
       navigate(id ? { view: "meetings", id } : { view: "meetings" }),
+    openRoadmap: (target) => navigate({ view: "roadmap", ...target }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
     openChannels: (id, thread) =>
@@ -1475,6 +1484,7 @@ export function AppContent({
                       )}
                     </TopBar>
                   </PaneTopRow>
+                  <PanelTabDropPreview />
                   {splitDropSide && (
                     <div
                       {...stylex.props(
@@ -1605,7 +1615,15 @@ export function AppContent({
                     <ChartMogul connected={connected} onAsk={askFromPage} />
                   ) : route.view === "meetings" ? (
                     <Meetings noteId={route.id} navigate={navigate} />
-                  ) : !settingsActive && isToolView(route.view) ? (
+                  ) : route.view === "roadmap" ? (
+                    <Roadmap
+                      tab={route.tab ?? "plan"}
+                      selected={route.id}
+                      navigate={navigate}
+                      onAsk={askFromPage}
+                      addHandler={addHandler}
+                    />
+                  ) : !settingsActive && isLibraryPageRoute(route) ? (
                     // The new layout: these are pages of the app, not Settings.
                     <ToolPage route={route} navigate={navigate} pane />
                   ) : route.view === "feed" ? (

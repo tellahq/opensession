@@ -15,12 +15,6 @@ export const prScale = stylex.defineConsts({
   current16: "color-mix(in oklab, currentcolor 16%, transparent)",
   /** A preview mark's wash under the pointer. */
   current22: "color-mix(in oklab, currentcolor 22%, transparent)",
-  /** The list page's figures: a stat's own line and tracking (Tailwind's
-   *  `text-stat`), and the bar standing in for one while it loads. */
-  statLine: "var(--type-stat-line)",
-  statTracking: "-0.025em",
-  statSkeleton: "64px",
-  statSkeletonHeight: "28px",
   /** A scope filter's label, before it truncates. */
   scopeLabel: "160px",
   /** The blank a menu row keeps where its siblings show an 18px face. */
@@ -28,10 +22,6 @@ export const prScale = stylex.defineConsts({
   /** The PR preview dialog's top bar. */
   previewBar: "52px",
   previewBarPhone: "56px",
-  /** The arc around a building preview's globe: the 20px spinner grown to
-   *  22px, a little see-through. */
-  ringScale: "1.1",
-  ringOpacity: "0.9",
   /** One digit's width: the merge undo countdown's rolling slot. */
   digit: "1ch",
   /** The Link PR popover: 380px, or the window less 8px a side. */
@@ -141,13 +131,7 @@ export const prListScale = stylex.defineConsts({
   rowColumns: "22px 24px minmax(0, 1fr) 130px 44px",
   /** A phone drops the size column. */
   rowColumnsPhone: "22px 24px minmax(0, 1fr) 44px",
-  /** Where a feed row's separator starts: past the 32px picture, at the
-   *  text (Tailwind's `inbox-rule`). */
-  feedRule: "56px",
 });
 
 /** A check row: its outbound arrow brightens with the row's hover. */
 export const checkRowMarker = stylex.defineMarker();
-
-/** The PR list's stats row: its tiles darken while the row is hovered. */
-export const statsMarker = stylex.defineMarker();
