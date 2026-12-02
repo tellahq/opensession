@@ -120,6 +120,8 @@ export interface ChannelMessage {
   pinned?: boolean;
   /** A thread reply also sent to the channel. */
   broadcast?: boolean;
+  /** Slack's "joined the channel" line, shown dim. */
+  joined?: boolean;
   /** A Slack huddle: when it ran and who joined (the first few by name). */
   huddle?: {
     startedAt: number;

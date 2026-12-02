@@ -630,7 +630,14 @@ export function ChannelMessageRow({
           {message.broadcast && (
             <div {...stylex.props(styles.note)}>Replied to a thread</div>
           )}
-          {editing && onSaveEdit && onCancelEdit ? (
+          {message.joined ? (
+            <span {...stylex.props(styles.joined)}>
+              <span {...stylex.props(styles.joinedName)}>
+                {message.userName}
+              </span>{" "}
+              joined the channel.
+            </span>
+          ) : editing && onSaveEdit && onCancelEdit ? (
             <MessageEditor
               source={message.source ?? ""}
               onSave={onSaveEdit}
@@ -1164,6 +1171,8 @@ const styles = stylex.create({
     transitionTimingFunction: motion.ease,
   },
   replyFaces: { display: "flex", alignItems: "center", gap: space.s4 },
+  joined: { color: color.dim },
+  joinedName: { fontWeight: weight.bold, color: color.fg },
   huddle: {
     marginTop: space.s4,
     display: "flex",

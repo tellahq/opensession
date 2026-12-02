@@ -2591,6 +2591,22 @@ function demoHistory(channelId: string): any[] {
               people: [{ name: "Grace Hopper" }, { name: "Alan Turing" }],
             },
     });
+  // Two people joined #general today, shown as Slack's dim lines.
+  if (channelId === "CDEMO0003")
+    history.push(
+      ...[
+        { name: "Sam Patel", id: "UDEMO0004" },
+        { name: "Morgan Lee", id: "UDEMO0003" },
+      ].map((person, index) => ({
+        ts: `${now - 1500 + index * 60}.000100`,
+        text: "",
+        userName: person.name,
+        userId: person.id,
+        isBot: false,
+        reactions: [],
+        joined: true,
+      })),
+    );
   // #engineering has one very long message, which folds behind Show more.
   if (channelId === "CDEMO0002")
     history.push({

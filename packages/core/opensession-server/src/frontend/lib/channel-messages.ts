@@ -134,11 +134,15 @@ export function layoutMessages(
       out.push({ kind: "new", key: "new" });
       previous = undefined;
     }
+    // A join is one line with its own name, never a group's head; the
+    // message after it starts a new group.
     const head =
-      !previous ||
-      author(previous) !== author(message) ||
-      Number(message.ts) - Number(previous.ts) > GROUP_WINDOW_S ||
-      (previous.replyCount ?? 0) > 0;
+      !message.joined &&
+      (!previous ||
+        !!previous.joined ||
+        author(previous) !== author(message) ||
+        Number(message.ts) - Number(previous.ts) > GROUP_WINDOW_S ||
+        (previous.replyCount ?? 0) > 0);
     out.push({ kind: "message", key: message.ts, message, head });
     previous = message;
   }

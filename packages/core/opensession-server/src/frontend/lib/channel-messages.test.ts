@@ -170,3 +170,23 @@ test("the unread bar counts others' messages from the New line", () => {
     /^3 new messages since \D*1\D*$/,
   );
 });
+
+test("joins are one line each and never head a group", () => {
+  const at = (ts: number, userName: string, joined = false) => ({
+    ts: `${ts}.000100`,
+    userName,
+    text: joined ? "" : "hi",
+    isBot: false,
+    joined,
+  });
+  const heads = layoutMessages(
+    [
+      at(100, "Ada", true),
+      at(110, "Grace", true),
+      at(120, "Ada"),
+      at(130, "Ada"),
+    ],
+    new Date(200_000),
+  ).flatMap((item) => (item.kind === "message" ? [item.head] : []));
+  expect(heads).toEqual([false, false, true, false]);
+});
