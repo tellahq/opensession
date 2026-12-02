@@ -73,7 +73,7 @@ touches an in-process tool:
 | [`opensession-report`](#opensession-report) | 1 | automation | – |
 | [`opensession-databases`](#opensession-databases) | 8 | interactive, automation | Needs a session id. |
 | [`opensession-chartmogul`](#opensession-chartmogul) | 5 | interactive | Only once the instance has a ChartMogul API key (the ChartMogul page in Library connects one). |
-| [`opensession-roadmap`](#opensession-roadmap) | 10 | interactive | – |
+| [`opensession-roadmap`](#opensession-roadmap) | 11 | interactive | – |
 | [`opensession-turn`](#opensession-turn) | 2 | automation | – |
 | [`opensession-health`](#opensession-health) | 1 | automation | – |
 | [`opensession-usage`](#opensession-usage) | 1 | interactive, automation | – |
@@ -82,7 +82,7 @@ touches an in-process tool:
 | [`opensession-github`](#opensession-github) | 4 | Slack loop | – |
 | [`opensession-goal-self`](#opensession-goal-self) | 6 | goal wake | Only on a session that carries a goalId. |
 
-41 servers, 205 tools.
+41 servers, 206 tools.
 
 ## opensession-sessions
 
@@ -1474,9 +1474,9 @@ The company roadmap: direction, initiatives on Now, Next and Later, and ideas wi
 
 ### `get_roadmap`
 
-`mcp__opensession-roadmap__get_roadmap` · input: none
+`mcp__opensession-roadmap__get_roadmap` · input: `product` (string)
 
-Read the company roadmap: the direction (where the company is going), the initiatives on Now, Next and Later with health and latest progress, and the most-asked ideas not yet planned. Read it before judging what matters, proposing product work or filing ideas.
+Read the company roadmap: the products and the repositories each covers, the company direction and each product's, the initiatives on Now, Next and Later with health and latest progress, and the most-asked ideas not yet planned. Read it before judging what matters, proposing product work or filing ideas.
 
 ### `get_initiative`
 
@@ -1486,21 +1486,21 @@ One initiative in full: summary, every progress update, linked sessions and pull
 
 ### `list_ideas`
 
-`mcp__opensession-roadmap__list_ideas` · input: `status` ("new" | "planned" | "dismissed" | "all"), `query` (string), `limit` (number)
+`mcp__opensession-roadmap__list_ideas` · input: `status` ("new" | "planned" | "dismissed" | "all"), `product` (string), `query` (string), `limit` (number)
 
 List roadmap ideas, most asked first. Check here before suggest_idea so a repeated ask adds to the idea that exists.
 
 ### `suggest_idea`
 
-`mcp__opensession-roadmap__suggest_idea` · input: `title` (string), `problem` (string), `idea_id` (string), `source` ("customer" | "team" | "agent" | "data", required), `evidence` (string, required), `who` (string), `url` (string)
+`mcp__opensession-roadmap__suggest_idea` · input: `title` (string), `problem` (string), `product` (string), `idea_id` (string), `source` ("customer" | "team" | "agent" | "data", required), `evidence` (string, required), `who` (string), `url` (string)
 
 File a customer wish or product idea on the roadmap, with the evidence behind it. Use it whenever you come across one: a customer asking for something in a ticket or call, a teammate's request in Slack, a gap or rough edge you noticed in the product, a pattern in the data. When the idea already exists (list_ideas), pass its idea_id so this evidence adds to its demand. One idea per call.
 
 ### `update_idea`
 
-`mcp__opensession-roadmap__update_idea` · input: `idea_id` (string, required), `title` (string), `problem` (string), `status` ("new" | "planned" | "dismissed"), `initiative_id` (string)
+`mcp__opensession-roadmap__update_idea` · input: `idea_id` (string, required), `title` (string), `problem` (string), `status` ("new" | "planned" | "dismissed"), `product` (string), `initiative_id` (string)
 
-Change an idea: plan it into an initiative, dismiss it, reopen it, or fix its title or problem. Only when the person asks.
+Change an idea: plan it into an initiative, dismiss it, reopen it, move it to another product, or fix its title or problem. Only when the person asks.
 
 ### `link_work`
 
@@ -1516,21 +1516,27 @@ Post a progress update on an initiative: what moved, what is next, what is block
 
 ### `create_initiative`
 
-`mcp__opensession-roadmap__create_initiative` · input: `title` (string, required), `summary` (string), `horizon` ("now" | "next" | "later" | "done"), `target` (string), `owner` (string)
+`mcp__opensession-roadmap__create_initiative` · input: `title` (string, required), `summary` (string), `product` (string), `horizon` ("now" | "next" | "later" | "done"), `target` (string), `owner` (string)
 
 Add an initiative to the roadmap. Only when the person asks for it or agrees to it.
 
 ### `update_initiative`
 
-`mcp__opensession-roadmap__update_initiative` · input: `initiative_id` (string, required), `title` (string), `summary` (string), `horizon` ("now" | "next" | "later" | "done"), `health` ("on-track" | "at-risk" | "off-track"), `target` (string), `owner` (string)
+`mcp__opensession-roadmap__update_initiative` · input: `initiative_id` (string, required), `title` (string), `summary` (string), `product` (string), `horizon` ("now" | "next" | "later" | "done"), `health` ("on-track" | "at-risk" | "off-track"), `target` (string), `owner` (string)
 
-Change an initiative: title, summary, horizon (now, next, later, done), health, target or owner. Only when the person asks for it or agrees to it.
+Change an initiative: title, summary, product, horizon (now, next, later, done), health, target or owner. Only when the person asks for it or agrees to it.
 
 ### `set_direction`
 
-`mcp__opensession-roadmap__set_direction` · input: `text` (string, required)
+`mcp__opensession-roadmap__set_direction` · input: `text` (string, required), `product` (string)
 
-Replace the company direction: a few short paragraphs (Markdown) on where the company is going. Every session reads it. Only with the person's agreement on the exact text.
+Replace a direction: the company's, or one product's. A few short paragraphs (Markdown) on where it is going. Every session reads the company direction, and sessions in a product's repositories read that product's. Only with the person's agreement on the exact text.
+
+### `save_product`
+
+`mcp__opensession-roadmap__save_product` · input: `product` (string), `name` (string), `repos` (string[])
+
+Add a product to the roadmap, or change one: its name and the registered repositories that belong to it (sessions in those repositories read its plan). Only when the person asks.
 
 ## opensession-turn
 

@@ -8,6 +8,9 @@ import type { RouteContext } from "./context";
 import { requestUser } from "./context";
 import {
   createInitiative,
+  createProduct,
+  deleteProduct,
+  updateProduct,
   deleteIdea,
   deleteInitiative,
   getRoadmap,
@@ -32,6 +35,7 @@ const INITIATIVE_LINK = new RegExp(
   `^/api/roadmap/initiatives/(ini-${ID})/links/(lnk-${ID})$`,
 );
 const IDEA = new RegExp(`^/api/roadmap/ideas/(idea-${ID})$`);
+const PRODUCT = new RegExp(`^/api/roadmap/products/(${ID})$`);
 
 function bad(error: unknown, status = 400): Response {
   const message = error instanceof Error ? error.message : String(error);
@@ -71,7 +75,26 @@ export async function handleRoadmapRoutes(
           { error: "expected { text: string }" },
           { status: 400 },
         );
-      return Response.json({ direction: await setDirection(input.text, by) });
+      return Response.json({
+        direction: await setDirection(
+          input.text,
+          by,
+          typeof input.product === "string" ? input.product : undefined,
+        ),
+      });
+    }
+
+    if (path === "/api/roadmap/products" && req.method === "POST")
+      return Response.json({ product: await createProduct(input, by) });
+
+    const product = path.match(PRODUCT);
+    if (product && req.method === "PATCH")
+      return Response.json({
+        product: await updateProduct(product[1]!, input, by),
+      });
+    if (product && req.method === "DELETE") {
+      await deleteProduct(product[1]!, by);
+      return Response.json({ ok: true });
     }
 
     if (path === "/api/roadmap/initiatives" && req.method === "POST")
@@ -118,6 +141,7 @@ export async function handleRoadmapRoutes(
         {
           title: input.title,
           problem: input.problem,
+          product: input.product,
           ideaId: input.ideaId,
           initiativeId: input.initiativeId,
           signal: signal && { ...signal, source: signal.source ?? "team" },
