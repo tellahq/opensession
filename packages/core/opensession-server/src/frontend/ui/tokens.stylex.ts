@@ -128,8 +128,12 @@ export const color = stylex.defineConsts({
   settingsNav: "var(--settings-nav)",
   /** `line` at a third: closes a block's shape without reading as a rule. */
   dividerSoft: "var(--divider-soft)",
-  /** A control over an image: white in both themes. */
+  /** A control over an image: white in both themes, so its glyph and edge
+   *  are light-theme ink in both themes too. */
   overlaySurface: "#fff",
+  overlayInk: "#646464",
+  overlayInkHover: "#1a1a1a",
+  overlayEdge: "#e2e2e2",
   /** The app's chrome column (sidebar, and the phone top bar at rest). */
   sidebar: "var(--sidebar-bg)",
   /** The phone top bar's floating controls: a thinned fill, its edge. */
