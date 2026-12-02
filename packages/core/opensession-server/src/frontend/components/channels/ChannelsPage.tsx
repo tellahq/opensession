@@ -928,6 +928,22 @@ export function ChannelsPage(props: {
   );
 }
 
+/** The browser tab: the page or conversation, after the count of unread
+ *  conversations you have not hidden, as Slack's tab counts them. */
+function useChannelsTitle(title: string | undefined) {
+  const { payload } = useSlackConversations();
+  const hidden = useHiddenChannels();
+  const unread = (payload?.conversations ?? []).filter(
+    (c) => c.unread && !staysHidden(c, hidden),
+  ).length;
+  const full = title
+    ? `${unread ? `(${unread}) ` : ""}${docTitle(title)}`
+    : undefined;
+  useEffect(() => {
+    if (full) document.title = full;
+  }, [full]);
+}
+
 /** The browser tab's words for each Channels page. */
 const PAGE_TITLES = new Map<string, string>([
   ["threads", "Threads"],
@@ -994,9 +1010,7 @@ function ChannelsPlace({
     : route.page === "search" && splitSearchQuery(route.query ?? "").text
       ? `Search: ${splitSearchQuery(route.query ?? "").text}`
       : (PAGE_TITLES.get(route.page ?? "") ?? "Channels");
-  useEffect(() => {
-    if (pageTitle) document.title = docTitle(pageTitle);
-  }, [pageTitle]);
+  useChannelsTitle(pageTitle);
   const navigation = useNavigation();
 
   // Option+Up and Down step through the sidebar's conversations, as in
@@ -1247,9 +1261,7 @@ function ConversationView({
           onConfirm: () => void setMember(false),
         })
       : void setMember(false);
-  useEffect(() => {
-    if (label) document.title = docTitle(label);
-  }, [label]);
+  useChannelsTitle(label || undefined);
 
   // The slash commands Channels runs itself. False keeps the text in the
   // composer, so a command that can't run here can be changed.
