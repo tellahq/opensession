@@ -1,6 +1,6 @@
 /**
  * The session viewer's own chrome, as StyleX class strings: what used to be
- * the `viewer-*` family in legacy.css, plus the banner row and the
+ * the `viewer-*` family in the old global stylesheet, plus the banner row and the
  * delete-in-flight label that sit with it.
  *
  * They stay strings because several surfaces outside this file compose them

@@ -135,7 +135,13 @@ export function SearchPage({
   const pastLabel = (past: string) =>
     searchLabel(
       past,
-      (id) => payload?.conversations.find((c) => c.id === id)?.name,
+      (id) => {
+        const place = payload?.conversations.find((c) => c.id === id);
+        if (!place) return undefined;
+        return place.kind === "group"
+          ? { people: place.name }
+          : { channel: place.name };
+      },
       (id) => {
         const person = people.find((p) => p.id === id);
         return (

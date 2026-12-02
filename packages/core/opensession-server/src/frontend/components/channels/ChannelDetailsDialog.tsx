@@ -84,9 +84,13 @@ export function ChannelDetailsDialog({
   const [reloadKey, setReloadKey] = useState(0);
   const open = tab !== null;
   const dm = scope !== undefined;
-  // A direct or group message has no About or Members: it opens on its pins.
+  // A direct or group message has no About, and only a group has Members:
+  // they open on their pins.
+  const hasMembers = !dm || conversation.kind === "group";
   const shown: DetailsTab | null =
-    dm && (tab === "about" || tab === "members") ? "pins" : tab;
+    dm && (tab === "about" || (tab === "members" && !hasMembers))
+      ? "pins"
+      : tab;
   const [pins, setPins] = useState<ChannelPins | null>(null);
   const [pinsError, setPinsError] = useState<string | null>(null);
   useEffect(() => {
@@ -103,7 +107,7 @@ export function ChannelDetailsDialog({
     };
   }, [channelId, open, reloadKey]);
   useEffect(() => {
-    if (!open || dm) return;
+    if (!open || !hasMembers) return;
     let alive = true;
     setError(null);
     void fetchChannelDetails(channelId)
@@ -115,7 +119,7 @@ export function ChannelDetailsDialog({
     return () => {
       alive = false;
     };
-  }, [channelId, open, dm, reloadKey]);
+  }, [channelId, open, hasMembers, reloadKey]);
 
   async function save(field: "topic" | "purpose", value: string) {
     const ok = await setChannelText(channelId, { field, value })
@@ -172,7 +176,7 @@ export function ChannelDetailsDialog({
         <UnderlineTabs.Tab value="pins" count={pins?.pins.length || undefined}>
           Pinned
         </UnderlineTabs.Tab>
-        {!dm && (
+        {hasMembers && (
           <UnderlineTabs.Tab value="members" count={details?.memberCount}>
             Members
           </UnderlineTabs.Tab>

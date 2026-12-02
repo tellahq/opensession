@@ -1350,10 +1350,11 @@ function ConversationView({
           {...stylex.props(styles.section)}
         >
           <header className={`wco-chrome ${classString(styles.header)}`}>
-            {isChannel && head ? (
-              // Slack opens a channel's details from its name.
+            {(isChannel || (scope && head?.kind === "group")) && head ? (
+              // Slack opens a channel's details from its name, and a group
+              // message's members.
               <ListRow
-                onClick={() => setDetailsTab("about")}
+                onClick={() => setDetailsTab(isChannel ? "about" : "members")}
                 aria-label={`${label} details`}
                 variant="bare"
                 xstyle={[

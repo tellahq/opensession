@@ -20,7 +20,7 @@ import {
 
 /**
  * Transcript message styles, what used to be the `msg-*` family in
- * legacy.css. `msgStyles` is the StyleX form the transcript composes; the
+ * the old global stylesheet. `msgStyles` is the StyleX form the transcript composes; the
  * string constants below it are the same styles as class strings, for the
  * surfaces outside the transcript that still join them with `cn()`.
  *

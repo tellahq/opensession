@@ -20,7 +20,7 @@ import { panelGapScale } from "./pane-gap.stylex";
 
 /**
  * The application shell, in StyleX: what used to be `.app-body`,
- * `.workspace-shell`, `.detail-pane` and `.detail-topbar` in legacy.css.
+ * `.workspace-shell`, `.detail-pane` and `.detail-topbar` in the old global stylesheet.
  *
  * The shell has two complete layouts rather than one with tweaks. On desktop
  * it is two flush columns: the sidebar, then the workspace filling the rest

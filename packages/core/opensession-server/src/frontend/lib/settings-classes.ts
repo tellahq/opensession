@@ -1,6 +1,6 @@
 /**
  * The Settings shell — what used to be the `settings-page` / `settings-back` /
- * `settings-content` / `settings-panel-frame` rules in legacy.css.
+ * `settings-content` / `settings-panel-frame` rules in the old global stylesheet.
  *
  * Settings renders twice from one component file: a full-window page with a
  * side nav (desktop) and a bottom sheet with an iOS-style paged header

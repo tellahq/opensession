@@ -212,7 +212,7 @@ instance — never assume uncommitted worktree edits appear on port `3850`.
 
 Use Base UI primitives from `frontend/ui/`, StyleX (`stylex.create`), and the
 tokens in `ui/tokens.stylex.ts` (`bun scripts/ui-audit.ts` guards against raw
-controls, raw values in StyleX, restyled primitives, and utility classes). Keep `styles/legacy.css` empty. Check `/design-system` on a dev/demo
+controls, raw values in StyleX, restyled primitives, and utility classes). Global CSS in `styles/` is only for what StyleX cannot express (tokens, resets, third-party DOM). Check `/design-system` on a dev/demo
 instance for a live reference of primitives and surfaces. Use Motion presets
 from `ui/motion.ts`, preserve reduced-motion behavior, and publish visual
 proof for user-visible changes.
