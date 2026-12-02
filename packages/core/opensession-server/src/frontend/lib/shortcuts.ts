@@ -707,6 +707,11 @@ export const CHANNEL_SHORTCUTS: ShortcutReference[] = [
     keys: [MOD, SHIFT, "\\"],
   },
   {
+    title: "Close the thread",
+    description: "Closes the pane beside the conversation",
+    keys: [MOD, "."],
+  },
+  {
     title: "Edit your last message",
     description: "In an empty message box",
     keys: ["↑"],

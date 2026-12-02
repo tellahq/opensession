@@ -1294,6 +1294,20 @@ function ConversationView({
     if (!phone && thread !== viewing.before) openThread(viewing.before);
   };
 
+  // Slack's Cmd+. closes the right pane: here the open thread.
+  const onClosePaneKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "." && event.code !== "Period") return;
+    if (!(event.metaKey || event.ctrlKey)) return;
+    if (event.shiftKey || event.altKey || !thread) return;
+    event.preventDefault();
+    setViewing(null);
+    openThread();
+  });
+  useEffect(() => {
+    window.addEventListener("keydown", onClosePaneKey);
+    return () => window.removeEventListener("keydown", onClosePaneKey);
+  }, []);
+
   return (
     <div {...stylex.props(styles.page)}>
       <FileDropZone
