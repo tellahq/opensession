@@ -674,7 +674,11 @@ function Dashboard({
                 No sessions to follow in this range.
               </p>
             ) : (
-              <JourneyChart journeys={summary.journeys} focus={summary.tool} />
+              <JourneyChart
+                journeys={summary.journeys}
+                focus={summary.tool}
+                onSelectTool={onFocus}
+              />
             )}
           </ChartCard>
         </div>
