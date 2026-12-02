@@ -644,17 +644,94 @@ describe("docs service", () => {
     expect((await service.tree("team")).map((e) => e.path)).toEqual([
       "Welcome.md",
     ]);
-    // Once the lock clears, the local commits reach the bare repository
-    // and leave it without the page.
+    // The copy is out of Team's history too: nothing a teammate can read
+    // back, and nothing for a later push to publish.
+    const work = join(base, "work", "team");
+    expect(
+      (await git(["log", "--all", "--format=%s"], { cwd: work })).stdout,
+    ).not.toContain("Plan");
+    expect(await service.history("team", "Plan.md")).toEqual([]);
+    const orphan = (
+      await git(["reflog", "--format=%H %gs"], { cwd: work })
+    ).stdout
+      .split("\n")
+      .find((line) => line.includes("Move Plan here"))
+      ?.split(" ")[0];
+    expect(orphan).toBeTruthy();
+    await expect(service.version("team", "Plan.md", orphan!)).rejects.toThrow(
+      "Version not found.",
+    );
+    await rm(lock);
+    await service.syncFromBare("team");
+    const bare = ["--git-dir", join(base, "repos", "team.git")];
+    expect(
+      (await git([...bare, "log", "--format=%s", "main"])).stdout,
+    ).not.toContain("Plan");
+  }, 30_000);
+
+  test("a page added under a moving page while it waits moves with its editor", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "One\n" });
+    const b = new FakeClient("b", collab);
+    clients.set("b", b);
+    // Q2 appears, and Bo starts typing in it, after the move has fenced
+    // Plan's pages and before it takes the lock.
+    const fence = service.hooks.fence!;
+    let added = false;
+    service.hooks.fence = async (space, paths) => {
+      const release = await fence(space, paths);
+      if (!added) {
+        added = true;
+        const q2 = await service.createPage("team", {
+          parent: "Plan.md",
+          title: "Q2",
+          markdown: "Draft\n",
+        });
+        await collab.open("b", "team", q2.path, { name: "Bo" });
+        b.hello();
+        const paragraph = b.doc
+          .getXmlFragment("default")
+          .get(0) as Y.XmlElement;
+        (paragraph.get(0) as Y.XmlText).insert(5, " two");
+      }
+      return release;
+    };
+    await service.move("team", "Plan.md", "Roadmap.md");
+    // Bo's page follows the move, so his next edits save at its new path.
+    expect(b.controls).toContainEqual({ t: "moved", path: "Roadmap/Q2.md" });
+    const paragraph = b.doc.getXmlFragment("default").get(0) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(9, " three");
+    await collab.flush("team", []);
+    expect(
+      await readFile(join(base, "work", "team", "Roadmap", "Q2.md"), "utf8"),
+    ).toBe("Draft two three\n");
+  }, 30_000);
+
+  test("a rename whose push fails still moves its open page", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.createPage("team", { title: "Plan", markdown: "One\n" });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "team", "Plan.md", { name: "Ada" });
+    a.hello();
+    const lock = join(base, "repos", "team.git", "refs", "heads", "main.lock");
+    await writeFile(lock, "");
+    const release = await collab.fence("team", ["Plan.md"]);
+    const paragraph = a.doc.getXmlFragment("default").get(0) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(3, " two");
+    await service.move("team", "Plan.md", "Roadmap.md");
+    release();
+    await collab.flush("team", []);
+    expect(
+      await readFile(join(base, "work", "team", "Roadmap.md"), "utf8"),
+    ).toBe("One two\n");
+    // The rename reaches the shared repository once the lock clears.
     await rm(lock);
     await service.syncFromBare("team");
     const bare = ["--git-dir", join(base, "repos", "team.git")];
     expect(
       (await git([...bare, "ls-tree", "--name-only", "main"])).stdout,
-    ).not.toContain("Plan");
-    expect(
-      (await git([...bare, "log", "-1", "--format=%s", "main"])).stdout.trim(),
-    ).toBe("Undo moving Plan here");
+    ).toContain("Roadmap.md");
   }, 30_000);
 
   test("links inside a page moved to another space follow its new name", async () => {

@@ -1,10 +1,4 @@
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { SuggestionStore } from "../../lib/docs-editor/suggestion";
 import * as stylex from "@stylexjs/stylex";
@@ -21,6 +15,15 @@ import {
   text,
   weight,
 } from "../../ui/tokens.stylex";
+
+/** The popup's width and its list's tallest, in px: the values of
+ *  docsScale.suggestWidth and suggestListMax, for placing it. */
+const SUGGEST_WIDTH = 320;
+const SUGGEST_LIST_MAX = 360;
+
+function scrollIntoView(el: HTMLElement | null) {
+  el?.scrollIntoView({ block: "nearest" });
+}
 
 const styles = stylex.create({
   popup: {
@@ -94,50 +97,31 @@ export function SuggestPopup<T>({
   empty: ReactNode;
 }) {
   const state = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const popup = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState<{
-    left: number;
-    top: number;
-    up: boolean;
-  } | null>(null);
-
-  useLayoutEffect(() => {
-    if (!state.open || !state.rect) {
-      setPlace(null);
-      return;
-    }
-    const height = popup.current?.offsetHeight ?? 320;
-    const width = popup.current?.offsetWidth ?? 320;
-    const below = window.innerHeight - state.rect.bottom;
-    const up = below < height + 16 && state.rect.top > below;
-    setPlace({
-      left: Math.max(
-        8,
-        Math.min(state.rect.left, window.innerWidth - width - 8),
-      ),
-      top: up ? state.rect.top - height - 6 : state.rect.bottom + 6,
-      up,
-    });
-  }, [state.open, state.rect, state.items.length]);
-
-  useLayoutEffect(() => {
-    popup.current
-      ?.querySelector<HTMLElement>(`[data-index="${state.index}"]`)
-      ?.scrollIntoView({ block: "nearest" });
-  }, [state.index]);
-
   if (!state.open) return null;
+  // Placed from the caret when drawn: under it, or over it when the room
+  // below cannot hold the list (at its tallest) and the room above is more.
+  // Opening upward pins the bottom edge, so the list's height never needs
+  // measuring.
+  const rect = state.rect;
+  const width = Math.min(SUGGEST_WIDTH, window.innerWidth - 16);
+  const tallest = Math.min(SUGGEST_LIST_MAX, window.innerHeight * 0.5) + 16;
+  const below = rect ? window.innerHeight - rect.bottom : 0;
+  const up = !!rect && below < tallest && rect.top > below;
+  const place = rect
+    ? {
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+        ...(up
+          ? { bottom: window.innerHeight - rect.top + 6 }
+          : { top: rect.bottom + 6 }),
+      }
+    : { left: -9999, top: -9999 };
+
   return createPortal(
     <div
-      ref={popup}
       role="listbox"
       aria-label={label}
       {...stylex.props(styles.popup)}
-      style={
-        place
-          ? { left: place.left, top: place.top }
-          : { left: -9999, top: -9999 }
-      }
+      style={place}
       onMouseDown={(event) => event.preventDefault()}
     >
       <div {...stylex.props(styles.list)}>
@@ -158,6 +142,8 @@ export function SuggestPopup<T>({
                 role="option"
                 aria-selected={index === state.index}
                 data-index={index}
+                // The option the keys moved to scrolls into view.
+                ref={index === state.index ? scrollIntoView : undefined}
                 {...stylex.props(
                   styles.row,
                   index === state.index && styles.rowActive,

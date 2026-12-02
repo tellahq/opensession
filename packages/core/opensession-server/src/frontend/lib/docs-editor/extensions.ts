@@ -4,6 +4,7 @@
  */
 
 import { Extension, type AnyExtension, type Editor } from "@tiptap/core";
+import type { LinkRequests } from "./link-requests";
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
 import FileHandler from "@tiptap/extension-file-handler";
@@ -54,6 +55,7 @@ export interface DocEditorOptions {
   createLinkedPage: (title: string) => Promise<PageLinkItem | null>;
   actions: BlockActions;
   uploadFiles: (editor: Editor, files: File[], pos?: number) => void;
+  linkRequests: LinkRequests;
 }
 
 const IMAGE_TYPES = [
@@ -109,6 +111,24 @@ const SaveShortcut = Extension.create({
     return { "Mod-s": () => true };
   },
 });
+
+/** Cmd/Ctrl+K links the selection (or edits the link at the caret), as in
+ *  every editor: the format toolbar opens its link field. */
+function linkShortcut(requests: LinkRequests) {
+  return Extension.create({
+    name: "linkShortcut",
+    addKeyboardShortcuts() {
+      return {
+        "Mod-k": ({ editor }) => {
+          if (editor.state.selection.empty && !editor.isActive("link"))
+            return false;
+          requests.request();
+          return true;
+        },
+      };
+    },
+  });
+}
 
 export function docEditorExtensions(options: DocEditorOptions): AnyExtension[] {
   const overrides = {
@@ -198,6 +218,7 @@ export function docEditorExtensions(options: DocEditorOptions): AnyExtension[] {
     }),
     MarkdownPaste,
     SaveShortcut,
+    linkShortcut(options.linkRequests),
     suggestionExtension<DocBlock>({
       name: "slashMenu",
       char: "/",

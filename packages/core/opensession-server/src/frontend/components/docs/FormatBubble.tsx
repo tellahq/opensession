@@ -3,7 +3,8 @@ import { linkHref } from "../../lib/docs-editor/attrs";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import type { LinkRequests } from "../../lib/docs-editor/link-requests";
 import {
   DOC_BLOCKS,
   applyBlock,
@@ -72,14 +73,29 @@ function isMac() {
 export function FormatBubble({
   editor,
   actions,
+  linkRequests,
   onOpenLink,
 }: {
   editor: Editor;
   actions: BlockActions;
+  linkRequests: LinkRequests;
   onOpenLink: (href: string) => void;
 }) {
   const [linking, setLinking] = useState(false);
   const [draft, setDraft] = useState("");
+  // Cmd/Ctrl+K (the editor's shortcut) opens the link field on the
+  // selection's link, once per press.
+  const asked = useSyncExternalStore(
+    linkRequests.subscribe,
+    linkRequests.get,
+    linkRequests.get,
+  );
+  const [answered, setAnswered] = useState(asked);
+  if (asked !== answered) {
+    setAnswered(asked);
+    setDraft(linkHref(editor));
+    setLinking(true);
+  }
   const state = useEditorState({
     editor,
     selector: ({ editor: ed }) => ({
@@ -95,24 +111,6 @@ export function FormatBubble({
   });
   const mod = isMac() ? "⌘" : "Ctrl";
 
-  // Cmd/Ctrl+K links the selection, as in every editor.
-  useEffect(() => {
-    const dom = editor.view.dom;
-    const onKey = (event: KeyboardEvent) => {
-      if (
-        event.key.toLowerCase() !== "k" ||
-        !(event.metaKey || event.ctrlKey) ||
-        event.shiftKey
-      )
-        return;
-      if (editor.state.selection.empty && !editor.isActive("link")) return;
-      event.preventDefault();
-      setDraft(linkHref(editor));
-      setLinking(true);
-    };
-    dom.addEventListener("keydown", onKey);
-    return () => dom.removeEventListener("keydown", onKey);
-  }, [editor]);
   const current =
     DOC_BLOCKS.find((block) => block.id === state.block) ?? DOC_BLOCKS[0];
 

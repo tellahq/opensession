@@ -1,6 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useState } from "react";
+import type { Node as PmNode } from "@tiptap/pm/model";
+import { useSyncExternalStore } from "react";
 import { docsOutlineMarker, docsScale } from "../../lib/docs.stylex";
 import { ListRow } from "../../ui/list-row";
 import {
@@ -21,9 +22,9 @@ interface Heading {
   pos: number;
 }
 
-function readHeadings(editor: Editor): Heading[] {
+function readHeadings(doc: PmNode): Heading[] {
   const out: Heading[] = [];
-  editor.state.doc.forEach((node, offset) => {
+  doc.forEach((node, offset) => {
     if (node.type.name === "heading" && node.textContent.trim())
       out.push({
         level: Number(node.attrs.level),
@@ -34,51 +35,50 @@ function readHeadings(editor: Editor): Heading[] {
   return out;
 }
 
+/** The index of the last heading above the top of the page's scroller. */
+function headingAbove(editor: Editor): number {
+  const scroller = editor.view.dom.closest("[data-page-scroll]");
+  if (!scroller) return 0;
+  const top = scroller.getBoundingClientRect().top + 80;
+  let current = 0;
+  readHeadings(editor.state.doc).forEach((heading, index) => {
+    const dom = editor.view.nodeDOM(heading.pos);
+    if (dom instanceof HTMLElement && dom.getBoundingClientRect().top <= top)
+      current = index;
+  });
+  return current;
+}
+
 /**
  * The page's headings as a strip of short lines at the pane's right edge.
  * Hovering or focusing it opens the list; a heading scrolls into view.
  */
 export function DocOutline({ editor }: { editor: Editor }) {
-  const [headings, setHeadings] = useState<Heading[]>(() =>
-    readHeadings(editor),
+  // The document changes identity with every edit; the headings are read
+  // from the one on screen.
+  const doc = useSyncExternalStore(
+    (changed) => {
+      editor.on("update", changed);
+      return () => {
+        editor.off("update", changed);
+      };
+    },
+    () => editor.state.doc,
   );
-  const [active, setActive] = useState(0);
-
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setHeadings(readHeadings(editor)));
-    };
-    editor.on("update", update);
-    update();
-    return () => {
-      cancelAnimationFrame(frame);
-      editor.off("update", update);
-    };
-  }, [editor]);
-
-  // Which heading the reader is under.
-  useEffect(() => {
-    const scroller = editor.view.dom.closest("[data-page-scroll]");
-    if (!scroller) return;
-    const onScroll = () => {
-      const top = scroller.getBoundingClientRect().top + 80;
-      let current = 0;
-      headings.forEach((heading, index) => {
-        const dom = editor.view.nodeDOM(heading.pos);
-        if (
-          dom instanceof HTMLElement &&
-          dom.getBoundingClientRect().top <= top
-        )
-          current = index;
-      });
-      setActive(current);
-    };
-    onScroll();
-    scroller.addEventListener("scroll", onScroll, { passive: true });
-    return () => scroller.removeEventListener("scroll", onScroll);
-  }, [editor, headings]);
+  const headings = readHeadings(doc);
+  // Which heading the reader is under: the last one above the pane's top.
+  const active = useSyncExternalStore(
+    (changed) => {
+      const scroller = editor.view.dom.closest("[data-page-scroll]");
+      scroller?.addEventListener("scroll", changed, { passive: true });
+      editor.on("update", changed);
+      return () => {
+        scroller?.removeEventListener("scroll", changed);
+        editor.off("update", changed);
+      };
+    },
+    () => headingAbove(editor),
+  );
 
   if (headings.length < 2) return null;
   const minLevel = Math.min(...headings.map((h) => h.level));

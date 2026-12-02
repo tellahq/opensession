@@ -1,16 +1,12 @@
 import type { Editor } from "@tiptap/core";
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
   frontmatterValue,
   setFrontmatterValue,
 } from "../../../shared/docs/markdown";
-import {
-  awarenessUser,
-  editorMarkdown,
-  stringAttr,
-} from "../../lib/docs-editor/attrs";
+import { editorMarkdown } from "../../lib/docs-editor/attrs";
 import {
   dirname,
   joinPath,
@@ -26,12 +22,8 @@ import {
   refreshDocs,
   useDocsBacklinks,
 } from "../../lib/api/docs";
-import {
-  caretColor,
-  caretInk,
-  DocsCollabProvider,
-  type CollabStatus,
-} from "../../lib/docs-collab";
+import { caretColor, type CollabStatus } from "../../lib/docs-collab";
+import { docsPageSession } from "../../lib/docs-page-session";
 import { docsScale } from "../../lib/docs.stylex";
 import { docsStyles } from "../../lib/docs-styles";
 import { childEntries, docsBreadcrumb } from "../../lib/docs-tree";
@@ -76,10 +68,13 @@ import { DocEditor } from "./DocEditor";
 import { DocHistoryDialog } from "./DocHistoryDialog";
 import { DocOutline } from "./DocOutline";
 
-interface Viewer {
-  clientId: number;
-  name: string;
-  color: string;
+/** Focus a field and select all of its text. */
+function selectText(el: HTMLElement) {
+  el.focus();
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  window.getSelection()?.removeAllRanges();
+  window.getSelection()?.addRange(range);
 }
 
 function statusLabel(status: CollabStatus, unsaved: boolean): string | null {
@@ -115,14 +110,24 @@ export function DocPage({
   onAskAgent: (prompt: string) => void;
 }) {
   const isPhone = useIsPhone();
-  const [provider, setProvider] = useState<DocsCollabProvider | null>(null);
-  const [generation, setGeneration] = useState(0);
-  const [status, setStatus] = useState<CollabStatus>("connecting");
-  const [unsaved, setUnsaved] = useState(false);
-  const [synced, setSynced] = useState(false);
-  const [viewers, setViewers] = useState<Viewer[]>([]);
-  const [frontmatter, setFrontmatter] = useState<string | null>(null);
-  const [gone, setGone] = useState<string | null>(null);
+  // The page's live connection, kept across a rename and shared with
+  // anyone else showing it. When the server moves the page, the address
+  // follows.
+  const session = docsPageSession(space, path);
+  const {
+    provider,
+    generation,
+    status,
+    unsaved,
+    synced,
+    viewers,
+    frontmatter,
+    gone,
+  } = useSyncExternalStore(
+    (changed) =>
+      session.subscribe(changed, (next) => onReplacePath(space, next)),
+    session.getSnapshot,
+  );
   const [historyOpen, setHistoryOpen] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -132,121 +137,12 @@ export function DocPage({
     color: caretColor(userName || "You"),
   };
 
-  // One live connection per page. A rename moves the page under it and keeps
-  // the connection: the old effect's release waits a tick, and the next run
-  // claims the provider back when it still names the page on screen. Only a
-  // different page, a reset or leaving Docs closes it.
-  const live = useRef<{
-    provider: DocsCollabProvider;
-    generation: number;
-    release: number;
-  } | null>(null);
-  useEffect(() => {
-    const current = live.current;
-    let mine: DocsCollabProvider;
-    if (
-      current &&
-      !current.provider.closed &&
-      current.generation === generation &&
-      current.provider.space === space &&
-      current.provider.path === path
-    ) {
-      window.clearTimeout(current.release);
-      mine = current.provider;
-    } else {
-      if (current) {
-        window.clearTimeout(current.release);
-        current.provider.destroy();
-      }
-      mine = new DocsCollabProvider(space, path);
-      live.current = { provider: mine, generation, release: 0 };
-      setProvider(mine);
-      setGone(null);
-      setSynced(false);
-    }
-    return () => {
-      const entry = live.current;
-      if (entry?.provider !== mine) return;
-      entry.release = window.setTimeout(() => {
-        if (live.current !== entry) return;
-        live.current = null;
-        mine.destroy();
-      }, 0);
-    };
-  }, [space, path, generation]);
-
-  // The parent's callback changes identity with every render; the
-  // listener below reads the latest one without re-subscribing.
-  const onMoved = useEffectEvent((space: string, next: string) =>
-    onReplacePath(space, next),
-  );
-
-  useEffect(() => {
-    if (!provider) return;
-    const meta = provider.doc.getMap("meta");
-    const readMeta = () => {
-      const value = meta.get("frontmatter");
-      setFrontmatter(stringAttr.parse(value ?? null));
-    };
-    readMeta();
-    meta.observe(readMeta);
-    const readViewers = () => {
-      const list: Viewer[] = [];
-      provider.awareness.getStates().forEach((state, clientId) => {
-        const who = awarenessUser.parse(state);
-        if (clientId === provider.doc.clientID || !who?.name) return;
-        list.push({ clientId, name: who.name, color: caretInk(who.color) });
-      });
-      setViewers(list);
-    };
-    provider.awareness.on("change", readViewers);
-    const tick = () => setUnsaved(provider.unsaved);
-    provider.doc.on("update", tick);
-    const offs = [
-      provider.on("status", (next) => {
-        setStatus(next);
-        if (next === "synced") setSynced(true);
-      }),
-      provider.on("saved", () => setUnsaved(false)),
-      provider.on("moved", (next) => onMoved(provider.space, next)),
-      provider.on("removed", () =>
-        setGone("This page was moved to the trash."),
-      ),
-      provider.on("error", (message) => setGone(message)),
-      provider.on("reset", () => setGeneration((n) => n + 1)),
-    ];
-    setStatus(provider.status);
-    if (provider.status === "synced") setSynced(true);
-    return () => {
-      meta.unobserve(readMeta);
-      provider.awareness.off("change", readViewers);
-      provider.doc.off("update", tick);
-      for (const off of offs) off();
-    };
-  }, [provider]);
-
   const title = pageTitle(provider?.path ?? path);
   const icon = frontmatterValue(frontmatter, "icon");
   const spaceInfo = spaces.find((s) => s.id === space);
   const crumbs = docsBreadcrumb(entries, path);
   const children = childEntries(entries, path);
   const backlinks = useDocsBacklinks(space, path);
-
-  useEffect(() => {
-    if (titleRef.current && document.activeElement !== titleRef.current)
-      titleRef.current.textContent = title;
-  }, [title]);
-
-  // A new page starts with its title selected, ready to be named.
-  useEffect(() => {
-    if (!synced || title !== "Untitled" || !titleRef.current) return;
-    const el = titleRef.current;
-    el.focus();
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(range);
-  }, [synced, title]);
 
   const setIcon = (next: string | null) => {
     if (!provider) return;
@@ -625,7 +521,13 @@ export function DocPage({
             )}
           </div>
           <h1
-            ref={titleRef}
+            // A new title (a rename, here or elsewhere) draws a fresh field.
+            key={title}
+            ref={(el) => {
+              titleRef.current = el;
+              // A new page starts with its title selected, ready to name.
+              if (el && synced && title === "Untitled") selectText(el);
+            }}
             contentEditable="plaintext-only"
             suppressContentEditableWarning
             role="textbox"

@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useSWRConfig } from "swr";
 import type { DocsTreeEntry } from "../../../shared/docs/types";
 import { parseMarkdown } from "../../../shared/docs/markdown";
@@ -28,6 +28,7 @@ import { IconFileText2, IconPlus } from "../icons";
 import { BlockGlyph } from "./BlockGlyph";
 import { BlockHandle } from "./BlockHandle";
 import { FormatBubble } from "./FormatBubble";
+import { createLinkRequests } from "../../lib/docs-editor/link-requests";
 import { SourceEditDialog } from "./SourceEditDialog";
 import { SuggestPopup } from "./SuggestPopup";
 import { TableBubble } from "./TableBubble";
@@ -85,6 +86,7 @@ export function DocEditor({
 }) {
   const [slash] = useState(() => createSuggestionStore<DocBlock>());
   const [pageLinks] = useState(() => createSuggestionStore<PageLinkItem>());
+  const [linkRequests] = useState(createLinkRequests);
   const [sourceEdit, setSourceEdit] = useState<SourceEdit | null>(null);
   // The `[[` picker runs in the editor, made once per page: it reads the
   // space's latest pages from the cache, not the first render's.
@@ -235,6 +237,7 @@ export function DocEditor({
         createLinkedPage,
         actions,
         uploadFiles,
+        linkRequests,
       }),
       editorProps: {
         attributes: {
@@ -276,11 +279,6 @@ export function DocEditor({
       );
   };
 
-  // Who I am, for everyone else's cursors.
-  useEffect(() => {
-    provider.awareness.setLocalStateField("user", user);
-  }, [provider, user]);
-
   const context: DocPageContext = {
     space,
     path: provider.path,
@@ -290,10 +288,10 @@ export function DocEditor({
       const key = `${provider.path}\u0000${target}`;
       let pending = resolveCache.current.get(key);
       if (!pending) {
-        pending = resolveDocsLink(space, target, provider.path).catch(
-          () => null,
-        );
+        pending = resolveDocsLink(space, target, provider.path);
         resolveCache.current.set(key, pending);
+        // A failed lookup is not an answer: the next one asks again.
+        pending.catch(() => resolveCache.current.delete(key));
         // Pages come and go: forget answers after a while.
         setTimeout(() => resolveCache.current.delete(key), 30_000);
       }
@@ -349,6 +347,7 @@ export function DocEditor({
           <FormatBubble
             editor={editor}
             actions={actions}
+            linkRequests={linkRequests}
             onOpenLink={openLink}
           />
           <TableBubble editor={editor} />

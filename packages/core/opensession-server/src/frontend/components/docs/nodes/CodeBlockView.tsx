@@ -3,7 +3,8 @@ import {
   NodeViewWrapper,
   type ReactNodeViewProps,
 } from "@tiptap/react";
-import { useEffect, useState } from "react";
+import { useDeferredValue } from "react";
+import useSWR from "swr";
 import {
   CODE_LANGUAGES,
   codeLanguageLabel,
@@ -79,26 +80,16 @@ export function CodeBlockView({
   const language = stringAttr.parse(node.attrs.language ?? null);
   const source = node.textContent;
   const mermaid = language === "mermaid";
-  const [svg, setSvg] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (!mermaid) return;
-    let alive = true;
-    const timer = setTimeout(() => {
-      void renderDocsMermaid(source)
-        .then((out) => {
-          if (!alive) return;
-          setSvg(out);
-          setFailed(!out && !!source.trim());
-        })
-        .catch(() => alive && setFailed(true));
-    }, 300);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, [mermaid, source]);
+  // The diagram follows the source once typing lets it: drawing waits for
+  // the deferred source, and the last drawing stays up meanwhile.
+  const drawn = useDeferredValue(source);
+  const diagram = useSWR(
+    mermaid ? `docs:mermaid:${drawn}` : null,
+    () => renderDocsMermaid(drawn),
+    { keepPreviousData: true, revalidateOnFocus: false },
+  );
+  const svg = diagram.data ?? null;
+  const failed = !!diagram.error || (diagram.data === null && !!drawn.trim());
 
   return (
     <NodeViewWrapper

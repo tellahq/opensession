@@ -52,10 +52,13 @@ export function WikiLinkView({ node, selected }: ReactNodeViewProps) {
   const doc = useDocContext();
   const target = String(node.attrs.target ?? "");
   const label = node.attrs.label ? String(node.attrs.label) : null;
-  // Undefined until resolved, null for a page that does not exist.
-  const resolved = useSWR(`docs:wiki:${doc.space}:${doc.path}:${target}`, () =>
+  // Undefined until resolved, null for a page that does not exist. A lookup
+  // that failed says so instead of passing for a missing page.
+  const lookup = useSWR(`docs:wiki:${doc.space}:${doc.path}:${target}`, () =>
     doc.resolveWiki(target),
-  ).data;
+  );
+  const resolved = lookup.data;
+  const unchecked = !!lookup.error && resolved === undefined;
   const entry = resolved
     ? doc.entries.find((e) => e.path === resolved)
     : undefined;
@@ -83,7 +86,9 @@ export function WikiLinkView({ node, selected }: ReactNodeViewProps) {
       title={
         resolved
           ? `Open ${pageTitle(resolved)}`
-          : "This page does not exist yet"
+          : unchecked
+            ? "Could not check this link"
+            : "This page does not exist yet"
       }
     >
       <span aria-hidden {...stylex.props(styles.icon)}>
