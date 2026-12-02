@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { z } from "zod";
 import type { DocsSpaceInfo } from "../../../shared/docs/types";
 import {
@@ -136,11 +136,15 @@ export function DocsBand({
 }) {
   const spaces = useDocsSpaces();
   const [closed, setClosed] = useState<Set<string>>(readClosed);
-  useEffect(() => {
+  const toggle = (id: string) => {
+    const next = new Set(closed);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setClosed(next);
     try {
-      localStorage.setItem(OPEN_KEY, JSON.stringify([...closed]));
+      localStorage.setItem(OPEN_KEY, JSON.stringify([...next]));
     } catch {}
-  }, [closed]);
+  };
   const list = spaces.data ?? [];
   if (!list.length) return null;
   return (
@@ -153,14 +157,7 @@ export function DocsBand({
           activeSpace={activeSpace}
           activePath={activePath}
           open={!closed.has(space.id)}
-          onToggle={() =>
-            setClosed((prev) => {
-              const next = new Set(prev);
-              if (next.has(space.id)) next.delete(space.id);
-              else next.add(space.id);
-              return next;
-            })
-          }
+          onToggle={() => toggle(space.id)}
           onOpen={onOpen}
         />
       ))}

@@ -589,6 +589,74 @@ describe("docs service", () => {
     });
   }, 30_000);
 
+  test("a teammate opening the copy during a move waits for the moved edits", async () => {
+    const { service, collab, clients } = await setup();
+    await service.createPage("user-ada", { title: "Plan", markdown: "One\n" });
+    const a = new FakeClient("a", collab);
+    const b = new FakeClient("b", collab);
+    clients.set("a", a);
+    clients.set("b", b);
+    await collab.open("a", "user-ada", "Plan.md", { name: "Ada" });
+    a.hello();
+    const release = await collab.fence("user-ada", ["Plan.md"]);
+    const paragraph = a.doc.getXmlFragment("default").get(0) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(3, " two");
+    // Bo opens the Team copy once it is on disk, before the hand-off.
+    const handOff = service.hooks.handOff!;
+    let opening: Promise<void> | null = null;
+    let opened = false;
+    service.hooks.handOff = (space, paths, write, commit) => {
+      opening = collab.open("b", "team", "Plan.md", { name: "Bo" }).then(() => {
+        opened = true;
+      });
+      return handOff(space, paths, write, commit);
+    };
+    await service.moveToSpace("user-ada", "Plan.md", "team", null);
+    release();
+    expect(opened).toBe(false);
+    await opening;
+    b.hello();
+    expect(b.text()).toContain("One two");
+  }, 30_000);
+
+  test("a move whose copy cannot be pushed fails and keeps the source", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.tree("team");
+    await service.createPage("user-ada", { title: "Plan", markdown: "One\n" });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "user-ada", "Plan.md", { name: "Ada" });
+    a.hello();
+    const release = await collab.fence("user-ada", ["Plan.md"]);
+    const paragraph = a.doc.getXmlFragment("default").get(0) as Y.XmlElement;
+    (paragraph.get(0) as Y.XmlText).insert(3, " two");
+    // The Team repository's main ref is locked: every push fails.
+    const lock = join(base, "repos", "team.git", "refs", "heads", "main.lock");
+    await writeFile(lock, "");
+    await expect(
+      service.moveToSpace("user-ada", "Plan.md", "team", null),
+    ).rejects.toThrow();
+    release();
+    await collab.flush("user-ada", []);
+    expect(
+      await readFile(join(base, "work", "user-ada", "Plan.md"), "utf8"),
+    ).toBe("One two\n");
+    expect((await service.tree("team")).map((e) => e.path)).toEqual([
+      "Welcome.md",
+    ]);
+    // Once the lock clears, the local commits reach the bare repository
+    // and leave it without the page.
+    await rm(lock);
+    await service.syncFromBare("team");
+    const bare = ["--git-dir", join(base, "repos", "team.git")];
+    expect(
+      (await git([...bare, "ls-tree", "--name-only", "main"])).stdout,
+    ).not.toContain("Plan");
+    expect(
+      (await git([...bare, "log", "-1", "--format=%s", "main"])).stdout.trim(),
+    ).toBe("Undo moving Plan here");
+  }, 30_000);
+
   test("links inside a page moved to another space follow its new name", async () => {
     const { service } = await setup();
     await service.createFolder("team", "Plan");

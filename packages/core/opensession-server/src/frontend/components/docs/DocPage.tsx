@@ -1,5 +1,5 @@
 import type { Editor } from "@tiptap/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   frontmatterValue,
@@ -161,12 +161,11 @@ export function DocPage({
     };
   }, [space, path, generation]);
 
-  // The page's callbacks change identity with every parent render; the
-  // listeners below read them here instead of re-subscribing.
-  const replaceRef = useRef(onReplacePath);
-  useEffect(() => {
-    replaceRef.current = onReplacePath;
-  }, [onReplacePath]);
+  // The parent's callback changes identity with every render; the
+  // listener below reads the latest one without re-subscribing.
+  const onMoved = useEffectEvent((space: string, next: string) =>
+    onReplacePath(space, next),
+  );
 
   useEffect(() => {
     if (!provider) return;
@@ -195,7 +194,7 @@ export function DocPage({
         if (next === "synced") setSynced(true);
       }),
       provider.on("saved", () => setUnsaved(false)),
-      provider.on("moved", (next) => replaceRef.current(provider.space, next)),
+      provider.on("moved", (next) => onMoved(provider.space, next)),
       provider.on("removed", () =>
         setGone("This page was moved to the trash."),
       ),

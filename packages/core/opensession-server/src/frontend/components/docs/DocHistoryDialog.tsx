@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import useSWR from "swr";
 import { splitFrontmatter } from "../../../shared/docs/markdown";
 import {
@@ -34,22 +34,39 @@ export function DocHistoryDialog({
   path: string;
   onClose: () => void;
 }) {
+  return (
+    <Modal.Root open={open} onOpenChange={(next) => !next && onClose()}>
+      <Modal.Content width="3xl" className="max-h-[85dvh]">
+        <Modal.Header title="Version history" />
+        <HistoryBody space={space} path={path} onClose={onClose} />
+      </Modal.Content>
+    </Modal.Root>
+  );
+}
+
+/** The dialog's body, mounted while it is open: each opening starts on the
+ *  latest version. */
+function HistoryBody({
+  space,
+  path,
+  onClose,
+}: {
+  space: string;
+  path: string;
+  onClose: () => void;
+}) {
   const isPhone = useIsPhone();
-  const history = useSWR(open ? `docs:history:${space}:${path}` : null, () =>
+  const history = useSWR(`docs:history:${space}:${path}`, () =>
     fetchDocsHistory(space, path),
   );
   const [selected, setSelected] = useState<string | null>(null);
   const entries = history.data ?? [];
   const sha = selected ?? entries[0]?.sha ?? null;
   const version = useSWR(
-    open && sha ? `docs:version:${space}:${path}:${sha}` : null,
+    sha ? `docs:version:${space}:${path}:${sha}` : null,
     () => fetchDocsVersion(space, path, sha!),
   );
   const [restoring, setRestoring] = useState(false);
-
-  useEffect(() => {
-    if (!open) setSelected(null);
-  }, [open]);
 
   const restore = async () => {
     if (!sha) return;
@@ -73,74 +90,69 @@ export function DocHistoryDialog({
     version.data !== undefined ? splitFrontmatter(version.data).body : null;
 
   return (
-    <Modal.Root open={open} onOpenChange={(next) => !next && onClose()}>
-      <Modal.Content width="3xl" className="max-h-[85dvh]">
-        <Modal.Header title="Version history" />
-        {history.isLoading ? (
-          <LoadingState>Loading history</LoadingState>
-        ) : !entries.length ? (
-          <EmptyState title="No versions yet">
-            Changes show up here once they are saved.
-          </EmptyState>
-        ) : (
+    <>
+      {history.isLoading ? (
+        <LoadingState>Loading history</LoadingState>
+      ) : !entries.length ? (
+        <EmptyState title="No versions yet">
+          Changes show up here once they are saved.
+        </EmptyState>
+      ) : (
+        <div
+          className={cn(
+            "flex min-h-0 gap-4",
+            isPhone ? "flex-col" : "h-[60dvh]",
+          )}
+        >
           <div
             className={cn(
-              "flex min-h-0 gap-4",
-              isPhone ? "flex-col" : "h-[60dvh]",
+              "flex shrink-0 flex-col overflow-y-auto",
+              isPhone ? "max-h-56" : "w-60",
             )}
           >
-            <div
-              className={cn(
-                "flex shrink-0 flex-col overflow-y-auto",
-                isPhone ? "max-h-56" : "w-60",
-              )}
-            >
-              {entries.map((entry, index) => (
-                <ListRow
-                  key={entry.sha}
-                  align="center"
-                  aria-current={entry.sha === sha ? "true" : undefined}
-                  onClick={() => setSelected(entry.sha)}
-                >
-                  <UserAvatar name={entry.author.name} size={22} />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-label text-fg">
-                      {index === 0
-                        ? "Current version"
-                        : formatRelative(entry.at)}
-                    </span>
-                    <span className="truncate text-meta text-faint">
-                      {entry.author.name} · {entry.message.split("\n")[0]}
-                    </span>
+            {entries.map((entry, index) => (
+              <ListRow
+                key={entry.sha}
+                align="center"
+                aria-current={entry.sha === sha ? "true" : undefined}
+                onClick={() => setSelected(entry.sha)}
+              >
+                <UserAvatar name={entry.author.name} size={22} />
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-label text-fg">
+                    {index === 0 ? "Current version" : formatRelative(entry.at)}
                   </span>
-                </ListRow>
-              ))}
-            </div>
-            <div className="min-h-0 min-w-0 flex-1 overflow-y-auto rounded-xl bg-panel px-6 py-5">
-              {body === null ? (
-                <LoadingState>Loading version</LoadingState>
-              ) : (
-                <MarkdownBody
-                  className="markdown markdown-doc"
-                  html={renderMarkdown(body)}
-                />
-              )}
-            </div>
+                  <span className="truncate text-meta text-faint">
+                    {entry.author.name} · {entry.message.split("\n")[0]}
+                  </span>
+                </span>
+              </ListRow>
+            ))}
           </div>
-        )}
-        <Modal.Footer>
-          <Button variant="ghost" onClick={onClose}>
-            Close
-          </Button>
-          <Button
-            variant="primary"
-            disabled={!sha || isLatest || restoring}
-            onClick={() => void restore()}
-          >
-            Restore this version
-          </Button>
-        </Modal.Footer>
-      </Modal.Content>
-    </Modal.Root>
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto rounded-xl bg-panel px-6 py-5">
+            {body === null ? (
+              <LoadingState>Loading version</LoadingState>
+            ) : (
+              <MarkdownBody
+                className="markdown markdown-doc"
+                html={renderMarkdown(body)}
+              />
+            )}
+          </div>
+        </div>
+      )}
+      <Modal.Footer>
+        <Button variant="ghost" onClick={onClose}>
+          Close
+        </Button>
+        <Button
+          variant="primary"
+          disabled={!sha || isLatest || restoring}
+          onClick={() => void restore()}
+        >
+          Restore this version
+        </Button>
+      </Modal.Footer>
+    </>
   );
 }

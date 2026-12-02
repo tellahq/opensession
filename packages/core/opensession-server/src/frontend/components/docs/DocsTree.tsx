@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent } from "react";
+import { useState, type DragEvent } from "react";
 import { z } from "zod";
 import {
   basename,
@@ -94,31 +94,38 @@ export function DocsTree({
   emptyHint?: string;
 }) {
   const [open, setOpen] = useState<Set<string>>(() => readOpen(space));
+  // The folders unfolded, remembered per space. The write is idempotent,
+  // so a repeated updater call does no harm.
+  const updateOpen = (update: (prev: Set<string>) => Set<string>) =>
+    setOpen((prev) => {
+      const next = update(prev);
+      if (next !== prev)
+        try {
+          localStorage.setItem(openKey(space), JSON.stringify([...next]));
+        } catch {}
+      return next;
+    });
+  const unfold = (folder: string) =>
+    updateOpen((prev) =>
+      prev.has(folder) ? prev : new Set([...prev, folder]),
+    );
+  // When another page opens, its ancestors unfold so it is in view; they
+  // can still be folded while it stays open.
+  const [revealed, setRevealed] = useState<string | null>(null);
+  if (activePath !== revealed) {
+    setRevealed(activePath);
+    const folders = activePath ? ancestorFolders(activePath) : [];
+    if (folders.some((folder) => !open.has(folder)))
+      setOpen(new Set([...open, ...folders]));
+  }
   const [renaming, setRenaming] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [confirm, confirmDialog] = useConfirm();
   const tree = buildDocsTree(entries);
 
-  // The open page's ancestors unfold, so it is always in view.
-  useEffect(() => {
-    if (!activePath) return;
-    const folders = ancestorFolders(activePath);
-    if (!folders.length) return;
-    setOpen((prev) => {
-      if (folders.every((folder) => prev.has(folder))) return prev;
-      return new Set([...prev, ...folders]);
-    });
-  }, [activePath]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(openKey(space), JSON.stringify([...open]));
-    } catch {}
-  }, [space, open]);
-
   const toggle = (folder: string) =>
-    setOpen((prev) => {
+    updateOpen((prev) => {
       const next = new Set(prev);
       if (next.has(folder)) next.delete(folder);
       else next.add(folder);
@@ -132,7 +139,7 @@ export function DocsTree({
         folder: node?.entry.type === "folder" ? node.entry.path : null,
         title: "Untitled",
       });
-      if (node) setOpen((prev) => new Set([...prev, node.folder]));
+      if (node) unfold(node.folder);
       refreshDocs(space);
       onOpen(space, page.path);
     } catch {
@@ -143,7 +150,7 @@ export function DocsTree({
   const addFolder = async (node: DocsTreeNode | null) => {
     try {
       await createDocsFolder(space, joinPath(node?.folder ?? "", "New folder"));
-      if (node) setOpen((prev) => new Set([...prev, node.folder]));
+      if (node) unfold(node.folder);
       refreshDocs(space);
     } catch {
       toast("Could not create the folder.", { variant: "error" });
@@ -214,7 +221,7 @@ export function DocsTree({
           toFolder: folder || null,
         });
         refreshDocs();
-        if (into) setOpen((prev) => new Set([...prev, into.folder]));
+        if (into) unfold(into.folder);
         if (activePath === payload.path) onOpen(moved.space, moved.path);
       } catch (error) {
         toast(
@@ -241,7 +248,7 @@ export function DocsTree({
         joinPath(folder, basename(payload.path)),
       );
       refreshDocs(space);
-      if (into) setOpen((prev) => new Set([...prev, into.folder]));
+      if (into) unfold(into.folder);
       if (activePath === payload.path) onOpen(space, moved.path);
     } catch (error) {
       toast(error instanceof Error ? error.message : "Could not move it.", {

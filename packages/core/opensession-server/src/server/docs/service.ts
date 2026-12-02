@@ -136,6 +136,12 @@ export interface DocsServiceHooks {
    * page's new path, or are dropped with the deleted page.
    */
   fence?: (space: string, paths: string[]) => Promise<() => void>;
+  /**
+   * Hold new editors of paths a move is about to create, until the
+   * returned release (after `onMove` or the hand-off), so nobody opens a
+   * copy before it is final.
+   */
+  reserve?: (space: string, paths: string[]) => () => void;
 }
 
 const COMMIT_IDLE_MS = 15_000;
@@ -897,16 +903,21 @@ export class DocsService {
   private async fenced<T>(
     space: string,
     paths: string[],
-    task: () => Promise<T>,
+    task: (reserve: (space: string, paths: string[]) => void) => Promise<T>,
     after: (result: T) => void | Promise<void>,
   ): Promise<T> {
-    const release = (await this.hooks.fence?.(space, paths)) ?? (() => {});
+    const releases = [(await this.hooks.fence?.(space, paths)) ?? (() => {})];
+    // Paths the task is about to create, held the same way until the end.
+    const reserve = (at: string, created: string[]) => {
+      const release = this.hooks.reserve?.(at, created);
+      if (release) releases.push(release);
+    };
     try {
-      const result = await task();
+      const result = await task(reserve);
       await after(result);
       return result;
     } finally {
-      release();
+      for (const release of releases) release();
     }
   }
 
@@ -1065,7 +1076,7 @@ export class DocsService {
     const done = await this.fenced(
       space,
       moved,
-      () =>
+      (reserve) =>
         this.exclusive(space, async () => {
           if (!(await this.exists(space, source)))
             throw new DocsError("Page not found.", 404);
@@ -1084,6 +1095,7 @@ export class DocsService {
                 ? target
                 : targetFolder + p.slice(sourceFolder.length),
             );
+          reserve(space, [...renames.values()]);
           await this.renamePage(space, source, target);
           // Rewrite links everywhere (and the moved pages' own relative links).
           const titleChanged = pageTitle(source) !== pageTitle(target);
@@ -1137,18 +1149,19 @@ export class DocsService {
     const done = await this.fenced(
       space,
       pages,
-      () =>
+      (reserve) =>
         this.exclusive(space, async () => {
           if (!(await this.exists(space, source)))
             throw new DocsError("Folder not found.", 404);
           const unique = await this.uniquePath(space, target, "folder");
+          const renames = new Map<string, string>();
+          for (const p of pages)
+            renames.set(p, unique + p.slice(source.length));
+          reserve(space, [...renames.values()]);
           await mkdir(dirname(this.abs(space, unique)) || "/", {
             recursive: true,
           });
           await rename(this.abs(space, source), this.abs(space, unique));
-          const renames = new Map<string, string>();
-          for (const p of pages)
-            renames.set(p, unique + p.slice(source.length));
           const rewritten = await this.rewriteAll(
             space,
             [...index.keys()],
@@ -1178,6 +1191,28 @@ export class DocsService {
     for (const { path, edit } of done.rewritten)
       this.hooks.onLinkRewrite?.(space, path, edit);
     return done.unique;
+  }
+
+  /**
+   * Take a moved page's copy (and its folder) back out of a space where it
+   * was committed but never pushed, in a local commit of its own.
+   */
+  private async undoCopy(space: string, page: string) {
+    const cwd = this.workDir(space);
+    await rm(this.abs(space, page), { force: true });
+    await rm(this.abs(space, pageFolder(page)), {
+      recursive: true,
+      force: true,
+    });
+    // One path at a time: a folder that never existed fails its pathspec.
+    for (const path of [page, pageFolder(page)])
+      await git(["add", "-A", "--", path], { cwd, check: false });
+    await git(["commit", "-q", "-m", `Undo moving ${pageTitle(page)} here`], {
+      cwd,
+      env: authorEnv(),
+      check: false,
+    });
+    this.state(space).index = null;
   }
 
   /**
@@ -1249,7 +1284,7 @@ export class DocsService {
     const done = await this.fenced(
       space,
       moved,
-      async () => {
+      async (reserve) => {
         // Both spaces stay locked from the copy to the source's removal
         // (in a fixed order, so two opposite moves cannot deadlock): an
         // upload or save to the source in between would be deleted with it
@@ -1264,6 +1299,13 @@ export class DocsService {
               basename(clean),
             );
             const unique = await this.uniquePath(toSpace, wanted, "page");
+            const from = pageFolder(clean);
+            const to = pageFolder(unique);
+            for (const p of moved)
+              renames.set(p, p === clean ? unique : to + p.slice(from.length));
+            // Nobody opens the copy until the hand-off has put the moved
+            // edits in it (or the move is undone).
+            reserve(toSpace, [...renames.values()]);
             await mkdir(dirname(this.abs(toSpace, unique)) || "/", {
               recursive: true,
             });
@@ -1282,10 +1324,6 @@ export class DocsService {
                 });
                 throw error;
               });
-            const from = pageFolder(clean);
-            const to = pageFolder(unique);
-            for (const p of moved)
-              renames.set(p, p === clean ? unique : to + p.slice(from.length));
             for (const [oldPath, newPath] of renames) {
               const text = await readFile(
                 this.abs(toSpace, newPath),
@@ -1319,10 +1357,21 @@ export class DocsService {
                   author,
                 );
               } catch (error) {
-                // A commit made but not pushed is kept: the next commit
-                // pushes it.
-                if ((await head().catch(() => before)) === before) throw error;
-                console.warn(`[docs] push failed for ${toSpace}:`, error);
+                const made = (await head().catch(() => before)) !== before;
+                if (made && committed) {
+                  // The copy already reached the bare repository; these are
+                  // later edits, kept in a local commit that the next sync
+                  // pushes (syncFromBare pushes whatever is ahead).
+                  console.warn(`[docs] push failed for ${toSpace}:`, error);
+                  committed = true;
+                  return;
+                }
+                // The copy never reached the bare repository, so the move
+                // has not happened: take the copy back out in a local
+                // commit (pushed with the first one later, a no-op for the
+                // space) and fail, keeping the source and its edits.
+                if (made) await this.undoCopy(toSpace, unique);
+                throw error;
               }
               committed = true;
             };
@@ -1637,13 +1686,19 @@ export class DocsService {
     await this.flushCommits(space);
     const changed = await this.exclusive(space, async () => {
       const files = await this.mergeRemote(space);
-      if (files.length) {
+      // Push what the bare repository lacks: a merge, or a commit whose
+      // push failed earlier (a briefly locked ref), which would otherwise
+      // stay local until the next edit.
+      const ahead = await git(["rev-list", "--count", "origin/main..HEAD"], {
+        cwd: this.workDir(space),
+        check: false,
+      });
+      if (files.length || Number(ahead.stdout.trim()) > 0)
         await git(["push", "-q", "origin", "HEAD:main"], {
           cwd: this.workDir(space),
           check: false,
         });
-        this.state(space).index = null;
-      }
+      if (files.length) this.state(space).index = null;
       return files;
     });
     for (const file of changed) {

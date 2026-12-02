@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "../../ui/button";
 import { Textarea } from "../../ui/input";
 import { Modal } from "../../ui/modal";
@@ -24,46 +24,66 @@ export function SourceEditDialog({
   onSave: (value: string) => void;
   onClose: () => void;
 }) {
-  const [value, setValue] = useState(initial);
-  useEffect(() => {
-    if (open) setValue(initial);
-  }, [open, initial]);
   return (
     <Modal.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Modal.Content width="lg">
         <Modal.Header title={title} description={description} />
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onSave(value);
-          }}
-        >
-          <Textarea
-            autoFocus
-            rows={6}
-            value={value}
-            placeholder={placeholder}
-            spellCheck={false}
-            onChange={(event) => setValue(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-                event.preventDefault();
-                onSave(value);
-              }
-            }}
-            className="font-mono"
-          />
-          <Modal.Footer>
-            <Button variant="ghost" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary">
-              Save
-            </Button>
-          </Modal.Footer>
-        </form>
+        <SourceForm
+          initial={initial}
+          placeholder={placeholder}
+          onSave={onSave}
+          onClose={onClose}
+        />
       </Modal.Content>
     </Modal.Root>
+  );
+}
+
+/** The field, mounted while the dialog is open: each opening starts from
+ *  the block's current source. */
+function SourceForm({
+  initial,
+  placeholder,
+  onSave,
+  onClose,
+}: {
+  initial: string;
+  placeholder?: string;
+  onSave: (value: string) => void;
+  onClose: () => void;
+}) {
+  const [value, setValue] = useState(initial);
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave(value);
+      }}
+    >
+      <Textarea
+        autoFocus
+        rows={6}
+        value={value}
+        placeholder={placeholder}
+        spellCheck={false}
+        onChange={(event) => setValue(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+            event.preventDefault();
+            onSave(value);
+          }
+        }}
+        className="font-mono"
+      />
+      <Modal.Footer>
+        <Button variant="ghost" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button type="submit" variant="primary">
+          Save
+        </Button>
+      </Modal.Footer>
+    </form>
   );
 }

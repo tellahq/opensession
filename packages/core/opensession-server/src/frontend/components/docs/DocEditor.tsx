@@ -1,12 +1,14 @@
 import type { Editor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useEffect, useRef, useState } from "react";
+import { useSWRConfig } from "swr";
 import type { DocsTreeEntry } from "../../../shared/docs/types";
 import { parseMarkdown } from "../../../shared/docs/markdown";
 import { pageTitle, resolveLink } from "../../../shared/docs/paths";
 import {
   createDocsPage,
   docsFileUrl,
+  docsKeys,
   refreshDocs,
   resolveDocsLink,
   searchDocs,
@@ -75,10 +77,16 @@ export function DocEditor({
   const [slash] = useState(() => createSuggestionStore<DocBlock>());
   const [pageLinks] = useState(() => createSuggestionStore<PageLinkItem>());
   const [sourceEdit, setSourceEdit] = useState<SourceEdit | null>(null);
-  const entriesRef = useRef(entries);
-  useEffect(() => {
-    entriesRef.current = entries;
-  }, [entries]);
+  // The `[[` picker runs in the editor, made once per page: it reads the
+  // space's latest pages from the cache, not the first render's.
+  const { cache } = useSWRConfig();
+  const targetFor = (path: string) => {
+    const latest: DocsTreeEntry[] | undefined = cache.get(
+      docsKeys.tree(space),
+    )?.data;
+    return wikiTarget(latest ?? entries, path);
+  };
+  const searchFailed = useRef(false);
   const resolveCache = useRef(new Map<string, Promise<string | null>>());
 
   const pagePath = () => provider.path;
@@ -158,7 +166,19 @@ export function DocEditor({
   };
 
   const findPages = async (query: string): Promise<PageLinkItem[]> => {
-    const hits = await searchDocs(query, { space, limit: 8 }).catch(() => []);
+    const hits = await searchDocs(query, { space, limit: 8 }).then(
+      (found) => {
+        searchFailed.current = false;
+        return found;
+      },
+      () => {
+        // Say so once, not on every keystroke while it stays down.
+        if (!searchFailed.current)
+          toast("Could not search pages.", { variant: "error" });
+        searchFailed.current = true;
+        return [];
+      },
+    );
     const items: PageLinkItem[] = hits
       .filter((hit) => hit.path !== pagePath())
       .map((hit) => ({
@@ -166,7 +186,7 @@ export function DocEditor({
         title: hit.title,
         path: hit.path,
         icon: hit.icon,
-        target: wikiTarget(entriesRef.current, hit.path),
+        target: targetFor(hit.path),
       }));
     const title = query.trim();
     if (
@@ -224,6 +244,8 @@ export function DocEditor({
       },
       immediatelyRender: true,
       shouldRerenderOnTransaction: false,
+      onCreate: ({ editor: created }) => onEditorReady?.(created),
+      onDestroy: () => onEditorReady?.(null),
     },
     [provider],
   );
@@ -244,11 +266,6 @@ export function DocEditor({
         "noopener,noreferrer",
       );
   };
-
-  useEffect(() => {
-    onEditorReady?.(editor);
-    return () => onEditorReady?.(null);
-  }, [editor, onEditorReady]);
 
   // Who I am, for everyone else's cursors.
   useEffect(() => {

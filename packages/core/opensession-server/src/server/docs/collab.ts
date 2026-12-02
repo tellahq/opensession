@@ -128,6 +128,7 @@ export class DocsCollab {
         this.handOff(space, paths, write, commit),
       onRemove: (space, path) => this.remove(space, path),
       fence: (space, paths) => this.fence(space, paths),
+      reserve: (space, paths) => this.reserve(space, paths),
     };
   }
 
@@ -489,6 +490,36 @@ export class DocsCollab {
   }
 
   /**
+   * Hold new editors of these paths until the returned release, whether or
+   * not the pages exist yet: a move reserves the paths it is about to
+   * create, so nobody opens a copy that is not final (a room started from
+   * it would later save its stale snapshot over the moved edits).
+   */
+  reserve(space: string, paths: string[]): () => void {
+    const keys = paths.map((path) => roomKey(space, path));
+    for (const key of keys) {
+      const gate = this.pathFences.get(key);
+      if (gate) {
+        gate.count++;
+        continue;
+      }
+      const { promise, resolve } = Promise.withResolvers<void>();
+      this.pathFences.set(key, { count: 1, done: promise, release: resolve });
+    }
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      for (const key of keys) {
+        const gate = this.pathFences.get(key);
+        if (!gate || --gate.count) continue;
+        this.pathFences.delete(key);
+        gate.release();
+      }
+    };
+  }
+
+  /**
    * Save these pages' rooms and hold every frame that arrives until the
    * returned release, so a move or delete works on a final state and no
    * save of the old path lands while it runs. The caller re-keys or
@@ -501,24 +532,10 @@ export class DocsCollab {
       (room) => room.space === space && wanted.has(room.path),
     );
     for (const room of rooms) room.fences++;
-    const keys = paths.map((path) => roomKey(space, path));
-    for (const key of keys) {
-      const gate = this.pathFences.get(key);
-      if (gate) {
-        gate.count++;
-        continue;
-      }
-      const { promise, resolve } = Promise.withResolvers<void>();
-      this.pathFences.set(key, { count: 1, done: promise, release: resolve });
-    }
+    const unreserve = this.reserve(space, paths);
     await Promise.all(rooms.map((room) => this.save(room)));
     return () => {
-      for (const key of keys) {
-        const gate = this.pathFences.get(key);
-        if (!gate || --gate.count) continue;
-        this.pathFences.delete(key);
-        gate.release();
-      }
+      unreserve();
       for (const room of rooms) {
         room.fences--;
         if (room.fences) continue;

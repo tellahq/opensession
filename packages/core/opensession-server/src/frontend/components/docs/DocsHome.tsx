@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import useSWR from "swr";
 import type { DocsSpaceInfo } from "../../../shared/docs/types";
 import {
@@ -230,14 +230,9 @@ function SearchResults({
   spaces: DocsSpaceInfo[];
   onOpen: (space: string, path: string) => void;
 }) {
-  const [debounced, setDebounced] = useState(query);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(query), 150);
-    return () => clearTimeout(timer);
-  }, [query]);
   const hits = useSWR(
-    debounced.trim() ? `docs:search:${debounced}` : null,
-    () => searchDocs(debounced, { limit: 40 }),
+    query.trim() ? `docs:search:${query}` : null,
+    () => searchDocs(query, { limit: 40 }),
     {
       keepPreviousData: true,
     },
@@ -281,6 +276,16 @@ export function DocsHome({
 }) {
   const [tab, setTab] = useState<Tab>("recent");
   const [query, setQuery] = useState("");
+  // What is searched: the query once typing pauses.
+  const [search, setSearch] = useState("");
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const changeQuery = (next: string) => {
+    setQuery(next);
+    clearTimeout(searchTimer.current);
+    searchTimer.current = setTimeout(() => setSearch(next), 150);
+  };
   const privateSpace = spaces.find((s) => s.kind === "personal");
   const teamSpace = spaces.find((s) => s.kind === "team");
 
@@ -324,12 +329,12 @@ export function DocsHome({
             />
             <Input
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => changeQuery(event.target.value)}
               placeholder="Search pages"
               aria-label="Search pages"
               className="w-full pl-10"
               onKeyDown={(event) => {
-                if (event.key === "Escape") setQuery("");
+                if (event.key === "Escape") changeQuery("");
               }}
             />
           </div>
@@ -357,7 +362,7 @@ export function DocsHome({
     >
       <div className="pb-12">
         {query.trim() ? (
-          <SearchResults query={query} spaces={spaces} onOpen={onOpen} />
+          <SearchResults query={search} spaces={spaces} onOpen={onOpen} />
         ) : tab === "recent" ? (
           <Recent spaces={spaces} onOpen={onOpen} />
         ) : tab === "pages" ? (
