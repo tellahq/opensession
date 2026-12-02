@@ -359,8 +359,11 @@ and keep the newest wording when a later ruling replaces an older one.
   `messageMarker` / `answerMarker` (`ui/markers.stylex.ts`).
 - A settled message's action row (a person's time, copy, edit and ⋯; an
   answer's duration, copy, react, comment and ⋯) shows with the message's
-  hover, as in ChatGPT. Keyboard focus and an open menu keep it up; touch
-  screens always show it. An unsent message's edit and delete, an answer's
+  hover, as in ChatGPT. It fades in after the pointer rests for
+  `motion.hoverIntent` (120ms), so a sweep down the transcript lights
+  nothing, and fades out a step slower; its time or duration is
+  `tint.faint75`, a shade under the icons. Keyboard focus and an open menu
+  keep it up; touch screens always show it. An unsent message's edit and delete, an answer's
   file and asset chips, and reactions stay on the page. (2026-12-02)
 
 ### Popups and overlays
