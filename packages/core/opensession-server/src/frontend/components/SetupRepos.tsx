@@ -1646,8 +1646,8 @@ const styles = stylex.create({
     fontSize: text.itemTitle,
     fontWeight: weight.bold,
   },
-  letterFill: (background: string, ink: string) => ({
-    background,
+  letterFill: (fill: string, ink: string) => ({
+    backgroundImage: fill,
     color: ink,
   }),
   pick: {

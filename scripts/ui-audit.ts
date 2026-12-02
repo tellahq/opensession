@@ -168,6 +168,17 @@ const RAW_LITERAL =
  * on a sized property (other than 0) or a string carrying a unit or a colour.
  * Every one of them belongs in ui/tokens.stylex.ts as a named step.
  */
+/** A `background` shorthand in `stylex.create` or `stylex.keyframes`: StyleX
+ *  0.19 emits no rule for it at all, so the fill silently never paints. */
+export function countStylexBackgroundShorthands(source: string): number {
+  const code = stripComments(source);
+  let n = 0;
+  for (const call of ["stylex.create", "stylex.keyframes"])
+    for (const body of callBodies(code, call))
+      n += occurrences(body, /(?<![\w-])["']?background["']?\s*:/g);
+  return n;
+}
+
 export function countStylexRawValues(source: string): number {
   let n = 0;
   for (const body of callBodies(stripComments(source), "stylex.create")) {
@@ -605,6 +616,12 @@ const SIGNALS: Signal[] = [
     // own `lib/<area>.stylex.ts` for geometry only that area measures.
     exempt: [/\.stylex\.ts$/],
     count: countStylexRawValues,
+  },
+  {
+    id: "stylex-background-shorthand",
+    instead:
+      "the longhands (backgroundColor, backgroundImage, backgroundSize …): StyleX drops `background`",
+    count: countStylexBackgroundShorthands,
   },
   {
     id: "button-restyle",
