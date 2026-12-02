@@ -281,6 +281,24 @@ export function slackFileUrl(raw: string | null): string | undefined {
 
 /** The demo instance's Slack sidebar: a few channels and people. */
 /** The demo's people, for their profile cards. */
+function rosterPerson(
+  id: string,
+  name: string,
+  presence: "active" | "away",
+  status: { statusEmoji?: string; statusText?: string } = {},
+): SlackPerson {
+  return {
+    id,
+    name,
+    tz: "Europe/Amsterdam",
+    tzOffset: 3600,
+    presence,
+    isBot: false,
+    deleted: false,
+    ...status,
+  };
+}
+
 function demoPerson(userId: string): SlackPerson | undefined {
   const people: Record<string, SlackPerson> = {
     UDEMOADA: {
@@ -327,6 +345,17 @@ function demoPerson(userId: string): SlackPerson | undefined {
       isBot: false,
       deleted: false,
     },
+    // The demo's people directory (the "@" list, People search).
+    UDEMO0001: rosterPerson("UDEMO0001", "Alex Kim", "away"),
+    UDEMO0002: rosterPerson("UDEMO0002", "Jamie Rivera", "active", {
+      statusEmoji: "🗓️",
+      statusText: "In meetings",
+    }),
+    UDEMO0003: rosterPerson("UDEMO0003", "Morgan Lee", "active"),
+    UDEMO0004: rosterPerson("UDEMO0004", "Sam Patel", "away", {
+      statusEmoji: "🌴",
+      statusText: "Out until Monday",
+    }),
   };
   const person = people[userId];
   if (userId !== "UDEMOYOU" || !person) return person;
