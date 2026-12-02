@@ -345,7 +345,10 @@ const styles = stylex.create({
       default: space.s14,
       [media.phone]: { default: geometry.pagePadBottom, [KB_OPEN]: space.s8 },
     },
-    background: transcript.inputFill,
+    backgroundImage: transcript.inputFill,
+    backgroundPosition: transcript.inputFillPosition,
+    backgroundSize: transcript.inputFillSize,
+    backgroundRepeat: "no-repeat",
     "::before": {
       content: "''",
       pointerEvents: "none",

@@ -120,6 +120,18 @@ export interface ChannelMessage {
   pinned?: boolean;
   /** A thread reply also sent to the channel. */
   broadcast?: boolean;
+  /** Slack's "joined the channel" line, shown dim. */
+  joined?: boolean;
+  /** Who else joined right after, folded into this one line. */
+  joinedOthers?: string[];
+  /** A Slack huddle: when it ran and who joined (the first few by name). */
+  huddle?: {
+    startedAt: number;
+    /** Absent while it is still going. */
+    endedAt?: number;
+    count: number;
+    people: { name: string; avatarUrl?: string }[];
+  };
   /** An app's own layout, shown in place of the text. */
   blocks?: RichBlock[];
   /** App cards, link previews and shared messages under the text. */

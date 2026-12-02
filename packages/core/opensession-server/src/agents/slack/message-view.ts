@@ -13,11 +13,14 @@ import {
   richTextIds,
 } from "./rich-text";
 import { resolveSlackUser } from "./slack-api";
+import { huddleRoomOf } from "../../shared/slack-huddle";
 
 /** Message subtypes a channel shows besides plain messages. Joins, topic
  *  changes and the like stay out. */
 export const SHOWN_SUBTYPES = new Set([
   "bot_message",
+  "huddle_thread",
+  "channel_join",
   "thread_broadcast",
   "file_share",
   "me_message",
@@ -298,7 +301,28 @@ export async function messageConverter(
   return async (m, opts = {}) => {
     if (m?.type !== "message") return null;
     if (m.subtype && !SHOWN_SUBTYPES.has(m.subtype)) return null;
+    // Someone joined: one dim line, as Slack draws it.
+    const joined = m.subtype === "channel_join";
     const files = messageFiles(m.files);
+    // A huddle: when it ran and who joined, the first few by name.
+    const room =
+      m.subtype === "huddle_thread" ? huddleRoomOf(m.room) : undefined;
+    const huddle = room
+      ? {
+          startedAt: room.startedAt,
+          ...(room.endedAt ? { endedAt: room.endedAt } : {}),
+          count: room.people.length,
+          people: await Promise.all(
+            room.people.slice(0, 4).map(async (id) => {
+              const u = await resolveSlackUser(id).catch(() => ({
+                name: id,
+                avatarUrl: undefined,
+              }));
+              return { name: u.name, avatarUrl: u.avatarUrl };
+            }),
+          ),
+        }
+      : undefined;
     // A group mention without its handle: the workspace's groups.
     const groups =
       caller && grantToken && /<!subteam\^[A-Z0-9]+>/.test(String(m.text))
@@ -318,10 +342,17 @@ export async function messageConverter(
       !blocks.length && isRichTextOnly(m.blocks)
         ? await richTextOf(m.blocks, m.text)
         : [];
-    if (!m.text && !files.length && !blocks.length && !attachments.length)
+    if (
+      !m.text &&
+      !files.length &&
+      !blocks.length &&
+      !attachments.length &&
+      !huddle &&
+      !joined
+    )
       return null;
     const text =
-      m.text && !blocks.length
+      m.text && !blocks.length && !joined
         ? await renderSlackText(m.text, emojify, groups)
         : "";
     const thread =
@@ -354,6 +385,8 @@ export async function messageConverter(
         ? { pinned: true }
         : {}),
       ...(m.subtype === "thread_broadcast" ? { broadcast: true } : {}),
+      ...(huddle ? { huddle } : {}),
+      ...(joined ? { joined: true } : {}),
     };
     // User-first: app-relayed posts carry BOTH user and bot_id (a person's
     // own message via an app); the person wins, or their posts render as
@@ -362,7 +395,7 @@ export async function messageConverter(
       const u = await resolveSlackUser(m.user);
       // The reader's own message: they may edit or delete it.
       const own =
-        selfId && m.user === selfId
+        selfId && m.user === selfId && !joined
           ? { mine: true, source: editableSource(String(m.text || "")) }
           : {};
       return {

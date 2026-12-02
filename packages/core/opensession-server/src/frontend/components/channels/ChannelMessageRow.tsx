@@ -9,6 +9,7 @@ import { fetchSlackUsers } from "../../lib/api/shipped-changes";
 import { fetchPermalink, fileSrc } from "../../lib/api/slack-channels";
 import { openLightbox } from "../../lib/media-lightbox";
 import {
+  alsoJoined,
   fullDate,
   messageTime,
   reactionLook,
@@ -51,6 +52,7 @@ import {
   IconCopy,
   IconDotsVertical,
   IconArrowRight,
+  IconHeadphones,
   IconLink,
   IconMail,
   IconForward,
@@ -80,8 +82,10 @@ import type { EmojiEntry } from "../../lib/emoji";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
 import { SlackText } from "./SlackText";
+import { huddleLength } from "../../../shared/slack-huddle";
 
 const JUMP_GLYPH = <IconArrowRight size={22} />;
+const HUDDLE_GLYPH = <IconHeadphones size={20} aria-hidden />;
 /** Slack's quick reactions, first in a message's long-press menu. */
 const QUICK_REACTIONS: ReadonlyArray<readonly [name: string, char: string]> = [
   ["+1", "\u{1F44D}"],
@@ -627,7 +631,17 @@ export function ChannelMessageRow({
           {message.broadcast && (
             <div {...stylex.props(styles.note)}>Replied to a thread</div>
           )}
-          {editing && onSaveEdit && onCancelEdit ? (
+          {message.joined ? (
+            <span {...stylex.props(styles.joined)}>
+              <span {...stylex.props(styles.joinedName)}>
+                {message.userName}
+              </span>{" "}
+              joined the channel.
+              {message.joinedOthers?.length
+                ? ` ${alsoJoined(message.joinedOthers)}`
+                : ""}
+            </span>
+          ) : editing && onSaveEdit && onCancelEdit ? (
             <MessageEditor
               source={message.source ?? ""}
               onSave={onSaveEdit}
@@ -645,12 +659,19 @@ export function ChannelMessageRow({
               )}
             </>
           )}
-          {!!message.blocks?.length && <RichBlocks blocks={message.blocks} />}
+          {message.huddle && <HuddleCard huddle={message.huddle} />}
+          {!!message.blocks?.length && (
+            <LongText>
+              <RichBlocks blocks={message.blocks} />
+            </LongText>
+          )}
           {!!message.files?.length && (
             <Files files={message.files} onOpenImage={onOpenImage} />
           )}
           {!!message.attachments?.length && (
-            <RichAttachments attachments={message.attachments} />
+            <LongText>
+              <RichAttachments attachments={message.attachments} />
+            </LongText>
           )}
           {!!message.reactions?.length && (
             <Reactions
@@ -807,8 +828,55 @@ export function ChannelMessageRow({
 // The message row's hover and focus reveal its gutter time, the add-
 // reaction pill and the action bar (a touch screen shows the pill and uses a
 // long press for the rest), through `channelMessageMarker`.
+/** Slack's huddle card: whether it is still going or how long it ran, and
+ *  the faces of who joined. Its thread holds what was said and shared. */
+function HuddleCard({
+  huddle,
+}: {
+  huddle: NonNullable<ChannelMessage["huddle"]>;
+}) {
+  const live = huddle.endedAt === undefined;
+  const more = huddle.count - huddle.people.length;
+  return (
+    <div {...stylex.props(styles.huddle)}>
+      <span {...stylex.props(styles.huddleGlyph, live && styles.huddleLive)}>
+        {HUDDLE_GLYPH}
+      </span>
+      <span {...stylex.props(styles.huddleText)}>
+        <span {...stylex.props(styles.huddleTitle)}>
+          {live ? "Huddle happening now" : "Huddle ended"}
+        </span>
+        <span {...stylex.props(styles.huddleMeta)}>
+          {live
+            ? `Started ${new Date(huddle.startedAt * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+            : `Lasted ${huddleLength(huddle.startedAt, huddle.endedAt ?? huddle.startedAt).toLowerCase()}`}
+          {huddle.count > 0 &&
+            ` · ${huddle.count} ${huddle.count === 1 ? "person" : "people"}`}
+        </span>
+      </span>
+      {huddle.people.length > 0 && (
+        <span {...stylex.props(styles.huddleFaces)} aria-hidden>
+          {huddle.people.map((person, index) => (
+            <UserAvatar
+              key={index}
+              name={person.name}
+              image={person.avatarUrl}
+              size={24}
+              style={{ borderRadius: radius.md }}
+            />
+          ))}
+          {more > 0 && (
+            <span {...stylex.props(styles.huddleMore)}>+{more}</span>
+          )}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /**
- * Slack folds a very long message to its first screenful with "Show more".
+ * Slack folds a very long message, or an app's long card, to its first
+ * screenful with "Show more".
  * The text keeps its height cap until opened; the toggle shows only when
  * the text runs past it.
  */
@@ -1106,7 +1174,65 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
   },
-  replyFaces: { display: "flex", gap: space.s4 },
+  replyFaces: { display: "flex", alignItems: "center", gap: space.s4 },
+  joined: { color: color.dim },
+  joinedName: { fontWeight: weight.bold, color: color.fg },
+  huddle: {
+    marginTop: space.s4,
+    display: "flex",
+    width: "100%",
+    maxWidth: channelScale.repliesMaxWidth,
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s12,
+    padding: space.s12,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: stroke.hairline,
+    borderStyle: "solid",
+    borderColor: color.line,
+  },
+  huddleGlyph: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    width: space.s32,
+    height: space.s32,
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.hover,
+    color: color.dim,
+  },
+  huddleLive: { backgroundColor: color.greenSoft, color: color.green },
+  huddleText: {
+    display: "flex",
+    flex: "1 1 0%",
+    minWidth: 0,
+    flexDirection: "column",
+  },
+  huddleTitle: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontWeight: weight.bold,
+    color: color.fg,
+  },
+  huddleMeta: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    color: color.dim,
+  },
+  /** Who joined; on a phone the count in the meta line stands in. */
+  huddleFaces: {
+    display: { default: "flex", [media.phone]: "none" },
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s4,
+  },
+  huddleMore: { fontSize: text.label, color: color.dim },
   replyCount: { fontWeight: weight.bold, color: color.link },
   replyLast: {
     overflow: "hidden",

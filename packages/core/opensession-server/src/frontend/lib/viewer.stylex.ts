@@ -23,9 +23,10 @@ export const transcript = stylex.defineConsts({
   /** The composer band rises over the transcript by its own overlap. */
   inputOverlap: "calc(-1 * var(--session-under))",
   /** The band's solid fill, leaving an overlay scrollbar's 14px gutter
-   *  unpainted. */
-  inputFill:
-    "linear-gradient(var(--bg), var(--bg)) left bottom / calc(100% - 14px) calc(100% - var(--session-under)) no-repeat",
+   *  unpainted: one gradient layer, sized and pinned bottom left. */
+  inputFill: "linear-gradient(var(--bg), var(--bg))",
+  inputFillPosition: "left bottom",
+  inputFillSize: "calc(100% - 14px) calc(100% - var(--session-under))",
   /** The fade above the composer: from 32px above the box down to its edge,
    *  short of the scrollbar's 14px gutter. */
   inputFadeTop: "-32px",
