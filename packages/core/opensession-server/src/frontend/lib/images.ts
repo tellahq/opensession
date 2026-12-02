@@ -1,5 +1,6 @@
 /** Shared helpers for attaching pasted/dropped images to a composer/form. */
 
+import { z } from "zod";
 import { BASE_PATH } from "./base";
 
 export function readFileAsDataUrl(file: Blob): Promise<string> {
@@ -474,27 +475,23 @@ export function isPlayableVideo(name: string, type?: string): boolean {
 
 /** A staged attachment as a queue receipt or outbox item carries it: the
  *  wire types it `unknown`, so read only the fields a preview needs. */
-export interface AttachedFileRef {
-  name: string;
-  path?: string;
-  type?: string;
-}
+const attachedFileRefSchema = z.object({
+  name: z.string().min(1),
+  path: z.string().optional().catch(undefined),
+  type: z.string().optional().catch(undefined),
+});
+export type AttachedFileRef = z.infer<typeof attachedFileRefSchema>;
 
-export function attachedFileRefs(files: unknown): AttachedFileRef[] {
-  if (!Array.isArray(files)) return [];
-  return files.flatMap((f): AttachedFileRef[] => {
-    if (!f || typeof f !== "object") return [];
-    const { name, path, type } = f as Record<string, unknown>;
-    if (typeof name !== "string" || !name) return [];
-    return [
-      {
-        name,
-        path: typeof path === "string" ? path : undefined,
-        type: typeof type === "string" ? type : undefined,
-      },
-    ];
-  });
-}
+/** Every readable file ref in a queue item's `files`; anything else drops. */
+export const attachedFileRefsSchema = z
+  .array(z.unknown())
+  .catch([])
+  .transform((items) =>
+    items.flatMap((item) => {
+      const ref = attachedFileRefSchema.safeParse(item);
+      return ref.success ? [ref.data] : [];
+    }),
+  );
 
 /** What a file chip's second line says about the file. */
 export function attachmentKind(name: string, type?: string): string {

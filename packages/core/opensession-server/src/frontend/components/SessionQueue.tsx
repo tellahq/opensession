@@ -3,7 +3,7 @@ import { isGitHubAttribution } from "@tellahq/opensession-protocol/notices";
 import { pastedTextLineLabel } from "@tellahq/opensession-protocol/pasted-text";
 import { Reorder } from "motion/react";
 import type { TranscriptEntry } from "../lib/types";
-import { attachedFileRefs } from "../lib/images";
+import { attachedFileRefsSchema } from "../lib/images";
 import {
   queueAttribution,
   classifyQueuedContent,
@@ -216,7 +216,7 @@ function QueueContent({
       ? `Pasted text ${pastedTextLineLabel(pasted[0]!)}`
       : `${pasted.length} pasted texts`
     : null;
-  const files = attachedFileRefs(item.files);
+  const files = attachedFileRefsSchema.parse(item.files ?? []);
   const firstFile = files[0];
   const isReview = classified.notice?.kind === "review-handoff";
   const from = isReview ? null : queueAttribution(classified, currentUser);
