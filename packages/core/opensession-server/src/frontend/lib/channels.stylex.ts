@@ -34,8 +34,8 @@ export const inboxScale = stylex.defineConsts({
 
 /** The popover's list: its rows take the menu's row shape inside it. */
 export const inboxPopupListMarker = stylex.defineMarker();
-/** An inbox row's `<li>`: its last-child and next-sibling state hides the
- *  row's separator. */
+/** An inbox row's `<li>`: its first-child and previous-sibling state hides
+ *  the row's separator. */
 export const inboxRowItemMarker = stylex.defineMarker();
 /** An inbox row: its hover and focus fade the time for Done, and its
  *  `data-unread` sets the title a weight up. */
