@@ -1,4 +1,5 @@
 import { Input } from "../ui/input";
+import { useManagesOrganization } from "./UserPicker";
 import { IntegrationsSection } from "./settings/IntegrationsSection";
 import { GITHUB_APP_GRANT_PERMISSIONS } from "../../shared/github-app-permissions";
 import React, {
@@ -397,6 +398,7 @@ export function Connections({
    *  (settings/YourAccounts.tsx; passed in, since it imports from here). */
   yours?: React.ReactNode;
 }) {
+  const managesOrganization = useManagesOrganization();
   const [data, setData] = useState<ConnectionsData | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
@@ -536,6 +538,16 @@ export function Connections({
       setRemoveError(errorMessage(cause, `Could not update ${server.name}`));
     }
   }
+
+  // The workspace's apps and servers are an admin's to change; a Member
+  // gets the page for their own sign-ins.
+  if (!managesOrganization)
+    return (
+      <SettingsPanel>
+        <SettingsHeader title="Connections" />
+        {yours}
+      </SettingsPanel>
+    );
 
   return (
     <SettingsPanel>

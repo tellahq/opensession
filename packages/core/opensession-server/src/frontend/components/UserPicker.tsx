@@ -301,6 +301,9 @@ export interface AuthStatus {
   reconnectRequired?: boolean;
   login?: string;
   name?: string;
+  /** The viewer's role (server/roles.ts); null for a signed-in principal
+   *  that is not on the roster, absent from a server that predates roles. */
+  role?: "owner" | "admin" | "member" | null;
 }
 
 // Shared auth state: UserGate fetches /api/auth/status once on load; other
@@ -331,6 +334,15 @@ export function useAuthStatus(): AuthStatus | null {
     return () => window.removeEventListener(AUTH_STATUS_EVENT, handler);
   }, []);
   return status;
+}
+
+/** Whether the viewer manages the organization: an Owner or an Admin, or
+ *  anyone on a server that predates roles or has not answered yet. The
+ *  server refuses a Member's admin-only change either way; this only
+ *  decides what to show. */
+export function useManagesOrganization(): boolean {
+  const role = useAuthStatus()?.role;
+  return role === undefined || role === "owner" || role === "admin";
 }
 
 /** Sign out of the GitHub web session and return to the sign-in screen. */

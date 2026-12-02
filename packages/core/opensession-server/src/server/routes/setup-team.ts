@@ -25,6 +25,7 @@ import { randomUUID } from "crypto";
 import {
   JOINING_ROLE,
   addRoleError,
+  canManage,
   isMemberRole,
   memberRole,
   roleChangeError,
@@ -523,6 +524,16 @@ export async function handleSetupTeamRoutes(
             { status: 404 },
           );
         }
+        // A Member edits only their own entry; others are an admin's.
+        const roster = parsedTeam(team);
+        const self =
+          viewerMember(ctx.authUser ?? null, roster)?.name.toLowerCase() ===
+          targetName;
+        if (!self && !canManage(viewerRole(ctx.authUser ?? null, roster)))
+          return Response.json(
+            { error: "Only an admin can change other members." },
+            { status: 403 },
+          );
         const merged: MemberPatch = { ...team[idx] };
         for (const [key, value] of Object.entries(body)) {
           if (value === null) delete merged[key];
