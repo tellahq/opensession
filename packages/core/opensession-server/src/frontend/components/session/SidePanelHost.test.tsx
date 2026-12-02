@@ -22,7 +22,7 @@ function render(
       available
       open
       onOpenChange={noop}
-      resizeHandle={null}
+      onResizeStart={() => {}}
       hasWorkspace
       page={page}
       onPageChange={noop}

@@ -141,8 +141,10 @@ export const sessionPanel = stylex.create({
     animationTimingFunction: motion.ease,
   },
 
-  /** The panel's left-edge drag handle (useSidePanel): a 2px line that
-   *  lights under the pointer, and stays lit while the drag runs. */
+  /** The panel's left-edge drag handle (PanelEdgeHandle): a 2px line that
+   *  lights under the pointer, and stays lit while the drag runs. The new
+   *  layout drags the panel by the gap before it instead (PanelGap), so the
+   *  edge has none while the gap shows. */
   resize: {
     position: "absolute",
     top: 0,
@@ -151,7 +153,14 @@ export const sessionPanel = stylex.create({
     height: "100%",
     width: space.s8,
     cursor: "col-resize",
-    display: { default: null, [media.phone]: "none" },
+    display: {
+      default: null,
+      [media.phone]: "none",
+      [workspaceMedia.paneWide]: {
+        default: null,
+        [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: "none",
+      },
+    },
     "::after": {
       content: '""',
       position: "absolute",

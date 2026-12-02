@@ -75,7 +75,7 @@ import {
 import { ShellPanel } from "../TerminalPanel";
 import { Button } from "../../ui/button";
 import { TabSelect } from "../../ui/tabs";
-import { PanelGap } from "./PanelGap";
+import { PanelEdgeHandle, PanelGap } from "./PanelGap";
 import { SidePanelToggle } from "./SidePanelToggle";
 
 interface SidePanelHostProps {
@@ -93,7 +93,8 @@ interface SidePanelHostProps {
   onClose?: () => void;
   portalTarget?: HTMLElement | null;
   style?: CSSProperties;
-  resizeHandle: ReactNode;
+  /** Starts a drag of the panel's width (useSidePanel). */
+  onResizeStart: (e: React.MouseEvent<HTMLElement>) => void;
   hasWorkspace: boolean;
   page: SidePanelPage;
   onPageChange: (page: SidePanelPage) => void;
@@ -260,7 +261,7 @@ export function SidePanelHost({
   onClose,
   portalTarget,
   style,
-  resizeHandle,
+  onResizeStart,
   hasWorkspace,
   page,
   onPageChange,
@@ -560,7 +561,10 @@ export function SidePanelHost({
       {!isPhone && available && open && (
         <>
           <div className={PANEL_OVERLAY} onClick={() => onOpenChange(false)} />
-          <PanelGap squareTopLeft={attached && current === shown[0]} />
+          <PanelGap
+            squareTopLeft={attached && current === shown[0]}
+            onResizeStart={current !== "new" ? onResizeStart : undefined}
+          />
         </>
       )}
       {!isPhone && available && open ? (
@@ -568,7 +572,9 @@ export function SidePanelHost({
           className={cn(PANEL_SHELL, entering && PANEL_ENTER)}
           style={current === "new" ? NEW_TAB_STYLE : style}
         >
-          {current !== "new" && resizeHandle}
+          {current !== "new" && (
+            <PanelEdgeHandle onResizeStart={onResizeStart} />
+          )}
           {dropHover && (
             <div className={PANEL_DROP_PREVIEW} aria-hidden="true" />
           )}

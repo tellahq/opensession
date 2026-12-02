@@ -532,7 +532,7 @@ export function useSessionViewStateController({
       desktopPanelPage: sidePanel.page,
       setDesktopPanelPage: sidePanel.setPage,
       panelStyle: sidePanel.style,
-      panelResizeHandle: sidePanel.resizeHandle,
+      panelResizeStart: sidePanel.onResizeStart,
       activePanelOpen,
       setActivePanelOpen,
       openActivePanel,
