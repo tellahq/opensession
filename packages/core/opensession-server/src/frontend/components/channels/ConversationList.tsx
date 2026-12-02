@@ -336,6 +336,16 @@ function ConversationRow({
 }) {
   // Muted or mentions only: Slack draws it faint and keeps it plain.
   const level = muteOf(useChannelMutes(), conversation.id);
+  // An unsent message waits here: Slack's pencil, while you are elsewhere.
+  const drafts = useChannelDrafts();
+  const drafted =
+    !active &&
+    drafts.some(
+      (draft) =>
+        draft.channelId === conversation.id &&
+        !draft.thread &&
+        !!draft.text.trim(),
+    );
   const unread = !!conversation.unread && lightsUp(level);
   const muted = level === "nothing";
   const targets = sections.filter((section) => section.id !== inSection);
@@ -403,6 +413,13 @@ function ConversationRow({
           </span>
         )}
         <span {...stylex.props(styles.spacer)} />
+        {drafted && (
+          <IconPencil
+            size={20}
+            aria-label="Draft"
+            {...stylex.props(styles.mutedGlyph)}
+          />
+        )}
         {muted && (
           <IconBellOff
             size={20}
