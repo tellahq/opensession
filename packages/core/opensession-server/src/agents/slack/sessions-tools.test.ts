@@ -1,4 +1,7 @@
 import { describe, expect, it } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import {
@@ -6,6 +9,7 @@ import {
   cancelTaskImpl,
   createSessionsMcpServer,
   formatSessionLine,
+  requestReviewImpl,
   resolveSpawnDepth,
   sessionMatchesCreatedBy,
   sessionMessagePayload,
@@ -435,6 +439,161 @@ describe("spawnTaskImpl", () => {
     expect(h.created[0].isolatedWorktree).toBe(true);
     expect(h.created[0].branch).toBeUndefined();
     expect(h.created[0].parentSessionId).toBe(parent);
+  });
+});
+
+describe("requestReviewImpl", () => {
+  // A real directory: the reviewer refuses a checkout that is not there.
+  const checkoutDir = mkdtempSync(join(tmpdir(), "request-review-"));
+  const reviewer = async () => ({
+    prompt: "TEAM REVIEW PROMPT",
+    model: "pi/openai/gpt-6.2-sol",
+    learnedRules: "## Learned calibration\n- (focus) check retries",
+    defaultBranch: "main",
+  });
+
+  it("runs the team reviewer as a read-only child on this session's checkout", async () => {
+    const h = makeHarness();
+    const parent = `bks-test-parent-${++uniq}`;
+    h.files.set(parent, { id: parent });
+    h.sessions.set(parent, {
+      id: parent,
+      mode: "code",
+      repo: "acme",
+      worktreeDir: checkoutDir,
+      model: "pi/anthropic/claude-opus-5-5",
+    });
+    const res = await requestReviewImpl(
+      { focus: "the retry loop" },
+      ctx(parent),
+      h.deps,
+      undefined,
+      reviewer,
+    );
+    expect(res.ok).toBe(true);
+    expect(h.created).toHaveLength(1);
+    const child = h.created[0];
+    expect(child.mode).toBe("ask");
+    expect(child.sandbox).toBe(false);
+    expect(child.repo).toBe("acme");
+    expect(child.isolatedWorktree).toBeUndefined();
+    expect(child.parentSessionId).toBe(parent);
+    expect(child.reportBack).toBe(true);
+    expect(child.model).toBe("pi/openai/gpt-6.2-sol");
+    expect(child.prompt).toContain("TEAM REVIEW PROMPT");
+    expect(child.prompt).toContain("check retries");
+    expect(child.prompt).toContain("the retry loop");
+    expect(child.prompt).toContain(
+      "git diff --find-renames origin/main...HEAD",
+    );
+    expect(child.prompt).toContain("Claude-family agent");
+    expect(child.prompt).toContain(`The change is in \`${checkoutDir}\``);
+  });
+
+  it("measures from the base it is given", async () => {
+    const h = makeHarness();
+    const parent = `bks-test-parent-${++uniq}`;
+    h.files.set(parent, { id: parent });
+    h.sessions.set(parent, {
+      id: parent,
+      mode: "code",
+      repo: "acme",
+      worktreeDir: checkoutDir,
+    });
+    await requestReviewImpl(
+      { base: "abc1234" },
+      ctx(parent),
+      h.deps,
+      undefined,
+      reviewer,
+    );
+    expect(h.created[0].prompt).toContain(
+      "git diff --find-renames abc1234...HEAD",
+    );
+  });
+
+  it("reviews only the session's own files in a shared checkout", async () => {
+    const h = makeHarness();
+    const parent = `bks-test-parent-${++uniq}`;
+    h.files.set(parent, { id: parent });
+    h.sessions.set(parent, {
+      id: parent,
+      mode: "code",
+      repo: "acme",
+      worktreeDir: checkoutDir,
+    });
+    const shared = async () => ({
+      ...(await reviewer()),
+      ownPaths: ["src/retry.ts", "docs/it's.md"],
+    });
+    await requestReviewImpl({}, ctx(parent), h.deps, undefined, shared);
+    const prompt = h.created[0].prompt;
+    expect(prompt).toContain(
+      `git diff HEAD -- 'src/retry.ts' 'docs/it'\\''s.md'`,
+    );
+    expect(prompt).toContain("Other sessions edit this checkout too.");
+
+    const untouched = async () => ({ ...(await reviewer()), ownPaths: [] });
+    const res = await requestReviewImpl(
+      {},
+      ctx(parent),
+      h.deps,
+      undefined,
+      untouched,
+    );
+    expect(res.ok).toBe(false);
+    expect(h.created).toHaveLength(1);
+  });
+
+  it("refuses a checkout it cannot reach from this host", async () => {
+    for (const where of [
+      { worktreeDir: checkoutDir, runner: { id: "mac-mini" } },
+      { worktreeDir: join(checkoutDir, "gone") },
+    ]) {
+      const h = makeHarness();
+      const parent = `bks-test-parent-${++uniq}`;
+      h.files.set(parent, { id: parent });
+      h.sessions.set(parent, {
+        id: parent,
+        mode: "code",
+        repo: "acme",
+        ...where,
+      } as Partial<SessionSummary>);
+      const res = await requestReviewImpl(
+        {},
+        ctx(parent),
+        h.deps,
+        undefined,
+        reviewer,
+      );
+      expect(res.ok).toBe(false);
+      if (res.ok) continue;
+      expect(res.error).toContain("would review another tree");
+      expect(h.created).toHaveLength(0);
+    }
+  });
+
+  it("refuses without a code checkout to review", async () => {
+    const h = makeHarness();
+    const parent = `bks-test-parent-${++uniq}`;
+    h.files.set(parent, { id: parent });
+    h.sessions.set(parent, {
+      id: parent,
+      mode: "ask",
+      repo: "acme",
+      worktreeDir: "/worktrees/acme-ask",
+    });
+    const res = await requestReviewImpl(
+      {},
+      ctx(parent),
+      h.deps,
+      undefined,
+      reviewer,
+    );
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.error).toContain("needs a Code session");
+    expect(h.created).toHaveLength(0);
   });
 });
 

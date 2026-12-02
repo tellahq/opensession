@@ -6,6 +6,7 @@ import {
   liveThreads,
   sessionThreads,
   spawnedThreadId,
+  spawnedThreadPrompt,
   startedGoalId,
   startedSessions,
   startedGoalName,
@@ -175,6 +176,24 @@ describe("spawnedThreadId", () => {
         "Spawned task `bks-789` — url",
       ),
     ).toBe("bks-789");
+  });
+
+  test("reads the reviewer started by request_review", () => {
+    expect(
+      spawnedThreadId(
+        "mcp__opensession-sessions__request_review",
+        {},
+        "Review started `bks-321`: https://example.test/session/bks-321",
+      ),
+    ).toBe("bks-321");
+    expect(
+      spawnedThreadPrompt("mcp__opensession-sessions__request_review", {
+        focus: "the retry loop",
+      }),
+    ).toBe("Review this change: the retry loop");
+    expect(
+      spawnedThreadPrompt("mcp__opensession-sessions__request_review", {}),
+    ).toBe("Review this change");
   });
 
   test("ignores other tools and failed calls", () => {

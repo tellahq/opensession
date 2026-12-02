@@ -248,9 +248,9 @@ export function groupThreads(threads: readonly UnifiedSession[]) {
 }
 
 /**
- * The thread a spawn_task or create_session call started, read from the
- * call's result (`Spawned task \`bks-…\``). Null for any other tool, a call
- * still running, or a failed one.
+ * The thread a spawn_task, create_session or request_review call started,
+ * read from the call's result (`Spawned task \`bks-…\``). Null for any other
+ * tool, a call still running, or a failed one.
  */
 export function spawnedThreadId(
   rawName: string,
@@ -260,9 +260,14 @@ export function spawnedThreadId(
   const { toolName } = unwrapMcpDispatcher(rawName, rawInput);
   const mcp = parseMcpTool(toolName);
   if (mcp?.server !== "opensession-sessions") return null;
-  if (mcp.tool !== "spawn_task" && mcp.tool !== "create_session") return null;
+  if (
+    mcp.tool !== "spawn_task" &&
+    mcp.tool !== "create_session" &&
+    mcp.tool !== "request_review"
+  )
+    return null;
   const match = result?.match(
-    /^(?:Spawned task|Started session) `([A-Za-z0-9_-]+)`/,
+    /^(?:Spawned task|Started session|Review started) `([A-Za-z0-9_-]+)`/,
   );
   return match?.[1] ?? null;
 }
@@ -298,13 +303,19 @@ export function startedGoalName(
 }
 
 const promptSchema = z.object({ prompt: z.string() });
+const reviewInputSchema = z.object({ focus: z.string().optional() });
 
-/** The prompt a spawn_task or create_session call started its thread on. */
+/** The prompt a spawn_task or create_session call started its thread on. A
+ *  request_review call has no prompt of its own: it reads as what it asked. */
 export function spawnedThreadPrompt(
   rawName: string,
   rawInput: TranscriptEntry["toolInput"],
 ): string {
-  const { input } = unwrapMcpDispatcher(rawName, rawInput);
+  const { toolName, input } = unwrapMcpDispatcher(rawName, rawInput);
+  if (parseMcpTool(toolName)?.tool === "request_review") {
+    const focus = reviewInputSchema.safeParse(input).data?.focus?.trim();
+    return focus ? `Review this change: ${focus}` : "Review this change";
+  }
   const parsed = promptSchema.safeParse(input);
   return parsed.success ? parsed.data.prompt : "";
 }
