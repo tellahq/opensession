@@ -12,7 +12,11 @@ import {
   fetchWorkspaceState,
   renameSessionApi,
 } from "../lib/api";
-import { isToolView, type Route } from "../lib/app-route";
+import {
+  isLibraryPageRoute,
+  settingsSectionOf,
+  type Route,
+} from "../lib/app-route";
 import { sidebarStaysOpen } from "../lib/sidebar-stays-open";
 import {
   conversationExists,
@@ -430,7 +434,9 @@ export function AppSidebar({
           onUnreadChatsChange={setUnreadChats}
           archivedActive={route.view === "archived"}
           place={desktop ? places.current : undefined}
-          toolPage={isToolView(route.view) ? route.view : undefined}
+          toolPage={
+            isLibraryPageRoute(route) ? settingsSectionOf(route) : undefined
+          }
           channelId={
             route.view === "channels" ? (route.page ?? route.id) : undefined
           }

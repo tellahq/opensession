@@ -242,18 +242,26 @@ and keep the newest wording when a later ruling replaces an older one.
 
 ### Page
 
-- Owner: `PageLayout` / `PageSection` (`ui/page.tsx`), `PageHeader` /
-  `PageTitle` / `PageDescription` (`ui/page-header.tsx`).
-- A page's title row with no tabs beside it is the top of its panel, with
-  the page's own controls in that row and a sentence of context below. No
-  separate grey row of actions above the panel. (2026-12-01)
-- A page names itself once: the large title while it is on screen, the bar
-  above once it scrolls away (`hooks/useLargeTitle.ts`).
-- A list page's top bar and the list under it share one axis; the scroller
-  reserves its gutter on both edges.
-- Open: every main page (Feed, Issues, Pull requests, Notifications, Tasks,
-  Automations, Goals, Security, Reports) on one page shell. Only some use
-  `PageLayout` today.
+- Owner: `Page` / `PageHeaderRow` / `PageSection` (`ui/page.tsx`);
+  `PageTitle` (`ui/page-header.tsx`) for the phone's large title.
+- Every main page is a `Page`: one header row at the window row's height
+  holding the title, an optional faint count, the page's own controls right
+  after the title, and its one primary action at the right end. No sentence
+  under the title and no second bar. (2026-12-01)
+- Two widths: a list reads in the centred `pageWide` column, a workspace
+  (Analytics, Reports, Databases, ChartMogul) spans the panel. (2026-12-01)
+- The header row draws its hairline only once content scrolls under it.
+- A page names itself once: on a phone the large title while it is on
+  screen, the bar above once it scrolls away (`hooks/useLargeTitle.ts`).
+- Everything Library lists is a page of the app, never the Settings window:
+  a Settings section Library lists is in `LIBRARY_PAGE_SECTIONS`, renders
+  under `SettingsAsPage`, and its `SettingsHeader` becomes the page's header
+  row, with a sub-page's Back as a chevron before the title. Signal:
+  `components/shell/place-nav-model.test.tsx`. (2026-12-02)
+- A page names what is open with at most one secondary action beside it;
+  the rest (rename, download, delete) wait in one More menu, with a
+  destructive one last and in red there, not as a row of grey and red
+  pills in the header. (2026-12-02)
 
 ### Empty
 
@@ -283,7 +291,9 @@ and keep the newest wording when a later ruling replaces an older one.
   through; show it once the view has settled.
 - A running row shimmers its words; it does not trail a spinner that reads
   as a separate control.
-- The spinner is the shared arc in the theme's ink, sized by placement.
+- The spinner is the shared arc in the theme's ink, sized by placement,
+  over a faint full track so it always reads as one circle. A halo around
+  another glyph drops the track. (2026-12-02)
 - Guard: `content-loading-mark` counts a `LoadingState` labelled
   "Loading…" or with no label, where a skeleton would say what is coming.
 
@@ -358,6 +368,18 @@ and keep the newest wording when a later ruling replaces an older one.
   and bar helpers outside `components/viz/` and `lib/viz.ts`;
   `stat-outside-kit` counts a figure set in the stat type (`text.stat`,
   `text-stat`) outside the kit.
+
+### Tables
+
+- Owner: `DataGrid` (`ui/data-grid.tsx`).
+- Rows a person scans are a `DataGrid`, and a grid is a card: the dashboard
+  card's material (`[data-viz-card]`, glass under Glass), inset on the
+  page's gutter, hugging its rows and scrolling inside its own corners
+  once they outgrow the column. Its pager or count is the card's foot
+  (`footer`), and the header row is small faint labels on the card's paper.
+  A table never runs edge to edge under the page header. (2026-12-02)
+- Guard: none in source; `DataGrid` draws its own card, so a caller cannot
+  get the bare sheet back without leaving the primitive.
 
 ### Fitting in
 

@@ -93,7 +93,7 @@ import { buildAppCommandActions } from "./components/app-command-actions";
 import {
   parseRoute,
   routePath,
-  isToolView,
+  isLibraryPageRoute,
   settingsRoute,
   settingsSectionOf,
   type Route,
@@ -497,11 +497,17 @@ export function AppContent({
     startNewSessionCreate(draft);
   };
 
-  // The Desk heads the sessions list; ⌘J and the command menu open it too.
+  // The Hub (the Desk in code) heads the sessions list; ⌘J and the command
+  // menu open it too.
   const openDesk = () => {
     ensureDesk().then(
-      (id) => navigate({ view: "session", id }),
-      () => showToast("Couldn't open the Desk"),
+      // The list leaves the Desk out, so drop in the server's copy first;
+      // an unknown id would wait for a list refresh before it showed.
+      (desk) => {
+        if (desk.session) inject(desk.session, { sticky: true });
+        navigate({ view: "session", id: desk.id });
+      },
+      () => showToast("Couldn't open the Hub"),
     );
   };
   const copyLinkPathRef = useAppGlobalHotkeys({
@@ -1582,7 +1588,7 @@ export function AppContent({
                     <ChartMogul connected={connected} onAsk={askFromPage} />
                   ) : route.view === "meetings" ? (
                     <Meetings noteId={route.id} navigate={navigate} />
-                  ) : !settingsActive && isToolView(route.view) ? (
+                  ) : !settingsActive && isLibraryPageRoute(route) ? (
                     // The new layout: these are pages of the app, not Settings.
                     <ToolPage route={route} navigate={navigate} pane />
                   ) : route.view === "feed" ? (

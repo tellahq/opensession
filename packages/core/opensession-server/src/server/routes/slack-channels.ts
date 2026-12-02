@@ -631,6 +631,16 @@ export async function handleSlackChannelRoutes(
     return Response.json({ users });
   }
 
+  // The emoji picker's full standard set in Slack's categories. The same
+  // for everyone, so it needs no grant; custom emoji are /api/slack/emoji.
+  if (path === "/api/slack/emoji/standard" && req.method === "GET") {
+    const { standardEmojiCatalog } = await import("../../agents/slack/emoji");
+    return Response.json(
+      { standard: standardEmojiCatalog() },
+      { headers: { "cache-control": "private, max-age=3600" } },
+    );
+  }
+
   // The Channels place: the caller's own Slack sidebar, through their grant.
   if (path === "/api/slack/conversations" && req.method === "GET") {
     // The demo instance runs without sign-in and without Slack.

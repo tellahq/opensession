@@ -27,6 +27,7 @@ export const Databases = deferredExport(panes, "Databases");
 export const Feed = deferredExport(panes, "Feed");
 export const Goals = deferredExport(panes, "Goals");
 export const Issues = deferredExport(panes, "Issues");
+export const LibrarySettingsPage = deferredExport(panes, "LibrarySettingsPage");
 export const Prs = deferredExport(panes, "Prs");
 export const Reports = deferredExport(panes, "Reports");
 export const Reviews = deferredExport(panes, "Reviews");

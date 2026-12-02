@@ -7,14 +7,24 @@ import { z } from "zod";
 import { getCurrentUser } from "../components/UserPicker";
 import { request } from "./api/request";
 import { DeskTextNavigationClient } from "./desk-text-navigation-client";
+import type { UnifiedSession } from "./types";
 
 const ensureResponseSchema = z.object({ sessionId: z.string().min(1) });
+
+/** What opening the Desk needs: its id, and the session itself when the
+ *  server sent it, so the app can show it without waiting for the list
+ *  (the list leaves the Desk out). */
+export interface DeskHandle {
+  id: string;
+  session: UnifiedSession | null;
+}
 
 // Held for the page's life only: a stored id could name another account's
 // Desk after a sign-in switch. The list learns it again from the first
 // session it sees marked `desk`, or from opening the row.
 let deskId: string | null = null;
-let pending: Promise<string> | null = null;
+let resolved: { user: string; handle: DeskHandle } | null = null;
+let pending: Promise<DeskHandle> | null = null;
 const listeners = new Set<() => void>();
 
 function remember(id: string) {
@@ -23,22 +33,38 @@ function remember(id: string) {
   for (const listener of listeners) listener();
 }
 
-/** The Desk session's id, creating the session the first time. */
-export function ensureDesk(): Promise<string> {
-  pending ??= request<unknown>("/desk/ensure", {
+/**
+ * The Desk session, creating it the first time. The first answer is kept for
+ * the page, so every later open is immediate; a sign-in switch asks again.
+ */
+export function ensureDesk(): Promise<DeskHandle> {
+  const user = getCurrentUser();
+  if (resolved?.user === user) return Promise.resolve(resolved.handle);
+  pending ??= request<{ session?: UnifiedSession | null }>("/desk/ensure", {
     method: "POST",
-    body: { user: getCurrentUser() },
-    label: "Couldn't open the Desk",
+    body: { user },
+    label: "Couldn't open the Hub",
   })
     .then((body) => {
       const { sessionId } = ensureResponseSchema.parse(body);
+      const handle: DeskHandle = {
+        id: sessionId,
+        session: body.session?.id === sessionId ? body.session : null,
+      };
+      resolved = { user, handle };
       remember(sessionId);
-      return sessionId;
+      return handle;
     })
     .finally(() => {
       pending = null;
     });
   return pending;
+}
+
+/** Start resolving the Desk before it is opened (the row's hover), so the
+ *  click navigates at once. A failure here is left to the click to report. */
+export function warmDesk() {
+  ensureDesk().catch(() => {});
 }
 
 // One navigation client per Desk for the page's life. It connects on the first
@@ -166,5 +192,15 @@ export async function fetchDeskState(
     signal,
     label: "Couldn't load your sessions",
   });
-  return deskStateSchema.parse(body);
+  const state = deskStateSchema.parse(body);
+  lastState = { user: getCurrentUser(), state };
+  return state;
+}
+
+let lastState: { user: string; state: DeskBoardState } | null = null;
+
+/** The board as last loaded on this page, so a reopened Desk paints it at
+ *  once while the fresh copy loads. */
+export function lastDeskState(): DeskBoardState | null {
+  return lastState?.user === getCurrentUser() ? lastState.state : null;
 }

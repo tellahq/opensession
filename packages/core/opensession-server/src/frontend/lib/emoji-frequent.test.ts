@@ -37,9 +37,10 @@ describe("frequently used emoji", () => {
     expect(recordUse(history, "tada")[0]).toBe("tada");
   });
 
-  test("stored names that no longer exist are dropped", () => {
-    expect(parseHistory("fire nope  eyes")).toEqual(["fire", "eyes"]);
+  test("names that no longer exist are skipped", () => {
+    expect(parseHistory("fire nope  eyes")).toEqual(["fire", "nope", "eyes"]);
     expect(parseHistory("")).toEqual([]);
+    expect(names(["nope", "eyes"]).slice(0, 2)).toEqual(["eyes", "thumbsup"]);
   });
 
   test("every default is a real emoji", () => {

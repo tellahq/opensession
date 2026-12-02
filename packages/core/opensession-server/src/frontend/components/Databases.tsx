@@ -14,11 +14,9 @@ import * as stylex from "@stylexjs/stylex";
  */
 import {
   color,
-  geometry,
   leading,
   media,
   space,
-  stroke,
   text,
   weight,
 } from "../ui/tokens.stylex";
@@ -50,6 +48,7 @@ import type {
 } from "../lib/types";
 import { useIsPhone } from "../hooks/useIsPhone";
 import { Button } from "../ui/button";
+import { Menu, MENU_ICON, MenuLabel } from "../ui/menu";
 import { ListRow } from "../ui/list-row";
 import { OptionSelect } from "../ui/select";
 import { Segmented, SegmentedOption } from "../ui/segmented";
@@ -68,7 +67,11 @@ import {
   IconChevronLeft,
   IconChevronRight,
   IconDatabase,
+  IconDotsHorizontal,
+  IconDownload,
+  IconPencil,
   IconPlus,
+  IconTrash,
 } from "./icons";
 import { databasesStyles as ds } from "../lib/databases-classes";
 import { reportsStyles as rs } from "../lib/reports-classes";
@@ -423,37 +426,11 @@ export function Databases({
   const currentTable = tables.find((table) => table.name === selectedTable);
   const shown = page?.rows.length ?? 0;
 
+  // The open database's own actions: the way to the session that fills it
+  // as a button, the rare ones (rename, download, delete) in one menu, so
+  // the header holds two controls rather than a row of grey pills.
   const actions = database && (
     <>
-      <Button
-        size="md"
-        xstyle={styles.noShrink}
-        onClick={() =>
-          setForm({
-            kind: "rename",
-            name: database.name,
-            description: database.description ?? "",
-          })
-        }
-      >
-        Rename
-      </Button>
-      <Button
-        size="md"
-        xstyle={styles.noShrink}
-        onClick={() => download(databaseExportUrl(database.id))}
-        title="Download the .sqlite file"
-      >
-        Download
-      </Button>
-      <Button
-        size="md"
-        variant="danger"
-        xstyle={styles.noShrink}
-        onClick={removeSelected}
-      >
-        Delete
-      </Button>
       {database.lastSessionId && (
         <Button
           size="md"
@@ -463,6 +440,42 @@ export function Databases({
           Open session
         </Button>
       )}
+      <Menu.Root>
+        <Menu.Trigger
+          render={
+            <Button
+              size="md"
+              xstyle={styles.noShrink}
+              icon={<IconDotsHorizontal size={20} />}
+              aria-label="More database actions"
+              title="More actions"
+            />
+          }
+        />
+        <Menu.Popup align="end">
+          <Menu.Item
+            onClick={() =>
+              setForm({
+                kind: "rename",
+                name: database.name,
+                description: database.description ?? "",
+              })
+            }
+          >
+            <IconPencil size={20} className={MENU_ICON} />
+            <MenuLabel>Rename</MenuLabel>
+          </Menu.Item>
+          <Menu.Item onClick={() => download(databaseExportUrl(database.id))}>
+            <IconDownload size={20} className={MENU_ICON} />
+            <MenuLabel>Download .sqlite</MenuLabel>
+          </Menu.Item>
+          <Menu.Separator />
+          <Menu.Item tone="danger" onClick={removeSelected}>
+            <IconTrash size={20} className={MENU_ICON} />
+            <MenuLabel>Delete</MenuLabel>
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>
     </>
   );
 
@@ -556,12 +569,12 @@ export function Databases({
                 Databases
               </Button>
               {database && (
-                <>
+                <div {...stylex.props(styles.databasesRow4)}>
                   <h2 {...stylex.props(styles.databasesHeading2)}>
                     {database.name}
                   </h2>
-                  <div {...stylex.props(styles.databasesRow4)}>{actions}</div>
-                </>
+                  {actions}
+                </div>
               )}
             </TopBar>
           ) : null}
@@ -571,7 +584,7 @@ export function Databases({
           )}
 
           {database && (
-            <>
+            <div {...stylex.props(styles.detailBody)}>
               <div {...stylex.props(ds.meta)}>
                 {database.description && (
                   <p {...stylex.props(styles.databasesBox)}>
@@ -614,6 +627,7 @@ export function Databases({
                 {mode === "rows" && currentTable && (
                   <Button
                     size="sm"
+                    variant="ghost"
                     xstyle={styles.download}
                     onClick={() =>
                       download(
@@ -633,9 +647,7 @@ export function Databases({
                     create time.
                   </EmptyState>
                 ) : rowsError ? (
-                  <InlineAlert xstyle={styles.alertPane}>
-                    {rowsError}
-                  </InlineAlert>
+                  <InlineAlert>{rowsError}</InlineAlert>
                 ) : page === null ? (
                   <LoadingState xstyle={styles.fillState}>
                     Loading rows…
@@ -645,41 +657,47 @@ export function Databases({
                     This table is empty.
                   </EmptyState>
                 ) : (
-                  <>
-                    <DataGrid
-                      columns={page.columns}
-                      rows={page.rows}
-                      sort={sort}
-                      onSort={(next) => {
-                        setSort(next);
-                        setOffset(0);
-                      }}
-                    />
-                    <div {...stylex.props(ds.pager)}>
-                      <span>
-                        {page.offset + 1}–{page.offset + shown} of{" "}
-                        {page.total.toLocaleString()}
-                      </span>
-                      <span {...stylex.props(styles.databasesRow7)}>
-                        <Button
-                          size="sm"
-                          disabled={page.offset === 0}
-                          onClick={() =>
-                            setOffset(Math.max(0, page.offset - PAGE_SIZE))
-                          }
-                        >
-                          Previous
-                        </Button>
-                        <Button
-                          size="sm"
-                          disabled={page.offset + shown >= page.total}
-                          onClick={() => setOffset(page.offset + PAGE_SIZE)}
-                        >
-                          Next
-                        </Button>
-                      </span>
-                    </div>
-                  </>
+                  <DataGrid
+                    columns={page.columns}
+                    rows={page.rows}
+                    sort={sort}
+                    onSort={(next) => {
+                      setSort(next);
+                      setOffset(0);
+                    }}
+                    footer={
+                      <>
+                        <span>
+                          {page.offset + 1}–{page.offset + shown} of{" "}
+                          {page.total.toLocaleString()}
+                        </span>
+                        {page.total > shown && (
+                          <span {...stylex.props(styles.databasesRow7)}>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              icon={<IconChevronLeft size={20} />}
+                              aria-label="Previous page"
+                              title="Previous page"
+                              disabled={page.offset === 0}
+                              onClick={() =>
+                                setOffset(Math.max(0, page.offset - PAGE_SIZE))
+                              }
+                            />
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              icon={<IconChevronRight size={20} />}
+                              aria-label="Next page"
+                              title="Next page"
+                              disabled={page.offset + shown >= page.total}
+                              onClick={() => setOffset(page.offset + PAGE_SIZE)}
+                            />
+                          </span>
+                        )}
+                      </>
+                    }
+                  />
                 ))}
 
               {mode === "query" && (
@@ -718,25 +736,21 @@ export function Databases({
                       <span {...stylex.props(styles.databasesMeta)}>
                         Read-only. {isPhone ? "" : "⌘⏎ runs it."}
                       </span>
-                      {queryResult && (
-                        <span {...stylex.props(styles.databasesMeta2)}>
-                          {queryResult.rows.length.toLocaleString()} row
-                          {queryResult.rows.length === 1 ? "" : "s"}
-                          {queryResult.truncated ? " (truncated)" : ""}
-                        </span>
-                      )}
                     </div>
                   </div>
-                  {queryError && (
-                    <InlineAlert xstyle={styles.queryAlert}>
-                      {queryError}
-                    </InlineAlert>
-                  )}
+                  {queryError && <InlineAlert>{queryError}</InlineAlert>}
                   {queryResult &&
                     (queryResult.rows.length ? (
                       <DataGrid
                         columns={queryResult.columns}
                         rows={queryResult.rows}
+                        footer={
+                          <span>
+                            {queryResult.rows.length.toLocaleString()} row
+                            {queryResult.rows.length === 1 ? "" : "s"}
+                            {queryResult.truncated ? " (truncated)" : ""}
+                          </span>
+                        }
                       />
                     ) : (
                       <div {...stylex.props(styles.databasesMuted)}>
@@ -745,7 +759,7 @@ export function Databases({
                     ))}
                 </>
               )}
-            </>
+            </div>
           )}
           {formDialog}
           {confirmElement}
@@ -801,6 +815,18 @@ const styles = stylex.create({
     paddingBottom: space.s32,
   },
   panes: { display: "flex", minHeight: 0, flex: 1 },
+  // The open database on the pane's gutter: what it is, how to look at it,
+  // then the grid card filling the rest.
+  detailBody: {
+    display: "flex",
+    minHeight: 0,
+    flex: 1,
+    flexDirection: "column",
+    gap: space.s12,
+    paddingInline: { default: space.s16, [media.phone]: space.s12 },
+    paddingTop: { default: space.s12, [media.phone]: space.s4 },
+    paddingBottom: { default: space.s16, [media.phone]: space.s12 },
+  },
   openTitle: {
     margin: 0,
     minWidth: 0,
@@ -823,10 +849,6 @@ const styles = stylex.create({
   chevron: { marginTop: space.s2, flexShrink: 0, color: color.faint },
   alertListed: { margin: space.s12 },
   alertPane: { margin: space.s16 },
-  queryAlert: {
-    marginInline: { default: space.s16, [media.phone]: space.s12 },
-    marginBottom: space.s8,
-  },
   phoneBar: {
     display: "block",
     flexShrink: 0,
@@ -901,19 +923,22 @@ const styles = stylex.create({
     flexDirection: "column",
     backgroundColor: color.page,
   },
+  // The open database's name with its actions at the end of the same line.
   databasesHeading2: {
     margin: 0,
-    marginTop: space.s4,
-    paddingInline: space.s4,
-    fontSize: text.itemTitle,
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.sectionTitle,
     lineHeight: leading.snug,
-    fontWeight: weight.medium,
-    color: color.dim,
+    fontWeight: weight.title,
+    color: color.fg,
   },
   databasesRow4: {
-    marginTop: space.s10,
+    marginTop: space.s4,
     display: "flex",
-    flexWrap: "wrap",
     alignItems: "center",
     gap: space.s8,
     paddingInline: space.s4,
@@ -944,12 +969,6 @@ const styles = stylex.create({
     flexShrink: 0,
     flexDirection: "column",
     gap: space.s8,
-    paddingInline: {
-      default: space.s16,
-      [media.phone]: space.s12,
-    },
-    paddingTop: space.s12,
-    paddingBottom: space.s8,
   },
   databasesRow8: {
     display: "flex",
@@ -961,19 +980,7 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     color: color.faint,
   },
-  databasesMeta2: {
-    marginLeft: "auto",
-    fontSize: text.meta,
-    fontWeight: weight.regular,
-    color: color.faint,
-    fontVariantNumeric: "tabular-nums",
-  },
   databasesMuted: {
-    paddingInline: {
-      default: space.s16,
-      [media.phone]: space.s12,
-    },
-    paddingBlock: space.s12,
     fontSize: text.label,
     color: color.dim,
   },

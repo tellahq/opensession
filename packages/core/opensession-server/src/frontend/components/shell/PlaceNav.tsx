@@ -26,6 +26,10 @@ const styles = stylex.create({
     alignItems: "center",
     paddingInline: space.s16,
   },
+  // A trailing action pulls the row's end in, as Channels' title row does,
+  // so the button's own padding sits on the sidebar's inset.
+  titleWithActions: { gap: space.s8, paddingRight: space.s8 },
+  titleText: { flex: "1 1 0%", minWidth: 0 },
   group: {
     display: "flex",
     flexDirection: "column",
@@ -61,10 +65,13 @@ export function PlaceNav({
   place,
   density,
   groups,
+  actions,
 }: {
   place: Place;
   density: string;
   groups: PlaceNavItem[][];
+  /** Controls at the end of the title row (Team's view menu). */
+  actions?: ReactNode;
 }) {
   return (
     <nav
@@ -80,10 +87,20 @@ export function PlaceNav({
         className={cn(
           SIDEBAR_PLACE_TITLE,
           SIDEBAR_PLACE_TITLE_GAP,
-          stylex.props(styles.title).className,
+          stylex.props(styles.title, !!actions && styles.titleWithActions)
+            .className,
         )}
       >
-        {PLACE_TITLES[place]}
+        {actions ? (
+          <>
+            <span {...stylex.props(styles.titleText)}>
+              {PLACE_TITLES[place]}
+            </span>
+            {actions}
+          </>
+        ) : (
+          PLACE_TITLES[place]
+        )}
       </div>
       {groups
         .filter((group) => group.length > 0)

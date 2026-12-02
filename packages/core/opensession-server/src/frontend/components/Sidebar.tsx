@@ -137,11 +137,15 @@ import { placeNavGroups } from "./shell/place-nav-model";
 import { ChannelsSidebar } from "./channels/ChannelsSidebar";
 import { DraftRow } from "./sidebar/DraftRow";
 import { DeskRow } from "./sidebar/DeskRow";
-import { ensureDesk, useDeskId } from "../lib/desk";
+import { ensureDesk, useDeskId, warmDesk } from "../lib/desk";
 import { toast } from "../ui/toast";
 import { FeedRow } from "./sidebar/FeedRows";
 import { FilterPopover, RepoFilterChip } from "./sidebar/Filters";
 import { PeopleBand } from "./sidebar/PeopleBand";
+import { TeamViewMenu } from "./sidebar/TeamViewMenu";
+import { personGroupsByRepo } from "../lib/sidebar-people";
+import { useTeamGrouping } from "../lib/team-grouping-pref";
+import { repoLabel } from "../lib/repo-label";
 import { PersonalBand } from "./sidebar/PersonalBand";
 import { ProjectBands } from "./sidebar/ProjectBands";
 import { SetupWidget } from "./sidebar/SetupWidget";
@@ -543,6 +547,10 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   }, [savedRepoOrder, completeRepoOrder]);
 
   const roster = usePeople();
+  // Team's one list or its band per repo. Only the Team place offers the
+  // choice; the Team band under your sessions in the classic layout stays one
+  // list.
+  const teamByRepo = useTeamGrouping() === "repo" && place === "team";
   const canonical = useCanonicalNames(roster);
   const people = sidebarPeople(sessions, canonical, openPrs ?? []);
 
@@ -884,6 +892,8 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
         mine={false}
         showOwner={false}
         alwaysShowAddToSidebar
+        // Under a repo band the band names it; in one list nothing does.
+        showRepoInCard={!teamByRepo}
         onClick={() => openSidebarSession(session)}
         onArchive={(current) => archiveWithNext(session, current)}
         pinned={pin.pinned}
@@ -955,8 +965,8 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     !!selectedId && (selectedId === deskId || selectedId === deskSession?.id);
   function openDesk() {
     ensureDesk().then(
-      (id) => navigation.openSession(id),
-      () => toast("Couldn't open the Desk"),
+      (desk) => navigation.openSession(desk.id, desk.session),
+      () => toast("Couldn't open the Hub"),
     );
   }
   // The open session when it is not in your sidebar heads the list as a
@@ -1580,7 +1590,12 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
 		    them. */}
       {!isPhone &&
         (placeGroups && place ? (
-          <PlaceNav place={place} density={density} groups={placeGroups} />
+          <PlaceNav
+            place={place}
+            density={density}
+            groups={placeGroups}
+            actions={place === "team" ? <TeamViewMenu /> : undefined}
+          />
         ) : (
           sidebarChrome
         ))}
@@ -1696,6 +1711,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                     selected={deskSelected}
                     running={!!deskSession?.isRunning}
                     onClick={openDesk}
+                    onWarm={warmDesk}
                   />
                 )}
                 {sessionsLoading && sessions.length === 0 && (
@@ -1946,7 +1962,28 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
           )}
 
           {/* ── Team: independently collapsible active teammates ── */}
-          {listsTeam && (
+          {listsTeam &&
+            teamByRepo &&
+            activePersonGroups.length > 0 &&
+            // Split by repo: one band per repo in place of Working now, each
+            // with the same people inside, folded per repo.
+            personGroupsByRepo(activePersonGroups, (session) =>
+              repoLabel(sessionRepo(session)),
+            ).map(({ repo, groups: repoGroups }, index, all) => (
+              <PeopleBand
+                key={repo}
+                title={repo}
+                tightEnd={index < all.length - 1}
+                groupKeyPrefix={`team:${repo}:person:`}
+                groups={repoGroups}
+                open={isOpen(`team:${repo}`)}
+                isGroupOpen={isOpen}
+                onToggleBand={() => toggleGroup(`team:${repo}`)}
+                onToggleGroup={toggleGroup}
+                renderSession={renderPersonSession}
+              />
+            ))}
+          {listsTeam && !(teamByRepo && activePersonGroups.length > 0) && (
             <PeopleBand
               // In the Team place the place names them; the band says when.
               title={place === "team" ? "Working now" : "Team"}

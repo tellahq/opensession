@@ -8,10 +8,11 @@ import { IconFileText2 } from "../icons";
 import type { PlaceNavItem } from "./PlaceNav";
 
 // Which of today's pages each place lists, in runs. A tool is a page of the
-// app. A settings section is one Settings defines: Automations, Goals and
-// Security are pages of the app here, and the rest open in Settings until
-// they have a page in their place. Docs is Library's own page, whose
-// trees follow under the list (Sidebar).
+// app. A settings section is one Settings defines, and it opens as a page of
+// the app too: it must be in LIBRARY_PAGE_SECTIONS (lib/settings-sections),
+// or the row would open the Settings window instead of a page
+// (place-nav-model.test.ts holds that).
+// Docs is Library's own page, whose trees follow under the list (Sidebar).
 type Entry =
   | { tool: SidebarToolId }
   | { settings: SettingsSectionKey; label?: string }
@@ -47,7 +48,7 @@ const PLACE_PAGES: Partial<Record<Place, Entry[][]>> = {
 export function placeNavGroups(
   place: Place,
   tools: SidebarToolsNavItem[],
-  navigation: NavigationActions,
+  navigation: Pick<NavigationActions, "openSettings" | "openDocs">,
   openPage?: SettingsSectionKey,
   docsOpen = false,
 ): PlaceNavItem[][] | null {
