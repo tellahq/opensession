@@ -150,8 +150,7 @@ export function Spinner({
  * A 20px glyph that keeps its place while something it stands for is
  * starting: a hairline arc turns just outside it, with no track, so it reads
  * as a halo and not a second outline. The arc takes the surrounding ink.
- * Used by the header's preview globe while a deploy builds and the Portal
- * play button while a Portal starts.
+ * Used by the header's preview globe while a deploy builds.
  */
 export function SpinnerHalo({
   spinning,
