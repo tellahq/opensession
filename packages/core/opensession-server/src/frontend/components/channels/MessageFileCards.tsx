@@ -188,7 +188,18 @@ export function FileCard({ file }: { file: MessageFile }) {
         </a>
       )}
       <div {...stylex.props(styles.docRow)}>
-        {FILE_GLYPH}
+        {/* A picture listed as a file (search, a channel's Files) shows a
+            small copy of itself where the file glyph goes. */}
+        {file.thumb && !file.preview ? (
+          <img
+            src={fileSrc(file.thumb)}
+            alt=""
+            loading="lazy"
+            {...stylex.props(styles.thumb)}
+          />
+        ) : (
+          FILE_GLYPH
+        )}
         <a
           href={file.permalink}
           target="_blank"
@@ -287,6 +298,15 @@ const styles = stylex.create({
     paddingLeft: space.s12,
   },
   fileGlyph: { flexShrink: 0, color: color.dim },
+  thumb: {
+    width: space.s32,
+    height: space.s32,
+    flexShrink: 0,
+    objectFit: "cover",
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.page,
+  },
   docLink: {
     display: "flex",
     minWidth: 0,
