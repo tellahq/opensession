@@ -16,8 +16,6 @@ import type { NavigationActions } from "../lib/navigation";
 import { AIM_REST_MS, aimsAtRect, type AimPoint } from "../lib/hover-aim";
 import { pointerCanHover } from "../lib/pointer";
 import { markRead, markUnread } from "../lib/reads";
-import { sessionHasPr } from "../lib/session-prs";
-import { sessionHasWorkspace } from "../lib/session-workspace";
 import { absoluteLink, copyToClipboard, sessionPath } from "../lib/share-link";
 import { matchesShortcut } from "../lib/shortcuts";
 import { getLane } from "../lib/lanes";
@@ -687,7 +685,10 @@ export function useSidebarWorkspaceController({
   }
   // A bold row points to unread activity, so that tab wins over the row's lane
   // or remembered tab. Rows with no unread activity keep their normal routing.
-  function openWsRow(row: WsRow, review: boolean) {
+  // A row opens its session even under Needs review: the chat carries the
+  // report, the proof and the Merge button, which is what a reviewer who
+  // merges needs. Review is a tab away once the workspace is open.
+  function openWsRow(row: WsRow) {
     const mainSession = workspaceMainSession(row);
     const unreadSession = pickUnreadWorkspaceSession(
       row.sessions,
@@ -700,22 +701,11 @@ export function useSidebarWorkspaceController({
       else openSidebarSession(unreadSession);
       return;
     }
-    // Only open Review when there is something to inspect: a PR, or a branch or
-    // worktree that can produce a diff. Otherwise use the normal workspace path.
-    const reviewable =
-      row.workspace?.prNumber !== undefined ||
-      row.sessions.some((s) => sessionHasPr(s) || sessionHasWorkspace(s));
-    if (review && reviewable && mainSession)
-      navigation.openSessionReview(mainSession);
-    else if (row.workspace) navigation.openWorkspace(row.workspace.id);
+    if (row.workspace) navigation.openWorkspace(row.workspace.id);
     // Pre-migration grouped rows have no workspace record to restore through.
     else if (mainSession) openSidebarSession(mainSession);
   }
-  function wsRowTouchEnd(
-    row: WsRow,
-    e: React.TouchEvent<HTMLButtonElement>,
-    review = false,
-  ) {
+  function wsRowTouchEnd(row: WsRow, e: React.TouchEvent<HTMLButtonElement>) {
     const hadOrigin = wsPressOrigin.current !== null;
     const wasSwiping = wsSwiping.current;
     const lift = endActiveLift();
@@ -793,7 +783,7 @@ export function useSidebarWorkspaceController({
         wsSwipeOffset.current = 0;
         return;
       }
-      openWsRow(row, review);
+      openWsRow(row);
     } else if (wsLongPressed.current) {
       // Release after a long-press: the workspace sheet is already up (or
       // opens now, for a lifted row that never moved) — swallow any ghost
@@ -804,7 +794,7 @@ export function useSidebarWorkspaceController({
     }
   }
 
-  function renderWsRowImpl(row: WsRow, inbox: boolean, review = false) {
+  function renderWsRowImpl(row: WsRow, inbox: boolean) {
     const active = rowOwnsSelection(row);
     const editing = rowRenameEditing(row);
     const rowPin = workspacePinState(row);
@@ -882,7 +872,7 @@ export function useSidebarWorkspaceController({
                 sidebarScrollRef.current,
                 event.currentTarget,
               );
-              openWsRow(row, review);
+              openWsRow(row);
             },
             onMouseEnter: (event) =>
               wsRowHoverEnter(row, event.currentTarget, {
@@ -904,7 +894,7 @@ export function useSidebarWorkspaceController({
             },
             onTouchStart: (event) => wsRowTouchStart(row, event),
             onTouchMove: (event) => wsRowTouchMove(row, event),
-            onTouchEnd: (event) => wsRowTouchEnd(row, event, review),
+            onTouchEnd: (event) => wsRowTouchEnd(row, event),
             onTouchCancel: (event) => {
               clearWsPress();
               endActiveLift();
@@ -969,20 +959,11 @@ export function useSidebarWorkspaceController({
     return renderWsRowImpl(row, false);
   }
 
-  // The "Needs review" band's rows: identical in every way except that a click
-  // opens the workspace's Review tab (see openWsRow).
-  function renderReviewWsRow(row: WsRow) {
-    return renderWsRowImpl(row, false, true);
-  }
-
   // `inbox` renders the Inbox-mode variant of the same row — a repo tile in
   // front of the title, idle timestamp on every row — with identical behavior
   // (click, swipe, context menu, pin, archive).
   // Separate impl rather than an optional param because `.map(renderWsRow)`
   // callers would pass the array index into it.
-  //
-  // `review` marks a row under the "Needs review" band, whose click opens the
-  // Review tab instead of the session.
 
   const workspaceOverlays = (
     <>
@@ -1130,7 +1111,6 @@ export function useSidebarWorkspaceController({
     hideRow,
     isDraftWsRow,
     newSessionKeys,
-    renderReviewWsRow,
     renderWsRow,
     renderWsRowImpl,
     rowIsSnoozed,

@@ -88,8 +88,7 @@ export function createWorkspaceGroupingRenderers({
   // the rest of the project it belongs to. The repo-less groupings have no
   // band to nest in, so there the same lane stands on its own
   // (renderLabeledBand). `ns` keeps each repo's copy collapsible on its own.
-  // Needs review draws its rows with renderReviewWsRow, whose click opens the
-  // Review tab, and is the only lane that also carries session-less PR rows:
+  // Needs review is the only lane that also carries session-less PR rows:
   // the GitHub review requests pointed at you.
   function renderLabeledLane({
     label,
@@ -97,14 +96,12 @@ export function createWorkspaceGroupingRenderers({
     rows,
     prs = [],
     ns = "",
-    renderRow = renderWsRow,
   }: {
     label: string;
     name: string;
     rows: WsRow[];
     prs?: ReviewQueueItem[];
     ns?: string;
-    renderRow?: (row: WsRow) => React.ReactNode;
   }) {
     if (rows.length === 0 && prs.length === 0) return null;
     const gkey = `${ns}${name}`;
@@ -128,7 +125,7 @@ export function createWorkspaceGroupingRenderers({
         </SidebarHeaderButton>
         {rows
           .filter((r) => open || rowOwnsSelection(r))
-          .map((r) => renderRow(r))}
+          .map((r) => renderWsRow(r))}
         {prs.filter((i) => open || prRowSelected(i)).map(renderPrRow)}
       </div>
     );
