@@ -60,6 +60,7 @@ import {
   UserGate,
   getCurrentUser,
   useCurrentUser,
+  useManagesOrganization,
 } from "./components/UserPicker";
 import { useActiveSession } from "./hooks/useActiveSession";
 import { useAppDocumentInteractions } from "./hooks/useAppDocumentInteractions";
@@ -1017,8 +1018,10 @@ export function AppContent({
     navigate({ view: "session", id });
   };
   const currentTheme = effectiveTheme();
+  const managesOrganization = useManagesOrganization();
   const commandActions = buildAppCommandActions({
     currentSession,
+    managesOrganization,
     currentTheme,
     copyLinkPath,
     isPhone,

@@ -39,6 +39,8 @@ import {
 
 interface BuildAppCommandActionsOptions {
   currentSession: UnifiedSession | null;
+  /** The viewer manages the organization (offered admin-only settings). */
+  managesOrganization: boolean;
   currentTheme: EffectiveTheme;
   copyLinkPath: string | null;
   isPhone: boolean;
@@ -69,6 +71,7 @@ interface BuildAppCommandActionsOptions {
 
 export function buildAppCommandActions({
   currentSession,
+  managesOrganization,
   currentTheme,
   copyLinkPath,
   isPhone,
@@ -444,9 +447,11 @@ export function buildAppCommandActions({
     // Every Settings section, straight from the nav's own table — the palette
     // used to reach three of them, and only because those three happen to have
     // their own top-level routes.
-    ...settingsPaletteActions().map(({ section, ...action }) => ({
-      ...action,
-      run: () => navigate({ view: "settings", section }),
-    })),
+    ...settingsPaletteActions(managesOrganization).map(
+      ({ section, ...action }) => ({
+        ...action,
+        run: () => navigate({ view: "settings", section }),
+      }),
+    ),
   ];
 }
