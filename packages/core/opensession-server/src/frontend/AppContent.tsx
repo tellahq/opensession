@@ -21,6 +21,7 @@ import {
   Analytics,
   Archived,
   ChartMogul,
+  McpAnalytics,
   Meetings,
   Roadmap,
   CatchUpDeck,
@@ -1248,6 +1249,7 @@ export function AppContent({
       ),
     openAnalytics: () => navigate({ view: "analytics" }),
     openChartMogul: () => navigate({ view: "chartmogul" }),
+    openMcpAnalytics: () => navigate({ view: "mcpanalytics" }),
     openMeetings: (id) =>
       navigate(id ? { view: "meetings", id } : { view: "meetings" }),
     openRoadmap: (target) => navigate({ view: "roadmap", ...target }),
@@ -1606,6 +1608,8 @@ export function AppContent({
                     <Analytics />
                   ) : route.view === "chartmogul" ? (
                     <ChartMogul connected={connected} onAsk={askFromPage} />
+                  ) : route.view === "mcpanalytics" ? (
+                    <McpAnalytics connected={connected} onAsk={askFromPage} />
                   ) : route.view === "meetings" ? (
                     <Meetings noteId={route.id} navigate={navigate} />
                   ) : route.view === "roadmap" ? (

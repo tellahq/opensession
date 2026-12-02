@@ -52,6 +52,8 @@ export interface Props {
   analyticsActive: boolean;
   /** True while the ChartMogul page is open. */
   chartmogulActive: boolean;
+  /** True while the MCP analytics page is open. */
+  mcpAnalyticsActive: boolean;
   meetingsActive: boolean;
   /** True while the Roadmap page is open. */
   roadmapActive: boolean;

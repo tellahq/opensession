@@ -24,6 +24,7 @@ export type Route =
   | { view: "databases"; databaseId?: string; table?: string }
   | { view: "analytics" }
   | { view: "chartmogul" }
+  | { view: "mcpanalytics" }
   | { view: "meetings"; id?: string }
   /** The company roadmap: the plan, or the ideas behind it, with one
    *  initiative or idea open beside the list. */
@@ -243,6 +244,7 @@ export function parseRoute(pathname: string): Route {
 
   if (path === "/analytics") return { view: "analytics" };
   if (path === "/chartmogul") return { view: "chartmogul" };
+  if (path === "/mcp-analytics") return { view: "mcpanalytics" };
   const meetingsPage = path.match(/^\/meetings(?:\/([^/]+))?$/);
   if (meetingsPage)
     return meetingsPage[1]
@@ -343,6 +345,8 @@ export function routePath(route: Route): string {
       return `${BASE_PATH}/analytics`;
     case "chartmogul":
       return `${BASE_PATH}/chartmogul`;
+    case "mcpanalytics":
+      return `${BASE_PATH}/mcp-analytics`;
     case "meetings":
       return route.id
         ? `${BASE_PATH}/meetings/${encodeURIComponent(route.id)}`
