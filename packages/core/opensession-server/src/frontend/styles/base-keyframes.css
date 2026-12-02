@@ -1,10 +1,7 @@
 /* ── Keyframes the markup reaches directly ───────────────────
-   These are referenced only from Tailwind utilities in the components —
-   `animate-[preview-spin_0.7s_linear_infinite]`, or the longhand
-   `[animation:<name>_var(--dur)_var(--ease)]` — so there is no CSS
-   rule left in legacy.css to carry them, and that file is being emptied.
-   Grep for BOTH spellings before assuming one of these is unused: the
-   underscores in an arbitrary value hide the name from a naive search. */
+   Referenced by name from StyleX (`animationName: "<name>"`) or from a
+   rule in these base sheets. Grep for the name before assuming one of
+   these is unused. */
 
 /* Measured only during motion; open panels return to natural content height. */
 @keyframes collapsible-open {
@@ -91,12 +88,6 @@
   }
 }
 
-@keyframes preview-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* TextShimmer moves a masked window and its duplicate text in opposite
    directions. The transforms cancel for the glyphs, keeping them registered
    with the base label while the mask crosses it on compositor layers. Unlike
@@ -117,19 +108,6 @@
   }
   to {
     transform: translateX(-100%);
-  }
-}
-
-/* Deploy is on its way but butler hasn't posted the preview URL yet — there's
-   nothing to link to, so the globe just breathes (a skeleton-style shimmer) in
-   a muted tone to read as "loading" until the amber Building link takes over. */
-@keyframes staging-shimmer {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 0.85;
   }
 }
 
@@ -209,19 +187,6 @@
   }
   to {
     --tabs-fade-end: 0px;
-  }
-}
-
-/* Entrance for the sidebar's filter popover and the mini-menus it opens (see
-   components/sidebar/Filters.tsx, which spells it as `animate-[hovercard-in_…]`).
-   A keyframe set has no class to hang on, so it can't be a utility; it sits here
-   with the rest of them rather than in the component. Only the `from` step is
-   written — the resting state is the element's own, so the animation can't
-   overwrite whatever the popover settles at. */
-@keyframes hovercard-in {
-  from {
-    opacity: 0;
-    transform: translateY(2px);
   }
 }
 

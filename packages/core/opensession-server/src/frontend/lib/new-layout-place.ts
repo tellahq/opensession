@@ -15,7 +15,7 @@
 // applies this rule on every route it commits, and keeps the answer on the
 // history entry so Back and a reload restore it.
 
-import type { Route } from "./app-route";
+import { isLibraryPageRoute, type Route } from "./app-route";
 
 export type Place = "sessions" | "channels" | "team" | "support" | "library";
 
@@ -42,6 +42,13 @@ const PLACE_OF_VIEW: Partial<Record<Route["view"], Place>> = {
   security: "library",
 };
 
+/** The place a route names: its view's, or Library for a Settings section
+ *  Library lists (Repositories, Skills, Memory), which desktop shows there
+ *  as a page. */
+function namedPlace(route: Route): Place | undefined {
+  return isLibraryPageRoute(route) ? "library" : PLACE_OF_VIEW[route.view];
+}
+
 /**
  * A place the route alone does not give, which its history entry therefore
  * has to record: a conversation opened from Team, or a page you
@@ -65,7 +72,7 @@ function keepsConversations(place: Place): place is "team" {
 
 /** The place `route` shows in when nothing says otherwise. */
 export function defaultPlaceOf(route: Route): Place {
-  return PLACE_OF_VIEW[route.view] ?? "sessions";
+  return namedPlace(route) ?? "sessions";
 }
 
 /** What an entry showing `route` in `place` has to record, if anything. */
@@ -79,9 +86,7 @@ export function placeOverride(
 
 /** The place `route` shows in, given the place you were in before it. */
 export function placeOfRoute(route: Route, last: Place): Place {
-  return (
-    PLACE_OF_VIEW[route.view] ?? (keepsConversations(last) ? last : "sessions")
-  );
+  return namedPlace(route) ?? (keepsConversations(last) ? last : "sessions");
 }
 
 /** A conversation: the kind of route the Sessions place returns to. */
@@ -90,6 +95,34 @@ export function isConversationRoute(route: Route): boolean {
 }
 
 type SessionState = { id: string; archived?: boolean };
+
+type ListedSession = SessionState & {
+  lastActivity: string;
+  parentSessionId?: string;
+};
+
+/**
+ * The session the Sessions button opens when it has no conversation of its
+ * own to return to (a tab that has not opened one yet, or one since gone):
+ * the most recent of `recents` (ids you opened, newest first) still live in
+ * the list, else the list's most recently active top-level session. Null on
+ * an empty list.
+ */
+export function sessionToOpen(
+  sessions: readonly ListedSession[],
+  recents: readonly string[],
+): Route | null {
+  const live = sessions.filter((session) => !session.archived);
+  const byId = new Map(live.map((session) => [session.id, session]));
+  const recent = recents.find((id) => byId.has(id));
+  if (recent) return { view: "session", id: recent };
+  let latest: ListedSession | undefined;
+  for (const session of live) {
+    if (session.parentSessionId) continue;
+    if (!latest || session.lastActivity > latest.lastActivity) latest = session;
+  }
+  return latest ? { view: "session", id: latest.id } : null;
+}
 
 type WorkspaceState = {
   exists: boolean;

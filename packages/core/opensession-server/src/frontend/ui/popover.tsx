@@ -98,7 +98,7 @@ import {
 import { DeferredPopupTrigger } from "./popup-arming-region";
 
 /**
- * Popover on Base UI parts, styled with Tailwind tokens. Composable shape —
+ * Popover on Base UI parts, styled with StyleX tokens. Composable shape —
  * consumers assemble Root/Trigger/Popup. Pass `openOnHover` on the Trigger for
  * hover-card behavior; the trigger stays a real button, so touch devices open
  * it with a tap (hover-only affordances are unreachable on iOS).
@@ -215,6 +215,7 @@ function Popup({
   alignOffset = 0,
   collisionPadding = 8,
   collisionBoundary,
+  collisionAvoidance,
   arrow = false,
   elevation = "md",
   ring = "default",
@@ -262,6 +263,12 @@ function Popup({
   collisionBoundary?: React.ComponentProps<
     typeof BasePopover.Positioner
   >["collisionBoundary"];
+  /** How the popup avoids those edges. Base UI flips the alignment by
+   * default; a popup that must keep its edge on the anchor's passes
+   * `{ align: "shift" }`. */
+  collisionAvoidance?: React.ComponentProps<
+    typeof BasePopover.Positioner
+  >["collisionAvoidance"];
   /** Draw a callout diamond pointing back at the anchor, bridging
    * `sideOffset`. Matches the sidebar's legacy hover card, so a popup that
    * sits beside one of those reads as the same object. */
@@ -300,6 +307,7 @@ function Popup({
         anchor={anchor}
         collisionPadding={collisionPadding}
         collisionBoundary={collisionBoundary}
+        collisionAvoidance={collisionAvoidance}
         // Keep the diamond clear of the popup's rounded corners.
         arrowPadding={14}
         {...sx([popup.positioner, positionerXstyle], positionerClassName)}

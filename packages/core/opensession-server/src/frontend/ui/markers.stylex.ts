@@ -22,6 +22,9 @@ export const sidebarRowMarker = stylex.defineMarker();
 export const sidebarBandMarker = stylex.defineMarker();
 /** The Workspaces header row: its caption brightens with the row's hover. */
 export const sidebarWorkspacesHeadMarker = stylex.defineMarker();
+/** A row of stat tiles that is one action (a summary that opens its
+ *  dashboard): each tile's wash shows while the row is hovered. */
+export const statGroupMarker = stylex.defineMarker();
 /** A page's empty state: its sheets of paper fan out with its hover. */
 export const emptyArtMarker = stylex.defineMarker();
 /**
@@ -29,8 +32,7 @@ export const emptyArtMarker = stylex.defineMarker();
  * sidebar. It carries the shell's state as attributes, so a part anywhere in
  * the body styles off it with `stylex.when.ancestor`:
  *
- *   `[data-new-layout]`        the minibar is showing (desktop, new layout);
- *                              the StyleX form of Tailwind's `new-layout:`
+ *   `[data-new-layout]`        the minibar is showing (desktop, new layout)
  *   `[data-sidebar-collapsed]` the sidebar is collapsed (`.sidebar-collapsed`)
  *   `[data-mobile-detail]`     a phone is showing a detail page
  *

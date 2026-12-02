@@ -259,6 +259,7 @@ const styles = stylex.create({
     transitionProperty: "opacity",
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
+    // ui-audit-keep: a decorative arrow on a row that is itself the link.
     opacity: {
       default: 0,
       [stylex.when.ancestor(":hover", threadLinkMarker)]: {
@@ -431,11 +432,7 @@ function PrList({
               </span>
             </span>
             {pr.url && (
-              <IconArrowUpRight
-                size={20}
-                // ui-audit-keep: a decorative arrow on a row that is itself the link.
-                {...stylex.props(styles.outbound)}
-              />
+              <IconArrowUpRight size={20} {...stylex.props(styles.outbound)} />
             )}
           </a>
         );

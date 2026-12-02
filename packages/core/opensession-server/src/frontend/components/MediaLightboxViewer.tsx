@@ -200,7 +200,6 @@ export function MediaLightboxViewer({
                     {...stylex.props(
                       styles.note,
                       opensLeft ? styles.noteLeft : styles.noteRight,
-                      // ui-audit-keep: an annotation's note opens over its pin, which stays visible.
                       open ? styles.noteOpen : styles.noteClosed,
                     )}
                   >
@@ -427,6 +426,7 @@ const styles = stylex.create({
         [media.hover]: "1",
       },
     },
+    // ui-audit-keep: a closed annotation note opens on hover or focus of its pin, as a tooltip does.
     opacity: {
       default: 0,
       [stylex.when.ancestor(":focus-within", annotationMarker)]: 1,

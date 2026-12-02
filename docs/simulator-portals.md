@@ -20,9 +20,8 @@ idb tools inside the guest, and Bun, which every Sandbox carries. It needs:
 - Working authenticated [Portal routing](portals-and-agent-communication.md),
   including the instance's Caddy HTTPS configuration. A listening local port
   without that route is not a shareable viewer.
-- In a source installation, the checkout's Bun dependencies, including the
-  Tailwind compiler. The viewer is bundled when the Portal starts, and the
-  Tailwind CLI runs under Bun, so `node` is not required on PATH.
+- In a source installation, the checkout's Bun dependencies. The viewer is
+  bundled under Bun when the Portal starts, so `node` is not required on PATH.
 
 A compiled release binary carries the prebuilt viewer inside the executable
 (`scripts/build-compile.ts` embeds it next to the SPA) and starts the viewer

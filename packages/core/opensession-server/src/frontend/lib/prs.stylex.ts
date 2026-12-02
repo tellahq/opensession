@@ -15,12 +15,6 @@ export const prScale = stylex.defineConsts({
   current16: "color-mix(in oklab, currentcolor 16%, transparent)",
   /** A preview mark's wash under the pointer. */
   current22: "color-mix(in oklab, currentcolor 22%, transparent)",
-  /** The list page's figures: a stat's own line and tracking (Tailwind's
-   *  `text-stat`), and the bar standing in for one while it loads. */
-  statLine: "var(--type-stat-line)",
-  statTracking: "-0.025em",
-  statSkeleton: "64px",
-  statSkeletonHeight: "28px",
   /** A scope filter's label, before it truncates. */
   scopeLabel: "160px",
   /** The blank a menu row keeps where its siblings show an 18px face. */
@@ -66,7 +60,7 @@ export const prScale = stylex.defineConsts({
    *  standing summary card (its width plus its 12px gutter; the same sum as
    *  WS_SUMMARY_REVIEW_CANVAS_CLEARANCE). */
   overviewMax: "1120px",
-  canvasClearance: "calc(var(--spacing-summary-card) + 12px)",
+  canvasClearance: "calc(300px + 12px)",
   /** Where the file tree pins under the compact review toolbar. */
   fileTreeTop: "60px",
   /** The phone overview's title (Tailwind's `text-lg`, off the type roles:
@@ -124,7 +118,9 @@ export const prScale = stylex.defineConsts({
   /** The PR list's preview dialog on desktop. */
   previewHeight: "min(820px, 85vh)",
   previewWidth: "min(1280px, 92vw)",
-  summaryClearance: "calc(var(--spacing-summary-card) + 20px)",
+  /** The list beside a standing summary card: its 300px, its 12px gutter
+   *  and an 8px gap (summaryCard in lib/workspace.stylex.ts). */
+  summaryClearance: "calc(300px + 20px)",
 });
 
 /**
@@ -146,6 +142,3 @@ export const prListScale = stylex.defineConsts({
 
 /** A check row: its outbound arrow brightens with the row's hover. */
 export const checkRowMarker = stylex.defineMarker();
-
-/** The PR list's stats row: its tiles darken while the row is hovered. */
-export const statsMarker = stylex.defineMarker();

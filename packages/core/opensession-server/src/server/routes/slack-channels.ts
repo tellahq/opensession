@@ -492,6 +492,15 @@ function demoBrowse(): BrowseChannel[] {
   });
 }
 
+/** A demo channel's unread flag and latest message, read once `demoReads`
+ *  has a mark at or past it. */
+function demoUnread(id: string, startsUnread: boolean, now: number) {
+  if (!startsUnread) return { unread: false };
+  const latestTs = `${Math.floor(now / 3600) * 3600 - 600}.000000`;
+  const read = demoReads.get(id);
+  return { unread: !read || Number(read) < Number(latestTs), latestTs };
+}
+
 function demoConversations() {
   const now = Date.now() / 1000;
   return {
@@ -509,7 +518,12 @@ function demoConversations() {
           id: channel.id,
           name: channel.name,
           kind: "channel" as const,
-          unread: channel.name === "engineering" || channel.name === "launches",
+          // Unread until read past the latest message, as Slack reports it.
+          ...demoUnread(
+            channel.id,
+            channel.name === "engineering" || channel.name === "launches",
+            now,
+          ),
         })),
       {
         id: "DDEMO0001",
@@ -1811,15 +1825,27 @@ export async function handleSlackChannelRoutes(
   if (linkMatch && req.method === "GET") {
     const channelId = decodeURIComponent(linkMatch[1]!);
     const ts = url.searchParams.get("ts") || "";
-    if (!/^\d+\.\d+$/.test(ts))
-      return Response.json({ error: "ts required" }, { status: 400 });
+    // No ts: the conversation's own link.
+    if (ts && !/^\d+\.\d+$/.test(ts))
+      return Response.json({ error: "bad ts" }, { status: 400 });
     if (process.env.OPENSESSION_DEMO === "1")
       return Response.json({
-        url: `https://example.slack.com/archives/${channelId}/p${ts.replace(".", "")}`,
+        url: `https://example.slack.com/archives/${channelId}${ts ? `/p${ts.replace(".", "")}` : ""}`,
       });
     const caller = callerOf(ctx);
     const { mcpUserGrantToken } = await import("../mcp-oauth");
     const grantToken = caller ? mcpUserGrantToken("slack", caller) : undefined;
+    if (!ts) {
+      const { slackConversationLink } =
+        await import("../../agents/slack/conversations");
+      const link =
+        caller && grantToken
+          ? await slackConversationLink(caller, grantToken, channelId)
+          : undefined;
+      return link
+        ? Response.json({ url: link })
+        : Response.json({ error: "Couldn't reach Slack" }, { status: 502 });
+    }
     const { slackApiGet } = await import("../../agents/slack/slack-api");
     const res = await slackApiGet(
       "chat.getPermalink",
@@ -2866,10 +2892,14 @@ async function demoReaction(
 
 /** Search over the demo's in-memory conversations. */
 function demoSearch(query: string, sort: "score" | "timestamp") {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  // Slack's in:#name keeps to one channel.
+  const scope = terms.find((term) => term.startsWith("in:#"))?.slice(4);
+  const words = terms.filter((term) => !term.startsWith("in:#"));
   const conversations = demoConversations().conversations;
   const results = [];
   for (const conversation of conversations) {
+    if (scope && conversation.name.toLowerCase() !== scope) continue;
     const history = demoHistory(conversation.id);
     const threads = [...demoHistories.entries()].filter(([key]) =>
       key.startsWith(`${conversation.id}:`),

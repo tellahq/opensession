@@ -218,9 +218,8 @@ export function CardRows({ rows }: { rows: Array<[string, React.ReactNode]> }) {
 
 /**
  * The "open this somewhere else" link every card ends on. The app ships no
- * Tailwind Preflight (see styles/tailwind.css), so a bare `<a>` keeps the UA's
- * underline and `legacy.css`'s accent link colour — which is why this has to
- * say `no-underline` out loud, and why every card must go through it rather
+ * CSS reset, so a bare `<a>` keeps the UA's underline and base.css's accent
+ * link colour — which is why this has to turn the underline off out loud, and why every card must go through it rather
  * than hand-rolling an anchor and forgetting to. The leaving arrow belongs to
  * the link, not to each caller's label: as a raw "↗" glyph it carried its own
  * font's side bearings and sat off-centre beside the text.

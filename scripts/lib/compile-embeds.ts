@@ -70,7 +70,7 @@ export function generateSimulatorViewerEmbedModule(
       (name) => !name.startsWith(".") && statSync(join(distDir, name)).isFile(),
     )
     .sort();
-  for (const required of ["main.js", "main.css", "utilities.css"])
+  for (const required of ["main.js", "main.css"])
     if (!names.includes(required))
       throw new Error(`simulator viewer build produced no ${required}`);
   const lines = [...GENERATED_MODULE_HEADER];

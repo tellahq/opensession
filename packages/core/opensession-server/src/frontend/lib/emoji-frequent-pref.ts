@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import type { EmojiEntry } from "./emoji";
 import { parseHistory, recordUse } from "./emoji-frequent";
 import * as userPref from "./user-pref";
+import { isSkinTone, type SkinTone } from "./emoji-skin";
 
 const pref = userPref.makeUserPref<string>({
   localKey: "opensession-emoji-recent",
@@ -26,4 +27,26 @@ export function noteEmojiUse(entry: EmojiEntry) {
 /** The raw history string: a primitive, so the snapshot stays stable. */
 export function useEmojiHistory(): string {
   return useSyncExternalStore(pref.onChanged, pref.get, () => "");
+}
+
+const skinPref = userPref.makeUserPref<SkinTone>({
+  localKey: "opensession-emoji-skin-tone",
+  prefKey: "emoji-skin-tone",
+  changeEvent: "opensession-emoji-skin-tone-changed",
+  defaultValue: 1,
+  perUser: true,
+  decode: (v) => {
+    const tone = Number(v);
+    return isSkinTone(tone) ? tone : null;
+  },
+  encode: (v) => String(v),
+});
+
+/** The skin tone the emoji picker applies, Slack's 1 (default) to 6. */
+export function useSkinTone(): SkinTone {
+  return useSyncExternalStore(skinPref.onChanged, skinPref.get, () => 1);
+}
+
+export function setSkinTone(tone: SkinTone) {
+  skinPref.set(tone);
 }

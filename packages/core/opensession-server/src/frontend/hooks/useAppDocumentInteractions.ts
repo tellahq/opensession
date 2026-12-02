@@ -2,7 +2,11 @@ import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { SidebarHandle } from "../components/Sidebar";
 import { getCurrentUser } from "../components/UserPicker";
-import { isSettingsRoute, isToolView, type Route } from "../lib/app-route";
+import {
+  isLibraryPageRoute,
+  isSettingsRoute,
+  type Route,
+} from "../lib/app-route";
 import { closestHTMLElement, eventTargetElement } from "../lib/event-target";
 import { trackKeyboardInset } from "../lib/keyboard-inset";
 import { initAlerts } from "../lib/notify";
@@ -89,9 +93,10 @@ export function useAppDocumentInteractions({
   // Settings (and the tool surfaces it hosts) render as a full page on
   // desktop, but as a bottom sheet over the root list on phones. Desktop takes
   // the tool surfaces back: Automations, Goals and Security are pages of the
-  // app there, listed in Library, and Settings is not involved.
+  // app there, listed in Library, and Settings is not involved. So are
+  // Repositories, Skills and Memory.
   const isPhone = useIsPhone();
-  const toolPage = !isPhone && isToolView(route.view);
+  const toolPage = !isPhone && isLibraryPageRoute(route);
   const settingsActive = isSettingsRoute(route) && !toolPage;
   const borrowedSidebar = sidebarFilter.person !== "me";
 

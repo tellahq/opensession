@@ -31,7 +31,7 @@ const server = Bun.serve({
     const path = new URL(request.url).pathname;
     if (path === "/")
       return new Response(
-        `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/${meta.cssName}"><link rel="stylesheet" href="/${meta.twName}"><div id="root"></div><script type="module" src="/fixture.js"></script>`,
+        `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/${meta.cssName}"><div id="root"></div><script type="module" src="/fixture.js"></script>`,
         { headers: { "content-type": "text/html" } },
       );
     if (path === "/fixture.js")

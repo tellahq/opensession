@@ -81,7 +81,7 @@ const styles = stylex.create({
     opacity: opacity.quiet,
   },
   clip: { overflow: "hidden" },
-  // msgRow spelled out: its Tailwind `flex-col` would beat a StyleX row.
+  // msgRow spelled out rather than composed, so one style sets `display`.
   busyRow: {
     marginInline: "auto",
     marginBottom: geometry.turnGap,
@@ -395,7 +395,7 @@ export function BusyInline({
       <div {...sx(styles.busyRow, "msg")}>
         {/* The 8px pull hangs off the DOT, not off the row: msgRow centres
 				    itself in the reading column with `mx-auto`, and a `-ml-2` on the
-				    row overrides that auto (Tailwind emits `margin-left` after
+				    row overrides that auto (`margin-left` lands after
 				    `margin-inline`), leaving `margin-right: auto` to shove the whole
 				    row against the scroller's left gutter. Here it lands the dot's
 				    centre on the work fold's chevron, which hangs out by the same

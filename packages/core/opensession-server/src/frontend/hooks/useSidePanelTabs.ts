@@ -7,6 +7,7 @@ import {
   withOverviewTab,
   withSidePanelTab,
   type SidePanelDockable,
+  type SidePanelPage,
   type SidePanelTab,
 } from "../lib/side-panel-open";
 import type { PanelBrowserContent } from "../components/session-viewer/SessionViewerSidePanel";
@@ -15,10 +16,11 @@ import {
   openSidePanelTab,
   registerSidePanelHost,
   addSidePanelTab,
+  sidePanelKey,
   sidePanelTouched,
 } from "../lib/side-panel-store";
 import { summaryBrowserFrame } from "../lib/panel-browser-frame";
-import { viewTabScope } from "../lib/kept-frames";
+import { dropKeptFrame, keptFrameKey, viewTabScope } from "../lib/kept-frames";
 import {
   getPreviewAutoOpenPref,
   onPreviewAutoOpenChanged,
@@ -51,7 +53,7 @@ interface PanelState {
   activePanelOpen: boolean;
   desktopPanelPage: string;
   setActivePanelOpen: (open: boolean) => void;
-  setDesktopPanelPage: (page: "browser") => void;
+  setDesktopPanelPage: (page: SidePanelPage) => void;
   /** The main strip shows the PR preview. */
   showStaging: boolean;
   setPanelTerminalMounted: (mounted: boolean) => void;
@@ -68,15 +70,18 @@ interface SidePanelTabsOptions {
   };
   /** Review's inputs, shared with the main region's Review canvas. */
   review: ReviewRegion;
+  /** This session's first running Portal: what the Portals tab shows while
+   *  none is pinned there. */
+  livePortal: PortalTarget | null;
   /** The PR's preview deployment, the Browser tab's page when none was handed
    *  to the panel. */
-  preview: Omit<PanelBrowserContent, "target" | "onClose" | "onExpand">;
+  preview: Omit<PanelBrowserContent, "target">;
   panel: PanelState;
 }
 
 /**
  * The session viewer's side of the panel's tab strip: which tabs this session
- * can fill, closing them, and handing Review or Browser to the main strip.
+ * can fill, closing them, and handing a tab's page to the main strip.
  * Returns SessionViewerSidePanel's `tabs`, `review` and `browser` props.
  */
 export function useSidePanelTabs({
@@ -84,18 +89,27 @@ export function useSidePanelTabs({
   hasWorkspace,
   navigation: { openReview, openPortal },
   review,
+  livePortal,
   preview,
   panel,
 }: SidePanelTabsOptions) {
   const navigation = useNavigation();
-  const { panelBrowser, closePanelBrowser, takePanelBrowser } = panel;
+  const { panelBrowser: attached, closePanelBrowser, takePanelBrowser } = panel;
   const { closePanelTab, setPanelTerminalMounted, panelEntering } = panel;
-  // A page attached to this session keeps its Browser tab in the strip, even
-  // after another session closed its own.
+  // A Portal handed to the panel shows in the Portals tab, which otherwise
+  // shows this session's first running one; links and the PR preview show
+  // in Browser.
+  const pinnedPortal = attached?.kind === "portal" ? attached.target : null;
+  const panelBrowser = attached?.kind === "portal" ? null : attached;
+  const portal = pinnedPortal ?? livePortal;
+  // A page attached to this session keeps its tab in the strip, even after
+  // another session closed its own.
   const withBrowser = withOverviewTab(
     panelBrowser
       ? withSidePanelTab(panel.panelTabs, "browser")
-      : panel.panelTabs,
+      : pinnedPortal
+        ? withSidePanelTab(panel.panelTabs, "portals")
+        : panel.panelTabs,
   );
   // A coordinating session always leads its strip with the Threads tab; one
   // that merely started threads can open it like any other tab.
@@ -152,11 +166,40 @@ export function useSidePanelTabs({
     ...(hasWorkspace ? (["terminal"] as const) : []),
   ];
 
-  /** Hand Review or Browser back to the main tab strip. */
+  // What can show at full width in the main strip: Review and Browser
+  // move, Portals while it shows a running app, and Changes opens Review's
+  // Files changed, the same diff.
+  const movableTabs: SidePanelDockable[] = [
+    ...(openReview ? (["review"] as const) : []),
+    "browser",
+    ...(portal && openPortal ? (["portals"] as const) : []),
+    ...(reviewAvailable ? (["changes"] as const) : []),
+  ];
+
+  /** Hand a tab's page to the main tab strip. */
   const moveToMain = (tab: SidePanelDockable) => {
     if (tab === "review") {
       closePanelTab("review");
       openReview?.();
+      return;
+    }
+    if (tab === "changes") {
+      // Changes is the overview and stays in the strip; the panel steps
+      // off it so the diff is not on screen twice.
+      review.setReviewPage("files");
+      openReview?.();
+      const next = panelTabs.find(
+        (other) => other !== "changes" && availableTabs.includes(other),
+      );
+      if (panel.desktopPanelPage !== "changes") return;
+      if (next) panel.setDesktopPanelPage(next);
+      else panel.setActivePanelOpen(false);
+      return;
+    }
+    if (tab === "portals") {
+      if (!portal) return;
+      closeTab("portals");
+      openPortal?.(portal);
       return;
     }
     const target = takePanelBrowser();
@@ -165,11 +208,17 @@ export function useSidePanelTabs({
     else navigation.openStaging();
   };
 
-  const closeTab = (tab: SidePanelTab) => {
-    if (tab === "browser") closePanelBrowser();
-    else closePanelTab(tab);
+  function closeTab(tab: SidePanelTab) {
+    // The attached page goes with its own tab only.
+    if (tab === "portals" && pinnedPortal) closePanelBrowser();
+    else if (tab === "browser" && !pinnedPortal) closePanelBrowser();
+    else {
+      if (tab === "browser")
+        dropKeptFrame(keptFrameKey("panel", sidePanelKey(preview.sessionId)));
+      closePanelTab(tab);
+    }
     if (tab === "terminal") setPanelTerminalMounted(false);
-  };
+  }
 
   // The summary card previews the Browser tab's page while it is not on
   // screen, opening that tab when clicked.
@@ -204,25 +253,22 @@ export function useSidePanelTabs({
       : () => navigation.openStaging(),
   };
 
-  const browser: PanelBrowserContent = {
-    ...preview,
-    target: panelBrowser,
-    onClose: closePanelBrowser,
-    onExpand: () => moveToMain("browser"),
-  };
+  const browser: PanelBrowserContent = { ...preview, target: panelBrowser };
 
   return {
     review: reviewAvailable ? review : null,
     browser,
     summaryBrowser,
     threads,
+    /** The Portals tab's app: the one pinned there, else the first running. */
+    portal,
     tabs: {
       tabs: panelTabs,
       availableTabs,
       onCloseTab: closeTab,
       onMoveToMain: moveToMain,
-      browserLabel:
-        panelBrowser?.kind === "portal" ? panelBrowser.target.name : undefined,
+      movableTabs,
+      portalsLabel: portal?.name,
       entering: panelEntering,
     },
   };

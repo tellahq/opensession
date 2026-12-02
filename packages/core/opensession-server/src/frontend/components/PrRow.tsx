@@ -164,8 +164,8 @@ export function PrRow({
                 <span
                   role="button"
                   tabIndex={0}
-                  // One colour, picked here rather than stacking two `text-*`
-                  // utilities, whose winner would be Tailwind's ordering.
+                  // One colour, picked here rather than stacking two class
+                  // strings, whose winner would be stylesheet order.
                   {...stylex.props(SIDEBAR_WS_ACTION_STYLES, styles.pinned)}
                   aria-label="Unpin pull request"
                   onMouseEnter={card.close}

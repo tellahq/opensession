@@ -2,9 +2,9 @@ import { type ComponentProps, type CSSProperties, useState } from "react";
 import * as stylex from "@stylexjs/stylex";
 import { color, space } from "../../ui/tokens.stylex";
 import type { PanelBrowserTarget } from "../../lib/portal-pin";
-import { DiffPanel } from "../DiffPanel";
-import { PortalPane } from "../PortalPane";
+import { ChangesNotStarted, DiffPanel } from "../DiffPanel";
 import { PortalsPage } from "../PortalsPanel";
+import { PanelPortals } from "../session/PanelPortals";
 import { PrPanel } from "../PrPanel";
 import { SessionPreviewSurface } from "../session/SessionPreviewSurface";
 import type { ReviewRegion } from "./SessionViewerMainRegion";
@@ -12,7 +12,6 @@ import { SidePanelHost } from "../session/SidePanelHost";
 import { sidePanelKey } from "../../lib/side-panel-store";
 import { WorkflowPanel } from "../WorkflowPanel";
 import { WorkspaceSummaryBody } from "../WorkspaceSummary";
-import { WorkspaceWaiting } from "./busy-indicators";
 import { ThreadsPanel } from "../threads/ThreadsPanel";
 import { SlackThreadPane } from "../channels/ChannelsPage";
 import { useSessionRecord } from "../../lib/session-records";
@@ -23,6 +22,7 @@ type HostProps = ComponentProps<typeof SidePanelHost>;
 type SummaryProps = ComponentProps<typeof WorkspaceSummaryBody>;
 type DiffProps = ComponentProps<typeof DiffPanel>;
 type PortalsProps = ComponentProps<typeof PortalsPage>;
+type PanelPortalsProps = ComponentProps<typeof PanelPortals>;
 type AgentsProps = ComponentProps<typeof WorkflowPanel>;
 
 interface SidePanelShell {
@@ -56,16 +56,14 @@ const styles = stylex.create({
   },
 });
 
-/** The Browser tab: what was handed to the panel, else the PR's preview. */
+/** The Browser tab: a link handed to the panel, else the PR's preview. A
+ *  Portal handed to it shows in the Portals tab. */
 export interface PanelBrowserContent {
-  target: PanelBrowserTarget | null;
+  target: Exclude<PanelBrowserTarget, { kind: "portal" }> | null;
   sessionId: string;
   staging: StagingSurface["deployment"];
   stagingUrl: string | null | undefined;
   shareLink: StagingSurface["shareLink"];
-  onClose: () => void;
-  /** Move the page to the main tab strip. */
-  onExpand: () => void;
 }
 
 /** The panel's own tab strip. */
@@ -80,7 +78,8 @@ interface SidePanelTabs {
   availableTabs: HostProps["availableTabs"];
   onCloseTab: HostProps["onCloseTab"];
   onMoveToMain: HostProps["onMoveToMain"];
-  browserLabel: HostProps["browserLabel"];
+  movableTabs: HostProps["movableTabs"];
+  portalsLabel: HostProps["portalsLabel"];
   entering: HostProps["entering"];
 }
 
@@ -124,12 +123,11 @@ interface WorkspaceChangesContent {
 interface PortalContent {
   sessionId: PortalsProps["sessionId"];
   status: PortalsProps["status"];
-  activePortal: PortalsProps["activePortal"];
-  onBack: PortalsProps["onBack"];
-  onOpenPortal: PortalsProps["onOpenPortal"];
+  /** The app the Portals tab shows; see useSidePanelTabs. */
+  portal: PanelPortalsProps["portal"];
+  onShowPortal: PanelPortalsProps["onShowPortal"];
   onStartPortal: PortalsProps["onStartPortal"];
   onPortalAction: PortalsProps["onPortalAction"];
-  onPinPortal?: PortalsProps["onPinPortal"];
 }
 
 interface AgentContent {
@@ -204,7 +202,8 @@ export function SessionViewerSidePanel({
         availableTabs={tabs.availableTabs}
         onCloseTab={tabs.onCloseTab}
         onMoveToMain={tabs.onMoveToMain}
-        browserLabel={tabs.browserLabel}
+        movableTabs={tabs.movableTabs}
+        portalsLabel={tabs.portalsLabel}
         entering={tabs.entering}
         livePortals={shell.livePortals}
         runningAgents={shell.runningAgents}
@@ -302,7 +301,7 @@ export function SessionViewerSidePanel({
             )}
             <div ref={changesContainerRef}>
               {changes.waitingForWorkspace ? (
-                <WorkspaceWaiting detail="This takes a moment." />
+                <ChangesNotStarted />
               ) : (
                 <DiffPanel
                   sessionId={changes.sessionId}
@@ -321,14 +320,11 @@ export function SessionViewerSidePanel({
           </div>
         }
         portals={
-          <PortalsPage
+          <PanelPortals
             sessionId={portals.sessionId}
             status={portals.status}
-            activePortal={portals.activePortal}
-            onBack={portals.onBack}
-            hideHeader
-            onOpenPortal={portals.onOpenPortal}
-            onPinPortal={portals.onPinPortal}
+            portal={portals.portal}
+            onShowPortal={portals.onShowPortal}
             onStartPortal={portals.onStartPortal}
             onPortalAction={portals.onPortalAction}
           />
@@ -355,16 +351,6 @@ export function SessionViewerSidePanel({
  *  main strip's Browser tab can hold a different page). */
 function PanelBrowser({ content }: { content: PanelBrowserContent }) {
   const { target, sessionId, staging, stagingUrl, shareLink } = content;
-  const { onClose, onExpand } = content;
-  if (target?.kind === "portal")
-    return (
-      <PortalPane
-        target={target.target}
-        commentSessionId={sessionId}
-        onClose={onClose}
-        onExpand={onExpand}
-      />
-    );
   if (target?.kind === "url")
     return (
       <SessionPreviewSurface

@@ -12,9 +12,18 @@ import {
   fetchWorkspaceState,
   renameSessionApi,
 } from "../lib/api";
-import { isToolView, type Route } from "../lib/app-route";
+import {
+  isLibraryPageRoute,
+  settingsSectionOf,
+  type Route,
+} from "../lib/app-route";
 import { sidebarStaysOpen } from "../lib/sidebar-stays-open";
-import { conversationExists, type Place } from "../lib/new-layout-place";
+import {
+  conversationExists,
+  sessionToOpen,
+  type Place,
+} from "../lib/new-layout-place";
+import { getRecents } from "../lib/recents";
 import {
   NEW_LAYOUT_CHROME_CONTROLS,
   NEW_LAYOUT_ROW_HEIGHT,
@@ -145,6 +154,7 @@ interface AppSidebarProps {
       current: Place;
       openSessions: (
         stillThere?: (route: Route) => boolean | Promise<boolean>,
+        fallback?: () => Route | null,
       ) => void;
       /** Another place's button: back to the page last open there. */
       openPlace: (
@@ -275,11 +285,13 @@ export function AppSidebar({
             if (sidebarCollapsed) toggleSidebarCollapsed();
           }}
           onOpenSessions={() =>
-            places.openSessions((route) =>
-              conversationExists(route, sessions, workspaces, {
-                session: fetchSession,
-                workspace: fetchWorkspaceState,
-              }),
+            places.openSessions(
+              (route) =>
+                conversationExists(route, sessions, workspaces, {
+                  session: fetchSession,
+                  workspace: fetchWorkspaceState,
+                }),
+              () => sessionToOpen(sessions, getRecents()),
             )
           }
           onOpenPlace={places.openPlace}
@@ -417,7 +429,9 @@ export function AppSidebar({
           onUnreadChatsChange={setUnreadChats}
           archivedActive={route.view === "archived"}
           place={desktop ? places.current : undefined}
-          toolPage={isToolView(route.view) ? route.view : undefined}
+          toolPage={
+            isLibraryPageRoute(route) ? settingsSectionOf(route) : undefined
+          }
           channelId={
             route.view === "channels" ? (route.page ?? route.id) : undefined
           }

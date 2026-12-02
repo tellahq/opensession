@@ -159,6 +159,9 @@ export interface RunHostSpec {
   speed?: SessionSpeed; // unset falls back to fastMode; "ultrafast" needs Astra or Sol and a Pro $500 login
   /** Pstack mode: the pstack skill family is visible to the model. */
   pstackMode?: boolean;
+  /** Compact early: at `atTokens` of prompt, keeping about
+   *  `keepRecentTokens` of the newest messages (the Desk). Pi runs only. */
+  compaction?: { atTokens: number; keepRecentTokens: number };
   /** Pinned account in the active model provider's pool; pool fallback applies. */
   accountId?: string;
   /** Hard accountId pin — never rotate into the shared pool (cost cap). */

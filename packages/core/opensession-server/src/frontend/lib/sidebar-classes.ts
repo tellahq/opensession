@@ -3,11 +3,6 @@
  * components so Sidebar, SidebarItem, FeedRows and PrRow can all wear the same
  * geometry without one of them drifting.
  *
- * Everything here is written out in full on purpose. Tailwind scans source
- * TEXT, so a class assembled at runtime — `` `sidebar-status-${tone}` `` and
- * its Tailwind equivalent alike — compiles to nothing at all. A lookup of
- * complete literals is the only shape that survives.
- *
  * ── The two signals (desktop) ───────────────────────────────────────────────
  * Two properties carry the whole rail, and they are INDEPENDENT. Read them as
  * separate questions, and do not bundle them into one "kind" again.
@@ -110,7 +105,7 @@ const rowRight = (rest: string, restPhone: string, hover: string) => ({
 /**
  * The pieces of the rail that are StyleX. The constants below that read
  * `stylex.props(...)` are these styles as class strings, for call sites that
- * still compose strings; the rest are Tailwind until their families move.
+ * compose strings.
  */
 export const sidebarStyles = stylex.create({
   headerDragging: {
@@ -248,6 +243,16 @@ export const sidebarStyles = stylex.create({
   // See SIDEBAR_PLACE_DENSITY_VARS. Replaces density's tool pad outright
   // (StyleX merges by property), so it holds at both densities.
   placeRows: { "--sidebar-tool-pad": scale.rowPadVar },
+  // See SIDEBAR_CHANNEL_DENSITY_VARS. Replaces density's tool pad the same way.
+  channelRows: {
+    "--sidebar-tool-pad": {
+      default: scale.channelPad,
+      [media.desktop]: {
+        default: null,
+        ":is([data-density=compact])": scale.channelPadCompact,
+      },
+    },
+  },
   rail: {
     position: "relative",
     display: "flex",
@@ -408,6 +413,7 @@ export const sidebarStyles = stylex.create({
         [media.hover]: color.fg,
       },
     },
+    // ui-audit-keep: the header's disclosure chevron; the header itself is the control.
     opacity: {
       default: 0,
       [stylex.when.ancestor(":hover", sidebarHeaderMarker)]: {
@@ -818,6 +824,7 @@ export const sidebarStyles = stylex.create({
   },
   bandChevron: {
     flexShrink: 0,
+    // ui-audit-keep: a band's chevron shows on hover; the band header itself is the control.
     visibility: {
       default: "hidden",
       [stylex.when.ancestor(":hover", sidebarBandMarker)]: {
@@ -1063,6 +1070,16 @@ export const SIDEBAR_PLACE_DENSITY_VARS = sx(
 );
 
 /**
+ * Channels' own list is Slack's sidebar, which people scan by the dozen, so
+ * its rows sit tighter than a session row: 30px, 28px compact, as in Slack.
+ * Phones keep the tool row's 46px tap box.
+ */
+export const SIDEBAR_CHANNEL_DENSITY_VARS = sx(
+  sidebarStyles.density,
+  sidebarStyles.channelRows,
+);
+
+/**
  * The rail's HORIZONTAL scale, the counterpart to the vertical one above, on
  * the same element.
  *
@@ -1282,8 +1299,8 @@ export function sidebarPinContent(dragActive: boolean): string {
  * on every one of them.
  *
  * Padding is deliberately not here — the Archived heading wears its own,
- * and two utilities from the same group in one string would leave the winner
- * to Tailwind's internal ordering rather than to the call site.
+ * and two class strings setting one property would leave the winner to
+ * stylesheet order rather than to the call site.
  *
  * Neither is the hover FILL, nor a height: those are what separate the two
  * families that share this base. An item heading adds
@@ -1711,21 +1728,6 @@ export function sidebarBandChevron(options: SidebarBandChevronOptions): string {
 export const SIDEBAR_BAND_HOOK = sx(sidebarBandMarker);
 
 /**
- * The live-state dot a row, group header or hover card carries, minus the
- * `size-2 shrink-0 rounded-full` box the call sites already give it.
- *
- * The reduced-motion exceptions ride on the element rather than on a class
- * name listed in base.css: that block kills every animation with `!important`
- * and then hands the genuine liveness signals back BY CLASS NAME, so dropping
- * a legacy class name silently freezes the indicator with nothing to catch it.
- * These durations match what base.css grants `.sidebar-status-running` (1.4s)
- * and `.sidebar-status-waiting` (1.2s).
- *
- * `pulse` resolves to Tailwind's keyframes, not the stylesheet's: both define
- * one, keyframes don't cascade by specificity, and Tailwind's sheet is linked
- * second — which is already what these dots animate with today.
- */
-/**
  * The sidebar's collapse toggle, and the floating re-open control that stands
  * in for it once the sidebar is hidden. They share a look on purpose: the
  * affordance has to read the same whether the sidebar is open or gone.
@@ -1733,9 +1735,9 @@ export const SIDEBAR_BAND_HOOK = sx(sidebarBandMarker);
  * Size and `display` are deliberately NOT here. The in-row toggle is a padding
  * box matching `.viewer-code-icon`, so the two top bars read as one system,
  * while the floating re-open control keeps a fixed 34x34 square (what centers
- * it on the collapsed header row) and starts out `hidden`. Two utilities from
- * the same group in one string would leave the winner to Tailwind's internal
- * ordering rather than to the call site.
+ * it on the collapsed header row) and starts out `hidden`. Two class strings
+ * setting one property would leave the winner to stylesheet order rather than
+ * to the call site.
  */
 export const SIDEBAR_CHROME_BTN = sx(sidebarStyles.chromeButton);
 
@@ -1773,10 +1775,9 @@ export function sidebarAttnCount(tone: "blue" | "red"): string {
  * Which of those is visible was decided by a stack of competing `display`
  * rules, three of which carried a comment about the SOURCE ORDER they depended
  * on ("must be @media-gated … it sits after the mobile override blocks",
- * "Three classes so it outranks …", "it must stay below it to win"). Utilities
- * cannot reproduce that: two utilities setting one property are settled by
- * Tailwind's internal output order, not by the order they are written on the
- * element. So the state is resolved in the components instead — every element
+ * "Three classes so it outranks …", "it must stay below it to win"). Two
+ * classes setting one property are settled by stylesheet order, not by the
+ * order they are written on the element. So the state is resolved in the components instead — every element
  * is handed exactly one `display` per variant level, and nothing needs to
  * out-rank anything. The same rule applies to the action colours below.
  */
@@ -1889,7 +1890,6 @@ export const SIDEBAR_WS_TICKER = sx(sidebarStyles.ticker);
  * a sidebar-coloured halo through it.
  */
 export const SIDEBAR_WS_FACES = sx(sidebarStyles.faces);
-export const SIDEBAR_WS_FACE = sx(sidebarStyles.face);
 
 /**
  * Slack-style unsent-draft pencil. Its left margin is the call site's: on a

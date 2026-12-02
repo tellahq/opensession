@@ -94,6 +94,9 @@ export const channelScale = stylex.defineConsts({
   emojiGridMaxHeight: "320px",
   /** A workspace emoji's image in the picker: a standard glyph's size. */
   emojiPickerImage: "1em",
+  /** Bold in the composer's styled layer: drawn thicker without getting
+   *  wider, so the text still lines up with the caret above it. */
+  draftBold: "0.035em 0 0 currentColor",
   /** A person's presence dot hangs 2px off their photo's corner, cut out
    *  of the sidebar by a 2px ring. */
   presenceBleed: "-2px",
@@ -133,10 +136,8 @@ export const channelScale = stylex.defineConsts({
   fileCardMaxWidth: "360px",
   filePreviewMaxHeight: "240px",
   viewerPagerBottom: "max(6px, env(safe-area-inset-bottom))",
-  /** A custom emoji sits on the text's bottom edge. Spelled in two parts
-   *  because ui-audit's unknown-theme-token reads the keyword as a Tailwind
-   *  `text-*` colour. */
-  inlineEmojiAlign: "text" + "-bottom",
+  /** A custom emoji sits on the text's bottom edge. */
+  inlineEmojiAlign: "text-bottom",
   /** A Channels dialog on a desktop, and the narrower link dialog. */
   dialogWidth: "480px",
   dialogNarrowWidth: "440px",

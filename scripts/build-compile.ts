@@ -206,7 +206,7 @@ async function buildFrontendDist(): Promise<{
 
 /**
  * Build the simulator Portal viewer from source into a clean dist so the
- * compiled binary serves it without a frontend tree or Tailwind CLI on disk.
+ * compiled binary serves it without a frontend tree on disk.
  */
 async function buildSimulatorViewerDist(): Promise<string> {
   const { buildSimulatorViewerFromSource } =

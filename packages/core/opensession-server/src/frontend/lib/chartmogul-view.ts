@@ -82,6 +82,24 @@ export const RANGE_SHORTCUTS: DateRangePreset[] = [
   { label: "Last 3 years", range: lastMonths(36) },
 ];
 
+/** The days a dragged stretch of a chart covers. Buckets are dated on
+ *  their last day, so the stretch opens the day after the bucket before
+ *  the first one picked (or where the range opens) and closes on the last
+ *  one picked, never past today. */
+export function zoomRange(
+  first: IsoDay,
+  last: IsoDay,
+  summary: Pick<ChartMogulSummary, "from" | "points">,
+  today: IsoDay,
+): [IsoDay, IsoDay] {
+  const dates = summary.points.map((point) => point.date.slice(0, 10));
+  const at = dates.indexOf(first.slice(0, 10));
+  const before = at > 0 ? dates[at - 1] : undefined;
+  const from = before ? addDays(before, 1) : summary.from;
+  const end = last.slice(0, 10);
+  return [from < summary.from ? summary.from : from, end > today ? today : end];
+}
+
 /** Days from `from` to `to`, both included. */
 export function spanDays(from: IsoDay, to: IsoDay): number {
   return (

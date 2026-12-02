@@ -331,9 +331,7 @@ function FirstMileSummary({
               key={name}
               name={name}
               size={28}
-              className={
-                index > 0 ? stylex.props(styles.overlap).className : undefined
-              }
+              xstyle={index > 0 && styles.overlap}
               style={facepileAvatarStyle(
                 index,
                 shown.length,

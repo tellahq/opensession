@@ -11,8 +11,10 @@ import { openLightbox } from "../../lib/media-lightbox";
 import {
   fullDate,
   messageTime,
+  reactionLook,
   replySummary,
   timeAgo,
+  type ReactionLook,
 } from "../../lib/channel-messages";
 import { errorMessage } from "../../lib/error-message";
 import { copyToClipboard } from "../../lib/share-link";
@@ -66,7 +68,15 @@ import { VideoPlayer } from "../media/VideoPlayer";
 import { AudioClip, FileCard } from "./MessageFileCards";
 import { EmojiPicker } from "./EmojiPicker";
 import { emojiByChar } from "../../lib/emoji";
-import { noteEmojiUse } from "../../lib/emoji-frequent-pref";
+import {
+  noteEmojiUse,
+  useEmojiHistory,
+  useSkinTone,
+} from "../../lib/emoji-frequent-pref";
+import { withSkinTone } from "../../lib/emoji-skin";
+import { frequentEmoji, parseHistory } from "../../lib/emoji-frequent";
+import { useCustomEmoji } from "../../lib/custom-emoji";
+import type { EmojiEntry } from "../../lib/emoji";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
 import { SlackText } from "./SlackText";
@@ -82,6 +92,38 @@ const QUICK_REACTIONS: ReadonlyArray<readonly [name: string, char: string]> = [
   ["white_check_mark", "\u2705"],
 ];
 
+/** Slack's hover bar: your three most used emoji, one click each. */
+function HoverReactions({
+  onReact,
+}: {
+  onReact: (name: string, look?: ReactionLook) => void;
+}) {
+  const history = useEmojiHistory();
+  const custom = useCustomEmoji();
+  const tone = useSkinTone();
+  const pick = (entry: EmojiEntry) => {
+    noteEmojiUse(entry);
+    const toned = withSkinTone(entry, tone);
+    onReact(toned.name, reactionLook(toned));
+  };
+  return frequentEmoji(parseHistory(history), 3, custom).map((entry) => (
+    <Tooltip key={entry.name} label={`:${withSkinTone(entry, tone).name}:`}>
+      <ListRow
+        variant="bare"
+        aria-label={`React with :${entry.name}:`}
+        xstyle={[styles.hoverReaction, focusStyles.ringInset]}
+        onClick={() => pick(entry)}
+      >
+        {entry.url ? (
+          <img src={entry.url} alt="" {...stylex.props(styles.customEmoji)} />
+        ) : (
+          withSkinTone(entry, tone).char
+        )}
+      </ListRow>
+    </Tooltip>
+  ));
+}
+
 function Reactions({
   reactions,
   onToggle,
@@ -89,7 +131,7 @@ function Reactions({
 }: {
   reactions: MessageReaction[];
   onToggle?: (reaction: MessageReaction) => void;
-  onAdd?: (name: string, emoji?: string) => void;
+  onAdd?: (name: string, look?: ReactionLook) => void;
 }) {
   return (
     <div {...stylex.props(styles.reactions)}>
@@ -117,12 +159,11 @@ function Reactions({
         <EmojiPicker
           side="bottom"
           align="start"
-          onPick={(entry) => onAdd(entry.name, entry.char)}
+          onPick={(entry) => onAdd(entry.name, reactionLook(entry))}
           trigger={
             <ListRow
               aria-label="Add reaction"
               variant="bare"
-              // ui-audit-keep: Slack's add-reaction pill; always shown on touch.
               xstyle={[styles.addReaction, focusStyles.ringInset]}
             >
               <IconReactionAdd size={20} />
@@ -327,7 +368,7 @@ export function ChannelMessageRow({
   channelId: string;
   head: boolean;
   /** Absent without a Slack grant: reading only. */
-  onReact?: (name: string, emoji?: string) => void;
+  onReact?: (name: string, look?: ReactionLook) => void;
   /** Absent inside a thread. */
   onOpenThread?: () => void;
   /** Opens one of its images in the image viewer. */
@@ -359,6 +400,7 @@ export function ChannelMessageRow({
   className?: string;
 }) {
   const replies = message.replyCount ?? 0;
+  const tone = useSkinTone();
   // A person (not an app) opens their profile card from their name or face.
   const person =
     !message.isBot && message.userId && /^[UW][A-Z0-9]+$/.test(message.userId)
@@ -461,6 +503,19 @@ export function ChannelMessageRow({
             tabIndex={-1}
             data-ts={message.ts}
             aria-busy={message.pending || undefined}
+            // Option+click marks the conversation unread from here, as in
+            // Slack; a click on a link or control inside keeps its own job.
+            onClickCapture={(event) => {
+              if (!event.altKey || !onMarkUnread || message.pending) return;
+              if (
+                event.target instanceof Element &&
+                event.target.closest("a,button,[role=button],input,textarea")
+              )
+                return;
+              event.preventDefault();
+              event.stopPropagation();
+              onMarkUnread();
+            }}
             {...sx(
               [
                 styles.row,
@@ -499,15 +554,12 @@ export function ChannelMessageRow({
               name={message.userName}
               image={message.avatarUrl}
               size={36}
-              className={classString(styles.avatar)}
+              xstyle={styles.avatar}
               style={{ borderRadius: radius.md }}
             />
           ) : (
             <Tooltip label={fullDate(message.ts)}>
-              <span
-                // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
-                {...stylex.props(styles.gutterTime)}
-              >
+              <span {...stylex.props(styles.gutterTime)}>
                 {messageTime(message.ts).replace(/\s?[AP]M$/i, "")}
               </span>
             </Tooltip>
@@ -601,7 +653,7 @@ export function ChannelMessageRow({
           {!!message.reactions?.length && (
             <Reactions
               reactions={message.reactions}
-              onToggle={onReact && ((r) => onReact(r.name, r.emoji))}
+              onToggle={onReact && ((r) => onReact(r.name, r))}
               onAdd={onReact}
             />
           )}
@@ -641,7 +693,6 @@ export function ChannelMessageRow({
             // The floating popup's paper and ring, so a tinted theme tints it
             // the way it tints menus. Hidden bars take no taps, or they would
             // cover the text above.
-            // ui-audit-keep: Slack's message hover bar; touch opens the same actions with a long press.
             {...stylex.props(styles.actionBar)}
           >
             {onJump && (
@@ -659,11 +710,12 @@ export function ChannelMessageRow({
                 />
               </Tooltip>
             )}
+            {onReact && <HoverReactions onReact={onReact} />}
             {onReact && (
               <EmojiPicker
                 side="bottom"
                 tooltip="Add reaction…"
-                onPick={(entry) => onReact(entry.name, entry.char)}
+                onPick={(entry) => onReact(entry.name, reactionLook(entry))}
                 trigger={
                   <Button
                     variant="ghost"
@@ -715,20 +767,26 @@ export function ChannelMessageRow({
       <ContextMenu.Popup>
         {onReact && (
           <ContextMenu.Group className={classString(styles.quickReactions)}>
-            {QUICK_REACTIONS.map(([name, char]) => (
-              <ContextMenu.Item
-                key={name}
-                aria-label={`React with :${name}:`}
-                onClick={() => {
-                  onReact(name, char);
-                  const entry = emojiByChar(char);
-                  if (entry) noteEmojiUse(entry);
-                }}
-                xstyle={styles.quickReaction}
-              >
-                {char}
-              </ContextMenu.Item>
-            ))}
+            {QUICK_REACTIONS.map(([base, plain]) => {
+              const { name, char } = withSkinTone(
+                { name: base, char: plain },
+                tone,
+              );
+              return (
+                <ContextMenu.Item
+                  key={base}
+                  aria-label={`React with :${name}:`}
+                  onClick={() => {
+                    onReact(name, { emoji: char });
+                    const entry = emojiByChar(plain);
+                    if (entry) noteEmojiUse(entry);
+                  }}
+                  xstyle={styles.quickReaction}
+                >
+                  {char}
+                </ContextMenu.Item>
+              );
+            })}
           </ContextMenu.Group>
         )}
         {onReact && <ContextMenu.Separator />}
@@ -786,6 +844,7 @@ const styles = stylex.create({
       "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
+    // ui-audit-keep: Slack's add-reaction pill waits for the message hover; touch always shows it.
     opacity: {
       default: 0,
       [media.touch]: 1,
@@ -887,6 +946,7 @@ const styles = stylex.create({
   avatar: { marginTop: space.s2 },
   /** Slack's gutter time, beside the hovered follow-up message. */
   gutterTime: {
+    // ui-audit-keep: Slack's gutter time, shown beside the hovered message.
     visibility: {
       default: "hidden",
       [stylex.when.ancestor(":hover", channelMessageMarker)]: {
@@ -1039,6 +1099,7 @@ const styles = stylex.create({
         [media.hover]: "auto",
       },
     },
+    // ui-audit-keep: Slack's message action bar floats over the row on hover or focus.
     opacity: {
       default: 0,
       ":has([data-popup-open])": 1,
@@ -1050,6 +1111,16 @@ const styles = stylex.create({
     },
   },
   quickReactions: { display: "flex", justifyContent: "space-between" },
+  /** An emoji in the hover bar, square like the buttons beside it. */
+  hoverReaction: {
+    display: "inline-flex",
+    width: controlHeight.md,
+    height: controlHeight.md,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    fontSize: text.itemTitle,
+  },
   /** A quick reaction: a square glyph, larger on a phone. Passed as the
    *  menu item's xstyle, so it wins over the row's own padding and type. */
   quickReaction: {

@@ -32,8 +32,6 @@ import { GlyphTile } from "../GlyphTile";
 import { IconServer } from "../icons";
 import { clockOptions } from "../../lib/time";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "../../ui/sx";
-import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   controlHeight,
@@ -222,7 +220,7 @@ export function RunnersPanel() {
       />
       {connectChoice === "choices" && (
         <div {...stylex.props(styles.setupCard)}>
-          <div {...sx(styles.setupTitle, SETTINGS_TITLE)}>Connect a Runner</div>
+          <div {...stylex.props(styles.setupTitle)}>Connect a Runner</div>
           <p {...stylex.props(styles.setupCopy)}>
             Choose the machine path first. Runners are trusted computers, not
             isolated Sandboxes.
@@ -258,7 +256,7 @@ export function RunnersPanel() {
       )}
       {(connectChoice === "ssh" || connectChoice === "kubernetes") && (
         <div {...stylex.props(styles.setupCard)}>
-          <div {...sx(styles.setupTitle, SETTINGS_TITLE)}>
+          <div {...stylex.props(styles.setupTitle)}>
             {connectChoice === "ssh"
               ? "Migrate an SSH machine"
               : "Connect a Kubernetes GPU Runner"}
@@ -312,7 +310,7 @@ export function RunnersPanel() {
 
       {pairing && (
         <div {...stylex.props(styles.setupCard)}>
-          <div {...sx(styles.setupTitle, SETTINGS_TITLE)}>
+          <div {...stylex.props(styles.setupTitle)}>
             Connect on this machine
           </div>
           <p {...stylex.props(styles.setupCopy)}>
@@ -357,9 +355,7 @@ export function RunnersPanel() {
       ) : !runners.length ? (
         <SettingCard>
           <div {...stylex.props(styles.intro)}>
-            <div {...sx(styles.introTitle, SETTINGS_TITLE)}>
-              No Runners connected
-            </div>
+            <div {...stylex.props(styles.introTitle)}>No Runners connected</div>
             <p {...stylex.props(styles.introCopy)}>
               Choose a computer, connect it with a pairing command, then choose
               its permissions.
@@ -415,7 +411,7 @@ function RunnerRow({
             <RunnerIcon />
             <div {...stylex.props(styles.runnerText)}>
               <div {...stylex.props(styles.row)}>
-                <span {...sx(styles.setupTitle, SETTINGS_TITLE)}>
+                <span {...stylex.props(styles.setupTitle)}>
                   {runner.label || runner.name}
                 </span>
                 <span {...stylex.props(styles.state, stateStyle[runner.state])}>
@@ -761,6 +757,7 @@ const styles = stylex.create({
     ["cornerShape"]: corner.squircle,
   },
   setupTitle: {
+    lineHeight: leading.title,
     fontSize: text.itemTitle,
     fontWeight: weight.strong,
     color: color.fg,
@@ -839,6 +836,7 @@ const styles = stylex.create({
     paddingBlock: space.s20,
   },
   introTitle: {
+    lineHeight: leading.title,
     fontSize: text.itemTitle,
     fontWeight: weight.medium,
     color: color.fg,

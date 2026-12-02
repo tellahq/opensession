@@ -67,7 +67,7 @@ import { cn } from "../ui/cn";
 import {
   HEADER_NAME,
   HEADER_NAME_EDITABLE,
-  HEADER_RENAME,
+  headerTitle,
 } from "../ui/header-title";
 import { Input } from "../ui/input";
 import {
@@ -897,7 +897,7 @@ export function WorkspacePane({
         {renameDraft !== null ? (
           <Input
             size="inline"
-            className={HEADER_RENAME}
+            xstyle={headerTitle.rename}
             value={renameDraft}
             autoFocus
             onChange={(event) => setRenameDraft(event.target.value)}

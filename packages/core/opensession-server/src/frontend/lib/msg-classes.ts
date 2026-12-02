@@ -74,8 +74,9 @@ export const msgStyles = stylex.create({
    */
   ownTurn: { paddingTop: space.s4 },
   /**
-   * Speaker label over a person's right-aligned bubble: picture, then name,
-   * read left to right like any byline. The time is not here: it sits in the
+   * Speaker label over a person's right-aligned bubble: name, then picture,
+   * so the picture lines up with the bubble's edge whatever the name's
+   * length (callers order the children). A teammate's time is not here: it sits in the
    * row under the bubble, where your own messages show theirs. The
    * ::selection mask is for WebKit: it paints a highlight over unselectable
    * label text caught inside a selection range, and a fully transparent

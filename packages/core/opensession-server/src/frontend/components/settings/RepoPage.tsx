@@ -11,6 +11,7 @@ import {
   SettingCardSkeleton,
   SettingsGroupLabel,
   SettingsHeader,
+  SettingsAsPage,
   SettingsInSheet,
   SettingsPanel,
 } from "../../ui/settings";
@@ -25,9 +26,14 @@ import { DependencyCacheSection } from "./DependencyCacheSection";
 import { ProjectSandboxDefaults } from "./SandboxDefaults";
 import { SettingRow } from "./shared";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "../../ui/sx";
-import { SETTINGS_TITLE } from "../../lib/settings-title";
-import { color, font, space, text, weight } from "../../ui/tokens.stylex";
+import {
+  color,
+  font,
+  leading,
+  space,
+  text,
+  weight,
+} from "../../ui/tokens.stylex";
 import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
 /**
@@ -74,6 +80,8 @@ export function RepoPage({
   // The phone sheet titles the page "Repositories" and hides the page's own
   // title, so the repository's name is shown in its place.
   const inSheet = useContext(SettingsInSheet);
+  // As a Library page, Back leads the page's header row instead.
+  const asPage = useContext(SettingsAsPage);
   const back = (
     <div {...stylex.props(styles.back)}>
       <Button
@@ -169,8 +177,9 @@ export function RepoPage({
 
   return (
     <SettingsPanel>
-      {back}
+      {!asPage && back}
       <SettingsHeader
+        pageBack={{ label: "Repositories", onClick: onBack }}
         title={
           <span {...stylex.props(styles.repoLead)}>
             <RepoTileButton
@@ -185,7 +194,7 @@ export function RepoPage({
         }
         description={
           inSheet && (
-            <span {...sx(styles.repoName, SETTINGS_TITLE)} title={repo.path}>
+            <span {...stylex.props(styles.repoName)} title={repo.path}>
               <RepoTile name={repo.id} size={24} />
               <span {...stylex.props(styles.truncate)}>{label}</span>
             </span>
@@ -285,6 +294,7 @@ const styles = stylex.create({
     whiteSpace: "nowrap",
   },
   repoName: {
+    lineHeight: leading.title,
     display: "flex",
     minWidth: 0,
     alignItems: "center",

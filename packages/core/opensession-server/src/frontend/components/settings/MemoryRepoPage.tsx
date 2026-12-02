@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { relativeTime } from "../../lib/api";
 import { BASE_PATH } from "../../lib/base";
 import { errorMessage } from "../../lib/error-message";
@@ -30,6 +30,7 @@ import {
   SettingRowText,
   SettingRowTitle,
   SettingsGroupLabel,
+  SettingsAsPage,
   SettingsHeader,
   SettingsPanel,
   SettingsSection,
@@ -39,8 +40,6 @@ import { EmptyState, InlineAlert } from "../../ui/state";
 import { toast } from "../../ui/toast";
 import { IconChevronLeft, IconChevronRight } from "../icons";
 import * as stylex from "@stylexjs/stylex";
-import { sx } from "../../ui/sx";
-import { SETTINGS_TITLE } from "../../lib/settings-title";
 import {
   color,
   corner,
@@ -195,9 +194,7 @@ function CommitRow({
             {...stylex.props(styles.chevron, open && styles.chevronOpen)}
           />
           <span {...stylex.props(styles.grow)}>
-            <span {...sx(styles.commitTitle, SETTINGS_TITLE)}>
-              {commit.subject}
-            </span>
+            <span {...stylex.props(styles.commitTitle)}>{commit.subject}</span>
             <span {...stylex.props(styles.commitMeta)}>
               {commit.author} · {relativeTime(commit.date)} · {files}{" "}
               {files === 1 ? "file" : "files"}
@@ -269,7 +266,7 @@ function RemoteSection({
 
   return (
     <SettingsSection xstyle={styles.spaced}>
-      <div {...sx(styles.cardTitle, SETTINGS_TITLE)}>Remote</div>
+      <div {...stylex.props(styles.cardTitle)}>Remote</div>
       <p {...stylex.props(styles.cardCopy)}>
         Optional. Syncs with a private git remote.
       </p>
@@ -354,7 +351,7 @@ function FilesSection({ repo }: { repo: string }) {
   return (
     <SettingsSection xstyle={styles.spaced}>
       <div {...stylex.props(styles.filesHead)}>
-        <div {...sx(styles.cardTitle, SETTINGS_TITLE)}>Files</div>
+        <div {...stylex.props(styles.cardTitle)}>Files</div>
         <OptionSelect
           label="File"
           value={path}
@@ -398,21 +395,27 @@ export function MemoryRepoPage({
       );
   }, [repo, version]);
 
+  // As a Library page, Back leads the header row instead.
+  const asPage = useContext(SettingsAsPage);
+
   return (
     <SettingsPanel>
       <SettingsHeader
         title={info?.label ? `${info.label} memory` : "Memory repository"}
         description={`Git repository ${repo}. Sessions clone it, edit it and push; every change below can be reverted.`}
+        pageBack={{ label: "Memory", onClick: onBack }}
       />
-      <div {...stylex.props(styles.intro)}>
-        <Button
-          variant="ghost"
-          icon={<IconChevronLeft size={20} />}
-          onClick={onBack}
-        >
-          Back
-        </Button>
-      </div>
+      {!asPage && (
+        <div {...stylex.props(styles.intro)}>
+          <Button
+            variant="ghost"
+            icon={<IconChevronLeft size={20} />}
+            onClick={onBack}
+          >
+            Back
+          </Button>
+        </div>
+      )}
       {error && (
         <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
       )}
@@ -532,9 +535,9 @@ const styles = stylex.create({
     flex: 1,
   },
   commitTitle: {
+    lineHeight: leading.title,
     display: "block",
     fontSize: text.itemTitle,
-    lineHeight: leading.snug,
     overflowWrap: "break-word",
     color: color.fg,
   },
@@ -563,6 +566,7 @@ const styles = stylex.create({
     color: color.dim,
   },
   cardTitle: {
+    lineHeight: leading.title,
     fontSize: text.itemTitle,
     fontWeight: weight.strong,
     color: color.fg,

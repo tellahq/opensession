@@ -109,8 +109,7 @@ describe("renderIndexHtml", () => {
     inputsHash: "x",
     entryName: "App-abc.js",
     cssName: "global-def.css",
-    twName: "tailwind-ghi.css",
-    assets: ["App-abc.js", "global-def.css", "tailwind-ghi.css"],
+    assets: ["App-abc.js", "global-def.css"],
   };
 
   it("points the source shell at the compiled assets and fills the instance blob", async () => {
@@ -119,17 +118,12 @@ describe("renderIndexHtml", () => {
       `<script type="module" crossorigin src="/App-abc.js"></script>`,
     );
     expect(html).toContain(`<link rel="stylesheet" href="/global-def.css">`);
-    expect(html).toContain(`<link rel="stylesheet" href="/tailwind-ghi.css">`);
     expect(html).toMatch(/window\.__OPENSESSION_INSTANCE__ = \{"productName":/);
     expect(html).not.toContain("window.__OPENSESSION_INSTANCE__ || {}");
   });
 
-  it("omits the Tailwind link when no sheet compiled", async () => {
-    const html = await renderIndexHtml({ ...meta, twName: null });
-    expect(html).not.toContain('href="/tailwind-');
-    expect(bundleVersion({ ...meta, twName: null })).toBe(
-      "App-abc.js|global-def.css|no-tw",
-    );
+  it("versions the bundle by its entry and its sheet", () => {
+    expect(bundleVersion(meta)).toBe("App-abc.js|global-def.css");
   });
 
   it("preloads the entry's static chunks and nothing when the meta predates them", async () => {
@@ -244,7 +238,6 @@ describe("activateFrontendRelease", () => {
         inputsHash: "inputs",
         entryName: "App-new.js",
         cssName: "global-new.css",
-        twName: null,
         assets: ["App-new.js", "global-new.css"],
       }),
     );
@@ -261,7 +254,7 @@ describe("activateFrontendRelease", () => {
     );
     await publishStableFrontendSnapshot(scratch, {
       releaseRoot: previousRoot,
-      version: "App-old.js|global-old.css|no-tw",
+      version: "App-old.js|global-old.css",
       indexHtml: '<script src="/App-old.js"></script>',
     });
 
@@ -273,7 +266,7 @@ describe("activateFrontendRelease", () => {
       promotedAt: "2026-08-27T10:00:00.000Z",
     });
     restore = restoreRoot;
-    expect(version).toBe("App-new.js|global-new.css|no-tw");
+    expect(version).toBe("App-new.js|global-new.css");
     expect(activeFrontendReleaseRoot()).toBe(releaseRoot);
     expect(
       JSON.parse(readFileSync(join(scratch, "frontend-current.json"), "utf8")),
@@ -291,7 +284,7 @@ describe("activateFrontendRelease", () => {
 
     await publishStableFrontendSnapshot(scratch, {
       releaseRoot: previousRoot,
-      version: "App-old.js|global-old.css|no-tw",
+      version: "App-old.js|global-old.css",
       indexHtml: '<script src="/App-old.js"></script>',
     });
     process.env.OPENSESSION_GATEWAY_ROLE = "standby";
@@ -302,7 +295,7 @@ describe("activateFrontendRelease", () => {
 
     await publishStableFrontendSnapshot(scratch, {
       releaseRoot: previousRoot,
-      version: "App-old.js|global-old.css|no-tw",
+      version: "App-old.js|global-old.css",
       indexHtml: '<script src="/App-old.js"></script>',
     });
     await activateFrontendRelease({
