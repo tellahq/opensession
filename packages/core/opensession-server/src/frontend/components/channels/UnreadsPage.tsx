@@ -37,7 +37,7 @@ import {
 } from "../../ui/tokens.stylex";
 import { ListRow } from "../../ui/list-row";
 import { Page } from "../../ui/page";
-import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../../ui/state";
 import { toast } from "../../ui/toast";
 import { IconInbox } from "../icons";
 import { ChannelMessageRow } from "./ChannelMessageRow";
@@ -191,7 +191,13 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
       }
     >
       {!payload && !error ? (
-        <LoadingState xstyle={channelState.pad48} />
+        <ListSkeleton
+          variant="bare"
+          placement="page"
+          lines={2}
+          rows={6}
+          label="Loading unreads"
+        />
       ) : error && !payload ? (
         <InlineAlert appearance="plain">{error}</InlineAlert>
       ) : !shown.length ? (
@@ -252,7 +258,12 @@ export function UnreadsPage({ navigate }: { navigate: Navigate }) {
                 </div>
                 <div {...stylex.props(channelPage.card)}>
                   {!slice ? (
-                    <LoadingState xstyle={channelState.pad24} />
+                    <ListSkeleton
+                      variant="bare"
+                      lines={2}
+                      rows={2}
+                      label="Loading messages"
+                    />
                   ) : "error" in slice ? (
                     <InlineAlert
                       appearance="plain"

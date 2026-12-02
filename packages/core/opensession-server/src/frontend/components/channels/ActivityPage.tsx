@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { channelPage, channelState } from "../../lib/channel-page";
+import { channelPage } from "../../lib/channel-page";
 import { focusStyles } from "../../ui/focus-styles";
 import { classString } from "../../ui/sx";
 import { useEffect, useState } from "react";
@@ -17,7 +17,7 @@ import {
 import { Dot } from "../../ui/status";
 import { ListRow } from "../../ui/list-row";
 import { Page } from "../../ui/page";
-import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../../ui/state";
 import { IconBell } from "../icons";
 import { ChannelMessageRow } from "./ChannelMessageRow";
 import { ConversationGlyph } from "./ConversationList";
@@ -56,7 +56,13 @@ export function ActivityPage({ navigate }: { navigate: Navigate }) {
   return (
     <Page title="Activity">
       {items === null && !error ? (
-        <LoadingState xstyle={channelState.pad48} />
+        <ListSkeleton
+          variant="bare"
+          placement="page"
+          lines={2}
+          rows={6}
+          label="Loading mentions"
+        />
       ) : error && !items?.length ? (
         <InlineAlert appearance="plain" onRetry={reload}>
           {error}

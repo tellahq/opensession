@@ -363,6 +363,10 @@ and keep the newest wording when a later ruling replaces an older one.
   sits on a composer flap (`ui/composer-flap`), one line per run that
   unfolds its output, not a card in the transcript. Its words are plain
   (Done, Failed, Took too long), not exit codes or limits. (2026-12-01)
+- A list in a page's column waits as `ListSkeleton placement="page"`,
+  which carries the page lists' outdent; a transcript waits as
+  `TranscriptSkeleton`. A page keeps its header while it waits.
+  (2026-12-02)
 - Guard: `content-loading-mark` counts a `LoadingState` labelled
   "Loading…" or with no label, where a skeleton would say what is coming.
 

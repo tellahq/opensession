@@ -46,7 +46,7 @@ import {
   SettingsPanel,
   StatusChip,
 } from "../ui/settings";
-import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import * as stylex from "@stylexjs/stylex";
 import { SELECTABLE } from "../ui/dialog-styles";
 import { sx } from "../ui/sx";
@@ -366,7 +366,9 @@ export function Security({ onOpenSession, asPage = false }: Props) {
         )}
 
         {loading ? (
-          <LoadingState>Loading…</LoadingState>
+          <SettingCard>
+            <ListSkeleton variant="rows" rows={3} label="Loading scans" />
+          </SettingCard>
         ) : tab === "profiles" ? (
           <SettingCard>
             {profiles.length === 0 ? (
