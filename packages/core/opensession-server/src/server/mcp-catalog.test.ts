@@ -14,7 +14,7 @@ import {
   catalogFor,
   type McpServerCatalogEntry,
 } from "./mcp-catalog";
-import { interactiveMcpServers } from "./interactive-mcp";
+import { ASK_WITHHELD_SERVERS, interactiveMcpServers } from "./interactive-mcp";
 const ENGINE_IDS = ["pi"] as const;
 import { ENGINE_NOTES } from "../../../../../scripts/gen-catalogs";
 
@@ -131,5 +131,25 @@ describe("engine catalog", () => {
   test("every engine id is described", () => {
     const missing = [...ENGINE_IDS, "fake"].filter((id) => !ENGINE_NOTES[id]);
     expect(missing).toEqual([]);
+  });
+});
+
+describe("Ask sessions", () => {
+  test("get no server that runs commands in or merges into the checkout", () => {
+    const ask = Object.keys(
+      interactiveMcpServers("You", SESSION_ID, undefined, "ask"),
+    );
+    const code = Object.keys(
+      interactiveMcpServers("You", SESSION_ID, undefined, "code"),
+    );
+    for (const name of ASK_WITHHELD_SERVERS) {
+      expect(code).toContain(name);
+      expect(ask).not.toContain(name);
+    }
+    expect(ask).toEqual(
+      code.filter(
+        (name) => !(ASK_WITHHELD_SERVERS as readonly string[]).includes(name),
+      ),
+    );
   });
 });
