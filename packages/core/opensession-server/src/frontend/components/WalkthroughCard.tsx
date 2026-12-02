@@ -1,4 +1,5 @@
 import React from "react";
+import { markdownStyles } from "../lib/markdown-classes";
 import * as stylex from "@stylexjs/stylex";
 import type { SessionWalkthrough } from "../lib/types";
 import { renderMarkdown } from "../lib/markdown";
@@ -249,7 +250,7 @@ export function WalkthroughCard({
             html={summaryHtml}
             markdown={{ repo }}
             // `markdown` is the hook base-markdown.css styles it by.
-            className={`markdown ${stylex.props(styles.summaryText).className}`}
+            className={`markdown ${stylex.props(markdownStyles.root, styles.summaryText).className}`}
           />
         </section>
 

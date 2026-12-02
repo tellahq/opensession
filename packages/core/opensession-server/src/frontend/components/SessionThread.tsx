@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { MARKDOWN } from "../lib/markdown-classes";
 import { useEffect, useRef, useState } from "react";
 import {
   formatToolDetail,
@@ -151,7 +152,7 @@ function MessageRow({
         </div>
         <Clamp max={max}>
           <ClampedBody
-            className="markdown"
+            className={MARKDOWN}
             content={entry.content}
             entry={entry}
             sessionId={sessionId}

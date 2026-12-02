@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { markdownStyles, mediaStyles } from "../lib/markdown-classes";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import type {
   PlainEntryAttachment,
@@ -1211,6 +1212,7 @@ function PlainAttachments({
               // md-image-link is what opens the lightbox (MediaLightbox.tsx).
               isImage && "md-image-link",
               classString(
+                isImage && mediaStyles.imageLink,
                 styles.attachment,
                 isImage ? styles.attachmentImageLink : styles.attachmentChip,
               ),
@@ -1226,7 +1228,7 @@ function PlainAttachments({
 								   treatment is for a full-width transcript image, so the
 								   thumbnail keeps its cap and drops the border and margin
 								   the wrapper already provides. */
-                className={`md-image ${classString(styles.attachmentImage)}`}
+                className={`md-image ${classString(mediaStyles.image, mediaStyles.zoom, styles.attachmentImage)}`}
               />
             ) : (
               <>
@@ -1264,7 +1266,7 @@ function PlainEntryText({ text }: { text: string }) {
   const html = renderMarkdown(text);
   return (
     <MarkdownBody
-      className={`markdown ${classString(styles.entryBody)}`}
+      className={`markdown ${classString(markdownStyles.root, styles.entryBody)}`}
       html={html}
     />
   );

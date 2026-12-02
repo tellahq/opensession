@@ -1,4 +1,6 @@
 import { checkIconMarkup, copyIconMarkup } from "../components/icons";
+import { classString } from "../ui/sx";
+import { smartTableStyles } from "./markdown-classes";
 import { copyToClipboard } from "./share-link";
 
 /**
@@ -145,22 +147,25 @@ export function decorateMarkdownTables(root: HTMLElement): void {
       }
     }
 
+    // WRAP_CLASS, SCROLL_CLASS and COPY_CLASS are hooks: the copy listener
+    // finds the table by them, and the table and its cells style off the
+    // scroller and `data-col-type` (proseStyles in lib/markdown-classes.ts).
     const wrap = document.createElement("div");
-    wrap.className = WRAP_CLASS;
+    wrap.className = `${WRAP_CLASS} ${classString(smartTableStyles.wrap)}`;
     if (colCount >= 5) wrap.dataset.wide = "true";
 
     const scroll = document.createElement("div");
-    scroll.className = SCROLL_CLASS;
+    scroll.className = `${SCROLL_CLASS} ${classString(smartTableStyles.scroll)}`;
 
     const copyButton = document.createElement("button");
     copyButton.type = "button";
-    copyButton.className = COPY_CLASS;
+    copyButton.className = `${COPY_CLASS} ${classString(smartTableStyles.copy)}`;
     copyButton.title = "Copy as CSV";
     copyButton.setAttribute("aria-label", "Copy as CSV");
     copyButton.innerHTML =
-      `<span class="md-smart-table-copy-glyph" data-state="idle">${copyIconMarkup()}</span>` +
-      `<span class="md-smart-table-copy-glyph" data-state="done">${checkIconMarkup()}</span>` +
-      `<span class="md-smart-table-copy-label">CSV</span>`;
+      `<span class="${classString(smartTableStyles.glyphIdle)}" data-state="idle">${copyIconMarkup(12)}</span>` +
+      `<span class="${classString(smartTableStyles.glyphDone)}" data-state="done">${checkIconMarkup(12)}</span>` +
+      `<span>CSV</span>`;
 
     table.replaceWith(wrap);
     scroll.append(table);

@@ -3,6 +3,7 @@ import {
   type SentBrowserComment,
 } from "../lib/browser-annotation";
 import * as stylex from "@stylexjs/stylex";
+import { mediaStyles } from "../lib/markdown-classes";
 import { cn } from "../ui/cn";
 import { focusStyles } from "../ui/focus-styles";
 import { useOpenAsset } from "../lib/open-asset";
@@ -118,12 +119,19 @@ export function PageCommentCard({
           href={screenshot}
           target="_blank"
           rel="noopener noreferrer"
-          className={cn("md-image-link", stylex.props(styles.thumb).className)}
+          className={cn(
+            "md-image-link",
+            stylex.props(mediaStyles.imageLink, styles.thumb).className,
+          )}
           aria-label="Open screenshot"
         >
           {/* md-image is what opens the lightbox (MediaLightbox.tsx). */}
           <img
-            className={cn("md-image", stylex.props(styles.shot).className)}
+            className={cn(
+              "md-image",
+              stylex.props(mediaStyles.image, mediaStyles.zoom, styles.shot)
+                .className,
+            )}
             src={screenshot}
             alt=""
             loading="lazy"
@@ -185,8 +193,8 @@ const styles = stylex.create({
     backgroundColor: color.panel,
     padding: space.s6,
   },
-  // md-image-link and md-image are hooks: base-markdown.css shapes them and
-  // MediaLightbox opens any md-image. The crop undoes the markdown look.
+  // md-image-link and md-image are MediaLightbox's hooks; mediaStyles gives
+  // them the markdown picture's look, and the crop undoes it.
   thumb: {
     position: "relative",
     height: reviewSize.commentThumbHeight,

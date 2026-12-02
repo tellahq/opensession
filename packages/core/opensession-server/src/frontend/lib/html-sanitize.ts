@@ -131,12 +131,23 @@ function isSafeSrcset(value: string): boolean {
   return candidates.length > 0 && candidates.every(isSafeUrl);
 }
 
+/**
+ * The class each kept tag is given, so raw HTML wears the same styles as the
+ * markdown around it (lib/markdown.ts passes its StyleX classes). `preCode`
+ * is a `<code>` inside a `<pre>` in the same fragment.
+ */
+export type RawHtmlClasses = Partial<Record<string, string>> & {
+  preCode?: string;
+};
+
 function sanitizeTag(
   raw: string,
   closing: boolean,
   tag: string,
   attrs: string,
   selfClosing: boolean,
+  classes: RawHtmlClasses | undefined,
+  inPre: boolean,
 ): string {
   const allowed = ALLOWED.get(tag);
   if (!allowed) return escapeText(raw);
@@ -171,11 +182,16 @@ function sanitizeTag(
   // navigate the session out from under you. An in-page `#anchor` stays put.
   if (tag === "a" && href && !href.trimStart().startsWith("#"))
     out += ' target="_blank" rel="noopener noreferrer"';
-  // `.markdown img` styles markdown images as blocks with a border and a
-  // margin, which is right for a pasted screenshot and wrong for the 16px
-  // avatars and status badges bots put inside a table cell. Raw images keep
-  // the author's own layout (base.css, `.md-inline-image`).
-  if (tag === "img") out += ' class="md-inline-image" loading="lazy"';
+  // A markdown image is a block with an edge and a margin, which is right for
+  // a pasted screenshot and wrong for the 16px avatars and status badges bots
+  // put inside a table cell. Raw images keep the author's own layout
+  // (`imageInline` in lib/markdown-classes.ts).
+  const cls =
+    tag === "code" && inPre && classes?.preCode
+      ? classes.preCode
+      : (classes?.[tag] ?? (tag === "img" ? "md-inline-image" : undefined));
+  if (cls) out += ` class="${escapeAttr(cls)}"`;
+  if (tag === "img") out += ' loading="lazy"';
   return isVoid || selfClosing ? `${out} />` : `${out}>`;
 }
 
@@ -184,24 +200,33 @@ function sanitizeTag(
  * through with its angle brackets escaped, so nothing that failed to parse as
  * an allowed tag can reach the DOM as markup.
  */
-export function sanitizeHtmlFragment(html: string): string {
+export function sanitizeHtmlFragment(
+  html: string,
+  classes?: RawHtmlClasses,
+): string {
   if (!html) return "";
   // Comments can hide an unclosed `<` that would otherwise re-open the
   // scanner mid-fragment, and they render as nothing anyway.
   const src = html.replace(HTML_COMMENT, "");
   let out = "";
   let last = 0;
+  let preDepth = 0;
   TAG.lastIndex = 0;
   for (const match of src.matchAll(TAG)) {
     const start = match.index;
+    const closing = match[1] === "/";
+    const tag = match[2].toLowerCase();
     out += escapeText(src.slice(last, start));
     out += sanitizeTag(
       match[0],
-      match[1] === "/",
-      match[2].toLowerCase(),
+      closing,
+      tag,
       match[3] ?? "",
       match[4] === "/",
+      classes,
+      preDepth > 0,
     );
+    if (tag === "pre") preDepth = Math.max(0, preDepth + (closing ? -1 : 1));
     last = start + match[0].length;
   }
   return out + escapeText(src.slice(last));

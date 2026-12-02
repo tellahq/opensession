@@ -25,7 +25,6 @@
 @import "./base-platform.css";
 @import "./base-material.css";
 @import "./base-markdown.css";
-@import "./markdown-doc.css";
 @import "./blocks/callout.css";
 @import "./blocks/metrics.css";
 @import "./blocks/math.css";

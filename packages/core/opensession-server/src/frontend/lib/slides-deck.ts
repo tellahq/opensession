@@ -19,6 +19,7 @@ import {
 } from "../components/icons";
 import { openBlockExpand } from "./block-expand";
 import { type MarkdownContext, renderMarkdown } from "./markdown";
+import { MARKDOWN } from "./markdown-classes";
 
 /** How far a finger travels before it turns a page. */
 const SWIPE_DISTANCE = 40;
@@ -66,7 +67,7 @@ export function buildSlidesDeck(
   stage.className = "md-slides-stage";
   const panes = slides.map((slide, i) => {
     const pane = document.createElement("div");
-    pane.className = "md-slide markdown";
+    pane.className = `md-slide ${MARKDOWN}`;
     pane.setAttribute("role", "group");
     pane.setAttribute("aria-roledescription", "slide");
     pane.setAttribute("aria-label", `Slide ${i + 1} of ${count}`);

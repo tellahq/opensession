@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { markdownStyles } from "../../lib/markdown-classes";
 import * as stylex from "@stylexjs/stylex";
 import {
   askAgentInThreadApi,
@@ -88,7 +89,10 @@ function CommentBody({
         (comment.agent ? (
           <MarkdownBody
             html={renderMarkdown(comment.text, { sessionId })}
-            className={cn("markdown", stylex.props(styles.text).className)}
+            className={cn(
+              "markdown",
+              stylex.props(markdownStyles.root, styles.text).className,
+            )}
           />
         ) : (
           <div {...stylex.props(styles.text, styles.plainText)}>

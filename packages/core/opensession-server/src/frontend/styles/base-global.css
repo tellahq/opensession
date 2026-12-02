@@ -303,7 +303,6 @@ button {
 
   /* Hook classes whose radius comes from this sheet rather than StyleX (a
 	   StyleX corner sets its own `cornerShape`). */
-  .session-link,
   .sidebar-reopen {
     corner-shape: squircle;
   }

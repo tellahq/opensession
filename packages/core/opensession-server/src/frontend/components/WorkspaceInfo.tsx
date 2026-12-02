@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { MARKDOWN, markdownStyles } from "../lib/markdown-classes";
 import {
   blur,
   color,
@@ -1098,7 +1099,7 @@ function CommentCard({
             <div {...stylex.props(styles.k448)}>
               <MarkdownBody
                 html={html}
-                className="markdown"
+                className={MARKDOWN}
                 markdown={{ repo }}
               />
             </div>
@@ -1575,7 +1576,14 @@ function AgentReviewCard({
                     <MarkdownBody
                       html={reviewHtml}
                       markdown={{ repo }}
-                      className="markdown review-preview-markdown"
+                      // `review-preview-markdown` is the hook its h3 title
+                      // and code blocks style off (lib/markdown-classes.ts).
+                      className={`markdown review-preview-markdown ${
+                        stylex.props(
+                          markdownStyles.root,
+                          markdownStyles.reviewPreview,
+                        ).className
+                      }`}
                     />
                   </div>
                 </div>

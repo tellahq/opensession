@@ -11,6 +11,9 @@
  * `<span class="line">` blocks without duplicating annotations across passes.
  */
 
+import { classString } from "../ui/sx";
+import { codeStyles } from "./markdown-classes";
+
 const ANNOTATED_ATTR = "data-annotated";
 
 const LINE_NOTE_RE =
@@ -65,6 +68,11 @@ function stripAnnotationFromLineElement(lineEl: HTMLElement): string | null {
   return parsed.note;
 }
 
+const ANNOTATED_LINE = classString(codeStyles.annotatedLine).split(" ");
+// `md-code-margin-note` is a hook: code-copy.ts drops the notes from what it
+// copies.
+const MARGIN_NOTE = `md-code-margin-note ${classString(codeStyles.marginNote)}`;
+
 export function decorateCodeAnnotations(root: HTMLElement): void {
   for (const pre of Array.from(root.querySelectorAll("pre"))) {
     if (pre.hasAttribute(ANNOTATED_ATTR)) continue;
@@ -81,9 +89,9 @@ export function decorateCodeAnnotations(root: HTMLElement): void {
         const note = stripAnnotationFromLineElement(lineEl);
         if (!note) continue;
         foundAny = true;
-        lineEl.classList.add("md-code-annotated-line");
+        lineEl.classList.add(...ANNOTATED_LINE);
         const aside = document.createElement("span");
-        aside.className = "md-code-margin-note";
+        aside.className = MARGIN_NOTE;
         aside.textContent = note;
         lineEl.append(aside);
       }
@@ -98,11 +106,11 @@ export function decorateCodeAnnotations(root: HTMLElement): void {
       for (let i = 0; i < parsed.length; i++) {
         const p = parsed[i]!;
         const span = document.createElement("span");
-        span.className = p.note ? "line md-code-annotated-line" : "line";
+        span.className = p.note ? `line ${ANNOTATED_LINE.join(" ")}` : "line";
         span.append(document.createTextNode(p.code));
         if (p.note) {
           const aside = document.createElement("span");
-          aside.className = "md-code-margin-note";
+          aside.className = MARGIN_NOTE;
           aside.textContent = p.note;
           span.append(aside);
         }

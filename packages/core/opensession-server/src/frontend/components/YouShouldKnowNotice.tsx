@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { markdownStyles } from "../lib/markdown-classes";
 import { parseYouShouldKnowTitle } from "@tellahq/opensession-protocol/notices";
 import { addYouShouldKnowTopic, saveYouShouldKnow } from "../lib/api";
 import { errorMessage } from "../lib/error-message";
@@ -256,7 +257,11 @@ export function YouShouldKnowNotice({
           <ClampedBody
             className={cn(
               "msg-body markdown",
-              stylex.props(msgStyles.body, styles.explanation).className,
+              stylex.props(
+                markdownStyles.root,
+                msgStyles.body,
+                styles.explanation,
+              ).className,
             )}
             content={explanation}
             entry={entry}
