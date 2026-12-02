@@ -19,13 +19,13 @@ import {
   controlHeight,
   corner,
   leading,
-  material,
   media,
   motion,
   radius,
   shadow,
   space,
   text,
+  tint,
   weight,
 } from "../../ui/tokens.stylex";
 import { Menu } from "../../ui/menu";
@@ -36,7 +36,7 @@ import {
   IconExpand,
   IconPauseFill,
   IconPictureInPicture,
-  IconPlay,
+  IconPlayFill,
   IconRefresh,
   IconRestore,
   IconSpeaker,
@@ -48,15 +48,16 @@ const CONTROLS_LINGER_MS = 2500;
 /** One player plays at a time: a starting one tells the others. */
 const PLAYING_EVENT = "opensession-video-playing";
 
-const PLAY_GLYPH = <IconPlay size={22} />;
-const EXPAND_GLYPH = <IconExpand size={20} />;
-const PAUSE_GLYPH = <IconPauseFill size={22} />;
-const REPLAY_GLYPH = <IconRestore size={20} />;
-const SOUND_GLYPH = <IconSpeaker size={20} />;
-const MUTED_GLYPH = <IconSpeakerOff size={20} />;
-const PIP_GLYPH = <IconPictureInPicture size={20} />;
-const FULL_GLYPH = <IconExpand size={20} />;
-const EXIT_FULL_GLYPH = <IconCollapse size={20} />;
+// Overlay chrome takes the 24 glyphs.
+const PLAY_GLYPH = <IconPlayFill size={24} />;
+const EXPAND_GLYPH = <IconExpand size={24} />;
+const PAUSE_GLYPH = <IconPauseFill size={24} />;
+const REPLAY_GLYPH = <IconRestore size={24} />;
+const SOUND_GLYPH = <IconSpeaker size={24} />;
+const MUTED_GLYPH = <IconSpeakerOff size={24} />;
+const PIP_GLYPH = <IconPictureInPicture size={24} />;
+const FULL_GLYPH = <IconExpand size={24} />;
+const EXIT_FULL_GLYPH = <IconCollapse size={24} />;
 
 /** iOS Safari plays full screen through the video itself. */
 interface FullscreenVideo extends HTMLVideoElement {
@@ -432,22 +433,22 @@ export function VideoPlayer({
       />
 
       {!started && (
-        // Before play: the poster under a dark wash, a large play button
-        // and the video's length.
+        // Before play: the poster under a soft shade, the play plate in the
+        // middle and the length in the corner, as a video in a feed has it.
         <ListRow
           aria-label={`Play ${name}${shownDuration ? `, ${formatVideoTime(shownDuration)}` : ""}`}
           onClick={play}
           xstyle={[styles.start, startMarker]}
         >
           <span aria-hidden {...stylex.props(styles.startWash)} />
-          <span {...stylex.props(styles.plate, styles.startDisc)}>
-            <IconPlay
+          <span {...stylex.props(styles.startPlate)}>
+            <IconPlayFill
               size={24}
               className={stylex.props(styles.startGlyph).className}
             />
           </span>
           {shownDuration > 0 && (
-            <span {...stylex.props(styles.startLength)}>
+            <span {...stylex.props(styles.length)}>
               {formatVideoTime(shownDuration)}
             </span>
           )}
@@ -456,40 +457,46 @@ export function VideoPlayer({
 
       {onExpand && (
         <span
-          {...stylex.props(
-            styles.expand,
-            !expandShown && styles.controlsHidden,
-          )}
+          {...stylex.props(styles.top, !expandShown && styles.controlsHidden)}
         >
-          <Tooltip label={expandLabel}>
-            <Button
-              variant="glass"
-              size="md"
-              icon={EXPAND_GLYPH}
-              aria-label={expandLabel}
-              onClick={() => {
-                const video = videoRef.current;
-                if (!video) return;
-                video.pause();
-                onExpand(video);
-              }}
-            />
-          </Tooltip>
+          <span aria-hidden {...stylex.props(styles.topScrim)} />
+          <span {...stylex.props(styles.topButton)}>
+            <Tooltip label={expandLabel}>
+              <Button
+                variant="media"
+                size="md"
+                icon={EXPAND_GLYPH}
+                aria-label={expandLabel}
+                onClick={() => {
+                  const video = videoRef.current;
+                  if (!video) return;
+                  video.pause();
+                  onExpand(video);
+                }}
+              />
+            </Tooltip>
+          </span>
         </span>
       )}
 
+      {/* A touch screen dims the picture while its controls are up, so the
+          discs read on any frame. */}
+      {isTouchPrimary && started && controlsShown && (
+        <span aria-hidden {...stylex.props(styles.touchDim)} />
+      )}
+
       {started && waiting && !ended && (
-        <span {...stylex.props(styles.overlay, styles.overlayInk)}>
+        <span {...stylex.props(styles.overlay)}>
           <Spinner size="lg" />
         </span>
       )}
 
-      {started && ended && !scrubbing && (
+      {started && ended && !scrubbing && !isTouchPrimary && (
         <span {...stylex.props(styles.overlay)}>
           <ListRow
             aria-label="Play again"
             onClick={play}
-            xstyle={[styles.disc, styles.plate, styles.discLarge]}
+            xstyle={[styles.disc, styles.discLarge]}
           >
             <IconRestore size={28} />
           </ListRow>
@@ -497,7 +504,7 @@ export function VideoPlayer({
       )}
 
       {/* A touch screen: skip back, play or pause, skip on, mid-picture. */}
-      {isTouchPrimary && controlsShown && !ended && !waiting && (
+      {isTouchPrimary && controlsShown && !waiting && (
         <span {...stylex.props(styles.skips)}>
           <ListRow
             aria-label="Back 10 seconds"
@@ -510,14 +517,20 @@ export function VideoPlayer({
             <IconRestore size={24} />
           </ListRow>
           <ListRow
-            aria-label={playing ? "Pause" : "Play"}
+            aria-label={ended ? "Play again" : playing ? "Pause" : "Play"}
             onClick={() => {
               nudge();
               toggle();
             }}
-            xstyle={[styles.disc, styles.plate, styles.discLarge]}
+            xstyle={[styles.disc, styles.discLarge]}
           >
-            {playing ? <IconPauseFill size={28} /> : <IconPlay size={28} />}
+            {ended ? (
+              <IconRestore size={28} />
+            ) : playing ? (
+              <IconPauseFill size={28} />
+            ) : (
+              <IconPlayFill size={28} />
+            )}
           </ListRow>
           <ListRow
             aria-label="Forward 10 seconds"
@@ -539,30 +552,9 @@ export function VideoPlayer({
             !controlsShown && styles.controlsHidden,
           )}
         >
+          {/* The eased scrim of the app's fixed chrome, in black. */}
+          <div aria-hidden {...stylex.props(styles.scrim)} />
           <div {...stylex.props(styles.bar)}>
-            {/* A touch screen plays and pauses mid-picture instead. */}
-            {!isTouchPrimary && (
-              <Tooltip
-                label={
-                  ended ? "Play again" : playing ? "Pause (K)" : "Play (K)"
-                }
-              >
-                <Button
-                  variant="ghost"
-                  size="md"
-                  icon={
-                    ended ? REPLAY_GLYPH : playing ? PAUSE_GLYPH : PLAY_GLYPH
-                  }
-                  aria-label={ended ? "Play again" : playing ? "Pause" : "Play"}
-                  onClick={toggle}
-                />
-              </Tooltip>
-            )}
-            <span
-              {...stylex.props(styles.time, isTouchPrimary && styles.timeLead)}
-            >
-              {formatVideoTime(time)}
-            </span>
             <div
               role="slider"
               tabIndex={0}
@@ -611,7 +603,7 @@ export function VideoPlayer({
                   )}
                 />
                 {hover && (
-                  // Lit up to the pointer, as Tella's bar is.
+                  // Lit up to the pointer.
                   <div
                     {...stylex.props(
                       styles.fill,
@@ -643,7 +635,6 @@ export function VideoPlayer({
                   aria-hidden
                   {...stylex.props(
                     styles.tip,
-                    framed && styles.tipFramed,
                     !tipShown && styles.tipHidden,
                     styles.left(
                       `clamp(${tipInset}, ${tipFraction * 100}%, calc(100% - ${tipInset}))`,
@@ -668,85 +659,119 @@ export function VideoPlayer({
                       )}
                     />
                   )}
-                  <span {...stylex.props(styles.tipTime)}>
+                  <span
+                    {...stylex.props(
+                      styles.tipTime,
+                      !framed && styles.tipTimeAlone,
+                    )}
+                  >
                     {formatVideoTime(tipFraction * duration)}
                   </span>
                 </span>
               )}
             </div>
-            <span {...stylex.props(styles.time, styles.timeTotal)}>
-              {formatVideoTime(duration)}
-            </span>
-            <span {...stylex.props(styles.speed)}>
-              <Menu.Root open={menuOpen} onOpenChange={setMenuOpen}>
-                <Tooltip label="Speed">
-                  <Menu.Trigger
-                    render={
-                      <Button
-                        variant="ghost"
-                        size="md"
-                        aria-label={`Speed ${rateLabel(rate)}`}
-                      >
-                        {rateLabel(rate)}
-                      </Button>
-                    }
-                  />
-                </Tooltip>
-                <Menu.Popup side="top" align="end" container={fullscreenBox}>
-                  <Menu.RadioGroup
-                    value={rate}
-                    onValueChange={(value) => changeRate(Number(value))}
-                  >
-                    {PLAYBACK_RATES.map((option) => (
-                      <Menu.RadioItem key={option} value={option}>
-                        <span {...stylex.props(styles.rate)}>
-                          {option === 1 ? "Normal" : rateLabel(option)}
-                        </span>
-                        <Menu.RadioItemIndicator>✓</Menu.RadioItemIndicator>
-                      </Menu.RadioItem>
-                    ))}
-                  </Menu.RadioGroup>
-                </Menu.Popup>
-              </Menu.Root>
-            </span>
-            <Tooltip label={muted ? "Unmute (M)" : "Mute (M)"}>
-              <Button
-                variant="ghost"
-                size="md"
-                icon={muted ? MUTED_GLYPH : SOUND_GLYPH}
-                aria-label={muted ? "Unmute" : "Mute"}
-                aria-pressed={muted}
-                onClick={toggleMute}
-              />
-            </Tooltip>
-            {pip && (
-              <span {...stylex.props(styles.pip)}>
-                <Tooltip label="Picture in picture">
+            <div {...stylex.props(styles.buttons)}>
+              {/* A touch screen plays and pauses mid-picture instead. */}
+              {!isTouchPrimary && (
+                <Tooltip
+                  label={
+                    ended ? "Play again" : playing ? "Pause (K)" : "Play (K)"
+                  }
+                >
                   <Button
-                    variant="ghost"
+                    variant="media"
                     size="md"
-                    icon={PIP_GLYPH}
-                    aria-label="Picture in picture"
-                    onClick={togglePip}
+                    icon={
+                      ended ? REPLAY_GLYPH : playing ? PAUSE_GLYPH : PLAY_GLYPH
+                    }
+                    aria-label={
+                      ended ? "Play again" : playing ? "Pause" : "Play"
+                    }
+                    onClick={toggle}
                   />
                 </Tooltip>
-              </span>
-            )}
-            {/* With an expand control up top, full screen is the media
-                viewer's (and the F key's): one expand glyph per player. */}
-            {(!onExpand || fullscreen) && (
-              <Tooltip
-                label={fullscreen ? "Exit full screen (F)" : "Full screen (F)"}
-              >
+              )}
+              <Tooltip label={muted ? "Unmute (M)" : "Mute (M)"}>
                 <Button
-                  variant="ghost"
+                  variant="media"
                   size="md"
-                  icon={fullscreen ? EXIT_FULL_GLYPH : FULL_GLYPH}
-                  aria-label={fullscreen ? "Exit full screen" : "Full screen"}
-                  onClick={toggleFullscreen}
+                  icon={muted ? MUTED_GLYPH : SOUND_GLYPH}
+                  aria-label={muted ? "Unmute" : "Mute"}
+                  aria-pressed={muted}
+                  onClick={toggleMute}
                 />
               </Tooltip>
-            )}
+              <span {...stylex.props(styles.time)}>
+                {formatVideoTime(time)}
+                <span {...stylex.props(styles.timeTotal)}>
+                  {" / "}
+                  {formatVideoTime(duration)}
+                </span>
+              </span>
+              <span {...stylex.props(styles.spacer)} />
+              <span {...stylex.props(styles.speed)}>
+                <Menu.Root open={menuOpen} onOpenChange={setMenuOpen}>
+                  <Tooltip label="Speed">
+                    <Menu.Trigger
+                      render={
+                        <Button
+                          variant="media"
+                          size="md"
+                          aria-label={`Speed ${rateLabel(rate)}`}
+                        >
+                          {rateLabel(rate)}
+                        </Button>
+                      }
+                    />
+                  </Tooltip>
+                  <Menu.Popup side="top" align="end" container={fullscreenBox}>
+                    <Menu.RadioGroup
+                      value={rate}
+                      onValueChange={(value) => changeRate(Number(value))}
+                    >
+                      {PLAYBACK_RATES.map((option) => (
+                        <Menu.RadioItem key={option} value={option}>
+                          <span {...stylex.props(styles.rate)}>
+                            {option === 1 ? "Normal" : rateLabel(option)}
+                          </span>
+                          <Menu.RadioItemIndicator>✓</Menu.RadioItemIndicator>
+                        </Menu.RadioItem>
+                      ))}
+                    </Menu.RadioGroup>
+                  </Menu.Popup>
+                </Menu.Root>
+              </span>
+              {pip && (
+                <span {...stylex.props(styles.pip)}>
+                  <Tooltip label="Picture in picture">
+                    <Button
+                      variant="media"
+                      size="md"
+                      icon={PIP_GLYPH}
+                      aria-label="Picture in picture"
+                      onClick={togglePip}
+                    />
+                  </Tooltip>
+                </span>
+              )}
+              {/* With an expand control up top, full screen is the media
+                  viewer's (and the F key's): one expand glyph per player. */}
+              {(!onExpand || fullscreen) && (
+                <Tooltip
+                  label={
+                    fullscreen ? "Exit full screen (F)" : "Full screen (F)"
+                  }
+                >
+                  <Button
+                    variant="media"
+                    size="md"
+                    icon={fullscreen ? EXIT_FULL_GLYPH : FULL_GLYPH}
+                    aria-label={fullscreen ? "Exit full screen" : "Full screen"}
+                    onClick={toggleFullscreen}
+                  />
+                </Tooltip>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -794,8 +819,8 @@ const styles = stylex.create({
     height: "100%",
     objectFit: "contain",
   },
-  /** Before play: the poster under a dark wash, Tella's bare play glyph and
-   *  the length under it. */
+  /** Before play: the poster under a soft shade, the play plate in the
+   *  middle, the length in the corner. */
   start: {
     position: "absolute",
     inset: 0,
@@ -803,7 +828,6 @@ const styles = stylex.create({
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: { default: space.s8, [video.narrow]: space.s4 },
     borderRadius: 0,
     backgroundColor: color.transparent,
     // Longhands, over the row's own padding longhands.
@@ -811,7 +835,7 @@ const styles = stylex.create({
     paddingBlock: 0,
     color: color.onScrim,
   },
-  /** A light wash under the play disc, lifting under the pointer. */
+  /** The shade lifts a little under the pointer. */
   startWash: {
     pointerEvents: "none",
     position: "absolute",
@@ -828,30 +852,35 @@ const styles = stylex.create({
     transitionTimingFunction: motion.ease,
     transitionDuration: motion.standard,
   },
-  /** The accent plate the composer's send disc and a primary button are
-   *  made of: accent fill, its gloss and rim, the colour it casts. */
-  plate: {
-    backgroundColor: {
-      default: color.accent,
-      ":hover": { default: color.accent, [media.hover]: color.accentHover },
-    },
-    backgroundImage: material.plateGloss,
-    boxShadow: `${material.plateRim}, ${shadow.md}, ${material.accentGlow}`,
-    color: color.onAccent,
-    WebkitBackdropFilter: "none",
-    backdropFilter: "none",
-  },
-  /** The play disc, growing a little under the pointer. */
-  startDisc: {
+  /** The play plate: a dark frosted squircle, wider than tall, that takes
+   *  the accent under the pointer, as a video in a feed has it. */
+  startPlate: {
     position: "relative",
     display: "grid",
-    width: { default: video.startDisc, [video.narrow]: space.s48 },
-    height: { default: video.startDisc, [video.narrow]: space.s48 },
     placeItems: "center",
-    borderRadius: radius.pill,
+    width: {
+      default: video.plateWidth,
+      [video.narrow]: video.plateWidthNarrow,
+    },
+    height: {
+      default: video.plateHeight,
+      [video.narrow]: video.plateHeightNarrow,
+    },
+    borderRadius: { default: radius.lg, [video.narrow]: radius.control },
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: {
+      default: tint.black55,
+      [stylex.when.ancestor(":hover", startMarker)]: {
+        default: null,
+        [media.hover]: color.accent,
+      },
+    },
+    WebkitBackdropFilter: blur.dropWash,
+    backdropFilter: blur.dropWash,
+    boxShadow: shadow.md,
     transitionProperty: {
-      default: "transform, translate, scale, rotate",
-      [media.reducedMotion]: "none",
+      default: "background-color, scale",
+      [media.reducedMotion]: "background-color",
     },
     transitionTimingFunction: motion.ease,
     transitionDuration: motion.standard,
@@ -863,38 +892,54 @@ const styles = stylex.create({
       },
     },
   },
-  /** The triangle, drawn large enough that its stroke rounds its corners,
-   *  nudged right where it reads centred. */
   startGlyph: {
-    width: { default: video.startGlyph, [video.narrow]: space.s32 },
-    height: { default: video.startGlyph, [video.narrow]: space.s32 },
-    translate: video.glyphNudge,
+    width: { default: video.startGlyph, [video.narrow]: space.s24 },
+    height: { default: video.startGlyph, [video.narrow]: space.s24 },
   },
-  /** The length, on a floating chip in the corner. */
-  startLength: {
+  /** The length, on a dark chip in the corner. */
+  length: {
     position: "absolute",
-    left: space.s8,
+    right: space.s8,
     bottom: space.s8,
-    borderRadius: radius.pill,
-    paddingInline: space.s8,
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s6,
     paddingBlock: space.s2,
-    backgroundColor: color.popup,
-    "--smooth-ring-color": color.floatingRing,
-    boxShadow: `${material.rim}, ${shadow.ringSm}`,
-    color: color.fg,
+    backgroundColor: tint.black75,
+    color: color.onScrim,
     fontSize: text.meta,
     fontWeight: weight.strong,
     fontVariantNumeric: "tabular-nums",
     lineHeight: leading.label,
   },
-  /** The expand control, frosted in the top corner. */
-  expand: {
+  /** The top edge: the expand control over a shade of its own, so its
+   *  white glyph reads on a light frame. Only the control takes the
+   *  pointer. */
+  top: {
+    pointerEvents: "none",
     position: "absolute",
-    top: space.s8,
-    right: space.s8,
+    top: 0,
+    insetInline: 0,
+    display: "flex",
+    justifyContent: "flex-end",
+    padding: space.s6,
     transitionProperty: { default: "opacity", [media.reducedMotion]: "none" },
     transitionTimingFunction: motion.ease,
     transitionDuration: motion.standard,
+  },
+  topScrim: {
+    position: "absolute",
+    top: 0,
+    insetInline: 0,
+    height: video.topScrimHeight,
+    backgroundImage: video.topScrim,
+  },
+  topButton: { position: "relative", pointerEvents: "auto" },
+  touchDim: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    backgroundColor: tint.black30,
   },
   overlay: {
     pointerEvents: "none",
@@ -902,10 +947,9 @@ const styles = stylex.create({
     inset: 0,
     display: "grid",
     placeItems: "center",
+    color: color.onScrim,
   },
-  overlayInk: { color: color.onScrim },
-  /** A round frosted disc in the middle of the picture (the skips); the
-   *  play and replay discs add the accent `plate`. */
+  /** A round dark disc in the middle of the picture (play, replay, skip). */
   disc: {
     pointerEvents: "auto",
     display: "grid",
@@ -919,15 +963,16 @@ const styles = stylex.create({
     ["cornerShape"]: "round",
     paddingInline: 0,
     paddingBlock: 0,
-    backgroundColor: color.popupGlass,
-    color: color.fg,
-    WebkitBackdropFilter: blur.glassControl,
-    backdropFilter: blur.glassControl,
-    "--smooth-ring-color": color.floatingRing,
-    boxShadow: `${material.rim}, ${shadow.ringSm}`,
+    backgroundColor: {
+      default: tint.black45,
+      ":hover": { default: tint.black45, [media.hover]: tint.black55 },
+    },
+    color: color.onScrim,
+    WebkitBackdropFilter: blur.dropWash,
+    backdropFilter: blur.dropWash,
     transitionProperty: {
-      default: "transform, translate, scale, rotate",
-      [media.reducedMotion]: "none",
+      default: "transform, translate, scale, rotate, background-color",
+      [media.reducedMotion]: "background-color",
     },
     transitionTimingFunction: motion.ease,
     transitionDuration: motion.micro,
@@ -942,46 +987,40 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    gap: { default: space.s24, [video.narrow]: space.s12 },
+    gap: { default: space.s40, [video.narrow]: space.s16 },
+    // Centred in the picture above the controls, not over them.
+    paddingBottom: space.s32,
   },
-  /** The controls float over the foot of the picture, inset from its
-   *  edges like the app's other floating pills. */
   controls: {
     position: "absolute",
-    insetInline: space.s8,
-    bottom: space.s8,
-    transitionProperty: {
-      default: "opacity, translate",
-      [media.reducedMotion]: "none",
-    },
+    insetInline: 0,
+    bottom: 0,
+    transitionProperty: { default: "opacity", [media.reducedMotion]: "none" },
     transitionTimingFunction: motion.ease,
     transitionDuration: motion.standard,
   },
-  controlsHidden: {
+  controlsHidden: { pointerEvents: "none", opacity: 0 },
+  scrim: {
     pointerEvents: "none",
-    opacity: 0,
-    translate: { default: video.controlsDrop, [media.reducedMotion]: null },
+    position: "absolute",
+    insetInline: 0,
+    bottom: 0,
+    height: video.scrimHeight,
+    "--bg": video.scrimInk,
+    backgroundImage: video.scrim,
   },
-  /** One capsule of the popup surface, with the floating ring and lit rim. */
+  /** The progress line across the full width, the buttons under it. */
   bar: {
+    position: "relative",
     display: "flex",
-    alignItems: "center",
-    gap: space.s2,
-    padding: space.s4,
-    borderRadius: radius.capsule,
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: color.popup,
-    "--smooth-ring-color": color.floatingRing,
-    boxShadow: `${material.rim}, ${shadow.ringMd}`,
-    color: color.fg,
+    flexDirection: "column",
+    paddingInline: space.s12,
+    paddingBottom: space.s4,
   },
   seek: {
     position: "relative",
-    flex: 1,
-    minWidth: 0,
-    marginInline: space.s6,
     display: "flex",
-    height: controlHeight.md,
+    height: { default: controlHeight.xs, [media.phone]: video.seekPhone },
     cursor: "pointer",
     touchAction: "none",
     alignItems: "center",
@@ -991,18 +1030,19 @@ const styles = stylex.create({
   },
   track: {
     position: "relative",
-    height: space.s4,
+    height: video.track,
     width: "100%",
     overflow: "hidden",
     borderRadius: radius.pill,
-    backgroundColor: color.active,
+    backgroundColor: tint.white25,
     transitionProperty: { default: "height", [media.reducedMotion]: "none" },
     transitionTimingFunction: motion.ease,
     transitionDuration: motion.micro,
   },
-  trackThick: { height: space.s6 },
+  trackThick: { height: video.trackThick },
   fill: { position: "absolute", insetBlock: 0, left: 0 },
-  buffered: { backgroundColor: color.lineStrong },
+  buffered: { backgroundColor: tint.white35 },
+  hovered: { backgroundColor: tint.white55 },
   played: { backgroundColor: color.accent },
   width: (width: string) => ({ width }),
   left: (left: string) => ({ left }),
@@ -1010,13 +1050,12 @@ const styles = stylex.create({
     pointerEvents: "none",
     position: "absolute",
     top: "50%",
-    width: space.s12,
-    height: space.s12,
+    width: space.s14,
+    height: space.s14,
     translate: "-50% -50%",
     borderRadius: radius.pill,
     backgroundColor: color.accent,
-    backgroundImage: material.plateGloss,
-    boxShadow: `${material.plateRim}, ${shadow.sm}`,
+    boxShadow: shadow.sm,
     transitionProperty: {
       default: "transform, translate, scale, rotate",
       [media.reducedMotion]: "none",
@@ -1025,46 +1064,31 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
   },
   knobHidden: { scale: "0" },
-  hovered: { backgroundColor: color.faint },
-  /** Over the bar at the pointer: the time, and once the preview has loaded
-   *  the frame there above it, on a dark plate. */
-  /** The time under the pointer, and once the preview has loaded the frame
-   *  there over it: a popup card, clear of the capsule. */
+  /** Over the line at the pointer: the frame there, once the preview has
+   *  loaded, in a white edge, and the time under it. */
   tip: {
     pointerEvents: "none",
     position: "absolute",
     bottom: "100%",
-    marginBottom: space.s12,
+    marginBottom: space.s8,
     translate: "-50% 0",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
-    gap: space.s4,
-    borderRadius: radius.control,
-    ["cornerShape"]: corner.squircle,
-    backgroundColor: color.popup,
-    "--smooth-ring-color": color.floatingRing,
-    boxShadow: `${material.rim}, ${shadow.ringMd}`,
-    paddingInline: space.s8,
-    paddingBlock: space.s4,
+    gap: space.s6,
     transitionProperty: { default: "opacity", [media.reducedMotion]: "none" },
     transitionTimingFunction: motion.ease,
     transitionDuration: motion.micro,
   },
-  tipFramed: {
-    width: video.previewWidth,
-    borderRadius: radius.popup,
-    padding: space.s4,
-  },
   tipHidden: { opacity: 0 },
   previewFrame: {
     display: "block",
-    width: "100%",
+    width: video.previewWidth,
     objectFit: "cover",
-    // The card's corner less its padding, concentric with it.
-    borderRadius: radius.control,
+    borderRadius: radius.md,
     ["cornerShape"]: corner.squircle,
     backgroundColor: color.mask,
+    boxShadow: video.previewEdge,
   },
   /** Loading in the background until it has a frame to show. */
   previewPending: {
@@ -1075,32 +1099,42 @@ const styles = stylex.create({
   },
   aspect: (ratio: number) => ({ aspectRatio: ratio }),
   tipTime: {
-    paddingBottom: space.s2,
-    fontSize: text.meta,
+    fontSize: text.label,
     fontWeight: weight.strong,
-    color: color.fg,
+    color: color.onScrim,
     fontVariantNumeric: "tabular-nums",
     whiteSpace: "nowrap",
+    textShadow: video.inkShadow,
   },
-  time: {
-    flexShrink: 0,
-    whiteSpace: "nowrap",
+  /** With no frame above it, the time stands on a dark chip. */
+  tipTimeAlone: {
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    paddingInline: space.s6,
+    paddingBlock: space.s2,
+    backgroundColor: tint.black75,
     fontSize: text.meta,
+    textShadow: "none",
+  },
+  buttons: { display: "flex", alignItems: "center", gap: space.s2 },
+  time: {
+    marginInlineStart: space.s6,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
     fontWeight: weight.medium,
-    color: color.fg,
+    color: color.onScrim,
     fontVariantNumeric: "tabular-nums",
+    textShadow: video.inkShadow,
     WebkitUserSelect: "none",
     userSelect: "none",
   },
-  /** The first time keeps clear of the play button; the length of the
-   *  buttons after it. Under 200px only the time stays. */
   timeTotal: {
-    color: color.dim,
-    marginInlineEnd: space.s4,
+    color: tint.white70,
     display: { default: null, [video.tiny]: "none" },
   },
-  /** With no play button before it (a touch screen), the capsule's inset. */
-  timeLead: { marginInlineStart: space.s8 },
+  spacer: { flex: 1 },
   speed: { display: { default: "contents", [video.slim]: "none" } },
   rate: { flexGrow: 1, fontVariantNumeric: "tabular-nums" },
   pip: {
