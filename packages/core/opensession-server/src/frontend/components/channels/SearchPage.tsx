@@ -60,6 +60,7 @@ import {
 } from "../../lib/channel-recent-searches";
 import { ChannelMessageRow } from "./ChannelMessageRow";
 import { FileSearchResults } from "./FileSearchResults";
+import { PeopleSearchResults } from "./PeopleSearchResults";
 import { UnderlineTabs } from "../../ui/tabs";
 import { ConversationGlyph } from "./ConversationList";
 
@@ -102,7 +103,7 @@ export function SearchPage({
   const [draft, setDraft] = useState(parts.text);
   const [sort, setSort] = useState<Sort>("score");
   // Slack's Messages and Files tabs over the same words and filters.
-  const [kind, setKind] = useState<"messages" | "files">("messages");
+  const [kind, setKind] = useState<"messages" | "files" | "people">("messages");
   const [pages, setPages] = useState<SearchResultsPage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,7 +135,7 @@ export function SearchPage({
     setError(null);
     if (!query) return;
     rememberSearch(query);
-    if (kind === "files") return;
+    if (kind !== "messages") return;
     let alive = true;
     setLoading(true);
     void searchMessages(query, { sort })
@@ -204,16 +205,18 @@ export function SearchPage({
         }}
         xstyle={styles.query}
       />
-      <Segmented
-        label="Sort"
-        value={sort}
-        onValueChange={(value) =>
-          setSort(value === "timestamp" ? "timestamp" : "score")
-        }
-      >
-        <SegmentedOption value="score">Most relevant</SegmentedOption>
-        <SegmentedOption value="timestamp">Newest</SegmentedOption>
-      </Segmented>
+      {kind !== "people" && (
+        <Segmented
+          label="Sort"
+          value={sort}
+          onValueChange={(value) =>
+            setSort(value === "timestamp" ? "timestamp" : "score")
+          }
+        >
+          <SegmentedOption value="score">Most relevant</SegmentedOption>
+          <SegmentedOption value="timestamp">Newest</SegmentedOption>
+        </Segmented>
+      )}
     </form>
   );
 
@@ -250,7 +253,8 @@ export function SearchPage({
           work too, like in:#design or from:@name.
         </EmptyState>
       ) : null}
-      {query && (
+      {/* People are found by name alone: no filters there. */}
+      {query && kind !== "people" && (
         <SearchFilters
           query={query}
           files={kind === "files"}
@@ -268,14 +272,22 @@ export function SearchPage({
           label="Search results"
           value={kind}
           onValueChange={(value) =>
-            setKind(value === "files" ? "files" : "messages")
+            setKind(
+              value === "files" || value === "people" ? value : "messages",
+            )
           }
         >
           <UnderlineTabs.Tab value="messages">Messages</UnderlineTabs.Tab>
           <UnderlineTabs.Tab value="files">Files</UnderlineTabs.Tab>
+          <UnderlineTabs.Tab value="people">People</UnderlineTabs.Tab>
         </UnderlineTabs.Root>
       )}
-      {!query ? null : kind === "files" ? (
+      {!query ? null : kind === "people" ? (
+        <PeopleSearchResults
+          words={parts.text}
+          onOpen={(id) => navigate({ view: "channels", id })}
+        />
+      ) : kind === "files" ? (
         <FileSearchResults query={query} sort={sort} />
       ) : loading && !results.length ? (
         <LoadingState xstyle={channelState.pad48} />
