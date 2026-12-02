@@ -2916,7 +2916,9 @@ function demoSearch(query: string, sort: "score" | "timestamp") {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   // Slack's in:#name keeps to one channel.
   const scope = terms.find((term) => term.startsWith("in:#"))?.slice(4);
-  const words = terms.filter((term) => !term.startsWith("in:#"));
+  // Other modifiers (from:, has:, on:, after:) narrow the real search; the
+  // demo leaves them out of the words to match.
+  const words = terms.filter((term) => !/^[a-z]+:[^:]/.test(term));
   const conversations = demoConversations().conversations;
   const results = [];
   for (const conversation of conversations) {
