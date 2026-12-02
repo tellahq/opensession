@@ -1188,6 +1188,14 @@ function ConversationView({
   const head = info ?? listed;
   const label = head ? displayName(head) : "";
   const isChannel = info?.kind === "channel" || info?.kind === "private";
+  // A direct or group message, as Slack search's `in:` names it: a DM by the
+  // other person. Its pins, files and search open like a channel's.
+  const scope =
+    info?.kind === "dm" && listed?.userId
+      ? `in:<@${listed.userId}>`
+      : info?.kind === "group"
+        ? `in:<#${channelId}>`
+        : undefined;
   const [joining, setJoining] = useState(false);
   // Which details tab is open, for this channel only (it closes when you
   // switch channels).
@@ -1425,7 +1433,7 @@ function ConversationView({
                     {info.memberCount}
                   </ListRow>
                 )}
-              {isChannel && info && (
+              {(isChannel || scope) && info && (
                 <Tooltip label="Pinned and bookmarks">
                   <Button
                     variant="ghost"
@@ -1473,13 +1481,13 @@ function ConversationView({
                         <Menu.Label>Search in channel</Menu.Label>
                       </Menu.Item>
                     )}
-                    {head?.kind === "dm" && listed?.userId && (
+                    {scope && (
                       <Menu.Item
                         onClick={() =>
                           navigate({
                             view: "channels",
                             page: "search",
-                            query: `in:<@${listed.userId}>`,
+                            query: scope,
                           })
                         }
                       >
@@ -1487,24 +1495,14 @@ function ConversationView({
                         <Menu.Label>Search in conversation</Menu.Label>
                       </Menu.Item>
                     )}
-                    {head?.kind === "dm" &&
-                      listed?.userId && (
-                        // Slack's Files tab in a direct message: what was
-                        // shared here, newest first.
-                        <Menu.Item
-                          onClick={() =>
-                            navigate({
-                              view: "channels",
-                              page: "search",
-                              query: `in:<@${listed.userId}>`,
-                              searchTab: "files",
-                            })
-                          }
-                        >
-                          {FILE_GLYPH}
-                          <Menu.Label>Files</Menu.Label>
-                        </Menu.Item>
-                      )}
+                    {scope && (
+                      // Slack's Files tab in a direct message: what was
+                      // shared here, newest first.
+                      <Menu.Item onClick={() => setDetailsTab("files")}>
+                        {FILE_GLYPH}
+                        <Menu.Label>Files</Menu.Label>
+                      </Menu.Item>
+                    )}
                     <Menu.Item
                       onClick={() => openConversationInSlack(channelId)}
                     >
@@ -1637,9 +1635,10 @@ function ConversationView({
             />
           )}
           {leaveDialog}
-          {isChannel && info && (
+          {(isChannel || scope) && info && (
             <ChannelDetailsDialog
               channelId={channelId}
+              scope={scope}
               conversation={info}
               tab={detailsTab}
               onTab={setDetailsTab}

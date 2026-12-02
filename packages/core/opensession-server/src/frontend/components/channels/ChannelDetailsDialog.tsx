@@ -52,7 +52,7 @@ const PIN_GLYPH = <IconPin size={40} />;
 /**
  * Slack's channel details: what the channel is for (topic and description,
  * editable) and who is in it. A centered dialog on desktop, a sheet on a
- * phone.
+ * phone. A direct or group message (`scope`) has only its pins and files.
  */
 export function ChannelDetailsDialog({
   channelId,
@@ -62,8 +62,12 @@ export function ChannelDetailsDialog({
   onClose,
   canEdit,
   onChanged,
+  scope,
 }: {
   channelId: string;
+  /** A direct or group message: Slack search's `in:` for it, which the
+   *  Files tab keeps to. */
+  scope?: string;
   conversation: Pick<Conversation, "kind" | "name">;
   /** Open on this tab; null closes the dialog. */
   tab: DetailsTab | null;
@@ -79,6 +83,10 @@ export function ChannelDetailsDialog({
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const open = tab !== null;
+  const dm = scope !== undefined;
+  // A direct or group message has no About or Members: it opens on its pins.
+  const shown: DetailsTab | null =
+    dm && (tab === "about" || tab === "members") ? "pins" : tab;
   const [pins, setPins] = useState<ChannelPins | null>(null);
   const [pinsError, setPinsError] = useState<string | null>(null);
   useEffect(() => {
@@ -95,7 +103,7 @@ export function ChannelDetailsDialog({
     };
   }, [channelId, open, reloadKey]);
   useEffect(() => {
-    if (!open) return;
+    if (!open || dm) return;
     let alive = true;
     setError(null);
     void fetchChannelDetails(channelId)
@@ -107,7 +115,7 @@ export function ChannelDetailsDialog({
     return () => {
       alive = false;
     };
-  }, [channelId, open, reloadKey]);
+  }, [channelId, open, dm, reloadKey]);
 
   async function save(field: "topic" | "purpose", value: string) {
     const ok = await setChannelText(channelId, { field, value })
@@ -124,7 +132,7 @@ export function ChannelDetailsDialog({
     return true;
   }
 
-  const name = `#${conversation.name}`;
+  const name = dm ? conversation.name : `#${conversation.name}`;
   return (
     <ResponsiveDialog
       open={open}
@@ -146,8 +154,8 @@ export function ChannelDetailsDialog({
         />
       </div>
       <UnderlineTabs.Root
-        label="Channel details"
-        value={tab ?? "about"}
+        label={dm ? "Conversation details" : "Channel details"}
+        value={shown ?? (dm ? "pins" : "about")}
         onValueChange={(value) =>
           onTab(
             value === "members"
@@ -160,23 +168,30 @@ export function ChannelDetailsDialog({
           )
         }
       >
-        <UnderlineTabs.Tab value="about">About</UnderlineTabs.Tab>
+        {!dm && <UnderlineTabs.Tab value="about">About</UnderlineTabs.Tab>}
         <UnderlineTabs.Tab value="pins" count={pins?.pins.length || undefined}>
           Pinned
         </UnderlineTabs.Tab>
-        <UnderlineTabs.Tab value="members" count={details?.memberCount}>
-          Members
-        </UnderlineTabs.Tab>
+        {!dm && (
+          <UnderlineTabs.Tab value="members" count={details?.memberCount}>
+            Members
+          </UnderlineTabs.Tab>
+        )}
         <UnderlineTabs.Tab value="files">Files</UnderlineTabs.Tab>
       </UnderlineTabs.Root>
-      {tab === "files" ? (
-        // Slack's channel Files tab: what was shared here, newest first.
+      {shown === "files" ? (
+        // Slack's Files tab: what was shared here, newest first. Search keeps
+        // to a direct message by the other person.
         <FileSearchResults
-          query={`in:<#${channelId}>`}
+          query={scope ?? `in:<#${channelId}>`}
           sort="timestamp"
-          emptyText="Files shared in this channel show here."
+          emptyText={
+            dm
+              ? "Files shared in this conversation show here."
+              : "Files shared in this channel show here."
+          }
         />
-      ) : tab === "pins" ? (
+      ) : shown === "pins" ? (
         pinsError ? (
           <InlineAlert
             appearance="plain"
@@ -190,6 +205,7 @@ export function ChannelDetailsDialog({
           <PinsList
             channelId={channelId}
             pins={pins}
+            dm={dm}
             onOpen={(ts) => {
               requestJump(jumpKey(channelId), ts);
               onClose();
@@ -368,10 +384,13 @@ function MemberList({ details }: { details: ChannelDetails }) {
 function PinsList({
   channelId,
   pins,
+  dm,
   onOpen,
 }: {
   channelId: string;
   pins: ChannelPins;
+  /** A direct message, for the empty state's wording. */
+  dm: boolean;
   /** Show a pinned message in the conversation. */
   onOpen: (ts: string) => void;
 }) {
@@ -432,7 +451,8 @@ function PinsList({
         !pins.reconnect &&
         !pins.bookmarks.length && (
           <EmptyState icon={PIN_GLYPH} title="Nothing pinned">
-            Pinned messages and bookmarks in this channel show here.
+            Pinned messages and bookmarks in this{" "}
+            {dm ? "conversation" : "channel"} show here.
           </EmptyState>
         )
       )}

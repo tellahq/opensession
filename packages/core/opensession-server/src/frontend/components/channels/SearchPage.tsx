@@ -481,13 +481,15 @@ interface SearchPlace {
   id: string;
   name: string;
   dm?: boolean;
+  /** A group message, named by its people rather than "#name". */
+  group?: boolean;
 }
 
 /** Every conversation, as the In list's first row. */
 const EVERYWHERE: SearchPlace = { id: "", name: "Anywhere" };
 
 function placeLabel(place: SearchPlace): string {
-  return place.id && !place.dm ? `#${place.name}` : place.name;
+  return place.id && !place.dm && !place.group ? `#${place.name}` : place.name;
 }
 
 /** Slack's In filter: one channel's or one direct message's messages,
@@ -505,11 +507,13 @@ function InFilter({
     .filter((c) => c.kind === "channel" || c.kind === "private")
     .map((c) => ({ id: c.id, name: c.name }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const dms: SearchPlace[] = conversations
-    .flatMap((c) =>
+  const dms = conversations
+    .flatMap<SearchPlace>((c) =>
       c.kind === "dm" && c.userId
         ? [{ id: c.userId, name: c.name, dm: true }]
-        : [],
+        : c.kind === "group"
+          ? [{ id: c.id, name: c.name, group: true }]
+          : [],
     )
     .sort((a, b) => a.name.localeCompare(b.name));
   const places = [...channels, ...dms];
