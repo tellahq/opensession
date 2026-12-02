@@ -46,6 +46,7 @@
     "motion": "^12.42.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "recharts": "^3.11.3",
     "scheduler": "0.27.0",
     "sharp": "0.35.4",
     "shiki": "3.23.0",

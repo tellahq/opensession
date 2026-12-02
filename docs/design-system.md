@@ -327,9 +327,11 @@ and keep the newest wording when a later ruling replaces an older one.
 ### Charts
 
 - Owner: the chart kit in `components/viz/` (`BarChart`, `LineChart`,
-  `MovementChart`, `StatTile`, `ChartCard`) and the palette in `lib/viz.ts`.
-  A dashboard composes these; it does not draw its own bars or pick its own
-  colours.
+  `MovementChart`, `StatTile`, `ChartCard`), drawn on Recharts, and the
+  palette, axes and bar helpers in `lib/viz.ts`. A dashboard composes
+  these; it does not draw its own bars or pick its own colours. A new kind
+  of chart is a new component in the kit, on Recharts, not hand-drawn SVG
+  in a page. (2026-12-01)
 - Bars are bubbles: every bar, and every segment of a stacked bar, is its
   own capsule parted from the next by a small gap, and each day's bar
   stands in a faint full-height groove that lifts under the pointer.
@@ -338,9 +340,16 @@ and keep the newest wording when a later ruling replaces an older one.
 - Series colours come from the palette's slots, one even lightness per
   theme so no series shouts; slot 2 means good, 4 a warning and 8 bad.
   (2026-12-01)
+- Charts on one page that share a time axis raise the same reading
+  together (`sync`). A period still running is marked as such: a dashed
+  tail on a line, a faded bar, "so far" in the readout. (2026-12-01)
+- A chart of time zooms by dragging across it when the page owns a date
+  range (`onZoom`). (2026-12-01)
 - A Library page that can have a place of its own heads itself with
   `PinToSidebarButton` (Add to sidebar), which pins it to the minibar on
   desktop and the tools list on a phone. (2026-12-01)
+- Guard: `chart-outside-kit` counts a Recharts import or the kit's scale
+  and bar helpers outside `components/viz/` and `lib/viz.ts`.
 
 ### Fitting in
 

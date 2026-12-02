@@ -492,6 +492,15 @@ function demoBrowse(): BrowseChannel[] {
   });
 }
 
+/** A demo channel's unread flag and latest message, read once `demoReads`
+ *  has a mark at or past it. */
+function demoUnread(id: string, startsUnread: boolean, now: number) {
+  if (!startsUnread) return { unread: false };
+  const latestTs = `${Math.floor(now / 3600) * 3600 - 600}.000000`;
+  const read = demoReads.get(id);
+  return { unread: !read || Number(read) < Number(latestTs), latestTs };
+}
+
 function demoConversations() {
   const now = Date.now() / 1000;
   return {
@@ -509,7 +518,12 @@ function demoConversations() {
           id: channel.id,
           name: channel.name,
           kind: "channel" as const,
-          unread: channel.name === "engineering" || channel.name === "launches",
+          // Unread until read past the latest message, as Slack reports it.
+          ...demoUnread(
+            channel.id,
+            channel.name === "engineering" || channel.name === "launches",
+            now,
+          ),
         })),
       {
         id: "DDEMO0001",

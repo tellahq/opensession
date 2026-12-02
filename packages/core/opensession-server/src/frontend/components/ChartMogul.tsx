@@ -41,6 +41,7 @@ import {
   sinceLabel,
   spansYears,
   storedViewFor,
+  zoomRange,
   suggestedQuestions,
   type StoredView,
 } from "../lib/chartmogul-view";
@@ -434,6 +435,10 @@ function writeStoredView(view: StoredView) {
   }
 }
 
+/** The charts that raise the same reading together: hover a month on one
+ *  and every card shows it. */
+const SYNC = "chartmogul";
+
 /** The bucket every chart on the page counts by, as the bar's other
  *  pickers are: a quiet button naming the choice, a menu of the rest.
  *  Only the buckets that chart the span well are offered. */
@@ -789,7 +794,16 @@ function DashboardSkeleton() {
   );
 }
 
-function Dashboard({ summary }: { summary: ChartMogulSummary }) {
+function Dashboard({
+  summary,
+  onRange,
+}: {
+  summary: ChartMogulSummary;
+  /** A stretch dragged out on a chart: the page zooms to it. */
+  onRange: (from: string, to: string) => void;
+}) {
+  const zoom = (first: string, last: string) =>
+    onRange(...zoomRange(first, last, summary, todayIsoDay()));
   const money = moneyFormat(summary.account.currency);
   const { points, movements, interval } = summary;
   const dates = points.map((point) => point.date);
@@ -889,6 +903,9 @@ function Dashboard({ summary }: { summary: ChartMogulSummary }) {
           >
             <LineChart
               label="MRR over time"
+              onZoom={zoom}
+              lastInProgress={partial}
+              sync={SYNC}
               labels={dates}
               series={[{ label: "MRR", color: slot(1) }]}
               values={mrr.values}
@@ -908,6 +925,7 @@ function Dashboard({ summary }: { summary: ChartMogulSummary }) {
         >
           <MovementChart
             label="Net MRR movements over time"
+            sync={SYNC}
             labels={movements.map((m) => m.date)}
             gains={gains}
             losses={losses}
@@ -930,6 +948,9 @@ function Dashboard({ summary }: { summary: ChartMogulSummary }) {
         <ChartCard title="Customers" subtitle="Paying customers">
           <LineChart
             label="Customers over time"
+            onZoom={zoom}
+            lastInProgress={partial}
+            sync={SYNC}
             labels={dates}
             series={[{ label: "Customers", color: slot(5) }]}
             values={customers.values}
@@ -942,6 +963,9 @@ function Dashboard({ summary }: { summary: ChartMogulSummary }) {
         <ChartCard title="ARPA" subtitle="Average revenue per account">
           <LineChart
             label="ARPA over time"
+            onZoom={zoom}
+            lastInProgress={partial}
+            sync={SYNC}
             labels={dates}
             series={[{ label: "ARPA", color: slot(7) }]}
             values={arpa.values}
@@ -959,6 +983,8 @@ function Dashboard({ summary }: { summary: ChartMogulSummary }) {
         >
           <LineChart
             label="Churn rates over time"
+            onZoom={zoom}
+            sync={SYNC}
             labels={wholeDates}
             series={churnSeries}
             values={whole.map((p) => [p.customerChurnRate, p.mrrChurnRate])}
@@ -1311,7 +1337,7 @@ export function ChartMogul({
             {live && !summary && !error && <DashboardSkeleton />}
             {live && summary && (
               <div {...stylex.props(styles.fade, loading && styles.loading)}>
-                <Dashboard summary={summary} />
+                <Dashboard summary={summary} onRange={setRange} />
               </div>
             )}
           </div>

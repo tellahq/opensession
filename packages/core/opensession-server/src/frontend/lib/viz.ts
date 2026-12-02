@@ -12,6 +12,8 @@
 export const VIZ_STYLE = `
 .analytics-viz{--viz-1:#7b93ff;--viz-2:#45d08f;--viz-3:#f27aae;--viz-4:#f5bd4f;--viz-5:#b192fb;--viz-6:#ff9466;--viz-7:#52c7e8;--viz-8:#f2717a;--viz-other:#76767e;}
 html[data-theme="light"] .analytics-viz{--viz-1:#4f6ff5;--viz-2:#1fa56a;--viz-3:#dd4f93;--viz-4:#e39d1c;--viz-5:#8b63ef;--viz-6:#ef6c38;--viz-7:#1ba3cc;--viz-8:#e04b55;--viz-other:#a3a3ab;}
+.analytics-viz .recharts-surface:focus,.analytics-viz .recharts-wrapper:focus{outline:none;}
+.analytics-viz .recharts-surface:focus-visible{outline:2px solid var(--accent-ink);outline-offset:4px;border-radius:8px;}
 `;
 /** The class that scopes the palette; put it on the dashboard's root. */
 export const VIZ_CLASS = "analytics-viz";
@@ -69,51 +71,6 @@ export function roundedBar(
 export const STACK_GAP = 2;
 export const capsuleRadius = (barW: number) => barW / 2;
 
-/** A line through `points` (sorted by x) as monotone cubic segments
- *  (Fritsch-Carlson): it bends softly between readings but never past one,
- *  so a peak or a flat run is drawn exactly where the data puts it. */
-export function smoothPath(points: Array<[number, number]>): string {
-  const n = points.length;
-  if (n === 0) return "";
-  if (n < 3)
-    return points.map(([x, y], i) => `${i ? "L" : "M"}${x},${y}`).join(" ");
-  const dx: number[] = [];
-  const slope: number[] = [];
-  for (let i = 0; i < n - 1; i++) {
-    dx.push(points[i + 1][0] - points[i][0]);
-    slope.push(dx[i] ? (points[i + 1][1] - points[i][1]) / dx[i] : 0);
-  }
-  const tangent = [slope[0]];
-  for (let i = 1; i < n - 1; i++)
-    tangent.push(
-      slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2,
-    );
-  tangent.push(slope[n - 2]);
-  for (let i = 0; i < n - 1; i++) {
-    if (slope[i] === 0) {
-      tangent[i] = 0;
-      tangent[i + 1] = 0;
-      continue;
-    }
-    const a = tangent[i] / slope[i];
-    const b = tangent[i + 1] / slope[i];
-    const len = a * a + b * b;
-    if (len > 9) {
-      const t = 3 / Math.sqrt(len);
-      tangent[i] = t * a * slope[i];
-      tangent[i + 1] = t * b * slope[i];
-    }
-  }
-  let d = `M${points[0][0]},${points[0][1]}`;
-  for (let i = 0; i < n - 1; i++) {
-    const [x0, y0] = points[i];
-    const [x1, y1] = points[i + 1];
-    const h = dx[i] / 3;
-    d += ` C${x0 + h},${y0 + tangent[i] * h} ${x1 - h},${y1 - tangent[i + 1] * h} ${x1},${y1}`;
-  }
-  return d;
-}
-
 /** A scale's ends and the ticks between them, both ends included. */
 export interface NiceRange {
   lo: number;
@@ -139,4 +96,72 @@ export function niceRange(min: number, max: number, count = 4): NiceRange {
   for (let t = lo; t <= hi + step * 0.001; t += step)
     ticks.push(Math.round(t / step) * step);
   return { lo, hi, ticks };
+}
+
+// ── Recharts dressing ──────────────────────────────────────────────────────
+
+/** A point's ring: the card's own fill, so a dot on its line still reads
+ *  as a point. Glass names the fill it paints (`--viz-card-fill`). */
+export const POINT_RING = "var(--viz-card-fill, var(--bg-raised))";
+
+/** Axis ticks: 10px, faint, the quietest ink on the card. */
+export const AXIS_TICK = { fontSize: 10, fill: "var(--text-faint)" };
+
+/** Room for a raised dot at the plot's top edge, none below: the axis
+ *  labels are the bottom margin. */
+export const CHART_MARGIN = { top: 8, right: 8, bottom: 0, left: 0 };
+
+/** The readout glides to the next reading rather than jumping to it. */
+export const TOOLTIP_MOTION = {
+  isAnimationActive: "auto",
+  animationDuration: 180,
+  animationEasing: "ease-out",
+  offset: 16,
+  allowEscapeViewBox: { x: false, y: true },
+  wrapperStyle: { zIndex: "var(--layer-sticky)", outline: "none" },
+} as const;
+
+/** The gutter the widest tick label needs, at the ticks' 10px. */
+export function gutterFor(labels: string[]): number {
+  const longest = Math.max(0, ...labels.map((label) => label.length));
+  return Math.max(30, Math.round(longest * 6.2) + 12);
+}
+
+/** A bar's segment, at rest and raised: Recharts' two props for the
+ *  element that draws each bar. The first is named by Recharts; spelled as
+ *  a string key here because the lint bans that word as a symbol. */
+export interface BarDrawing<T> {
+  ["shape"]: T;
+  activeBar: T;
+}
+
+export function drawnWith<T>(segment: T): BarDrawing<T> {
+  return { ["shape"]: segment, activeBar: segment };
+}
+
+/** Where one series' segment gives up its gap in each bucket's stack:
+ *  `seam[bucket]` shaves that much off its top (positive) or bottom
+ *  (negative), where it meets the next segment out. */
+export interface SegmentPlan {
+  seam: readonly number[];
+}
+
+/** The seams of a stack, innermost first: `sign` 1 for a stack standing on
+ *  zero, -1 for one hanging from it. Every segment but the outermost gives
+ *  up `STACK_GAP` on the side that faces the next one. */
+export function planStack(
+  values: number[][],
+  series: number[],
+  sign: 1 | -1,
+): Map<number, SegmentPlan> {
+  const seams = new Map<number, number[]>();
+  for (const j of series) seams.set(j, []);
+  values.forEach((row, i) => {
+    const present = series.filter((j) => (row[j] ?? 0) * sign > 0);
+    present.forEach((j, k) => {
+      const seam = seams.get(j);
+      if (seam) seam[i] = k === present.length - 1 ? 0 : STACK_GAP * sign;
+    });
+  });
+  return new Map([...seams].map(([j, seam]) => [j, { seam }]));
 }

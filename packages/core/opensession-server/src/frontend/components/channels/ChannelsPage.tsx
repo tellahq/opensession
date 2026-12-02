@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import { useIsPhone } from "../../hooks/useIsPhone";
-import { useEdgeSwipeBack } from "../../hooks/useEdgeSwipeBack";
+import { useBackSwipe } from "../../hooks/useBackSwipe";
 import { usePullToRefresh } from "../../hooks/usePullToRefresh";
 import { PULL_TRIGGER } from "../../lib/edge-swipe";
 import { Spinner } from "../../ui/spinner";
@@ -42,7 +42,12 @@ import {
   useChannelSections,
   useHiddenChannels,
 } from "../../lib/channel-sections";
-import { stepConversation } from "../../lib/channel-switcher";
+import {
+  stepConversation,
+  stepUnreadConversation,
+} from "../../lib/channel-switcher";
+import { useChannelMutes } from "../../lib/channel-mute";
+import { lightsUp, muteOf } from "../../lib/channel-mute-model";
 import {
   lastEditable,
   layoutMessages,
@@ -79,6 +84,8 @@ import { channelScale } from "../../lib/channels.stylex";
 import { useConfirm } from "../../ui/confirm";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { toast } from "../../ui/toast";
+import { staysHidden } from "../../lib/channel-section-model";
+import { markConversationsRead } from "../../lib/channel-mark-read";
 import { errorMessage } from "../../lib/error-message";
 import { scheduledWhen } from "../../../shared/slack-scheduled";
 import { withPin } from "../../lib/channel-pin-overrides";
@@ -647,12 +654,19 @@ function ThreadPanel({
   const phone = useIsPhone();
   const composer = useRef<ComposerHandle>(null);
   // On a phone the thread covers the channel: swipe in from the edge to go
-  // back to it.
-  const swipe = useEdgeSwipeBack(phone && !docked ? onClose : undefined);
+  // back to it. A layer above the page's own, so one swipe closes only the
+  // thread and leaves the channel open.
+  const pane = useRef<HTMLElement | null>(null);
+  useBackSwipe({
+    active: phone && !docked && !!onClose,
+    onBack: () => onClose?.(),
+    paneRef: pane,
+    priority: 1,
+  });
   return (
     <aside
+      ref={pane}
       aria-label="Thread"
-      {...swipe}
       {...stylex.props(
         styles.thread,
         docked
@@ -814,7 +828,59 @@ export function SlackThreadPane({
  * a phone. Each step is its own history entry, so the phone's top bar back
  * button walks thread, channel, list.
  */
-export function ChannelsPage({
+export function ChannelsPage(props: {
+  route: Extract<Route, { view: "channels" }>;
+  navigate: Navigate;
+}) {
+  return (
+    <>
+      <ChannelsPlace {...props} />
+      <MarkAllReadKey />
+    </>
+  );
+}
+
+/** Slack's Shift+Esc: every unread conversation outside Hidden marked read,
+ *  after a confirm. Unreads takes the key first for its own list. */
+function MarkAllReadKey() {
+  const { payload } = useSlackConversations();
+  const hidden = useHiddenChannels();
+  const [confirm, confirmDialog] = useConfirm();
+  const unread = (payload?.conversations ?? []).filter(
+    (c) => (c.unread || c.unreadCount) && !staysHidden(c, hidden),
+  );
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "Escape" || !event.shiftKey || event.defaultPrevented)
+      return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (document.querySelector("[role=dialog],[role=menu]")) return;
+    event.preventDefault();
+    if (!unread.length) {
+      toast("Nothing unread");
+      return;
+    }
+    const count = unread.length;
+    confirm({
+      title: "Mark all as read?",
+      description: `${count} ${count === 1 ? "conversation" : "conversations"} will be marked read.`,
+      confirmLabel: "Mark all read",
+      onConfirm: () =>
+        void markConversationsRead(unread).then((done) => {
+          if (done < count)
+            toast("Some conversations couldn't be marked read", {
+              variant: "error",
+            });
+        }),
+    });
+  });
+  useEffect(() => {
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  return confirmDialog;
+}
+
+function ChannelsPlace({
   route,
   navigate,
 }: {
@@ -838,15 +904,21 @@ export function ChannelsPage({
   )
     .filter((group) => group.key !== "hidden")
     .flatMap((group) => group.rows.map((row) => row.id));
+  // With Shift, the nearest unread one: those that light the dot, so a
+  // muted conversation is passed over.
+  const mutes = useChannelMutes();
+  const unread = new Set(
+    (payload?.conversations ?? [])
+      .filter((c) => c.unread && lightsUp(muteOf(mutes, c.id)))
+      .map((c) => c.id),
+  );
   const onStep = useEffectEvent((event: KeyboardEvent) => {
-    if (!event.altKey || event.metaKey || event.ctrlKey || event.shiftKey)
-      return;
+    if (!event.altKey || event.metaKey || event.ctrlKey) return;
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-    const next = stepConversation(
-      order,
-      route.id,
-      event.key === "ArrowDown" ? 1 : -1,
-    );
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    const next = event.shiftKey
+      ? stepUnreadConversation(order, unread, route.id, step)
+      : stepConversation(order, route.id, step);
     if (!next || next === route.id) return;
     event.preventDefault();
     navigate({ view: "channels", id: next });
