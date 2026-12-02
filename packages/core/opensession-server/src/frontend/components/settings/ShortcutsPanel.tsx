@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { use, useEffect, useEffectEvent, useState } from "react";
+import { NavigationContext } from "../../hooks/useNavigation";
 import { useShortcutsVersion } from "../../hooks/useShortcutBindings";
 import { isApple } from "../../lib/platform";
 import {
@@ -36,11 +37,14 @@ import {
   SettingsGroupLabel,
   SettingsHeader,
   SettingsHint,
+  SettingsAsPage,
+  SettingsInSheet,
   SettingsPanel,
   RowMenuButton,
 } from "../../ui/settings";
 import { Menu, MENU_ICON } from "../../ui/menu";
 import {
+  IconChevronLeft,
   IconPencil,
   IconPlus,
   IconRestore,
@@ -105,6 +109,10 @@ interface Conflict {
 }
 
 export function ShortcutsPanel() {
+  const navigation = use(NavigationContext);
+  const asPage = use(SettingsAsPage);
+  const inSheet = use(SettingsInSheet);
+  const backToPreferences = () => navigation?.openSettings("preferences");
   const version = useShortcutsVersion();
   const [query, setQuery] = useState("");
   const [recording, setRecording] = useState<Recording | null>(null);
@@ -397,7 +405,22 @@ export function ShortcutsPanel() {
 
   return (
     <SettingsPanel>
+      {/* A sub-page of Preferences (lib/settings-sections.tsx): the window
+          draws its way back as a row, a page as the header's chevron, and
+          the phone sheet has its own back. */}
+      {!asPage && !inSheet && (
+        <div {...stylex.props(styles.back)}>
+          <Button
+            variant="ghost"
+            icon={<IconChevronLeft size={20} />}
+            onClick={backToPreferences}
+          >
+            Preferences
+          </Button>
+        </div>
+      )}
       <SettingsHeader
+        pageBack={{ label: "Preferences", onClick: backToPreferences }}
         title="Keyboard shortcuts"
         actions={
           <>
@@ -518,6 +541,10 @@ function RecordingPill({ held }: { held: string[] }) {
 }
 
 const styles = stylex.create({
+  back: {
+    marginBottom: space.s8,
+    paddingInline: space.s8,
+  },
   key: {
     display: "inline-flex",
     minWidth: space.s24,
