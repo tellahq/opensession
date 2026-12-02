@@ -507,12 +507,17 @@ use "This Mac" on a computer shared with people you do not trust.
 
 ## Roadmap
 
-The interactive-only `opensession-roadmap` server reads and edits the
+The `opensession-roadmap` server reads and edits the
 instance's one company roadmap (Library → Roadmap): the company direction,
 its products (each with its own direction and repositories), initiatives,
-and ideas with the evidence behind them. Its writes change a plan
-every teammate sees and every interactive session reads, so automation runs do
-not mount it: untrusted ticket text must not rewrite the plan. A workflow
+and ideas with the evidence behind them, plus read-only meeting notes
+(summaries, never transcripts). Its writes change a plan every teammate sees
+and every interactive session reads, so an automation mounts it only when a
+person names `opensession-roadmap` in its MCP allowlist, and then a narrower
+build (`AUTOMATION_ROADMAP_TOOLS` in `roadmap-tools.ts`): it reads the plan
+and meeting notes, files ideas, links work and posts progress, but cannot
+change a direction, create, edit or delete an initiative, or edit a product.
+Its writes are attributed to the automation. A workflow
 script started from an interactive session may call the reads and
 `suggest_idea` only (`WORKFLOW_ROADMAP_TOOLS` in `workflow-mcp.ts`); every
 other roadmap tool is refused there. Signal links are stored only when they

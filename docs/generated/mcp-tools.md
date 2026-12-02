@@ -42,10 +42,10 @@ touches an in-process tool:
 | --- | --- | --- | --- |
 | [`opensession-sessions`](#opensession-sessions) | 25 | interactive, Slack loop, automation | Automation runs get it ONLY with the human-set `selfImprove` flag, and then in the `automationSelf` build below. A person's own turn in an automation-owned session gets the full build (`isAdmin` + `humanResume`). |
 | [`opensession-admin`](#opensession-admin) | 15 | interactive, Slack loop | – |
-| [`opensession-runners`](#opensession-runners) | 5 | interactive | – |
+| [`opensession-runners`](#opensession-runners) | 5 | interactive | Only on an Owner's or Admin's turn (roles.ts): a Runner is a trusted machine. |
 | [`opensession-goals`](#opensession-goals) | 8 | interactive | – |
 | [`opensession-search`](#opensession-search) | 2 | interactive, automation | – |
-| [`opensession-self-deploy`](#opensession-self-deploy) | 2 | interactive | Withheld from dev instances (isDevInstance()) — the script targets the production service and state. |
+| [`opensession-self-deploy`](#opensession-self-deploy) | 2 | interactive | Withheld from dev instances (isDevInstance()) — the script targets the production service and state. Also withheld from a Member's turn (roles.ts). |
 | [`opensession-humans`](#opensession-humans) | 3 | interactive, Slack loop, goal wake | Interactive runs need a session id (the answer routes back to it). |
 | [`opensession-keychain`](#opensession-keychain) | 14 | interactive | Needs a session id. |
 | [`opensession-publish`](#opensession-publish) | 4 | interactive | Needs a session id. |
@@ -73,7 +73,7 @@ touches an in-process tool:
 | [`opensession-report`](#opensession-report) | 1 | automation | – |
 | [`opensession-databases`](#opensession-databases) | 8 | interactive, automation | Needs a session id. |
 | [`opensession-chartmogul`](#opensession-chartmogul) | 5 | interactive | Only once the instance has a ChartMogul API key (the ChartMogul page in Library connects one). |
-| [`opensession-roadmap`](#opensession-roadmap) | 11 | interactive | – |
+| [`opensession-roadmap`](#opensession-roadmap) | 13 | interactive, automation | Automations get it only when their MCP allowlist names it, and then the automation build below. |
 | [`opensession-turn`](#opensession-turn) | 2 | automation | – |
 | [`opensession-health`](#opensession-health) | 1 | automation | – |
 | [`opensession-usage`](#opensession-usage) | 1 | interactive, automation | – |
@@ -82,7 +82,7 @@ touches an in-process tool:
 | [`opensession-github`](#opensession-github) | 4 | Slack loop | – |
 | [`opensession-goal-self`](#opensession-goal-self) | 6 | goal wake | Only on a session that carries a goalId. |
 
-41 servers, 206 tools.
+41 servers, 208 tools.
 
 ## opensession-sessions
 
@@ -358,6 +358,7 @@ Run bounded commands on trusted persistent machines (Runners).
 - **Source** `packages/core/opensession-server/src/server/runners-mcp.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
 - **Runs** interactive
+- **Condition** Only on an Owner's or Admin's turn (roles.ts): a Runner is a trusted machine.
 
 ### `list_runners`
 
@@ -474,7 +475,7 @@ Promote frontend-only releases without restart, or standard-deploy other source 
 - **Source** `packages/core/opensession-server/src/server/self-deploy.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
 - **Runs** interactive
-- **Condition** Withheld from dev instances (isDevInstance()) — the script targets the production service and state.
+- **Condition** Withheld from dev instances (isDevInstance()) — the script targets the production service and state. Also withheld from a Member's turn (roles.ts).
 
 ### `deploy_self`
 
@@ -1468,9 +1469,10 @@ The plans ChartMogul knows, with their billing interval.
 The company roadmap: direction, initiatives on Now, Next and Later, and ideas with the customer and team evidence behind them.
 
 - **Source** `packages/core/opensession-server/src/agents/slack/roadmap-tools.ts`
-- **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
-- **Runs** interactive
-- **Note** Interactive-only: it writes the shared company plan, so untrusted automation input does not get to change it. Workflow scripts may read it and file ideas, nothing else.
+- **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`, `packages/core/opensession-server/src/server/automations.ts`
+- **Runs** interactive, automation
+- **Condition** Automations get it only when their MCP allowlist names it, and then the automation build below.
+- **Note** It writes the shared company plan, so an automation's build cannot change a direction, an initiative's shape or a product: it reads the plan and meeting notes, files ideas, links work and posts progress. Workflow scripts may read it and file ideas, nothing else.
 
 ### `get_roadmap`
 
@@ -1501,6 +1503,18 @@ File a customer wish or product idea on the roadmap, with the evidence behind it
 `mcp__opensession-roadmap__update_idea` · input: `idea_id` (string, required), `title` (string), `problem` (string), `status` ("new" | "planned" | "dismissed"), `product` (string), `initiative_id` (string)
 
 Change an idea: plan it into an initiative, dismiss it, reopen it, move it to another product, or fix its title or problem. Only when the person asks.
+
+### `recent_meetings`
+
+`mcp__opensession-roadmap__recent_meetings` · input: `days` (number), `limit` (number)
+
+List the team's recent meeting and huddle notes, newest first: date, title, where it ran, who was there, and the gist. Read one with get_meeting_notes. Decisions and plans made in meetings are what keeps the roadmap current.
+
+### `get_meeting_notes`
+
+`mcp__opensession-roadmap__get_meeting_notes` · input: `meeting_id` (string, required)
+
+One meeting's notes: the summary with its decisions and action items. Not the transcript.
 
 ### `link_work`
 
@@ -1537,6 +1551,10 @@ Replace a direction: the company's, or one product's. A few short paragraphs (Ma
 `mcp__opensession-roadmap__save_product` · input: `product` (string), `name` (string), `repos` (string[])
 
 Add a product to the roadmap, or change one: its name and the registered repositories that belong to it (sessions in those repositories read its plan). Only when the person asks.
+
+### Variant · automation opted in by its allowlist (reads, meetings, suggest_idea, link_work, post_initiative_update)
+
+Built for: automation. 8 tools, without `update_idea`, `create_initiative`, `update_initiative`, `set_direction`, `save_product`.
 
 ## opensession-turn
 

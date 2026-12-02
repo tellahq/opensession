@@ -616,10 +616,28 @@ export const MCP_SERVER_CATALOG: McpServerCatalogEntry[] = [
     summary: INTERNAL_MCP_CAPABILITIES["opensession-roadmap"].summary,
     source:
       "packages/core/opensession-server/src/agents/slack/roadmap-tools.ts",
-    wiring: ["packages/core/opensession-server/src/server/interactive-mcp.ts"],
-    runClasses: ["interactive"],
-    note: "Interactive-only: it writes the shared company plan, so untrusted automation input does not get to change it. Workflow scripts may read it and file ideas, nothing else.",
+    wiring: [
+      "packages/core/opensession-server/src/server/interactive-mcp.ts",
+      "packages/core/opensession-server/src/server/automations.ts",
+    ],
+    runClasses: ["interactive", "automation"],
+    condition:
+      "Automations get it only when their MCP allowlist names it, and then the automation build below.",
+    note: "It writes the shared company plan, so an automation's build cannot change a direction, an initiative's shape or a product: it reads the plan and meeting notes, files ideas, links work and posts progress. Workflow scripts may read it and file ideas, nothing else.",
     build: () => createRoadmapMcpServer({ sessionId: SESSION_ID, user: USER }),
+    variants: [
+      {
+        label:
+          "automation opted in by its allowlist (reads, meetings, suggest_idea, link_work, post_initiative_update)",
+        runClasses: ["automation"],
+        build: () =>
+          createRoadmapMcpServer({
+            sessionId: SESSION_ID,
+            automation: AUTOMATION,
+            repos: () => ["example"],
+          }),
+      },
+    ],
   },
   {
     name: "opensession-turn",
