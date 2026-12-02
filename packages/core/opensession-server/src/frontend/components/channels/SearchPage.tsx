@@ -13,7 +13,7 @@ import {
 } from "../../ui/tokens.stylex";
 import { channelScale } from "../../lib/channels.stylex";
 import { useEffect, useState } from "react";
-import type { Route } from "../../lib/app-route";
+import { isSearchTab, type Route, type SearchTab } from "../../lib/app-route";
 import {
   searchMessages,
   type SearchResult,
@@ -93,9 +93,12 @@ const TOGGLES: readonly {
 
 export function SearchPage({
   query,
+  tab,
   navigate,
 }: {
   query?: string;
+  /** Files, Channels or People; Messages when absent. */
+  tab?: SearchTab;
   navigate: Navigate;
 }) {
   // The field holds the words; a person or channel picked from a chip
@@ -103,10 +106,20 @@ export function SearchPage({
   const parts = splitSearchQuery(query ?? "");
   const [draft, setDraft] = useState(parts.text);
   const [sort, setSort] = useState<Sort>("score");
-  // Slack's Messages and Files tabs over the same words and filters.
-  const [kind, setKind] = useState<
-    "messages" | "files" | "channels" | "people"
-  >("messages");
+  // Slack's tabs over the same words, kept in the path so Back returns to
+  // the tab a result was opened from.
+  const kind = tab ?? "messages";
+  const setKind = (next: SearchTab | "messages") =>
+    query &&
+    navigate(
+      {
+        view: "channels",
+        page: "search",
+        query,
+        searchTab: next === "messages" ? undefined : next,
+      },
+      { replace: true },
+    );
   const [pages, setPages] = useState<SearchResultsPage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -181,7 +194,7 @@ export function SearchPage({
         const next = joinSearchQuery(draft, parts.filters);
         if (next)
           navigate(
-            { view: "channels", page: "search", query: next },
+            { view: "channels", page: "search", query: next, searchTab: tab },
             { replace: !!query },
           );
       }}
@@ -264,7 +277,7 @@ export function SearchPage({
           onChange={(next) =>
             next.trim() &&
             navigate(
-              { view: "channels", page: "search", query: next },
+              { view: "channels", page: "search", query: next, searchTab: tab },
               { replace: true },
             )
           }
@@ -275,11 +288,7 @@ export function SearchPage({
           label="Search results"
           value={kind}
           onValueChange={(value) =>
-            setKind(
-              value === "files" || value === "channels" || value === "people"
-                ? value
-                : "messages",
-            )
+            setKind(isSearchTab(value) ? value : "messages")
           }
         >
           <UnderlineTabs.Tab value="messages">Messages</UnderlineTabs.Tab>
