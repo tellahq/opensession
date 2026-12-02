@@ -1583,9 +1583,6 @@ export function AppContent({
                           { replace: true },
                         )
                       }
-                      onBack={() =>
-                        navigate({ view: "reports" }, { replace: true })
-                      }
                       onOpenSession={(id) => navigate({ view: "session", id })}
                       onOpenSupport={(threadId) =>
                         navigate({ view: "support", threadId })

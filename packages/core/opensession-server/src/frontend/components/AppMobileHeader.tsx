@@ -117,7 +117,12 @@ export function AppMobileHeader({
                     ? "Back to the session that started this one"
                     : returnsToSession
                       ? "Back to session"
-                      : "Back to sidebar"
+                      : route.view === "databases" && route.databaseId
+                        ? "Back to Databases"
+                        : route.view === "reports" &&
+                            (route.automationId || route.reportId)
+                          ? "Back to Reports"
+                          : "Back to sidebar"
                 }
               />
             ) : (
@@ -205,14 +210,13 @@ export function AppMobileHeader({
                       aria-label="Started by an agent"
                     />
                   )}
-                  {route.view === "session" &&
-                    currentSession && (
-                      // Filled by SessionViewer's portal (the running dot).
-                      <span
-                        className={HEADER_TITLE_STATUS}
-                        ref={setHeaderStatusEl}
-                      />
-                    )}
+                  {route.view === "session" && currentSession && (
+                    // Filled by SessionViewer's portal (the running dot).
+                    <span
+                      className={HEADER_TITLE_STATUS}
+                      ref={setHeaderStatusEl}
+                    />
+                  )}
                 </span>
               </span>
             </span>
