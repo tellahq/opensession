@@ -1,11 +1,11 @@
 import React from "react";
+import { useMaterialPref } from "../lib/glass-pref";
 import {
   MARK_TILE_GLOSS,
+  MARK_TILE_LIFT,
   MARK_TILE_RIM,
   markTileClass,
   markTileGradient,
-  markTileInk,
-  markTileShadow,
   type MarkTone,
 } from "../lib/mark-tile";
 
@@ -16,6 +16,11 @@ import {
  *
  * The glyph fills about 70% of the plate (the icons carry their own inset),
  * the proportion a macOS settings tile has.
+ *
+ * Under the Calm style (lib/glass-pref) there is no plate: the plain glyph
+ * at the app's stroke, in the same box, as the minibar's flat glyphs. It is
+ * the row's ink at partial opacity, a step lighter than the label beside it,
+ * so the tinted window behind shows through and it takes the theme's hue.
  */
 export function GlyphTile({
   tone,
@@ -26,6 +31,17 @@ export function GlyphTile({
   size: number;
   glyph: React.ReactElement<{ size?: number; style?: React.CSSProperties }>;
 }) {
+  const calm = useMaterialPref() === "calm";
+  if (calm)
+    return (
+      <span
+        aria-hidden
+        className={markTileClass(size)}
+        style={{ width: size, height: size, opacity: 0.62 }}
+      >
+        {React.cloneElement(glyph, { size: size <= 28 ? 20 : 22 })}
+      </span>
+    );
   return (
     <span
       aria-hidden
@@ -38,7 +54,7 @@ export function GlyphTile({
         height: size,
         backgroundImage: `${MARK_TILE_GLOSS}, ${markTileGradient(tone)}`,
         color: "#fff",
-        boxShadow: `${MARK_TILE_RIM}, ${markTileShadow(markTileInk(tone))}`,
+        boxShadow: `${MARK_TILE_RIM}, ${MARK_TILE_LIFT}`,
       }}
     >
       {/* A hairline of shade under the glyph keeps it crisp on the light

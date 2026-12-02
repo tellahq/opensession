@@ -12,6 +12,7 @@ import { z } from "zod";
 import type { BrowseChannel } from "../../shared/slack-browse";
 import type { SlackPerson } from "../../shared/slack-person";
 import type { ScheduledMessage } from "../../shared/slack-scheduled";
+import type { SlackMessageFile } from "../../agents/slack/message-view";
 import {
   sortMembers,
   type ChannelDetails,
@@ -1173,6 +1174,48 @@ export async function handleSlackChannelRoutes(
               : e?.message === "ratelimited"
                 ? "Slack asked to slow down. Try again in a minute."
                 : "Couldn't search Slack",
+        },
+        { status: e?.message === "missing_scope" ? 403 : 502 },
+      );
+    }
+  }
+
+  // Search's Files tab: Slack's search.files as the person.
+  if (path === "/api/slack/search/files" && req.method === "GET") {
+    const query = (url.searchParams.get("q") || "").trim().slice(0, 500);
+    if (!query) return Response.json({ error: "q required" }, { status: 400 });
+    const page = Math.max(
+      1,
+      parseInt(url.searchParams.get("page") || "1", 10) || 1,
+    );
+    const sort =
+      url.searchParams.get("sort") === "timestamp" ? "timestamp" : "score";
+    if (process.env.OPENSESSION_DEMO === "1")
+      return Response.json(demoFileSearch(query, sort));
+    const caller = callerOf(ctx);
+    if (!caller)
+      return Response.json({ error: "Sign in first" }, { status: 401 });
+    const { mcpUserGrantToken } = await import("../mcp-oauth");
+    const grantToken = mcpUserGrantToken("slack", caller);
+    if (!grantToken)
+      return Response.json(
+        { error: "Connect your Slack account in Settings, Connections" },
+        { status: 403 },
+      );
+    try {
+      const { searchSlackFiles } = await import("../../agents/slack/search");
+      return Response.json(
+        await searchSlackFiles(caller, grantToken, query, { page, sort }),
+      );
+    } catch (e: any) {
+      return Response.json(
+        {
+          error:
+            e?.message === "missing_scope"
+              ? "Reconnect Slack in Settings, Connections to search files"
+              : e?.message === "ratelimited"
+                ? "Slack asked to slow down. Try again in a minute."
+                : "Couldn't search files",
         },
         { status: e?.message === "missing_scope" ? 403 : 502 },
       );
@@ -2909,6 +2952,35 @@ async function demoReaction(
   }
   message.reactions = reactions.filter((r) => r.count > 0);
   return Response.json({ ok: true });
+}
+
+/** Search over the demo's shared files, by name: words only, as in
+ *  demoSearch. */
+function demoFileSearch(query: string, sort: "score" | "timestamp") {
+  const words = query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((term) => term && !/^[a-z]+:[^:]/.test(term));
+  const now = Math.floor(Date.now() / 1000);
+  const mockup = (step: number) => {
+    const shot = demoMockup(step, "#4f7cff");
+    return { ...shot, kind: "PNG", size: 180000 };
+  };
+  const shared: SlackMessageFile[] = [
+    mockup(1),
+    mockup(2),
+    ...demoAudioAndSpec(),
+  ];
+  const all = shared.map((file, index) => ({
+    file,
+    userName: index % 2 ? "Grace Hopper" : "Ada Lovelace",
+    at: now - 86400 - index * 3600,
+  }));
+  const files = all.filter(({ file }) =>
+    words.every((word) => file.name.toLowerCase().includes(word)),
+  );
+  if (sort === "timestamp") files.sort((a, b) => b.at - a.at);
+  return { files, total: files.length, page: 1, pages: 1 };
 }
 
 /** Search over the demo's in-memory conversations. */

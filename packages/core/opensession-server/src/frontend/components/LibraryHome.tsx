@@ -8,6 +8,11 @@ import {
   fetchChartMogulSummary,
 } from "../lib/api/chartmogul";
 import { fetchDatabases } from "../lib/api/databases";
+import {
+  fetchMcpAnalyticsStatus,
+  fetchMcpAnalyticsSummary,
+  type McpAnalyticsSummary,
+} from "../lib/api/mcp-analytics";
 import { fetchAllMeetingNotes } from "../lib/api/meeting-notes";
 import { fetchOpenPrs } from "../lib/api/prs";
 import { fetchHomeStats, fetchReportGroups } from "../lib/api/reports";
@@ -19,9 +24,13 @@ import { shortWhen } from "../lib/channel-messages";
 import type { ChartMogulSummary } from "../lib/api/chartmogul";
 import { moneyFormat, relativeDelta } from "../lib/chartmogul-view";
 import { addDays, todayIsoDay } from "../lib/date-grid";
+import {
+  bucketLabel as mcpBucketLabel,
+  bucketTitle as mcpBucketTitle,
+} from "../lib/mcp-analytics-view";
 import { libraryHomeScale } from "../lib/library-home.stylex";
 import { repoLabel } from "../lib/repo-label";
-import { slot, VIZ_CLASS } from "../lib/viz";
+import { POINT_RING, slot, VIZ_CLASS } from "../lib/viz";
 import { Button } from "../ui/button";
 import { focusStyles } from "../ui/focus-styles";
 import { ListRow } from "../ui/list-row";
@@ -49,6 +58,7 @@ import {
   IconPullRequest,
 } from "./icons";
 import { StatTile, VizCard, VizStyle } from "./viz/chart-kit";
+import { MeetingFaces } from "./MeetingFaces";
 import { LineChart } from "./viz/trend-charts";
 
 type Navigate = (route: Route) => void;
@@ -111,6 +121,7 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
   const revenue = useLoaded(loadRevenue);
   const roadmap = useLoaded(fetchRoadmap);
   const files = useLoaded(loadFiles);
+  const mcp = useLoaded(loadMcpUsage);
 
   return (
     <Page title="Library" className={VIZ_CLASS}>
@@ -165,6 +176,7 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
                       lead={<IconNote size={20} />}
                       title={note.title}
                       sub={note.place || note.gist}
+                      people={<MeetingFaces note={note} ring={POINT_RING} />}
                       meta={shortWhen(new Date(note.startedAt))}
                       onClick={() =>
                         navigate({ view: "meetings", id: note.id })
@@ -191,7 +203,7 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
                       key={`${pr.repo}#${pr.number}`}
                       lead={<IconPullRequest size={20} />}
                       title={pr.title}
-                      sub={`${repoLabel(pr.repo)} #${pr.number}`}
+                      sub={`${repoLabel(pr.repo)} #${pr.number}${pr.isDraft ? " · Draft" : ""}`}
                       meta={relativeTime(pr.updatedAt)}
                       onClick={() =>
                         navigate({
@@ -208,12 +220,21 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
 
           <Section
             title="Revenue"
-            wide
             onOpen={() => navigate({ view: "chartmogul" })}
           >
             <Revenue
               revenue={revenue}
               onConnect={() => navigate({ view: "chartmogul" })}
+            />
+          </Section>
+
+          <Section
+            title="MCP analytics"
+            onOpen={() => navigate({ view: "mcpanalytics" })}
+          >
+            <McpUsage
+              usage={mcp}
+              onConnect={() => navigate({ view: "mcpanalytics" })}
             />
           </Section>
 
@@ -264,6 +285,14 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
       </div>
     </Page>
   );
+}
+
+/** The MCP server's last week from PostHog, or null when PostHog is not
+ *  connected. */
+async function loadMcpUsage(): Promise<McpAnalyticsSummary | null> {
+  const status = await fetchMcpAnalyticsStatus();
+  if (!status.connected) return null;
+  return fetchMcpAnalyticsSummary("7d", null);
 }
 
 /** Revenue for the card: ChartMogul's MRR over the last 90 days by week,
@@ -358,17 +387,14 @@ function Figure<T>({
 function Section({
   title,
   onOpen,
-  wide = false,
   children,
 }: {
   title: string;
   onOpen: () => void;
-  /** Across both columns (a chart). */
-  wide?: boolean;
   children: React.ReactNode;
 }) {
   return (
-    <VizCard as="section" xstyle={[styles.section, wide && styles.wide]}>
+    <VizCard as="section" xstyle={styles.section}>
       <h2 {...stylex.props(styles.sectionHead)}>
         <ListRow
           variant="bare"
@@ -414,17 +440,20 @@ function SectionRows<T>({
 
 const GHOST_WIDTHS = ["62%", "48%", "71%", "54%", "66%"];
 
-/** One line: a glyph, the title, a quiet word on where it is from, and when. */
+/** A row: a glyph, the title over where it is from (a repo, a channel, an
+ *  owner), then who was there and when. */
 function HomeRow({
   lead,
   title,
   sub,
+  people,
   meta,
   onClick,
 }: {
   lead: React.ReactNode;
   title: string;
   sub?: string;
+  people?: React.ReactNode;
   meta?: React.ReactNode;
   onClick: () => void;
 }) {
@@ -435,6 +464,7 @@ function HomeRow({
         <span {...stylex.props(styles.rowTitle)}>{title}</span>
         {sub && <span {...stylex.props(styles.rowSub)}>{sub}</span>}
       </span>
+      {people}
       {meta && <span {...stylex.props(styles.rowMeta)}>{meta}</span>}
     </ListRow>
   );
@@ -536,6 +566,73 @@ function Revenue({
   );
 }
 
+/** The MCP server's tool calls over the last week: the count, how many
+ *  failed, and the calls by day. Without PostHog connected, the way to
+ *  connect it. */
+function McpUsage({
+  usage,
+  onConnect,
+}: {
+  usage: Loaded<McpAnalyticsSummary | null>;
+  onConnect: () => void;
+}) {
+  if (usage.state === "loading")
+    return (
+      <div {...stylex.props(styles.ghostRow)}>
+        <SkeletonBar width="20%" line="figure" />
+      </div>
+    );
+  if (usage.state === "failed" || !usage.data)
+    return (
+      <div {...stylex.props(styles.connect)}>
+        <p {...stylex.props(styles.note)}>
+          {usage.state === "failed"
+            ? "Couldn’t load PostHog."
+            : "Connect PostHog to see your MCP server’s tool calls here."}
+        </p>
+        {usage.state === "ready" && (
+          <Button size="sm" variant="soft" onClick={onConnect}>
+            Connect PostHog
+          </Button>
+        )}
+      </div>
+    );
+  const { totals, buckets, bucket: step } = usage.data;
+  const errorRate = totals.calls ? totals.errors / totals.calls : 0;
+  return (
+    <div {...stylex.props(styles.revenue)}>
+      <div {...stylex.props(styles.revenueLine)}>
+        <span {...stylex.props(styles.figureValue)}>
+          {totals.calls.toLocaleString()}
+        </span>
+        <span {...stylex.props(styles.quiet)}>
+          tool calls,{" "}
+          <span {...stylex.props(errorRate >= 0.05 && styles.bad)}>
+            {(errorRate * 100).toFixed(1)}% failed
+          </span>{" "}
+          this week
+        </span>
+      </div>
+      <LineChart
+        label="MCP tool calls over the last 7 days"
+        labels={buckets.map((bucket) => bucket.at)}
+        series={[
+          { label: "Calls", color: slot(1) },
+          { label: "Failed", color: slot(8) },
+        ]}
+        values={buckets.map((bucket) => [bucket.calls, bucket.errors])}
+        area
+        zero
+        lastInProgress
+        height={140}
+        formatValue={(n) => n.toLocaleString()}
+        formatLabel={(at) => mcpBucketLabel(at, step)}
+        formatTitle={(at) => mcpBucketTitle(at, step)}
+      />
+    </div>
+  );
+}
+
 // Every line of text in a card is `text.itemTitle` (the sidebar's row
 // size); the figures are the dashboards' StatTile. A card pads by `space.s12`
 // and its rows and name by `space.s8`, so all text in a card shares one
@@ -591,7 +688,6 @@ const styles = stylex.create({
     minWidth: 0,
     padding: space.s12,
   },
-  wide: { gridColumn: "1 / -1" },
   sectionHead: { margin: 0, display: "flex" },
   sectionLink: {
     display: "inline-flex",
@@ -621,35 +717,30 @@ const styles = stylex.create({
     minHeight: controlHeight.lg,
     paddingInline: space.s8,
   },
-  row: { gap: space.s10, minHeight: controlHeight.lg },
+  row: { gap: space.s10, minHeight: controlHeight.lg, paddingBlock: space.s8 },
   lead: { display: "flex", flexShrink: 0, color: color.faint },
-  // One line: the title truncates only when it alone is too long, and the
-  // quiet word after it shows whole or wraps out of sight below the clip.
   rowText: {
     display: "flex",
-    flexWrap: "wrap",
-    alignItems: "baseline",
-    columnGap: space.s8,
+    flexDirection: "column",
     minWidth: 0,
     flex: "1",
-    height: libraryHomeScale.line,
-    overflow: "hidden",
-    fontSize: text.itemTitle,
   },
   rowTitle: {
-    minWidth: 0,
-    maxWidth: "100%",
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
     fontSize: text.itemTitle,
     fontWeight: weight.regular,
+    lineHeight: leading.title,
     color: color.fg,
   },
   rowSub: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    fontSize: text.itemTitle,
+    fontSize: text.label,
     fontWeight: weight.regular,
+    lineHeight: leading.title,
     color: color.faint,
   },
   quiet: {

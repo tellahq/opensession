@@ -8,7 +8,4 @@ export const libraryHomeScale = stylex.defineConsts({
   /** The four figures across the top; two by two on a phone. */
   figures: "repeat(4, minmax(0, 1fr))",
   figuresPhone: "repeat(2, minmax(0, 1fr))",
-  /** One line of a row: what a row's text is clipped to, so a quiet word
-   *  that does not fit whole wraps out of sight instead of showing cut. */
-  line: "1lh",
 });
