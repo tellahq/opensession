@@ -180,9 +180,13 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
             args.summary,
             lastRead.get(readKey(space, path)),
           );
+          // The next write merges against what this run has now seen, so
+          // when people's edits were merged in, show the page as saved.
           lastRead.set(readKey(space, page.path), page.markdown);
+          const saved = `Saved ${space}:${page.path}. People open it at ${pageLink(space, page.path)}.`;
+          if (page.markdown === args.markdown) return text(saved);
           return text(
-            `Saved ${space}:${page.path}. People open it at ${pageLink(space, page.path)}.`,
+            `${saved}\n\nPeople changed the page since you read it, and their changes were kept. It now reads:\n\n${page.markdown}`,
           );
         } catch (error) {
           return text(

@@ -103,9 +103,24 @@ interface SpaceState {
 }
 
 /** Hooks the collaboration layer installs to follow file changes. */
+/** A file a merge changed, with what it held before (null: new). */
+interface MergedFile {
+  path: string;
+  before: string | null;
+}
+
 export interface DocsServiceHooks {
-  /** A page's file changed outside its live room (or the room is closed). */
-  onExternalWrite?: (space: string, path: string, markdown: string) => void;
+  /**
+   * A page's file changed outside its live room (or the room is closed).
+   * `before` is the file the change was made to, so an open room merges
+   * the change with its own edits since then instead of taking the file.
+   */
+  onExternalWrite?: (
+    space: string,
+    path: string,
+    markdown: string,
+    before?: string | null,
+  ) => void;
   /** Write a live room's unsaved edits to the page's file, so a read or a
    *  write from outside the room starts from what people see. */
   flushOpen?: (space: string, path: string) => Promise<void>;
@@ -1040,18 +1055,29 @@ export class DocsService {
     path: string,
     markdown: string,
     authors: DocsAuthor[],
-  ): Promise<void> {
+    /** The file as the room last saw it. A file changed since then (a
+     *  merge, or a write from outside the room on its way to it) is merged
+     *  with `markdown`, not overwritten. */
+    base?: string | null,
+  ): Promise<string> {
     const clean = normalizeDocPath(path);
     await this.ensureSpace(space);
-    await this.exclusive(space, async () => {
+    const written = await this.exclusive(space, async () => {
       // A room saves the page it opened; once that moved or went to the
       // trash, writing would bring the old path back.
       if (!(await this.exists(space, clean)))
         throw new DocsError("Page moved or deleted.", 404);
-      await this.writeAtomic(this.abs(space, clean), markdown);
+      let next = markdown;
+      if (base != null) {
+        const current = await readFile(this.abs(space, clean), "utf8");
+        if (current !== base) next = merge3(base, current, markdown).text;
+      }
+      await this.writeAtomic(this.abs(space, clean), next);
       await this.reindex(space, clean);
+      return next;
     });
     this.scheduleCommit(space, authors);
+    return written;
   }
 
   /**
@@ -1074,11 +1100,13 @@ export class DocsService {
     await this.ensureSpace(space);
     if (base !== undefined) await this.hooks.flushOpen?.(space, clean);
     let written = markdown;
+    let before: string | null = null;
     await this.exclusive(space, async () => {
+      const current = await readFile(this.abs(space, clean), "utf8").catch(
+        () => null,
+      );
+      before = current;
       if (base !== undefined) {
-        const current = await readFile(this.abs(space, clean), "utf8").catch(
-          () => null,
-        );
         if (current !== null && current !== base) {
           const merged = merge3(base, current, markdown);
           if (merged.conflicts)
@@ -1106,7 +1134,7 @@ export class DocsService {
         author,
       );
     });
-    this.hooks.onExternalWrite?.(space, clean, written);
+    this.hooks.onExternalWrite?.(space, clean, written, before);
     return this.read(space, clean);
   }
 
@@ -1799,13 +1827,30 @@ export class DocsService {
     });
     if (push.code === 0) return;
     // Someone (a session) pushed first: merge theirs, keeping ours where
-    // both changed the same lines, then push again.
-    await this.mergeRemote(space);
+    // both changed the same lines, then push again. Open pages take the
+    // merge now; their next save would otherwise write over it.
+    await this.merged(space, await this.mergeRemote(space));
     await git(["push", "-q", "origin", "HEAD:main"], { cwd });
   }
 
-  /** Fetch the bare repository and merge it; returns changed page paths. */
-  private async mergeRemote(space: string): Promise<string[]> {
+  /** Tell open pages and the index about files a merge changed. */
+  private async merged(space: string, changes: MergedFile[]) {
+    if (!changes.length) return;
+    this.state(space).index = null;
+    for (const { path, before } of changes) {
+      if (!isPagePath(path)) continue;
+      const text = await readFile(this.abs(space, path), "utf8").catch(
+        () => null,
+      );
+      if (text !== null)
+        this.hooks.onExternalWrite?.(space, path, text, before);
+      else this.hooks.onRemove?.(space, path);
+    }
+  }
+
+  /** Fetch the bare repository and merge it; returns the changed files
+   *  with what each held before. */
+  private async mergeRemote(space: string): Promise<MergedFile[]> {
     const cwd = this.workDir(space);
     await git(["fetch", "-q", "origin", "main"], { cwd });
     const before = (await git(["rev-parse", "HEAD"], { cwd })).stdout.trim();
@@ -1828,10 +1873,19 @@ export class DocsService {
     const { stdout } = await git(["diff", "--name-only", before, "HEAD"], {
       cwd,
     });
-    return stdout
+    const paths = stdout
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean);
+    return Promise.all(
+      paths.map(async (path) => {
+        const old = await git(["show", `${before}:${path}`], {
+          cwd,
+          check: false,
+        });
+        return { path, before: old.code === 0 ? old.stdout : null };
+      }),
+    );
   }
 
   /** Pick up commits pushed straight to the bare repository. */
@@ -1866,18 +1920,10 @@ export class DocsService {
           cwd: this.workDir(space),
           check: false,
         });
-      if (files.length) this.state(space).index = null;
       return files;
     });
-    for (const file of changed) {
-      if (!isPagePath(file)) continue;
-      const text = await readFile(this.abs(space, file), "utf8").catch(
-        () => null,
-      );
-      if (text !== null) this.hooks.onExternalWrite?.(space, file, text);
-      else this.hooks.onRemove?.(space, file);
-    }
-    return changed;
+    await this.merged(space, changed);
+    return changed.map((file) => file.path);
   }
 
   async close(): Promise<void> {

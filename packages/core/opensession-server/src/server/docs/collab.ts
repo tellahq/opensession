@@ -123,8 +123,8 @@ export class DocsCollab {
     private readonly stateDir: string,
   ) {
     service.hooks = {
-      onExternalWrite: (space, path, markdown) =>
-        this.applyExternal(space, path, markdown),
+      onExternalWrite: (space, path, markdown, before) =>
+        this.applyExternal(space, path, markdown, before),
       flushOpen: (space, path) => this.flush(space, [path]),
       onLinkRewrite: (space, path, edit) => this.rewrite(space, path, edit),
       onMove: (space, from, to) => this.move(space, from, to),
@@ -469,8 +469,18 @@ export class DocsCollab {
       room.authors.clear();
       try {
         if (markdown !== room.lastWritten) {
-          await this.service.savePage(room.space, room.path, markdown, authors);
+          const written = await this.service.savePage(
+            room.space,
+            room.path,
+            markdown,
+            authors,
+            room.lastWritten,
+          );
           room.lastWritten = markdown;
+          // The file had changes this room had not seen: they were merged
+          // into it, and come back to everyone here the same way.
+          if (written !== markdown && !room.closed)
+            this.mergeFile(room, written, markdown);
           const saved = control({ t: "saved", at: Date.now() });
           for (const conn of room.conns.values()) this.sendTo(conn, saved);
         }
@@ -610,32 +620,50 @@ export class DocsCollab {
   // -------------------------------------------------------------------------
   // Changes from outside the room
 
-  applyExternal(space: string, path: string, markdown: string) {
+  applyExternal(
+    space: string,
+    path: string,
+    markdown: string,
+    before?: string | null,
+  ) {
     const room = this.rooms.get(roomKey(space, path));
     if (!room || room.closed) return;
     void room.ready.then(() => {
-      if (room.closed || markdown === room.lastWritten) return;
-      // Edits not saved yet are merged with the file, not replaced by it.
-      // Runs in one tick, so no edit lands between reading and applying.
-      const current = toMarkdown(
-        yDocJSON(room.doc),
-        yDocFrontmatter(room.doc),
-        room.preserved,
+      if (room.closed) return;
+      this.mergeFile(
+        room,
+        markdown,
+        before === undefined ? room.lastWritten : before,
       );
-      const merged =
-        room.lastWritten === null || current === room.lastWritten
-          ? markdown
-          : merge3(room.lastWritten, current, markdown).text;
-      const page = loadMarkdown(merged);
-      room.lastWritten = markdown;
-      room.preserved = page.preserved;
-      applyDocToYDoc(
-        room.doc,
-        page,
-        merged === markdown ? FROM_FILE : MERGED_FILE,
-      );
-      void this.saveState(room).catch(() => {});
     });
+  }
+
+  /**
+   * Take a file's new content into a room. `base` is the file the change
+   * was made to: edits the room made since then are merged with it, not
+   * replaced. Runs in one tick, so no edit lands between reading the
+   * state and applying it.
+   */
+  private mergeFile(room: Room, markdown: string, base: string | null) {
+    const current = toMarkdown(
+      yDocJSON(room.doc),
+      yDocFrontmatter(room.doc),
+      room.preserved,
+    );
+    const merged =
+      base === null || current === base
+        ? markdown
+        : merge3(base, current, markdown).text;
+    room.lastWritten = markdown;
+    if (merged === current) return;
+    const page = loadMarkdown(merged);
+    room.preserved = page.preserved;
+    applyDocToYDoc(
+      room.doc,
+      page,
+      merged === markdown ? FROM_FILE : MERGED_FILE,
+    );
+    void this.saveState(room).catch(() => {});
   }
 
   /**
@@ -653,6 +681,10 @@ export class DocsCollab {
     if (!room || room.closed) return;
     void room.ready.then(() => {
       if (room.closed) return;
+      // The move rewrote the file the same way, so the room's copy of the
+      // file follows; a save then merges against the rewritten file.
+      if (room.lastWritten !== null)
+        room.lastWritten = edit(room.lastWritten) ?? room.lastWritten;
       const current = toMarkdown(
         yDocJSON(room.doc),
         yDocFrontmatter(room.doc),

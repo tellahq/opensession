@@ -105,6 +105,8 @@ async function join2(live: Awaited<ReturnType<typeof page>>) {
   return { a, b };
 }
 
+const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 const file = (base: string, path = "Live.md") =>
   readFile(join(base, "work", "team", path), "utf8");
 const bare = (base: string) => ["--git-dir", join(base, "repos", "team.git")];
@@ -297,5 +299,54 @@ describe("a Team page and a failed push", () => {
     await live.service.syncFromBare("team");
     const shown = await git([...bare(live.base), "show", "main:Live.md"]);
     expect(shown.stdout).toBe("# Live\n\nOne from Ada\n\nTwo from a session\n");
+  }, 30_000);
+
+  test("a push that merges someone else's change reaches a page still open", async () => {
+    const live = await page("# Live\n\nOne\n\nTwo\n");
+    const { a } = await join2(live);
+    const clone = join(live.base, "clone");
+    await git(["clone", "-q", join(live.base, "repos", "team.git"), clone]);
+    await writeFile(
+      join(clone, "Live.md"),
+      "# Live\n\nOne\n\nTwo from a session\n",
+    );
+    await git(["commit", "-qam", "Session edit"], {
+      cwd: clone,
+      env: {
+        GIT_AUTHOR_NAME: "S",
+        GIT_AUTHOR_EMAIL: "s@example.test",
+        GIT_COMMITTER_NAME: "S",
+        GIT_COMMITTER_EMAIL: "s@example.test",
+      },
+    });
+    await git(["push", "-q", "origin", "main"], { cwd: clone });
+    // Ada stays on the page; her batch commit's push is rejected and merges.
+    a.type(1, 3, " from Ada");
+    await live.collab.flush("team", []);
+    await live.service.flushCommits("team");
+    await tick(50);
+    expect(a.doc.getXmlFragment("default").toString()).toContain(
+      "Two from a session",
+    );
+    // Her next edit keeps the session's change.
+    a.type(1, 12, "!");
+    await live.collab.flush("team", []);
+    expect(await file(live.base)).toBe(
+      "# Live\n\nOne from Ada!\n\nTwo from a session\n",
+    );
+  }, 30_000);
+
+  test("a save merges a file changed under the room it has not heard about", async () => {
+    const live = await page("# Live\n\nOne\n\nTwo\n");
+    const { a } = await join2(live);
+    // The file changes on disk without the room being told yet.
+    await writeFile(
+      join(live.base, "work", "team", "Live.md"),
+      "# Live\n\nOne\n\nTwo changed\n",
+    );
+    a.type(1, 3, " typed");
+    await live.collab.flush("team", []);
+    expect(await file(live.base)).toBe("# Live\n\nOne typed\n\nTwo changed\n");
+    expect(a.doc.getXmlFragment("default").toString()).toContain("Two changed");
   }, 30_000);
 });
