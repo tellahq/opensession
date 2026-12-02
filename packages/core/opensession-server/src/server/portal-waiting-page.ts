@@ -67,8 +67,12 @@ const STYLE = `
     animation: spin 1.4s linear infinite;
   }
   .ring circle {
-    fill: none; stroke: currentColor; stroke-width: 2px; stroke-linecap: round;
+    fill: none; stroke: currentColor; stroke-width: 2px;
     vector-effect: non-scaling-stroke;
+  }
+  .ring .track { opacity: 0.25; }
+  .ring .arc {
+    stroke-linecap: round;
     animation: arc 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
   .dot {
@@ -83,7 +87,7 @@ const STYLE = `
   }
   @media (prefers-reduced-motion: reduce) {
     .ring { animation-duration: 2.8s; }
-    .ring circle { animation-duration: 2.4s; }
+    .ring .arc { animation-duration: 2.4s; }
   }
   @media (prefers-color-scheme: dark) {
     body { background: #1c1c1c; color: #e9e9e9; }
@@ -122,7 +126,7 @@ ${refresh}
 <main>
 ${
   input.spinner
-    ? '<svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" pathLength="100"></circle></svg>'
+    ? '<svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle class="track" cx="12" cy="12" r="10.5"></circle><circle class="arc" cx="12" cy="12" r="10.5" pathLength="100"></circle></svg>'
     : '<div class="dot" aria-hidden="true"></div>'
 }
 <h1>${escapeHtml(input.title)}</h1>

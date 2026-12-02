@@ -964,7 +964,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   function openDesk() {
     ensureDesk().then(
       (desk) => navigation.openSession(desk.id, desk.session),
-      () => toast("Couldn't open the Desk"),
+      () => toast("Couldn't open the Hub"),
     );
   }
   // The open session when it is not in your sidebar heads the list as a
