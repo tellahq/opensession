@@ -119,6 +119,7 @@ import type {
   FeedItem,
   SupportThread,
   UnifiedSession,
+  Workspace,
 } from "../lib/types";
 import { getWsTimePref, onWsTimeChanged } from "../lib/workspace-time";
 import { Button } from "../ui/button";
@@ -809,6 +810,27 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     });
   }
 
+  // Deleting a workspace with sessions, from the right-click menu or the
+  // phone's long-press sheet. A sessionless draft uses confirmDeleteDraft.
+  function confirmDeleteWorkspace(workspace: Workspace) {
+    confirm({
+      title: `Delete workspace "${workspace.name}"?`,
+      description:
+        "All sessions in this workspace will be permanently deleted.",
+      confirmLabel: "Delete",
+      destructive: true,
+      onConfirm: () => {
+        void Promise.resolve(onDeleteWorkspace(workspace.id)).catch((error) =>
+          onToast?.(
+            error instanceof Error
+              ? error.message
+              : "Couldn't delete the workspace.",
+          ),
+        );
+      },
+    });
+  }
+
   // Closing a PR from a row's context menu — optimistic spinner per URL; the
   // PR_CLOSED_EVENT listener above prunes the open-PR list on success.
   const [closingPrUrls, setClosingPrUrls] = useState<Set<string>>(
@@ -1153,7 +1175,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
       onSetStatus,
       onUnreadChatsChange,
       onToast,
-      confirm,
+      confirmDeleteWorkspace,
     },
   });
 
@@ -1696,6 +1718,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                     onDeleteWorkspace(workspace.id, { draftOnly: true }),
                   )
                 }
+                onDelete={confirmDeleteWorkspace}
                 onClose={() => setWorkspaceMenu(null)}
               />
             )}

@@ -131,7 +131,15 @@ export function useWorkspaceMutations({
     workspaceId: string,
     options: DeleteWorkspaceOptions = {},
   ) => {
-    const wasOpen = route.view === "workspace" && route.id === workspaceId;
+    // A workspace's session URL resolves to the session route, so an open
+    // member session counts as the workspace being open.
+    const wasOpen =
+      (route.view === "workspace" && route.id === workspaceId) ||
+      (route.view === "session" &&
+        sessions.some(
+          (session) =>
+            session.id === route.id && session.workspaceId === workspaceId,
+        ));
     await (async () => {
       if (options.draftOnly) await discardWorkspaceDraftApi(workspaceId);
       else await deleteWorkspaceApi(workspaceId);
