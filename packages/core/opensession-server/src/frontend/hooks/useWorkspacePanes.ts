@@ -820,5 +820,6 @@ export function useWorkspacePanes({
     openFeedItemWorkspace,
     openTicketWorkspace,
     openReviewForSession,
+    openSessionChat,
   };
 }

@@ -12,7 +12,7 @@ interface UseAppGlobalHotkeysOptions {
   toggleSidebarCollapsed: () => void;
   showToast: (message: string) => void;
   setShortcutsOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  openDesk: () => void;
+  openNeedsYou: () => void;
 }
 
 export function useAppGlobalHotkeys({
@@ -23,7 +23,7 @@ export function useAppGlobalHotkeys({
   toggleSidebarCollapsed,
   showToast,
   setShortcutsOpen,
-  openDesk,
+  openNeedsYou,
 }: UseAppGlobalHotkeysOptions) {
   // The link ⌘⇧C copies: the open session/workspace, or the open PR preview.
   // Assigned during render (below, once currentSession is known); null when
@@ -41,7 +41,7 @@ export function useAppGlobalHotkeys({
   const hotkeyClosePalette = useEffectEvent(() => closePalette());
   const hotkeyToggleSidebar = useEffectEvent(() => toggleSidebarCollapsed());
   const hotkeyToast = useEffectEvent((message: string) => showToast(message));
-  const hotkeyOpenDesk = useEffectEvent(() => openDesk());
+  const hotkeyOpenDesk = useEffectEvent(() => openNeedsYou());
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (matchesShortcut(e, "command-menu")) {

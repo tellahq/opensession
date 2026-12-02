@@ -108,3 +108,9 @@ export const catchUpScale = stylex.defineConsts({
   barTop: "max(12px, env(safe-area-inset-top))",
   deckColumn: "640px",
 });
+
+/** Needs you: how tall one session's latest exchange stands before its card
+ *  scrolls, so a long answer never pushes the next session off the page. */
+export const needsYouScale = stylex.defineConsts({
+  exchangeMax: "min(60dvh, 480px)",
+});

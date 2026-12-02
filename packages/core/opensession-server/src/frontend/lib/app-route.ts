@@ -43,6 +43,7 @@ export type Route =
   | { view: "archived" }
   | { view: "inbox" }
   | { view: "catchup" }
+  | { view: "needsyou" }
   | {
       view: "channels";
       id?: string;
@@ -299,6 +300,7 @@ export function parseRoute(pathname: string): Route {
   if (path === "/archived") return { view: "archived" };
   if (path === "/inbox") return { view: "inbox" };
   if (path === "/catchup") return { view: "catchup" };
+  if (path === "/needs-you") return { view: "needsyou" };
   if (path === "/support-tinder") return { view: "supporttinder" };
   const reviews = path.match(/^\/reviews(?:\/(.+))?$/);
   if (reviews) {
@@ -379,6 +381,8 @@ export function routePath(route: Route): string {
       return `${BASE_PATH}/inbox`;
     case "catchup":
       return `${BASE_PATH}/catchup`;
+    case "needsyou":
+      return `${BASE_PATH}/needs-you`;
     case "channels":
       if (route.page === "search" && route.query)
         return `${BASE_PATH}/channels/search/${encodeURIComponent(route.query)}`;
