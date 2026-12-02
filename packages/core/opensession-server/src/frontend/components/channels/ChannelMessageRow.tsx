@@ -68,7 +68,10 @@ import { VideoPlayer } from "../media/VideoPlayer";
 import { AudioClip, FileCard } from "./MessageFileCards";
 import { EmojiPicker } from "./EmojiPicker";
 import { emojiByChar } from "../../lib/emoji";
-import { noteEmojiUse } from "../../lib/emoji-frequent-pref";
+import { noteEmojiUse, useEmojiHistory } from "../../lib/emoji-frequent-pref";
+import { frequentEmoji, parseHistory } from "../../lib/emoji-frequent";
+import { useCustomEmoji } from "../../lib/custom-emoji";
+import type { EmojiEntry } from "../../lib/emoji";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
 import { SlackText } from "./SlackText";
@@ -83,6 +86,36 @@ const QUICK_REACTIONS: ReadonlyArray<readonly [name: string, char: string]> = [
   ["tada", "\u{1F389}"],
   ["white_check_mark", "\u2705"],
 ];
+
+/** Slack's hover bar: your three most used emoji, one click each. */
+function HoverReactions({
+  onReact,
+}: {
+  onReact: (name: string, look?: ReactionLook) => void;
+}) {
+  const history = useEmojiHistory();
+  const custom = useCustomEmoji();
+  const pick = (entry: EmojiEntry) => {
+    noteEmojiUse(entry);
+    onReact(entry.name, reactionLook(entry));
+  };
+  return frequentEmoji(parseHistory(history), 3, custom).map((entry) => (
+    <Tooltip key={entry.name} label={`:${entry.name}:`}>
+      <ListRow
+        variant="bare"
+        aria-label={`React with :${entry.name}:`}
+        xstyle={[styles.hoverReaction, focusStyles.ringInset]}
+        onClick={() => pick(entry)}
+      >
+        {entry.url ? (
+          <img src={entry.url} alt="" {...stylex.props(styles.customEmoji)} />
+        ) : (
+          entry.char
+        )}
+      </ListRow>
+    </Tooltip>
+  ));
+}
 
 function Reactions({
   reactions,
@@ -669,6 +702,7 @@ export function ChannelMessageRow({
                 />
               </Tooltip>
             )}
+            {onReact && <HoverReactions onReact={onReact} />}
             {onReact && (
               <EmojiPicker
                 side="bottom"
@@ -1063,6 +1097,16 @@ const styles = stylex.create({
     },
   },
   quickReactions: { display: "flex", justifyContent: "space-between" },
+  /** An emoji in the hover bar, square like the buttons beside it. */
+  hoverReaction: {
+    display: "inline-flex",
+    width: controlHeight.md,
+    height: controlHeight.md,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: radius.md,
+    fontSize: text.itemTitle,
+  },
   /** A quick reaction: a square glyph, larger on a phone. Passed as the
    *  menu item's xstyle, so it wins over the row's own padding and type. */
   quickReaction: {
