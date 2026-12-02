@@ -210,13 +210,14 @@ export function AppMobileHeader({
                       aria-label="Started by an agent"
                     />
                   )}
-                  {route.view === "session" && currentSession && (
-                    // Filled by SessionViewer's portal (the running dot).
-                    <span
-                      className={HEADER_TITLE_STATUS}
-                      ref={setHeaderStatusEl}
-                    />
-                  )}
+                  {route.view === "session" &&
+                    currentSession && (
+                      // Filled by SessionViewer's portal (the running dot).
+                      <span
+                        className={HEADER_TITLE_STATUS}
+                        ref={setHeaderStatusEl}
+                      />
+                    )}
                 </span>
               </span>
             </span>
