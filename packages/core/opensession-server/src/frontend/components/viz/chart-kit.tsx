@@ -398,7 +398,7 @@ export function BarChart({
         axisLine={false}
         tickLine={false}
         tickMargin={8}
-        interval="preserveStartEnd"
+        interval="equidistantPreserveStart"
         minTickGap={16}
       />
       <YAxis

@@ -211,7 +211,7 @@ export function LineChart({
         axisLine={false}
         tickLine={false}
         tickMargin={8}
-        interval="preserveStartEnd"
+        interval="equidistantPreserveStart"
         minTickGap={20}
         padding={{ left: 6, right: 6 }}
       />
@@ -447,7 +447,7 @@ export function MovementChart({
         axisLine={false}
         tickLine={false}
         tickMargin={8}
-        interval="preserveStartEnd"
+        interval="equidistantPreserveStart"
         minTickGap={20}
       />
       <YAxis
