@@ -108,17 +108,17 @@ export const video = stylex.defineConsts({
   /** The box's corner as a clip: the radius the squircle draws. */
   inlineClip: "inset(0 round calc(calc(14px * var(--rf)) / var(--rf)))",
   /** Before play: a soft shade over the poster that lifts under the
-   *  pointer, and the play plate, a 68x48 squircle (52x36 in a narrow
-   *  player) with its glyph drawn at 30px, growing a little under the
-   *  pointer. */
+   *  pointer, and the play button, a 64px disc of dark glass (48px in a
+   *  narrow player) with its glyph drawn at 30px, growing a little under
+   *  the pointer. The glass's rim: a lit top edge, a faint white ring and
+   *  the soft shadow it floats on. */
   startWash:
     "radial-gradient(120% 120% at 50% 0%, transparent 0%, rgb(0 0 0 / 0.32) 100%)",
   washLifted: "0.55",
-  plateWidth: "68px",
-  plateHeight: "48px",
-  plateWidthNarrow: "52px",
-  plateHeightNarrow: "36px",
+  startDisc: "64px",
   startGlyph: "30px",
+  glassRim:
+    "inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 8px 24px rgb(0 0 0 / 0.22)",
   grow: "1.06",
   /** The controls' eased scrim (styles/scrim.css `scrim-to-b`), in black,
    *  and the shorter one under the top edge's expand control. */
