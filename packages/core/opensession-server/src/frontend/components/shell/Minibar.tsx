@@ -166,7 +166,7 @@ function PlaceGlyph({
   return (
     <span {...stylex.props(styles.glyph)}>
       {icon}
-      {unread && !badged && <Dot tone="accent" xstyle={styles.unreadDot} />}
+      {unread && !badged && <Dot tone="red" xstyle={styles.unreadDot} />}
     </span>
   );
 }
@@ -360,8 +360,8 @@ export function Minibar({
   const supportIsPage = useSupportIsPage();
   const iconStyle = useMinibarIconsPref();
   // A place's glyph, or its bubble under the Bubbly minibar icons setting.
-  // A bubble carries its own badge: the accent dot vanished against a
-  // bubble of the accent's own hue.
+  // A bubble carries its own glossy badge; a flat glyph gets the plain red
+  // dot, like the bell.
   const bubbly = (id: string) => iconStyle !== "flat" && isBubblePlace(id);
   const glyph = (id: string, flat: ReactNode, unread: boolean) =>
     iconStyle !== "flat" && isBubblePlace(id) ? (

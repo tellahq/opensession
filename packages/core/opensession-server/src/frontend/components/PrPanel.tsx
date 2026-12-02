@@ -12,6 +12,7 @@ import { createPortal } from "react-dom";
 import type {
   PrCheck,
   PrDetails,
+  SessionPrRef,
   SessionWalkthrough,
   UnifiedSession,
   WSClientMessage,
@@ -91,6 +92,7 @@ import { isOutdatedReviewComment } from "../lib/pr-comments";
 import {
   dedupeTargets,
   matchFocusTarget,
+  targetPrRef,
   type PrFocus,
   type PrTarget,
 } from "../lib/pr-focus";
@@ -133,7 +135,9 @@ import {
 } from "../hooks/useCodeDisplaySettings";
 
 import { checkClass, isDeployment, summarize } from "../lib/pr-status-derive";
-import { prStatusMark } from "../lib/pr-status";
+import { prStatusDisplay, prStatusMark } from "../lib/pr-status";
+import { prStateText } from "../lib/workspace-summary-classes";
+import { PrStateIcon } from "./pr/PrStateIcon";
 import { prSeriesStyles } from "../lib/pr-tone-classes";
 import { prScale } from "../lib/prs.stylex";
 import { SELECTABLE } from "../ui/dialog-styles";
@@ -200,6 +204,9 @@ interface Props {
    * unlink affordance: the link is derived from the PR itself, not stored.
    */
   discoveredPrs?: LinkedPrEntry[];
+  /** The session's PRs with their last known state (session.prs), so the
+   *  target picker can say how each one stands. */
+  prRefs?: SessionPrRef[];
   /**
    * Preselect one of the targets — the PR chips in the Workspace strip, and
    * `repo#123` mentions in prose, open the Review tab on a specific PR. `seq`
@@ -281,6 +288,7 @@ export function PrPanel({
   repos,
   linkedPrs,
   discoveredPrs,
+  prRefs,
   focusTarget,
   linkable,
   send: sendProp,
@@ -1314,13 +1322,15 @@ export function PrPanel({
         <div {...stylex.props(styles.targetList)}>
           {targets.map((target) => {
             const selected = target.key === active?.key;
-            const detail = target.linked
+            const origin = target.linked
               ? "Linked pull request"
               : target.discovered
                 ? "Opened by this session"
                 : target.primary
                   ? "Primary repo"
                   : "Attached repo";
+            const ref = targetPrRef(target, prRefs);
+            const status = ref?.state ? prStatusDisplay(ref) : undefined;
             return (
               <ListRow
                 key={target.key}
@@ -1332,15 +1342,34 @@ export function PrPanel({
                   setActiveKey(target.key);
                 }}
               >
-                <IconBranches
-                  size={20}
-                  {...stylex.props(styles.keep, styles.dim)}
-                />
+                {ref?.state && status ? (
+                  <span
+                    {...stylex.props(
+                      styles.targetGlyph,
+                      prStateText[status.tone],
+                    )}
+                  >
+                    <PrStateIcon state={ref.state} isDraft={ref.isDraft} />
+                  </span>
+                ) : (
+                  <IconBranches
+                    size={20}
+                    {...stylex.props(styles.keep, styles.dim)}
+                  />
+                )}
                 <span {...stylex.props(styles.grow)}>
                   <span {...stylex.props(styles.targetName)}>
                     {target.label}
                   </span>
-                  <span {...stylex.props(styles.targetDetail)}>{detail}</span>
+                  <span {...stylex.props(styles.targetDetail)}>
+                    {status && (
+                      <span {...stylex.props(prStateText[status.tone])}>
+                        {status.label}
+                      </span>
+                    )}
+                    {status && " · "}
+                    {origin}
+                  </span>
                 </span>
                 {selected && (
                   <IconCheck
@@ -2404,6 +2433,15 @@ const styles = stylex.create({
     transitionProperty: "color, background-color",
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
+  },
+  /** The PR state glyph in the stroke icons' 20px box, so names align. */
+  targetGlyph: {
+    display: "flex",
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    width: space.s20,
+    height: space.s20,
   },
   targetName: {
     ...truncate,

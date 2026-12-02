@@ -78,3 +78,15 @@ export function fractionAt(
   if (width <= 0) return 0;
   return Math.min(1, Math.max(0, (clientX - left) / width));
 }
+
+/** "clip.mp4" for `/media?path=/…/clip.mp4`, else the URL's last segment. */
+export function videoNameFromSrc(src: string): string {
+  try {
+    const url = new URL(src, "http://localhost");
+    const path = url.searchParams.get("path") ?? url.pathname;
+    const name = decodeURIComponent(path.split("/").pop() ?? "").trim();
+    return name || "Video";
+  } catch {
+    return "Video";
+  }
+}

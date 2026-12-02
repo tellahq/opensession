@@ -1573,6 +1573,18 @@ enum OS1API {
         let reconnectRequired: Bool?
         let login: String?
         let name: String?
+        /// "owner", "admin" or "member" (server/roles.ts). Absent on servers
+        /// that predate roles.
+        let role: String?
+    }
+
+    /// Whether the signed-in person manages the organization: an Owner or an
+    /// Admin. True when the server predates roles or cannot answer, since it
+    /// refuses a Member's admin-only change either way; this only decides
+    /// which settings to list.
+    static func viewerManagesOrganization() async -> Bool {
+        guard let role = try? await authStatus().role else { return true }
+        return role != "member"
     }
 
     /// Signed-in identity for the current bearer token. Used to backfill

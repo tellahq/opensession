@@ -11,12 +11,14 @@ import {
 import { Button } from "../../ui/button";
 import { startMarker, video } from "../../lib/onboarding.stylex";
 import { ListRow } from "../../ui/list-row";
+import { cn } from "../../ui/cn";
 import { sx } from "../../ui/sx";
 import {
   blur,
   color,
   controlHeight,
   corner,
+  leading,
   media,
   motion,
   radius,
@@ -47,6 +49,7 @@ const CONTROLS_LINGER_MS = 2500;
 const PLAYING_EVENT = "opensession-video-playing";
 
 const PLAY_GLYPH = <IconPlay size={24} />;
+const EXPAND_GLYPH = <IconExpand size={20} />;
 const PAUSE_GLYPH = <IconPauseFill size={24} />;
 const REPLAY_GLYPH = <IconRestore size={24} />;
 const SOUND_GLYPH = <IconSpeaker size={24} />;
@@ -60,14 +63,20 @@ interface FullscreenVideo extends HTMLVideoElement {
   webkitEnterFullscreen?: () => void;
 }
 
+/** The player's corner: `lg` in a message, `media` where it stands with
+ *  the transcript's pictures, `xxl` in the media viewer. */
+export type VideoPlayerCorners = "lg" | "media" | "xxl";
+
 /**
  * A video played in place, whole: Tella's player patterns on Open Session's
- * controls. Before it starts, its poster under a dark wash with a large play
- * button and its length. Playing, a bar fades in over an eased scrim while
- * the pointer moves: a progress line that thickens under the pointer and
- * reads out the time there, play and pause, the time, speed, sound, picture
- * in picture and full screen. A touch screen also gets 10 second skips
- * around the middle. The keys video players share work once it has focus.
+ * controls. Before it starts, its poster under a dark wash with Tella's large
+ * bare play glyph and the length under it. Playing, a bar fades in over an
+ * eased scrim while the pointer moves: a progress line that thickens under
+ * the pointer, lights up to it and shows the frame and time there, play and
+ * pause, the time, speed, sound, picture in picture and full screen. A touch
+ * screen also gets 10 second skips around the middle. The keys video players
+ * share work once it has focus. With `onExpand`, a frosted expand control
+ * sits in the top corner (the media viewer, which has the full screen).
  */
 export function VideoPlayer({
   src,
@@ -77,6 +86,12 @@ export function VideoPlayer({
   className,
   style,
   onAspect,
+  autoPlay = false,
+  startAt,
+  corners = "lg",
+  videoClassName,
+  onExpand,
+  expandLabel = "Expand",
 }: {
   src: string;
   poster?: string;
@@ -88,9 +103,25 @@ export function VideoPlayer({
   style?: React.CSSProperties;
   /** The video's own width over height, once its metadata is in. */
   onAspect?: (ratio: number) => void;
+  /** Start playing on mount: with sound where the browser allows it, else
+   *  muted. */
+  autoPlay?: boolean;
+  /** Where to start, in seconds: a video opened from another player picks
+   *  up where that one was. */
+  startAt?: number;
+  corners?: VideoPlayerCorners;
+  /** A hook class on the <video> itself, for code that finds it in the DOM
+   *  (the media viewer's gallery). */
+  videoClassName?: string;
+  /** Opens the video somewhere bigger, from a control in the top corner. */
+  onExpand?: (video: HTMLVideoElement) => void;
+  expandLabel?: string;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const previewRef = useRef<HTMLVideoElement>(null);
+  // The time the preview frame should show once its current seek lands.
+  const previewWantRef = useRef<number | null>(null);
   const lingerRef = useRef<number | undefined>(undefined);
   const [started, setStarted] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -106,6 +137,13 @@ export function VideoPlayer({
   const fullscreen = fullscreenBox !== null;
   const [active, setActive] = useState(true);
   const [hover, setHover] = useState<{ fraction: number } | null>(null);
+  // Where the pointer last was on the bar, so the tip fades out in place.
+  const [tipFraction, setTipFraction] = useState(0);
+  // The frame preview's own copy of the video, loaded the first time a
+  // mouse moves over the bar, and whether it has a frame to show yet.
+  const [previewOn, setPreviewOn] = useState(false);
+  const [previewReady, setPreviewReady] = useState(false);
+  const [aspect, setAspect] = useState(16 / 9);
   const [scrubbing, setScrubbing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const pip =
@@ -156,6 +194,22 @@ export function VideoPlayer({
       window.clearTimeout(lingerRef.current);
     };
   }, []);
+
+  // Opened to be watched (the media viewer): play straight away, with sound
+  // when the browser lets a page start it, else muted.
+  const startOnMount = useEffectEvent(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    void video.play().catch((error) => {
+      if (!(error instanceof DOMException) || error.name !== "NotAllowedError")
+        return;
+      video.muted = true;
+      void video.play().catch(() => setPlaying(false));
+    });
+  });
+  useEffect(() => {
+    if (autoPlay) startOnMount();
+  }, [autoPlay]);
 
   function play() {
     const video = videoRef.current;
@@ -245,16 +299,49 @@ export function VideoPlayer({
     }
   }
 
+  // The preview frame follows the pointer one seek at a time: a seek asked
+  // for while one is running waits for it, and only the latest is kept.
+  function seekPreview(to: number) {
+    const preview = previewRef.current;
+    if (!preview || preview.readyState < HTMLMediaElement.HAVE_METADATA) {
+      previewWantRef.current = to;
+      return;
+    }
+    if (preview.seeking) {
+      previewWantRef.current = to;
+      return;
+    }
+    previewWantRef.current = null;
+    preview.currentTime = to;
+  }
+
+  function onPreviewSettled() {
+    const want = previewWantRef.current;
+    if (want !== null) seekPreview(want);
+  }
+
   // The progress line: press, drag and let go anywhere along it.
   function scrubTo(event: React.PointerEvent<HTMLDivElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
     const fraction = fractionAt(event.clientX, rect.left, rect.width);
     setHover({ fraction });
+    setTipFraction(fraction);
+    if (event.pointerType === "mouse") {
+      if (!previewOn) setPreviewOn(true);
+      seekPreview(fraction * duration);
+    }
     if (scrubbing || event.type === "pointerdown") seek(fraction * duration);
   }
 
   const progress = duration ? Math.min(1, time / duration) : 0;
   const shownDuration = duration || (durationMs ? durationMs / 1000 : 0);
+  const tipShown = hover !== null && duration > 0;
+  const framed = previewOn && previewReady;
+  // The tip stays inside the bar's ends: half its own width from each.
+  // Half of `video.previewWidth` (lib/onboarding.stylex.ts) when framed.
+  const tipInset = framed ? "84px" : "20px";
+  const expandShown =
+    onExpand !== undefined && !fullscreen && (!started || controlsShown);
 
   return (
     <div
@@ -272,7 +359,7 @@ export function VideoPlayer({
       {...sx(
         [
           styles.box,
-          fullscreen ? styles.fullscreen : styles.inlineCorners,
+          fullscreen ? styles.fullscreen : CORNERS[corners],
           fullscreen && !controlsShown && styles.hideCursor,
         ],
         className,
@@ -287,7 +374,7 @@ export function VideoPlayer({
         // Only the poster loads before play; without one, enough to show
         // the first frame.
         preload={poster ? "none" : "metadata"}
-        {...stylex.props(styles.video)}
+        className={cn(stylex.props(styles.video).className, videoClassName)}
         onClick={() => {
           if (!started) return;
           // A tap shows the controls; a click plays and pauses.
@@ -302,8 +389,15 @@ export function VideoPlayer({
         onLoadedMetadata={(event) => {
           const video = event.currentTarget;
           if (Number.isFinite(video.duration)) setDuration(video.duration);
-          if (video.videoWidth && video.videoHeight)
-            onAspect?.(video.videoWidth / video.videoHeight);
+          if (startAt && video.currentTime === 0) {
+            video.currentTime = startAt;
+            setTime(startAt);
+          }
+          if (video.videoWidth && video.videoHeight) {
+            const ratio = video.videoWidth / video.videoHeight;
+            setAspect(ratio);
+            onAspect?.(ratio);
+          }
         }}
         onDurationChange={(event) => {
           const next = event.currentTarget.duration;
@@ -343,18 +437,41 @@ export function VideoPlayer({
           onClick={play}
           xstyle={[styles.start, startMarker]}
         >
-          <span {...stylex.props(styles.startDisc)}>
-            <IconPlay
-              size={40}
-              className={stylex.props(styles.startGlyph).className}
-            />
-          </span>
+          <span aria-hidden {...stylex.props(styles.startWash)} />
+          <IconPlay
+            size={40}
+            className={stylex.props(styles.startGlyph).className}
+          />
           {shownDuration > 0 && (
             <span {...stylex.props(styles.startLength)}>
               {formatVideoTime(shownDuration)}
             </span>
           )}
         </ListRow>
+      )}
+
+      {onExpand && (
+        <span
+          {...stylex.props(
+            styles.expand,
+            !expandShown && styles.controlsHidden,
+          )}
+        >
+          <Tooltip label={expandLabel}>
+            <Button
+              variant="glass"
+              size="md"
+              icon={EXPAND_GLYPH}
+              aria-label={expandLabel}
+              onClick={() => {
+                const video = videoRef.current;
+                if (!video) return;
+                video.pause();
+                onExpand(video);
+              }}
+            />
+          </Tooltip>
+        </span>
       )}
 
       {started && waiting && !ended && (
@@ -468,6 +585,16 @@ export function VideoPlayer({
                     ),
                   )}
                 />
+                {hover && (
+                  // Lit up to the pointer, as Tella's bar is.
+                  <div
+                    {...stylex.props(
+                      styles.fill,
+                      styles.hovered,
+                      styles.width(`${hover.fraction * 100}%`),
+                    )}
+                  />
+                )}
                 <div
                   {...stylex.props(
                     styles.fill,
@@ -484,21 +611,43 @@ export function VideoPlayer({
                   styles.left(`${progress * 100}%`),
                 )}
               />
-              {hover &&
-                duration > 0 && (
-                  // The time under the pointer, kept inside the bar's ends.
-                  <span
-                    aria-hidden
-                    {...stylex.props(
-                      styles.hoverTime,
-                      styles.left(
-                        `clamp(20px, ${hover.fraction * 100}%, calc(100% - 20px))`,
-                      ),
-                    )}
-                  >
-                    {formatVideoTime(hover.fraction * duration)}
+              {(tipShown || previewOn) && (
+                // The frame and time under the pointer. Kept mounted once the
+                // preview has loaded, so its video is not fetched again.
+                <span
+                  aria-hidden
+                  {...stylex.props(
+                    styles.tip,
+                    framed && styles.tipFramed,
+                    !tipShown && styles.tipHidden,
+                    styles.left(
+                      `clamp(${tipInset}, ${tipFraction * 100}%, calc(100% - ${tipInset}))`,
+                    ),
+                  )}
+                >
+                  {previewOn && (
+                    <video
+                      ref={previewRef}
+                      src={src}
+                      muted
+                      playsInline
+                      preload="auto"
+                      tabIndex={-1}
+                      onLoadedMetadata={onPreviewSettled}
+                      onLoadedData={() => setPreviewReady(true)}
+                      onSeeked={onPreviewSettled}
+                      {...stylex.props(
+                        styles.previewFrame,
+                        !framed && styles.previewPending,
+                        styles.aspect(aspect),
+                      )}
+                    />
+                  )}
+                  <span {...stylex.props(styles.tipTime)}>
+                    {formatVideoTime(tipFraction * duration)}
                   </span>
-                )}
+                </span>
+              )}
             </div>
             <div {...stylex.props(styles.buttons)}>
               {/* A touch screen plays and pauses mid-picture instead. */}
@@ -582,17 +731,23 @@ export function VideoPlayer({
                   </Tooltip>
                 </span>
               )}
-              <Tooltip
-                label={fullscreen ? "Exit full screen (F)" : "Full screen (F)"}
-              >
-                <Button
-                  variant="media"
-                  size="md"
-                  icon={fullscreen ? EXIT_FULL_GLYPH : FULL_GLYPH}
-                  aria-label={fullscreen ? "Exit full screen" : "Full screen"}
-                  onClick={toggleFullscreen}
-                />
-              </Tooltip>
+              {/* With an expand control up top, full screen is the media
+                  viewer's (and the F key's): one expand glyph per player. */}
+              {(!onExpand || fullscreen) && (
+                <Tooltip
+                  label={
+                    fullscreen ? "Exit full screen (F)" : "Full screen (F)"
+                  }
+                >
+                  <Button
+                    variant="media"
+                    size="md"
+                    icon={fullscreen ? EXIT_FULL_GLYPH : FULL_GLYPH}
+                    aria-label={fullscreen ? "Exit full screen" : "Full screen"}
+                    onClick={toggleFullscreen}
+                  />
+                </Tooltip>
+              )}
             </div>
           </div>
         </div>
@@ -617,12 +772,22 @@ const styles = stylex.create({
   },
   /** The box's corners, as a clip as well as a radius: Chrome lets a playing
    *  video's layer out past a squircle overflow clip, square at the corners.
-   *  The clip is the radius the squircle draws (`--radius-lg` before its
-   *  `--rf` stretch), so the two agree where both apply. */
-  inlineCorners: {
+   *  The clip is the radius the squircle draws (the radius before its `--rf`
+   *  stretch), so the two agree where both apply. */
+  cornersLg: {
     borderRadius: radius.lg,
     ["cornerShape"]: corner.squircle,
     clipPath: video.inlineClip,
+  },
+  cornersMedia: {
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    clipPath: video.mediaClip,
+  },
+  cornersXxl: {
+    borderRadius: radius.xxl,
+    ["cornerShape"]: corner.squircle,
+    clipPath: video.viewerClip,
   },
   hideCursor: { cursor: "none" },
   video: {
@@ -631,7 +796,8 @@ const styles = stylex.create({
     height: "100%",
     objectFit: "contain",
   },
-  /** Before play: the poster under a dark wash. */
+  /** Before play: the poster under a dark wash, Tella's bare play glyph and
+   *  the length under it. */
   start: {
     position: "absolute",
     inset: 0,
@@ -639,23 +805,53 @@ const styles = stylex.create({
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    gap: space.s8,
+    gap: { default: space.s8, [video.narrow]: space.s4 },
     borderRadius: 0,
-    backgroundImage: video.startWash,
+    backgroundColor: color.transparent,
     // Longhands, over the row's own padding longhands.
     paddingInline: 0,
     paddingBlock: 0,
     color: color.onScrim,
   },
-  startDisc: {
-    display: "grid",
-    width: { default: video.startDisc, [video.narrow]: space.s48 },
-    height: { default: video.startDisc, [video.narrow]: space.s48 },
-    placeItems: "center",
-    borderRadius: radius.pill,
-    backgroundColor: tint.black30,
-    WebkitBackdropFilter: blur.dropWash,
-    backdropFilter: blur.dropWash,
+  /** The wash lifts a little under the pointer, so the picture comes up to
+   *  meet the click. */
+  startWash: {
+    pointerEvents: "none",
+    position: "absolute",
+    inset: 0,
+    backgroundImage: video.startWash,
+    opacity: {
+      default: 1,
+      [stylex.when.ancestor(":hover", startMarker)]: {
+        default: null,
+        [media.hover]: video.washLifted,
+      },
+    },
+    transitionProperty: { default: "opacity", [media.reducedMotion]: "none" },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.standard,
+  },
+  /** The play glyph, large and bare with a soft shadow, growing under the
+   *  pointer. Its stroke scales with it, which rounds the triangle's
+   *  corners the way Tella's are. */
+  startGlyph: {
+    position: "relative",
+    width: {
+      default: video.startGlyph,
+      [video.narrow]: video.startGlyphNarrow,
+    },
+    height: {
+      default: video.startGlyph,
+      [video.narrow]: video.startGlyphNarrow,
+    },
+    // The glyph's box carries air around the triangle; the length sits
+    // under the triangle, not under the box.
+    marginBlock: {
+      default: video.startGlyphAir,
+      [video.narrow]: video.startGlyphAirNarrow,
+    },
+    filter: video.glyphShadow,
+    translate: video.glyphNudge,
     transitionProperty: {
       default: "transform, translate, scale, rotate",
       [media.reducedMotion]: "none",
@@ -670,16 +866,22 @@ const styles = stylex.create({
       },
     },
   },
-  /** The play triangle sits a touch right of centre, where it reads centred. */
-  startGlyph: {
-    translate: video.glyphNudge,
-    width: { default: null, [video.narrow]: controlHeight.md },
-    height: { default: null, [video.narrow]: controlHeight.md },
-  },
   startLength: {
-    fontSize: text.body,
+    position: "relative",
+    fontSize: { default: text.dialogTitle, [video.narrow]: text.body },
     fontWeight: weight.strong,
     fontVariantNumeric: "tabular-nums",
+    lineHeight: leading.none,
+    filter: video.lengthShadow,
+  },
+  /** The expand control, frosted in the top corner. */
+  expand: {
+    position: "absolute",
+    top: space.s8,
+    right: space.s8,
+    transitionProperty: { default: "opacity", [media.reducedMotion]: "none" },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.standard,
   },
   overlay: {
     pointerEvents: "none",
@@ -798,21 +1000,61 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
   },
   knobHidden: { scale: "0" },
-  hoverTime: {
+  hovered: { backgroundColor: tint.white35 },
+  /** Over the bar at the pointer: the time, and once the preview has loaded
+   *  the frame there above it, on a dark plate. */
+  tip: {
     pointerEvents: "none",
     position: "absolute",
     bottom: "100%",
     marginBottom: space.s6,
     translate: "-50% 0",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: space.s4,
     borderRadius: radius.md,
     ["cornerShape"]: corner.squircle,
     backgroundColor: tint.black75,
     paddingInline: space.s6,
     paddingBlock: space.s2,
+    transitionProperty: { default: "opacity", [media.reducedMotion]: "none" },
+    transitionTimingFunction: motion.ease,
+    transitionDuration: motion.micro,
+  },
+  tipFramed: {
+    width: video.previewWidth,
+    borderRadius: radius.control,
+    paddingInline: space.s4,
+    paddingTop: space.s4,
+    paddingBottom: space.s4,
+    boxShadow: shadow.md,
+    WebkitBackdropFilter: blur.dropWash,
+    backdropFilter: blur.dropWash,
+  },
+  tipHidden: { opacity: 0 },
+  previewFrame: {
+    display: "block",
+    width: "100%",
+    objectFit: "cover",
+    borderRadius: radius.md,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.mask,
+  },
+  /** Loading in the background until it has a frame to show. */
+  previewPending: {
+    position: "absolute",
+    width: space.s0,
+    height: space.s0,
+    opacity: 0,
+  },
+  aspect: (ratio: number) => ({ aspectRatio: ratio }),
+  tipTime: {
     fontSize: text.meta,
     fontWeight: weight.medium,
     color: color.onScrim,
     fontVariantNumeric: "tabular-nums",
+    whiteSpace: "nowrap",
   },
   buttons: { display: "flex", alignItems: "center", gap: space.s2 },
   time: {
@@ -838,4 +1080,8 @@ const styles = stylex.create({
   },
 });
 
-/** A centre disc's props: the row it was, the disc, its size, its focus. */
+const CORNERS: Record<VideoPlayerCorners, stylex.StyleXStyles> = {
+  lg: styles.cornersLg,
+  media: styles.cornersMedia,
+  xxl: styles.cornersXxl,
+};

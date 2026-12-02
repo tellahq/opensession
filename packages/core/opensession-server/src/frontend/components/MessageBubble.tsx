@@ -25,7 +25,7 @@ import { toast } from "../ui/toast";
 import { Tooltip } from "../ui/tooltip";
 import { Button } from "../ui/button";
 import { ListRow } from "../ui/list-row";
-import { MediaExpandButton } from "../ui/media-expand";
+import { TranscriptVideo } from "./media/TranscriptVideo";
 import { CopyCheck, useCopy } from "../ui/copy";
 import { BASE_PATH } from "../lib/base";
 import { resolveEntryImageSrc } from "../lib/osBlob";
@@ -1269,8 +1269,8 @@ export function EntryImages({
 /** Inline video players for attached/staged videos (streamed via <base>/media).
  *
  * A player fills its own frame with playback controls, so the way out of it has
- * to be drawn: without this button an OPENSESSION_VIDEO marker gives you a
- * video you can watch and nothing you can do with the file. A recording the
+ * to be drawn: without its expand control an OPENSESSION_VIDEO marker gives
+ * you a video you can watch and nothing you can do with the file. A recording the
  * agent saved to the session's scratch folder opens as that asset — the same
  * surface a chip opens, with the file's name, Download and Copy link — and
  * anything else opens in the media lightbox, which downloads too. */
@@ -1290,27 +1290,14 @@ export function EntryVideos({
         const assetPath = assetPathForMediaSrc(src, assetPaths);
         const opensAsset = Boolean(assetPath) && asset.available;
         return (
-          <div key={i} className="md-video-wrap">
-            <video
-              className="md-video"
-              src={src}
-              controls
-              playsInline
-              preload="metadata"
-            />
-            <MediaExpandButton
-              label={opensAsset ? "Open asset" : "Expand"}
-              onClick={(e) => {
-                if (opensAsset) {
-                  asset.open(assetPath!);
-                  return;
-                }
-                const video =
-                  e.currentTarget.parentElement?.querySelector("video");
-                if (video) openGalleryFrom(video);
-              }}
-            />
-          </div>
+          <TranscriptVideo
+            key={i}
+            src={src}
+            expandLabel={opensAsset ? "Open asset" : "Expand"}
+            onExpand={
+              opensAsset ? () => asset.open(assetPath!) : openGalleryFrom
+            }
+          />
         );
       })}
     </div>
