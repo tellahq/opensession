@@ -20,6 +20,7 @@ export const MINIBAR_ITEM_IDS = [
   "databases",
   "analytics",
   "chartmogul",
+  "mcpanalytics",
   "meetings",
   "roadmap",
 ] as const;

@@ -30,6 +30,7 @@ export function summaryOf(note: MeetingNote): MeetingNoteSummary {
     attendees: note.attendees,
     gist: note.gist,
     place: note.place,
+    ...(note.avatars ? { avatars: note.avatars } : {}),
     ...(note.source ? { source: note.source } : {}),
   };
 }

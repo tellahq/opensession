@@ -185,6 +185,26 @@ integration: there is no flag and no restart.
 - `CHARTMOGUL_API_URL` points the client at a stand-in API for tests and demo
   instances.
 
+## MCP analytics (PostHog)
+
+Library → MCP analytics shows how agents use an MCP server, from the
+`$mcp_tool_call` events that PostHog's MCP analytics SDK records: sessions,
+tool calls, error rates per tool, calls over time, and session journeys (the
+first four tools each session calls, where sessions end, and which end on a
+failed call). Pick a tool to see the journeys of the sessions that called it.
+An Ask bar starts a session with the page's numbers. Like ChartMogul, there
+is no flag and no restart.
+
+- Connect it on the page with a PostHog personal API key (read access to
+  Query and Project is enough), the project ID and the region. The page
+  checks both against PostHog before keeping them.
+- They are the instance's, stored as `POSTHOG_PERSONAL_API_KEY`,
+  `POSTHOG_PROJECT_ID` and `POSTHOG_API_HOST` in the env file, so everyone
+  signed in sees the same page.
+- For a self-hosted PostHog, set `POSTHOG_API_HOST` yourself; connecting on
+  the page keeps a host that is not PostHog Cloud's.
+- Summaries are cached for five minutes per range and tool, and shared.
+
 ## WorkOS
 
 No WorkOS server ships in this repo. Add your own stdio or HTTP WorkOS MCP to

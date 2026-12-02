@@ -17,6 +17,7 @@ const APP_ROUTE_ROOTS = new Set([
   "automations",
   "catchup",
   "chartmogul",
+  "mcp-analytics",
   "connections",
   "feed",
   "goals",
