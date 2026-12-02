@@ -62,6 +62,13 @@ const ROW_BACKDROP =
   ":is(html.material-backdrop [data-new-layout] *):has([data-pane-top-row]:not([data-in-panel]) > :not(:empty))";
 const ROW_SEE_THROUGH =
   ":is(html:is(.material-backdrop, [data-material=glass]) [data-new-layout] *):has([data-pane-top-row]:not([data-in-panel]) > :not(:empty))";
+/** The same panel while no media viewer is open. Its cut-out corners are a
+ *  mask, and a mask makes a stacking context, which would keep the session
+ *  input under the viewer's scrim (LIGHTBOX_COMPOSER_SELECTOR) while the
+ *  viewer still leaves room for it. Under the scrim the corners cannot be
+ *  seen, so the cut goes while it is up. */
+const ROW_SEE_THROUGH_UNLIT =
+  ":is(html:is(.material-backdrop, [data-material=glass]):not([data-lightbox-composer]) [data-new-layout] *):has([data-pane-top-row]:not([data-in-panel]) > :not(:empty))";
 
 /** The window row's height beside the minibar, keyed on the platform the
  *  way the desktop shell places its traffic lights. */
@@ -192,7 +199,7 @@ export const appShellStyles = stylex.create({
     borderTopLeftRadius: { default: null, [NO_ROW]: paneScale.radius },
     borderTopRightRadius: { default: null, [NO_ROW]: paneScale.radius },
     ["cornerShape"]: "var(--cs)",
-    mask: { default: null, [ROW_SEE_THROUGH]: paneScale.backdropCut },
+    mask: { default: null, [ROW_SEE_THROUGH_UNLIT]: paneScale.backdropCut },
     // The gaps between pages are chrome too (lib/pane-gap-classes): a
     // split's (SessionSplit) and the side panel's (PanelGap). Each is cut out
     // the same way: the gap itself, and the two pages' inner corners at
