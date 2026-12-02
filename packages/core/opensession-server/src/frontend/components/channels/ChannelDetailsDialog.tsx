@@ -52,7 +52,7 @@ const PIN_GLYPH = <IconPin size={40} />;
 /**
  * Slack's channel details: what the channel is for (topic and description,
  * editable) and who is in it. A centered dialog on desktop, a sheet on a
- * phone. A direct message (`dmUserId`) has only its pins and files.
+ * phone. A direct or group message (`scope`) has only its pins and files.
  */
 export function ChannelDetailsDialog({
   channelId,
@@ -62,11 +62,12 @@ export function ChannelDetailsDialog({
   onClose,
   canEdit,
   onChanged,
-  dmUserId,
+  scope,
 }: {
   channelId: string;
-  /** A direct message: the other person, whose files the Files tab lists. */
-  dmUserId?: string;
+  /** A direct or group message: Slack search's `in:` for it, which the
+   *  Files tab keeps to. */
+  scope?: string;
   conversation: Pick<Conversation, "kind" | "name">;
   /** Open on this tab; null closes the dialog. */
   tab: DetailsTab | null;
@@ -82,8 +83,8 @@ export function ChannelDetailsDialog({
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const open = tab !== null;
-  const dm = dmUserId !== undefined;
-  // A direct message has no About or Members: it opens on its pins.
+  const dm = scope !== undefined;
+  // A direct or group message has no About or Members: it opens on its pins.
   const shown: DetailsTab | null =
     dm && (tab === "about" || tab === "members") ? "pins" : tab;
   const [pins, setPins] = useState<ChannelPins | null>(null);
@@ -182,7 +183,7 @@ export function ChannelDetailsDialog({
         // Slack's Files tab: what was shared here, newest first. Search keeps
         // to a direct message by the other person.
         <FileSearchResults
-          query={dm ? `in:<@${dmUserId}>` : `in:<#${channelId}>`}
+          query={scope ?? `in:<#${channelId}>`}
           sort="timestamp"
           emptyText={
             dm
