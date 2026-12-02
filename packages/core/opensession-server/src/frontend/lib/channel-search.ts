@@ -110,3 +110,20 @@ export function toggleSearchToken(query: string, token: string): string {
   const rest = all.filter((t) => t.toLowerCase() !== key);
   return (rest.length === all.length ? [...rest, token] : rest).join(" ");
 }
+
+const FROM_PERSON = /^from:<@([UW][A-Z0-9]+)>$/i;
+
+/** The person a query keeps to with Slack's `from:<@id>`, if any. */
+export function searchFromOf(query: string): string | undefined {
+  for (const t of tokens(query)) {
+    const id = FROM_PERSON.exec(t)?.[1];
+    if (id) return id.toUpperCase();
+  }
+  return undefined;
+}
+
+/** The query kept to this person's messages, or to anyone's (null). */
+export function withSearchFrom(query: string, userId: string | null): string {
+  const rest = tokens(query).filter((t) => !FROM_PERSON.test(t));
+  return (userId ? [...rest, `from:<@${userId}>`] : rest).join(" ");
+}
