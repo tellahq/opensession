@@ -1471,6 +1471,20 @@ function ConversationView({
                         <Menu.Label>Search in channel</Menu.Label>
                       </Menu.Item>
                     )}
+                    {head?.kind === "dm" && listed?.userId && (
+                      <Menu.Item
+                        onClick={() =>
+                          navigate({
+                            view: "channels",
+                            page: "search",
+                            query: `in:<@${listed.userId}>`,
+                          })
+                        }
+                      >
+                        {SEARCH_GLYPH}
+                        <Menu.Label>Search in conversation</Menu.Label>
+                      </Menu.Item>
+                    )}
                     <Menu.Item
                       onClick={() => openConversationInSlack(channelId)}
                     >

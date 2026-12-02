@@ -131,24 +131,32 @@ export function withSearchFrom(query: string, userId: string | null): string {
 const IN_TOKEN = /^in:/i;
 const IN_CHANNEL = /^in:<#([CG][A-Z0-9]+)(?:\|[^>]*)?>$/i;
 const IN_NAME = /^in:#(\S+)$/i;
+/** A direct message, by the other person: Slack's `in:<@id>`. */
+const IN_PERSON = /^in:<@([UW][A-Z0-9]+)(?:\|[^>]*)?>$/i;
 
-/** The channel a query keeps to, by Slack's `in:<#id>` or `in:#name`. */
+/** The conversation a query keeps to: a channel by Slack's `in:<#id>` or
+ *  `in:#name`, a direct message by `in:<@person>`. */
 export function searchInOf(
   query: string,
-): { id: string } | { name: string } | undefined {
+): { id: string } | { name: string } | { person: string } | undefined {
   for (const t of tokens(query)) {
     const id = IN_CHANNEL.exec(t)?.[1];
     if (id) return { id: id.toUpperCase() };
+    const person = IN_PERSON.exec(t)?.[1];
+    if (person) return { person: person.toUpperCase() };
     const name = IN_NAME.exec(t)?.[1];
     if (name) return { name: name.toLowerCase() };
   }
   return undefined;
 }
 
-/** The query kept to this channel, or to every conversation (null). */
-export function withSearchIn(query: string, channelId: string | null): string {
+/** The query kept to one channel (its id) or one person's direct message
+ *  (their user id), or to every conversation (null). */
+export function withSearchIn(query: string, id: string | null): string {
   const rest = tokens(query).filter((t) => !IN_TOKEN.test(t));
-  return (channelId ? [...rest, `in:<#${channelId}>`] : rest).join(" ");
+  if (!id) return rest.join(" ");
+  const token = /^[UW]/i.test(id) ? `in:<@${id}>` : `in:<#${id}>`;
+  return [...rest, token].join(" ");
 }
 
 /** A query as the Search field shows it: the words, with the person and
@@ -162,7 +170,10 @@ export function splitSearchQuery(query: string): SearchFieldParts {
   const text: string[] = [];
   const filters: string[] = [];
   for (const t of tokens(query))
-    (FROM_PERSON.test(t) || IN_CHANNEL.test(t) ? filters : text).push(t);
+    (FROM_PERSON.test(t) || IN_CHANNEL.test(t) || IN_PERSON.test(t)
+      ? filters
+      : text
+    ).push(t);
   return { text: text.join(" "), filters };
 }
 
@@ -172,7 +183,8 @@ export function joinSearchQuery(text: string, filters: readonly string[]) {
 }
 
 /** A past search as the Recent list reads it: its words, then the person
- *  and channel filters by name ("launch in #design from Ada"). An id with
+ *  and conversation filters by name ("launch in #design from Ada", "plan
+ *  with Ada"). An id with
  *  no name yet reads as "someone" or "a channel". */
 export function searchLabel(
   query: string,
@@ -185,6 +197,11 @@ export function searchLabel(
     const person = FROM_PERSON.exec(filter)?.[1];
     if (person) {
       words.push(`from ${personName(person.toUpperCase()) ?? "someone"}`);
+      continue;
+    }
+    const dm = IN_PERSON.exec(filter)?.[1];
+    if (dm) {
+      words.push(`with ${personName(dm.toUpperCase()) ?? "someone"}`);
       continue;
     }
     const channel = IN_CHANNEL.exec(filter)?.[1];

@@ -122,3 +122,20 @@ test("clearing filters keeps the words", () => {
   expect(hasSearchFilters("launch plan")).toBe(false);
   expect(withoutSearchFilters("from:me")).toBe("");
 });
+
+test("the In filter keeps to a direct message by the other person", () => {
+  expect(withSearchIn("launch", "U123")).toBe("launch in:<@U123>");
+  expect(withSearchIn("launch in:<#C1>", "U123")).toBe("launch in:<@U123>");
+  expect(searchInOf("launch in:<@u123>")).toEqual({ person: "U123" });
+  expect(splitSearchQuery("plan in:<@U123>")).toEqual({
+    text: "plan",
+    filters: ["in:<@U123>"],
+  });
+  expect(
+    searchLabel(
+      "plan in:<@U123>",
+      () => undefined,
+      (id) => (id === "U123" ? "Ada" : undefined),
+    ),
+  ).toBe("plan with Ada");
+});

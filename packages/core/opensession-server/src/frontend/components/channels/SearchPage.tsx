@@ -138,7 +138,12 @@ export function SearchPage({
       (id) => payload?.conversations.find((c) => c.id === id)?.name,
       (id) => {
         const person = people.find((p) => p.id === id);
-        return person?.realName || person?.name;
+        return (
+          person?.realName ||
+          person?.name ||
+          payload?.conversations.find((c) => c.kind === "dm" && c.userId === id)
+            ?.name
+        );
       },
     );
 
@@ -470,11 +475,23 @@ function SearchFilters({
   );
 }
 
-/** Every conversation, as the In list's first row. */
-const EVERYWHERE = { id: "", name: "Anywhere" };
+/** A place the In filter keeps to: a channel by its id, or a direct
+ *  message by the other person's id, as Slack's search takes them. */
+interface SearchPlace {
+  id: string;
+  name: string;
+  dm?: boolean;
+}
 
-/** Slack's In filter: one channel's messages, picked from the channels you
- *  are in. Slack's search takes `in:` for channels, not DMs. */
+/** Every conversation, as the In list's first row. */
+const EVERYWHERE: SearchPlace = { id: "", name: "Anywhere" };
+
+function placeLabel(place: SearchPlace): string {
+  return place.id && !place.dm ? `#${place.name}` : place.name;
+}
+
+/** Slack's In filter: one channel's or one direct message's messages,
+ *  picked from your conversations. */
 function InFilter({
   query,
   onChange,
@@ -483,30 +500,46 @@ function InFilter({
   onChange: (query: string) => void;
 }) {
   const { payload } = useSlackConversations();
-  const channels = (payload?.conversations ?? [])
+  const conversations = payload?.conversations ?? [];
+  const channels: SearchPlace[] = conversations
     .filter((c) => c.kind === "channel" || c.kind === "private")
     .map((c) => ({ id: c.id, name: c.name }))
     .sort((a, b) => a.name.localeCompare(b.name));
+  const dms: SearchPlace[] = conversations
+    .flatMap((c) =>
+      c.kind === "dm" && c.userId
+        ? [{ id: c.userId, name: c.name, dm: true }]
+        : [],
+    )
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const places = [...channels, ...dms];
   const scope = searchInOf(query);
   const picked = scope
-    ? channels.find((c) =>
-        "id" in scope ? c.id === scope.id : c.name.toLowerCase() === scope.name,
+    ? places.find((place) =>
+        "person" in scope
+          ? place.dm && place.id === scope.person
+          : !place.dm &&
+            ("id" in scope
+              ? place.id === scope.id
+              : place.name.toLowerCase() === scope.name),
       )
     : undefined;
   const label = picked
-    ? `#${picked.name}`
+    ? placeLabel(picked)
     : scope && "name" in scope
       ? `#${scope.name}`
-      : "a channel";
+      : scope && "person" in scope
+        ? "a direct message"
+        : "a channel";
   return (
     <Combobox.Root
-      items={[EVERYWHERE, ...channels]}
+      items={[EVERYWHERE, ...places]}
       value={picked ?? EVERYWHERE}
       autoHighlight
-      itemToStringLabel={(channel: { id: string; name: string }) =>
-        channel.name
+      itemToStringLabel={(place: SearchPlace) => place.name}
+      isItemEqualToValue={(item, current) =>
+        item.id === current.id && item.dm === current.dm
       }
-      isItemEqualToValue={(item, current) => item.id === current.id}
       onValueChange={(next) => {
         if (next) onChange(withSearchIn(query, next.id || null));
       }}
@@ -527,13 +560,16 @@ function InFilter({
         {scope ? `In ${label}` : "In"}
       </Combobox.ButtonTrigger>
       <Combobox.Popup
-        searchPlaceholder="Find a channel"
-        searchLabel="Find a channel"
-        emptyText="No channel matches"
+        searchPlaceholder="Find a conversation"
+        searchLabel="Find a conversation"
+        emptyText="No conversation matches"
       >
-        {(channel: { id: string; name: string }) => (
-          <Combobox.Item key={channel.id || "anywhere"} value={channel}>
-            {channel.id ? `#${channel.name}` : channel.name}
+        {(place: SearchPlace) => (
+          <Combobox.Item
+            key={`${place.dm ? "dm" : "c"}:${place.id || "anywhere"}`}
+            value={place}
+          >
+            {placeLabel(place)}
           </Combobox.Item>
         )}
       </Combobox.Popup>
