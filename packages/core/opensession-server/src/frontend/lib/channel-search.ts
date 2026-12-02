@@ -195,3 +195,27 @@ export function searchLabel(
   }
   return words.join(" ");
 }
+
+/** The one-tap filters' modifiers, as the Search page toggles them. */
+const TOGGLE_TOKENS = new Set(["from:me", "has:link", "is:thread"]);
+
+function isFilterToken(t: string): boolean {
+  return (
+    DATE_TOKEN.test(t) ||
+    FROM_PERSON.test(t) ||
+    IN_TOKEN.test(t) ||
+    TOGGLE_TOKENS.has(t.toLowerCase())
+  );
+}
+
+/** Whether any of the Search page's filters is on. */
+export function hasSearchFilters(query: string): boolean {
+  return tokens(query).some(isFilterToken);
+}
+
+/** The query with every filter taken off, the words kept. */
+export function withoutSearchFilters(query: string): string {
+  return tokens(query)
+    .filter((t) => !isFilterToken(t))
+    .join(" ");
+}

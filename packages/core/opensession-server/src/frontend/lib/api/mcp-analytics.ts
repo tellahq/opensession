@@ -92,3 +92,82 @@ export async function disconnectMcpAnalytics(): Promise<McpAnalyticsStatus> {
     label: "Could not disconnect PostHog",
   });
 }
+
+// ── Charts: standard ones and those sessions saved, and the dashboard ──
+
+export type McpChartKind = "line" | "bar" | "table";
+export type McpChartFormat = "number" | "percent" | "duration_ms";
+
+export interface McpChart {
+  id: string;
+  title: string;
+  description: string;
+  kind: McpChartKind;
+  format: McpChartFormat;
+  query: string;
+  standard: boolean;
+  createdBy: string | null;
+  createdAt: string | null;
+  sessionId: string | null;
+}
+
+/** Numbers stay numbers, nothing is null, everything else is text (the
+ *  server normalises every cell). */
+export type McpChartCell = string | number | null;
+
+export interface McpChartData {
+  columns: string[];
+  rows: McpChartCell[][];
+  truncated: boolean;
+  fetchedAt: string;
+}
+
+export interface McpCharts {
+  charts: McpChart[];
+  /** Chart ids on the dashboard, in order. */
+  dashboard: string[];
+}
+
+export async function fetchMcpCharts(): Promise<McpCharts> {
+  return request<McpCharts>("/mcp-analytics/charts", {
+    label: "Failed to load charts",
+  });
+}
+
+export async function fetchMcpChartData(
+  id: string,
+  range: McpAnalyticsRange,
+  options: { refresh?: boolean } = {},
+): Promise<McpChartData> {
+  const params = new URLSearchParams({ range });
+  if (options.refresh) params.set("refresh", "1");
+  return request<McpChartData>(
+    `/mcp-analytics/charts/${encodeURIComponent(id)}/data?${params}`,
+    { label: "Failed to load the chart" },
+  );
+}
+
+export async function pinMcpChart(
+  id: string,
+  pinned: boolean,
+): Promise<{ dashboard: string[] }> {
+  return request<{ dashboard: string[] }>(
+    `/mcp-analytics/charts/${encodeURIComponent(id)}/pin`,
+    {
+      method: "POST",
+      body: { pinned },
+      label: pinned
+        ? "Could not add the chart to the dashboard"
+        : "Could not remove the chart",
+    },
+  );
+}
+
+export async function deleteMcpChart(
+  id: string,
+): Promise<{ dashboard: string[] }> {
+  return request<{ dashboard: string[] }>(
+    `/mcp-analytics/charts/${encodeURIComponent(id)}`,
+    { method: "DELETE", label: "Could not delete the chart" },
+  );
+}

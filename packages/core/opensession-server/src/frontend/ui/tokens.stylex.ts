@@ -400,6 +400,9 @@ export const motion = stylex.defineConsts({
   breath: "2s",
   breathEase: "cubic-bezier(0.4, 0, 0.6, 1)",
   ghostDelay: "180ms",
+  /** How long the pointer rests on a message before its action row fades
+   *  in: sweeping across the transcript lights nothing up. */
+  hoverIntent: "120ms",
   /** A toast settling into its stack: a long, soft ease-out. */
   toastEase: "cubic-bezier(0.23, 1, 0.32, 1)",
   /** How far a toast rises and grows as it arrives and leaves. */
@@ -1010,6 +1013,7 @@ export const tint = stylex.defineConsts({
   faint10: "color-mix(in oklab, var(--text-faint) 10%, transparent)",
   faint35: "color-mix(in oklab, var(--text-faint) 35%, transparent)",
   faint60: "color-mix(in oklab, var(--text-faint) 60%, transparent)",
+  faint75: "color-mix(in oklab, var(--text-faint) 75%, transparent)",
   tooltipFg60: "color-mix(in oklab, var(--tooltip-fg) 60%, transparent)",
   tooltipFg70: "color-mix(in oklab, var(--tooltip-fg) 70%, transparent)",
   tooltipFg75: "color-mix(in oklab, var(--tooltip-fg) 75%, transparent)",
