@@ -37,6 +37,7 @@ import {
   yDocJSON,
   type PreservedBlocks,
 } from "./model";
+import { merge3 } from "./merge";
 import type { DocsService } from "./service";
 
 const SAVE_DEBOUNCE_MS = 700;
@@ -46,6 +47,8 @@ const ROOM_GRACE_MS = 30_000;
 const FROM_FILE = Symbol("docs-file");
 /** Marks a link rewrite after a move: an edit, saved like one. */
 const LINK_REWRITE = Symbol("docs-link-rewrite");
+/** Marks a file change merged with unsaved edits: saved like an edit. */
+const MERGED_FILE = Symbol("docs-merged-file");
 
 export interface CollabTransport {
   send(connId: string, data: Uint8Array): void;
@@ -122,6 +125,7 @@ export class DocsCollab {
     service.hooks = {
       onExternalWrite: (space, path, markdown) =>
         this.applyExternal(space, path, markdown),
+      flushOpen: (space, path) => this.flush(space, [path]),
       onLinkRewrite: (space, path, edit) => this.rewrite(space, path, edit),
       onMove: (space, from, to) => this.move(space, from, to),
       handOff: (space, paths, write, commit) =>
@@ -151,9 +155,14 @@ export class DocsCollab {
   private async saveState(room: Room) {
     const file = this.statePath(room.space, room.path);
     await mkdir(join(this.stateDir, room.space), { recursive: true });
-    const tmp = `${file}.tmp`;
+    // A save and a change from outside can store the state at once: each
+    // writes its own temporary file, so neither renames the other's away.
+    const tmp = `${file}.${randomUUID()}.tmp`;
     await writeFile(tmp, Y.encodeStateAsUpdate(room.doc));
-    await rename(tmp, file);
+    await rename(tmp, file).catch(async (error: unknown) => {
+      await rm(tmp, { force: true });
+      throw error;
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -605,11 +614,26 @@ export class DocsCollab {
     const room = this.rooms.get(roomKey(space, path));
     if (!room || room.closed) return;
     void room.ready.then(() => {
-      if (markdown === room.lastWritten) return;
-      const page = loadMarkdown(markdown);
-      applyDocToYDoc(room.doc, page, FROM_FILE);
-      room.preserved = page.preserved;
+      if (room.closed || markdown === room.lastWritten) return;
+      // Edits not saved yet are merged with the file, not replaced by it.
+      // Runs in one tick, so no edit lands between reading and applying.
+      const current = toMarkdown(
+        yDocJSON(room.doc),
+        yDocFrontmatter(room.doc),
+        room.preserved,
+      );
+      const merged =
+        room.lastWritten === null || current === room.lastWritten
+          ? markdown
+          : merge3(room.lastWritten, current, markdown).text;
+      const page = loadMarkdown(merged);
       room.lastWritten = markdown;
+      room.preserved = page.preserved;
+      applyDocToYDoc(
+        room.doc,
+        page,
+        merged === markdown ? FROM_FILE : MERGED_FILE,
+      );
       void this.saveState(room).catch(() => {});
     });
   }

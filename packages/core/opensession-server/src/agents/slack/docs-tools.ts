@@ -59,6 +59,11 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
     return withExt;
   };
 
+  // What this run last read of each page, so a write merges with what
+  // people typed since instead of overwriting it.
+  const lastRead = new Map<string, string>();
+  const readKey = (space: string, path: string) => `${space}:${path}`;
+
   const tools = [
     tool(
       "list_pages",
@@ -130,6 +135,7 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
         try {
           const space = pickSpace(args.space);
           const page = await docs.call("read", space, pagePath(args.path));
+          lastRead.set(readKey(space, page.path), page.markdown);
           return text(
             `${space}:${page.path} (${pageLink(space, page.path)})\n\n${page.markdown}`,
           );
@@ -142,7 +148,7 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
     ),
     tool(
       "write_page",
-      "Replace a page's whole Markdown, or create the page at that path. Read it first and keep what you are not changing, frontmatter included: people may be editing it, and they see the new text as soon as it is written. Each write is one version in the page's history.",
+      "Replace a page's whole Markdown, or create the page at that path. Read it first and keep what you are not changing, frontmatter included: people may be editing it, and they see the new text as soon as it is written. What people changed since your read is merged in; if they changed the same lines, the write fails and you read again. Each write is one version in the page's history.",
       {
         space: spaceArg,
         path: z
@@ -164,14 +170,17 @@ export function createDocsMcpServer(ctx: DocsToolContext) {
       }) => {
         try {
           const space = pickSpace(args.space);
+          const path = pagePath(args.path);
           const page = await docs.call(
             "writePage",
             space,
-            pagePath(args.path),
+            path,
             args.markdown,
             author,
             args.summary,
+            lastRead.get(readKey(space, path)),
           );
+          lastRead.set(readKey(space, page.path), page.markdown);
           return text(
             `Saved ${space}:${page.path}. People open it at ${pageLink(space, page.path)}.`,
           );

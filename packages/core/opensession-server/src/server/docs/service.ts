@@ -58,6 +58,7 @@ import type {
   DocsTreeEntry,
   DocsTrashEntry,
 } from "../../shared/docs/types";
+import { merge3 } from "./merge";
 import { loadMarkdown, plainText, toMarkdown } from "./model";
 import { WELCOME_PAGES } from "./welcome";
 
@@ -105,6 +106,9 @@ interface SpaceState {
 export interface DocsServiceHooks {
   /** A page's file changed outside its live room (or the room is closed). */
   onExternalWrite?: (space: string, path: string, markdown: string) => void;
+  /** Write a live room's unsaved edits to the page's file, so a read or a
+   *  write from outside the room starts from what people see. */
+  flushOpen?: (space: string, path: string) => Promise<void>;
   /**
    * A move rewrote links in this page. An open page applies `edit` to its
    * live state, so edits not saved yet are kept, and saves the result.
@@ -555,6 +559,7 @@ export class DocsService {
     if (!isPagePath(clean)) throw new DocsError("Not a page.");
     await this.ensureSpace(space);
     await this.maybeSync(space);
+    await this.hooks.flushOpen?.(space, clean);
     let markdown: string;
     let updatedAt: number;
     try {
@@ -1059,12 +1064,31 @@ export class DocsService {
     markdown: string,
     author?: DocsAuthor,
     message?: string,
+    /** The page as the writer read it. Edits made since then are merged
+     *  in, not overwritten; a write that changes the same lines fails. */
+    base?: string,
   ): Promise<DocsPage> {
     await this.flushCommits(space);
     const clean = normalizeDocPath(path);
     if (!isPagePath(clean)) throw new DocsError("Not a page.");
     await this.ensureSpace(space);
+    if (base !== undefined) await this.hooks.flushOpen?.(space, clean);
+    let written = markdown;
     await this.exclusive(space, async () => {
+      if (base !== undefined) {
+        const current = await readFile(this.abs(space, clean), "utf8").catch(
+          () => null,
+        );
+        if (current !== null && current !== base) {
+          const merged = merge3(base, current, markdown);
+          if (merged.conflicts)
+            throw new DocsError(
+              "The page changed where you edited it since you read it. Read it again and reapply your change.",
+              409,
+            );
+          written = merged.text;
+        }
+      }
       // A new page at an exact path would adopt a plain folder of that
       // name as its subpages, or share one with a page spelled `.MD`.
       if (!(await this.exists(space, clean))) {
@@ -1074,7 +1098,7 @@ export class DocsService {
           if (other !== clean && (await this.exists(space, other)))
             throw new DocsError("A page already has this name.", 409);
       }
-      await this.writeAtomic(this.abs(space, clean), markdown);
+      await this.writeAtomic(this.abs(space, clean), written);
       await this.reindex(space, clean);
       await this.commitNow(
         space,
@@ -1082,7 +1106,7 @@ export class DocsService {
         author,
       );
     });
-    this.hooks.onExternalWrite?.(space, clean, markdown);
+    this.hooks.onExternalWrite?.(space, clean, written);
     return this.read(space, clean);
   }
 
