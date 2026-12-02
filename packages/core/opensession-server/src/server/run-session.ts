@@ -3331,12 +3331,16 @@ async function runSessionPromptInner(
     if (memoryContext) prompt = `${memoryContext}\n\n${prompt}`;
   }
 
-  // Where the company is going (Library → Roadmap), so the agent can weigh
-  // its work against it. Sent when it changed since this session last saw
+  // Where the company is going (Library → Roadmap), and the plan of the
+  // product whose repository this is, so the agent can weigh its work
+  // against it. Sent when it changed since this session last saw
   // it, not every turn. Not for automation or Plain discussion runs, whose
   // replies can reach outside the team.
   if (!isAutomationSession && !session.plainDiscussionId) {
-    const roadmapNote = await roadmapNoteForTurn(session.id);
+    const roadmapNote = await roadmapNoteForTurn(
+      session.id,
+      session.mode === "scratch" ? [] : await sessionRepoIds(session),
+    );
     if (roadmapNote)
       prompt = `${wrapContext(roadmapNote, "roadmap")}\n\n${prompt}`;
   }

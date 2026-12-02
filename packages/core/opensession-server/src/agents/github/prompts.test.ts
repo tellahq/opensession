@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { PrDetails } from "../../server/pr-info";
 import {
   buildAutoFixPrompt,
+  buildChangeReviewPrompt,
   buildFollowupMentionPrompt,
   buildIssuePrompt,
   buildMentionPrompt,
@@ -355,5 +356,34 @@ describe("teammate-started prompts and public thread text", () => {
     expect(teammate).not.toContain("NOT on the trusted team");
     // Missing trust information fails closed.
     expect(buildIssuePrompt(base)).toContain("NOT on the trusted team");
+  });
+});
+
+describe("change review prompt", () => {
+  test("is the PR reviewer pointed at the session's own diff", () => {
+    const prompt = buildChangeReviewPrompt({
+      base: "TEAM REVIEW PROMPT",
+      baseRef: "origin/main",
+      focus: "the cache invalidation",
+      learnedRules: "## Learned calibration\n- (focus) check retries",
+    });
+    expect(prompt.startsWith("TEAM REVIEW PROMPT")).toBe(true);
+    expect(prompt).toContain("git diff --find-renames origin/main...HEAD");
+    expect(prompt).toContain("git diff HEAD");
+    expect(prompt).toContain("git status --short");
+    expect(prompt).toContain("the cache invalidation");
+    expect(prompt).toContain("check retries");
+    expect(prompt).toContain("Read only");
+    expect(prompt).toContain("**Verdict:**");
+    expect(prompt).toContain("use `main` instead");
+    expect(prompt).not.toContain("Other sessions edit this checkout");
+  });
+
+  test("leaves the focus section out when none is given", () => {
+    const prompt = buildChangeReviewPrompt({
+      base: "B",
+      baseRef: "origin/main",
+    });
+    expect(prompt).not.toContain("look especially at");
   });
 });

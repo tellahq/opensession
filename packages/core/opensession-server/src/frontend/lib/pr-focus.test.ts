@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { dedupeTargets, matchFocusTarget, type PrTarget } from "./pr-focus";
+import {
+  dedupeTargets,
+  matchFocusTarget,
+  targetPrRef,
+  type PrTarget,
+} from "./pr-focus";
 
 /** The panel's own shape: a primary repo tab plus branch-keyed PR tabs. */
 function targets(): PrTarget[] {
@@ -116,5 +121,44 @@ describe("dedupeTargets", () => {
 
   test("a repo tab never collides with a branch-keyed one", () => {
     expect(dedupeTargets(targets())).toHaveLength(4);
+  });
+});
+
+describe("targetPrRef", () => {
+  const refs = [
+    { repo: "acme/app", branch: "main-work", source: "primary", number: 1 },
+    { repo: "acme/api", branch: "feature", source: "attached", number: 2 },
+    { repo: "acme/app", branch: "side", source: "discovered", number: 3 },
+  ];
+
+  test("matches branch-keyed targets on repo and branch", () => {
+    expect(
+      targetPrRef(
+        { key: "x", repo: "acme/app", branch: "side", label: "x" },
+        refs,
+      )?.number,
+    ).toBe(3);
+  });
+
+  test("matches repo targets to the PR of their own source", () => {
+    expect(
+      targetPrRef(
+        { key: "acme/app", repo: "acme/app", primary: true, label: "app" },
+        refs,
+      )?.number,
+    ).toBe(1);
+    expect(
+      targetPrRef({ key: "acme/api", repo: "acme/api", label: "api" }, refs)
+        ?.number,
+    ).toBe(2);
+  });
+
+  test("is undefined when the session has no PR for the target", () => {
+    expect(
+      targetPrRef({ key: "acme/web", repo: "acme/web", label: "web" }, refs),
+    ).toBeUndefined();
+    expect(
+      targetPrRef({ key: "acme/app", repo: "acme/app", label: "app" }, []),
+    ).toBeUndefined();
   });
 });

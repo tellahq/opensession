@@ -1134,6 +1134,7 @@ function turnSpawnedThreads(
     const name = entry.toolName || "";
     if (
       !name.includes("spawn_task") &&
+      !name.includes("request_review") &&
       !name.includes("create_session") &&
       !name.includes("create_goal") &&
       name.toLowerCase() !== "mcp_call"

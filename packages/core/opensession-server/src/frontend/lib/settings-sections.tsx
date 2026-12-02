@@ -111,6 +111,9 @@ interface SettingsSection {
    *  scrolled to it. Its key stays a route, a palette entry and a search
    *  hit, so nothing that pointed at it breaks. */
   page?: SettingsSectionKey;
+  /** The organization's to change, so only an Owner or Admin sees it
+   *  (server/roles.ts; routes/admin-gate.ts refuses a Member's writes). */
+  adminOnly?: true;
 }
 
 export const SECTIONS: SettingsSection[] = [
@@ -152,6 +155,7 @@ export const SECTIONS: SettingsSection[] = [
     label: "Workspace apps and servers",
     scope: "personal",
     page: "connections",
+    adminOnly: true,
     icon: <IconHome />,
     tone: "gray",
   },
@@ -190,6 +194,7 @@ export const SECTIONS: SettingsSection[] = [
     scope: "organization",
     icon: <IconHome />,
     tone: "gray",
+    adminOnly: true,
   },
   {
     key: "members",
@@ -211,6 +216,7 @@ export const SECTIONS: SettingsSection[] = [
     scope: "organization",
     icon: <IconProviders />,
     tone: "pink",
+    adminOnly: true,
   },
   {
     key: "library",
@@ -232,6 +238,7 @@ export const SECTIONS: SettingsSection[] = [
     scope: "server",
     icon: <IconBox />,
     tone: "orange",
+    adminOnly: true,
   },
   {
     key: "server",
@@ -239,6 +246,7 @@ export const SECTIONS: SettingsSection[] = [
     scope: "server",
     icon: <IconServer />,
     tone: "teal",
+    adminOnly: true,
   },
   {
     key: "sandboxes",
@@ -247,6 +255,7 @@ export const SECTIONS: SettingsSection[] = [
     page: "machines",
     icon: <IconBox />,
     tone: "orange",
+    adminOnly: true,
   },
   {
     key: "runners",
@@ -255,6 +264,7 @@ export const SECTIONS: SettingsSection[] = [
     page: "machines",
     icon: <IconServer />,
     tone: "indigo",
+    adminOnly: true,
   },
   {
     key: "ingress",
@@ -263,6 +273,7 @@ export const SECTIONS: SettingsSection[] = [
     page: "server",
     icon: <IconGlobe />,
     tone: "sky",
+    adminOnly: true,
   },
   {
     key: "storage",
@@ -271,6 +282,7 @@ export const SECTIONS: SettingsSection[] = [
     page: "server",
     icon: <IconArchive />,
     tone: "teal",
+    adminOnly: true,
   },
   {
     key: "deploys",
@@ -279,6 +291,7 @@ export const SECTIONS: SettingsSection[] = [
     page: "server",
     icon: <IconRocket />,
     tone: "pink",
+    adminOnly: true,
   },
   {
     key: "automations",
@@ -311,6 +324,7 @@ export const SECTIONS: SettingsSection[] = [
     page: "server",
     icon: <IconFileText2 />,
     tone: "indigo",
+    adminOnly: true,
   },
   {
     key: "papercuts",
@@ -319,6 +333,7 @@ export const SECTIONS: SettingsSection[] = [
     page: "server",
     icon: <IconBandAid />,
     tone: "orange",
+    adminOnly: true,
   },
 ];
 
@@ -336,6 +351,14 @@ export function pageOf(key: SettingsSectionKey): SettingsSectionKey {
 
 /** What a page shows, top to bottom: its own panel when it has one, then
  *  its parts in table order. */
+/** Whether a section, or the page it is part of, is an admin's to change. */
+export function isAdminOnlySection(key: SettingsSectionKey): boolean {
+  const page = pageOf(key);
+  return SECTIONS.some(
+    (entry) => (entry.key === key || entry.key === page) && entry.adminOnly,
+  );
+}
+
 export function pageParts(page: SettingsSectionKey): SettingsSectionKey[] {
   return [
     ...(PART_ONLY_PAGES.has(page) ? [] : [page]),
@@ -368,18 +391,23 @@ export type SettingsPaletteAction = {
  * top-level routes and their own palette entries already, and a second row
  * pointing at the same place is noise.
  */
-export function settingsPaletteActions(): SettingsPaletteAction[] {
-  return SECTIONS.filter((section) => !TOOL_SECTIONS.has(section.key)).map(
-    (section) => ({
-      // Prefixed so these cannot collide with the palette's own ids (several
-      // sections share a name with a tool view or a top-level action).
-      id: `settings-${section.key}`,
-      label: section.label,
-      description: `Settings · ${scopeLabel(section.scope)}`,
-      category: "Navigate" as const,
-      keywords: SETTINGS_KEYWORDS[section.key] ?? [],
-      icon: React.cloneElement(section.icon, { size: PALETTE_ICON_SIZE }),
-      section: section.key,
-    }),
-  );
+export function settingsPaletteActions(
+  /** The viewer manages the organization; a Member is not offered the
+   *  admin-only sections. */
+  manages = true,
+): SettingsPaletteAction[] {
+  return SECTIONS.filter(
+    (section) =>
+      !TOOL_SECTIONS.has(section.key) && (manages || !section.adminOnly),
+  ).map((section) => ({
+    // Prefixed so these cannot collide with the palette's own ids (several
+    // sections share a name with a tool view or a top-level action).
+    id: `settings-${section.key}`,
+    label: section.label,
+    description: `Settings · ${scopeLabel(section.scope)}`,
+    category: "Navigate" as const,
+    keywords: SETTINGS_KEYWORDS[section.key] ?? [],
+    icon: React.cloneElement(section.icon, { size: PALETTE_ICON_SIZE }),
+    section: section.key,
+  }));
 }

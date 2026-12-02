@@ -1,4 +1,5 @@
 import { Input } from "../ui/input";
+import { useManagesOrganization } from "./UserPicker";
 import { IntegrationsSection } from "./settings/IntegrationsSection";
 import { GITHUB_APP_GRANT_PERMISSIONS } from "../../shared/github-app-permissions";
 import React, {
@@ -397,6 +398,7 @@ interface McpOauthStatus {
  * Your own sign-ins and keychain are the parts above it.
  */
 export function Connections() {
+  const managesOrganization = useManagesOrganization();
   const [data, setData] = useState<ConnectionsData | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
@@ -536,6 +538,10 @@ export function Connections() {
       setRemoveError(errorMessage(cause, `Could not update ${server.name}`));
     }
   }
+
+  // The workspace's apps and servers are an admin's to change; a Member's
+  // Connections is their own accounts and keychain, the parts above.
+  if (!managesOrganization) return null;
 
   return (
     <SettingsPanel>
