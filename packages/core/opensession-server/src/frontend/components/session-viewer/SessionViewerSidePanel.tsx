@@ -291,6 +291,7 @@ export function SessionViewerSidePanel({
                   onReviewChange={summary.onReviewChange}
                   prReviewRequested={summary.prReviewRequested}
                   running={summary.running}
+                  hideUncommitted
                   workspacePreparing={summary.workspacePreparing}
                   send={summaryRuntime.send}
                   refreshTick={summaryRuntime.refreshTick}

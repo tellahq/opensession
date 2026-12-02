@@ -191,6 +191,7 @@ export function ThreadPanelView({
               send={send}
               close={() => {}}
               hideCollaborators
+              hideUncommitted
             />
           </section>
         )}
