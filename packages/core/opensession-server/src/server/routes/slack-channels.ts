@@ -2602,6 +2602,18 @@ function demoHistory(channelId: string): any[] {
       reactions: [],
       event: "renamed the channel from #design-team to #design",
     });
+  // …and given a topic with a link, which draws as one.
+  if (channelId === "CDEMO0001")
+    history.splice(1, 0, {
+      ts: `${now - 86400 - 7100}.000100`,
+      text: "",
+      userName: "Grace Hopper",
+      userId: "UDEMOGRACE",
+      isBot: false,
+      reactions: [],
+      event:
+        "set the channel topic: Crit is Thursday at 2, notes in [the crit doc](https://example.test/crit)",
+    });
   // Four people joined #general today, folded into one dim line.
   if (channelId === "CDEMO0003")
     history.push(

@@ -81,7 +81,7 @@ import { useCustomEmoji } from "../../lib/custom-emoji";
 import type { EmojiEntry } from "../../lib/emoji";
 import { PersonPopover } from "./PersonCard";
 import { RichAttachments, RichBlocks } from "./RichContent";
-import { SlackText } from "./SlackText";
+import { SlackInlineText, SlackText } from "./SlackText";
 import { huddleLength } from "../../../shared/slack-huddle";
 
 const JUMP_GLYPH = <IconArrowRight size={22} />;
@@ -636,7 +636,7 @@ export function ChannelMessageRow({
               <span {...stylex.props(styles.joinedName)}>
                 {message.userName}
               </span>{" "}
-              {message.event}
+              <SlackInlineText text={message.event} />
               {/[.!?]$/.test(message.event) ? "" : "."}
             </span>
           ) : message.joined ? (

@@ -334,6 +334,8 @@ export async function messageConverter(
           )
         : undefined;
     const render = (markup: string) => renderSlackText(markup, emojify, groups);
+    // A topic or description may carry links, mentions and emoji.
+    const eventLine = event ? await render(event) : undefined;
     // An app's own layout replaces its text, which is only the fallback.
     const blocks = hasLayoutBlocks(m.blocks)
       ? await richBlocks(m.blocks, render)
@@ -391,7 +393,7 @@ export async function messageConverter(
       ...(m.subtype === "thread_broadcast" ? { broadcast: true } : {}),
       ...(huddle ? { huddle } : {}),
       ...(joined ? { joined: true } : {}),
-      ...(event ? { event } : {}),
+      ...(eventLine ? { event: eventLine } : {}),
     };
     // User-first: app-relayed posts carry BOTH user and bot_id (a person's
     // own message via an app); the person wins, or their posts render as
