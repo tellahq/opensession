@@ -7,6 +7,7 @@ import {
   searchFromOf,
   searchInOf,
   splitSearchQuery,
+  searchLabel,
   joinSearchQuery,
   withSearchIn,
   withSearchFrom,
@@ -94,4 +95,20 @@ test("the field shows the words, the chips keep the ids", () => {
     "deploy from:<@U1> in:<#C2>",
   );
   expect(joinSearchQuery("", [])).toBe("");
+});
+
+test("a past search reads with names, not ids", () => {
+  const channels = new Map([["C2", "design"]]);
+  const people = new Map([["U1", "Ada Lovelace"]]);
+  const label = (q: string) =>
+    searchLabel(
+      q,
+      (id) => channels.get(id),
+      (id) => people.get(id),
+    );
+  expect(label("launch from:<@U1> in:<#C2>")).toBe(
+    "launch from Ada Lovelace in #design",
+  );
+  expect(label("in:<#C9> from:<@U9>")).toBe("in a channel from someone");
+  expect(label("launch has:link")).toBe("launch has:link");
 });
