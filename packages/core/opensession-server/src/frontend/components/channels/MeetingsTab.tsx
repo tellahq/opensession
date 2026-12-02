@@ -42,6 +42,7 @@ import {
   IconArrowRight,
   IconArrowUpRight,
   IconHeadphones,
+  IconNote,
   IconX,
 } from "../icons";
 import { MarkdownBody } from "../MarkdownBody";
@@ -56,40 +57,68 @@ const styles = stylex.create({
     overflowY: "auto",
     padding: { default: space.s12, [media.phone]: space.s8 },
   },
+  // A list page's column, so a time is not a window's width from its title.
+  tabColumn: {
+    marginInline: "auto",
+    width: "100%",
+    maxWidth: geometry.pageNarrow,
+  },
+  days: { display: "flex", flexDirection: "column", gap: space.s20 },
+  dayLabel: {
+    margin: 0,
+    marginBottom: space.s4,
+    paddingInline: space.s8,
+    fontSize: text.meta,
+    fontWeight: weight.strong,
+    color: color.faint,
+  },
   rows: {
     margin: 0,
     padding: 0,
     listStyle: "none",
     display: "flex",
     flexDirection: "column",
-    gap: space.s2,
   },
   row: {
-    flexDirection: "column",
-    gap: space.s4,
+    gap: space.s12,
     borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
-    paddingInline: space.s12,
-    paddingBlock: space.s10,
+    paddingInline: space.s8,
+    paddingBlock: space.s8,
     minHeight: { default: null, [media.phone]: controlHeight.touch },
   },
   rowSelected: { backgroundColor: color.selected },
-  rowHead: {
-    display: "flex",
-    width: "100%",
-    minWidth: 0,
-    alignItems: "baseline",
-    gap: space.s12,
+  tile: {
+    display: "grid",
+    placeItems: "center",
+    flexShrink: 0,
+    width: space.s32,
+    height: space.s32,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.hover,
+    color: color.dim,
   },
-  rowTitle: {
+  rowText: {
+    display: "flex",
     minWidth: 0,
     flex: 1,
+    flexDirection: "column",
+    gap: space.s2,
+  },
+  rowTitle: {
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
     fontSize: text.itemTitle,
-    fontWeight: weight.strong,
     color: color.fg,
+  },
+  rowSub: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.meta,
+    color: color.faint,
   },
   rowTime: {
     flexShrink: 0,
@@ -97,15 +126,6 @@ const styles = stylex.create({
     color: color.faint,
     fontVariantNumeric: "tabular-nums",
   },
-  rowGist: {
-    overflow: "hidden",
-    display: "-webkit-box",
-    WebkitBoxOrient: "vertical",
-    WebkitLineClamp: 2,
-    fontSize: text.label,
-    color: color.dim,
-  },
-  meta: { fontSize: text.meta, color: color.faint },
   panel: { display: "flex", minHeight: 0, flexDirection: "column" },
   panelBeside: {
     width: meetingsGeometry.noteWidth,
@@ -292,13 +312,15 @@ export function MeetingList({
     );
   return (
     <div {...stylex.props(styles.tabList)}>
-      <MeetingRows notes={notes} selected={selected} onOpen={onOpen} />
+      <div {...stylex.props(styles.tabColumn)}>
+        <MeetingRows notes={notes} selected={selected} onOpen={onOpen} />
+      </div>
     </div>
   );
 }
 
-/** Notes as rows: title and time, the gist, then length and people. With
- *  `showPlace`, each row also says where its call ran. */
+/** Notes by day, newest first: each a row with a note tile, the title,
+ *  who was there (and, with `showPlace`, where), and the time it started. */
 export function MeetingRows({
   notes,
   selected,
@@ -311,37 +333,74 @@ export function MeetingRows({
   showPlace?: boolean;
 }) {
   return (
-    <ul {...stylex.props(styles.rows)}>
-      {notes.map((note) => (
-        <li key={note.id}>
-          <ListRow
-            onClick={() => onOpen(note.id)}
-            aria-label={`${note.title}, ${shortWhen(new Date(note.startedAt))}`}
-            aria-current={note.id === selected ? "true" : undefined}
-            className={cls(
-              styles.row,
-              note.id === selected && styles.rowSelected,
-            )}
-          >
-            <span {...stylex.props(styles.rowHead)}>
-              <span {...stylex.props(styles.rowTitle)}>{note.title}</span>
-              <span {...stylex.props(styles.rowTime)}>
-                {shortWhen(new Date(note.startedAt))}
-              </span>
-            </span>
-            {note.gist && (
-              <span {...stylex.props(styles.rowGist)}>{note.gist}</span>
-            )}
-            <span {...stylex.props(styles.meta)}>
-              {showPlace && note.place ? `${note.place} · ` : ""}
-              {note.source?.kind === "slack" ? "Slack notes · " : ""}
-              {duration(note)} · {peopleLine(note.attendees)}
-            </span>
-          </ListRow>
-        </li>
+    <div {...stylex.props(styles.days)}>
+      {byDay(notes).map(({ day, notes }) => (
+        <section key={day} aria-label={day}>
+          <h3 {...stylex.props(styles.dayLabel)}>{day}</h3>
+          <ul {...stylex.props(styles.rows)}>
+            {notes.map((note) => (
+              <li key={note.id}>
+                <ListRow
+                  align="center"
+                  onClick={() => onOpen(note.id)}
+                  aria-label={`${note.title}, ${shortWhen(new Date(note.startedAt))}`}
+                  aria-current={note.id === selected ? "true" : undefined}
+                  xstyle={[
+                    styles.row,
+                    note.id === selected && styles.rowSelected,
+                  ]}
+                >
+                  <span {...stylex.props(styles.tile)}>
+                    <IconNote size={20} />
+                  </span>
+                  <span {...stylex.props(styles.rowText)}>
+                    <span {...stylex.props(styles.rowTitle)}>{note.title}</span>
+                    <span {...stylex.props(styles.rowSub)}>
+                      {[showPlace ? note.place : "", peopleLine(note.attendees)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <span {...stylex.props(styles.rowTime)}>
+                    {clock(note.startedAt)}
+                  </span>
+                </ListRow>
+              </li>
+            ))}
+          </ul>
+        </section>
       ))}
-    </ul>
+    </div>
   );
+}
+
+/** "Today", "Yesterday", then "Mon, Nov 30" (with the year once it is not
+ *  this one). */
+function shortDay(at: number, now = new Date()): string {
+  const date = new Date(at);
+  const label = dayLabel(date, now);
+  if (label === "Today" || label === "Yesterday") return label;
+  const format: Intl.DateTimeFormatOptions = {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  };
+  if (date.getFullYear() !== now.getFullYear()) format.year = "numeric";
+  return date.toLocaleDateString([], format);
+}
+
+/** Notes grouped under their day, keeping the list's order. */
+function byDay(
+  notes: MeetingNoteSummary[],
+): { day: string; notes: MeetingNoteSummary[] }[] {
+  const days: { day: string; notes: MeetingNoteSummary[] }[] = [];
+  for (const note of notes) {
+    const day = shortDay(note.startedAt);
+    const last = days[days.length - 1];
+    if (last?.day === day) last.notes.push(note);
+    else days.push({ day, notes: [note] });
+  }
+  return days;
 }
 
 function duration(note: Pick<MeetingNote, "startedAt" | "endedAt">): string {

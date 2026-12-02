@@ -123,6 +123,11 @@
   --bubble-2: #ff1ead;
   --bubble-3: #c8008a;
 }
+.bubble-glyph[data-tone="amber"] {
+  --bubble-1: #ffeaa6;
+  --bubble-2: #ffbe2e;
+  --bubble-3: #d98600;
+}
 
 /* Something new: a glossy red badge riding the rim, ringed in the chrome's
    colour so it stands clear of the bubble. Outside the dimming and the
