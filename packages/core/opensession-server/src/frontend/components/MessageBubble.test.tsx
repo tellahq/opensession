@@ -45,6 +45,30 @@ describe("images a person sends", () => {
   });
 });
 
+describe("files a person sends", () => {
+  test("a video plays in the chat's player; other files stay chips", () => {
+    const html = renderToStaticMarkup(
+      <MessageBubble
+        entry={{
+          id: "u1",
+          type: "user" as const,
+          timestamp: "2026-09-14T00:00:00.000Z",
+          content: "cool",
+          files: [
+            { name: "clip.mp4", path: "/tmp/acme/clip.mp4" },
+            { name: "notes.pdf", path: "/tmp/acme/notes.pdf" },
+          ],
+        }}
+        sessionId="session"
+      />,
+    );
+    expect(html).toContain("<video");
+    expect(html).toContain(encodeURIComponent("/tmp/acme/clip.mp4"));
+    expect(html).not.toContain('download="clip.mp4"');
+    expect(html).toContain('download="notes.pdf"');
+  });
+});
+
 describe("message expander threshold", () => {
   test.each([24_000, 24_001, 29_999])(
     "shows all %i characters without an expander",
