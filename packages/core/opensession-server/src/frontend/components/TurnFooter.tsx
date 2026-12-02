@@ -14,6 +14,7 @@ import {
   radius,
   space,
   text,
+  tint,
   weight,
 } from "../ui/tokens.stylex";
 import { Menu } from "../ui/menu";
@@ -99,7 +100,7 @@ const styles = stylex.create({
     lineHeight: leading.box16,
     fontWeight: weight.medium,
     whiteSpace: "nowrap",
-    color: color.faint,
+    color: tint.faint75,
   },
   /** The duration and the icons wait for the answer's hover (or the row's
    *  own), as a person's bubble row does. Touch screens, which cannot
@@ -108,7 +109,30 @@ const styles = stylex.create({
   reveal: {
     transitionProperty: "opacity",
     transitionTimingFunction: motion.ease,
-    transitionDuration: motion.micro,
+    // Shown on a resting pointer only, so a sweep across the transcript
+    // does not flash every row it crosses; it leaves a step slower.
+    transitionDuration: {
+      default: motion.standard,
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: motion.standard,
+        [media.hover]: motion.micro,
+      },
+      [stylex.when.ancestor(":hover + *", answerMarker)]: {
+        default: motion.standard,
+        [media.hover]: motion.micro,
+      },
+    },
+    transitionDelay: {
+      default: "0s",
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: "0s",
+        [media.hover]: motion.hoverIntent,
+      },
+      [stylex.when.ancestor(":hover + *", answerMarker)]: {
+        default: "0s",
+        [media.hover]: motion.hoverIntent,
+      },
+    },
     // ui-audit-keep: a message's actions show with the message's hover, as in ChatGPT; touch always shows them.
     opacity: {
       default: 0,
@@ -132,7 +156,30 @@ const styles = stylex.create({
   revealActions: {
     transitionProperty: "opacity",
     transitionTimingFunction: motion.ease,
-    transitionDuration: motion.micro,
+    // Shown on a resting pointer only, so a sweep across the transcript
+    // does not flash every row it crosses; it leaves a step slower.
+    transitionDuration: {
+      default: motion.standard,
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: motion.standard,
+        [media.hover]: motion.micro,
+      },
+      [stylex.when.ancestor(":hover + *", answerMarker)]: {
+        default: motion.standard,
+        [media.hover]: motion.micro,
+      },
+    },
+    transitionDelay: {
+      default: "0s",
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: "0s",
+        [media.hover]: motion.hoverIntent,
+      },
+      [stylex.when.ancestor(":hover + *", answerMarker)]: {
+        default: "0s",
+        [media.hover]: motion.hoverIntent,
+      },
+    },
     // ui-audit-keep: a message's actions show with the message's hover, as in ChatGPT; touch always shows them.
     opacity: {
       default: 0,
