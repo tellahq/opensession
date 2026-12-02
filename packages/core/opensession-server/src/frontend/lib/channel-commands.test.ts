@@ -1,0 +1,26 @@
+import { expect, test } from "bun:test";
+import { parseCommand, SHRUG } from "./channel-commands";
+
+test("Slack's slash commands Channels runs itself", () => {
+  expect(parseCommand("/shrug")).toEqual({ kind: "shrug", text: SHRUG });
+  expect(parseCommand("/shrug fine")).toEqual({
+    kind: "shrug",
+    text: `fine ${SHRUG}`,
+  });
+  expect(parseCommand("/topic Launch week")).toEqual({
+    kind: "topic",
+    text: "Launch week",
+  });
+  expect(parseCommand("/topic")).toEqual({ kind: "topic", text: "" });
+  expect(parseCommand(" /mute ")).toEqual({ kind: "mute" });
+  expect(parseCommand("/unmute")).toEqual({ kind: "unmute" });
+  expect(parseCommand("/leave")).toEqual({ kind: "leave" });
+  expect(parseCommand("/part")).toEqual({ kind: "leave" });
+});
+
+test("anything else is a message", () => {
+  expect(parseCommand("/tmp is full")).toBeUndefined();
+  expect(parseCommand("/mute please")).toBeUndefined();
+  expect(parseCommand("hello /shrug")).toBeUndefined();
+  expect(parseCommand("/remind me")).toBeUndefined();
+});

@@ -15,6 +15,7 @@ import { useNavigation } from "../../hooks/useNavigation";
 import type { Route } from "../../lib/app-route";
 import {
   fetchConversationInfo,
+  setChannelText,
   fetchThreadParent,
   pinMessage,
   remindMessage,
@@ -46,7 +47,7 @@ import {
   stepConversation,
   stepUnreadConversation,
 } from "../../lib/channel-switcher";
-import { useChannelMutes } from "../../lib/channel-mute";
+import { setChannelMute, useChannelMutes } from "../../lib/channel-mute";
 import { lightsUp, muteOf } from "../../lib/channel-mute-model";
 import {
   lastEditable,
@@ -57,6 +58,7 @@ import {
   reactionLook,
 } from "../../lib/channel-messages";
 import { useCustomEmoji } from "../../lib/custom-emoji";
+import { parseCommand, type ChannelCommand } from "../../lib/channel-commands";
 import { emojiByName, type EmojiEntry } from "../../lib/emoji";
 import { docTitle } from "../../lib/brand";
 import { changeMembership } from "../../lib/channel-membership";
@@ -1141,6 +1143,49 @@ function ConversationView({
     if (label) document.title = docTitle(label);
   }, [label]);
 
+  // The slash commands Channels runs itself. False keeps the text in the
+  // composer, so a command that can't run here can be changed.
+  async function runCommand(command: ChannelCommand): Promise<boolean> {
+    switch (command.kind) {
+      case "shrug":
+        return main.send(command.text, false, []);
+      case "mute":
+      case "unmute":
+        setChannelMute(channelId, command.kind === "mute" ? "nothing" : "all");
+        toast(command.kind === "mute" ? `Muted ${label}` : `Unmuted ${label}`);
+        return true;
+      case "leave":
+        if (!isChannel || !info?.isMember) {
+          toast("Only a channel you're in can be left");
+          return false;
+        }
+        leave();
+        return true;
+      case "topic": {
+        if (!isChannel) {
+          toast("Only channels have a topic");
+          return false;
+        }
+        const ok = await setChannelText(channelId, {
+          field: "topic",
+          value: command.text,
+        })
+          .then((res) => res.ok)
+          .catch((e) => {
+            toast(errorMessage(e, "Couldn't set the topic"), {
+              variant: "error",
+            });
+            return false;
+          });
+        if (ok)
+          void fetchConversationInfo(channelId)
+            .then(setInfo)
+            .catch(() => {});
+        return ok;
+      }
+    }
+  }
+
   const parent = thread
     ? main.messages.find((m) => m.ts === thread)
     : undefined;
@@ -1353,11 +1398,13 @@ function ConversationView({
                 placeholder={label ? `Message ${label}` : "Message"}
                 disabled={!main.asUser}
                 disabledHint={NO_GRANT_HINT}
-                onSend={(text, _broadcast, files) =>
-                  reactToLatest(main, text, files, customEmoji)
+                onSend={(text, _broadcast, files) => {
+                  const command = files.length ? undefined : parseCommand(text);
+                  if (command) return runCommand(command);
+                  return reactToLatest(main, text, files, customEmoji)
                     ? Promise.resolve(true)
-                    : main.send(text, false, files)
-                }
+                    : main.send(text, false, files);
+                }}
                 onSchedule={main.schedule}
                 onEditLast={() => editLast(main)}
                 acceptFiles
