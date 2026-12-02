@@ -704,6 +704,10 @@ export function SettingsFormActions({
   );
 }
 
+/** The Settings window's tinted glass tone (lib/settings-classes panel),
+ *  so the back bar takes the window's colour, not the plain page's. */
+const WINDOW_TONE = `var(--settings-window-tone, ${color.page})`;
+
 const styles = stylex.create({
   panel: { width: "100%", maxWidth: geometry.settingsColumn },
   panelPage: { maxWidth: "none" },
@@ -728,7 +732,7 @@ const styles = stylex.create({
       position: "absolute",
       inset: space.s0,
       zIndex: -1,
-      backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${color.page} 88%, transparent) 0%, color-mix(in srgb, ${color.page} 70%, transparent) 60%, transparent 100%)`,
+      backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${WINDOW_TONE} 88%, transparent) 0%, color-mix(in srgb, ${WINDOW_TONE} 70%, transparent) 60%, transparent 100%)`,
       backdropFilter: blur.sheetSearch,
       WebkitBackdropFilter: blur.sheetSearch,
       WebkitMaskImage: `linear-gradient(to bottom, ${color.mask} 0%, ${color.mask} 60%, transparent 100%)`,
