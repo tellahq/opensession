@@ -28,8 +28,9 @@ const styles = stylex.create({
         [media.hover]: "visible",
       },
       [stylex.when.ancestor(":focus-within", docsTreeRowMarker)]: "visible",
-      [stylex.when.ancestor(":has([data-popup-open])", docsTreeRowMarker)]:
-        "visible",
+      // The trigger inside carries the open state: a `:has()` on the
+      // options themselves, never on the row (styles/has-selectors.test.ts).
+      ":has([data-popup-open])": "visible",
       [media.touch]: "visible",
     },
   },
