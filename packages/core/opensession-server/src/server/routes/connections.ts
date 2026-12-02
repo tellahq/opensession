@@ -6,6 +6,7 @@
  * next handler (see routes/index.ts for the dispatch order).
  */
 
+import { ADMIN_ONLY_ERROR, viewerManages } from "./admin-gate";
 import type { RouteContext } from "./context";
 import { getAgents } from "../agents-registry";
 import {
@@ -395,6 +396,8 @@ export async function handleConnectionsRoutes(
   if (mcpOauthMatch && req.method === "DELETE") {
     const { removeMcpOauthGrant } = await import("../mcp-oauth");
     const me = url.searchParams.get("scope") === "me";
+    // Your own sign-in is yours; the shared one is the organization's.
+    if (!me && !viewerManages(ctx)) return adminOnlyResponse();
     const ok = await removeMcpOauthGrant(
       decodeURIComponent(mcpOauthMatch[1]),
       me ? ctx.authUser?.login || ctx.authUser?.name || undefined : undefined,
@@ -409,6 +412,7 @@ export async function handleConnectionsRoutes(
   if (mcpOauthStartMatch && req.method === "POST") {
     const name = decodeURIComponent(mcpOauthStartMatch[1]);
     const body = (await req.json().catch(() => ({}))) as { scope?: string };
+    if (body.scope !== "me" && !viewerManages(ctx)) return adminOnlyResponse();
     const cfg = (await import("../connections")).readMcpConfig().mcpServers[
       name
     ] as { url?: string; oauthUrl?: string } | undefined;
@@ -449,6 +453,7 @@ export async function handleConnectionsRoutes(
       token?: string;
       scope?: string;
     };
+    if (body.scope !== "me" && !viewerManages(ctx)) return adminOnlyResponse();
     const token = typeof body.token === "string" ? body.token.trim() : "";
     if (!token)
       return Response.json({ error: "Paste an API token" }, { status: 400 });
@@ -484,6 +489,7 @@ export async function handleConnectionsRoutes(
 
   const mcpDelMatch = path.match(/^\/api\/connections\/mcp\/([^/]+)$/);
   if (mcpDelMatch && (req.method === "DELETE" || req.method === "PUT")) {
+    if (!viewerManages(ctx)) return adminOnlyResponse();
     const name = decodeURIComponent(mcpDelMatch[1]);
     if (requiresAllowedUsers(name)) {
     }
@@ -1179,4 +1185,11 @@ export async function handleConnectionsRoutes(
   }
 
   return undefined;
+}
+
+function adminOnlyResponse(): Response {
+  return Response.json(
+    { error: ADMIN_ONLY_ERROR, adminOnly: true },
+    { status: 403 },
+  );
 }

@@ -21,6 +21,9 @@ export interface LightboxItem {
   sessionTitle?: string;
   description?: string;
   at?: string;
+  /** kind "video" only: where to start, in seconds, so a video opened from
+   *  a player picks up where that player was. */
+  startAt?: number;
   /** Session that owns this transcript image. Only these images can send a
    * selected region back into chat. */
   commentSessionId?: string;

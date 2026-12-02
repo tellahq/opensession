@@ -201,6 +201,7 @@ import { loadLastRestartBy, websocketHandlers } from "./src/server/ws-handlers";
 import { loadTitleOverrides } from "./src/server/title-overrides";
 import { loadStatusOverrides } from "./src/server/status-overrides";
 import { routeHandlers, type RouteContext } from "./src/server/routes";
+import { adminGate } from "./src/server/routes/admin-gate";
 import { isRetiredKeychainBrokerPath } from "./src/server/routes/keychain";
 import { loadReviewRequests } from "./src/server/review-requests";
 import { warmGeneratedTitles } from "./src/server/generated-titles";
@@ -693,6 +694,9 @@ const server: import("bun").Server<WSClientData> = hotServe({
     // upgrades, the SPA fallback and the 404 stay here (they need `server`
     // or must run last).
     const ctx: RouteContext = { req, url, path, publicPrefix, authUser };
+    // The organization's settings are an admin's to change (roles.ts).
+    const adminOnly = adminGate(ctx);
+    if (adminOnly) return adminOnly;
     for (const handler of routeHandlers) {
       const res = await handler(ctx);
       if (res) return res;
