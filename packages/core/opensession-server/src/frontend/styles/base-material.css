@@ -368,6 +368,26 @@ html[data-material="glass"]
   html.material-backdrop[data-material="glass"] [data-pane-top-row] {
     background-image: none;
   }
+
+  /* The chrome's grain and gradient on a layer of their own, drawn once.
+     Painted on the body itself, every change in the minibar or sidebar (a
+     hovered row, a list coming in) redrew the noise filter under it, and
+     over the transparent window the parts not yet redrawn showed the bare
+     material: the chrome flickered and was cut off at a tile edge. */
+  html.material-backdrop[data-material="glass"] .app-body {
+    isolation: isolate;
+    background-image: none;
+  }
+
+  html.material-backdrop[data-material="glass"] .app-body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--glass-grain), var(--glass-chrome);
+    will-change: transform;
+  }
 }
 
 /* The composer box (`.composer`, lib/composer-classes): the session input,
