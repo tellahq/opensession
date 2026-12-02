@@ -826,6 +826,7 @@ export function AppContent({
     openFeedItemWorkspace,
     openTicketWorkspace,
     openReviewForSession,
+    openSessionChat,
   } = workspacePanes;
 
   useDeskShowNavigation({
@@ -1267,6 +1268,7 @@ export function AppContent({
     openSession,
     openWorkspace,
     openSessionReview: openReviewForSession,
+    openSessionChat,
     openTicket: openTicketWorkspace,
     openFeedItem: openFeedItemWorkspace,
     openPr: (repo, branch) => navigate({ view: "pr", repo, branch }),
