@@ -112,7 +112,7 @@ export function RepoTile({
   } else if (circular) {
     style.borderRadius = "50%";
   }
-  // The tile's ink, on BOTH variants. legacy.css put `color: #fff` on
+  // The tile's ink, on BOTH variants. The old stylesheet put `color: #fff` on
   // `.repo-tile` itself, which the image variant inherited too — so it stays
   // on both, from the same module as the fill (the two are chosen together,
   // see REPO_TILE_INK) rather than as a raw colour in a utility.

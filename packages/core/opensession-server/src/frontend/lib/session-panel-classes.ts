@@ -20,7 +20,7 @@ import { classString } from "../ui/sx";
 
 /**
  * The session's right-hand workspace panel — what used to be the `panel-*`
- * family in legacy.css.
+ * family in the old global stylesheet.
  *
  * The panel is one surface with two shapes: a resizable column beside the
  * transcript on desktop, and a fixed overlay column from 920px down. Both the

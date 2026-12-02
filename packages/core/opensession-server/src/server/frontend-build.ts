@@ -363,7 +363,6 @@ export async function compileAssets(): Promise<BundleMeta> {
     /^@import "\.\/([^"]+)";$/gm,
     () => importedCss[nextImport++] ?? "",
   );
-  cssSrc += `\n${await Bun.file(`${FRONTEND_SRC}/styles/legacy.css`).text()}`;
   // StyleX, last in this sheet: unlayered after base.css, so a component's
   // class (0,1,0) beats base.css's element resets (see stylexCss()).
   const sxCss = await stylexCss([...stylexRules.values()].flat());

@@ -27,7 +27,7 @@ import {
 
 /**
  * The session tab strip's vocabulary, in StyleX. This used to be the
- * `session-tab*` family in legacy.css, and then utility strings.
+ * `session-tab*` family in the old global stylesheet, and then utility strings.
  *
  * Two things shape everything here.
  *
