@@ -362,7 +362,8 @@ and keep the newest wording when a later ruling replaces an older one.
 - Settings, Appearance, Style picks how much shine the app wears: Glass
   (glossy plates, gradient chrome with grain, bubbly minibar), Calm (the
   same tint and cards, flat controls, one even tint on the chrome, flat
-  minibar glyphs) or Plain (neutral greys). Calm is `data-calm` over
+  minibar glyphs, plain glyphs instead of the coloured `GlyphTile`
+  plates in Settings) or Plain (neutral greys). Calm is `data-calm` over
   Glass in `styles/base-material.css`: it unsets the shine variables so
   `material.*` falls back to the flat look. A new glossy effect reads a
   `--glass-*` variable that Calm can unset, never `data-material` alone.
