@@ -636,7 +636,9 @@ export function ChannelMessageRow({
           ) : (
             <>
               {(message.text || !!message.rich?.length) && (
-                <SlackText text={message.text} rich={message.rich} />
+                <LongText>
+                  <SlackText text={message.text} rich={message.rich} />
+                </LongText>
               )}
               {message.edited && (
                 <span {...stylex.props(styles.note)}>(edited)</span>
@@ -805,6 +807,52 @@ export function ChannelMessageRow({
 // The message row's hover and focus reveal its gutter time, the add-
 // reaction pill and the action bar (a touch screen shows the pill and uses a
 // long press for the rest), through `channelMessageMarker`.
+/**
+ * Slack folds a very long message to its first screenful with "Show more".
+ * The text keeps its height cap until opened; the toggle shows only when
+ * the text runs past it.
+ */
+function LongText({ children }: { children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [long, setLong] = useState(false);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || open || typeof ResizeObserver === "undefined") return;
+    const measure = () => setLong(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [open]);
+  return (
+    <>
+      <div
+        ref={box}
+        {...stylex.props(
+          !open && styles.folded,
+          !open && long && styles.fading,
+        )}
+      >
+        {children}
+      </div>
+      {(long || open) && (
+        <ListRow
+          variant="bare"
+          aria-expanded={open}
+          onClick={(event) => {
+            event.stopPropagation();
+            setOpen(!open);
+          }}
+          xstyle={[styles.foldToggle, focusStyles.ringInset]}
+        >
+          {open ? "Show less" : "Show more"}
+        </ListRow>
+      )}
+    </>
+  );
+}
+
 const styles = stylex.create({
   pinned: {
     display: "flex",
@@ -1016,6 +1064,18 @@ const styles = stylex.create({
   note: { fontSize: text.meta, fontWeight: weight.regular, color: color.faint },
   /** "3 replies": faces, the count, then when; "View thread" under the
    *  pointer. */
+  folded: {
+    maxHeight: channelScale.longMessageMaxHeight,
+    overflow: "hidden",
+  },
+  fading: { maskImage: channelScale.longMessageFade },
+  foldToggle: {
+    marginTop: space.s4,
+    alignSelf: "flex-start",
+    fontWeight: weight.bold,
+    color: color.link,
+    borderRadius: radius.sm,
+  },
   replies: {
     marginTop: space.s4,
     marginLeft: `calc(-1 * ${space.s4})`,
