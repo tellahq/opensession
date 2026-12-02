@@ -1,6 +1,6 @@
 import type { DotTone } from "../ui/status";
 import type { Place } from "./new-layout-place";
-import type { ToolSectionKey } from "./settings-sections";
+import type { SettingsSectionKey } from "./settings-sections";
 import React from "react";
 import type { UnreadChat } from "./unread-chats";
 import type { UnifiedSession, Workspace } from "./types";
@@ -78,9 +78,9 @@ export interface Props {
   /** The new layout's place, which decides what this column lists. Absent in
    *  the default layout, where it lists everything. */
   place?: Place;
-  /** The Automations, Goals or Security page, when one is open: Library
-   *  lists them and marks the open one. */
-  toolPage?: ToolSectionKey;
+  /** The Settings section open as a Library page (Automations, Goals,
+   *  Security, Repositories, Skills, Memory): Library marks its row. */
+  toolPage?: SettingsSectionKey;
   /** The Slack conversation open in the Channels place. */
   channelId?: string;
   /** The Plain ticket open on the Support page, which the Support place's

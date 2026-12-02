@@ -1,8 +1,14 @@
 import type { Route } from "../lib/app-route";
-import { Automations, Goals, Security } from "./DeferredPanes";
+import {
+  Automations,
+  Goals,
+  LibrarySettingsPage,
+  Security,
+} from "./DeferredPanes";
 
 /**
- * Automations, Goals and Security: the pages with a route of their own.
+ * Automations, Goals and Security: the pages with a route of their own. As
+ * panes, also Repositories, Skills and Memory, which Library lists with them.
  * Settings hosts them in its content column. The new layout shows them as
  * pages of the app instead (Library lists them), where `pane` gives them the
  * centred, scrolling box Settings' column otherwise is, and each heads itself
@@ -36,6 +42,16 @@ export function ToolPage({
         selectedId={route.id}
         onSelect={(id) => navigate({ view: "goals", id: id || undefined })}
         asPage={pane}
+      />
+    ) : pane &&
+      route.view === "settings" &&
+      (route.section === "repos" ||
+        route.section === "library" ||
+        route.section === "memory") ? (
+      <LibrarySettingsPage
+        section={route.section}
+        repo={route.repo}
+        navigate={navigate}
       />
     ) : null;
   return page;

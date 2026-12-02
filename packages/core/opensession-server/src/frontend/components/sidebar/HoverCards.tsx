@@ -36,6 +36,8 @@ import {
 } from "../../lib/snoozes";
 import { elapsedSince, fullTime } from "../../lib/time";
 import { ROW_COLORS } from "../../lib/row-colors";
+import { repoLabel } from "../../lib/repo-label";
+import { NO_REPO } from "../../lib/session-repo";
 import type { UnifiedSession, Workspace } from "../../lib/types";
 import { Button } from "../../ui/button";
 import { popup } from "../../ui/popup-styles";
@@ -268,7 +270,15 @@ function SheetCheck({ on }: { on: boolean }) {
 // thing worth reading (the latest message) off the bottom. What survives as a
 // row is what changes what you do next: who is behind it, a Linear issue, an
 // autonomous goal or loop, and the PR's review and checks.
-export function SessionCardBody({ session: s }: { session: UnifiedSession }) {
+export function SessionCardBody({
+  session: s,
+  showRepo = false,
+}: {
+  session: UnifiedSession;
+  /** Name the repo. Off where the row already sits under its repo's band;
+   *  on where nothing around the row says it (Team's one list). */
+  showRepo?: boolean;
+}) {
   const state = hoverState(s);
   const ov = useSessionOverview(s);
   const attentionDetail =
@@ -280,6 +290,8 @@ export function SessionCardBody({ session: s }: { session: UnifiedSession }) {
 
   const owner = s.automation || s.startedBy;
   if (owner) rows.push([s.automation ? "Automation" : "Started by", owner]);
+  if (showRepo && s.repo && s.repo !== NO_REPO)
+    rows.push(["Repo", repoLabel(s.repo)]);
 
   if (s.linearIssue)
     rows.push([

@@ -51,7 +51,10 @@ import {
 import { matchSections, type SectionHit } from "../lib/settings-search";
 import {
   SECTIONS,
+  LIBRARY_PAGE_SECTIONS,
   TOOL_SECTIONS,
+  pageOf,
+  pageParts,
   scopeLabel,
   type SettingsSectionKey,
   type ToolSectionKey,
@@ -60,7 +63,13 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { ModalCloseButton } from "../ui/modal";
 import { ListRow } from "../ui/list-row";
-import { SETTINGS_PLATE, SettingsInSheet } from "../ui/settings";
+import {
+  SETTINGS_PLATE,
+  SettingsHeader,
+  SettingsInSheet,
+  SettingsPanel,
+  SettingsPart,
+} from "../ui/settings";
 import { PhonePage, SheetIconButton } from "../ui/sheet";
 import { GlyphTile } from "./GlyphTile";
 import { PhoneTopBar, PhoneTopBarTitle } from "../ui/top-bar";
@@ -112,7 +121,9 @@ function settingsLeadingClass(): string {
   return stylex.props(settingsLeading, styles.leading).className ?? "";
 }
 
-type Section = (typeof SECTIONS)[number];
+type Section = (typeof SECTIONS)[number] & {
+  parts?: (typeof SECTIONS)[number][];
+};
 type SectionGroup = { group?: string; items: Section[] };
 type FilteredGroup = { group?: string; hits: SectionHit<Section>[] };
 
@@ -315,6 +326,78 @@ function SectionPanel({
   );
 }
 
+/** Where a part of a merged page sits, for links that open it. */
+const partId = (key: SettingsSectionKey) => `settings-part-${key}`;
+
+/**
+ * A Settings page: one section's panel, or a page made of parts (Account
+ * and Keychain; System's Domains, Storage, Deploys, Audit log and
+ * Papercuts), each under its own section title. A link to a part opens its
+ * page scrolled to it.
+ */
+function SettingsPage({
+  section,
+  repo,
+  onOpenRepo,
+  children,
+}: {
+  section: SettingsSectionKey;
+  repo?: string;
+  onOpenRepo: (id?: string) => void;
+  children?: React.ReactNode;
+}) {
+  const page = pageOf(section);
+  const parts = pageParts(page);
+  useEffect(() => {
+    if (section === page) return;
+    const scrollTo = () =>
+      document
+        .getElementById(partId(section))
+        ?.scrollIntoView({ block: "start" });
+    const frame = requestAnimationFrame(scrollTo);
+    // The parts above it fill in as their data loads; land on it again then.
+    const timer = window.setTimeout(scrollTo, 400);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [section, page]);
+
+  const panelOf = (key: SettingsSectionKey) => (
+    <SectionPanel section={key} repo={repo} onOpenRepo={onOpenRepo}>
+      {children}
+    </SectionPanel>
+  );
+  if (parts.length <= 1) return panelOf(page);
+  return (
+    <>
+      {parts[0] !== page && (
+        <SettingsPanel>
+          <SettingsHeader
+            title={SECTIONS.find((entry) => entry.key === page)?.label}
+          />
+        </SettingsPanel>
+      )}
+      {parts.map((key, index) => (
+        <section
+          key={key}
+          id={partId(key)}
+          {...stylex.props(
+            styles.part,
+            index > 0
+              ? styles.partAfter
+              : parts[0] !== page && styles.partUnderTitle,
+          )}
+        >
+          <SettingsPart.Provider value={key !== page}>
+            {panelOf(key)}
+          </SettingsPart.Provider>
+        </section>
+      ))}
+    </>
+  );
+}
+
 export function Settings({
   onBack,
   section,
@@ -341,12 +424,18 @@ export function Settings({
   children?: React.ReactNode;
 }) {
   const isPhone = useIsPhone();
-  // On desktop Automations, Goals and Security are pages of the app, so
+  // On desktop the sections Library lists are pages of the app, so
   // Settings stops listing them there.
-  const toolPages = !isPhone;
-  const offered = SECTIONS.filter(
-    (entry) => !(toolPages && TOOL_SECTIONS.has(entry.key)),
-  );
+  const libraryPages = !isPhone;
+  // Parts of another section's page are not rows of their own; their page
+  // carries them, so a search for one still finds it.
+  const offered: Section[] = SECTIONS.filter(
+    (entry) =>
+      !entry.page && !(libraryPages && LIBRARY_PAGE_SECTIONS.has(entry.key)),
+  ).map((entry) => ({
+    ...entry,
+    parts: SECTIONS.filter((part) => part.page === entry.key),
+  }));
 
   const [query, setQuery] = useState("");
   // The search field is a sibling above the section list, not its parent, so
@@ -399,9 +488,9 @@ export function Settings({
   }, [isPhone]);
 
   const panel = (key: SettingsSectionKey) => (
-    <SectionPanel section={key} repo={repo} onOpenRepo={onSelectRepo}>
+    <SettingsPage section={key} repo={repo} onOpenRepo={onSelectRepo}>
       {children}
-    </SectionPanel>
+    </SettingsPage>
   );
 
   if (isPhone)
@@ -422,22 +511,23 @@ export function Settings({
   // A bare /settings lands on Account, the first personal section, on desktop.
   // Keep the section out of the URL so phones can stay at the nav root.
   const active = section ?? "myAccounts";
+  const activePage = pageOf(active);
   // One sidebar: Personal, Organization, Server. Repositories is one row; each
   // repository's own page opens from its list.
   const shown = filterGroups(
     groupSections(offered, (entry) => entry.group ?? scopeLabel(entry.scope)),
     query,
   );
-  const firstHit = shown[0]?.hits[0]?.item;
+  const firstHit = shown[0]?.hits[0];
   const renderGroup = (g: FilteredGroup, index: number) => (
     <div className={SETTINGS_NAV_GROUP} key={g.group ?? index}>
       {g.group && <div className={SETTINGS_NAV_CAPTION}>{g.group}</div>}
-      {g.hits.map(({ item: s, hint }) => (
+      {g.hits.map(({ item: s, hint, part }) => (
         <NavRow
           key={s.key}
           icon={<GlyphTile tone={s.tone} size={NAV_TILE} glyph={s.icon} />}
-          active={active === s.key}
-          onClick={() => onSelect(s.key)}
+          active={activePage === s.key}
+          onClick={() => onSelect(part ?? s.key)}
         >
           <span {...stylex.props(styles.navLabel)}>
             {s.label}
@@ -476,7 +566,9 @@ export function Settings({
               ref={setSearchBar}
               value={query}
               onChange={setQuery}
-              onSubmit={() => firstHit && onSelect(firstHit.key)}
+              onSubmit={() =>
+                firstHit && onSelect(firstHit.part ?? firstHit.item.key)
+              }
               className={SETTINGS_NAV_SEARCH}
             />
             {/* The attribute is what useScrollEdge finds the scrollport by. */}
@@ -506,7 +598,7 @@ export function Settings({
             ) : (
               <div
                 className={
-                  GALLERY_SECTIONS.has(active)
+                  GALLERY_SECTIONS.has(activePage)
                     ? SETTINGS_PANEL_FRAME_GALLERY
                     : SETTINGS_PANEL_FRAME
                 }
@@ -544,7 +636,7 @@ function MobileSettings({
 }) {
   const [query, setQuery] = useState("");
   const shown = filterGroups(groups, query);
-  const firstHit = shown[0]?.hits[0]?.item;
+  const firstHit = shown[0]?.hits[0];
   // Keep the last opened section mounted while popping back to the root, so
   // the detail page has content during its slide-out.
   const [lastSection, setLastSection] = useState<SettingsSectionKey | null>(
@@ -556,7 +648,10 @@ function MobileSettings({
 
   const detail = section ?? null;
   const shownSection = detail ?? lastSection;
-  const shownLabel = SECTIONS.find((s) => s.key === shownSection)?.label;
+  // The bar names the page; a part of it is a section title on the page.
+  const shownLabel = SECTIONS.find(
+    (s) => shownSection && s.key === pageOf(shownSection),
+  )?.label;
 
   return (
     <PhonePage
@@ -605,12 +700,12 @@ function MobileSettings({
                   <div key={g.group}>
                     <div className={SETTINGS_SHEET_CAPTION}>{g.group}</div>
                     <div className={SETTINGS_PLATE}>
-                      {g.hits.map(({ item: s, hint }) => (
+                      {g.hits.map(({ item: s, hint, part }) => (
                         <ListRow
                           variant="bare"
                           key={s.key}
                           xstyle={SETTINGS_SHEET_ROW}
-                          onClick={() => onSelect(s.key)}
+                          onClick={() => onSelect(part ?? s.key)}
                         >
                           <span className={SETTINGS_SHEET_GLYPH}>
                             <GlyphTile
@@ -652,7 +747,9 @@ function MobileSettings({
                 sheet
                 value={query}
                 onChange={setQuery}
-                onSubmit={() => firstHit && onSelect(firstHit.key)}
+                onSubmit={() =>
+                  firstHit && onSelect(firstHit.part ?? firstHit.item.key)
+                }
                 className={SETTINGS_SHEET_SEARCH_BAR}
               />
             </div>
@@ -687,6 +784,13 @@ function MobileSettings({
 
 const styles = stylex.create({
   leading: { lineHeight: leading.body },
+  // A part of a merged page: clear of the scroller's top edge when a link
+  // lands on it, and a section's worth of air above the ones after the
+  // first, which is what separates it from the part above.
+  part: { scrollMarginTop: space.s24 },
+  partAfter: { marginTop: space.s48 },
+  // Padding, not margin: a margin collapses into the title's own.
+  partUnderTitle: { paddingTop: space.s20 },
   searchBox: { position: "relative" },
   searchGlyph: {
     pointerEvents: "none",

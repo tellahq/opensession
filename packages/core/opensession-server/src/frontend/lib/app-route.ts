@@ -1,5 +1,8 @@
 import { BASE_PATH, stripBasePath } from "./base";
-import type { SettingsSectionKey } from "./settings-sections";
+import {
+  LIBRARY_PAGE_SECTIONS,
+  type SettingsSectionKey,
+} from "./settings-sections";
 import { assetSuffix, splitSessionRef, subagentSuffix } from "./share-link";
 
 export type Route =
@@ -89,6 +92,8 @@ const SETTINGS_SECTIONS: ReadonlySet<string> = new Set<SettingsSectionKey>([
   "library",
   "connections",
   "memory",
+  "machines",
+  "server",
   "ingress",
   "storage",
   "deploys",
@@ -388,6 +393,16 @@ export function settingsSectionOf(
 ): SettingsSectionKey | undefined {
   if (route.view === "settings") return route.section;
   return isToolView(route.view) ? route.view : undefined;
+}
+
+/**
+ * Whether desktop shows this route as a page of the app (Library lists it)
+ * rather than in the Settings window: the tool views, and the Settings
+ * sections in `LIBRARY_PAGE_SECTIONS`. Phones keep all of them in the sheet.
+ */
+export function isLibraryPageRoute(route: Route): boolean {
+  const section = settingsSectionOf(route);
+  return !!section && LIBRARY_PAGE_SECTIONS.has(section);
 }
 
 export function isSettingsRoute(route: Route): boolean {
