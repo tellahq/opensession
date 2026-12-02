@@ -2,7 +2,7 @@
    (offline.html). Both load from file://, and both appear exactly when the app
    itself is not on screen, so neither can pull the frontend's stylesheet. They
    carry a copy of its tokens instead. Keep in sync with
-   src/frontend/styles/base.css and tailwind.css.
+   src/frontend/styles/base.css and src/frontend/ui/tokens.stylex.ts.
 
    The page gradient and the 76px mark are the splash in
    src/frontend/index.html, so a launch that stalls, or pauses to ask which

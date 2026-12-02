@@ -194,13 +194,11 @@ const styles = stylex.create({
 
 /**
  * The bar's three faces, assembled so that only one of them is ever on the
- * markup. That is not tidiness: `position` is a single Tailwind utility group,
- * so a `phone:relative` and a `phone:fixed` on one element are resolved by the
- * order Tailwind EMITS them (static, fixed, absolute, relative, sticky) rather
- * than the order they were written — `relative` wins, and the floating bar
- * silently drops back into flow. The stylesheet this replaces got the opposite
- * answer for free, by source order. So the in-flow face and the floating face
- * each spell their own position, and the caller picks one.
+ * markup. That is not tidiness: two class strings that each set `position`
+ * on one element are resolved by stylesheet order rather than the order they
+ * were written, so the floating bar could silently drop back into flow. So
+ * the in-flow face and the floating face each spell their own position, and
+ * the caller picks one.
  *
  * `detail`: a pushed page with no chrome band. `floating`: home, Feed, or a
  * session, out of flow over the scrolling content.
@@ -377,9 +375,8 @@ export const HEADER_TITLE_STATUS = sx(h.titleStatus);
  * `app-header-actions` stays on the markup as a hook — see the module note.
  *
  * The gap belongs to each variant rather than here: the two faces want
- * different spacing, and two `gap-*` utilities on one element are resolved by
- * Tailwind's OUTPUT order rather than the order they are written, so a `gap-0`
- * appended after this string silently loses to a `gap-2.5` inside it.
+ * different spacing, and two class strings setting `gap` on one element are
+ * resolved by stylesheet order rather than the order they are written.
  */
 const HEADER_ACTIONS_BASE = "app-header-actions";
 
@@ -455,9 +452,9 @@ export const MOBILE_SEARCH_BTN = sx(h.segment, h.searchSegment);
  * seats it to Search's left. Muted until a filter is actually set, then raised
  * to the neutral foreground used by the other bar actions.
  *
- * Two whole strings rather than a shared base plus a colour: two `text-*`
- * utilities on one element are resolved by Tailwind's OUTPUT order, not the
- * order they were written in. Read them through `mobileFilterBtn()`, never
+ * Two whole strings rather than a shared base plus a colour: two class
+ * strings setting `color` on one element are resolved by stylesheet order,
+ * not the order they were written in. Read them through `mobileFilterBtn()`, never
  * build the class name.
  */
 const MOBILE_FILTER_BTN = {

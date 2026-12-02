@@ -31,7 +31,8 @@ import {
 import { peekConversations } from "../../lib/slack-conversations";
 import type { Conversation } from "../../lib/api/slack-channels";
 import { emojiContextAt, emojiMatches, type EmojiEntry } from "../../lib/emoji";
-import { noteEmojiUse } from "../../lib/emoji-frequent-pref";
+import { noteEmojiUse, useSkinTone } from "../../lib/emoji-frequent-pref";
+import { tonedChar } from "../../lib/emoji-skin";
 import { pickFiles } from "../../lib/file-picker";
 import { isApple, isTouchPrimary } from "../../lib/platform";
 import { effectiveSendKey, isSendCombo } from "../../lib/send-key";
@@ -58,6 +59,11 @@ import {
 } from "../../ui/tokens.stylex";
 import { channelScale } from "../../lib/channels.stylex";
 import { useCustomEmoji } from "../../lib/custom-emoji";
+import {
+  commandContextAt,
+  commandMatches,
+  type CommandInfo,
+} from "../../lib/channel-commands";
 import { highlightRuns } from "../../lib/channel-draft-style";
 import { Textarea } from "../../ui/input";
 import { pasteMarkup, richPaste } from "../../lib/channel-paste";
@@ -161,7 +167,8 @@ type Suggestion =
   | { kind: "person"; user: SlackMentionUser }
   | { kind: "broadcast"; broadcast: Broadcast }
   | { kind: "channel"; conversation: Conversation }
-  | { kind: "emoji"; entry: EmojiEntry };
+  | { kind: "emoji"; entry: EmojiEntry }
+  | { kind: "command"; command: CommandInfo };
 
 /** Slack's formatting keys with Shift held, by the key's place on the
  *  keyboard (Shift+7 types "&" on many layouts). */
@@ -183,6 +190,8 @@ function suggestionKey(suggestion: Suggestion): string {
       return suggestion.conversation.id;
     case "emoji":
       return suggestion.entry.name;
+    case "command":
+      return `/${suggestion.command.name}`;
   }
 }
 
@@ -215,6 +224,7 @@ export function ChannelComposer({
   autoFocus,
   draftOf,
   compact = false,
+  commands,
   initial,
   onCancel,
   onEditLast,
@@ -235,6 +245,8 @@ export function ChannelComposer({
   draftOf?: { channelId: string; thread?: string };
   /** Start with the formatting row hidden, for a box among other content. */
   compact?: boolean;
+  /** The slash commands to offer as "/" is typed at the start. */
+  commands?: readonly CommandInfo[];
   /** Text to start from instead of a saved draft: the message being edited. */
   initial?: { text: string; mentions: Map<string, string> };
   /** Editing a message: Cancel and Save replace the send button, Esc
@@ -264,6 +276,7 @@ export function ChannelComposer({
   const [caret, setCaret] = useState(0);
   const [highlight, setHighlight] = useState(0);
   const [dismissedAt, setDismissedAt] = useState(-1);
+  const skinTone = useSkinTone();
   const textRef = useRef<HTMLTextAreaElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
   const sendKey = effectiveSendKey("enter");
@@ -304,36 +317,43 @@ export function ChannelComposer({
   });
   useEffect(() => focusAtEnd(), []);
 
-  const mention = mentionContextAt(draft, caret);
-  const channel = mention ? null : channelContextAt(draft, caret);
-  const emoji = mention || channel ? null : emojiContextAt(draft, caret);
-  const context = mention ?? channel ?? emoji;
+  const command = commands ? commandContextAt(draft, caret) : null;
+  const mention = command ? null : mentionContextAt(draft, caret);
+  const channel = command || mention ? null : channelContextAt(draft, caret);
+  const emoji =
+    command || mention || channel ? null : emojiContextAt(draft, caret);
+  const context = command ?? mention ?? channel ?? emoji;
   const suggestions: Suggestion[] =
     !context || context.start === dismissedAt
       ? []
-      : mention
-        ? [
-            ...broadcastMatches(mention.query).map((broadcast) => ({
-              kind: "broadcast" as const,
-              broadcast,
-            })),
-            ...users
-              .filter((user) => {
-                const q = mention.query.toLowerCase();
-                return (
-                  user.name.toLowerCase().includes(q) ||
-                  !!user.realName?.toLowerCase().includes(q)
-                );
-              })
-              .map((user) => ({ kind: "person" as const, user })),
-          ].slice(0, 6)
-        : channel
-          ? channelMatches(peekConversations() ?? [], channel.query).map(
-              (conversation) => ({ kind: "channel" as const, conversation }),
-            )
-          : emojiMatches(emoji!.query, customEmoji)
-              .slice(0, 6)
-              .map((entry) => ({ kind: "emoji" as const, entry }));
+      : command
+        ? commandMatches(command.query, commands).map((info) => ({
+            kind: "command" as const,
+            command: info,
+          }))
+        : mention
+          ? [
+              ...broadcastMatches(mention.query).map((broadcast) => ({
+                kind: "broadcast" as const,
+                broadcast,
+              })),
+              ...users
+                .filter((user) => {
+                  const q = mention.query.toLowerCase();
+                  return (
+                    user.name.toLowerCase().includes(q) ||
+                    !!user.realName?.toLowerCase().includes(q)
+                  );
+                })
+                .map((user) => ({ kind: "person" as const, user })),
+            ].slice(0, 6)
+          : channel
+            ? channelMatches(peekConversations() ?? [], channel.query).map(
+                (conversation) => ({ kind: "channel" as const, conversation }),
+              )
+            : emojiMatches(emoji!.query, customEmoji)
+                .slice(0, 6)
+                .map((entry) => ({ kind: "emoji" as const, entry }));
   const active = suggestions[Math.min(highlight, suggestions.length - 1)];
 
   function setDraft(value: string, picked: Map<string, string> = mentions) {
@@ -422,7 +442,9 @@ export function ChannelComposer({
           ? `@${suggestion.broadcast.name} `
           : suggestion.kind === "channel"
             ? `#${suggestion.conversation.name} `
-            : suggestion.entry.char;
+            : suggestion.kind === "command"
+              ? `/${suggestion.command.name} `
+              : tonedChar(suggestion.entry.char, skinTone);
     const picked =
       suggestion.kind === "person"
         ? new Map(mentions).set(suggestion.user.name, suggestion.user.id)
@@ -535,6 +557,20 @@ export function ChannelComposer({
                     {suggestion.broadcast.hint}
                   </span>
                 </>
+              ) : suggestion.kind === "command" ? (
+                <>
+                  <span {...stylex.props(styles.suggestionName)}>
+                    /{suggestion.command.name}
+                  </span>
+                  {suggestion.command.args && (
+                    <span {...stylex.props(styles.suggestionHint)}>
+                      {suggestion.command.args}
+                    </span>
+                  )}
+                  <span {...stylex.props(styles.suggestionHint)}>
+                    {suggestion.command.hint}
+                  </span>
+                </>
               ) : suggestion.kind === "channel" ? (
                 <>
                   <ConversationGlyph
@@ -555,7 +591,7 @@ export function ChannelComposer({
                         {...stylex.props(styles.customEmoji)}
                       />
                     ) : (
-                      suggestion.entry.char
+                      tonedChar(suggestion.entry.char, skinTone)
                     )}
                   </span>
                   <span {...stylex.props(styles.emojiName)}>

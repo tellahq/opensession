@@ -11,6 +11,7 @@ import { toast } from "../../ui/toast";
 import { Input } from "../../ui/input";
 import { useChannelMutes } from "../../lib/channel-mute";
 import { lightsUp, muteOf } from "../../lib/channel-mute-model";
+import { copyConversationLink } from "../../lib/channel-link";
 import { MuteSubmenu } from "./MuteMenu";
 
 const SORTS: readonly { id: SidebarSort; label: string }[] = [
@@ -80,6 +81,7 @@ import {
   IconEyeOff,
   IconFolderPlus,
   IconHash,
+  IconLink,
   IconLock,
   IconMessages,
   IconPencil,
@@ -334,6 +336,16 @@ function ConversationRow({
 }) {
   // Muted or mentions only: Slack draws it faint and keeps it plain.
   const level = muteOf(useChannelMutes(), conversation.id);
+  // An unsent message waits here: Slack's pencil, while you are elsewhere.
+  const drafts = useChannelDrafts();
+  const drafted =
+    !active &&
+    drafts.some(
+      (draft) =>
+        draft.channelId === conversation.id &&
+        !draft.thread &&
+        !!draft.text.trim(),
+    );
   const unread = !!conversation.unread && lightsUp(level);
   const muted = level === "nothing";
   const targets = sections.filter((section) => section.id !== inSection);
@@ -401,6 +413,13 @@ function ConversationRow({
           </span>
         )}
         <span {...stylex.props(styles.spacer)} />
+        {drafted && (
+          <IconPencil
+            size={20}
+            aria-label="Draft"
+            {...stylex.props(styles.mutedGlyph)}
+          />
+        )}
         {muted && (
           <IconBellOff
             size={20}
@@ -474,6 +493,10 @@ function ConversationRow({
           </ContextMenu.Item>
         )}
         <MuteSubmenu id={conversation.id} />
+        <ContextMenu.Item onClick={() => copyConversationLink(conversation.id)}>
+          <IconLink size={20} className={MENU_ICON} />
+          <MenuLabel>Copy link</MenuLabel>
+        </ContextMenu.Item>
         <ContextMenu.Separator />
         <ContextMenu.Item
           onClick={() => setChannelsHidden([conversation.id], !hidden)}

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import "../../.demo-tailwind.css";
 import "../../product-demo.css";
 import { ProductDemoEntry } from "../legacy-entry";
 

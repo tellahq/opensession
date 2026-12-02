@@ -1,4 +1,10 @@
-import { useRef, useState, type ReactElement, type ReactNode } from "react";
+import {
+  useRef,
+  useState,
+  type ReactElement,
+  type RefObject,
+  type ReactNode,
+} from "react";
 import * as stylex from "@stylexjs/stylex";
 import { focusStyles } from "../../ui/focus-styles";
 import {
@@ -24,7 +30,20 @@ import {
   type EmojiEntry,
 } from "../../lib/emoji";
 import { frequentEmoji, parseHistory } from "../../lib/emoji-frequent";
-import { noteEmojiUse, useEmojiHistory } from "../../lib/emoji-frequent-pref";
+import {
+  noteEmojiUse,
+  setSkinTone,
+  useEmojiHistory,
+  useSkinTone,
+} from "../../lib/emoji-frequent-pref";
+import {
+  SKIN_TONES,
+  TONE_SAMPLE,
+  tonedChar,
+  withSkinTone,
+  type SkinTone,
+} from "../../lib/emoji-skin";
+import { Menu } from "../../ui/menu";
 import { Input } from "../../ui/input";
 import { ListRow } from "../../ui/list-row";
 import { Popover } from "../../ui/popover";
@@ -48,11 +67,23 @@ const CATEGORY_ICON = {
   custom: <IconSparkle size={20} />,
 } satisfies Record<"frequent" | "custom" | EmojiCategory["id"], ReactNode>;
 
+const TONE_NAMES: ReadonlyMap<SkinTone, string> = new Map([
+  [1, "Default skin tone"],
+  [2, "Light skin tone"],
+  [3, "Medium-light skin tone"],
+  [4, "Medium skin tone"],
+  [5, "Medium-dark skin tone"],
+  [6, "Dark skin tone"],
+]);
+
 function EmojiGrid({
   entries,
+  tone,
   onPick,
 }: {
   entries: EmojiEntry[];
+  tone: SkinTone;
+  /** Gets the entry as listed; the tone is the picker's to apply. */
   onPick: (entry: EmojiEntry) => void;
 }) {
   return (
@@ -76,7 +107,7 @@ function EmojiGrid({
               {...stylex.props(styles.custom)}
             />
           ) : (
-            entry.char
+            tonedChar(entry.char, tone)
           )}
         </ListRow>
       ))}
@@ -97,20 +128,31 @@ export function EmojiPicker({
   side = "top",
   align = "end",
   tooltip,
+  open: openProp,
+  onClose,
+  anchor,
 }: {
-  trigger: ReactElement;
+  /** The button that opens it; none for a picker only `open` shows. */
+  trigger?: ReactElement;
+  /** Opened from elsewhere, such as a keyboard shortcut. */
+  open?: boolean;
+  onClose?: () => void;
+  /** Where it sits when it has no trigger. */
+  anchor?: RefObject<HTMLElement | null>;
   /** Shown on hover over the trigger. */
   tooltip?: string;
   onPick: (entry: EmojiEntry) => void;
   side?: "top" | "bottom";
   align?: "start" | "end";
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOpen] = useState(false);
+  const open = openProp ?? ownOpen;
   const [query, setQuery] = useState("");
   const [active, setActive] = useState("frequent");
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const phone = useIsPhone();
   const history = useEmojiHistory();
+  const tone = useSkinTone();
   // Two full rows.
   // The workspace's own emoji: in Frequently used, and last, as in Slack.
   const custom = useCustomEmoji();
@@ -131,13 +173,14 @@ export function EmojiPicker({
 
   function close() {
     setOpen(false);
+    onClose?.();
     setQuery("");
     setActive("frequent");
   }
 
   function pick(entry: EmojiEntry) {
     noteEmojiUse(entry);
-    onPick(entry);
+    onPick(withSkinTone(entry, tone));
     close();
   }
 
@@ -172,7 +215,7 @@ export function EmojiPicker({
       open={open}
       onOpenChange={(next) => (next ? setOpen(true) : close())}
     >
-      {tooltip ? (
+      {!trigger ? null : tooltip ? (
         <Tooltip label={tooltip}>
           <Popover.Trigger render={trigger} />
         </Tooltip>
@@ -183,6 +226,7 @@ export function EmojiPicker({
         side={side}
         align={align}
         xstyle={styles.popup}
+        anchor={anchor}
         aria-label="Emoji"
         initialFocus
       >
@@ -218,6 +262,36 @@ export function EmojiPicker({
               </ListRow>
             </Tooltip>
           ))}
+          <Menu.Root>
+            <Tooltip label="Skin tone">
+              <Menu.Trigger
+                render={
+                  <ListRow
+                    aria-label={TONE_NAMES.get(tone)}
+                    variant="bare"
+                    xstyle={[
+                      styles.cell,
+                      styles.tab,
+                      styles.toneTrigger,
+                      focusStyles.ringInset,
+                    ]}
+                  />
+                }
+              >
+                {tonedChar(TONE_SAMPLE, tone)}
+              </Menu.Trigger>
+            </Tooltip>
+            <Menu.Popup align="end">
+              {SKIN_TONES.map((option) => (
+                <Menu.Item key={option} onClick={() => setSkinTone(option)}>
+                  <span aria-hidden {...stylex.props(styles.toneGlyph)}>
+                    {tonedChar(TONE_SAMPLE, option)}
+                  </span>
+                  <Menu.Label>{TONE_NAMES.get(option)}</Menu.Label>
+                </Menu.Item>
+              ))}
+            </Menu.Popup>
+          </Menu.Root>
         </div>
         <div
           ref={scrollRef}
@@ -226,7 +300,7 @@ export function EmojiPicker({
         >
           {searching ? (
             shown.length ? (
-              <EmojiGrid entries={shown} onPick={pick} />
+              <EmojiGrid entries={shown} tone={tone} onPick={pick} />
             ) : (
               <p {...stylex.props(styles.none)}>No emoji match</p>
             )
@@ -245,7 +319,11 @@ export function EmojiPicker({
                 >
                   {section.label}
                 </h3>
-                <EmojiGrid entries={section.entries} onPick={pick} />
+                <EmojiGrid
+                  entries={section.entries}
+                  tone={tone}
+                  onPick={pick}
+                />
               </section>
             ))
           )}
@@ -271,6 +349,9 @@ const styles = stylex.create({
     gap: space.s8,
     padding: space.s8,
   },
+  /** Slack's hand at the end of the tabs: the skin tone choice. */
+  toneTrigger: { marginLeft: "auto", fontSize: text.itemTitle },
+  toneGlyph: { fontSize: text.itemTitle },
   tabs: {
     display: "flex",
     gap: space.s2,

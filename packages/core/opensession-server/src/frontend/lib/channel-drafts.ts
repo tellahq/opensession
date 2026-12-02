@@ -1,14 +1,20 @@
 // Unsent messages in the Channels place, one per conversation and thread.
 // Slack keeps its own drafts behind an API only its client may call, so
-// these are this browser's: whatever you leave in a message box stays there
+// these are Open Session's: whatever you leave in a message box stays there
 // when you move on, and Drafts & sent lists it until you send or delete it.
-// Kept per signed-in person in localStorage.
+// Kept per signed-in person in localStorage, and synced through a ui-pref so
+// a draft started on one device is there on the next, as in Slack: the
+// whole list, the newer copy winning.
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { fetchUiPrefs, saveUiPrefsApi } from "./api";
 import { getCurrentUser } from "../components/UserPicker";
 import {
   decodeDrafts,
+  decodeSynced,
   draftKey,
+  DRAFTS_PREF,
+  encodeSynced,
   type ChannelDraft,
 } from "./channel-draft-model";
 
@@ -32,13 +38,69 @@ function readAll(): ChannelDraft[] {
   return cached;
 }
 
-function writeAll(drafts: ChannelDraft[]) {
+/** When this browser's list last changed, in ms. */
+const changedKey = () => `opensession-channel-drafts-at:${getCurrentUser()}`;
+
+function changedAt(): number {
+  try {
+    return Number(localStorage.getItem(changedKey())) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeAll(drafts: ChannelDraft[], at = Date.now()) {
   try {
     if (drafts.length)
       localStorage.setItem(storageKey(), JSON.stringify(drafts));
     else localStorage.removeItem(storageKey());
+    localStorage.setItem(changedKey(), String(at));
   } catch {}
   window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+// Typing changes the list on every key: send it once the typing settles.
+const PUSH_AFTER_MS = 2000;
+let pushTimer: ReturnType<typeof setTimeout> | undefined;
+
+function schedulePush() {
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(push, PUSH_AFTER_MS);
+}
+
+function push() {
+  const user = getCurrentUser();
+  const value = encodeSynced(readAll(), changedAt());
+  void saveUiPrefsApi(user, { [DRAFTS_PREF]: value }).catch(() => {});
+}
+
+/** Take the server's list when it is newer; send ours when it is. */
+async function pull() {
+  const user = getCurrentUser();
+  const prefs = await fetchUiPrefs(user).catch(() => null);
+  if (!prefs || user !== getCurrentUser()) return;
+  const server = decodeSynced(prefs[DRAFTS_PREF]);
+  const local = changedAt();
+  if (server && server.at > local) writeAll(server.drafts, server.at);
+  // A list the server has never had goes up too.
+  else if (local > (server?.at ?? -1)) schedulePush();
+}
+
+/** Keep drafts in step with other devices while Channels is open: on
+ *  opening, and each time the window comes back. */
+export function useDraftSync(): void {
+  useEffect(() => {
+    void pull();
+    const onFocus = () => {
+      if (document.visibilityState === "visible") void pull();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onFocus);
+    };
+  }, []);
 }
 
 function subscribe(listener: () => void) {
@@ -80,7 +142,10 @@ export function saveDraft(
     (draft) => draftKey(draft.channelId, draft.thread) !== key,
   );
   if (!text.trim()) {
-    if (rest.length !== readAll().length) writeAll(rest);
+    if (rest.length !== readAll().length) {
+      writeAll(rest);
+      schedulePush();
+    }
     return;
   }
   const draft: ChannelDraft = {
@@ -91,6 +156,7 @@ export function saveDraft(
   };
   if (thread) draft.thread = thread;
   writeAll([draft, ...rest]);
+  schedulePush();
 }
 
 export function deleteDraft(channelId: string, thread?: string): void {

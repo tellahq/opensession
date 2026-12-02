@@ -27,6 +27,7 @@ import { channelScale, playMarker, richScale } from "../../lib/channels.stylex";
 import { ListRow } from "../../ui/list-row";
 import { Tooltip } from "../../ui/tooltip";
 import { IconPlay } from "../icons";
+import { SlackLink } from "./SlackLink";
 import { SlackText } from "./SlackText";
 
 const PLAY_GLYPH = <IconPlay size={28} />;
@@ -350,14 +351,12 @@ function Attachment({ attachment: a }: { attachment: RichAttachment }) {
                   />
                 )}
                 {a.author.link ? (
-                  <a
+                  <SlackLink
                     href={a.author.link}
-                    target="_blank"
-                    rel="noreferrer"
-                    {...stylex.props(styles.authorLink)}
+                    look={stylex.props(styles.authorLink)}
                   >
                     {a.author.name}
-                  </a>
+                  </SlackLink>
                 ) : (
                   a.author.name
                 )}
@@ -365,14 +364,12 @@ function Attachment({ attachment: a }: { attachment: RichAttachment }) {
             )}
             {a.title &&
               (a.titleLink ? (
-                <a
+                <SlackLink
                   href={a.titleLink}
-                  target="_blank"
-                  rel="noreferrer"
-                  {...stylex.props(styles.titleLink)}
+                  look={stylex.props(styles.titleLink)}
                 >
                   {a.title}
-                </a>
+                </SlackLink>
               ) : (
                 <span {...stylex.props(styles.title)}>{a.title}</span>
               ))}

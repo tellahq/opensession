@@ -668,3 +668,57 @@ export function glyphsFor(chord: Chord): string[] {
 export function labelFor(chord: Chord): string {
   return chordLabel(chord, isApple);
 }
+
+const MOD = isApple ? "⌘" : "Ctrl";
+const ALT = isApple ? "⌥" : "Alt";
+const SHIFT = isApple ? "⇧" : "Shift";
+
+/** Slack's keys in Channels. Fixed like the reference rows: they follow
+ *  Slack rather than the registry. */
+export const CHANNEL_SHORTCUTS: ShortcutReference[] = [
+  {
+    title: "Next or previous conversation",
+    description: "Step through the sidebar",
+    keys: [ALT, "↓"],
+  },
+  {
+    title: "Next unread conversation",
+    description: "Skips muted conversations",
+    keys: [ALT, SHIFT, "↓"],
+  },
+  {
+    title: "Mark conversation read",
+    description: "Reads the open conversation up to now",
+    keys: ["Esc"],
+  },
+  {
+    title: "Mark all as read",
+    description: "Every conversation, after you confirm",
+    keys: [SHIFT, "Esc"],
+  },
+  {
+    title: "Mark unread from a message",
+    description: "Click a message with the key held",
+    keys: [ALT, "Click"],
+  },
+  {
+    title: "React to the latest message",
+    description: "Opens the emoji picker over the composer",
+    keys: [MOD, SHIFT, "\\"],
+  },
+  {
+    title: "Close the thread",
+    description: "Closes the pane beside the conversation",
+    keys: [MOD, "."],
+  },
+  {
+    title: "Edit your last message",
+    description: "In an empty message box",
+    keys: ["↑"],
+  },
+  {
+    title: "Slash commands",
+    description: "/shrug, /topic, /mute, /unmute, /leave",
+    keys: ["/"],
+  },
+];

@@ -8,8 +8,8 @@ export type OverlayActionProps = Omit<ButtonProps, "size" | "variant">;
 
 /**
  * Spread on the preview an `OverlayAction` belongs to (with `relative`):
- * hovering it reveals the action. A marker rather than Tailwind's
- * `group/overlay-action`, so the action answers to its own preview only.
+ * hovering it reveals the action. A named marker, so the action answers to
+ * its own preview only.
  */
 export const OVERLAY_ACTION_HOST =
   stylex.props(overlayActionMarker).className ?? "";

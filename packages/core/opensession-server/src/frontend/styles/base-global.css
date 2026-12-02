@@ -62,14 +62,14 @@ body {
 	   text autosizing (-webkit-text-size-adjust: auto) re-scales them per block
 	   from that block's width — so on iPhone the sidebar's rows came out at
 	   inconsistent, larger-than-authored sizes (and grew again in landscape).
-	   Preflight normally pins this to 100%; we deliberately don't ship it (see
-	   styles/tailwind.css), so it has to be set here. */
+	   A CSS reset normally pins this to 100%; the app ships none, so it has
+	   to be set here. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
 /* Form controls don't inherit font-weight — the UA stylesheet pins them to
-   regular, and we deliberately don't ship Tailwind preflight to undo that. A
+   regular, and we deliberately ship no CSS reset to undo that. A
    huge share of the UI is <button>-based (sidebar rows, step rows, tabs), so
    without this the body's medium never reaches it. */
 button,
@@ -186,7 +186,6 @@ body {
    and the highlight still hugs the words because .msg and .msg-body are flex
    columns, which is what stopped WebKit painting full-width bands across the
    gaps. */
-.text-supporting,
 input,
 textarea,
 select,
@@ -240,9 +239,9 @@ pre,
   user-select: none;
 }
 
-/* No preflight ships, so neutralize the UA button chrome here. The moment an
-   author background/border lands on a <button> (e.g. Tailwind's
-   bg-transparent), browsers drop native appearance and paint the "devolved"
+/* No CSS reset ships, so neutralize the UA button chrome here. The moment an
+   author background/border lands on a <button> (a transparent fill, say),
+   browsers drop native appearance and paint the "devolved"
    2px-outset bevel + buttonface padding instead — iOS renders that as a
    raised 3D card. Every button in the app styles itself via classes; none
    want the native chrome. Scoped to button only — appearance:none would
@@ -288,9 +287,7 @@ button {
 @supports (corner-shape: squircle) {
   /* Turn the squircle treatment on everywhere: every corner radius in this
 	   file is authored as `calc(<value> * var(--rf))` + `corner-shape: var(--cs)`,
-	   so flipping these two tokens rounds up ALL radii at once. 1.35 matches the
-	   bump the Tailwind utilities already ship in tailwind.css, so legacy CSS
-	   and the new UI system land on the same corner. --rp follows on its own:
+	   so flipping these two tokens rounds up ALL radii at once. --rp follows on its own:
 	   it is derived from --rf, so a percentage radius lands back at the value
 	   it is authored with here and takes the circular shrink everywhere else. */
   :root {
@@ -304,17 +301,8 @@ button {
     --pane-corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'%3E%3Cpath d='M1 1L1 0L.999 .256L.996 .361L.99 .442L.983 .509L.973 .567L.961 .619L.947 .665L.931 .707L.912 .745L.891 .78L.867 .812L.841 .841L.812 .867L.78 .891L.745 .912L.707 .931L.665 .947L.619 .961L.567 .973L.509 .983L.442 .99L.361 .996L.256 .999L0 1Z'/%3E%3C/svg%3E");
   }
 
-  :where([class*="rounded-"]:not([class*="rounded-full"]), [class~="rounded"]) {
-    corner-shape: squircle;
-  }
-
-  /* Legacy classes that set a radius without any `rounded-*` utility on the
-	   markup, so the rule above cannot reach them. An entry dies with its
-	   class: once a component migrates, its radius comes from a utility and
-	   the name here matches nothing. Read this list as the set of elements
-	   legacy deliberately squircles — `rounded-full` is the one utility
-	   spelling that opts OUT, so migrating one of these to it flattens the
-	   corner at the same radius. Use `rounded-capsule` for a squircled pill. */
+  /* Hook classes whose radius comes from this sheet rather than StyleX (a
+	   StyleX corner sets its own `cornerShape`). */
   .session-link,
   .sidebar-reopen {
     corner-shape: squircle;
@@ -380,12 +368,12 @@ a {
 }
 
 /* The panel is already the surface, so the plates inside it go flat. The
-   personal GitHub card keeps one (below). The background is !important
-   because GeneralPanel's onboarding card sets its own with `!`. */
+   personal GitHub card keeps one (below). These selectors out-rank the
+   plate's own one-class StyleX rules. */
 [data-first-mile-content]:not([data-first-mile-content="github-account"])
   [data-settings-surface]:not(.personal-github-card) {
   border-width: 0;
-  background-color: transparent !important;
+  background-color: transparent;
   box-shadow: none;
   backdrop-filter: none;
 }
@@ -394,15 +382,13 @@ a {
    plate with a control's edge. */
 [data-first-mile-content] .personal-github-card,
 [data-first-mile-skeleton] [data-settings-surface] {
-  border-color: var(--border) !important;
-  background-color: var(--button-surface) !important;
+  border-color: var(--border);
+  background-color: var(--button-surface);
 }
 [data-first-mile-content] .personal-github-card {
   box-shadow:
-    0 1px 2px -1px
-      color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent),
-    0 2px 5px -3px
-      color-mix(in srgb, var(--tw-shadow-color, black) 7%, transparent);
+    0 1px 2px -1px color-mix(in srgb, black 5%, transparent),
+    0 2px 5px -3px color-mix(in srgb, black 7%, transparent);
 }
 [data-first-mile-skeleton] [data-settings-surface] {
   min-height: 72px;
@@ -566,4 +552,16 @@ html[data-lightbox-composer] .viewer-input > :has(.composer) {
   button:hover:not(:disabled) [data-arrow-drop] {
     animation: update-arrow-drop 0.6s;
   }
+}
+
+/* A minibar tile holding a bubble (components/shell/BubbleGlyph.tsx): the
+   bubble is its own plate, so the tile's square wash (and Glass's raised
+   plate, base-material.css) would put a box behind a ball. Drop it; the
+   open bubble rings itself in a halo of its own colour instead, and hover
+   gives way to the bubble's own scale. */
+html
+  [data-minibar]
+  [data-bubble-host]:is([aria-current="page"], :hover):not(:focus-visible) {
+  background: none;
+  box-shadow: none;
 }

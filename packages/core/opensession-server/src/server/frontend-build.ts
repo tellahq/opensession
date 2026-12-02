@@ -151,75 +151,6 @@ export function frontendStaticFile(
 }
 
 /**
- * Name of the newest Tailwind sheet that compiled successfully, so a failed
- * rebuild can keep serving it rather than shipping the app with no utilities
- * at all (see the Tailwind pass in buildFrontend). Parked on globalThis with
- * the rest of the bundle state, and seeded from disk on first use so the
- * fallback survives a server restart as well as a hot reload.
- */
-async function lastGoodTailwind(): Promise<string | null> {
-  if (g.__opensessionLastGoodTailwind === undefined) {
-    let newest: string | null = null;
-    let newestAt = 0;
-    try {
-      for (const f of await readdir(FRONTEND_DIST)) {
-        if (!/^tailwind-.+\.css$/.test(f)) continue;
-        const at = (await stat(join(FRONTEND_DIST, f))).mtimeMs;
-        if (at >= newestAt) [newest, newestAt] = [f, at];
-      }
-    } catch {}
-    g.__opensessionLastGoodTailwind = newest;
-  }
-  return g.__opensessionLastGoodTailwind ?? null;
-}
-
-/**
- * Compile src/frontend/styles/tailwind.css with the real Tailwind CLI. Bun
- * cannot compile Tailwind, so this subprocess (~100ms) is the only way to get
- * the utilities layer — in the prod bundle AND in dev, where the UI is served
- * by Bun's HMR server and therefore had NO utilities at all until 2026-08-05
- * (Home, the composer and every Tailwind-styled component rendered unstyled,
- * which reads as a broken app rather than a missing stylesheet).
- * Throws on a failed compile; callers decide how to fail soft.
- */
-async function compileTailwind(outPath: string): Promise<string> {
-  await mkdir(dirname(outPath), { recursive: true });
-  const proc = Bun.spawn(
-    [
-      `${REPO_ROOT}/node_modules/.bin/tailwindcss`,
-      "-i",
-      `${FRONTEND_SRC}/styles/tailwind.css`,
-      "-o",
-      outPath,
-      "--minify",
-    ],
-    { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" },
-  );
-  if ((await proc.exited) !== 0) {
-    throw new Error(await new Response(proc.stderr).text());
-  }
-  return await Bun.file(outPath).text();
-}
-
-// Dev-mode utilities sheet, compiled on first request and cached until a
-// frontend edit invalidates it (scheduleFrontendRebuild). Prod never uses
-// this path — there the hashed sheet is part of the built bundle.
-let devTailwind: string | null = null;
-
-/** The dev-mode Tailwind sheet, or null in prod / on a failed compile. */
-export async function devTailwindCss(): Promise<string | null> {
-  if (!IS_DEV) return null;
-  if (devTailwind !== null) return devTailwind;
-  try {
-    devTailwind = await compileTailwind(`${FRONTEND_DIST}/.tailwind-dev.css`);
-    return devTailwind;
-  } catch (e) {
-    console.error("[frontend] Tailwind (dev) build FAILED:", e);
-    return null;
-  }
-}
-
-/**
  * The dev-mode StyleX sheet the HMR server's plugin keeps current
  * (stylex-dev-plugin.ts), or null in prod / before any StyleX file loaded.
  * Prod never uses this path: there the rules ride in the global sheet.
@@ -235,7 +166,7 @@ export async function devStylexCss(): Promise<string | null> {
 // ── Prebuilt mode ────────────────────────────────────────────────────────────
 // A release artefact (scripts/build-release.ts) ships .frontend-dist compiled
 // on the build host and installs dependencies with --production, so the box
-// has no Tailwind compiler and never bundles. It is detected by the
+// never bundles. It is detected by the
 // release.json the artefact writes at the repo root, or forced with
 // OPENSESSION_PREBUILT_FRONTEND=1 (=0 forces source mode). In this mode boot
 // only rehydrates the shipped bundle and renders index.html; every rebuild
@@ -263,7 +194,6 @@ export type BundleMeta = {
   inputsHash: string;
   entryName: string;
   cssName: string;
-  twName: string | null;
   /** Every servable file compileAssets wrote (entry, chunks, sheets). */
   assets: string[];
   /**
@@ -362,8 +292,8 @@ const compilerCount = { n: 0 };
 
 /**
  * Compile the SPA assets into .frontend-dist: the split JS bundle, the
- * hand-concatenated global stylesheet, the Tailwind sheet and the ghostty
- * wasm. Writes .bundle-meta.json and returns it. Touches no served state;
+ * hand-concatenated global stylesheet (base CSS plus the generated StyleX)
+ * and the ghostty wasm. Writes .bundle-meta.json and returns it. Touches no served state;
  * buildFrontend() and the release build both sit on top of this.
  *
  * Nothing here depends on the instance (name, mark, persona, URLs): those
@@ -420,8 +350,8 @@ export async function compileAssets(): Promise<BundleMeta> {
   // which knocks out the mobile overlay layer. Bypass it: write the source CSS
   // unmodified with a content-hashed name and serve it ourselves.
   // base.css is the permanent foundation (tokens, reset, platform chrome);
-  // legacy.css is the component styling being migrated to Tailwind and is
-  // meant to reach zero. Bun's CSS build resolves base.css's local imports,
+  // legacy.css is the last of the old component stylesheet and is meant to
+  // stay empty. Bun's CSS build resolves base.css's local imports,
   // but the unminified source path below bypasses that output. Inline those
   // modules here in the same order before appending legacy.css, so every rule
   // keeps its cascade position.
@@ -438,8 +368,8 @@ export async function compileAssets(): Promise<BundleMeta> {
     () => importedCss[nextImport++] ?? "",
   );
   cssSrc += `\n${await Bun.file(`${FRONTEND_SRC}/styles/legacy.css`).text()}`;
-  // StyleX primitives (ui/*.tsx), last in this sheet and so ahead of the
-  // Tailwind sheet linked after it: see stylexCss() for why that order.
+  // StyleX, last in this sheet: unlayered after base.css, so a component's
+  // class (0,1,0) beats base.css's element resets (see stylexCss()).
   const sxCss = await stylexCss([...stylexRules.values()].flat());
   if (sxCss) cssSrc += `\n\n/* ── StyleX (generated) ── */\n${sxCss}\n`;
   // xterm stylesheet (the Shell tab) rides along in the same file, vendored
@@ -474,46 +404,11 @@ export async function compileAssets(): Promise<BundleMeta> {
     );
   }
 
-  // Tailwind pass (see styles/tailwind.css). Bun can't compile Tailwind, so
-  // the real compiler runs as a subprocess (~50ms); its lightningcss minifier
-  // doesn't have the var() bug above. Linked after the stylesheets so utilities win
-  // source-order ties against legacy rules.
-  //
-  // Fail-soft, but NOT by dropping the sheet: as components migrate off
-  // legacy.css the utilities stop being a garnish and start carrying the
-  // layout, so "serve without utilities" degrades from a cosmetic loss to a
-  // destroyed page. Fall back to the last sheet that compiled instead — it is
-  // stale by exactly the edit that broke the build, which is survivable, and
-  // the watcher replaces it on the next good compile. Only a failure with no
-  // previous sheet at all (a broken first build at boot) ships bare.
-  let twName: string | null = null;
-  try {
-    const twCss = await compileTailwind(`${FRONTEND_DIST}/.tailwind-build.css`);
-    twName = `tailwind-${Bun.hash(twCss).toString(36)}.css`;
-    await writeFileAtomicAsync(`${FRONTEND_DIST}/${twName}`, twCss);
-    g.__opensessionLastGoodTailwind = twName;
-  } catch (e) {
-    const prev = await lastGoodTailwind();
-    if (prev && (await pathExists(`${FRONTEND_DIST}/${prev}`))) {
-      twName = prev;
-      console.error(
-        `[frontend] Tailwind build FAILED — reusing last good sheet (${prev}):`,
-        e,
-      );
-    } else {
-      console.error(
-        "[frontend] Tailwind build FAILED and no previous sheet exists — serving without utilities:",
-        e,
-      );
-    }
-  }
-
   const meta: BundleMeta = {
     inputsHash,
     entryName,
     cssName,
-    twName,
-    assets: [...outputNames, cssName, ...(twName ? [twName] : [])],
+    assets: [...outputNames, cssName],
     preload,
     bunVersion: Bun.version,
     builtAt: new Date().toISOString(),
@@ -560,7 +455,7 @@ export async function staticImportClosure(
 
 /** Changes whenever the entry or a stylesheet hash changes, so clients know to refresh. */
 export function bundleVersion(meta: BundleMeta): string {
-  return `${meta.entryName}|${meta.cssName}|${meta.twName ?? "no-tw"}`;
+  return `${meta.entryName}|${meta.cssName}`;
 }
 
 /**
@@ -621,9 +516,6 @@ export async function renderIndexHtml(
     '<script type="module" src="./App.tsx"></script>',
     `<script type="module" crossorigin src="/${meta.entryName}"></script>`,
   );
-  const twLink = meta.twName
-    ? `\n  <link rel="stylesheet" href="/${meta.twName}">`
-    : "";
   // Every chunk of the first paint, requested in parallel with the entry
   // instead of one import layer at a time (see staticImportClosure).
   const preloadLinks = (meta.preload ?? [])
@@ -635,7 +527,7 @@ export async function renderIndexHtml(
   const headClose = indexHtml.lastIndexOf("</head>");
   return (
     indexHtml.slice(0, headClose) +
-    `  <link rel="stylesheet" href="/${meta.cssName}">${twLink}${preloadLinks}\n` +
+    `  <link rel="stylesheet" href="/${meta.cssName}">${preloadLinks}\n` +
     indexHtml.slice(headClose)
   );
 }
@@ -910,7 +802,7 @@ async function pruneFrontendDist(keep: string[]): Promise<void> {
 
 // ── Boot-time build skip ─────────────────────────────────────────────────────
 // The bundle only depends on src/frontend/**, bun.lock (vendored xterm css /
-// ghostty wasm / the tailwind compiler all live in node_modules) and the Bun
+// ghostty wasm live in node_modules) and the Bun
 // version — verified: no frontend import reaches outside src/frontend. When
 // none of that changed since the last build, boot reuses .frontend-dist
 // instead of paying the ~3.5s rebuild; every restart used to eat it even with
@@ -983,7 +875,7 @@ async function readBundleMeta(
       !Array.isArray(meta.assets)
     )
       return null;
-    return { ...meta, twName: meta.twName ?? null } as BundleMeta;
+    return meta as BundleMeta;
   } catch {
     return null;
   }
@@ -1047,7 +939,7 @@ async function loadPrebuiltFrontendDist(): Promise<void> {
  * serves the app instead).
  *
  * Allocated at import, FILLED by ensureFrontendBuilt(). Allocating an empty
- * object is not a resource; a Bun.build plus a Tailwind subprocess plus ~480
+ * object is not a resource; a Bun.build plus ~480
  * written files are, and this module sits on the import chain of every route,
  * so building here compiled the whole SPA for any script or test that reached
  * it (scripts/check-module-side-effects.ts). The object has to exist before
@@ -1089,8 +981,8 @@ export async function ensureFrontendBuilt(): Promise<void> {
   }
   if (!g.__opensessionFrontendBuild) {
     g.__opensessionFrontendBuild = (async () => {
-      // Compiled binary: the bundle is baked in, no source tree or Tailwind
-      // CLI to build from — fill from the embedded assets.
+      // Compiled binary: the bundle is baked in, no source tree to build
+      // from — fill from the embedded assets.
       if (EMBEDDED_FRONTEND) {
         // The embedded index.html is the instance-NEUTRAL shell; park it so
         // renderIndexHtml stitches THIS install's config (product name,
@@ -1266,9 +1158,8 @@ export function scheduleFrontendRebuild(
   debounceMs = 300,
 ): void {
   if (IS_DEV) {
-    // Dev serves JS/CSS through Bun's HMR server; only the Tailwind sheet is
-    // ours to keep fresh, so drop it and let the next request recompile.
-    devTailwind = null;
+    // Dev serves JS/CSS through Bun's HMR server, and its StyleX plugin
+    // keeps the dev sheet current: nothing here to rebuild.
     return;
   }
   if (!frontend) return;

@@ -315,6 +315,7 @@ const styles = stylex.create({
     transitionProperty: "opacity",
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
+    // ui-audit-keep: the row's actions take the time's place on hover; the time stays readable at rest.
     opacity: {
       default: 0,
       [media.touch]: 1,
@@ -409,7 +410,7 @@ export const INBOX_LEAD = classString(styles.lead);
 
 /** The gap around the badge is cut out of the picture, not painted: a ring
  *  in one colour shows as a halo on the hover wash and on glass. */
-export const INBOX_AVATAR_CUT = classString(styles.avatarCut);
+export const inboxAvatarCut = styles.avatarCut;
 
 /** Stretched over the row, so a click anywhere opens the notification. */
 export const INBOX_ROW_OPEN = classString(styles.rowOpen, focusStyles.ring);
@@ -440,12 +441,12 @@ export const INBOX_ROW_FADE = classString(styles.rowFade);
 export const INBOX_ROW_ACTIONS = classString(styles.rowActions);
 
 /** The popover's Done, over the time, shown while the row is lit. */
-// ui-audit-keep: Done takes the time's place in a lit row, so the popover's
-// titles keep their width; with no hover (touch) it always shows.
+// Done takes the time's place in a lit row, so the popover's titles keep
+// their width; with no hover (touch) it always shows.
 export const INBOX_ROW_ACTIONS_HOVER = classString(styles.rowActionsHover);
 
 /** The bell with something unread: a dot on its shoulder, the gap around
- *  it cut out of the glyph (as INBOX_AVATAR_CUT) rather than ringed in a
+ *  it cut out of the glyph (as inboxAvatarCut) rather than ringed in a
  *  colour, which showed as a pale bubble on the hover wash and on glass. */
 export const BELL_GLYPH = classString(styles.bellGlyph);
 

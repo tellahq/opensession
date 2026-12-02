@@ -11,12 +11,12 @@
  * Colours and type are thin names over the theme properties in
  * styles/base-theme.css. They are `defineConsts`, not `defineVars`: StyleX
  * inlines them, so `var(--text)` still resolves wherever an ancestor re-points
- * `--text` (the side panel's plate, a popup's inverted surface), the way the
- * Tailwind tokens do. Light and dark keep switching in base-theme.css.
+ * `--text` (the side panel's plate, a popup's inverted surface). Light and
+ * dark keep switching in base-theme.css.
  */
 import * as stylex from "@stylexjs/stylex";
 
-/** Surface, ink, edge and status colours. Same roles as the Tailwind tokens. */
+/** Surface, ink, edge and status colours. */
 export const color = stylex.defineConsts({
   // Surfaces, L0 to L3.
   page: "var(--bg)",
@@ -219,8 +219,8 @@ export const radius = stylex.defineConsts({
 /**
  * The corner shape every radius except `pill` takes: `squircle` where the
  * browser supports it, plain `round` elsewhere (base-global.css sets `--cs`).
- * Tailwind gets the same through `[class*="rounded-"]`; StyleX elements carry
- * no such class, so they ask for it.
+ * A rounded element sets `["cornerShape"]: corner.squircle` beside its
+ * radius.
  */
 export const corner = stylex.defineConsts({
   squircle: "var(--cs)",
@@ -406,11 +406,9 @@ export const focus = stylex.defineConsts({
 });
 
 /**
- * Elevation, the same tiers as styles/smooth-shadow.css. Never a stock
- * shadow, and never a border on top of a ring tier: the ring IS the edge.
- * The shadow ink follows `--tw-shadow-color` and the ring follows
- * `--smooth-ring-color` / `--smooth-ring-width`, so a surface can re-tint
- * either the way it could with the utilities.
+ * Elevation tiers. Never a stock shadow, and never a border on top of a ring
+ * tier: the ring IS the edge. The ring follows `--smooth-ring-color` /
+ * `--smooth-ring-width`, so a surface can re-tint it.
  */
 export const shadow = stylex.defineConsts({
   /** A 2px cut in the page colour, so a count badge reads apart from the
@@ -426,16 +424,16 @@ export const shadow = stylex.defineConsts({
   haloAccent: "0 0 0 3px var(--accent-soft)",
   /** A lane lit up as a drop target. */
   dropRing: "inset 0 0 0 1px var(--accent, #6b8afd)",
-  xs: "0 1px 2px -1px color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent), 0 2px 5px -3px color-mix(in srgb, var(--tw-shadow-color, black) 7%, transparent)",
-  sm: "0 1px 3px -1px color-mix(in srgb, var(--tw-shadow-color, black) 6%, transparent), 0 4px 10px -4px color-mix(in srgb, var(--tw-shadow-color, black) 9%, transparent)",
+  xs: "0 1px 2px -1px color-mix(in srgb, black 5%, transparent), 0 2px 5px -3px color-mix(in srgb, black 7%, transparent)",
+  sm: "0 1px 3px -1px color-mix(in srgb, black 6%, transparent), 0 4px 10px -4px color-mix(in srgb, black 9%, transparent)",
   ringSm:
-    "0 1px 3px -1px color-mix(in srgb, var(--tw-shadow-color, black) 6%, transparent), 0 4px 10px -4px color-mix(in srgb, var(--tw-shadow-color, black) 9%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--smooth-ring-color) 80%, transparent)",
-  md: "0 2px 6px -2px color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent), 0 10px 28px -8px color-mix(in srgb, var(--tw-shadow-color, black) 10%, transparent)",
+    "0 1px 3px -1px color-mix(in srgb, black 6%, transparent), 0 4px 10px -4px color-mix(in srgb, black 9%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--smooth-ring-color) 80%, transparent)",
+  md: "0 2px 6px -2px color-mix(in srgb, black 5%, transparent), 0 10px 28px -8px color-mix(in srgb, black 10%, transparent)",
   ringMd:
-    "0 2px 6px -2px color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent), 0 10px 28px -8px color-mix(in srgb, var(--tw-shadow-color, black) 10%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--smooth-ring-color) 65%, transparent)",
-  lg: "0 4px 12px -4px color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent), 0 18px 48px -14px color-mix(in srgb, var(--tw-shadow-color, black) 11%, transparent)",
+    "0 2px 6px -2px color-mix(in srgb, black 5%, transparent), 0 10px 28px -8px color-mix(in srgb, black 10%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--smooth-ring-color) 65%, transparent)",
+  lg: "0 4px 12px -4px color-mix(in srgb, black 5%, transparent), 0 18px 48px -14px color-mix(in srgb, black 11%, transparent)",
   ringLg:
-    "0 4px 12px -4px color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent), 0 18px 48px -14px color-mix(in srgb, var(--tw-shadow-color, black) 11%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--smooth-ring-color) 50%, transparent)",
+    "0 4px 12px -4px color-mix(in srgb, black 5%, transparent), 0 18px 48px -14px color-mix(in srgb, black 11%, transparent), 0 0 0 var(--smooth-ring-width, 1px) color-mix(in srgb, var(--smooth-ring-color) 50%, transparent)",
   /** A bottom sheet's drop shadow, cast upward. */
   sheet: "0 -12px 40px rgba(0, 0, 0, 0.35)",
   /** The seam under a sticky bar once content scrolls beneath it. */
@@ -462,7 +460,7 @@ export const shadow = stylex.defineConsts({
   headerControl: "var(--mobile-header-control-shadow)",
   /** A card lifted off the page while you handle it (the swipe decks). */
   lifted:
-    "0 3px 10px -3px color-mix(in srgb, var(--tw-shadow-color, black) 4%, transparent), 0 20px 56px -16px color-mix(in srgb, var(--tw-shadow-color, black) 12%, transparent)",
+    "0 3px 10px -3px color-mix(in srgb, black 4%, transparent), 0 20px 56px -16px color-mix(in srgb, black 12%, transparent)",
   ringForcedOffset: "calc(-1 * var(--smooth-ring-width, 1px))",
 });
 
@@ -503,9 +501,9 @@ export const material = stylex.defineConsts({
   controlEdge: "var(--glass-control-edge, var(--border))",
   controlEdgeHover: "var(--glass-control-edge, var(--border-strong))",
   controlShadow:
-    "var(--glass-control-shadow, 0 1px 2px -1px color-mix(in srgb, var(--tw-shadow-color, black) 5%, transparent), 0 2px 5px -3px color-mix(in srgb, var(--tw-shadow-color, black) 7%, transparent))",
+    "var(--glass-control-shadow, 0 1px 2px -1px color-mix(in srgb, black 5%, transparent), 0 2px 5px -3px color-mix(in srgb, black 7%, transparent))",
   knobShadow:
-    "var(--glass-knob-plate-shadow, 0 1px 3px -1px color-mix(in srgb, var(--tw-shadow-color, black) 6%, transparent), 0 4px 10px -4px color-mix(in srgb, var(--tw-shadow-color, black) 9%, transparent))",
+    "var(--glass-knob-plate-shadow, 0 1px 3px -1px color-mix(in srgb, black 6%, transparent), 0 4px 10px -4px color-mix(in srgb, black 9%, transparent))",
   switchKnobShadow:
     "var(--glass-knob-shadow, 0 1px 3px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.07))",
   /** The lit top edge of a floating surface: popups and floating pills. */
@@ -830,8 +828,7 @@ export const geometry = stylex.defineConsts({
 
 /** The one breakpoint (720px, inclusive on the phone side) and hover gating. */
 /**
- * Stacking layers, bottom to top: base-theme.css `--layer-*`, the same values
- * Tailwind reads as `z-<name>`. A feature that needs a new layer adds it
+ * Stacking layers, bottom to top: base-theme.css `--layer-*`. A feature that needs a new layer adds it
  * there, named for what it sits above. Inside a component's own stacking
  * context, order siblings with small integers instead. The top two are
  * numbers: through var(), Chrome rounds both to 2147480000, which ties them.

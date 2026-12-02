@@ -568,11 +568,8 @@ export const ToolCallBlock = function ToolCallBlock({
             <IconChevronRight
               size={20}
               className={
-                stylex.props(
-                  // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
-                  styles.chevron,
-                  expanded && styles.chevronOpen,
-                ).className
+                stylex.props(styles.chevron, expanded && styles.chevronOpen)
+                  .className
               }
             />
           </span>
@@ -1195,6 +1192,7 @@ const styles = stylex.create({
     position: "absolute",
     display: "block",
     color: color.dim,
+    // ui-audit-keep: the row's glyph swaps for its disclosure chevron; the row itself is the control.
     opacity: {
       default: 0,
       [stylex.when.ancestor(":hover", toolRowMarker)]: {

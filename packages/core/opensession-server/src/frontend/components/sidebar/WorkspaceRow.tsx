@@ -8,7 +8,6 @@ import {
   SIDEBAR_ROW_TITLE,
   SIDEBAR_SWIPE_ROW,
   SIDEBAR_WS_ACTION_STYLES,
-  SIDEBAR_WS_FACE,
   SIDEBAR_WS_FACES,
   sidebarRowStyles,
   sidebarRowActions,
@@ -536,7 +535,7 @@ export function WorkspaceRow({
                     key={viewer}
                     name={viewer}
                     size={16}
-                    className={SIDEBAR_WS_FACE}
+                    xstyle={sidebarStyles.face}
                     style={facepileAvatarStyle(
                       index,
                       shown.length,
@@ -634,9 +633,9 @@ export function WorkspaceRow({
               <span
                 role="button"
                 tabIndex={0}
-                // One colour, picked here rather than stacking two `text-*`
-                // utilities, whose winner would be Tailwind's ordering: a
-                // pinned action keeps its accent under the pointer.
+                // One colour, picked here rather than stacking two class
+                // strings, whose winner would be stylesheet order: a pinned
+                // action keeps its accent under the pointer.
                 className={sidebarWsAction(pinned ? "on" : "plain")}
                 aria-label={pinned ? "Unpin workspace" : "Pin workspace"}
                 onClick={(e) => {

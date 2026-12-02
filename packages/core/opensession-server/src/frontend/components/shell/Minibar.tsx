@@ -40,7 +40,7 @@ import {
   space,
   stroke,
 } from "../../ui/tokens.stylex";
-import { minibarScale } from "../../lib/shell.stylex";
+import { bubbleHostMarker, minibarScale } from "../../lib/shell.stylex";
 import {
   ContextMenu,
   Menu,
@@ -216,6 +216,10 @@ function PlaceButton({
         aria-label={unread ? `${label}, new activity` : label}
         // Lights the tile: Button's lit state covers the place you are in.
         aria-current={active ? "page" : undefined}
+        // A bubble reads its tile's hover, press and open state; and as its
+        // own plate it drops the tile's wash (base-global.css).
+        xstyle={badged ? bubbleHostMarker : undefined}
+        data-bubble-host={badged ? "" : undefined}
         // Called bare: a navigation action handed the click event would read
         // it as its own optional argument.
         onClick={() => onClick()}

@@ -5,7 +5,6 @@ import { messageImages, stepImage } from "../../lib/channel-images";
 import { messageTime, timeAgo } from "../../lib/channel-messages";
 import { Button } from "../../ui/button";
 import * as stylex from "@stylexjs/stylex";
-import { classString } from "../../ui/sx";
 import {
   color,
   layer,
@@ -101,7 +100,7 @@ export function ImageViewer({
           name={message.userName}
           image={message.avatarUrl}
           size={32}
-          className={classString(styles.shrink0)}
+          xstyle={styles.shrink0}
           style={{ borderRadius: radius.md }}
         />
         <div {...stylex.props(styles.who)}>

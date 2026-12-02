@@ -339,6 +339,13 @@ export function fetchPermalink(
   });
 }
 
+/** A conversation's own Slack link. */
+export function fetchConversationLink(id: string): Promise<{ url: string }> {
+  return request(`${channelPath(id)}/permalink`, {
+    label: "Couldn't get the conversation link",
+  });
+}
+
 /** A thread you are in, as the Threads page shows it. */
 export interface ThreadSummary {
   channelId: string;

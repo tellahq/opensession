@@ -11,7 +11,6 @@ import { scheduledWhen } from "../../../shared/slack-scheduled";
 import * as stylex from "@stylexjs/stylex";
 import { Button } from "../../ui/button";
 import { focusStyles } from "../../ui/focus-styles";
-import { classString } from "../../ui/sx";
 import {
   color,
   controlHeight,
@@ -147,7 +146,7 @@ export function YouMenu({
               name={person.name}
               image={person.avatarUrl}
               size={36}
-              className={classString(styles.shrink0)}
+              xstyle={styles.shrink0}
               style={{ borderRadius: radius.lg }}
             />
             <div {...stylex.props(styles.names)}>

@@ -821,7 +821,7 @@ export function SessionTabs({
                               key={viewer}
                               name={viewer}
                               size={14}
-                              className={stylex.props(t.face).className}
+                              xstyle={t.face}
                             />
                           ))}
                           {rest > 0 && (

@@ -22,8 +22,7 @@ type CheckboxProps = Omit<
    *  item's state rather than a form choice: the same box with the radio's
    *  corner. */
   round?: boolean;
-  /** StyleX merged after the box's own styles in one call (placement, or a
-   *  caller moving off a Tailwind className). */
+  /** StyleX merged after the box's own styles in one call (placement). */
   xstyle?: Styles;
 };
 

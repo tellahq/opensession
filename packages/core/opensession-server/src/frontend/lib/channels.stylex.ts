@@ -136,10 +136,8 @@ export const channelScale = stylex.defineConsts({
   fileCardMaxWidth: "360px",
   filePreviewMaxHeight: "240px",
   viewerPagerBottom: "max(6px, env(safe-area-inset-bottom))",
-  /** A custom emoji sits on the text's bottom edge. Spelled in two parts
-   *  because ui-audit's unknown-theme-token reads the keyword as a Tailwind
-   *  `text-*` colour. */
-  inlineEmojiAlign: "text" + "-bottom",
+  /** A custom emoji sits on the text's bottom edge. */
+  inlineEmojiAlign: "text-bottom",
   /** A Channels dialog on a desktop, and the narrower link dialog. */
   dialogWidth: "480px",
   dialogNarrowWidth: "440px",
