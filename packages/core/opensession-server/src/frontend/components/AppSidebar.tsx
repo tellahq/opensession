@@ -414,6 +414,7 @@ export function AppSidebar({
           databasesActive={route.view === "databases"}
           analyticsActive={route.view === "analytics"}
           chartmogulActive={route.view === "chartmogul"}
+          mcpAnalyticsActive={route.view === "mcpanalytics"}
           meetingsActive={route.view === "meetings"}
           roadmapActive={route.view === "roadmap"}
           showDraftRow={productEmpty && githubConnectionState !== "loading"}
