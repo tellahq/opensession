@@ -319,9 +319,12 @@ function ConversationRow({
   onNewSection,
   onDropBefore,
   drag,
+  picked = false,
 }: {
   /** It can be picked up with the mouse and dropped on a section. */
   drag: boolean;
+  /** Jump to's keyboard choice: drawn as selected. */
+  picked?: boolean;
   conversation: Conversation;
   /** Mouse drag: a conversation dropped on this row goes just before it. */
   onDropBefore?: (channelId: string) => void;
@@ -383,8 +386,9 @@ function ConversationRow({
               event.stopPropagation();
               if (id !== conversation.id) onDropBefore(id);
             }}
+            data-jump-picked={picked || undefined}
             className={cn(
-              sidebarToolRowClass(active),
+              sidebarToolRowClass(active || picked),
               classString(
                 styles.toolRow,
                 styles.conversationRow,
@@ -824,6 +828,8 @@ export function ConversationList({
   const [newMessage, setNewMessage] = useState(false);
   // Slack's "Jump to": type part of a name to narrow the list to it.
   const [jump, setJump] = useState("");
+  // Up and Down move through Jump to's results; Enter opens this one.
+  const [cursor, setCursor] = useState(0);
   // Slack's switcher finds people too: anyone without a DM yet, loaded the
   // first time something is typed.
   const [everyone, setEveryone] = useState<SlackMentionUser[] | null>(null);
@@ -894,6 +900,8 @@ export function ConversationList({
     typing && everyone && !jump.trim().startsWith("#")
       ? pickCandidates(everyone, jump, withDm, 5)
       : [];
+  const shown = matches.slice(0, 30);
+  const total = shown.length + personMatches.length;
   const openPerson = async (person: SlackMentionUser) => {
     setJump("");
     const id = await startConversation([person.id]);
@@ -919,17 +927,34 @@ export function ConversationList({
           size={touch ? "md" : "sm"}
           aria-label="Jump to"
           placeholder="Jump to…"
-          onChange={(event) => setJump(event.target.value)}
+          onChange={(event) => {
+            setJump(event.target.value);
+            setCursor(0);
+          }}
           onKeyDown={(event) => {
             if (event.key === "Escape" && jump) {
               event.preventDefault();
               setJump("");
-            } else if (event.key === "Enter" && matches[0]) {
+            } else if (
+              (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+              total
+            ) {
               event.preventDefault();
-              openMatch(matches[0].id);
-            } else if (event.key === "Enter" && personMatches[0]) {
+              const step = event.key === "ArrowDown" ? 1 : -1;
+              setCursor(
+                (at) => (Math.min(at, total - 1) + step + total) % total,
+              );
+              requestAnimationFrame(() =>
+                document
+                  .querySelector("[data-jump-picked]")
+                  ?.scrollIntoView({ block: "nearest" }),
+              );
+            } else if (event.key === "Enter" && total) {
               event.preventDefault();
-              void openPerson(personMatches[0]);
+              const at = Math.min(cursor, total - 1);
+              const conversation = shown[at];
+              if (conversation) openMatch(conversation.id);
+              else void openPerson(personMatches[at - shown.length]!);
             }
           }}
         />
@@ -937,40 +962,45 @@ export function ConversationList({
       {jump.trim() ? (
         <div {...stylex.props(styles.rows)}>
           {matches.length ? (
-            matches
-              .slice(0, 30)
-              .map((conversation) => (
-                <ConversationRow
-                  key={conversation.id}
-                  conversation={conversation}
-                  status={
-                    conversation.userId
-                      ? people.get(conversation.userId)
-                      : undefined
-                  }
-                  mentionCount={mentionBadges.get(conversation.id)}
-                  active={conversation.id === activeId}
-                  sections={sections}
-                  hidden={hidden.has(conversation.id)}
-                  drag={false}
-                  onOpen={openMatch}
-                  onNewSection={(channelId) =>
-                    setNaming({ mode: "new", channelId, draft: "" })
-                  }
-                />
-              ))
+            shown.map((conversation, index) => (
+              <ConversationRow
+                key={conversation.id}
+                picked={index === Math.min(cursor, total - 1)}
+                conversation={conversation}
+                status={
+                  conversation.userId
+                    ? people.get(conversation.userId)
+                    : undefined
+                }
+                mentionCount={mentionBadges.get(conversation.id)}
+                active={conversation.id === activeId}
+                sections={sections}
+                hidden={hidden.has(conversation.id)}
+                drag={false}
+                onOpen={openMatch}
+                onNewSection={(channelId) =>
+                  setNaming({ mode: "new", channelId, draft: "" })
+                }
+              />
+            ))
           ) : personMatches.length ? null : (
             <p {...stylex.props(styles.sectionHint)}>No conversations match</p>
           )}
           {personMatches.length > 0 && (
             <>
               <p {...stylex.props(styles.sectionHint)}>People</p>
-              {personMatches.map((person) => (
+              {personMatches.map((person, index) => (
                 <ListRow
                   key={person.id}
                   onClick={() => void openPerson(person)}
+                  data-jump-picked={
+                    shown.length + index === Math.min(cursor, total - 1) ||
+                    undefined
+                  }
                   className={cn(
-                    sidebarToolRowClass(false),
+                    sidebarToolRowClass(
+                      shown.length + index === Math.min(cursor, total - 1),
+                    ),
                     classString(styles.toolRow),
                   )}
                 >
