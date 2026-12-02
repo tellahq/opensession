@@ -78,6 +78,7 @@ import { IconChevronLeft, IconChevronRight, IconSearch, IconX } from "./icons";
 import { KeychainPanel } from "./settings/KeychainPanel";
 import { RepoPage } from "./settings/RepoPage";
 import { MyAccountsPanel } from "./MyAccounts";
+import { YourAccounts } from "./settings/YourAccounts";
 import { AuditPanel } from "./settings/AuditPanel";
 import { DeploysPanel } from "./settings/DeploysPanel";
 import { GeneralPanel } from "./settings/GeneralPanel";
@@ -314,7 +315,7 @@ function SectionPanel({
       {section === "providers" && <ProvidersPanel />}
       {section === "sandboxes" && <SandboxesPanel />}
       {section === "runners" && <RunnersPanel />}
-      {section === "connections" && <Connections />}
+      {section === "connections" && <Connections yours={<YourAccounts />} />}
       {section === "myAccounts" && <MyAccountsPanel />}
       {section === "keychain" && <KeychainPanel />}
       {section === "memory" && <MemoryPanel />}

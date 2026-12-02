@@ -117,7 +117,12 @@ export function AppMobileHeader({
                     ? "Back to the session that started this one"
                     : returnsToSession
                       ? "Back to session"
-                      : "Back to sidebar"
+                      : route.view === "databases" && route.databaseId
+                        ? "Back to Databases"
+                        : route.view === "reports" &&
+                            (route.automationId || route.reportId)
+                          ? "Back to Reports"
+                          : "Back to sidebar"
                 }
               />
             ) : (

@@ -262,10 +262,16 @@ and keep the newest wording when a later ruling replaces an older one.
   under `SettingsAsPage`, and its `SettingsHeader` becomes the page's header
   row, with a sub-page's Back as a chevron before the title. Signal:
   `components/shell/place-nav-model.test.tsx`. (2026-12-02)
-- A page names what is open with at most one secondary action beside it;
-  the rest (rename, download, delete) wait in one More menu, with a
-  destructive one last and in red there, not as a row of grey and red
-  pills in the header. (2026-12-02)
+- A list-and-detail page (Databases, Reports) keeps its header row for the
+  page alone: title, count, the one primary action. The open item heads its
+  own pane in Review's shape: its name large with its actions on that line
+  (at most one button, the rest such as rename, download and delete in one
+  More menu, a destructive one last and in red), what it is under that,
+  then its views as `UnderlineTabs` on a hairline running the pane's full
+  width, with the open view's controls at the line's far end. (2026-12-02)
+- On a phone the app bar's Back steps from an open item to its list
+  (`useAppRoute` goBack); the page draws no back button of its own.
+  (2026-12-02)
 
 ### Empty
 

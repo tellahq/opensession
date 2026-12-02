@@ -153,7 +153,7 @@ function displayName(info: { name: string; kind: Conversation["kind"] }) {
     : info.name;
 }
 
-const NO_GRANT_HINT = "Connect Slack in Settings, Account to post";
+const NO_GRANT_HINT = "Connect Slack in Settings, Connections to post";
 const MORE_GLYPH = <IconDotsVertical size={22} />;
 const PIN_GLYPH = <IconPin size={22} />;
 const DOWN_GLYPH = <IconArrowDown size={20} />;
@@ -1032,9 +1032,9 @@ function ChannelsPlace({
         action={
           <Button
             variant="primary"
-            onClick={() => navigation.openSettings("myAccounts")}
+            onClick={() => navigation.openSettings("connections")}
           >
-            Open account settings
+            Open Connections
           </Button>
         }
       >

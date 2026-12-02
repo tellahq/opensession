@@ -5,6 +5,7 @@ export { Roadmap } from "./Roadmap";
 export { Archived } from "./Archived";
 export { Automations } from "./Automations";
 export { CatchUpDeck } from "./CatchUpDeck";
+export { NeedsYouPage } from "./NeedsYouPage";
 export { Databases } from "./Databases";
 export { Feed } from "./Feed";
 export { Goals } from "./Goals";
