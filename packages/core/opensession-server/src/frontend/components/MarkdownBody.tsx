@@ -1,8 +1,11 @@
 import type React from "react";
+import { createPortal } from "react-dom";
 import {
   createContext,
   useContext,
   useEffect,
+  useEffectEvent,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -20,6 +23,12 @@ import {
 } from "../lib/fence-upgraders";
 import type { MarkdownContext } from "../lib/markdown";
 import { observeSingleLine } from "../lib/single-line-bubble";
+import {
+  claimVideoSlots,
+  sameVideoSlots,
+  type VideoSlot,
+} from "../lib/markdown-video-slots";
+import { TranscriptVideo } from "./media/TranscriptVideo";
 import {
   MATH_PLACEHOLDER_MARK,
   upgradeMathPlaceholders,
@@ -172,6 +181,18 @@ export function MarkdownBody({
   // the lazy-upgrade window. Keyed on the element too: a React remount gives
   // a fresh node with pristine fences that must upgrade again.
   const upgradedRef = useRef<{ el: HTMLDivElement; key: string } | null>(null);
+  // The body's videos, each played in the app's player through a portal
+  // (lib/markdown-video-slots.ts). Claimed again whenever the html is
+  // written, by React or by the upgrade pass's reset below.
+  const [videoSlots, setVideoSlots] = useState<VideoSlot[]>([]);
+  const claimVideos = useEffectEvent((el: HTMLElement) => {
+    const next = html.includes("<video") ? claimVideoSlots(el) : [];
+    setVideoSlots((prev) => (sameVideoSlots(prev, next) ? prev : next));
+  });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el) claimVideos(el);
+  }, [html]);
   useEffect(() => {
     if (!enhance) return;
     return onThemeChanged(() => setTheme(effectiveTheme()));
@@ -220,6 +241,7 @@ export function MarkdownBody({
       // live view, so it is stopped before the DOM under it disappears.
       finalizeFenceUpgrades(el);
       el.innerHTML = html;
+      claimVideos(el);
       const isAlive = () => alive;
       const fences = Array.from(
         el.querySelectorAll('pre > code[class*="language-"]'),
@@ -350,6 +372,19 @@ export function MarkdownBody({
   }, [pillWhenSingleLine]);
 
   return (
-    <div ref={ref} className={className} dangerouslySetInnerHTML={innerHtml} />
+    <>
+      <div
+        ref={ref}
+        className={className}
+        dangerouslySetInnerHTML={innerHtml}
+      />
+      {videoSlots.map((slot, i) =>
+        createPortal(
+          <TranscriptVideo src={slot.src} flush={slot.flush} />,
+          slot.host,
+          `${i}:${slot.src}`,
+        ),
+      )}
+    </>
   );
 }
