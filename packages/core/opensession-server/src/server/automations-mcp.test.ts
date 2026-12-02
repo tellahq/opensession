@@ -41,6 +41,43 @@ describe("automation MCP fallback", () => {
     expect(servers["opensession-web"]).toMatchObject({ type: "sdk" });
   });
 
+  test("mounts the automation roadmap build only when the allowlist names it", async () => {
+    expect(
+      automationBaselineMcpServers(
+        { id: "auto-plan", name: "Roadmap", mcpServers: [] },
+        "os-plan-run",
+      ),
+    ).not.toHaveProperty("opensession-roadmap");
+    const servers = automationBaselineMcpServers(
+      {
+        id: "auto-plan",
+        name: "Roadmap",
+        mcpServers: ["opensession-roadmap"],
+        repo: "acme",
+      },
+      "os-plan-run",
+    );
+    const roadmap = servers["opensession-roadmap"] as {
+      type: string;
+      instance: { _registeredTools?: Record<string, unknown> };
+    };
+    expect(roadmap).toMatchObject({ type: "sdk" });
+    // The automation build: reads, meetings, evidence and progress, never
+    // a direction, an initiative's shape or a product.
+    expect(Object.keys(roadmap.instance._registeredTools ?? {}).sort()).toEqual(
+      [
+        "get_initiative",
+        "get_meeting_notes",
+        "get_roadmap",
+        "link_work",
+        "list_ideas",
+        "post_initiative_update",
+        "recent_meetings",
+        "suggest_idea",
+      ],
+    );
+  });
+
   test("mode accepts scratch and falls back to ask", () => {
     expect(automationMode("scratch")).toBe("scratch");
     expect(automationMode("code")).toBe("code");

@@ -1,4 +1,5 @@
 import type { Route } from "../lib/app-route";
+import { SettingsAsPage } from "../ui/settings";
 import {
   Automations,
   Goals,
@@ -54,5 +55,10 @@ export function ToolPage({
         navigate={navigate}
       />
     ) : null;
-  return page;
+  // As pages, their settings plates go flat like every Library list.
+  return pane ? (
+    <SettingsAsPage.Provider value>{page}</SettingsAsPage.Provider>
+  ) : (
+    page
+  );
 }

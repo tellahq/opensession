@@ -73,7 +73,7 @@ touches an in-process tool:
 | [`opensession-report`](#opensession-report) | 1 | automation | – |
 | [`opensession-databases`](#opensession-databases) | 8 | interactive, automation | Needs a session id. |
 | [`opensession-chartmogul`](#opensession-chartmogul) | 5 | interactive | Only once the instance has a ChartMogul API key (the ChartMogul page in Library connects one). |
-| [`opensession-roadmap`](#opensession-roadmap) | 11 | interactive | – |
+| [`opensession-roadmap`](#opensession-roadmap) | 13 | interactive, automation | Automations get it only when their MCP allowlist names it, and then the automation build below. |
 | [`opensession-turn`](#opensession-turn) | 2 | automation | – |
 | [`opensession-health`](#opensession-health) | 1 | automation | – |
 | [`opensession-usage`](#opensession-usage) | 1 | interactive, automation | – |
@@ -82,7 +82,7 @@ touches an in-process tool:
 | [`opensession-github`](#opensession-github) | 4 | Slack loop | – |
 | [`opensession-goal-self`](#opensession-goal-self) | 6 | goal wake | Only on a session that carries a goalId. |
 
-41 servers, 207 tools.
+41 servers, 209 tools.
 
 ## opensession-sessions
 
@@ -1475,9 +1475,10 @@ The plans ChartMogul knows, with their billing interval.
 The company roadmap: direction, initiatives on Now, Next and Later, and ideas with the customer and team evidence behind them.
 
 - **Source** `packages/core/opensession-server/src/agents/slack/roadmap-tools.ts`
-- **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
-- **Runs** interactive
-- **Note** Interactive-only: it writes the shared company plan, so untrusted automation input does not get to change it. Workflow scripts may read it and file ideas, nothing else.
+- **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`, `packages/core/opensession-server/src/server/automations.ts`
+- **Runs** interactive, automation
+- **Condition** Automations get it only when their MCP allowlist names it, and then the automation build below.
+- **Note** It writes the shared company plan, so an automation's build cannot change a direction, an initiative's shape or a product: it reads the plan and meeting notes, files ideas, links work and posts progress. Workflow scripts may read it and file ideas, nothing else.
 
 ### `get_roadmap`
 
@@ -1508,6 +1509,18 @@ File a customer wish or product idea on the roadmap, with the evidence behind it
 `mcp__opensession-roadmap__update_idea` · input: `idea_id` (string, required), `title` (string), `problem` (string), `status` ("new" | "planned" | "dismissed"), `product` (string), `initiative_id` (string)
 
 Change an idea: plan it into an initiative, dismiss it, reopen it, move it to another product, or fix its title or problem. Only when the person asks.
+
+### `recent_meetings`
+
+`mcp__opensession-roadmap__recent_meetings` · input: `days` (number), `limit` (number)
+
+List the team's recent meeting and huddle notes, newest first: date, title, where it ran, who was there, and the gist. Read one with get_meeting_notes. Decisions and plans made in meetings are what keeps the roadmap current.
+
+### `get_meeting_notes`
+
+`mcp__opensession-roadmap__get_meeting_notes` · input: `meeting_id` (string, required)
+
+One meeting's notes: the summary with its decisions and action items. Not the transcript.
 
 ### `link_work`
 
@@ -1544,6 +1557,10 @@ Replace a direction: the company's, or one product's. A few short paragraphs (Ma
 `mcp__opensession-roadmap__save_product` · input: `product` (string), `name` (string), `repos` (string[])
 
 Add a product to the roadmap, or change one: its name and the registered repositories that belong to it (sessions in those repositories read its plan). Only when the person asks.
+
+### Variant · automation opted in by its allowlist (reads, meetings, suggest_idea, link_work, post_initiative_update)
+
+Built for: automation. 8 tools, without `update_idea`, `create_initiative`, `update_initiative`, `set_direction`, `save_product`.
 
 ## opensession-turn
 
