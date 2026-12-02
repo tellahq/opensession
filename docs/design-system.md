@@ -359,6 +359,14 @@ and keep the newest wording when a later ruling replaces an older one.
   a pinned `/goal`. (2026-12-02)
 - Guard: none in source; check a session with a running loop in the
   visual check.
+- Settings, Appearance, Style picks how much shine the app wears: Glass
+  (glossy plates, gradient chrome with grain, bubbly minibar), Calm (the
+  same tint and cards, flat controls, one even tint on the chrome, flat
+  minibar glyphs) or Plain (neutral greys). Calm is `data-calm` over
+  Glass in `styles/base-material.css`: it unsets the shine variables so
+  `material.*` falls back to the flat look. A new glossy effect reads a
+  `--glass-*` variable that Calm can unset, never `data-material` alone.
+  (2026-12-02)
 
 ### Transcript messages
 
