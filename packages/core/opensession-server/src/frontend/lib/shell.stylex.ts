@@ -222,6 +222,9 @@ export const bubbleTone = stylex.defineConsts({
   magenta1: "#ff9fe0",
   magenta2: "#ff1ead",
   magenta3: "#c8008a",
+  amber1: "#ffeaa6",
+  amber2: "#ffbe2e",
+  amber3: "#d98600",
 });
 
 /** The bubble's material, read through its tone's `--bubble-1..3`. */

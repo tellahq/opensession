@@ -36,9 +36,11 @@ export const fileChip = stylex.create({
     gap: space.s8,
     borderRadius: radius.lg,
     ["cornerShape"]: corner.squircle,
-    borderWidth: 1,
+    // Held by its fill, not an outline: a hard edge on a grey card reads as
+    // a form field. The hairline stays so the card keeps its size.
+    borderWidth: geometry.hairline,
     borderStyle: "solid",
-    borderColor: color.lineStrong,
+    borderColor: color.transparent,
     backgroundColor: color.hoverSolid,
     paddingBlock: space.s6,
     paddingInlineStart: space.s6,
@@ -49,9 +51,13 @@ export const fileChip = stylex.create({
   /** A sent message's chip is a download link. */
   link: {
     textDecoration: "none",
-    borderColor: {
-      default: color.lineStrong,
-      ":hover": { default: null, [media.hover]: color.accent },
+    // The hover wash laid over the card's own fill.
+    backgroundImage: {
+      default: null,
+      ":hover": {
+        default: null,
+        [media.hover]: `linear-gradient(${color.hover}, ${color.hover})`,
+      },
     },
   },
   badge: {
