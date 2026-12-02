@@ -129,3 +129,59 @@ export function buildFeedRows(
     (a, b) => new Date(b.shippedAt).getTime() - new Date(a.shippedAt).getTime(),
   );
 }
+
+/**
+ * A run of work by one owner, in one repo when the feed mixes repos: the
+ * feed's unit. The owner and the repo are said once, over the titles, rather
+ * than on every row.
+ */
+export interface FeedCluster {
+  key: string;
+  owner: FeedOwner | null;
+  repo: string;
+  rows: FeedRow[];
+}
+
+function ownerKey(row: FeedRow): string {
+  return row.owner?.person ?? row.owner?.label ?? "";
+}
+
+/**
+ * Consecutive rows (already newest first) with the same owner, and the same
+ * repo when `byRepo`, become one cluster. Only consecutive ones: a person who
+ * ships, is interleaved by someone else, then ships again gets two clusters,
+ * so the list still reads in time order.
+ */
+export function clusterFeedRows(
+  rows: FeedRow[],
+  byRepo: boolean,
+): FeedCluster[] {
+  const clusters: FeedCluster[] = [];
+  for (const row of rows) {
+    const last = clusters.at(-1);
+    if (
+      last &&
+      ownerKey(last.rows[0]!) === ownerKey(row) &&
+      (!byRepo || last.repo === row.repo)
+    ) {
+      last.rows.push(row);
+      continue;
+    }
+    clusters.push({
+      key: row.key,
+      owner: row.owner,
+      repo: row.repo,
+      rows: [row],
+    });
+  }
+  return clusters;
+}
+
+/**
+ * The name an owner goes by in the feed. A GitHub App signs as `app/<slug>`
+ * and a bot account as `<name>[bot]`; the prefix and suffix are plumbing, so
+ * only the name is shown.
+ */
+export function feedOwnerName(owner: FeedOwner): string {
+  return owner.label.replace(/^app\//, "").replace(/\[bot\]$/, "");
+}
