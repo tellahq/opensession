@@ -231,6 +231,7 @@ export function SessionViewerSidePanel({
               repos={review.panelReviewRepos}
               linkedPrs={summary.session.linkedPrs}
               discoveredPrs={review.discoveredPrs}
+              prRefs={summary.session.prs}
               focusTarget={review.reviewFocus}
               linkable
               walkthrough={summary.session.walkthrough}

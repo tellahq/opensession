@@ -36,3 +36,77 @@ export function withRecentSearch(
   const key = q.toLowerCase();
   return [q, ...recent.filter((r) => r.toLowerCase() !== key)].slice(0, max);
 }
+
+/** Slack's date filter, as the Search page offers it. */
+export type SearchDate = "any" | "today" | "yesterday" | "week" | "month";
+
+export const SEARCH_DATES: readonly { id: SearchDate; label: string }[] = [
+  { id: "any", label: "Any time" },
+  { id: "today", label: "Today" },
+  { id: "yesterday", label: "Yesterday" },
+  { id: "week", label: "Last 7 days" },
+  { id: "month", label: "Last 30 days" },
+];
+
+const DATE_TOKEN = /^(on|after|before|during):/i;
+
+function isoDay(now: Date, daysBack: number): string {
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  day.setDate(day.getDate() - daysBack);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+}
+
+/** The modifier Slack takes for a date choice. `after:` is exclusive, so
+ *  the last 7 days start after the 8th day back. */
+function dateToken(date: SearchDate, now: Date): string {
+  if (date === "today") return `on:${isoDay(now, 0)}`;
+  if (date === "yesterday") return `on:${isoDay(now, 1)}`;
+  if (date === "week") return `after:${isoDay(now, 8)}`;
+  if (date === "month") return `after:${isoDay(now, 31)}`;
+  return "";
+}
+
+function tokens(query: string): string[] {
+  return query.trim().split(/\s+/).filter(Boolean);
+}
+
+/** Which date choice a query carries, or "custom" for a date modifier typed
+ *  by hand. */
+export function searchDateOf(
+  query: string,
+  now = new Date(),
+): SearchDate | "custom" {
+  const dates = tokens(query).filter((t) => DATE_TOKEN.test(t));
+  if (!dates.length) return "any";
+  if (dates.length > 1) return "custom";
+  const found = SEARCH_DATES.find(
+    ({ id }) => dateToken(id, now) === dates[0]!.toLowerCase(),
+  );
+  return found?.id ?? "custom";
+}
+
+/** The query with its date modifiers swapped for this choice. */
+export function withSearchDate(
+  query: string,
+  date: SearchDate,
+  now = new Date(),
+): string {
+  const rest = tokens(query).filter((t) => !DATE_TOKEN.test(t));
+  const token = dateToken(date, now);
+  return (token ? [...rest, token] : rest).join(" ");
+}
+
+/** Whether the query has this modifier, in any case. */
+export function hasSearchToken(query: string, token: string): boolean {
+  const key = token.toLowerCase();
+  return tokens(query).some((t) => t.toLowerCase() === key);
+}
+
+/** The query with this modifier added, or taken out when it is there. */
+export function toggleSearchToken(query: string, token: string): string {
+  const key = token.toLowerCase();
+  const all = tokens(query);
+  const rest = all.filter((t) => t.toLowerCase() !== key);
+  return (rest.length === all.length ? [...rest, token] : rest).join(" ");
+}

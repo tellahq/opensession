@@ -66,7 +66,7 @@ import { Button } from "../ui/button";
 import { Tooltip } from "../ui/tooltip";
 import { Fold } from "../ui/fold";
 import { TextShimmer } from "../ui/text-shimmer";
-import { MediaExpandButton } from "../ui/media-expand";
+import { TranscriptVideo } from "./media/TranscriptVideo";
 import { ListRow } from "../ui/list-row";
 import { msgStyles } from "../lib/msg-classes";
 import { ExtBadge, fileExt } from "./lang-marks";
@@ -834,29 +834,16 @@ export const ToolCallBlock = function ToolCallBlock({
                       const videoAsset = assetPathForMediaSrc(src, assetPaths);
                       const opensAsset = Boolean(videoAsset) && asset.available;
                       return (
-                        <div key={i} className="md-video-wrap">
-                          <video
-                            className="md-video"
-                            src={src}
-                            controls
-                            playsInline
-                            preload="metadata"
-                          />
-                          <MediaExpandButton
-                            label={opensAsset ? "Open asset" : "Expand"}
-                            onClick={(e) => {
-                              if (opensAsset) {
-                                asset.open(videoAsset!);
-                                return;
-                              }
-                              const vid =
-                                e.currentTarget.parentElement?.querySelector(
-                                  "video",
-                                );
-                              if (vid) openGalleryFrom(vid);
-                            }}
-                          />
-                        </div>
+                        <TranscriptVideo
+                          key={i}
+                          src={src}
+                          expandLabel={opensAsset ? "Open asset" : "Expand"}
+                          onExpand={
+                            opensAsset
+                              ? () => asset.open(videoAsset!)
+                              : openGalleryFrom
+                          }
+                        />
                       );
                     })}
                   </div>

@@ -25,6 +25,7 @@ import {
 import { MediaButton } from "../ui/media-button";
 import { Dot } from "../ui/status";
 import { IconPlayRectangle } from "./icons";
+import { VideoPlayer } from "./media/VideoPlayer";
 import { MarkdownBody, useMarkdownRepo } from "./MarkdownBody";
 import { openLightbox, type LightboxItem } from "../lib/media-lightbox";
 
@@ -120,13 +121,7 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     color: color.faint,
   },
-  video: {
-    width: "100%",
-    borderRadius: radius.md,
-    backgroundColor: color.mask,
-    boxShadow: walkthroughScale.videoRing,
-    ["cornerShape"]: corner.squircle,
-  },
+  video: { width: "100%" },
   shotCaption: {
     margin: 0,
     paddingInline: space.s2,
@@ -198,6 +193,8 @@ export function WalkthroughCard({
   walkthrough: SessionWalkthrough;
 }) {
   const repo = useMarkdownRepo();
+  // The demo's own width over height, once its metadata is in.
+  const [demoRatio, setDemoRatio] = React.useState(16 / 9);
   const summaryHtml = renderMarkdown(walkthrough.summary, { repo });
   // Every piece of media in the card, in render order, so clicking one opens
   // the shared lightbox (Escape/arrows/pinch-zoom/download) browsing
@@ -267,12 +264,13 @@ export function WalkthroughCard({
                 </span>
               )}
             </figcaption>
-            <video
-              {...stylex.props(styles.video)}
+            <VideoPlayer
               src={mediaUrl(walkthrough.video)}
-              controls
-              preload="metadata"
-              title={walkthrough.videoTitle || "Demo video"}
+              name={walkthrough.videoTitle || "Demo video"}
+              onAspect={setDemoRatio}
+              onExpand={(video) => open("video", video)}
+              className={stylex.props(styles.video).className}
+              style={{ aspectRatio: String(demoRatio) }}
             />
           </figure>
         )}

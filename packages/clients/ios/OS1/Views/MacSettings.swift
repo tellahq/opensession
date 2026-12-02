@@ -90,6 +90,8 @@ struct MacSettingsView: View {
     @State private var automationId: String?
     @State private var authenticationMessage: String?
     @State private var config = ServerConfig.shared
+    /// Owners and Admins see the organization's settings; a Member does not.
+    @State private var managesOrganization = true
     @AppStorage("os1.appearance") private var appearance = "system"
 
     var body: some View {
@@ -110,8 +112,10 @@ struct MacSettingsView: View {
                     paneRow(.appearance)
                 }
                 Section("Workspace") {
-                    paneRow(.providers)
-                    paneRow(.connections)
+                    if managesOrganization {
+                        paneRow(.providers)
+                        paneRow(.connections)
+                    }
                     paneRow(.memory)
                 }
                 Section("Automation") {
@@ -120,13 +124,15 @@ struct MacSettingsView: View {
                     paneRow(.actions)
                     paneRow(.security)
                 }
-                Section("Infrastructure") {
-                    paneRow(.runners)
-                    paneRow(.prewarming)
-                }
-                Section("Activity") {
-                    paneRow(.papercuts)
-                    paneRow(.auditLog)
+                if managesOrganization {
+                    Section("Infrastructure") {
+                        paneRow(.runners)
+                        paneRow(.prewarming)
+                    }
+                    Section("Activity") {
+                        paneRow(.papercuts)
+                        paneRow(.auditLog)
+                    }
                 }
             }
             .listStyle(.sidebar)
@@ -156,12 +162,23 @@ struct MacSettingsView: View {
             if pane != .automations { automationId = nil }
         }
         .onAppear { openPendingAutomation() }
+        .task(id: "\(config.activeId)\(config.token.isEmpty)") {
+            managesOrganization = await OS1API.viewerManagesOrganization()
+            if !managesOrganization, let pane = selection, Self.adminOnlyPanes.contains(pane) {
+                selection = .preferences
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .os1OpenAutomationSettings)) { note in
             guard let id = note.object as? String else { return }
             automationId = id
             selection = .automations
         }
     }
+
+    /// The organization's panes: listed for Owners and Admins only.
+    private static let adminOnlyPanes: Set<Pane> = [
+        .providers, .connections, .runners, .prewarming, .papercuts, .auditLog,
+    ]
 
     private func paneRow(_ pane: Pane) -> some View {
         Label(pane.title, systemImage: pane.icon)

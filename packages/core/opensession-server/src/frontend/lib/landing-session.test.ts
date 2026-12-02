@@ -4,6 +4,7 @@ import {
   defaultSessionWorkspaceView,
   mainSession,
   newSessionSource,
+  reviewOnlyTabSource,
   workspaceLandingReady,
   workspaceSessionSeed,
   pinMainSessionFirst,
@@ -157,6 +158,30 @@ describe("workspaceSessionSeed", () => {
       mode: "code",
       startedBy: "Kent",
     });
+  });
+});
+
+describe("reviewOnlyTabSource", () => {
+  const seed = session({ id: "workspace:ws-1", workspaceId: "ws-1" });
+
+  test("prefers the workspace's newest closed session", () => {
+    const archived = session({ id: "archived", archived: true, ran: true });
+    expect(reviewOnlyTabSource([archived], seed, "share", false)).toBe(
+      archived,
+    );
+    expect(reviewOnlyTabSource([archived], seed, "stack", false)).toBe(
+      archived,
+    );
+  });
+
+  test("starts a share tab from the workspace when it never had a session", () => {
+    expect(reviewOnlyTabSource([], seed, "share", false)).toBe(seed);
+  });
+
+  test("leaves stack, ask and duplicate without a source", () => {
+    expect(reviewOnlyTabSource([], seed, "stack", false)).toBeUndefined();
+    expect(reviewOnlyTabSource([], seed, "ask", false)).toBeUndefined();
+    expect(reviewOnlyTabSource([], seed, "share", true)).toBeUndefined();
   });
 });
 
