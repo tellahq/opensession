@@ -61,6 +61,7 @@ import { useCustomEmoji } from "../../lib/custom-emoji";
 import {
   commandsFor,
   parseCommand,
+  THREAD_COMMANDS,
   type ChannelCommand,
 } from "../../lib/channel-commands";
 import { emojiByName, type EmojiEntry } from "../../lib/emoji";
@@ -779,14 +780,17 @@ function ThreadPanel({
             disabled={!replies.asUser}
             disabledHint={NO_GRANT_HINT}
             broadcastLabel={`Also send to ${channelLabel}`}
-            onSend={(text, broadcast, files) =>
-              reactToLatest(replies, text, files, customEmoji)
-                ? Promise.resolve(true)
-                : replies.send(text, broadcast, files).then((ok) => {
-                    if (ok) onSent?.();
-                    return ok;
-                  })
-            }
+            onSend={(text, broadcast, files) => {
+              if (reactToLatest(replies, text, files, customEmoji))
+                return Promise.resolve(true);
+              const command = files.length ? undefined : parseCommand(text);
+              const body = command?.kind === "shrug" ? command.text : text;
+              return replies.send(body, broadcast, files).then((ok) => {
+                if (ok) onSent?.();
+                return ok;
+              });
+            }}
+            commands={THREAD_COMMANDS}
             onSchedule={replies.schedule}
             onEditLast={() => editLast(replies)}
             autoFocus={!phone && !quiet}

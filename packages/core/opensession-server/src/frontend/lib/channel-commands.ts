@@ -57,6 +57,12 @@ export function commandContextAt(
   return { start: 0, query: typed.slice(1).toLowerCase() };
 }
 
+/** A thread reply runs only /shrug; any other command text is sent as
+ *  typed, so the list offers just that one. */
+export const THREAD_COMMANDS: readonly CommandInfo[] = COMMANDS.filter(
+  (command) => command.name === "shrug",
+);
+
 /** The commands that can run here: /topic in a channel, /leave in a
  *  channel you are in. */
 export function commandsFor(where: {
