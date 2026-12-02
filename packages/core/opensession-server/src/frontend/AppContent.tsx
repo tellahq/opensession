@@ -497,7 +497,12 @@ export function AppContent({
   // The Desk heads the sessions list; ⌘J and the command menu open it too.
   const openDesk = () => {
     ensureDesk().then(
-      (id) => navigate({ view: "session", id }),
+      // The list leaves the Desk out, so drop in the server's copy first;
+      // an unknown id would wait for a list refresh before it showed.
+      (desk) => {
+        if (desk.session) inject(desk.session, { sticky: true });
+        navigate({ view: "session", id: desk.id });
+      },
       () => showToast("Couldn't open the Desk"),
     );
   };

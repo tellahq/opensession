@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigation } from "../hooks/useNavigation";
 import {
   fetchDeskState,
+  lastDeskState,
   type DeskBoardItem,
   type DeskBoardState,
 } from "../lib/desk";
@@ -111,7 +112,7 @@ const SECTIONS = [
  */
 export function DeskBoard({ refreshKey }: { refreshKey: unknown }) {
   const navigation = useNavigation();
-  const [state, setState] = useState<DeskBoardState | null>(null);
+  const [state, setState] = useState<DeskBoardState | null>(lastDeskState);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
