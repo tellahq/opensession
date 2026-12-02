@@ -51,6 +51,8 @@ export interface NavigationActions {
   openMeetings(noteId?: string): void;
   openArchived(): void;
   openCatchUp(): void;
+  /** Everything waiting on you: questions, and work you have not checked. */
+  openNeedsYou(): void;
   /** The Channels place: a conversation id, `threads` or `drafts`, or
    *  whatever you last had open there. */
   openChannels(target?: string, thread?: string): void;

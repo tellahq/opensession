@@ -23,6 +23,7 @@ import {
   ChartMogul,
   Meetings,
   CatchUpDeck,
+  NeedsYouPage,
   Databases,
   Feed,
   FirstMile,
@@ -97,7 +98,6 @@ import {
   type Route,
 } from "./lib/app-route";
 import { useDeskShowNavigation } from "./hooks/useDeskShowNavigation";
-import { ensureDesk } from "./lib/desk";
 import {
   appContentStyles as styles,
   appShellStyles as shell,
@@ -495,19 +495,8 @@ export function AppContent({
     startNewSessionCreate(draft);
   };
 
-  // The Hub (the Desk in code) heads the sessions list; ⌘J and the command
-  // menu open it too.
-  const openDesk = () => {
-    ensureDesk().then(
-      // The list leaves the Desk out, so drop in the server's copy first;
-      // an unknown id would wait for a list refresh before it showed.
-      (desk) => {
-        if (desk.session) inject(desk.session, { sticky: true });
-        navigate({ view: "session", id: desk.id });
-      },
-      () => showToast("Couldn't open the Hub"),
-    );
-  };
+  // Needs you heads the sessions list; ⌘J and the command menu open it too.
+  const openNeedsYou = () => navigate({ view: "needsyou" });
   const copyLinkPathRef = useAppGlobalHotkeys({
     commandMenuRef,
     paletteOpenRef,
@@ -516,7 +505,7 @@ export function AppContent({
     toggleSidebarCollapsed,
     showToast,
     setShortcutsOpen,
-    openDesk,
+    openNeedsYou,
   });
 
   const { listedSession, currentSession, splashUp } = useActiveSession({
@@ -1034,7 +1023,7 @@ export function AppContent({
     reopenLastArchived,
     toggleSidebarCollapsed,
     showToast,
-    openDesk,
+    openNeedsYou,
   });
   const openSession = (id: string, created?: UnifiedSession | null) => {
     // Opening a session means foregrounding its chat tab. Callers inside a
@@ -1258,6 +1247,7 @@ export function AppContent({
       navigate(id ? { view: "meetings", id } : { view: "meetings" }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
+    openNeedsYou,
     openChannels: (id, thread) =>
       navigate(
         id && thread ? { view: "channels", id, thread } : channelsRoute(id),
@@ -1680,6 +1670,13 @@ export function AppContent({
                     />
                   ) : route.view === "channels" ? (
                     <ChannelsPage route={route} navigate={navigate} />
+                  ) : route.view === "needsyou" ? (
+                    <NeedsYouPage
+                      sessions={sessions}
+                      send={send}
+                      connected={connected}
+                      onOpenSession={(id) => navigate({ view: "session", id })}
+                    />
                   ) : route.view === "catchup" ? (
                     <CatchUpDeck
                       sessions={sessions}

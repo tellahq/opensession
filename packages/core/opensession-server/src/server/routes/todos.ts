@@ -112,7 +112,14 @@ export async function handleTodosRoutes(
   if (path === "/api/desk/state" && req.method === "GET") {
     const user = requestUser(ctx, url.searchParams.get("user"));
     if (!user) return Response.json({ error: "missing user" }, { status: 400 });
-    return Response.json(await buildDeskState(user));
+    // The Needs you page asks for its whole list; everything else a glance.
+    const limit = Number(url.searchParams.get("limit"));
+    return Response.json(
+      await buildDeskState(
+        user,
+        Number.isInteger(limit) && limit > 0 ? Math.min(limit, 50) : undefined,
+      ),
+    );
   }
 
   // Hide the transcript before now in the overlay (display marker only — the full
