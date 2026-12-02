@@ -40,3 +40,5 @@ export const emptyArtMarker = stylex.defineMarker();
  *     [stylex.when.ancestor(":is([data-new-layout])", appBodyMarker)]: color.fg }
  */
 export const appBodyMarker = stylex.defineMarker();
+/** A Feed entry: its reference and size show with the entry's hover. */
+export const feedItemMarker = stylex.defineMarker();

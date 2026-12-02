@@ -505,6 +505,20 @@ as that user in the folders they are given. What it adds:
 Other macOS users on a shared computer can still reach a loopback port. Do not
 use "This Mac" on a computer shared with people you do not trust.
 
+## Roadmap
+
+The interactive-only `opensession-roadmap` server reads and edits the
+instance's one company roadmap (Library → Roadmap): the direction,
+initiatives, and ideas with the evidence behind them. Its writes change a plan
+every teammate sees and every interactive session reads, so automation runs do
+not mount it: untrusted ticket text must not rewrite the plan. A workflow
+script started from an interactive session may call the reads and
+`suggest_idea` only (`WORKFLOW_ROADMAP_TOOLS` in `workflow-mcp.ts`); every
+other roadmap tool is refused there. Signal links are stored only when they
+are `http(s)` URLs. The direction and the Now and Next initiative titles ride
+interactive prompts as fenced `roadmap` context; ideas, which carry customer
+text, never do.
+
 ## Local folders
 
 The interactive-only `opensession-local-folders` server lets a session read,

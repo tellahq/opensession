@@ -28,6 +28,7 @@ const APP_ROUTE_ROOTS = new Set([
   "pr",
   "reports",
   "reviews",
+  "roadmap",
   "security",
   "session",
   "settings",

@@ -31,6 +31,7 @@ function navigationFixture(openPrs: () => void): NavigationActions {
     openDatabases() {},
     openAnalytics() {},
     openChartMogul() {},
+    openRoadmap() {},
     openMeetings() {},
     openArchived() {},
     openCatchUp() {},

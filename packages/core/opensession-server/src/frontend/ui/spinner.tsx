@@ -1,7 +1,7 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import { sx, type Styles } from "./sx";
-import { motion, opacity, space } from "./tokens.stylex";
+import { geometry, motion, opacity, space } from "./tokens.stylex";
 
 /**
  * The waiting spinner: an arc that chases its own tail, for anything that is
@@ -20,9 +20,8 @@ import { motion, opacity, space } from "./tokens.stylex";
  * start: the front races ahead while the arc grows, then keeps creeping on
  * while the back catches up. It never shrinks below a short dash, so there is
  * always something moving. A faint track ring sits behind it, so the mark
- * reads as one circle even while the arc is short. A halo around another
- * glyph (the preview globe) drops the track with `track={false}`, so it does
- * not draw a second outline.
+ * reads as one circle even while the arc is short. `SpinnerHalo` below
+ * drops the track to ring a glyph instead of replacing it.
  *
  * The stroke is `non-scaling`, so `weight` is in CSS pixels at every size and
  * a caller that resizes the mark with a class keeps the same line. It inherits
@@ -58,6 +57,22 @@ const styles = stylex.create({
     animationIterationCount: "infinite",
   },
   track: { opacity: opacity.spinnerTrack },
+  halo: {
+    position: "relative",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  haloRing: {
+    pointerEvents: "none",
+    position: "absolute",
+    top: "50%",
+    left: "50%",
+    display: "flex",
+    translate: "-50% -50%",
+    scale: geometry.spinnerHaloScale,
+    opacity: opacity.spinnerHalo,
+  },
   sm: { width: space.s12, height: space.s12 },
   md: { width: space.s16, height: space.s16 },
   lg: { width: space.s20, height: space.s20 },
@@ -127,6 +142,32 @@ export function Spinner({
           {...stylex.props(styles.arc)}
         />
       </svg>
+    </span>
+  );
+}
+
+/**
+ * A 20px glyph that keeps its place while something it stands for is
+ * starting: a hairline arc turns just outside it, with no track, so it reads
+ * as a halo and not a second outline. The arc takes the surrounding ink.
+ * Used by the header's preview globe while a deploy builds and the Portal
+ * play button while a Portal starts.
+ */
+export function SpinnerHalo({
+  spinning,
+  children,
+}: {
+  spinning: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <span {...stylex.props(styles.halo)}>
+      {spinning && (
+        <span {...stylex.props(styles.haloRing)}>
+          <Spinner size="lg" weight={1} track={false} />
+        </span>
+      )}
+      {children}
     </span>
   );
 }

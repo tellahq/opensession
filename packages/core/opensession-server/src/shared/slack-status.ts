@@ -22,6 +22,36 @@ export interface SlackSelf {
   away: boolean;
   statusCode: string;
   statusExpiresAt: number;
+  /** When your paused notifications resume (Unix seconds), 0 when they
+   *  aren't paused. Absent from servers that predate it. */
+  pausedUntil?: number;
+}
+
+const DndInfo = z.object({
+  ok: z.literal(true),
+  dnd_enabled: z.boolean().optional(),
+  next_dnd_start_ts: z.number().optional(),
+  next_dnd_end_ts: z.number().optional(),
+  snooze_enabled: z.boolean().optional(),
+  snooze_endtime: z.number().optional(),
+});
+
+/** When Slack's Do Not Disturb (a snooze or your schedule) lets
+ *  notifications through again, from a dnd.info reply. 0 when it isn't on
+ *  now or the reply can't be read. */
+export function dndPausedUntil(raw: unknown, nowSeconds: number): number {
+  const info = DndInfo.safeParse(raw);
+  if (!info.success) return 0;
+  const dnd = info.data;
+  const snooze =
+    dnd.snooze_enabled && (dnd.snooze_endtime ?? 0) > nowSeconds
+      ? (dnd.snooze_endtime ?? 0)
+      : 0;
+  const start = dnd.next_dnd_start_ts ?? 0;
+  const end = dnd.next_dnd_end_ts ?? 0;
+  const scheduled =
+    dnd.dnd_enabled && start <= nowSeconds && end > nowSeconds ? end : 0;
+  return Math.max(snooze, scheduled);
 }
 
 /** Away, or back to Slack's automatic presence. */

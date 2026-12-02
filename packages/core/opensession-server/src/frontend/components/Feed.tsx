@@ -4,6 +4,7 @@ import {
   controlHeight,
   corner,
   geometry,
+  leading,
   media,
   motion,
   radius,
@@ -28,17 +29,15 @@ import {
   dateGroup,
   personLabel,
 } from "../lib/pr-rows";
-import { buildFeedRows, type FeedOwner, type FeedRow } from "../lib/feed-rows";
 import {
-  FEED_DAY_LABEL,
-  FEED_ROW,
-  FEED_ROW_ASIDE,
-  FEED_ROW_BODY,
-  FEED_ROW_LEAD,
-  FEED_ROW_META,
-  FEED_ROW_TITLE,
-  PR_LIST,
-} from "../lib/pr-list-classes";
+  buildFeedRows,
+  clusterFeedRows,
+  feedOwnerName,
+  type FeedCluster,
+  type FeedRow,
+} from "../lib/feed-rows";
+import { FEED_DAY_LABEL, PR_LIST } from "../lib/pr-list-classes";
+import { feedItemMarker } from "../ui/markers.stylex";
 import { RepoTile, repoLabel } from "./RepoTile";
 import { Page } from "../ui/page";
 import { useCurrentUser } from "./UserPicker";
@@ -95,26 +94,25 @@ const RENDER_CEILING = 1500;
 /** Everyone, or one person. */
 type Scope = { kind: "everyone" } | { kind: "person"; key: string };
 
+/** How many of a cluster's titles show before "Show N more". A day of docs
+ *  syncs from one automation would otherwise be the whole page. */
+const CLUSTER_PREVIEW = 4;
+
 /**
- * The owner of a row, in the same 32px slot whoever they are. A teammate wears
- * their face; an automation wears a glyph in the avatar's box, so the column
- * reads as one column of owners rather than faces and something else.
- *
- * An automation's glyph stands on no plate. On a filled tile it was as heavy
- * as a face, so a day of docs syncs and bot merges read as a wall of grey
- * squares; bare and faint, the faces are what the eye lands on. Older work
- * that recorded no author at all wears its repo's tile instead.
+ * Who shipped a cluster, in a 32px slot beside their name. A teammate wears
+ * their face; an automation a bare faint glyph, so the faces are what the eye
+ * lands on. Older work that recorded no author wears its repo's tile.
  */
-function FeedRowLead({ row }: { row: FeedRow }) {
-  const owner: FeedOwner | null = row.owner;
+function FeedClusterLead({ cluster }: { cluster: FeedCluster }) {
+  const owner = cluster.owner;
   return (
-    <span className={FEED_ROW_LEAD} aria-hidden>
+    <span {...stylex.props(styles.lead)} aria-hidden>
       {owner?.person ? (
         <UserAvatar name={owner.label} size={32} edge={false} />
       ) : owner ? (
         <IconRobot size={22} />
       ) : (
-        <RepoTile name={row.repo} size={28} />
+        <RepoTile name={cluster.repo} size={28} />
       )}
     </span>
   );
@@ -167,6 +165,10 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
   // the page's own filter and touches nothing else, because a repo is not
   // something the sidebar can be turned to.
   const [repo, setRepo] = useState("all");
+  // Clusters opened past their first few titles, by cluster key.
+  const [openClusters, setOpenClusters] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
 
   // You first, then the team in the order `useTeamPresence` already sorted
   // them: working, then online, then whoever moved most recently.
@@ -517,57 +519,92 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
                 {...stylex.props(styles.feedBox2)}
                 aria-label={label}
               >
-                <h4 className={FEED_DAY_LABEL}>
-                  {label}
-                  <span {...stylex.props(styles.feedText4)}>{rows.length}</span>
-                </h4>
-                <div>
-                  {rows.map((row) => (
-                    <ListRow
-                      variant="bare"
-                      key={row.key}
-                      className={FEED_ROW}
-                      onClick={() =>
-                        row.sessionId
-                          ? onSelect(row.sessionId)
-                          : row.url &&
-                            window.open(row.url, "_blank", "noopener")
-                      }
-                    >
-                      <FeedRowLead row={row} />
-                      <span className={FEED_ROW_BODY}>
-                        <span className={FEED_ROW_TITLE}>{row.title}</span>
-                        {/* Where it landed, then who and which change.
-                                The repo only while the feed mixes repos: once
-                                one is picked, or only one ships, it would say
-                                on every row what the filter already does. */}
-                        <span className={FEED_ROW_META}>
-                          {showRepoMarks && (
-                            <RepoTile name={row.repo} size={14} />
-                          )}
-                          <span {...stylex.props(styles.feedText5)}>
-                            {[
-                              showRepoMarks ? repoLabel(row.repo) : "",
-                              row.owner?.label,
-                              row.ref,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
+                <h4 className={FEED_DAY_LABEL}>{label}</h4>
+                {/* Who, once, over what they shipped. Each title is its own
+                    line with nothing else on it; the reference and size
+                    show on hover, and the repo sits by the name only while
+                    the feed mixes repos. */}
+                {clusterFeedRows(rows, showRepoMarks).map((cluster) => {
+                  const open = openClusters.has(cluster.key);
+                  const shown =
+                    open || cluster.rows.length <= CLUSTER_PREVIEW + 1
+                      ? cluster.rows
+                      : cluster.rows.slice(0, CLUSTER_PREVIEW);
+                  const hidden = cluster.rows.length - shown.length;
+                  return (
+                    <div key={cluster.key} {...stylex.props(styles.cluster)}>
+                      <FeedClusterLead cluster={cluster} />
+                      <div {...stylex.props(styles.clusterBody)}>
+                        <div {...stylex.props(styles.clusterHead)}>
+                          <span {...stylex.props(styles.owner)}>
+                            {cluster.owner
+                              ? feedOwnerName(cluster.owner)
+                              : repoLabel(cluster.repo)}
                           </span>
-                        </span>
-                      </span>
-                      <span className={FEED_ROW_ASIDE}>
-                        <time dateTime={new Date(row.shippedAt).toISOString()}>
-                          {compactAge(row.shippedAt)}
-                        </time>
-                        <FeedSize
-                          additions={row.additions}
-                          deletions={row.deletions}
-                        />
-                      </span>
-                    </ListRow>
-                  ))}
-                </div>
+                          {showRepoMarks && cluster.owner && (
+                            <span {...stylex.props(styles.repo)}>
+                              {repoLabel(cluster.repo)}
+                            </span>
+                          )}
+                          <time
+                            dateTime={new Date(
+                              cluster.rows[0]!.shippedAt,
+                            ).toISOString()}
+                            {...stylex.props(styles.age)}
+                          >
+                            {compactAge(cluster.rows[0]!.shippedAt)}
+                          </time>
+                        </div>
+                        {shown.map((row) => (
+                          <ListRow
+                            variant="bare"
+                            key={row.key}
+                            className={
+                              stylex.props(
+                                styles.item,
+                                focusStyles.ring,
+                                feedItemMarker,
+                              ).className
+                            }
+                            onClick={() =>
+                              row.sessionId
+                                ? onSelect(row.sessionId)
+                                : row.url &&
+                                  window.open(row.url, "_blank", "noopener")
+                            }
+                          >
+                            <span {...stylex.props(styles.itemTitle)}>
+                              {row.title}
+                            </span>
+                            <span {...stylex.props(styles.itemAside)}>
+                              <FeedSize
+                                additions={row.additions}
+                                deletions={row.deletions}
+                              />
+                              {row.ref && <span>{row.ref}</span>}
+                            </span>
+                          </ListRow>
+                        ))}
+                        {hidden > 0 && (
+                          <ListRow
+                            variant="bare"
+                            className={
+                              stylex.props(styles.more2, focusStyles.ring)
+                                .className
+                            }
+                            onClick={() =>
+                              setOpenClusters((current) =>
+                                new Set(current).add(cluster.key),
+                              )
+                            }
+                          >
+                            Show {hidden} more
+                          </ListRow>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </section>
             ))}
           </div>
@@ -731,15 +768,134 @@ const styles = stylex.create({
   feedBox2: {
     marginBottom: space.s24,
   },
-  feedText4: {
-    fontSize: text.label,
-    fontWeight: weight.medium,
-    fontVariantNumeric: "tabular-nums",
+  // A cluster: the owner's picture beside their name, their titles under it.
+  cluster: {
+    display: "flex",
+    gap: space.s12,
+    paddingInline: space.s12,
+    paddingBlock: space.s8,
   },
-  feedText5: {
+  lead: {
+    display: "flex",
+    width: controlHeight.md,
+    height: controlHeight.md,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+    color: color.faint,
+  },
+  clusterBody: {
+    display: "flex",
+    minWidth: 0,
+    flex: 1,
+    flexDirection: "column",
+  },
+  clusterHead: {
+    display: "flex",
+    minWidth: 0,
+    height: controlHeight.md,
+    alignItems: "center",
+    gap: space.s8,
+  },
+  owner: {
+    minWidth: 0,
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
+    fontSize: text.itemTitle,
+    fontWeight: weight.strong,
+    color: color.fg,
+  },
+  repo: {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    fontSize: text.label,
+    color: color.faint,
+  },
+  age: {
+    marginInlineStart: "auto",
+    flexShrink: 0,
+    fontSize: text.meta,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+  },
+  // One title per line. The wash reaches a little past the text on either
+  // side, inside the gap the picture column leaves.
+  item: {
+    display: "flex",
+    width: `calc(100% + ${space.s16})`,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    marginInline: `calc(-1 * ${space.s8})`,
+    alignItems: "center",
+    gap: space.s12,
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: 0,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+    cursor: "pointer",
+    textAlign: "left",
+    backgroundColor: {
+      default: color.transparent,
+      ":hover": { default: color.transparent, [media.hover]: color.hover },
+    },
+    transitionProperty: "background-color",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  itemTitle: {
+    display: { default: "block", [media.phone]: "-webkit-box" },
+    minWidth: 0,
+    flex: 1,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: { default: "nowrap", [media.phone]: "normal" },
+    WebkitLineClamp: { default: null, [media.phone]: 2 },
+    WebkitBoxOrient: { default: null, [media.phone]: "vertical" },
+    fontSize: text.itemTitle,
+    lineHeight: leading.box20,
+    color: color.fg,
+  },
+  // The reference and size: on a pointer, only while the entry is hovered or
+  // focused; a phone leaves them to the PR or session the entry opens.
+  itemAside: {
+    display: { default: "flex", [media.phone]: "none" },
+    flexShrink: 0,
+    alignItems: "center",
+    gap: space.s8,
+    fontSize: text.meta,
+    fontVariantNumeric: "tabular-nums",
+    color: color.faint,
+    // ui-audit-keep: detail, not an action; the entry opens the same either way
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(":hover", feedItemMarker)]: 1,
+      [stylex.when.ancestor(":focus-visible", feedItemMarker)]: 1,
+    },
+    transitionProperty: "opacity",
+    transitionDuration: motion.micro,
+    transitionTimingFunction: motion.ease,
+  },
+  more2: {
+    display: "flex",
+    width: `calc(100% + ${space.s16})`,
+    minHeight: { default: null, [media.phone]: controlHeight.touch },
+    marginInline: `calc(-1 * ${space.s8})`,
+    alignItems: "center",
+    borderRadius: radius.control,
+    ["cornerShape"]: corner.squircle,
+    borderWidth: 0,
+    paddingInline: space.s8,
+    paddingBlock: space.s6,
+    cursor: "pointer",
+    fontSize: text.label,
+    color: color.dim,
+    backgroundColor: {
+      default: color.transparent,
+      ":hover": { default: color.transparent, [media.hover]: color.hover },
+    },
   },
   feedRow5: {
     marginTop: space.s4,

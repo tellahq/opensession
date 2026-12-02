@@ -284,12 +284,12 @@ html[data-material="glass"]
       --bg-active: oklch(from var(--glass-tint) 0.89 calc(c * 0.09) h);
       --settings-plate: oklch(from var(--glass-tint) 0.985 calc(c * 0.04) h);
       --bubble-user: color-mix(in srgb, var(--accent) 22%, var(--bg-panel));
-      /* Light keeps the flap near the box's own paper, as on the flat
-         look, or the tinted panel step reads as a slab behind it. */
-      --composer-flap-surface: color-mix(
-        in srgb,
-        var(--bg-panel) 30%,
-        var(--composer-surface)
+      /* Light sets the flap a small step below the tinted page, as the
+         flat look's #fafafa sits below its white page. Mixed from the
+         box's paper it came out the page's own colour, so the bar over
+         the composer had no edge against the page. */
+      --composer-flap-surface: oklch(
+        from var(--glass-tint) 0.955 calc(c * 0.06) h
       );
     }
   }
