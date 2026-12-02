@@ -107,6 +107,11 @@ export const channelScale = stylex.defineConsts({
   presenceRingPage: "0 0 0 2px var(--bg)",
   /** The same cut, out of a desktop dialog's raised panel. */
   presenceRingRaised: "0 0 0 2px var(--bg-raised)",
+  /** A long message folds to about 24 lines until "Show more", as Slack's. */
+  longMessageMaxHeight: "36em",
+  /** Its last lines fade out, so the cut reads as more to come. */
+  longMessageFade:
+    "linear-gradient(to bottom, black calc(100% - 3em), transparent)",
   /** A sidebar section's caption: the lane caption's height. */
   captionHeight: "var(--sidebar-cap-h, 28px)",
   /** The pad that puts a caption or a note back on the rows' rail. */

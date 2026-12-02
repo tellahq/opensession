@@ -2563,6 +2563,24 @@ function demoHistory(channelId: string): any[] {
   if (channelId === "CDEMO0001")
     for (const index of [0, 4])
       if (history[index]) history[index].pinned = true;
+  // #engineering has one very long message, which folds behind Show more.
+  if (channelId === "CDEMO0002")
+    history.push({
+      ts: `${now - 86400 + 150}.000100`,
+      text: [
+        "Release notes for this week, one line per change:",
+        ...Array.from(
+          { length: 32 },
+          (_, index) =>
+            `${index + 1}. ${["Faster search", "Calmer retries", "Smaller bundles", "Clearer errors"][index % 4]} in part ${Math.floor(index / 4) + 1}`,
+        ),
+        "Shout if anything looks off.",
+      ].join("\n"),
+      userName: "Alan Turing",
+      userId: "UDEMOALAN",
+      isBot: false,
+      reactions: [],
+    });
   // #design shares two screens, to browse in the lightbox.
   if (channelId === "CDEMO0001")
     history.push({
