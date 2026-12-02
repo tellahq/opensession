@@ -30,6 +30,38 @@ const MAX_LONG_TASK_MS = 300;
 const MAX_THROTTLED_LONG_TASK_MS = 1_200;
 const MAX_FRAME_MS = 300;
 const MAX_THROTTLED_FRAME_MS = 1_200;
+/**
+ * Where the reader's last prompt sits and how far the scroller is from its
+ * live edge, once the transcript stops moving: sampled a frame apart until
+ * two samples agree (at most ~20 frames). Following is kept by the next
+ * frame's relayout, so a fixed wait can land between a line appearing and
+ * that frame on a slow, throttled runner; a reader left above the edge
+ * stays there and still fails.
+ */
+const SETTLED_ANCHOR = `(async () => {
+  const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+  const sample = () => {
+    const scroller = document.querySelector("[data-transcript-motion-scroller]");
+    const prompt = [...document.querySelectorAll(".msg-user")].at(-1);
+    if (!scroller || !prompt) return null;
+    const box = scroller.getBoundingClientRect();
+    return {
+      anchor: prompt.getBoundingClientRect().top - box.top,
+      bottom: Math.max(0, scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight),
+    };
+  };
+  await frame();
+  let last = sample();
+  for (let i = 0; i < 20 && last; i++) {
+    await frame();
+    await frame();
+    const next = sample();
+    if (next && next.anchor === last.anchor && next.bottom === last.bottom) return next;
+    last = next;
+  }
+  return last;
+})()`;
+
 const INIT = `(() => {
   const F = window.__transcriptMotionFuzz = { shifts: [], longTasks: [], samples: [], errors: [] };
   addEventListener("error", event => F.errors.push(String(event.error?.stack || event.message)));
@@ -301,7 +333,8 @@ try {
           // while one is still pending would blame text growth on the keyboard.
           await Bun.sleep(500);
           const beforeResize = await send("Runtime.evaluate", {
-            expression: `(() => { const scroller = document.querySelector("[data-transcript-motion-scroller]"); const prompt = [...document.querySelectorAll(".msg-user")].at(-1); if (!scroller || !prompt) return null; const box = scroller.getBoundingClientRect(); return { anchor: prompt.getBoundingClientRect().top - box.top, bottom: Math.max(0, scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight) }; })()`,
+            expression: SETTLED_ANCHOR,
+            awaitPromise: true,
             returnByValue: true,
           });
           await send("Emulation.setDeviceMetricsOverride", {
@@ -319,7 +352,8 @@ try {
           });
           await Bun.sleep(80);
           const afterResize = await send("Runtime.evaluate", {
-            expression: `(() => { const scroller = document.querySelector("[data-transcript-motion-scroller]"); const prompt = [...document.querySelectorAll(".msg-user")].at(-1); if (!scroller || !prompt) return null; const box = scroller.getBoundingClientRect(); return { anchor: prompt.getBoundingClientRect().top - box.top, bottom: Math.max(0, scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight) }; })()`,
+            expression: SETTLED_ANCHOR,
+            awaitPromise: true,
             returnByValue: true,
           });
           const before: ViewportAnchor | null = beforeResize.result.value;
