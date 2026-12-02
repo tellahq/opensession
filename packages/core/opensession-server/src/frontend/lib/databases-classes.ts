@@ -6,8 +6,8 @@
  * between them should not have to notice a change of grammar.
  *
  * What is local is the detail pane: the meta line, the toolbar and the query
- * editor, none of which Reports has. The rows are a `DataGrid` card, whose
- * foot carries the pager.
+ * editor, none of which Reports has. The rows are a `DataGrid`, edge to edge
+ * under them, whose foot carries the pager.
  */
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -26,7 +26,7 @@ export const databasesStyles = stylex.create({
    * The strip over the grid: the view and the table picker on the left, the
    * download for what is shown on the right. One row on desktop; on a phone
    * it wraps, and every control in it is a 44px target. No rule or fill of
-   * its own: the grid card under it is the edge.
+   * its own: the grid's header row under it is the edge.
    */
   toolbar: {
     display: "flex",
@@ -34,11 +34,13 @@ export const databasesStyles = stylex.create({
     flexWrap: "wrap",
     alignItems: "center",
     gap: space.s8,
+    paddingInline: { default: space.s16, [media.phone]: space.s12 },
   },
   /** What the database says about itself under its name: description, then
    *  provenance. Two lines at most; the schema is the picker beside it. */
   meta: {
     flexShrink: 0,
+    paddingInline: { default: space.s16, [media.phone]: space.s12 },
     fontSize: text.label,
     lineHeight: leading.box20,
     color: color.dim,

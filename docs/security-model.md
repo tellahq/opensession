@@ -891,6 +891,25 @@ sign-in there is, so an app without it refuses every attempt with
 that one code to a sentence naming the switch, since it is the failure that
 locks out a whole instance at once.
 
+### Member roles
+
+Each roster entry has a role: Owner, Admin or Member (`server/roles.ts`).
+An entry without one predates roles and counts as an Admin. A GitHub
+sign-in or an organization import joins as a Member; whoever turns sign-in
+on, or completes setup, is the Owner when there is none yet.
+
+The member routes (`routes/setup-team.ts`) check the role of the verified
+viewer: only Admins and Owners add members, change roles, remove members
+or sign someone else out everywhere; only an Owner makes an Owner or
+changes or removes one; and the last Owner cannot be demoted or removed.
+A roster with no Owner lets an Admin name the first. Signing out everywhere
+rotates the member's `authGeneration`, which every existing web session for
+them then fails to match.
+
+Roles need a verified identity. Without web sign-in everyone is treated as
+an Owner, since the name picker cannot tell people apart. Other settings
+are not yet limited by role.
+
 ## Self-management tools (Slack + interactive Open Session sessions)
 
 Slack is an ingress to regular native Open Session sessions, not a separate

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { UnifiedSession } from "./types";
 import {
   buildReviewQueue,
+  prOwnerSessionId,
   prReviewCompletion,
   reviewAskerFor,
   reviewRowMatchesPersonFilter,
@@ -653,5 +654,43 @@ describe("buildReviewQueue", () => {
       "mine",
       "requested",
     ]);
+  });
+});
+
+describe("prOwnerSessionId", () => {
+  const run = {
+    id: "run",
+    source: "opensession",
+    repo: "opensession",
+    branch: "auto-rulings",
+    worktreeDir: null,
+    startedBy: "Rulings (automation)",
+    automation: "Rulings",
+    prNumber: 577,
+    title: "Rulings",
+    lastActivity: "2026-12-02T04:00:00.000Z",
+    createdAt: "2026-12-02T04:00:00.000Z",
+    isRunning: false,
+  } satisfies UnifiedSession;
+
+  test("finds the session that made the PR, by branch or number", () => {
+    expect(
+      prOwnerSessionId([run], { repo: "opensession", branch: "auto-rulings" }),
+    ).toBe("run");
+    expect(prOwnerSessionId([run], { repo: "opensession", number: 577 })).toBe(
+      "run",
+    );
+  });
+
+  test("has none for a PR made outside Open Session or archived", () => {
+    expect(
+      prOwnerSessionId([run], { repo: "opensession", branch: "elsewhere" }),
+    ).toBeNull();
+    expect(
+      prOwnerSessionId([{ ...run, archived: true }], {
+        repo: "opensession",
+        branch: "auto-rulings",
+      }),
+    ).toBeNull();
   });
 });

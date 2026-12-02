@@ -12,6 +12,8 @@ import {
   type ConversationsPayload,
 } from "./api/slack-channels";
 import { errorMessage } from "./error-message";
+import { keepUnchanged, sameData } from "./keep-unchanged";
+import { prefetchConversation } from "./channel-message-cache";
 
 export interface ConversationsSnapshot {
   /** Null until the first answer. */
@@ -75,7 +77,25 @@ export function onSlackActivity(
 export function refreshConversations(): Promise<void> {
   if (inFlight) return inFlight;
   inFlight = fetchConversations()
-    .then((payload) => set({ payload, error: null }))
+    .then((payload) => {
+      // Unchanged, it stays the same object: every reader (the sidebar, the
+      // minibar, the page) would otherwise redraw on each poll. A change
+      // keeps the rows it did not touch.
+      if (snapshot.error === null && sameData(snapshot.payload, payload))
+        return;
+      const before = snapshot.payload?.conversations ?? [];
+      set({
+        payload: {
+          ...payload,
+          conversations: keepUnchanged(
+            before,
+            payload.conversations,
+            (c) => c.id,
+          ),
+        },
+        error: null,
+      });
+    })
     .catch((error) =>
       set({ error: errorMessage(error, "Couldn't load your Slack channels") }),
     )
@@ -177,6 +197,13 @@ export function lastChannel(): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+/** Warm the conversation Channels would reopen (a hover on its minibar
+ *  button), so the click shows it at once. */
+export function prefetchLastChannel(): void {
+  const id = lastChannel();
+  if (id && !isChannelsPage(id)) prefetchConversation(id);
 }
 
 /** The Channels route for `target` (a conversation id, or Threads or
