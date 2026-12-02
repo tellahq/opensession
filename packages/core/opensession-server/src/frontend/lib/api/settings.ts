@@ -543,12 +543,16 @@ export async function saveAssetStorageSettings(
 
 // ── Instance identity (Settings → Workspace → Identity) ──
 
-export interface InstanceIdentityDto {
-  personaName: string;
-  productName: string;
-  productMark: string;
-  configPath: string;
-}
+const INSTANCE_IDENTITY_SCHEMA = z.object({
+  personaName: z.string(),
+  productName: z.string(),
+  productMark: z.string(),
+  /** The uploaded agent picture, or null while it is the bundled icon. */
+  agentIconUrl: z.string().nullable(),
+  configPath: z.string(),
+});
+
+export type InstanceIdentityDto = z.infer<typeof INSTANCE_IDENTITY_SCHEMA>;
 
 export async function fetchInstanceIdentity(): Promise<InstanceIdentityDto> {
   return request("/settings/identity", {
@@ -562,6 +566,33 @@ export async function saveInstanceIdentity(patch: {
   productName?: string;
 }): Promise<InstanceIdentityDto> {
   return request("/settings/identity", { method: "PUT", body: patch });
+}
+
+/** Store the agent's picture: a square PNG from lib/icon-image. */
+export async function uploadAgentIcon(png: Blob): Promise<InstanceIdentityDto> {
+  const res = await fetch(`${API_BASE}/settings/identity/icon`, {
+    method: "POST",
+    headers: { "Content-Type": "image/png" },
+    body: png,
+  });
+  const body: unknown = await res.json().catch(() => null);
+  if (!res.ok) {
+    const error = ERROR_RESPONSE_SCHEMA.safeParse(body);
+    throw new ApiError(
+      error.success
+        ? error.data.error
+        : `Failed to upload the agent picture: ${res.status}`,
+      res.status,
+    );
+  }
+  const identity = INSTANCE_IDENTITY_SCHEMA.safeParse(body);
+  if (!identity.success)
+    throw new ApiError("The server returned an empty response", res.status);
+  return identity.data;
+}
+
+export async function removeAgentIcon(): Promise<InstanceIdentityDto> {
+  return request("/settings/identity/icon", { method: "DELETE" });
 }
 
 // ── Memory (Settings → Memory: repo/user/team/channel stores) ──
