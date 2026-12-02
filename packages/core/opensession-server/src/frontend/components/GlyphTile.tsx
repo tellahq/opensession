@@ -19,8 +19,9 @@ import {
  * the proportion a macOS settings tile has.
  *
  * Under the Calm style (lib/glass-pref) there is no plate: the plain glyph
- * in the row's own ink at the app's stroke, in the same box, as the
- * minibar's flat glyphs.
+ * at the app's stroke, in the same box, as the minibar's flat glyphs. It is
+ * the row's ink at partial opacity, a step lighter than the label beside it,
+ * so the tinted window behind shows through and it takes the theme's hue.
  */
 export function GlyphTile({
   tone,
@@ -37,7 +38,7 @@ export function GlyphTile({
       <span
         aria-hidden
         className={markTileClass(size)}
-        style={{ width: size, height: size }}
+        style={{ width: size, height: size, opacity: 0.62 }}
       >
         {React.cloneElement(glyph, { size: size <= 28 ? 20 : 22 })}
       </span>
