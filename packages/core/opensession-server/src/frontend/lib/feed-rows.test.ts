@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { buildFeedRows } from "./feed-rows";
+import {
+  buildFeedRows,
+  clusterFeedRows,
+  feedOwnerName,
+  type FeedRow,
+} from "./feed-rows";
 import type { WorktreeRow } from "./pr-rows";
 import type { RecentCommit } from "./api";
 
@@ -105,5 +110,47 @@ describe("buildFeedRows", () => {
   it("keys a commit by repo and sha, so two repos can't collide", () => {
     const rows = buildFeedRows([], [commit(), commit({ repo: "other" })]);
     expect(new Set(rows.map((row) => row.key)).size).toBe(2);
+  });
+});
+
+describe("clusterFeedRows", () => {
+  const row = (key: string, who: string, repo = "acme-web"): FeedRow => ({
+    key,
+    kind: "pr",
+    title: key,
+    repo,
+    person: who,
+    owner: { person: who, label: who },
+    shippedAt: "2026-12-01T12:00:00Z",
+  });
+
+  it("groups consecutive work by one owner and keeps time order", () => {
+    const clusters = clusterFeedRows(
+      [row("a", "ada"), row("b", "ada"), row("c", "bo"), row("d", "ada")],
+      false,
+    );
+    expect(clusters.map((c) => c.rows.map((r) => r.key))).toEqual([
+      ["a", "b"],
+      ["c"],
+      ["d"],
+    ]);
+  });
+
+  it("splits a run at a repo change when the feed mixes repos", () => {
+    const rows = [row("a", "ada", "acme-web"), row("b", "ada", "acme-api")];
+    expect(clusterFeedRows(rows, true)).toHaveLength(2);
+    expect(clusterFeedRows(rows, false)).toHaveLength(1);
+  });
+});
+
+describe("feedOwnerName", () => {
+  it("drops GitHub's app and bot plumbing from a name", () => {
+    expect(feedOwnerName({ person: null, label: "app/acme-docs" })).toBe(
+      "acme-docs",
+    );
+    expect(feedOwnerName({ person: null, label: "acme-ci[bot]" })).toBe(
+      "acme-ci",
+    );
+    expect(feedOwnerName({ person: "ada", label: "Ada" })).toBe("Ada");
   });
 });

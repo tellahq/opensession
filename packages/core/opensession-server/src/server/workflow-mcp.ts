@@ -119,6 +119,9 @@ export const WORKFLOW_INPROCESS_ALLOWED = new Set([
   // them. A database is the run's own artifact the way an asset is, and
   // every statement is screened and file-bound (database-sql-guard.ts).
   "opensession-databases",
+  // Reads, plus filing ideas with their evidence: a fan-out over tickets or
+  // threads that files each wish is the point. Plan edits are denied below.
+  "opensession-roadmap",
 ]);
 
 /**
@@ -190,6 +193,15 @@ export const WORKFLOW_INPROCESS_TOOL_DENIALS: Record<string, string> = {
     "A workflow script cannot delete memory. Name the entry in your result and remove it from the session.",
 };
 
+/** The roadmap tools a workflow script may call: the reads, and filing an
+ *  idea. Anything else changes the plan and stays with the session. */
+const WORKFLOW_ROADMAP_TOOLS = new Set([
+  "get_roadmap",
+  "get_initiative",
+  "list_ideas",
+  "suggest_idea",
+]);
+
 const WORKFLOW_MEMORY_READ_TOOLS = new Set([
   "search_memory",
   "list_memory",
@@ -206,6 +218,9 @@ function workflowToolDenied(
     !WORKFLOW_MEMORY_READ_TOOLS.has(tool)
   ) {
     return "A workflow script can only read memory. Return proposed changes in your result for the session to apply.";
+  }
+  if (server === "opensession-roadmap" && !WORKFLOW_ROADMAP_TOOLS.has(tool)) {
+    return "A workflow script can read the roadmap and file ideas, not change the plan. Return the change in your result and make it from the session.";
   }
   return denied[`mcp__${server}__${tool}`];
 }
