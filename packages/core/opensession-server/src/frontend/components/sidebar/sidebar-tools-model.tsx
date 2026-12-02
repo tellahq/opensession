@@ -9,6 +9,7 @@ import {
   IconDatabase,
   IconDollarCircle,
   IconFile,
+  IconFlag,
   IconInbox,
   IconIssue,
   IconListCircles,
@@ -48,6 +49,7 @@ interface SidebarToolsModelOptions {
   analyticsActive: boolean;
   chartmogulActive: boolean;
   meetingsActive: boolean;
+  roadmapActive: boolean;
   isPhone: boolean;
   toolOrder: SidebarToolId[];
   hiddenTools: Set<SidebarToolId>;
@@ -91,6 +93,7 @@ export function createSidebarToolsModel({
   analyticsActive,
   chartmogulActive,
   meetingsActive,
+  roadmapActive,
   isPhone,
   toolOrder,
   hiddenTools,
@@ -206,6 +209,14 @@ export function createSidebarToolsModel({
       active: meetingsActive,
       onClick: () => navigation.openMeetings(),
       title: "Notes from calls in channels and sessions",
+    },
+    {
+      id: "roadmap",
+      label: SIDEBAR_TOOL_LABELS.roadmap,
+      icon: <IconFlag />,
+      active: roadmapActive,
+      onClick: () => navigation.openRoadmap(),
+      title: "Where the company is going, and the ideas behind it",
     },
   ];
   // Tools this width offers at all — the switches below only choose among

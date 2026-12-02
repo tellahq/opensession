@@ -153,6 +153,7 @@ export function SidebarItem({
   mine,
   showOwner = !mine,
   alwaysShowAddToSidebar = false,
+  showRepoInCard = false,
   onKeepInSidebar,
   onClick,
   onArchive: onArchiveRequest,
@@ -179,6 +180,8 @@ export function SidebarItem({
   showOwner?: boolean;
   /** Team rows are all unkept work, so their add affordance stays visible. */
   alwaysShowAddToSidebar?: boolean;
+  /** Name the repo in the hover card, for a list that does not group by it. */
+  showRepoInCard?: boolean;
   /** Keeps the row through the viewer's own rule (unhide, then claim) rather
    *  than a lane claim. Set on the Viewing row, which always offers it. */
   onKeepInSidebar?: () => void;
@@ -742,7 +745,7 @@ export function SidebarItem({
         </Popover.Trigger>
       </div>
       <RowCardPopup>
-        <SessionCardBody session={session} />
+        <SessionCardBody session={session} showRepo={showRepoInCard} />
       </RowCardPopup>
       {sheetOpen && (
         <MobileActionSheet

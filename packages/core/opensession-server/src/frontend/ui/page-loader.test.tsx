@@ -9,5 +9,6 @@ test("page loading uses the larger arc spinner", () => {
   expect(html).toContain("spinner__styles.lg");
   expect(html).toContain("loader-hook");
   expect(html.match(/<span/g)).toHaveLength(1);
-  expect(html.match(/<circle/g)).toHaveLength(1);
+  // The faint track ring, then the arc.
+  expect(html.match(/<circle/g)).toHaveLength(2);
 });

@@ -1,5 +1,6 @@
 /** Admit a verified GitHub device-flow identity. Never call with client claims. */
 import { randomUUID } from "node:crypto";
+import { JOINING_ROLE } from "./roles";
 import {
   parseTeamMember,
   publishConfigSnapshot,
@@ -80,6 +81,8 @@ export async function enrollGithubSignIn(login: string): Promise<TeamMember> {
       name: enrollmentName(key, members),
       github: key,
       authGeneration: randomUUID(),
+      // A sign-in joins as a Member; an admin raises it (roles.ts).
+      role: JOINING_ROLE,
     };
     team.push({ ...member });
     // rawTeam creates the identity section and preserves unknown config keys.

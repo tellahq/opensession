@@ -22,6 +22,7 @@ import {
   Archived,
   ChartMogul,
   Meetings,
+  Roadmap,
   CatchUpDeck,
   Databases,
   Feed,
@@ -495,7 +496,8 @@ export function AppContent({
     startNewSessionCreate(draft);
   };
 
-  // The Desk heads the sessions list; ⌘J and the command menu open it too.
+  // The Hub (the Desk in code) heads the sessions list; ⌘J and the command
+  // menu open it too.
   const openDesk = () => {
     ensureDesk().then(
       // The list leaves the Desk out, so drop in the server's copy first;
@@ -504,7 +506,7 @@ export function AppContent({
         if (desk.session) inject(desk.session, { sticky: true });
         navigate({ view: "session", id: desk.id });
       },
-      () => showToast("Couldn't open the Desk"),
+      () => showToast("Couldn't open the Hub"),
     );
   };
   const copyLinkPathRef = useAppGlobalHotkeys({
@@ -1255,6 +1257,7 @@ export function AppContent({
     openChartMogul: () => navigate({ view: "chartmogul" }),
     openMeetings: (id) =>
       navigate(id ? { view: "meetings", id } : { view: "meetings" }),
+    openRoadmap: (target) => navigate({ view: "roadmap", ...target }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
     openChannels: (id, thread) =>
@@ -1612,6 +1615,14 @@ export function AppContent({
                     <ChartMogul connected={connected} onAsk={askFromPage} />
                   ) : route.view === "meetings" ? (
                     <Meetings noteId={route.id} navigate={navigate} />
+                  ) : route.view === "roadmap" ? (
+                    <Roadmap
+                      tab={route.tab ?? "plan"}
+                      selected={route.id}
+                      navigate={navigate}
+                      onAsk={askFromPage}
+                      addHandler={addHandler}
+                    />
                   ) : !settingsActive && isLibraryPageRoute(route) ? (
                     // The new layout: these are pages of the app, not Settings.
                     <ToolPage route={route} navigate={navigate} pane />

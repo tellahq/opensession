@@ -350,6 +350,10 @@ export const opacity = stylex.defineConsts({
   pressedSegment: "0.35",
   /** Text that is itself the tap target (the session title) while pressed. */
   pressedText: "0.6",
+  /** The full ring behind a spinner's arc: there, but well behind it. */
+  spinnerTrack: "0.25",
+  /** SpinnerHalo's arc, a little see-through over the glyph's ink. */
+  spinnerHalo: "0.9",
 });
 
 export const motion = stylex.defineConsts({
@@ -539,6 +543,9 @@ export const geometry = stylex.defineConsts({
   countBadge: "16px",
   countBadgePhone: "18px",
   countBadgeOffset: "-2px",
+  /** SpinnerHalo: the 20px spinner grown to 22px, so its arc clears a 20px
+   *  glyph's own outline. */
+  spinnerHaloScale: "1.1",
   switchTrackW: "54px",
   switchTrackH: "24px",
   switchThumbW: "32px",

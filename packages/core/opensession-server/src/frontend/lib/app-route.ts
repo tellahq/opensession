@@ -25,6 +25,9 @@ export type Route =
   | { view: "analytics" }
   | { view: "chartmogul" }
   | { view: "meetings"; id?: string }
+  /** The company roadmap: the plan, or the ideas behind it, with one
+   *  initiative or idea open beside the list. */
+  | { view: "roadmap"; tab?: "ideas"; id?: string }
   | { view: "tasks" }
   | { view: "reviews"; id?: string }
   | { view: "supporttinder" }
@@ -92,6 +95,8 @@ const SETTINGS_SECTIONS: ReadonlySet<string> = new Set<SettingsSectionKey>([
   "library",
   "connections",
   "memory",
+  "machines",
+  "server",
   "ingress",
   "storage",
   "deploys",
@@ -240,6 +245,13 @@ export function parseRoute(pathname: string): Route {
     return meetingsPage[1]
       ? { view: "meetings", id: decodeURIComponent(meetingsPage[1]) }
       : { view: "meetings" };
+  const roadmap = path.match(/^\/roadmap(\/ideas)?(?:\/([^/]+))?$/);
+  if (roadmap) {
+    const route: Extract<Route, { view: "roadmap" }> = { view: "roadmap" };
+    if (roadmap[1]) route.tab = "ideas";
+    if (roadmap[2]) route.id = decodeURIComponent(roadmap[2]);
+    return route;
+  }
   if (path === "/feed" || path === "/people") return { view: "feed" };
   if (path === "/tasks") return { view: "tasks" };
   if (path === "/issues") return { view: "issues" };
@@ -331,6 +343,8 @@ export function routePath(route: Route): string {
       return route.id
         ? `${BASE_PATH}/meetings/${encodeURIComponent(route.id)}`
         : `${BASE_PATH}/meetings`;
+    case "roadmap":
+      return `${BASE_PATH}/roadmap${route.tab === "ideas" ? "/ideas" : ""}${route.id ? `/${encodeURIComponent(route.id)}` : ""}`;
     case "feed":
       return `${BASE_PATH}/feed`;
     case "tasks":
