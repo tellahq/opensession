@@ -2,8 +2,8 @@ import { sessionAgentName } from "./markdown";
 import { afterEach, beforeAll, describe, expect, it } from "bun:test";
 import {
   markdownAffordable,
-  renderMarkdown,
-  renderPrCommentMarkdown,
+  renderMarkdown as renderMarkdownStyled,
+  renderPrCommentMarkdown as renderPrCommentMarkdownStyled,
   onSessionTitleResolutionRequested,
   resetResolvedSessionTitles,
   setKnownPeople,
@@ -13,6 +13,15 @@ import {
   setResolvedSessionTitles,
   setSessionTitles,
 } from "./markdown";
+import { stripStylexClasses } from "./strip-stylex-classes";
+
+// The assertions read the markup's structure and hook classes; the StyleX
+// classes beside them are lib/markdown-classes.ts's business.
+const renderMarkdown = (...args: Parameters<typeof renderMarkdownStyled>) =>
+  stripStylexClasses(renderMarkdownStyled(...args));
+const renderPrCommentMarkdown = (
+  ...args: Parameters<typeof renderPrCommentMarkdownStyled>
+) => stripStylexClasses(renderPrCommentMarkdownStyled(...args));
 
 afterEach(() => {
   setSessionTitles([]);

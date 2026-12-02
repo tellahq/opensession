@@ -9,6 +9,7 @@ import {
   setThinkingMessagesPref,
   setTurnPrefs,
 } from "./TranscriptBlocks.test-setup";
+import { stripStylexClasses } from "../lib/strip-stylex-classes";
 
 const { TranscriptBlocks } = await import("./TranscriptBlocks");
 
@@ -1399,7 +1400,7 @@ describe("TranscriptBlocks turn work and tool call preferences", () => {
       />,
     );
 
-    expect(html).toContain("<strong>All good</strong>");
+    expect(stripStylexClasses(html)).toContain("<strong>All good</strong>");
     expect(html).not.toContain("The repository is clean.");
     setTurnPrefs(null);
   });

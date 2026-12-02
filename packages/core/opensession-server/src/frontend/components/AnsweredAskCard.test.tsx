@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AnsweredAskCard } from "./AnsweredAskCard";
 import { MessageBubble } from "./MessageBubble";
+import { stripStylexClasses } from "../lib/strip-stylex-classes";
 
 Object.defineProperty(globalThis, "localStorage", {
   configurable: true,
@@ -49,7 +50,7 @@ test("renders a compact receipt with the question and exact answer", () => {
   expect(html).toContain("AnsweredAskCard__styles.receipt");
   expect(html).toContain("Answer sent");
   expect(html).toContain("Demo choice");
-  expect(html).toContain("Which <strong>version</strong>");
+  expect(stripStylexClasses(html)).toContain("Which <strong>version</strong>");
   expect(html).toContain("Compact");
 });
 

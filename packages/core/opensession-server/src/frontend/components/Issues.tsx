@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { markdownStyles } from "../lib/markdown-classes";
 import { issuesScale } from "../lib/pages.stylex";
 import {
   color,
@@ -405,10 +406,10 @@ export function Issues({ sessions, onOpenSession }: Props) {
               </div>
               {preview.body ? (
                 <MarkdownBody
-                  // `markdown`: base-markdown.css styles the body by it.
+                  // `markdown`: the container's hook (selection, child trim).
                   className={cn(
                     "markdown",
-                    stylex.props(styles.body).className,
+                    stylex.props(markdownStyles.root, styles.body).className,
                   )}
                   html={renderPrCommentMarkdown(preview.body)}
                 />

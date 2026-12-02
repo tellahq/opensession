@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { markdownStyles } from "../../lib/markdown-classes";
 import { useEffect, useState } from "react";
 import {
   actionItems,
@@ -563,7 +564,7 @@ export function MeetingNotePanel({
           <MarkdownBody
             html={renderMarkdown(withoutActionItems(note.summary))}
             // `markdown` is the prose stylesheet's hook (styles/base.css).
-            className={cn("markdown", cls(styles.summary))}
+            className={cn("markdown", cls(markdownStyles.root, styles.summary))}
           />
           {items.length > 0 && (
             <section

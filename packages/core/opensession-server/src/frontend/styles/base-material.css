@@ -518,17 +518,12 @@ html[data-material="glass"] .md-choice:active {
   scale: var(--glass-press-scale);
 }
 
-/* Blocks in the conversation: a file tree (`.md-tree`, blocks/tree.css) and
-   a folded detail (`.md-details`, base-markdown.css) sit on a tone of the
-   panel instead of inside a hairline. The code well keeps its dark fill,
-   which already sets it apart, and drops its edge. */
-html[data-material="glass"] :is(.md-tree, .markdown .md-details) {
+/* Blocks in the conversation: a file tree (`.md-tree`, blocks/tree.css)
+   sits on a tone of the panel instead of inside a hairline, as a folded
+   detail and the code well do (lib/markdown-classes.ts). */
+html[data-material="glass"] .md-tree {
   border-color: transparent;
   background: var(--glass-block);
-}
-
-html[data-material="glass"] .markdown .md-code-well {
-  border-color: transparent;
 }
 
 /* Still for anyone who asked for less motion: the flat press, no spring. */

@@ -1,4 +1,5 @@
 import { applyMediaSize, mediaSizeFromSrc } from "../lib/media-size";
+import { markdownStyles, mediaStyles } from "../lib/markdown-classes";
 import * as stylex from "@stylexjs/stylex";
 import { sx, type Styles } from "../ui/sx";
 import { useAgentMessageSummary } from "../hooks/useAgentMessageSummary";
@@ -441,11 +442,12 @@ const styles = stylex.create({
 });
 
 /** A prose body's classes: the `msg-body` and `markdown` hooks base CSS
- *  reads (selection policy, rendered markdown), then its StyleX. */
+ *  reads (selection policy, the container's child trim), then its StyleX:
+ *  the markdown container's, then the body's own. */
 function bodyClass(...extra: Styles[]): string {
   return cn(
     "msg-body markdown",
-    stylex.props([msgStyles.body, extra]).className,
+    stylex.props([markdownStyles.root, msgStyles.body, extra]).className,
   );
 }
 
@@ -453,7 +455,7 @@ function bodyClass(...extra: Styles[]): string {
 function bubbleClass(...extra: Styles[]): string {
   return cn(
     "msg-body markdown",
-    stylex.props([msgStyles.bubble, extra]).className,
+    stylex.props([markdownStyles.root, msgStyles.bubble, extra]).className,
   );
 }
 
@@ -1290,7 +1292,11 @@ export function EntryImages({
             href={src}
             target="_blank"
             rel="noopener noreferrer"
-            className={size ? "md-image-link md-sized" : "md-image-link"}
+            // `md-image-link` is the lightbox's hook (MediaLightbox.tsx).
+            {...sx(
+              [mediaStyles.imageLink, size && mediaStyles.imageLinkSized],
+              "md-image-link",
+            )}
             ref={(el) => {
               if (el && size) applyMediaSize(el, size);
             }}
@@ -1298,7 +1304,13 @@ export function EntryImages({
             {/* md-image is what opens the lightbox (MediaLightbox.tsx). */}
             <img
               {...sx(
-                [above && styles.imageAbove, tiles && styles.imageTile],
+                [
+                  mediaStyles.image,
+                  mediaStyles.zoom,
+                  above && styles.imageAbove,
+                  tiles && styles.imageTile,
+                  size && mediaStyles.imageSized,
+                ],
                 "md-image",
               )}
               src={src}

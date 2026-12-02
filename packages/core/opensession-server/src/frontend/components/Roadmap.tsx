@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { markdownStyles } from "../lib/markdown-classes";
 import { useEffect, useEffectEvent, useState } from "react";
 import {
   HEALTH_LABELS,
@@ -824,7 +825,10 @@ function Direction({
         <MarkdownBody
           html={renderMarkdown(value)}
           // `markdown` is the prose stylesheet's hook (styles/base.css).
-          className={cn("markdown", cls(styles.directionBody))}
+          className={cn(
+            "markdown",
+            cls(markdownStyles.root, styles.directionBody),
+          )}
         />
       ) : (
         <>

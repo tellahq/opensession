@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { markdownStyles } from "../lib/markdown-classes";
 import * as stylex from "@stylexjs/stylex";
 import { a11y } from "../ui/visually-hidden";
 import { parsePatchFiles } from "@pierre/diffs";
@@ -1254,7 +1255,8 @@ function ResolvedReviewThread({
               <div
                 className={cn(
                   "markdown",
-                  stylex.props(styles.resolvedText).className,
+                  stylex.props(markdownStyles.root, styles.resolvedText)
+                    .className,
                 )}
                 dangerouslySetInnerHTML={{
                   __html: renderPrCommentMarkdown(comment.body, { repo }),

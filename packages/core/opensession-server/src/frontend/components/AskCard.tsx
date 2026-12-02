@@ -1,4 +1,5 @@
 import * as React from "react";
+import { markdownStyles } from "../lib/markdown-classes";
 import { Questionnaire } from "@shadcn/react/questionnaire";
 import { AGENT_NAME } from "../lib/brand";
 import { renderMarkdown } from "../lib/markdown";
@@ -400,7 +401,7 @@ export function AskCard({
               <div
                 // `markdown` is the hook base-markdown.css styles the
                 // rendered question through.
-                className={`markdown ${stylex.props(styles.question).className}`}
+                className={`markdown ${stylex.props(markdownStyles.root, styles.question).className}`}
                 dangerouslySetInnerHTML={{
                   __html: renderMarkdown(q.question, { repo }),
                 }}

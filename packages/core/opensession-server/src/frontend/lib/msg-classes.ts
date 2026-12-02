@@ -1,5 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { classString } from "../ui/sx";
+import { markdownStyles } from "./markdown-classes";
+import { mdMisc, mdSize } from "./markdown.stylex";
 import {
   color,
   corner,
@@ -41,6 +43,11 @@ import {
  * Dropping one of those class names breaks copy/paste or scroll-to-turn
  * behaviour silently, so they stay.
  */
+
+/** The streaming caret's ancestor: the live turn's row (`msgStreamingRow`). */
+const STREAMING = ":is(.msg-streaming *)";
+/** The caret's breath: the same 0.5 dip as ui/status.tsx's pulse. */
+const caretPulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
 
 export const msgStyles = stylex.create({
   /**
@@ -145,15 +152,31 @@ export const msgStyles = stylex.create({
    * fight a glued-to-bottom follow as tokens append.
    */
   streamingRow: { overflowAnchor: "none" },
-  /** Assistant prose. Block while streaming so the caret ::after (base.css,
-   *  with the reduced-motion exception that keeps it blinking) stays on the
-   *  text's line: as a flex child it would wrap onto its own row. */
+  /** Assistant prose. Block while streaming so the caret ::after stays on
+   *  the text's line: as a flex child it would wrap onto its own row. The
+   *  caret shows while the row is `.msg-streaming`; base-theme.css's
+   *  reduced-motion exception names the pair again to keep it blinking. */
   bodyStreaming: {
     display: "block",
     fontSize: text.body,
     lineHeight: leading.box24,
     overflowWrap: "break-word",
     color: color.fg,
+    "::after": {
+      content: { default: null, [STREAMING]: '""' },
+      display: { default: null, [STREAMING]: "inline-block" },
+      width: { default: null, [STREAMING]: mdSize.caretWidth },
+      height: { default: null, [STREAMING]: mdSize.caretHeight },
+      marginLeft: { default: null, [STREAMING]: mdSize.px3 },
+      verticalAlign: { default: null, [STREAMING]: mdSize.caretDrop },
+      borderRadius: { default: null, [STREAMING]: radius.xs },
+      ["cornerShape"]: { default: null, [STREAMING]: corner.squircle },
+      backgroundColor: { default: null, [STREAMING]: color.accent },
+      animationName: { default: null, [STREAMING]: caretPulse },
+      animationDuration: { default: null, [STREAMING]: mdMisc.caretBlink },
+      animationTimingFunction: { default: null, [STREAMING]: "ease-in-out" },
+      animationIterationCount: { default: null, [STREAMING]: "infinite" },
+    },
   },
   /** Provider reasoning summaries are activity, not answer hierarchy. Codex
    * Desktop treats the generated `**title**` as chrome and keeps the body
@@ -167,7 +190,8 @@ export const msgStyles = stylex.create({
     color: color.dim,
   },
   /** Reasoning is never answer emphasis. Its `strong` stays regular weight
-   *  through the `msg-reasoning-body` hook in base-markdown.css. */
+   *  through the `msg-reasoning-body` hook (proseStyles.strong in
+   *  lib/markdown-classes.ts). */
   dim: { color: color.dim },
   fg: { color: color.fg },
   /**
@@ -264,6 +288,8 @@ export const msgBody = `msg-body ${classString(msgStyles.body)}`;
 export const msgBubbleUser = `msg-body ${classString(msgStyles.bubble)}`;
 export const msgStreamingRow = `msg-streaming ${classString(msgStyles.streamingRow)}`;
 export const msgBodyStreaming = `msg-body msg-body-assistant ${classString(msgStyles.bodyStreaming)}`;
+/** The same body when it holds rendered markdown. */
+export const msgBodyStreamingMarkdown = `msg-body msg-body-assistant markdown ${classString(markdownStyles.root, msgStyles.bodyStreaming)}`;
 export const msgReasoningTitle = classString(msgStyles.reasoningTitle);
 export const msgActivityShimmer = classString(msgStyles.activityShimmer);
 export const msgReasoningShimmer = msgActivityShimmer;

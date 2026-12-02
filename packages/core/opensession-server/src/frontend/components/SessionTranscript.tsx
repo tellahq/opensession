@@ -3,7 +3,7 @@ import React, { useLayoutEffect, useSyncExternalStore } from "react";
 import { renderMarkdown } from "../lib/markdown";
 import type { LiveTurnStore } from "../lib/live-turn-store";
 import {
-  msgBodyStreaming,
+  msgBodyStreamingMarkdown,
   msgReasoningShimmer,
   msgReasoningTitle,
   msgRow,
@@ -111,7 +111,7 @@ function StreamingMessage({
 		   is a ::after on that pair, and the reduced-motion exception names it. */
     <div className={cn(msgRow, msgStreamingRow)}>
       <MarkdownBody
-        className={cn(msgBodyStreaming, "markdown")}
+        className={msgBodyStreamingMarkdown}
         html={html}
         enhance={false}
         markdown={markdown}

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { markdownStyles } from "../../lib/markdown-classes";
 import { useIsPhone } from "../../hooks/useIsPhone";
 import { Button } from "../../ui/button";
 import * as stylex from "@stylexjs/stylex";
@@ -93,8 +94,11 @@ function PrDescriptionCard({ descriptionHtml }: { descriptionHtml: string }) {
       >
         <div
           ref={bodyRef}
-          // `markdown` is base-markdown.css's hook for the prose inside.
-          {...sx([styles.prose, styles.descriptionProse], "markdown")}
+          // `markdown` is the container's hook (selection, child trim).
+          {...sx(
+            [markdownStyles.root, styles.prose, styles.descriptionProse],
+            "markdown",
+          )}
           dangerouslySetInnerHTML={{ __html: descriptionHtml }}
         />
       </div>
@@ -219,7 +223,10 @@ export function ConversationView({
                 )}
               </div>
               <div
-                {...sx([styles.prose, styles.commentProse], "markdown")}
+                {...sx(
+                  [markdownStyles.root, styles.prose, styles.commentProse],
+                  "markdown",
+                )}
                 dangerouslySetInnerHTML={{
                   __html: renderPrCommentMarkdown(body, { repo }),
                 }}

@@ -32,6 +32,7 @@ import {
 import { openBlockExpand } from "./block-expand";
 import { richBlock, slidesMarker } from "./blocks.stylex";
 import { type MarkdownContext, renderMarkdown } from "./markdown";
+import { MARKDOWN } from "./markdown-classes";
 
 /** A short settle rather than a slide: the global reduced-motion rule
  *  (base-theme.css) takes it to nothing. */
@@ -226,7 +227,7 @@ export function buildSlidesDeck(
   stage.className = classString(styles.stage);
   const panes = slides.map((slide, i) => {
     const pane = document.createElement("div");
-    pane.className = `${SLIDE_CLASS} markdown ${classString(styles.slide)}`;
+    pane.className = `${SLIDE_CLASS} ${MARKDOWN} ${classString(styles.slide)}`;
     pane.setAttribute("role", "group");
     pane.setAttribute("aria-roledescription", "slide");
     pane.setAttribute("aria-label", `Slide ${i + 1} of ${count}`);

@@ -1168,8 +1168,8 @@ html[data-accent="green"] {
   [data-pulse="waiting"] {
     animation-duration: 1.2s !important;
   }
-  /* The caret below also has its animation in this file (see "Transcript
-	   liveness" further down), so this duration restates the rule's value. */
+  /* The streaming caret (msgStyles.bodyStreaming in lib/msg-classes.ts)
+	   keeps blinking; this duration restates its value. */
   .msg-streaming .msg-body-assistant::after {
     animation-duration: 1s !important;
     animation-iteration-count: infinite !important;
@@ -1216,34 +1216,6 @@ html[data-accent="green"] {
     --type-stat-line: 38px;
     --type-input-phone: 17px;
   }
-}
-
-html[data-theme="light"] .markdown code {
-  background: rgba(149, 59, 57, 0.09);
-  color: #953b39;
-}
-/* A code block is a well: it has to read as sunk BELOW whatever it sits on.
-   In dark that's free — #0c0c10 is below every surface in the ramp. Light has
-   no absolute that works on both containers a `.markdown` block gets: an
-   assistant turn paints on --bg (#fff), but a user or teammate turn paints on
-   the bubble (--bg-panel #f0f0f0 / the teal wash), and the old #f6f8fa was
-   LIGHTER than the bubble — so a pasted snippet read as raised in light and
-   sunk in dark. Translucent ink instead, the same trick as --hover: one value
-   that lands a fixed step below any surface it's dropped on. */
-html[data-theme="light"] .markdown pre,
-html[data-theme="light"] .markdown .md-code-well {
-  background: rgba(0, 0, 0, 0.055);
-  border-color: rgba(0, 0, 0, 0.1);
-  color: #1f2328;
-}
-/* `.markdown pre code { background: none }` is out-specified in light by the
-   inline-code rule above (html[data-theme] + .markdown + code beats
-   .markdown + pre + code), so a block's own lines picked up the inline chip
-   wash as a band behind each line. Dark never had it — there the two rules
-   are the same weight and pre code wins on order. */
-html[data-theme="light"] .markdown pre code {
-  background: none;
-  color: inherit;
 }
 
 /* ── Color-blind diff palette (blue / orange) ─────────────────

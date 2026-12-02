@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { sessionAgentName } from "../lib/markdown";
+import { mediaStyles } from "../lib/markdown-classes";
 import { useAgentName } from "../hooks/useAgentName";
 import type { TranscriptEntry } from "../lib/types";
 import { CodeHighlight } from "./LazyCode";
@@ -806,15 +807,18 @@ export const ToolCallBlock = function ToolCallBlock({
                           href={src}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="md-image-link"
+                          className={`md-image-link ${stylex.props(mediaStyles.imageLink).className}`}
                         >
                           {/* md-image is what opens the lightbox
                               (MediaLightbox.tsx). */}
                           <img
                             className={cn(
                               "md-image",
-                              !resultContent &&
-                                stylex.props(styles.imageFlush).className,
+                              stylex.props(
+                                mediaStyles.image,
+                                mediaStyles.zoom,
+                                !resultContent && styles.imageFlush,
+                              ).className,
                             )}
                             src={src}
                             alt=""
