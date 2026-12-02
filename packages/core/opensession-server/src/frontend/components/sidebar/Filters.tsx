@@ -423,7 +423,8 @@ export function FilterPopover({
                 />
               )}
               {/* Session-less PR rows in the project sections (the dissolved
-						    PR band): whose PRs surface. */}
+						    PR band): whose PRs surface. A PR asking for your review
+						    stays in Needs review whatever this says. */}
               <FilterSubmenu
                 label="Pull requests"
                 value={filter.prs}

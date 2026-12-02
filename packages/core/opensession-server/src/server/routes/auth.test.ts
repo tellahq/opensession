@@ -219,6 +219,7 @@ test("any verified GitHub login enrolls before session issuance", async () => {
       name: "acme-member",
       github: "acme-member",
       authGeneration: expect.any(String),
+      role: "member",
     },
   ]);
   expect(await identityFor(body.token)).toMatchObject({
@@ -236,8 +237,9 @@ test("any verified GitHub login enrolls before session issuance", async () => {
       await identityFor(body.token),
     ),
   );
-  expect(managed?.status).toBe(201);
-  expect(storedTeam(dir).at(-1).name).toBe("Another Member");
+  // A sign-in joins as a Member, and adding teammates is an admin's call.
+  expect(managed?.status).toBe(403);
+  expect(storedTeam(dir).at(-1).name).toBe("acme-member");
   expect(body).not.toHaveProperty("admin");
   expect(body).not.toHaveProperty("canManage");
   const statusUrl = new URL("http://localhost/api/auth/status");

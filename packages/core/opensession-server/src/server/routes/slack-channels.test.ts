@@ -207,7 +207,7 @@ describe("editing and deleting in the Channels place", () => {
       "The time to edit this message has passed",
     );
     expect(messageChangeError("missing_scope", "delete")).toBe(
-      "Reconnect Slack in Settings, Account to delete from here",
+      "Reconnect Slack in Settings, Connections to delete from here",
     );
     expect(messageChangeError(undefined, "delete")).toBe(
       "Couldn't delete the message",

@@ -255,6 +255,6 @@ Two optional facilities are separate from inbound Slack-agent setup:
   signed-in people; agent and reviewed posts still go out as the bot. Set
   `SLACK_OAUTH_CLIENT_ID` and `SLACK_OAUTH_CLIENT_SECRET`, register
   `<OPENSESSION_UI_BASE>/api/connections/mcp-oauth/callback` as the Slack OAuth
-  redirect, then connect under **Settings → Account** (personal) or
-  **Settings → Connections** (workspace grant). These variables are not needed
-  for the inbound bot agent.
+  redirect, then connect under **Settings → Connections**: your own account
+  under Your accounts, or a workspace grant from the Slack server's menu.
+  These variables are not needed for the inbound bot agent.

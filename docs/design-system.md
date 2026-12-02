@@ -299,10 +299,11 @@ and keep the newest wording when a later ruling replaces an older one.
   as a separate control.
 - The spinner is the shared arc in the theme's ink, sized by placement,
   over a faint full track so it always reads as one circle. (2026-12-02)
-- A header glyph that starts something keeps its place while it starts:
-  `SpinnerHalo` turns a hairline arc around it, with no track, instead of
-  swapping it for a spinner (the preview globe, the Portal play button).
-  (2026-12-02)
+- A header glyph that starts something keeps its place while it starts and
+  breathes (`GlyphShimmer`) instead of swapping for a spinner: the preview
+  globe while its deploy is pending, the Portal play button while a Portal
+  starts. A spinner beside or around the play glyph did not read. A
+  building preview keeps its `SpinnerHalo`. (2026-12-02)
 - Guard: `content-loading-mark` counts a `LoadingState` labelled
   "Loading…" or with no label, where a skeleton would say what is coming.
 

@@ -124,12 +124,16 @@ export interface SetupStatus {
   integrations: SetupIntegration[];
 }
 
+/** What a member may manage (server/roles.ts). */
+export type MemberRole = "owner" | "admin" | "member";
+
 export interface TeamMember {
   name: string;
   email?: string;
   github?: string;
   slackId?: string;
   aliases?: string[];
+  role?: MemberRole;
 }
 
 export interface BrowseRepo {

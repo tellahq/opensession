@@ -18,6 +18,7 @@ import {
 } from "../ui/tokens.stylex";
 import { Tooltip } from "../ui/tooltip";
 import { Button, type ButtonLayoutStyles } from "../ui/button";
+import { GlyphShimmer } from "../ui/glyph-shimmer";
 import { SpinnerHalo } from "../ui/spinner";
 import { toast } from "../ui/toast";
 import { CopyCheck, useCopy } from "../ui/copy";
@@ -94,8 +95,10 @@ export function StagingLink({
   if (!staging) {
     if (!deployPending) return null;
     const shimmerGlobe = (size: IconSize) => (
-      <span {...stylex.props(styles.globe, styles.shimmer)} aria-hidden="true">
-        <IconGlobe size={size} />
+      <span aria-hidden="true">
+        <GlyphShimmer>
+          <IconGlobe size={size} />
+        </GlyphShimmer>
       </span>
     );
     if (variant === "header") {
@@ -337,13 +340,6 @@ export function StagingLink({
   );
 }
 
-/* Deploy is on its way but no preview URL is posted yet: the globe breathes
-   in a muted tone to read as "loading" until the Building link takes over. */
-const shimmer = stylex.keyframes({
-  "0%, 100%": { opacity: 0.35 },
-  "50%": { opacity: 0.85 },
-});
-
 const styles = stylex.create({
   /* The header globe's placeholder while a deploy is on its way: the same
      32px square as the Button the live link becomes, with nothing to press
@@ -385,18 +381,6 @@ const styles = stylex.create({
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
     marginRight: space.s4,
-  },
-  globe: {
-    position: "relative",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  shimmer: {
-    animationName: shimmer,
-    animationDuration: motion.pulse,
-    animationTimingFunction: "ease-in-out",
-    animationIterationCount: "infinite",
   },
   inline: { display: "inline-flex" },
   plainLink: { textDecorationLine: "none" },

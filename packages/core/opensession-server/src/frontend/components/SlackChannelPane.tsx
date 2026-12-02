@@ -331,7 +331,7 @@ export function SlackChannelPane({
         <ChannelComposer
           placeholder="Message the channel as yourself"
           disabled={!asUser}
-          disabledHint="Connect Slack in Settings, Account to post as yourself"
+          disabledHint="Connect Slack in Settings, Connections to post as yourself"
           onSend={send}
         />
       </div>
