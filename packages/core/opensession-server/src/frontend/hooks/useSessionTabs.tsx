@@ -394,9 +394,17 @@ export function useSessionTabs({
    * where you are and how to get back up.
    */
   const viewingWorker = !!currentSession && !takesTab(currentSession);
+  // The list is the live slice. A session archived while it is open (a review
+  // run archives itself once its PR merges) drops out of it and stays on
+  // screen only as the hydrated copy, so `liveTab` alone never gave it the tab
+  // it promises and the strip showed no open tab.
+  const tabCandidates: UnifiedSession[] =
+    currentSession && !sessions.some((s) => s.id === currentSession.id)
+      ? [...sessions, currentSession]
+      : sessions;
   // The strip's natural order (createdAt asc), before any user reordering.
   const naturalSessions: UnifiedSession[] = activeWorkspaceId
-    ? sessions
+    ? tabCandidates
         .filter(
           (s) =>
             liveTab(s) &&
@@ -409,7 +417,7 @@ export function useSessionTabs({
         )
         .sort(byCreated)
     : currentSession?.worktreeDir?.includes("/worktrees/")
-      ? sessions
+      ? tabCandidates
           .filter(
             (s) =>
               liveTab(s) &&
