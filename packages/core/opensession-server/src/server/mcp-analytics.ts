@@ -1,6 +1,6 @@
 /**
  * MCP analytics: how agents use an MCP server, read from the `$mcp_tool_call`
- * events PostHog's MCP analytics SDK records, for the MCP analytics page in
+ * events PostHog's MCP analytics SDK records, for the PostHog page in
  * Library. Tool usage, errors, and session journeys: the order agents call
  * tools in, and where sessions end or fail.
  *

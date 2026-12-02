@@ -25,6 +25,7 @@ import { slot, VIZ_CLASS } from "../lib/viz";
 import { Button } from "../ui/button";
 import { focusStyles } from "../ui/focus-styles";
 import { ListRow } from "../ui/list-row";
+import { statGroupMarker } from "../ui/markers.stylex";
 import { Page } from "../ui/page";
 import { SkeletonBar } from "../ui/state";
 import {
@@ -47,7 +48,7 @@ import {
   IconChevronRight,
   IconPullRequest,
 } from "./icons";
-import { VizStyle } from "./viz/chart-kit";
+import { StatTile, VizCard, VizStyle } from "./viz/chart-kit";
 import { LineChart } from "./viz/trend-charts";
 
 type Navigate = (route: Route) => void;
@@ -89,12 +90,12 @@ const WEEK_MS = 7 * 86_400_000;
 /**
  * Library's home: a quiet look at what is in the Library. The sidebar beside
  * it already lists every page, so the home only reads: four figures, then a
- * section per source (meetings, pull requests, revenue, the roadmap, files)
+ * card per source (meetings, pull requests, revenue, the roadmap, files)
  * with its latest few rows. A section's name opens its page; a row opens the
  * thing itself. Every section loads on its own.
  *
- * One size for every line of text and one for figures, no cards: rows on the
- * page, as in Library's lists.
+ * In a column like every page, on the dashboard's cards (VizCard). One
+ * size for every line of text, one for figures.
  */
 export function LibraryHome({ navigate }: { navigate: Navigate }) {
   useEffect(() => {
@@ -112,7 +113,7 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
   const files = useLoaded(loadFiles);
 
   return (
-    <Page title="Library" width="full" className={VIZ_CLASS}>
+    <Page title="Library" className={VIZ_CLASS}>
       <VizStyle />
       <div {...stylex.props(styles.root)}>
         <div {...stylex.props(styles.figures)}>
@@ -123,7 +124,7 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
             onOpen={() => navigate({ view: "analytics" })}
           />
           <Figure
-            label="Agent time this week"
+            label="Agent time"
             loaded={stats}
             value={(data) => fmtAgentTime(data.completeWeek.durationMs)}
             onOpen={() => navigate({ view: "analytics" })}
@@ -325,7 +326,7 @@ function nowFirst(initiatives: Initiative[]): Initiative[] {
     .sort((a, b) => rank[a.horizon] - rank[b.horizon]);
 }
 
-/** A figure across the top: its name over its number, opening the page it
+/** A figure across the top, the dashboards' tile, opening the page it
  *  comes from. */
 function Figure<T>({
   label,
@@ -342,16 +343,13 @@ function Figure<T>({
     <ListRow
       variant="bare"
       onClick={onOpen}
-      {...stylex.props(styles.figure, focusStyles.ringInset)}
+      {...stylex.props(styles.figure, focusStyles.ringInset, statGroupMarker)}
     >
-      <span {...stylex.props(styles.figureLabel)}>{label}</span>
-      {loaded.state === "loading" ? (
-        <SkeletonBar width="48%" line="figure" />
-      ) : (
-        <span {...stylex.props(styles.figureValue)}>
-          {loaded.state === "ready" ? value(loaded.data) : "–"}
-        </span>
-      )}
+      <StatTile
+        label={label}
+        value={loaded.state === "ready" ? value(loaded.data) : "–"}
+        loading={loaded.state === "loading"}
+      />
     </ListRow>
   );
 }
@@ -370,7 +368,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section {...stylex.props(styles.section, wide && styles.wide)}>
+    <VizCard as="section" xstyle={[styles.section, wide && styles.wide]}>
       <h2 {...stylex.props(styles.sectionHead)}>
         <ListRow
           variant="bare"
@@ -382,7 +380,7 @@ function Section({
         </ListRow>
       </h2>
       {children}
-    </section>
+    </VizCard>
   );
 }
 
@@ -538,19 +536,15 @@ function Revenue({
   );
 }
 
-// Every line of text on the home is `text.label`; the figures are the one
-// larger size. Rows and section names share one inset (`space.s8`), and the
-// lists outdent by it so their text sits on the page title's edge.
+// Every line of text in a card is `text.itemTitle` (the sidebar's row
+// size); the figures are the dashboards' StatTile. A card pads by `space.s12`
+// and its rows and name by `space.s8`, so all text in a card shares one
+// inset.
 const styles = stylex.create({
   root: {
     display: "flex",
     flexDirection: "column",
-    gap: space.s40,
-    width: "100%",
-    maxWidth: libraryHomeScale.maxWidth,
-    // A full-width page's body owns its inset: the header's, so the rows'
-    // text sits under the title. A phone's page column already has one.
-    paddingInline: { default: space.s20, [media.phone]: space.s0 },
+    gap: space.s16,
     paddingTop: space.s8,
     paddingBottom: space.s48,
   },
@@ -560,35 +554,23 @@ const styles = stylex.create({
       default: libraryHomeScale.figures,
       [media.phone]: libraryHomeScale.figuresPhone,
     },
-    gap: space.s8,
-    marginInline: `calc(-1 * ${space.s8})`,
+    gap: space.s16,
   },
   figure: {
     display: "flex",
     flexDirection: "column",
-    alignItems: "flex-start",
-    gap: space.s4,
     minWidth: 0,
     borderWidth: 0,
-    borderRadius: radius.md,
+    borderRadius: radius.xl,
     ["cornerShape"]: corner.squircle,
-    backgroundColor: {
-      default: color.transparent,
-      ":hover": { default: color.transparent, [media.hover]: color.hover },
-    },
-    paddingInline: space.s8,
-    paddingBlock: space.s6,
+    backgroundColor: color.transparent,
+    padding: 0,
     textAlign: "left",
     cursor: "pointer",
   },
-  figureLabel: {
-    fontSize: text.label,
-    fontWeight: weight.regular,
-    color: color.dim,
-  },
   figureValue: {
     fontSize: text.sectionTitle,
-    fontWeight: weight.medium,
+    fontWeight: weight.strong,
     fontVariantNumeric: "tabular-nums",
     letterSpacing: tracking.tight,
     lineHeight: leading.title,
@@ -600,15 +582,14 @@ const styles = stylex.create({
       default: libraryHomeScale.columns,
       [media.phone]: libraryHomeScale.column,
     },
-    columnGap: space.s40,
-    rowGap: space.s40,
+    gap: space.s16,
   },
   section: {
     display: "flex",
     flexDirection: "column",
     gap: space.s4,
     minWidth: 0,
-    marginInline: `calc(-1 * ${space.s8})`,
+    padding: space.s12,
   },
   wide: { gridColumn: "1 / -1" },
   sectionHead: { margin: 0, display: "flex" },
@@ -627,7 +608,7 @@ const styles = stylex.create({
     paddingInlineStart: space.s8,
     paddingInlineEnd: space.s4,
     paddingBlock: space.s4,
-    fontSize: text.label,
+    fontSize: text.itemTitle,
     fontWeight: weight.strong,
     color: color.fg,
     cursor: "pointer",
@@ -637,10 +618,10 @@ const styles = stylex.create({
   ghostRow: {
     display: "flex",
     alignItems: "center",
-    minHeight: controlHeight.md,
+    minHeight: controlHeight.lg,
     paddingInline: space.s8,
   },
-  row: { gap: space.s10 },
+  row: { gap: space.s10, minHeight: controlHeight.lg },
   lead: { display: "flex", flexShrink: 0, color: color.faint },
   // One line: the title truncates only when it alone is too long, and the
   // quiet word after it shows whole or wraps out of sight below the clip.
@@ -653,7 +634,7 @@ const styles = stylex.create({
     flex: "1",
     height: libraryHomeScale.line,
     overflow: "hidden",
-    fontSize: text.label,
+    fontSize: text.itemTitle,
   },
   rowTitle: {
     minWidth: 0,
@@ -661,24 +642,24 @@ const styles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    fontSize: text.label,
+    fontSize: text.itemTitle,
     fontWeight: weight.regular,
     color: color.fg,
   },
   rowSub: {
     whiteSpace: "nowrap",
-    fontSize: text.label,
+    fontSize: text.itemTitle,
     fontWeight: weight.regular,
     color: color.faint,
   },
   quiet: {
-    fontSize: text.label,
+    fontSize: text.itemTitle,
     fontWeight: weight.regular,
-    color: color.faint,
+    color: color.dim,
   },
   rowMeta: {
     flexShrink: 0,
-    fontSize: text.label,
+    fontSize: text.itemTitle,
     fontWeight: weight.regular,
     fontVariantNumeric: "tabular-nums",
     color: color.faint,
@@ -689,8 +670,8 @@ const styles = stylex.create({
   note: {
     margin: 0,
     paddingInline: space.s8,
-    paddingBlock: space.s6,
-    fontSize: text.label,
+    paddingBlock: space.s8,
+    fontSize: text.itemTitle,
     fontWeight: weight.regular,
     color: color.faint,
   },
@@ -700,6 +681,7 @@ const styles = stylex.create({
     alignItems: "center",
     columnGap: space.s12,
     rowGap: space.s8,
+    paddingInlineEnd: space.s8,
   },
   revenue: {
     display: "flex",

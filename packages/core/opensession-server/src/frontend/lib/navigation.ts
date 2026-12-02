@@ -47,7 +47,7 @@ export interface NavigationActions {
   openAnalytics(): void;
   /** The company's subscription revenue (Library → ChartMogul). */
   openChartMogul(): void;
-  /** How agents use the MCP server (Library → MCP analytics). */
+  /** How agents use the MCP server (Library → PostHog). */
   openMcpAnalytics(): void;
   /** Notes from every call you can see (Library → Meetings), or one note. */
   openMeetings(noteId?: string): void;

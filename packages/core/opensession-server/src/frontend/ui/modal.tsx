@@ -515,8 +515,9 @@ function Content({
 			    chords keep working while it is open (lib/blocking-overlay). */}
       {!floating && (
         <BaseDialog.Backdrop
-          // `palette-backdrop` rides along purely as a runtime marker that
-          // nothing styles: the window-level chords (archive, pin, tab
+          // `palette-backdrop` is a runtime marker. The Mac shell styles it
+          // (base-platform.css: the page is blurred instead of the scrim's
+          // backdrop), and the window-level chords (archive, pin, tab
           // switching, open pull request) decline a keystroke while one is
           // open, via `blockingOverlayOpen()` in lib/blocking-overlay. That
           // helper qualifies every marker with `:not([hidden])`, which is
