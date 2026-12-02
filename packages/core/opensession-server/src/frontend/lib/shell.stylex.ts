@@ -97,6 +97,9 @@ export const headerScale = stylex.defineConsts({
   /** A floating control's glyph, and Back's larger chevron with its
    *  optical nudge left. */
   controlGlyph: "26px",
+  /** The session header's glyphs in the installed phone app: a step up
+   *  from a floating control's, on the same 44px targets. */
+  standaloneGlyph: "25px",
   backGlyph: "34px",
   backNudge: "-1px",
 });

@@ -1042,8 +1042,8 @@ function AddRepoPicker({
       {pendingRepo && (
         <div {...stylex.props(styles.pending)}>
           <LoadingState
-            // Its label line keeps to the column (base-global.css).
-            data-setup-pending=""
+            // Its label line keeps to the column.
+            fit
             className={stylex.props(styles.fullWidth).className}
           >
             <span {...stylex.props(styles.pendingName)}>

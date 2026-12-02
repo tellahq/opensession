@@ -95,6 +95,9 @@ const OPEN = ":is([open] > *)";
 const WIDE = ":is([data-wide=true])";
 const SMART_WRAP_HOVER = ":is(.md-smart-table-wrap:hover *)";
 
+/** Inside a button: copy there stays unselectable chrome. */
+const IN_BUTTON = ':is(button *, [role="button"] *)';
+
 /** The markdown container: what `.markdown` itself set. */
 export const markdownStyles = stylex.create({
   /* Model and GitHub output carries tokens no line break can fall inside (a
@@ -104,6 +107,12 @@ export const markdownStyles = stylex.create({
      rasterization puts about 10% more ink in each stem, which reads as weight
      across a paragraph. Bold and headings set their own 600. */
   root: {
+    // Content: selectable in the app's unselectable chrome (base-global.css
+    // makes <body> unselectable; what is inside inherits this), except
+    // inside a button, which stays chrome.
+    userSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitUserSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitTouchCallout: "default",
     overflowWrap: "anywhere",
     fontWeight: prose.weight,
   },

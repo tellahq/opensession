@@ -216,9 +216,7 @@ export function OrganizationProfileSection({
   );
   const organizationNameInput = (
     <Input
-      xstyle={[styles.nameInput, onboarding && styles.nameInputLarge]}
-      // data-setup-field: FirstMile promotes this to the large field step.
-      data-setup-field="org-name"
+      xstyle={[styles.nameInput, onboarding && styles.nameInputWide]}
       value={draft}
       maxLength={80}
       disabled={locked}
@@ -389,16 +387,9 @@ const styles = stylex.create({
     width: settingsSize.input,
     maxWidth: "100%",
   },
-  // Over Input's own metrics, at both widths (settingsMedia.over): the
-  // onboarding step's large field.
-  nameInputLarge: {
-    height: space.s48,
-    minHeight: space.s48,
-    width: "100%",
-    paddingInline: space.s14,
-    fontSize: text.body,
-    lineHeight: leading.body,
-  },
+  // The onboarding step's field fills its column at a flat 36px, a phone
+  // too; the step itself sets its body type (SettingsOnboarding, ui/input).
+  nameInputWide: { width: "100%", height: controlHeight.lg },
   onboardingCard: {
     marginInline: "auto",
     maxWidth: geometry.card,

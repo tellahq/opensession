@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ControlScaleReset } from "./control-scale-scope";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { ContextMenu as BaseContextMenu } from "@base-ui/react/context-menu";
 import {
@@ -160,57 +161,59 @@ function Popup({
     </>
   );
   return (
-    <BaseMenu.Portal
-      // Base UI otherwise inherits a containing popup's portal target. The
-      // workspace summary card portals into the header's actions row, whose
-      // low stacking layer would trap its menus under the Browser thumbnail
-      // drawn over the card. Mount at the page root so the menu paints above.
-      container={
-        container ??
-        (typeof document !== "undefined" ? document.body : undefined)
-      }
-    >
-      <BaseMenu.Positioner
-        side={side}
-        align={align}
-        sideOffset={sideOffset}
-        alignOffset={alignOffset}
-        anchor={anchor}
-        collisionPadding={8}
-        {...sx(popup.positioner, positionerClassName)}
+    <ControlScaleReset>
+      <BaseMenu.Portal
+        // Base UI otherwise inherits a containing popup's portal target. The
+        // workspace summary card portals into the header's actions row, whose
+        // low stacking layer would trap its menus under the Browser thumbnail
+        // drawn over the card. Mount at the page root so the menu paints above.
+        container={
+          container ??
+          (typeof document !== "undefined" ? document.body : undefined)
+        }
       >
-        <BaseMenu.Popup
-          {...sx(
-            [
-              popup.surface,
-              aside ? popup.withAside : footer ? popup.withFooter : null,
-              !aside && popup.menuMaxWidth,
-              xstyle,
-            ],
-            cn(POPUP_HOOK, className),
-          )}
-          finalFocus={finalFocus}
+        <BaseMenu.Positioner
+          side={side}
+          align={align}
+          sideOffset={sideOffset}
+          alignOffset={alignOffset}
+          anchor={anchor}
+          collisionPadding={8}
+          {...sx(popup.positioner, positionerClassName)}
         >
-          {aside ? (
-            <>
-              <div
-                {...stylex.props(
-                  popup.asideList,
-                  // A column of its own, so the list takes the popup's
-                  // taller cap rather than a plain menu's.
-                  popup.withFooter,
-                )}
-              >
-                {list}
-              </div>
-              {aside}
-            </>
-          ) : (
-            list
-          )}
-        </BaseMenu.Popup>
-      </BaseMenu.Positioner>
-    </BaseMenu.Portal>
+          <BaseMenu.Popup
+            {...sx(
+              [
+                popup.surface,
+                aside ? popup.withAside : footer ? popup.withFooter : null,
+                !aside && popup.menuMaxWidth,
+                xstyle,
+              ],
+              cn(POPUP_HOOK, className),
+            )}
+            finalFocus={finalFocus}
+          >
+            {aside ? (
+              <>
+                <div
+                  {...stylex.props(
+                    popup.asideList,
+                    // A column of its own, so the list takes the popup's
+                    // taller cap rather than a plain menu's.
+                    popup.withFooter,
+                  )}
+                >
+                  {list}
+                </div>
+                {aside}
+              </>
+            ) : (
+              list
+            )}
+          </BaseMenu.Popup>
+        </BaseMenu.Positioner>
+      </BaseMenu.Portal>
+    </ControlScaleReset>
   );
 }
 
@@ -233,27 +236,29 @@ function ContextPopup({
   children: React.ReactNode;
 }) {
   return (
-    <BaseContextMenu.Portal
-      // Base UI otherwise inherits a containing popup's portal target. A
-      // right-click menu is the active interaction, so mount it at the page
-      // root where its floating layer paints above hover previews.
-      container={typeof document !== "undefined" ? document.body : undefined}
-    >
-      <BaseContextMenu.Positioner
-        collisionPadding={8}
-        {...stylex.props(popup.positioner)}
+    <ControlScaleReset>
+      <BaseContextMenu.Portal
+        // Base UI otherwise inherits a containing popup's portal target. A
+        // right-click menu is the active interaction, so mount it at the page
+        // root where its floating layer paints above hover previews.
+        container={typeof document !== "undefined" ? document.body : undefined}
       >
-        <BaseContextMenu.Popup
-          {...sx(
-            [popup.surface, popup.menuMaxWidth, xstyle],
-            cn(POPUP_HOOK, className),
-          )}
-          finalFocus={finalFocus}
+        <BaseContextMenu.Positioner
+          collisionPadding={8}
+          {...stylex.props(popup.positioner)}
         >
-          <div {...stylex.props(popup.scroll)}>{children}</div>
-        </BaseContextMenu.Popup>
-      </BaseContextMenu.Positioner>
-    </BaseContextMenu.Portal>
+          <BaseContextMenu.Popup
+            {...sx(
+              [popup.surface, popup.menuMaxWidth, xstyle],
+              cn(POPUP_HOOK, className),
+            )}
+            finalFocus={finalFocus}
+          >
+            <div {...stylex.props(popup.scroll)}>{children}</div>
+          </BaseContextMenu.Popup>
+        </BaseContextMenu.Positioner>
+      </BaseContextMenu.Portal>
+    </ControlScaleReset>
   );
 }
 

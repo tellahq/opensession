@@ -519,7 +519,7 @@ export const appShellStyles = stylex.create({
     display: { default: "none", [media.desktop]: "inline-flex" },
   },
   /** In the new layout the toggle is one of the window row's 30px controls
-   *  with a 22px glyph (NEW_LAYOUT_CHROME_CONTROLS): a condition on the app
+   *  with a 22px glyph (ui/control-scale `window`): a condition on the app
    *  body, so it outranks the Button's own size. */
   reopenButton: {
     width: {
@@ -720,15 +720,6 @@ export const NEW_LAYOUT_ROW_HEIGHT = sx(s.rowHeight);
 
 /** The sidebar row a shell that can move its lights centres them on. */
 export const NEW_LAYOUT_LIGHTS_ROW_PX = 44;
-
-/**
- * The new layout's window-row controls beside the minibar: one size whether
- * the sidebar is open or closed, a 30px box with 22px glyphs, a step up from
- * the pane's own 28px controls. A hook: the controls are the sidebar's, so
- * base-platform.css sizes them from the row that carries this name. A
- * `[data-own-size]` slot (the server health readout) keeps its own sizes.
- */
-export const NEW_LAYOUT_CHROME_CONTROLS = "new-layout-chrome-controls";
 
 /** The app body: its look, behind the `app-body` hook other areas read
  *  (lib/app-body.ts adds the shell state). */

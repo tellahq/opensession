@@ -7,34 +7,6 @@
    `:has()`, which StyleX can only emit inside `:is()` where Chrome cannot
    scope it (styles/has-selectors.test.ts). */
 
-/* The phone top bar's grouped capsule (lib/app-header-classes.ts,
-   APP_HEADER_ACTIONS) holds glyphs other components portal into it: the
-   Inbox bell, the sidebar's filter, beside its own Search. Their size and
-   weight belong to the capsule, a step up from the glyphs' own 22px and
-   thickened, because iOS nav-bar glyphs are bold and these read spindly at
-   this size otherwise. Global: they are other components' icons. */
-@media (max-width: 720px) {
-  .app-header-actions[data-grouped] svg {
-    width: 24px;
-    height: 24px;
-    stroke-width: 2;
-  }
-}
-
-/* Installed phone app: the session header's controls use the foreground
-   colour instead of the custom accent, and slightly larger glyphs, without
-   changing their 44px touch targets. Global: the Buttons are other
-   components', and a Button takes no colour or size from outside. */
-@media (display-mode: standalone) and (max-width: 720px) {
-  .app .pwa-header-actions button {
-    color: var(--text);
-  }
-  .app .pwa-header-actions button svg {
-    width: 25px;
-    height: 25px;
-  }
-}
-
 /* A drag in progress owns the cursor for the whole document, not just the
    handle under the pointer — the pointer routinely leaves the 4px handle
    mid-drag, and without this the cursor flickers back to a caret over the
@@ -286,21 +258,4 @@ html:is(.wco, .desktop-shell):has([data-media-lightbox])
   :is(.wco-chrome, [data-pane-top-row-tabs]) {
   -webkit-app-region: no-drag;
   app-region: no-drag;
-}
-
-/* The new layout's window-row controls beside the minibar
-   (NEW_LAYOUT_CHROME_CONTROLS, lib/app-shell-classes.ts): one size whether
-   the sidebar is open or closed, a 30px box with 22px glyphs. Global: the
-   sidebar's row holds other components' Buttons (the bell, back/forward),
-   which take no size from outside. A `[data-own-size]` slot (the server
-   health readout) keeps its own. */
-.new-layout-chrome-controls :is(button, a):not([data-own-size] *) {
-  width: 30px;
-  height: 30px;
-  min-height: 30px;
-  padding: 0;
-}
-.new-layout-chrome-controls svg:not([data-own-size] *) {
-  width: 22px;
-  height: 22px;
 }

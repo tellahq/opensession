@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import { IconStyle, chromeGlyph } from "../ui/control-scale";
 import { useAncestorFlag } from "../hooks/useAncestorFlag";
 import type { useAppRoute } from "../hooks/useAppRoute";
 import type { useAppShell } from "../hooks/useAppShell";
@@ -237,15 +238,14 @@ export function AppMobileHeader({
               mobileDetail ? APP_HEADER_ACTIONS_DETAIL : APP_HEADER_ACTIONS
             }
             ref={setHeaderActionsEl}
-            // The grouped capsule: base-platform.css sizes the glyphs
-            // portaled into it.
-            data-grouped={mobileDetail ? undefined : ""}
           >
             {/* On the root page the actions slot is otherwise empty (session
 						    actions only portal in on pushed pages) — it carries Search,
-						    which lives in the top bar on phones instead of the sidebar. */}
+						    which lives in the top bar on phones instead of the sidebar.
+						    The grouped capsule sizes its glyphs (the sidebar's filter,
+						    portaled in, takes the same). */}
             {!mobileDetail && (
-              <>
+              <IconStyle value={chromeGlyph.capsule}>
                 <InboxBarButton onOpen={() => navigate({ view: "inbox" })} />
                 <TopBarSegment
                   onClick={() => commandMenuRef.current?.open()}
@@ -253,7 +253,7 @@ export function AppMobileHeader({
                 >
                   <IconSearch size={22} />
                 </TopBarSegment>
-              </>
+              </IconStyle>
             )}
           </TopBarActions>
         </TopBar>

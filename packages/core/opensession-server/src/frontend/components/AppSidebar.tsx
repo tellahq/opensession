@@ -1,3 +1,8 @@
+import {
+  ControlScaleReset,
+  ControlScaleScope,
+} from "../ui/control-scale-scope";
+import { chromeGlyph } from "../ui/control-scale";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import type { useAppDocumentInteractions } from "../hooks/useAppDocumentInteractions";
@@ -24,10 +29,7 @@ import {
   type Place,
 } from "../lib/new-layout-place";
 import { getRecents } from "../lib/recents";
-import {
-  NEW_LAYOUT_CHROME_CONTROLS,
-  NEW_LAYOUT_ROW_HEIGHT,
-} from "../lib/app-shell-classes";
+import { NEW_LAYOUT_ROW_HEIGHT } from "../lib/app-shell-classes";
 import { Minibar } from "./shell/Minibar";
 import { UpdatePill } from "./UpdatePill";
 import type { UnifiedSession, Workspace } from "../lib/types";
@@ -342,38 +344,47 @@ export function AppSidebar({
               // phones.
               isPhone && styles.hidden,
             ).className,
-            // One size for the row's controls, open or closed.
-            desktop && NEW_LAYOUT_CHROME_CONTROLS,
             // No scroll hairline: the tools sit fixed below this row and
             // only the workspace list scrolls, so nothing passes under it.
           )}
         >
-          <div {...stylex.props(styles.brandActions)}>
-            {!sidebarStaysOpen(route, desktop) && (
-              <Tooltip
-                label="Hide sidebar"
-                side="bottom"
-                shortcut={sidebarToggleKeys ?? undefined}
-              >
-                <Button
-                  variant="ghost"
-                  icon={panelIcon}
-                  onClick={toggleSidebarCollapsed}
-                  aria-label="Hide sidebar"
-                />
-              </Tooltip>
-            )}
-          </div>
-          {!isPhone && !sidebarCollapsed && (
-            <div data-own-size="" {...stylex.props(styles.health)}>
-              <ServerHealthMonitor />
+          {/* One size for the row's controls, open or closed: a 30px box
+              with a 22px glyph, the bell and back/forward included. */}
+          <ControlScaleScope
+            scale={desktop ? "window" : null}
+            glyph={desktop ? chromeGlyph.window : null}
+          >
+            <div {...stylex.props(styles.brandActions)}>
+              {!sidebarStaysOpen(route, desktop) && (
+                <Tooltip
+                  label="Hide sidebar"
+                  side="bottom"
+                  shortcut={sidebarToggleKeys ?? undefined}
+                >
+                  <Button
+                    variant="ghost"
+                    icon={panelIcon}
+                    onClick={toggleSidebarCollapsed}
+                    aria-label="Hide sidebar"
+                  />
+                </Tooltip>
+              )}
             </div>
-          )}
-          {/* Beside the back/forward/search cluster rather than inside it:
+            {!isPhone &&
+              !sidebarCollapsed && (
+                // The health readout keeps its own sizes.
+                <div {...stylex.props(styles.health)}>
+                  <ControlScaleReset>
+                    <ServerHealthMonitor />
+                  </ControlScaleReset>
+                </div>
+              )}
+            {/* Beside the back/forward/search cluster rather than inside it:
               TitleBar also renders a floating copy for a collapsed sidebar,
               and one bell is enough. */}
-          <NotificationBell />
-          <TitleBar onSearch={() => commandMenuRef.current?.open()} />
+            <NotificationBell />
+            <TitleBar onSearch={() => commandMenuRef.current?.open()} />
+          </ControlScaleScope>
         </div>
         <Sidebar
           ref={sidebarRef}

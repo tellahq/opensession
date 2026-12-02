@@ -8,6 +8,8 @@ import type {
 } from "@stylexjs/stylex";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { cn } from "./cn";
+import { ControlScale } from "./control-scale";
+import { paneScale } from "../lib/shell.stylex";
 import {
   blur,
   color,
@@ -15,6 +17,7 @@ import {
   corner,
   focus,
   leading,
+  glassRow,
   material,
   media,
   motion,
@@ -81,8 +84,21 @@ type Variant =
   | "warning"
   | "danger-strong"
   | "success-strong"
-  | "merged-strong";
+  | "merged-strong"
+  | "tile"
+  | "tile-bubble";
 type Size = "inline" | "xs" | "sm" | "md" | "lg" | "xl" | "fab";
+
+/** Every Button's own element, as a condition: weights a strip's scale
+ *  (ui/control-scale) over a class string a host primitive adds. */
+const SCALED = ":is(button, a)";
+
+/** A `tile` that is the place you are in, under Glass. Weighted as an
+ *  ancestor rule, so the plate holds under the pointer. */
+const GLASS_CURRENT = ":is(html[data-material=glass] [aria-current=page])";
+/** A `tile-bubble` lit or under the pointer, short of keyboard focus. */
+const BUBBLE_BARE =
+  ":is(html [data-minibar] *):is([aria-current=page], :hover):not(:focus-visible)";
 
 /** `color-mix` ink at a fixed strength over whatever surface is behind it. */
 const ink = (c: string, pct: number) =>
@@ -231,6 +247,38 @@ const styles = stylex.create({
   fabLift: {
     boxShadow: { default: shadow.xs, [media.phone]: shadow.md },
   },
+  // A strip of chrome's own size for every control in it (ui/control-scale),
+  // merged last so it holds over the size and the caller's placement.
+  // The new layout's window row: a 30px square.
+  // Each is weighted like an element-qualified rule (`SCALED`, which every
+  // Button matches), so it also holds over a host primitive's own class
+  // string (a floating top-bar control).
+  scaleWindow: {
+    width: { default: null, [SCALED]: paneScale.chromeControl },
+    height: { default: null, [SCALED]: paneScale.chromeControl },
+    minHeight: { default: null, [SCALED]: paneScale.chromeControl },
+    paddingBlock: { default: null, [SCALED]: space.s0 },
+    paddingInlineStart: { default: null, [SCALED]: space.s0 },
+    paddingInlineEnd: { default: null, [SCALED]: space.s0 },
+  },
+  // The session header on a desktop: 30px tall, an icon-only one square.
+  scaleHeader: {
+    height: { default: null, [SCALED]: paneScale.chromeControl },
+    minHeight: { default: null, [SCALED]: paneScale.chromeControl },
+  },
+  scaleHeaderSquare: {
+    width: { default: null, [SCALED]: paneScale.chromeControl },
+  },
+  // The session header's actions on a phone: a 44px touch target at the
+  // label size, and the foreground ink in the installed app.
+  scaleHeaderPhone: {
+    minHeight: { default: null, [SCALED]: controlHeight.touch },
+    paddingBlock: { default: null, [SCALED]: space.s8 },
+    paddingInlineStart: { default: null, [SCALED]: space.s12 },
+    paddingInlineEnd: { default: null, [SCALED]: space.s12 },
+    fontSize: { default: null, [SCALED]: text.label },
+  },
+  scaleStandalone: { color: { default: null, [SCALED]: color.fg } },
   // `press={false}`: no scale tick, for a button sitting inside a plate that
   // does not shrink with it (a glass pill around a ghost).
   noPress: { scale: { default: null, ":active": null } },
@@ -416,6 +464,57 @@ const styles = stylex.create({
       ":hover": { default: null, [media.hover]: color.hover },
       ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
         color.hover,
+    },
+    borderColor: color.transparent,
+    color: {
+      default: color.dim,
+      ":hover": { default: null, [media.hover]: color.fg },
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.fg,
+    },
+  },
+  // - `tile`: a place in the minibar (components/shell/Minibar). A ghost
+  //   whose lit state, the place you are in, stands up as a raised plate
+  //   under Glass, like the sidebar's selected row. `tile-bubble` is a tile
+  //   whose glyph is its own plate (a bubble): no wash or plate behind it
+  //   when it is lit or under the pointer, except for keyboard focus.
+  tile: {
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.hover,
+      [GLASS_CURRENT]: glassRow.plate,
+    },
+    backgroundImage: { default: null, [GLASS_CURRENT]: glassRow.gloss },
+    boxShadow: { default: null, [GLASS_CURRENT]: glassRow.shadow },
+    borderColor: color.transparent,
+    color: {
+      default: color.dim,
+      ":hover": { default: null, [media.hover]: color.fg },
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.fg,
+    },
+  },
+  tileBubble: {
+    backgroundColor: {
+      default: null,
+      ":hover": { default: null, [media.hover]: color.hover },
+      ":is([data-popup-open], [aria-pressed=true], [data-on], [aria-current=page])":
+        color.hover,
+      [GLASS_CURRENT]: glassRow.plate,
+      [BUBBLE_BARE]: color.transparent,
+    },
+    backgroundImage: {
+      default: null,
+      [GLASS_CURRENT]: glassRow.gloss,
+      [BUBBLE_BARE]: "none",
+    },
+    backgroundOrigin: { default: "border-box", [BUBBLE_BARE]: "padding-box" },
+    boxShadow: {
+      default: null,
+      [GLASS_CURRENT]: glassRow.shadow,
+      [BUBBLE_BARE]: "none",
     },
     borderColor: color.transparent,
     color: {
@@ -619,6 +718,8 @@ const variantStyle = {
   "danger-strong": styles.dangerStrong,
   "success-strong": styles.successStrong,
   "merged-strong": styles.mergedStrong,
+  tile: styles.tile,
+  "tile-bubble": styles.tileBubble,
 } as const;
 
 // The caret keys off the label, not the 20px icon step: an iconic-pro glyph
@@ -773,8 +874,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     },
     ref,
   ) {
+    const scale = React.useContext(ControlScale);
     const hasLabel = children != null && children !== false && children !== "";
     const iconOnly = icon != null && !hasLabel;
+    // The phone header's touch size is for its buttons; a link keeps its own.
+    const isButton = render == null || render.type === "button";
     // A text label is centered on its CAP BAND, not on its line box. The
     // line box carries the font's descender space, so flex centering puts
     // the ink about 1.75px high — measured on the sm button: 6.5px of air
@@ -859,6 +963,16 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       busy && styles.busy,
       skin,
       xstyle,
+      scale === "window" && styles.scaleWindow,
+      scale === "header" && [
+        styles.scaleHeader,
+        iconOnly && styles.scaleHeaderSquare,
+      ],
+      (scale === "headerPhone" || scale === "headerStandalone") &&
+        isButton && [
+          styles.scaleHeaderPhone,
+          scale === "headerStandalone" && styles.scaleStandalone,
+        ],
     );
     // A caller's `className` (a hook name) lands last. Styling goes through
     // `xstyle`, which can only move the button, not restyle it.

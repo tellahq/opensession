@@ -217,16 +217,16 @@ function PlaceButton({
   return (
     <Tooltip label={label} side="right">
       <Button
-        variant="ghost"
+        // A bubble is its own plate: its tile drops the wash and Glass's
+        // raised plate behind it.
+        variant={badged ? "tile-bubble" : "tile"}
         size="xl"
         icon={<PlaceGlyph icon={icon} unread={unread} badged={badged} />}
         aria-label={unread ? `${label}, new activity` : label}
         // Lights the tile: Button's lit state covers the place you are in.
         aria-current={active ? "page" : undefined}
-        // A bubble reads its tile's hover, press and open state; and as its
-        // own plate it drops the tile's wash (base-global.css).
+        // A bubble reads its tile's hover, press and open state.
         xstyle={badged ? bubbleHostMarker : undefined}
-        data-bubble-host={badged ? "" : undefined}
         // Called bare: a navigation action handed the click event would read
         // it as its own optional argument.
         onClick={() => onClick()}

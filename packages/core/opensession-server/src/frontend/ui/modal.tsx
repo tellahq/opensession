@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ControlScaleReset } from "./control-scale-scope";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
 import { IconChevronLeft, IconX } from "../components/icons";
@@ -527,44 +528,46 @@ function Content({
     // land inside the popover's anchor and its stacking context. There the
     // page's own z-1 layers (the composer, the transcript fades) paint over
     // the scrim.
-    <BaseDialog.Portal
-      keepMounted={keepMounted}
-      container={typeof document === "undefined" ? undefined : document.body}
-    >
-      {/* A floating panel has no backdrop at all: the page stays live under
+    <ControlScaleReset>
+      <BaseDialog.Portal
+        keepMounted={keepMounted}
+        container={typeof document === "undefined" ? undefined : document.body}
+      >
+        {/* A floating panel has no backdrop at all: the page stays live under
 			    it, and there is no `palette-backdrop` marker, so the window-level
 			    chords keep working while it is open (lib/blocking-overlay). */}
-      {!floating && (
-        <BaseDialog.Backdrop
-          // `palette-backdrop` is a runtime marker. The Mac shell blurs the
-          // page while one is open (base-platform.css), and the window-level
-          // chords (archive, pin, tab
-          // switching, open pull request) decline a keystroke while one is
-          // open, via `blockingOverlayOpen()` in lib/blocking-overlay. That
-          // helper qualifies every marker with `:not([hidden])`, which is
-          // load-bearing: a `keepMounted` palette (the Desk) is in the DOM
-          // from boot. The name is removable once those guards move to
-          // `[role=dialog]`, which App already uses for its bare-"n" check.
-          {...sx(
-            [
-              styles.backdrop,
-              palette ? styles.backdropPalette : styles.backdropModal,
-              sheetOnPhone && styles.backdropSheet,
-            ],
-            palette ? "palette-backdrop" : undefined,
-          )}
-        />
-      )}
-      {palette ? (
-        <BaseDialog.Viewport
-          {...sx([styles.viewport, viewportXstyle], viewportClassName)}
-        >
-          {popup}
-        </BaseDialog.Viewport>
-      ) : (
-        popup
-      )}
-    </BaseDialog.Portal>
+        {!floating && (
+          <BaseDialog.Backdrop
+            // `palette-backdrop` is a runtime marker. The Mac shell blurs the
+            // page while one is open (base-platform.css), and the window-level
+            // chords (archive, pin, tab
+            // switching, open pull request) decline a keystroke while one is
+            // open, via `blockingOverlayOpen()` in lib/blocking-overlay. That
+            // helper qualifies every marker with `:not([hidden])`, which is
+            // load-bearing: a `keepMounted` palette (the Desk) is in the DOM
+            // from boot. The name is removable once those guards move to
+            // `[role=dialog]`, which App already uses for its bare-"n" check.
+            {...sx(
+              [
+                styles.backdrop,
+                palette ? styles.backdropPalette : styles.backdropModal,
+                sheetOnPhone && styles.backdropSheet,
+              ],
+              palette ? "palette-backdrop" : undefined,
+            )}
+          />
+        )}
+        {palette ? (
+          <BaseDialog.Viewport
+            {...sx([styles.viewport, viewportXstyle], viewportClassName)}
+          >
+            {popup}
+          </BaseDialog.Viewport>
+        ) : (
+          popup
+        )}
+      </BaseDialog.Portal>
+    </ControlScaleReset>
   );
 }
 

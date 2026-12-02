@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { IconStyle, chromeGlyph } from "../ui/control-scale";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIsPhone } from "../hooks/useIsPhone";
@@ -1647,7 +1648,8 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
               !borrowedLens &&
               headerActionsEl &&
               createPortal(
-                <>
+                // The top bar's grouped capsule sizes its glyphs.
+                <IconStyle value={chromeGlyph.capsule}>
                   <ListRow
                     variant="bare"
                     ref={setMobileFilterButton}
@@ -1657,7 +1659,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
                   >
                     <IconDotsHorizontal size={22} />
                   </ListRow>
-                </>,
+                </IconStyle>,
                 headerActionsEl,
               )}
 

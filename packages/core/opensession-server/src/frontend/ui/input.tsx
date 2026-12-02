@@ -1,8 +1,17 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
 import { field } from "./field-styles";
+import { SettingsOnboarding } from "./settings-onboarding";
 import { sx, type Styles } from "./sx";
-import { color, leading, media, space, text, weight } from "./tokens.stylex";
+import {
+  color,
+  controlHeight,
+  leading,
+  media,
+  space,
+  text,
+  weight,
+} from "./tokens.stylex";
 
 const styles = stylex.create({
   field: {
@@ -33,6 +42,17 @@ const styles = stylex.create({
     backgroundColor: color.transparent,
     paddingInline: space.s0,
   },
+  // First run (`SettingsOnboarding`): every field is 36px at body size. A
+  // phone keeps a single-line field's 44px touch height over that floor, and
+  // its no-zoom text size. Merged after the size, before the caller's xstyle.
+  inputOnboarding: {
+    height: { default: controlHeight.lg, [media.phone]: controlHeight.touch },
+    minHeight: controlHeight.lg,
+    paddingInline: space.s12,
+    fontSize: { default: text.body, [media.phone]: text.inputPhone },
+    lineHeight: leading.body,
+  },
+  multilineOnboarding: { minHeight: controlHeight.lg },
   grid: {
     display: "grid",
     gridTemplateColumns: {
@@ -100,6 +120,7 @@ export function Input({
   xstyle,
   ...props
 }: InputProps) {
+  const onboarding = React.useContext(SettingsOnboarding);
   return (
     <input
       {...sx(
@@ -107,6 +128,7 @@ export function Input({
           field.base,
           field[size],
           appearance === "bare" && styles.inputBare,
+          onboarding && styles.inputOnboarding,
           xstyle,
         ],
         className,
@@ -135,6 +157,7 @@ export function Textarea({
   xstyle,
   ...props
 }: TextareaProps) {
+  const onboarding = React.useContext(SettingsOnboarding);
   return (
     <textarea
       {...sx(
@@ -142,6 +165,7 @@ export function Textarea({
           appearance === "bare"
             ? styles.bare
             : [field.base, field[size], size !== "inline" && field.textarea],
+          onboarding && styles.multilineOnboarding,
           xstyle,
         ],
         className,
@@ -169,9 +193,19 @@ export function Select({
   xstyle,
   ...props
 }: SelectProps) {
+  const onboarding = React.useContext(SettingsOnboarding);
   return (
     <select
-      {...sx([field.base, field[size], field.select, xstyle], className)}
+      {...sx(
+        [
+          field.base,
+          field[size],
+          field.select,
+          onboarding && styles.multilineOnboarding,
+          xstyle,
+        ],
+        className,
+      )}
       {...props}
     />
   );

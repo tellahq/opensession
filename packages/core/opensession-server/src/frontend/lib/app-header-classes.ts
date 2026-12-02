@@ -271,8 +271,9 @@ export const MOBILE_TOP_BAR_CONTROL = sx(
   h.glassEffects,
   h.glassFill,
 );
-/** The glyph inside one: ui/top-bar hands it to the control's icon. */
-export const MOBILE_TOP_BAR_GLYPH = sx(styles.controlGlyph);
+/** The glyph inside one: ui/top-bar hands it to the control's icon, after
+ *  any strip around it has set its own (ui/control-scale `IconStyle`). */
+export const mobileTopBarGlyph = styles.controlGlyph;
 
 /** Back is the plain control; its chevron (below) takes the size and the
  *  optical left nudge. */
@@ -435,9 +436,9 @@ export const APP_HEADER_ACTIONS_DETAIL = cn(
  * thumb actually meets stays past 44pt across, and the bar reads as chrome
  * rather than as the tallest thing on the screen.
  */
-// The segments' glyphs are portaled in by other components (the Inbox bell,
-// the sidebar's filter), so their 24px size and bolder stroke are set from
-// base-platform.css on the grouped capsule (`[data-grouped]`).
+// The segments' glyphs come from other components (the Inbox bell, the
+// sidebar's filter, portaled in), so their 24px size and bolder stroke are
+// handed to them as `chromeGlyph.capsule` (ui/control-scale `IconStyle`).
 
 /**
  * Search — the trailing half of the pair. No rule divides it from the filter:

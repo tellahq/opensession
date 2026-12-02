@@ -1,6 +1,7 @@
 import React from "react";
 import * as stylex from "@stylexjs/stylex";
-import { media } from "../ui/tokens.stylex";
+import { media, stroke as strokeWidths } from "../ui/tokens.stylex";
+import { IconStyle } from "../ui/control-scale";
 
 /**
  * Icon set lifted from an `iconic-pro` library
@@ -53,8 +54,12 @@ function Svg({
   size = 22,
   dense: _dense,
   children,
+  className,
   ...rest
 }: IconProps & { children: React.ReactNode }) {
+  // A surface that sizes or colours the glyphs in it (a strip of chrome, a
+  // sheet row) sets this around them (ui/control-scale).
+  const surface = React.useContext(IconStyle);
   return (
     <svg
       width={size}
@@ -63,17 +68,36 @@ function Svg({
       fill="none"
       aria-hidden="true"
       {...rest}
+      className={
+        surface
+          ? [stylex.props(surface).className, className]
+              .filter(Boolean)
+              .join(" ")
+          : className
+      }
     >
       {children}
     </svg>
   );
 }
 
+const strokeStyles = stylex.create({
+  // On a `GlyphTile`'s bright plate (`data-glyph-tile`) a white line draws a
+  // weight up, 2 for the set's 1.5: it reads thinner there than on paper.
+  path: {
+    strokeWidth: {
+      default: null,
+      ":where([data-glyph-tile] *)": strokeWidths.double,
+    },
+  },
+});
+
 const stroke = {
   stroke: "currentColor",
   strokeWidth: 1.5,
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
+  className: stylex.props(strokeStyles.path).className,
 };
 
 const ARROW_UP_PATHS = ["M17.25 10.25L12 4.75L6.75 10.25", "M12 19.25V5.75"];

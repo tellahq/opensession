@@ -5,6 +5,8 @@ import { ModalBackButton } from "./modal";
 import { linkRowMarker } from "./markers.stylex";
 import { cn } from "./cn";
 import { SELECTABLE } from "./dialog-styles";
+import { SettingsOnboarding } from "./settings-onboarding";
+import { firstMile } from "../lib/onboarding.stylex";
 import { markTileClass } from "../lib/mark-tile";
 import { Skeleton, SkeletonBar } from "./state";
 import { section } from "./section";
@@ -33,6 +35,7 @@ import {
   media,
   motion,
   radius,
+  shadow,
   space,
   text,
   tracking,
@@ -247,9 +250,9 @@ export function SettingsGroupLabel({
   count?: number;
 } & XstyleProp) {
   const asPage = React.useContext(SettingsAsPage);
+  const onboarding = React.useContext(SettingsOnboarding);
   return (
     <div
-      data-settings-group-label=""
       {...props}
       {...sx(
         [
@@ -257,6 +260,7 @@ export function SettingsGroupLabel({
           styles.groupLabel,
           asPage && styles.groupLabelPage,
           xstyle,
+          onboarding && styles.groupLabelOnboarding,
         ],
         className,
         style,
@@ -302,9 +306,27 @@ export function SettingsGroupLabel({
  * `divider-soft` is `line` at a third, so it lands well under the rules it
  * contains and the block reads as one object rather than a frame.
  *
- * `data-settings-surface` is the hook a host restyles every plate inside it
- * by (onboarding flattens them onto its own panel). */
-const SURFACE = { "data-settings-surface": "" };
+ * First run (`SettingsOnboarding`) lays the plates flat onto its own panel,
+ * or, where a card is the step's one control, sets it on a control's plate
+ * (`appearance="control"`). */
+type SurfaceProps = {
+  /** `control`: during first run, the card sits on a button's plate with a
+   *  control's edge (the personal GitHub card) rather than going flat with
+   *  the plates around it. Elsewhere it is the plate. */
+  appearance?: "plate" | "control";
+};
+
+/** The onboarding override for a plate, merged last so it wins. */
+function useSurfaceOnboarding(
+  appearance: SurfaceProps["appearance"],
+  shadow = true,
+) {
+  const onboarding = React.useContext(SettingsOnboarding);
+  if (!onboarding) return null;
+  if (appearance === "control")
+    return [styles.surfaceControl, shadow && styles.surfaceControlShadow];
+  return onboarding === "flat" ? styles.surfaceFlat : null;
+}
 
 /**
  * The rule between two groups of rows: inset from the card's edges, so it
@@ -339,16 +361,41 @@ export function SettingCard({
   className,
   xstyle,
   style,
+  appearance,
   ...props
-}: React.ComponentProps<"div"> & XstyleProp) {
+}: React.ComponentProps<"div"> & XstyleProp & SurfaceProps) {
+  return (
+    <SettingCardSurface
+      {...props}
+      className={className}
+      xstyle={xstyle}
+      style={style}
+      onboarding={useSurfaceOnboarding(appearance)}
+    />
+  );
+}
+
+function SettingCardSurface({
+  className,
+  xstyle,
+  style,
+  onboarding,
+  ...props
+}: React.ComponentProps<"div"> &
+  XstyleProp & { onboarding: Styles | null | undefined }) {
   const asPage = React.useContext(SettingsAsPage);
   return (
     <div
-      {...SURFACE}
       data-setting-card=""
       {...props}
       {...sx(
-        [styles.surface, styles.clip, asPage && styles.surfacePage, xstyle],
+        [
+          styles.surface,
+          styles.clip,
+          asPage && styles.surfacePage,
+          xstyle,
+          onboarding,
+        ],
         className,
         style,
       )}
@@ -403,17 +450,27 @@ export function SettingCardSkeleton({
   rows = 3,
   icon,
   label = "Loading",
+  appearance,
   className,
   ...props
-}: React.ComponentPropsWithoutRef<"div"> & {
-  rows?: number;
-  /** Tile size in px, matching the `IconTile` these rows carry. */
-  icon?: number;
-  label?: string;
-}) {
+}: React.ComponentPropsWithoutRef<"div"> &
+  SurfaceProps & {
+    rows?: number;
+    /** Tile size in px, matching the `IconTile` these rows carry. */
+    icon?: number;
+    label?: string;
+  }) {
+  // A control plate's stand-in takes the plate without its cast shadow, at
+  // the height of the row it becomes.
+  const onboarding = useSurfaceOnboarding(appearance, false);
   return (
     <Skeleton label={label} className={className} {...props}>
-      <SettingCard>
+      <SettingCardSurface
+        onboarding={
+          onboarding &&
+          appearance === "control" && [onboarding, styles.skeletonControl]
+        }
+      >
         {GHOST_ROWS.slice(0, rows).map((row) => (
           <div
             key={row.title}
@@ -433,7 +490,7 @@ export function SettingCardSkeleton({
             </SettingRowText>
           </div>
         ))}
-      </SettingCard>
+      </SettingCardSurface>
     </Skeleton>
   );
 }
@@ -469,9 +526,9 @@ export function SettingsSection({
     appearance?: "plate" | "flat";
   }) {
   const asPage = React.useContext(SettingsAsPage);
+  const onboarding = useSurfaceOnboarding("plate");
   return (
     <div
-      {...SURFACE}
       {...props}
       {...sx(
         [
@@ -480,6 +537,7 @@ export function SettingsSection({
           appearance === "flat" && styles.sectionFlat,
           asPage && styles.surfacePage,
           xstyle,
+          onboarding,
         ],
         className,
         style,
@@ -525,15 +583,18 @@ export function SettingRowTitle({
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
-  // data-setting-title mirrors data-setting-description below: a hook a
-  // surface can scale from outside (FirstMile promotes these one heading
-  // step, Settings sets their leading) without the primitive knowing who is
-  // hosting it.
+  const onboarding = React.useContext(SettingsOnboarding);
+  // data-setting-title mirrors data-setting-description below: a hook
+  // Settings sets their leading from.
   return (
     <div
       data-setting-title=""
       {...props}
-      {...sx([styles.rowTitle, xstyle], className, style)}
+      {...sx(
+        [styles.rowTitle, xstyle, onboarding && styles.titleOnboarding],
+        className,
+        style,
+      )}
     />
   );
 }
@@ -553,9 +614,9 @@ export function SettingRowDescription({
   );
 }
 
-/** On a phone the control's own children cap at the row's width:
- *  base-global.css does that off `data-setting-control`, since a style on
- *  this box cannot reach them. */
+/** The row's control, at the right. On a phone the control's own children
+ *  cap at the row's width: base-global.css does that off
+ *  `data-setting-control`, since a style on this box cannot reach them. */
 export function SettingRowControl({
   className,
   xstyle,
@@ -633,12 +694,17 @@ export function SettingsHint({
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
   const asPage = React.useContext(SettingsAsPage);
+  const onboarding = React.useContext(SettingsOnboarding);
   return (
     <div
-      data-settings-hint=""
       {...props}
       {...sx(
-        [styles.hint, asPage && styles.hintPage, xstyle],
+        [
+          styles.hint,
+          asPage && styles.hintPage,
+          xstyle,
+          onboarding && styles.hintOnboarding,
+        ],
         cn(SELECTABLE, className),
         style,
       )}
@@ -652,11 +718,15 @@ export function SettingsForm({
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+  const onboarding = useSurfaceOnboarding("plate");
   return (
     <div
-      {...SURFACE}
       {...props}
-      {...sx([styles.surface, styles.form, xstyle], className, style)}
+      {...sx(
+        [styles.surface, styles.form, xstyle, onboarding],
+        className,
+        style,
+      )}
     />
   );
 }
@@ -667,11 +737,16 @@ export function SettingsFormTitle({
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+  const onboarding = React.useContext(SettingsOnboarding);
   return (
     <div
       data-setting-title=""
       {...props}
-      {...sx([styles.formTitle, xstyle], className, style)}
+      {...sx(
+        [styles.formTitle, xstyle, onboarding && styles.titleOnboarding],
+        className,
+        style,
+      )}
     />
   );
 }
@@ -819,6 +894,8 @@ const styles = stylex.create({
     fontWeight: weight.strong,
     color: color.faint,
   },
+  // First run: the group's label reads as body text.
+  groupLabelOnboarding: { fontSize: text.body, color: color.fg },
   groupCount: {
     marginInlineStart: space.s8,
     fontWeight: weight.regular,
@@ -840,6 +917,22 @@ const styles = stylex.create({
     backgroundColor: color.settingsPlate,
   },
   clip: { overflow: "hidden" },
+  // First run: the step's panel is already the surface, so a plate on it
+  // goes flat.
+  surfaceFlat: {
+    borderWidth: 0,
+    backgroundColor: color.transparent,
+    boxShadow: "none",
+    backdropFilter: "none",
+  },
+  // First run's personal GitHub card (and its stand-in): a button's plate
+  // with a control's edge, the one card left standing on the step.
+  surfaceControl: {
+    borderColor: color.line,
+    backgroundColor: color.button,
+  },
+  surfaceControlShadow: { boxShadow: shadow.xs },
+  skeletonControl: { minHeight: firstMile.skeletonCard },
   // As a Library page the plate goes: its rows sit on the page like every
   // other list there (Pull requests, Issues), divided by the same inset
   // rules, and the block outdents by the rows' own padding so their text
@@ -876,6 +969,11 @@ const styles = stylex.create({
     lineHeight: leading.heading,
     fontWeight: weight.medium,
     color: color.fg,
+  },
+  // First run: a row's title steps up to the dialog title (body on a
+  // phone).
+  titleOnboarding: {
+    fontSize: { default: text.dialogTitle, [media.phone]: text.body },
   },
   rowDescription: {
     marginTop: space.s4,
@@ -961,6 +1059,7 @@ const styles = stylex.create({
     color: color.faint,
   },
   hintPage: { paddingInline: space.s0 },
+  hintOnboarding: { lineHeight: leading.body, color: color.faint },
   form: {
     marginBottom: space.s12,
     display: "flex",

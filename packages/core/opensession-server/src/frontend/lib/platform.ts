@@ -15,6 +15,14 @@ export const isTouchPrimary =
   !!window.matchMedia?.("(hover: none) and (pointer: coarse)").matches;
 
 /**
+ * The installed app (a home-screen PWA), the same test as
+ * `media.standalonePhone`'s display mode in ui/tokens.stylex.ts.
+ */
+export const isStandaloneDisplay =
+  typeof window !== "undefined" &&
+  !!window.matchMedia?.("(display-mode: standalone)").matches;
+
+/**
  * iOS WebKit: iPhone, iPod, iPad, including iPadOS presenting itself as a
  * Mac with touch. Kept identical to TanStack Virtual's own detection because
  * the transcript virtualizer has to predict when that library will hold a

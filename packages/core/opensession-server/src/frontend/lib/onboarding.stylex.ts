@@ -185,6 +185,9 @@ export const firstMile = stylex.defineConsts({
   badgeOffset: "-2px",
   badgeRing: "0 0 0 1px var(--bg)",
   repoRing: "inset 0 0 0 1px var(--border)",
+  /** The personal GitHub card's loading stand-in (SettingCardSkeleton on a
+   *  control plate): the height of the one account row it becomes. */
+  skeletonCard: "72px",
 });
 
 /** A progress step: its dot brightens with the step button's hover. */

@@ -20,7 +20,14 @@ import {
   SettingRowTitle,
 } from "../ui/settings";
 import { toast } from "../ui/toast";
-import { color, geometry, text, weight } from "../ui/tokens.stylex";
+import {
+  color,
+  geometry,
+  leading,
+  space,
+  text,
+  weight,
+} from "../ui/tokens.stylex";
 
 // What this instance and its agent are called. These rows sit inside the
 // organization card, so Setup and Workspace > General both show one section.
@@ -62,9 +69,8 @@ function IdentityInput({
   };
   const input = (
     <Input
-      // data-setup-field: FirstMile's onboarding wrapper promotes these to
-      // its large full-width field (base-global.css); settings ignores it.
-      data-setup-field="identity"
+      // Onboarding's large full-width field, over the step's own 36px.
+      xstyle={wide ? styles.inputLarge : undefined}
       value={draft}
       disabled={saving}
       onChange={(e) => setDraft(e.target.value)}
@@ -156,7 +162,7 @@ export function IdentityRows({
           onSave={(next) => save({ personaName: next })}
           wide
         />
-        <span data-onboarding-caption="" {...stylex.props(styles.caption)}>
+        <span {...stylex.props(styles.caption, styles.captionOnboarding)}>
           Shown in prompts, Slack messages, and the app.
         </span>
       </Field>
@@ -228,10 +234,18 @@ const styles = stylex.create({
   /** The width every name field in a settings row takes (the organization
    *  name beside these is the same), so their edges line up down the card. */
   input: { width: geometry.popupMinWidth, maxWidth: "100%" },
+  inputLarge: {
+    height: space.s48,
+    minHeight: space.s48,
+    width: "100%",
+    paddingInline: space.s14,
+  },
   label: { color: color.fg },
   caption: {
     fontSize: text.label,
     fontWeight: weight.regular,
     color: color.dim,
   },
+  // Compact is first run's step, where the caption opens up.
+  captionOnboarding: { lineHeight: leading.body },
 });

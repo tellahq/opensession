@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ControlScaleReset } from "./control-scale-scope";
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { IconCheck, IconChevronDown } from "../components/icons";
 import * as stylex from "@stylexjs/stylex";
@@ -180,30 +181,35 @@ function Popup({
 }) {
   const restoreFocusRef = React.useContext(SelectFocusContext);
   return (
-    <BaseSelect.Portal>
-      <BaseSelect.Positioner
-        side={side}
-        align={align}
-        sideOffset={sideOffset}
-        collisionPadding={8}
-        // Base UI's default overlays the popup on its trigger so the
-        // selected row lands under the cursor. That mode skips the
-        // positioning transition and turns itself off on touch, which
-        // would give this one popup two open behaviours and no
-        // animation. Anchor it below the trigger like every menu.
-        alignItemWithTrigger={false}
-        {...stylex.props(popup.positioner)}
-      >
-        <BaseSelect.Popup
-          finalFocus={() => restoreFocusRef?.current ?? true}
-          {...sx([popup.surface, popup.anchorWidth], cn(POPUP_HOOK, className))}
+    <ControlScaleReset>
+      <BaseSelect.Portal>
+        <BaseSelect.Positioner
+          side={side}
+          align={align}
+          sideOffset={sideOffset}
+          collisionPadding={8}
+          // Base UI's default overlays the popup on its trigger so the
+          // selected row lands under the cursor. That mode skips the
+          // positioning transition and turns itself off on touch, which
+          // would give this one popup two open behaviours and no
+          // animation. Anchor it below the trigger like every menu.
+          alignItemWithTrigger={false}
+          {...stylex.props(popup.positioner)}
         >
-          <BaseSelect.List {...stylex.props(popup.scroll)}>
-            {children}
-          </BaseSelect.List>
-        </BaseSelect.Popup>
-      </BaseSelect.Positioner>
-    </BaseSelect.Portal>
+          <BaseSelect.Popup
+            finalFocus={() => restoreFocusRef?.current ?? true}
+            {...sx(
+              [popup.surface, popup.anchorWidth],
+              cn(POPUP_HOOK, className),
+            )}
+          >
+            <BaseSelect.List {...stylex.props(popup.scroll)}>
+              {children}
+            </BaseSelect.List>
+          </BaseSelect.Popup>
+        </BaseSelect.Positioner>
+      </BaseSelect.Portal>
+    </ControlScaleReset>
   );
 }
 

@@ -546,11 +546,28 @@ Values and conditions:
   `(":is([data-sidebar-collapsed])", appBodyMarker)`. The app body carries
   both attributes and `data-mobile-detail` (`ui/markers.stylex.ts`).
 - There are no descendant selectors: give the child its own style, and
-  space a stack with a flex column's `gap`. A reach into markup the
-  component does not render (markdown output, a third-party widget, a
-  caller's children) is the one case that stays CSS, keyed on a data
-  attribute with zero-specificity `:where()`, in the stylesheet that styles
-  that markup.
+  space a stack with a flex column's `gap`. A container that shapes its
+  children (2026-12-02) does it through the children, never a rule over
+  them:
+  - a row draws its own part of the container's look, keyed on its parent's
+    data attribute as a condition on itself (`cardListChild` in
+    `ui/card-list-styles.ts`: the rule above every later row of a
+    `CardList`; `composerFlap` squares a stacked flap's top). Each row
+    spreads it first in its `stylex.props`;
+  - a strip that sizes the controls other components draw into it sets a
+    context they read (`ControlScale` and `IconStyle` in
+    `ui/control-scale.ts`: the window row's 30px controls, the session
+    header's, the phone capsule's glyphs). Popups clear it
+    (`ControlScaleReset`), and so must a portal out of the strip;
+  - a host that restyles the primitives it hosts sets a mode they read
+    (`SettingsOnboarding`: first run's larger titles, fields and flat
+    plates).
+
+  What stays CSS is DOM no component renders (mermaid's SVG, markdown
+  output), and children that are any markup a caller sets, with no row
+  primitive to carry the style (`.viewer-messages > *`, a `SettingCard`'s
+  rows, a `SettingRowControl`'s controls).
+
 - `!important` does not exist; settle the conflict by argument order.
 
 Global CSS that styles a component by class name moves into the
@@ -612,8 +629,12 @@ closeHidden: {
 Not everything can or should become StyleX:
 
 - the token substrate (`base-theme.css`), until tokens move to `defineVars`;
-- the reset, the scroll model, and platform chrome (Electron drag regions,
-  safe areas, standalone PWA rules);
+- the reset, the scroll model, and platform chrome that keys on `<html>`,
+  `<body>` or an ancestor's `:has()` (Electron drag regions over any
+  interactive descendant, safe areas);
+- the text selection policy's default: `<body>` is unselectable and bare
+  fields and code opt back in; content opts in on its own element in StyleX
+  (`userSelect: "text"`, `SELECTABLE`);
 - keyframes and `@property` registrations with no element to hang on;
 - styling for HTML that is not rendered by React components, chiefly markdown
   output (`base-markdown.css`, `styles/blocks/`). That moves only if markdown is

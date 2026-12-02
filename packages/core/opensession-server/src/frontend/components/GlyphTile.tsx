@@ -45,8 +45,9 @@ export function GlyphTile({
   return (
     <span
       aria-hidden
-      // The 2px stroke (base-global.css): a weight up from the app's 1.5, as
-      // a white line on a bright plate reads thinner than on paper.
+      // The 2px stroke the icon set draws here (components/icons.tsx): a
+      // weight up from the app's 1.5, as a white line on a bright plate reads
+      // thinner than on paper.
       data-glyph-tile=""
       className={markTileClass(size)}
       style={{

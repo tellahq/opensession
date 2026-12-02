@@ -373,6 +373,7 @@ const styles = stylex.create({
     fontWeight: weight.regular,
     color: color.faint,
   },
+  loadingLabelFit: { maxWidth: "100%" },
   dim: { color: color.dim },
 
   // The delay sits on the outside and the breath on the inside: both
@@ -759,6 +760,7 @@ export function EmptyState({
 export function LoadingState({
   placement = "block",
   spinner = true,
+  fit = false,
   className,
   xstyle,
   style,
@@ -767,6 +769,9 @@ export function LoadingState({
 }: React.ComponentPropsWithoutRef<"div"> & {
   placement?: StatePlacement;
   spinner?: boolean;
+  /** The label keeps to the host's column, so a long one wraps instead of
+   *  widening it (a repository's name while it is being added). */
+  fit?: boolean;
   /** StyleX merged last in the primitive's own stylex.props call, so it wins
    *  by argument order. Never pass StyleX through `className`. */
   xstyle?: Styles;
@@ -789,7 +794,12 @@ export function LoadingState({
       {block && spinner && (
         <PageLoader className={stylex.props(styles.dim).className} />
       )}
-      <div {...sx(styles.loadingLabel, SELECTABLE)}>
+      <div
+        {...sx(
+          [styles.loadingLabel, fit && styles.loadingLabelFit],
+          SELECTABLE,
+        )}
+      >
         {!block && spinner && <Spinner />}
         {children}
       </div>

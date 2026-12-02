@@ -91,6 +91,7 @@ import {
   corner,
   font,
   geometry,
+  layer,
   leading,
   media,
   motion as motionTokens,
@@ -147,15 +148,24 @@ import { UsageBar } from "./composer/UsageBar";
 
 const pulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
 
+/** The composer standing in a viewer's input band
+ *  (`data-lightbox-composer-host`) while a media viewer is open. */
+const LIGHTBOX_LIFT =
+  ":is(html[data-lightbox-composer] [data-lightbox-composer-host] > *)";
+
 const styles = stylex.create({
   /** The composer column: the session column plus the box's own inset. */
   column: {
     marginInline: "auto",
     width: "100%",
     maxWidth: geometry.sessionColumnPadded,
+    // An open media viewer keeps the session input (with its queue flaps)
+    // above its scrim (lib/media-lightbox-gallery LIGHTBOX_COMPOSER_SELECTOR).
+    position: { default: null, [LIGHTBOX_LIFT]: "relative" },
+    zIndex: { default: null, [LIGHTBOX_LIFT]: layer.lightboxComposer },
   },
   /** Flaps folded out from behind the box, stacked as one panel (the seam
-   *  between two of them is squared in base-global.css). */
+   *  between two of them is squared in ui/composer-flap). */
   flaps: { display: "flex", flexDirection: "column" },
   disabled: { opacity: boxGeometry.dimmed },
   /** The chips over the field: Ask, Team note, a quote, pasted text. */
@@ -1697,6 +1707,8 @@ export function Composer({
       {/* Stacked flaps read as one panel: only the top one keeps its rounded-xs
           corners, and each later one meets it with a straight seam. */}
       {flaps && (
+        // data-composer-flaps: each flap under the first squares its top
+        // (ui/composer-flap).
         <div {...stylex.props(styles.flaps)} data-composer-flaps="">
           {usageBar}
           {attached}

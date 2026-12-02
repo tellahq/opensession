@@ -49,6 +49,9 @@ const STREAMING = ":is(.msg-streaming *)";
 /** The caret's breath: the same 0.5 dip as ui/status.tsx's pulse. */
 const caretPulse = stylex.keyframes({ "50%": { opacity: 0.5 } });
 
+/** Inside a button: copy there stays unselectable chrome. */
+const IN_BUTTON = ':is(button *, [role="button"] *)';
+
 export const msgStyles = stylex.create({
   /**
    * The shared reading column every row sits in. Flex, not block, because
@@ -56,6 +59,12 @@ export const msgStyles = stylex.create({
    * column makes the highlight hug the words (same reason as .viewer-messages).
    */
   row: {
+    // Content: selectable in the app's unselectable chrome (base-global.css
+    // makes <body> unselectable; what is inside inherits this), except
+    // inside a button, which stays chrome.
+    userSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitUserSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitTouchCallout: "default",
     marginInline: "auto",
     display: "flex",
     width: "100%",
@@ -90,6 +99,12 @@ export const msgStyles = stylex.create({
    * background is ignored.
    */
   label: {
+    // Content: selectable in the app's unselectable chrome (base-global.css
+    // makes <body> unselectable; what is inside inherits this), except
+    // inside a button, which stays chrome.
+    userSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitUserSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitTouchCallout: "default",
     marginBottom: space.s4,
     display: "flex",
     justifyContent: "flex-end",
@@ -107,6 +122,12 @@ export const msgStyles = stylex.create({
    * gap to band-paint.
    */
   body: {
+    // Content: selectable in the app's unselectable chrome (base-global.css
+    // makes <body> unselectable; what is inside inherits this), except
+    // inside a button, which stays chrome.
+    userSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitUserSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitTouchCallout: "default",
     display: "flex",
     flexDirection: "column",
     alignItems: "stretch",
@@ -124,6 +145,12 @@ export const msgStyles = stylex.create({
    * corner is a plain round one: a squircled pill reads as a soft rectangle.
    */
   bubble: {
+    // Content: selectable in the app's unselectable chrome (base-global.css
+    // makes <body> unselectable; what is inside inherits this), except
+    // inside a button, which stays chrome.
+    userSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitUserSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitTouchCallout: "default",
     display: "block",
     maxWidth: msgScale.bubbleMax,
     alignSelf: "flex-end",
@@ -157,6 +184,12 @@ export const msgStyles = stylex.create({
    *  caret shows while the row is `.msg-streaming`; base-theme.css's
    *  reduced-motion exception names the pair again to keep it blinking. */
   bodyStreaming: {
+    // Content: selectable in the app's unselectable chrome (base-global.css
+    // makes <body> unselectable; what is inside inherits this), except
+    // inside a button, which stays chrome.
+    userSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitUserSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitTouchCallout: "default",
     display: "block",
     fontSize: text.body,
     lineHeight: leading.box24,
@@ -230,6 +263,12 @@ export const msgStyles = stylex.create({
   /** A status line that reads as an aside in the transcript rather than as a
    *  card: the muted type, with no surface under it, across the column. */
   systemInline: {
+    // Content: selectable in the app's unselectable chrome (base-global.css
+    // makes <body> unselectable; what is inside inherits this), except
+    // inside a button, which stays chrome.
+    userSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitUserSelect: { default: "text", [IN_BUTTON]: "none" },
+    WebkitTouchCallout: "default",
     display: "block",
     width: "100%",
     paddingBlock: space.s6,

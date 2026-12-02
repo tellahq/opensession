@@ -344,8 +344,8 @@ html[data-material="glass"][data-calm][data-theme="light"] {
 
 /* The plate under the place you are in: a sidebar row (`[data-sidebar-row]`,
    lib/sidebar-selection, or a place's own list such as Channels,
-   `.sidebar-tool-row` from lib/sidebar-classes) and a minibar tile
-   (`[data-minibar]`, Minibar.tsx).
+   `.sidebar-tool-row` from lib/sidebar-classes), and a minibar tile (Button
+   `variant="tile"`, which reads `--glass-row-plate` itself).
    The avatar rings on a row are composites of its fill, so they are
    re-pointed at the same plate. In dark the plate is a translucent white
    that takes the chrome's colour under it, which no one opaque colour
@@ -353,15 +353,6 @@ html[data-material="glass"][data-calm][data-theme="light"] {
 html[data-material="glass"] {
   --sidebar-row-selected: var(--glass-row-plate);
   --sidebar-row-selected-hover: var(--glass-row-plate);
-}
-
-/* A minibar tile is a Button, which takes no look from outside (its xstyle
-   is placement only), so its plate stays here. The sidebar's rows plate
-   themselves (lib/sidebar-classes.ts). */
-html[data-material="glass"] [data-minibar] [aria-current="page"] {
-  background-color: var(--glass-row-plate);
-  background-image: var(--glass-control-gloss);
-  box-shadow: var(--glass-control-shadow);
 }
 
 /* Floating surfaces (menus, selects, popovers, hover cards; the

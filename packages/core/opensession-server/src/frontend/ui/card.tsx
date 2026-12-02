@@ -143,9 +143,9 @@ export function Card(props: CardProps): React.ReactElement {
 }
 
 /**
- * A card of rows with a hairline between each. The divider is drawn on the
- * caller's own children, which StyleX cannot reach (it only styles elements
- * it renders), so base-global.css draws it off `data-card-list`.
+ * A card of rows with a hairline between each. Each row draws its own,
+ * keyed on this card's `data-card-list` (`cardListChild` in
+ * ui/card-list-styles), so a row spreads that style first.
  */
 export function CardList(props: CardProps): React.ReactElement {
   return cardProps({ ...props, ...{ "data-card-list": "" } }, styles.clip);
