@@ -127,3 +127,26 @@ export function withSearchFrom(query: string, userId: string | null): string {
   const rest = tokens(query).filter((t) => !FROM_PERSON.test(t));
   return (userId ? [...rest, `from:<@${userId}>`] : rest).join(" ");
 }
+
+const IN_TOKEN = /^in:/i;
+const IN_CHANNEL = /^in:<#([CG][A-Z0-9]+)(?:\|[^>]*)?>$/i;
+const IN_NAME = /^in:#(\S+)$/i;
+
+/** The channel a query keeps to, by Slack's `in:<#id>` or `in:#name`. */
+export function searchInOf(
+  query: string,
+): { id: string } | { name: string } | undefined {
+  for (const t of tokens(query)) {
+    const id = IN_CHANNEL.exec(t)?.[1];
+    if (id) return { id: id.toUpperCase() };
+    const name = IN_NAME.exec(t)?.[1];
+    if (name) return { name: name.toLowerCase() };
+  }
+  return undefined;
+}
+
+/** The query kept to this channel, or to every conversation (null). */
+export function withSearchIn(query: string, channelId: string | null): string {
+  const rest = tokens(query).filter((t) => !IN_TOKEN.test(t));
+  return (channelId ? [...rest, `in:<#${channelId}>`] : rest).join(" ");
+}
