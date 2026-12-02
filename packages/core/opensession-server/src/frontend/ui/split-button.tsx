@@ -32,14 +32,14 @@ const styles = stylex.create({
     borderRadius: `${radius.pill} 0 0 ${radius.pill}`,
     ["cornerShape"]: null,
   },
-  // The glyph sits a little left of centre: the pill's round end eats into
-  // the air on its right, so a centred glyph read as crowding the curve.
-  // Phones keep the 44px touch target.
+  // Wider than a square icon button: in a 32px square the glyph crowded
+  // both the seam and the curve. The round end eats into the air on the
+  // right, so that side gets a little more. Phones keep the 44px target.
   end: {
     width: "auto",
     minWidth: { default: null, [media.phone]: controlHeight.touch },
-    paddingInlineStart: space.s6,
-    paddingInlineEnd: space.s10,
+    paddingInlineStart: space.s10,
+    paddingInlineEnd: space.s12,
     marginInlineStart: `calc(-1 * ${stroke.hairline})`,
     borderRadius: `0 ${radius.pill} ${radius.pill} 0`,
     ["cornerShape"]: null,
