@@ -99,7 +99,7 @@ type Scope = { kind: "everyone" } | { kind: "person"; key: string };
 const CLUSTER_PREVIEW = 4;
 
 /**
- * Who shipped a cluster, in a 32px slot beside their name. A teammate wears
+ * Who shipped a cluster, in a 24px slot beside their name. A teammate wears
  * their face; an automation a bare faint glyph, so the faces are what the eye
  * lands on. Older work that recorded no author wears its repo's tile.
  */
@@ -108,11 +108,11 @@ function FeedClusterLead({ cluster }: { cluster: FeedCluster }) {
   return (
     <span {...stylex.props(styles.lead)} aria-hidden>
       {owner?.person ? (
-        <UserAvatar name={owner.label} size={32} edge={false} />
+        <UserAvatar name={owner.label} size={24} edge={false} />
       ) : owner ? (
-        <IconRobot size={22} />
+        <IconRobot size={20} />
       ) : (
-        <RepoTile name={cluster.repo} size={28} />
+        <RepoTile name={cluster.repo} size={22} />
       )}
     </span>
   );
@@ -775,9 +775,11 @@ const styles = stylex.create({
     paddingInline: space.s12,
     paddingBlock: space.s8,
   },
+  // The picture is 24px, a step under the name line it centres on, so the
+  // names and titles lead rather than the faces.
   lead: {
     display: "flex",
-    width: controlHeight.md,
+    width: space.s24,
     height: controlHeight.md,
     flexShrink: 0,
     alignItems: "center",
