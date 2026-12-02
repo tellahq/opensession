@@ -679,9 +679,6 @@ export const geometry = stylex.defineConsts({
   codeTrackingBack: "-0.14em",
   /** Half a pixel down: a word reads a touch high at the geometric centre. */
   opticalNudge: "0 0.5px",
-  /** Half a pixel up: a mostly lowercase label with its caps centred on a
-   *  glyph tile beside it reads low, its letters' mass under the middle. */
-  tileLabelLift: "0 -0.5px",
   /** A data grid's widest header label and widest cell before truncating. */
   gridHeaderMax: "320px",
   gridCellMax: "420px",

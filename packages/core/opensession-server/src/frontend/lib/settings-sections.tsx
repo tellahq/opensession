@@ -118,6 +118,13 @@ interface SettingsSection {
 
 export const SECTIONS: SettingsSection[] = [
   {
+    key: "preferences",
+    label: "Preferences",
+    scope: "personal",
+    icon: <IconSliders />,
+    tone: "indigo",
+  },
+  {
     key: "myAccounts",
     label: "Account",
     scope: "personal",
@@ -158,13 +165,6 @@ export const SECTIONS: SettingsSection[] = [
     adminOnly: true,
     icon: <IconHome />,
     tone: "gray",
-  },
-  {
-    key: "preferences",
-    label: "Preferences",
-    scope: "personal",
-    icon: <IconSliders />,
-    tone: "indigo",
   },
   {
     key: "appearance",
@@ -216,7 +216,6 @@ export const SECTIONS: SettingsSection[] = [
     scope: "organization",
     icon: <IconProviders />,
     tone: "pink",
-    adminOnly: true,
   },
   {
     key: "library",

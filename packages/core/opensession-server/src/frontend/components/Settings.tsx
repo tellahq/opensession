@@ -7,7 +7,6 @@ import {
   blur,
   color,
   controlHeight,
-  geometry,
   layer,
   leading,
   media,
@@ -525,9 +524,9 @@ export function Settings({
       />
     );
 
-  // A bare /settings lands on Account, the first personal section, on desktop.
+  // A bare /settings lands on Preferences, the first personal section, on desktop.
   // Keep the section out of the URL so phones can stay at the nav root.
-  const active = section ?? "myAccounts";
+  const active = section ?? "preferences";
   const activePage = pageOf(active);
   // One sidebar: Personal, Organization, Server. Repositories is one row; each
   // repository's own page opens from its list.
@@ -866,14 +865,13 @@ const styles = stylex.create({
   clearSheet: { right: space.s0 },
   clearGlass: { right: space.s4 },
   // Caps centred on the tile whatever the font's own ascent (it differs
-  // between Mac and other systems), then lifted half a pixel so a mostly
-  // lowercase word does not read low beside it.
+  // between Mac and other systems). No optical lift: half a pixel up already
+  // read high beside the tile on a Mac.
   navLabel: {
     minWidth: 0,
     flex: "1 1 0%",
     lineHeight: leading.body,
     textBox: "trim-both cap alphabetic",
-    translate: geometry.tileLabelLift,
   },
   navHint: {
     display: "block",

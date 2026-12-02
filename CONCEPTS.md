@@ -172,8 +172,8 @@ A session's mode decides what it can touch:
 
 - **`ask`** — read-only. No worktree of its own; it shares a per-repo checkout
   pinned to the default branch. A shared-checkout repository may use its main
-  clone instead. Cannot write files. Use it for questions, investigation and
-  code reading.
+  clone instead. Cannot write files, start script runs or Portals, or run
+  workflows. Use it for questions, investigation and code reading.
 - **`code`** — write tools in a branch checkout. A new code workspace normally
   gets an isolated worktree; later sessions share it by default, while stacked
   sessions request another. Ordinary sessions use the main clone when the
