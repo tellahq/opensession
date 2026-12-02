@@ -13,11 +13,13 @@ import {
   richTextIds,
 } from "./rich-text";
 import { resolveSlackUser } from "./slack-api";
+import { huddleRoomOf } from "../../shared/slack-huddle";
 
 /** Message subtypes a channel shows besides plain messages. Joins, topic
  *  changes and the like stay out. */
 export const SHOWN_SUBTYPES = new Set([
   "bot_message",
+  "huddle_thread",
   "thread_broadcast",
   "file_share",
   "me_message",
@@ -299,6 +301,25 @@ export async function messageConverter(
     if (m?.type !== "message") return null;
     if (m.subtype && !SHOWN_SUBTYPES.has(m.subtype)) return null;
     const files = messageFiles(m.files);
+    // A huddle: when it ran and who joined, the first few by name.
+    const room =
+      m.subtype === "huddle_thread" ? huddleRoomOf(m.room) : undefined;
+    const huddle = room
+      ? {
+          startedAt: room.startedAt,
+          ...(room.endedAt ? { endedAt: room.endedAt } : {}),
+          count: room.people.length,
+          people: await Promise.all(
+            room.people.slice(0, 4).map(async (id) => {
+              const u = await resolveSlackUser(id).catch(() => ({
+                name: id,
+                avatarUrl: undefined,
+              }));
+              return { name: u.name, avatarUrl: u.avatarUrl };
+            }),
+          ),
+        }
+      : undefined;
     // A group mention without its handle: the workspace's groups.
     const groups =
       caller && grantToken && /<!subteam\^[A-Z0-9]+>/.test(String(m.text))
@@ -318,7 +339,13 @@ export async function messageConverter(
       !blocks.length && isRichTextOnly(m.blocks)
         ? await richTextOf(m.blocks, m.text)
         : [];
-    if (!m.text && !files.length && !blocks.length && !attachments.length)
+    if (
+      !m.text &&
+      !files.length &&
+      !blocks.length &&
+      !attachments.length &&
+      !huddle
+    )
       return null;
     const text =
       m.text && !blocks.length
@@ -354,6 +381,7 @@ export async function messageConverter(
         ? { pinned: true }
         : {}),
       ...(m.subtype === "thread_broadcast" ? { broadcast: true } : {}),
+      ...(huddle ? { huddle } : {}),
     };
     // User-first: app-relayed posts carry BOTH user and bot_id (a person's
     // own message via an app); the person wins, or their posts render as

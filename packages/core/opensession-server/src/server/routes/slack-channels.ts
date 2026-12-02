@@ -2563,6 +2563,34 @@ function demoHistory(channelId: string): any[] {
   if (channelId === "CDEMO0001")
     for (const index of [0, 4])
       if (history[index]) history[index].pinned = true;
+  // #design had a huddle this morning; #general has one going now.
+  if (channelId === "CDEMO0001" || channelId === "CDEMO0003")
+    history.push({
+      ts: `${now - (channelId === "CDEMO0001" ? 86400 - 100 : 600)}.000100`,
+      text: "",
+      userName: "Grace Hopper",
+      userId: "UDEMOGRACE",
+      isBot: false,
+      reactions: [],
+      huddle:
+        channelId === "CDEMO0001"
+          ? {
+              startedAt: now - 86400 - 100,
+              endedAt: now - 86400 - 100 + 32 * 60,
+              count: 5,
+              people: [
+                { name: "Grace Hopper" },
+                { name: "Ada Lovelace" },
+                { name: "Alan Turing" },
+                { name: "You" },
+              ],
+            }
+          : {
+              startedAt: now - 600,
+              count: 2,
+              people: [{ name: "Grace Hopper" }, { name: "Alan Turing" }],
+            },
+    });
   // #engineering has one very long message, which folds behind Show more.
   if (channelId === "CDEMO0002")
     history.push({
