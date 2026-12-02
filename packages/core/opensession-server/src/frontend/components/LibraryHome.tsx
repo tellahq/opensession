@@ -8,6 +8,7 @@ import {
   fetchChartMogulSummary,
 } from "../lib/api/chartmogul";
 import { fetchDatabases } from "../lib/api/databases";
+import { fetchGoals, type Goal } from "../lib/api/goals";
 import {
   fetchMcpAnalyticsStatus,
   fetchMcpAnalyticsSummary,
@@ -22,7 +23,11 @@ import type { Route } from "../lib/app-route";
 import { docTitle, DEFAULT_DOC_TITLE } from "../lib/brand";
 import { shortWhen } from "../lib/channel-messages";
 import type { ChartMogulSummary } from "../lib/api/chartmogul";
-import { moneyFormat, relativeDelta } from "../lib/chartmogul-view";
+import {
+  moneyFormat,
+  movementKind,
+  relativeDelta,
+} from "../lib/chartmogul-view";
 import { addDays, todayIsoDay } from "../lib/date-grid";
 import {
   bucketLabel as mcpBucketLabel,
@@ -37,6 +42,7 @@ import { ListRow } from "../ui/list-row";
 import { statGroupMarker } from "../ui/markers.stylex";
 import { Page } from "../ui/page";
 import { SkeletonBar } from "../ui/state";
+import { Dot } from "../ui/status";
 import {
   color,
   controlHeight,
@@ -56,6 +62,7 @@ import {
   IconNote,
   IconChevronRight,
   IconPullRequest,
+  IconTarget,
 } from "./icons";
 import { StatTile, VizCard, VizStyle } from "./viz/chart-kit";
 import { MeetingFaces } from "./MeetingFaces";
@@ -97,15 +104,20 @@ function fmtAgentTime(ms: number): string {
 
 const WEEK_MS = 7 * 86_400_000;
 
+/** Rows a card shows before its name takes you to the rest. */
+const ROWS = 6;
+
 /**
  * Library's home: a quiet look at what is in the Library. The sidebar beside
- * it already lists every page, so the home only reads: four figures, then a
- * card per source (meetings, pull requests, revenue, the roadmap, files)
- * with its latest few rows. A section's name opens its page; a row opens the
- * thing itself. Every section loads on its own.
+ * it already lists every page, so the home only reads: four figures, the
+ * revenue and MCP charts, then a card per source (meetings, pull requests,
+ * customers, the roadmap, goals, files) with its latest rows. A section's
+ * name opens its page; a row opens the thing itself. Every section loads on
+ * its own.
  *
- * In a column like every page, on the dashboard's cards (VizCard). One
- * size for every line of text, one for figures.
+ * It spans the panel like a dashboard, the cards flowing three across on a
+ * wide window, on the dashboard's cards (VizCard). One size for every line
+ * of text, one for figures.
  */
 export function LibraryHome({ navigate }: { navigate: Navigate }) {
   useEffect(() => {
@@ -122,9 +134,15 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
   const roadmap = useLoaded(fetchRoadmap);
   const files = useLoaded(loadFiles);
   const mcp = useLoaded(loadMcpUsage);
+  const goals = useLoaded(fetchGoals);
+  const money = moneyFormat(
+    revenue.state === "ready" && revenue.data
+      ? revenue.data.account.currency
+      : "USD",
+  );
 
   return (
-    <Page title="Library" className={VIZ_CLASS}>
+    <Page title="Library" width="full" className={VIZ_CLASS}>
       <VizStyle />
       <div {...stylex.props(styles.root)}>
         <div {...stylex.props(styles.figures)}>
@@ -159,6 +177,28 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
           />
         </div>
 
+        <div {...stylex.props(styles.charts)}>
+          <Section
+            title="Revenue"
+            onOpen={() => navigate({ view: "chartmogul" })}
+          >
+            <Revenue
+              revenue={revenue}
+              onConnect={() => navigate({ view: "chartmogul" })}
+            />
+          </Section>
+
+          <Section
+            title="MCP analytics"
+            onOpen={() => navigate({ view: "mcpanalytics" })}
+          >
+            <McpUsage
+              usage={mcp}
+              onConnect={() => navigate({ view: "mcpanalytics" })}
+            />
+          </Section>
+        </div>
+
         <div {...stylex.props(styles.sections)}>
           <Section
             title="Meetings"
@@ -169,7 +209,7 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
               empty="No meeting notes yet."
               render={(list) =>
                 list
-                  .slice(0, 5)
+                  .slice(0, ROWS)
                   .map((note) => (
                     <HomeRow
                       key={note.id}
@@ -197,7 +237,7 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
               render={(list) =>
                 [...list]
                   .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-                  .slice(0, 5)
+                  .slice(0, ROWS)
                   .map((pr) => (
                     <HomeRow
                       key={`${pr.repo}#${pr.number}`}
@@ -219,22 +259,51 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
           </Section>
 
           <Section
-            title="Revenue"
+            title="Customers"
             onOpen={() => navigate({ view: "chartmogul" })}
           >
-            <Revenue
-              revenue={revenue}
-              onConnect={() => navigate({ view: "chartmogul" })}
-            />
-          </Section>
-
-          <Section
-            title="MCP analytics"
-            onOpen={() => navigate({ view: "mcpanalytics" })}
-          >
-            <McpUsage
-              usage={mcp}
-              onConnect={() => navigate({ view: "mcpanalytics" })}
+            <SectionRows
+              loaded={revenue}
+              empty={
+                revenue.state === "ready" && !revenue.data
+                  ? "Connect ChartMogul to see your customers here."
+                  : "No customer activity in the last 90 days."
+              }
+              render={(summary) =>
+                summary
+                  ? [...summary.activities]
+                      .sort((a, b) => b.date.localeCompare(a.date))
+                      .slice(0, ROWS)
+                      .map((activity) => {
+                        const kind = movementKind(activity.type);
+                        return (
+                          <HomeRow
+                            key={activity.id}
+                            lead={
+                              <span {...stylex.props(styles.dotLead)}>
+                                <Dot
+                                  tone="current"
+                                  style={{ color: kind.color }}
+                                />
+                              </span>
+                            }
+                            title={activity.customerName}
+                            sub={`${kind.label} · ${relativeTime(activity.date)}`}
+                            meta={
+                              <span
+                                {...stylex.props(
+                                  activity.amount < 0 && styles.bad,
+                                )}
+                              >
+                                {money.signed(activity.amount)}
+                              </span>
+                            }
+                            onClick={() => navigate({ view: "chartmogul" })}
+                          />
+                        );
+                      })
+                  : []
+              }
             />
           </Section>
 
@@ -244,7 +313,7 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
               empty="Nothing on the roadmap yet."
               render={(map) =>
                 nowFirst(map.initiatives)
-                  .slice(0, 5)
+                  .slice(0, ROWS)
                   .map((initiative) => (
                     <HomeRow
                       key={initiative.id}
@@ -261,13 +330,34 @@ export function LibraryHome({ navigate }: { navigate: Navigate }) {
             />
           </Section>
 
+          <Section title="Goals" onOpen={() => navigate({ view: "goals" })}>
+            <SectionRows
+              loaded={goals}
+              empty="No goals yet."
+              render={(list) =>
+                activeFirst(list)
+                  .slice(0, ROWS)
+                  .map((goal) => (
+                    <HomeRow
+                      key={goal.id}
+                      lead={<IconTarget size={20} />}
+                      title={goal.name}
+                      sub={goal.phase || goal.mission}
+                      meta={<GoalState goal={goal} />}
+                      onClick={() => navigate({ view: "goals", id: goal.id })}
+                    />
+                  ))
+              }
+            />
+          </Section>
+
           <Section title="Files" onOpen={() => navigate({ view: "reports" })}>
             <SectionRows
               loaded={files}
               empty="No reports or databases yet."
               render={(list) =>
                 list
-                  .slice(0, 5)
+                  .slice(0, ROWS)
                   .map((file) => (
                     <HomeRow
                       key={file.key}
@@ -345,6 +435,18 @@ async function loadFiles(): Promise<FileEntry[]> {
       route: { view: "databases", databaseId: db.id },
     })),
   ].sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** Running and active goals first, then paused, then the finished ones,
+ *  each the most recently run first. */
+function activeFirst(goals: Goal[]): Goal[] {
+  const rank = { active: 0, paused: 1, failed: 2, done: 3 } as const;
+  return [...goals].sort(
+    (a, b) =>
+      Number(Boolean(b.isRunning)) - Number(Boolean(a.isRunning)) ||
+      rank[a.status] - rank[b.status] ||
+      (b.lastRunAt ?? "").localeCompare(a.lastRunAt ?? ""),
+  );
 }
 
 /** Now first, then Next, so the card leads with what is being worked on. */
@@ -438,7 +540,7 @@ function SectionRows<T>({
   return <div {...stylex.props(styles.rows)}>{rows}</div>;
 }
 
-const GHOST_WIDTHS = ["62%", "48%", "71%", "54%", "66%"];
+const GHOST_WIDTHS = ["62%", "48%", "71%", "54%", "66%", "58%"];
 
 /** A row: a glyph, the title over where it is from (a repo, a channel, an
  *  owner), then who was there and when. */
@@ -482,6 +584,27 @@ function Health({ initiative }: { initiative: Initiative }) {
       )}
     >
       {HEALTH_LABELS[health]}
+    </span>
+  );
+}
+
+/** A goal's state in a word, coloured only when it needs a look. */
+function GoalState({ goal }: { goal: Goal }) {
+  if (goal.isRunning) return <>Running</>;
+  const label = {
+    active: "Active",
+    paused: "Paused",
+    failed: "Failed",
+    done: "Done",
+  }[goal.status];
+  return (
+    <span
+      {...stylex.props(
+        goal.status === "paused" && styles.warn,
+        goal.status === "failed" && styles.bad,
+      )}
+    >
+      {label}
     </span>
   );
 }
@@ -551,7 +674,7 @@ function Revenue({
         series={[{ label: "MRR", color: slot(1) }]}
         values={points.map((point) => [point.mrr])}
         area
-        height={140}
+        height={200}
         formatValue={money.full}
         formatTick={money.tick}
         formatLabel={(iso) =>
@@ -624,7 +747,7 @@ function McpUsage({
         area
         zero
         lastInProgress
-        height={140}
+        height={200}
         formatValue={(n) => n.toLocaleString()}
         formatLabel={(at) => mcpBucketLabel(at, step)}
         formatTitle={(at) => mcpBucketTitle(at, step)}
@@ -638,10 +761,15 @@ function McpUsage({
 // and its rows and name by `space.s8`, so all text in a card shares one
 // inset.
 const styles = stylex.create({
+  // Spans the panel at the header row's inset (Page `headerFull`), so the
+  // title sits on the cards' left edge; a phone keeps the page's own column.
   root: {
     display: "flex",
     flexDirection: "column",
     gap: space.s16,
+    width: "100%",
+    maxWidth: libraryHomeScale.maxWidth,
+    paddingInline: { default: space.s20, [media.phone]: space.s0 },
     paddingTop: space.s8,
     paddingBottom: space.s48,
   },
@@ -673,20 +801,22 @@ const styles = stylex.create({
     lineHeight: leading.title,
     color: color.fg,
   },
+  charts: {
+    display: "grid",
+    gridTemplateColumns: libraryHomeScale.charts,
+    gap: space.s16,
+  },
   sections: {
     display: "grid",
-    gridTemplateColumns: {
-      default: libraryHomeScale.columns,
-      [media.phone]: libraryHomeScale.column,
-    },
+    gridTemplateColumns: libraryHomeScale.cards,
     gap: space.s16,
   },
   section: {
     display: "flex",
     flexDirection: "column",
-    gap: space.s4,
+    gap: space.s8,
     minWidth: 0,
-    padding: space.s12,
+    padding: space.s16,
   },
   sectionHead: { margin: 0, display: "flex" },
   sectionLink: {
@@ -719,6 +849,14 @@ const styles = stylex.create({
   },
   row: { gap: space.s10, minHeight: controlHeight.lg, paddingBlock: space.s8 },
   lead: { display: "flex", flexShrink: 0, color: color.faint },
+  // A customer's movement dot, centred in the glyph's 20px box.
+  dotLead: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: space.s20,
+    height: space.s20,
+  },
   rowText: {
     display: "flex",
     flexDirection: "column",

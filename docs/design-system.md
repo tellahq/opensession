@@ -276,8 +276,10 @@ and keep the newest wording when a later ruling replaces an older one.
   More menu, a destructive one last and in red), what it is under that,
   then its views as `UnderlineTabs` on a hairline running the pane's full
   width, with the open view's controls at the line's far end. (2026-12-02)
-- A home that gathers other pages (Library's home, `LibraryHome.tsx`) sits
-  in the page column like any list, never stretched across the panel. Its
+- A home that gathers other pages (Library's home, `LibraryHome.tsx`) spans
+  the panel like a dashboard (`width="full"`, capped so it never runs four
+  cards across): its charts side by side, then its cards flowing three
+  across on a wide window, two on a narrower one, one on a phone. Its
   figures are the dashboards' `StatTile`s; each source is a `VizCard`
   whose name with a chevron opens its page, over rows that open the thing:
   the title at `text.itemTitle` (the sidebar row size) over where it is

@@ -491,7 +491,7 @@ export function OrganizationSwitcher({
             </Menu.RadioGroup>
           </Menu.Group>
           <Menu.Separator />
-          {/* The minibar has a usage tile of its own; without one (phones),
+          {/* The minibar has a usage ring of its own; without one (phones),
               the limits sit here, above the organization's rows. */}
           {variant !== "minibar" && (
             <>
