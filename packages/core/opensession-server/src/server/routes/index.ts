@@ -72,6 +72,7 @@ import { handleReportsRoutes } from "./reports";
 import { handleDatabasesRoutes } from "./databases";
 import { handleAnalyticsRoutes } from "./analytics";
 import { handleChartMogulRoutes } from "./chartmogul";
+import { handleRoadmapRoutes } from "./roadmap";
 import { handleSearchRoutes } from "./search";
 import { handleSetupRoutes } from "./setup";
 import { handleOs1UpdateRoutes } from "./os1-update";
@@ -156,6 +157,7 @@ export const routeHandlers: RouteHandler[] = [
   handleDatabasesRoutes,
   handleAnalyticsRoutes,
   handleChartMogulRoutes,
+  handleRoadmapRoutes,
   handleSearchRoutes,
   handleSetupRoutes,
   handleInstanceSettingsRoutes,

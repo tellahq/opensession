@@ -209,7 +209,10 @@ export function PrRow({
         </ContextMenu.Trigger>
         <ContextMenu.Popup>
           <ContextMenu.Item onClick={onOpen}>
-            <MenuLabel>Open review</MenuLabel>
+            {/* A PR an agent made opens its session (openPrWorkspace). */}
+            <MenuLabel>
+              {item.sessionId ? "Open session" : "Open review"}
+            </MenuLabel>
           </ContextMenu.Item>
           <ContextMenu.Item
             render={<a href={item.pr.url} target="_blank" rel="noopener" />}

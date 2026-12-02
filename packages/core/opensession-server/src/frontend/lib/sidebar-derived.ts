@@ -399,12 +399,18 @@ export function deriveSidebarPrRows({
       workspaceCoveredPrUrls.add(item.pr.url);
   }
 
-  if (!workspaceDataReady || filter.prs === "none") {
+  if (!workspaceDataReady) {
     return { reviewQueueItems, workspaceCoveredPrUrls, prRowItems: [] };
   }
   const query = search.trim().toLowerCase();
   const prRowItems = reviewQueueItems.filter((item) => {
     if (workspaceCoveredPrUrls.has(item.pr.url)) return false;
+    // Hiding PR rows hides PRs you are only watching. A PR that asks you
+    // for a review is waiting on you, so it still files under Needs review,
+    // the way an auto-created row asking for your review ignores its filter.
+    // An automation's PR has no workspace row to carry it, so without this
+    // the ask reached the bell and nowhere in the sidebar.
+    if (filter.prs === "none" && item.source !== "requested") return false;
     if (filter.repo !== "all" && item.pr.repo !== filter.repo) return false;
     if (
       query &&

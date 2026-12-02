@@ -22,6 +22,7 @@ import {
   Archived,
   ChartMogul,
   Meetings,
+  Roadmap,
   CatchUpDeck,
   Feed,
   FirstMile,
@@ -1259,6 +1260,7 @@ export function AppContent({
     openChartMogul: () => navigate({ view: "chartmogul" }),
     openMeetings: (id) =>
       navigate(id ? { view: "meetings", id } : { view: "meetings" }),
+    openRoadmap: (target) => navigate({ view: "roadmap", ...target }),
     openArchived: () => navigate({ view: "archived" }),
     openCatchUp: () => navigate({ view: "catchup" }),
     openChannels: (id, thread) =>
@@ -1588,6 +1590,14 @@ export function AppContent({
                     <ChartMogul connected={connected} onAsk={askFromPage} />
                   ) : route.view === "meetings" ? (
                     <Meetings noteId={route.id} navigate={navigate} />
+                  ) : route.view === "roadmap" ? (
+                    <Roadmap
+                      tab={route.tab ?? "plan"}
+                      selected={route.id}
+                      navigate={navigate}
+                      onAsk={askFromPage}
+                      addHandler={addHandler}
+                    />
                   ) : !settingsActive && isLibraryPageRoute(route) ? (
                     // The new layout: these are pages of the app, not Settings.
                     <ToolPage route={route} navigate={navigate} pane />

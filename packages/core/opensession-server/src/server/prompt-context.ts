@@ -55,6 +55,7 @@ export type ContextSource =
   | "space-coordinator"
   | "portals-note"
   | "local-folders-note"
+  | "roadmap"
   | "session"
   | "unknown";
 
@@ -77,6 +78,7 @@ const SOURCES = new Set<string>([
   "space-coordinator",
   "portals-note",
   "local-folders-note",
+  "roadmap",
   "session",
   "unknown",
 ]);

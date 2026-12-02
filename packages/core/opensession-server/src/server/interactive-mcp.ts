@@ -47,6 +47,7 @@ import {
 } from "../agents/slack/goal-tools";
 import { createPapercutsMcpServer } from "../agents/slack/papercuts-tools";
 import { createTodosMcpServer } from "../agents/slack/todos-tools";
+import { createRoadmapMcpServer } from "../agents/slack/roadmap-tools";
 import { createSearchMcpServer } from "../agents/slack/search-tools";
 import { createAssetsMcpServer } from "../agents/slack/assets-tools";
 import { createChartsMcpServer } from "./charts-mcp";
@@ -602,6 +603,12 @@ export function interactiveMcpServers(
               sessionId,
               user: createdBy,
             }),
+          // The company roadmap (Library → Roadmap): read the direction and
+          // plan, file ideas with their evidence, link work and post
+          // progress. Interactive-only: automation input does not get to
+          // change the company's plan.
+          "opensession-roadmap": () =>
+            createRoadmapMcpServer({ sessionId, user: createdBy }),
           // "Check back on this later": a durable kernel-timer prompt delivered
           // to THIS session (scheduled-prompts.ts). Interactive-only: it
           // authors a future turn in a human's session.

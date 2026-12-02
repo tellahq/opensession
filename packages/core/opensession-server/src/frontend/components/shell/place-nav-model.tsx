@@ -23,7 +23,12 @@ const PLACE_PAGES: Partial<Record<Place, Entry[][]>> = {
   team: [[{ tool: "feed" }]],
   library: [
     [{ docs: true }],
-    [{ tool: "prs" }, { tool: "issues" }, { tool: "meetings" }],
+    [
+      { tool: "roadmap" },
+      { tool: "prs" },
+      { tool: "issues" },
+      { tool: "meetings" },
+    ],
     [
       { settings: "automations" },
       { settings: "goals" },

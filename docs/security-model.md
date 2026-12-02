@@ -505,6 +505,20 @@ as that user in the folders they are given. What it adds:
 Other macOS users on a shared computer can still reach a loopback port. Do not
 use "This Mac" on a computer shared with people you do not trust.
 
+## Roadmap
+
+The interactive-only `opensession-roadmap` server reads and edits the
+instance's one company roadmap (Library → Roadmap): the direction,
+initiatives, and ideas with the evidence behind them. Its writes change a plan
+every teammate sees and every interactive session reads, so automation runs do
+not mount it: untrusted ticket text must not rewrite the plan. A workflow
+script started from an interactive session may call the reads and
+`suggest_idea` only (`WORKFLOW_ROADMAP_TOOLS` in `workflow-mcp.ts`); every
+other roadmap tool is refused there. Signal links are stored only when they
+are `http(s)` URLs. The direction and the Now and Next initiative titles ride
+interactive prompts as fenced `roadmap` context; ideas, which carry customer
+text, never do.
+
 ## Local folders
 
 The interactive-only `opensession-local-folders` server lets a session read,
@@ -876,6 +890,25 @@ sign-in there is, so an app without it refuses every attempt with
 `device_flow_disabled`, and nobody can get in. `startGithubDeviceFlow` maps
 that one code to a sentence naming the switch, since it is the failure that
 locks out a whole instance at once.
+
+### Member roles
+
+Each roster entry has a role: Owner, Admin or Member (`server/roles.ts`).
+An entry without one predates roles and counts as an Admin. A GitHub
+sign-in or an organization import joins as a Member; whoever turns sign-in
+on, or completes setup, is the Owner when there is none yet.
+
+The member routes (`routes/setup-team.ts`) check the role of the verified
+viewer: only Admins and Owners add members, change roles, remove members
+or sign someone else out everywhere; only an Owner makes an Owner or
+changes or removes one; and the last Owner cannot be demoted or removed.
+A roster with no Owner lets an Admin name the first. Signing out everywhere
+rotates the member's `authGeneration`, which every existing web session for
+them then fails to match.
+
+Roles need a verified identity. Without web sign-in everyone is treated as
+an Owner, since the name picker cannot tell people apart. Other settings
+are not yet limited by role.
 
 ## Self-management tools (Slack + interactive Open Session sessions)
 

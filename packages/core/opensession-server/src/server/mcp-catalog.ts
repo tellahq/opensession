@@ -66,6 +66,7 @@ import { createGpuMcpServer } from "./gpu-mcp";
 import { createPortalsMcpServer } from "./portals-mcp";
 import { createChartsMcpServer } from "./charts-mcp";
 import { createChartMogulMcpServer } from "./chartmogul-mcp";
+import { createRoadmapMcpServer } from "../agents/slack/roadmap-tools";
 import { createHtmlMcpServer } from "./html-mcp";
 import { createCommentsMcpServer } from "./comments-mcp";
 import { createDesktopMcpServer } from "./desktop-mcp";
@@ -617,6 +618,16 @@ export const MCP_SERVER_CATALOG: McpServerCatalogEntry[] = [
       "Only once the instance has a ChartMogul API key (the ChartMogul page in Library connects one).",
     note: "Read-only: every tool is a GET with the instance key, which the agent never sees. Interactive-only because revenue and customer names are company data.",
     build: () => createChartMogulMcpServer(),
+  },
+  {
+    name: "opensession-roadmap",
+    summary: INTERNAL_MCP_CAPABILITIES["opensession-roadmap"].summary,
+    source:
+      "packages/core/opensession-server/src/agents/slack/roadmap-tools.ts",
+    wiring: ["packages/core/opensession-server/src/server/interactive-mcp.ts"],
+    runClasses: ["interactive"],
+    note: "Interactive-only: it writes the shared company plan, so untrusted automation input does not get to change it. Workflow scripts may read it and file ideas, nothing else.",
+    build: () => createRoadmapMcpServer({ sessionId: SESSION_ID, user: USER }),
   },
   {
     name: "opensession-turn",
