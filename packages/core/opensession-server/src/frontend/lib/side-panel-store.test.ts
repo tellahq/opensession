@@ -87,4 +87,23 @@ describe("window-wide panel", () => {
       url: "https://example.test",
     });
   });
+
+  test("a pinned Portal opens the Portals tab, not Browser", () => {
+    setSidePanelBrowser("s1", {
+      kind: "portal",
+      target: {
+        sessionId: "s1",
+        name: "web",
+        key: "web",
+        port: 3000,
+        url: "https://web.example.test",
+      },
+    });
+    const state = getSidePanelState();
+    expect(sidePanelViewOf(state, "s1")).toEqual({
+      open: true,
+      page: "portals",
+    });
+    expect(state.tabs).toContain("portals");
+  });
 });

@@ -12,8 +12,14 @@ import { sx, type Styles } from "./sx";
  *  variant here, where ui-audit can see it. Never StyleX through className. */
 type XstyleProp = { xstyle?: Styles };
 import { focusStyles } from "./focus-styles";
-import { IconChevronRight, IconDotsHorizontal } from "../components/icons";
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconDotsHorizontal,
+} from "../components/icons";
+import { Tooltip } from "./tooltip";
 import { Button, type ButtonProps } from "./button";
+import { PageHeaderRow } from "./page";
 import {
   color,
   controlHeight,
@@ -35,13 +41,33 @@ import {
  */
 export const SettingsInSheet = React.createContext(false);
 
+/**
+ * True where a Settings section is a page of the app rather than a pane of
+ * the Settings window (Repositories, Skills and Memory in the new layout's
+ * Library, components/LibrarySettingsPage.tsx). The panel then fills the
+ * page's column, and its header is the page's header row (ui/page.tsx
+ * `PageHeaderRow`): the same title size as every other page, its actions at
+ * the right, no sentence under it.
+ */
+export const SettingsAsPage = React.createContext(false);
+
 export function SettingsPanel({
   className,
   xstyle,
   style,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
-  return <div {...props} {...sx([styles.panel, xstyle], className, style)} />;
+  const asPage = React.useContext(SettingsAsPage);
+  return (
+    <div
+      {...props}
+      {...sx(
+        [styles.panel, asPage && styles.panelPage, xstyle],
+        className,
+        style,
+      )}
+    />
+  );
 }
 
 /**
@@ -54,6 +80,7 @@ export function SettingsHeader({
   title,
   description,
   actions,
+  pageBack,
   className,
   style,
   ...props
@@ -61,8 +88,34 @@ export function SettingsHeader({
   title: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
+  /** A sub-page's way back (one repository, one kind of memory). As a page
+   *  (`SettingsAsPage`) it leads the header row as a chevron, where the
+   *  Settings window draws a Back row of its own instead. */
+  pageBack?: { label: string; onClick: () => void };
 }) {
   const inSheet = React.useContext(SettingsInSheet);
+  const asPage = React.useContext(SettingsAsPage);
+  if (asPage)
+    return (
+      <PageHeaderRow
+        title={title}
+        leading={
+          pageBack && (
+            <Tooltip label={pageBack.label}>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<IconChevronLeft size={20} />}
+                aria-label={`Back to ${pageBack.label}`}
+                onClick={pageBack.onClick}
+              />
+            </Tooltip>
+          )
+        }
+        action={actions}
+        sticky
+      />
+    );
   // In the sheet a header with only its title would be an empty gap.
   if (inSheet && !description && !actions) return null;
   return (
@@ -535,6 +588,7 @@ export function SettingsFormActions({
 
 const styles = stylex.create({
   panel: { width: "100%", maxWidth: geometry.settingsColumn },
+  panelPage: { maxWidth: "none" },
   header: {
     marginBottom: space.s20,
     display: "flex",

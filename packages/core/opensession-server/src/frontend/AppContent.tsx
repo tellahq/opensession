@@ -10,6 +10,7 @@ import {
 import { HuddleDock } from "./components/huddle/HuddleDock";
 import { AppMobileHeader } from "./components/AppMobileHeader";
 import { AppSessionPane } from "./components/AppSessionPane";
+import { PanelTabDropPreview } from "./components/session/PanelTabDropPreview";
 import { AppShell } from "./components/AppShell";
 import { AppSidebar } from "./components/AppSidebar";
 import { PaneTopRow } from "./components/shell/PaneTopRow";
@@ -90,7 +91,7 @@ import { buildAppCommandActions } from "./components/app-command-actions";
 import {
   parseRoute,
   routePath,
-  isToolView,
+  isLibraryPageRoute,
   settingsRoute,
   settingsSectionOf,
   type Route,
@@ -1480,6 +1481,7 @@ export function AppContent({
                       )}
                     </TopBar>
                   </PaneTopRow>
+                  <PanelTabDropPreview />
                   {splitDropSide && (
                     <div
                       {...stylex.props(
@@ -1610,7 +1612,7 @@ export function AppContent({
                     <ChartMogul connected={connected} onAsk={askFromPage} />
                   ) : route.view === "meetings" ? (
                     <Meetings noteId={route.id} navigate={navigate} />
-                  ) : !settingsActive && isToolView(route.view) ? (
+                  ) : !settingsActive && isLibraryPageRoute(route) ? (
                     // The new layout: these are pages of the app, not Settings.
                     <ToolPage route={route} navigate={navigate} pane />
                   ) : route.view === "feed" ? (

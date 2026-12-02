@@ -11,6 +11,7 @@ import {
   SettingCardSkeleton,
   SettingsGroupLabel,
   SettingsHeader,
+  SettingsAsPage,
   SettingsInSheet,
   SettingsPanel,
 } from "../../ui/settings";
@@ -79,6 +80,8 @@ export function RepoPage({
   // The phone sheet titles the page "Repositories" and hides the page's own
   // title, so the repository's name is shown in its place.
   const inSheet = useContext(SettingsInSheet);
+  // As a Library page, Back leads the page's header row instead.
+  const asPage = useContext(SettingsAsPage);
   const back = (
     <div {...stylex.props(styles.back)}>
       <Button
@@ -174,8 +177,9 @@ export function RepoPage({
 
   return (
     <SettingsPanel>
-      {back}
+      {!asPage && back}
       <SettingsHeader
+        pageBack={{ label: "Repositories", onClick: onBack }}
         title={
           <span {...stylex.props(styles.repoLead)}>
             <RepoTileButton

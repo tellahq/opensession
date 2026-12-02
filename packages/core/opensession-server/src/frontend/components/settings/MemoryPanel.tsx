@@ -1,4 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { BASE_PATH } from "../../lib/base";
 import { relativeTime, type MemoryScopeDto } from "../../lib/api";
 import { errorMessage } from "../../lib/error-message";
@@ -18,6 +24,7 @@ import {
   SettingLinkRow,
   SettingRowDescription,
   SettingRowTitle,
+  SettingsAsPage,
   SettingsHeader,
   SettingsPanel,
 } from "../../ui/settings";
@@ -1001,72 +1008,83 @@ function CategoryPage({
       }))
     : [];
 
+  // Merge and Add memory: in the Back bar in Settings, at the end of the
+  // header row as a Library page.
+  const asPage = useContext(SettingsAsPage);
+  const barActions = (
+    <div {...stylex.props(styles.barActions)}>
+      {selectedIds.size >= 2 && (
+        <>
+          <Button
+            variant="ghost"
+            className={stylex.props(clearSelectionMarker).className}
+            aria-label={`Clear ${selectedIds.size} selected memories`}
+            title="Clear selection"
+            onClick={() => setSelectedIds(new Set())}
+          >
+            <span {...stylex.props(styles.clearDesktop)}>
+              <span {...stylex.props(styles.clearCount)}>
+                {selectedIds.size} selected
+              </span>
+              <IconX size={20} {...stylex.props(styles.clearGlyph)} />
+            </span>
+            <span {...stylex.props(styles.clearPhone)}>
+              {selectedIds.size} selected
+              <IconX size={20} />
+            </span>
+          </Button>
+          <Button variant="soft" onClick={() => setMerging(true)}>
+            Merge
+          </Button>
+        </>
+      )}
+      <Button
+        className={
+          selectedIds.size >= 2
+            ? stylex.props(styles.hideOnPhone).className
+            : undefined
+        }
+        icon={<IconPlus size={20} />}
+        disabled={!canAdd}
+        onClick={() => setAdding(true)}
+      >
+        Add memory
+      </Button>
+      {selectedIds.size >= 2 && (
+        <Button
+          className={stylex.props(styles.phoneOnly).className}
+          icon={<IconPlus size={20} />}
+          aria-label="Add memory"
+          title="Add memory"
+          disabled={!canAdd}
+          onClick={() => setAdding(true)}
+        />
+      )}
+    </div>
+  );
+
   return (
     <SettingsPanel>
       <h2 {...stylex.props(styles.phoneTitle)}>{category.pageTitle}</h2>
       <SettingsHeader
         title={category.pageTitle}
         description={`${category.description} ${count} ${count === 1 ? "memory" : "memories"}.`}
+        pageBack={{ label: "Memory", onClick: onBack }}
+        actions={asPage ? barActions : undefined}
         {...stylex.props(styles.header)}
       />
-      <div {...stylex.props(styles.stickyBar)}>
-        <Button
-          variant="ghost"
-          icon={<IconChevronLeft size={20} />}
-          onClick={onBack}
-        >
-          Back
-        </Button>
-        <div {...stylex.props(styles.barActions)}>
-          {selectedIds.size >= 2 && (
-            <>
-              <Button
-                variant="ghost"
-                className={stylex.props(clearSelectionMarker).className}
-                aria-label={`Clear ${selectedIds.size} selected memories`}
-                title="Clear selection"
-                onClick={() => setSelectedIds(new Set())}
-              >
-                <span {...stylex.props(styles.clearDesktop)}>
-                  <span {...stylex.props(styles.clearCount)}>
-                    {selectedIds.size} selected
-                  </span>
-                  <IconX size={20} {...stylex.props(styles.clearGlyph)} />
-                </span>
-                <span {...stylex.props(styles.clearPhone)}>
-                  {selectedIds.size} selected
-                  <IconX size={20} />
-                </span>
-              </Button>
-              <Button variant="soft" onClick={() => setMerging(true)}>
-                Merge
-              </Button>
-            </>
-          )}
+      {!asPage && (
+        <div {...stylex.props(styles.stickyBar)}>
           <Button
-            className={
-              selectedIds.size >= 2
-                ? stylex.props(styles.hideOnPhone).className
-                : undefined
-            }
-            icon={<IconPlus size={20} />}
-            disabled={!canAdd}
-            onClick={() => setAdding(true)}
+            variant="ghost"
+            icon={<IconChevronLeft size={20} />}
+            onClick={onBack}
           >
-            Add memory
+            Back
           </Button>
-          {selectedIds.size >= 2 && (
-            <Button
-              className={stylex.props(styles.phoneOnly).className}
-              icon={<IconPlus size={20} />}
-              aria-label="Add memory"
-              title="Add memory"
-              disabled={!canAdd}
-              onClick={() => setAdding(true)}
-            />
-          )}
+          {barActions}
         </div>
-      </div>
+      )}
       {canAdd && (
         <SettingCard xstyle={styles.filterCard}>
           <SettingGroup xstyle={styles.filterGroup}>
