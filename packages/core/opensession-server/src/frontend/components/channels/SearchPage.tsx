@@ -78,10 +78,15 @@ const CLOCK_GLYPH = <IconClock size={20} />;
 const ON_GLYPH = <IconCheck size={20} />;
 
 /** Slack's one-tap filters, each a modifier in the query. */
-const TOGGLES: readonly { token: string; label: string }[] = [
+const TOGGLES: readonly {
+  token: string;
+  label: string;
+  /** Narrows messages only, so the Files tab leaves it out. */
+  messagesOnly?: boolean;
+}[] = [
   { token: "from:me", label: "From me" },
-  { token: "has:link", label: "Has link" },
-  { token: "is:thread", label: "In threads" },
+  { token: "has:link", label: "Has link", messagesOnly: true },
+  { token: "is:thread", label: "In threads", messagesOnly: true },
 ];
 
 export function SearchPage({
@@ -248,6 +253,7 @@ export function SearchPage({
       {query && (
         <SearchFilters
           query={query}
+          files={kind === "files"}
           onChange={(next) =>
             next.trim() &&
             navigate(
@@ -351,9 +357,12 @@ export function SearchPage({
  *  what is being searched. */
 function SearchFilters({
   query,
+  files,
   onChange,
 }: {
   query: string;
+  /** On the Files tab: the message-only toggles step aside, unless on. */
+  files: boolean;
   onChange: (query: string) => void;
 }) {
   const date = searchDateOf(query);
@@ -398,8 +407,9 @@ function SearchFilters({
       </Menu.Root>
       <InFilter query={query} onChange={onChange} />
       <FromFilter query={query} onChange={onChange} />
-      {TOGGLES.map(({ token, label }) => {
+      {TOGGLES.map(({ token, label, messagesOnly }) => {
         const on = hasSearchToken(query, token);
+        if (files && messagesOnly && !on) return null;
         return (
           <Button
             key={token}
