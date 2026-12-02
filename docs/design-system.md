@@ -283,7 +283,9 @@ and keep the newest wording when a later ruling replaces an older one.
   through; show it once the view has settled.
 - A running row shimmers its words; it does not trail a spinner that reads
   as a separate control.
-- The spinner is the shared arc in the theme's ink, sized by placement.
+- The spinner is the shared arc in the theme's ink, sized by placement,
+  over a faint full track so it always reads as one circle. A halo around
+  another glyph drops the track. (2026-12-02)
 - Guard: `content-loading-mark` counts a `LoadingState` labelled
   "Loading…" or with no label, where a skeleton would say what is coming.
 
