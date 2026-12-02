@@ -42,7 +42,12 @@ import {
   useChannelSections,
   useHiddenChannels,
 } from "../../lib/channel-sections";
-import { stepConversation } from "../../lib/channel-switcher";
+import {
+  stepConversation,
+  stepUnreadConversation,
+} from "../../lib/channel-switcher";
+import { useChannelMutes } from "../../lib/channel-mute";
+import { lightsUp, muteOf } from "../../lib/channel-mute-model";
 import {
   lastEditable,
   layoutMessages,
@@ -845,15 +850,21 @@ export function ChannelsPage({
   )
     .filter((group) => group.key !== "hidden")
     .flatMap((group) => group.rows.map((row) => row.id));
+  // With Shift, the nearest unread one: those that light the dot, so a
+  // muted conversation is passed over.
+  const mutes = useChannelMutes();
+  const unread = new Set(
+    (payload?.conversations ?? [])
+      .filter((c) => c.unread && lightsUp(muteOf(mutes, c.id)))
+      .map((c) => c.id),
+  );
   const onStep = useEffectEvent((event: KeyboardEvent) => {
-    if (!event.altKey || event.metaKey || event.ctrlKey || event.shiftKey)
-      return;
+    if (!event.altKey || event.metaKey || event.ctrlKey) return;
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-    const next = stepConversation(
-      order,
-      route.id,
-      event.key === "ArrowDown" ? 1 : -1,
-    );
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    const next = event.shiftKey
+      ? stepUnreadConversation(order, unread, route.id, step)
+      : stepConversation(order, route.id, step);
     if (!next || next === route.id) return;
     event.preventDefault();
     navigate({ view: "channels", id: next });

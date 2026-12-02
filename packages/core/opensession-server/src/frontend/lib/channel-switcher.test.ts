@@ -19,3 +19,17 @@ test("Option+Up and Down step through the sidebar and wrap", () => {
   expect(stepConversation(order, undefined, 1)).toBe("C1");
   expect(stepConversation([], "C1", 1)).toBeUndefined();
 });
+
+test("Option+Shift+arrows step to the nearest unread, wrapping", async () => {
+  const { stepUnreadConversation } = await import("./channel-switcher");
+  const order = ["a", "b", "c", "d", "e"];
+  const unread = new Set(["b", "e"]);
+  expect(stepUnreadConversation(order, unread, "c", 1)).toBe("e");
+  expect(stepUnreadConversation(order, unread, "c", -1)).toBe("b");
+  expect(stepUnreadConversation(order, unread, "e", 1)).toBe("b");
+  expect(stepUnreadConversation(order, unread, "b", -1)).toBe("e");
+  expect(stepUnreadConversation(order, unread, undefined, 1)).toBe("b");
+  expect(stepUnreadConversation(order, unread, undefined, -1)).toBe("e");
+  expect(stepUnreadConversation(order, new Set(["c"]), "c", 1)).toBeUndefined();
+  expect(stepUnreadConversation([], unread, "c", 1)).toBeUndefined();
+});
