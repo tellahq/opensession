@@ -1321,6 +1321,7 @@ export class DocsService {
     let tip = (
       await git(["rev-parse", "HEAD"], { cwd: this.workDir(space) })
     ).stdout.trim();
+    let shared: string | null = null;
     const abs = (path: string) => join(files, ...path.split("/"));
     return {
       abs,
@@ -1353,10 +1354,15 @@ export class DocsService {
         await git(["push", "-q", "origin", `${tip}:refs/heads/main`], {
           cwd: this.workDir(space),
         });
+        shared = tip;
       },
-      /** Bring the checkout up to the staged commits. */
+      /** True once the shared repository has a staged commit. */
+      shared: () => shared !== null,
+      /** Bring the checkout up to the last commit the shared repository
+       *  took; one it never took stays out, like the copy it carries. */
       install: async () => {
-        await git(["merge", "-q", "--ff-only", tip], {
+        if (!shared) return;
+        await git(["merge", "-q", "--ff-only", shared], {
           cwd: this.workDir(space),
         });
         this.state(space).index = null;
@@ -1466,7 +1472,6 @@ export class DocsService {
             // source stays on a later failure too, so nothing typed is lost.
             const stage = await this.openStage(toSpace);
             const copied = [unique, to];
-            let committed = false;
             try {
               await mkdir(dirname(stage.abs(unique)), { recursive: true });
               await cp(this.abs(space, clean), stage.abs(unique));
@@ -1485,22 +1490,16 @@ export class DocsService {
               const commit = async () => {
                 const made = await stage.commit(
                   copied,
-                  committed
+                  stage.shared()
                     ? `Edit ${pageTitle(unique)}`
                     : `Move ${pageTitle(unique)} here`,
                   author,
                 );
                 if (!made) return;
-                try {
-                  await stage.push();
-                } catch (error) {
-                  if (!committed) throw error;
-                  // The copy is shared; these later edits stay in a local
-                  // commit that the batch commit keeps pushing.
-                  console.warn(`[docs] push failed for ${toSpace}:`, error);
-                  this.retryCommit(toSpace, author ? [author] : []);
-                }
-                committed = true;
+                // Every push must land, the edits typed during the first
+                // one too: a failure fails the move, the hand-off keeps the
+                // rooms and their edits, and the source stays.
+                await stage.push();
               };
               const write = async (p: string, markdown: string) => {
                 const dest = renames.get(p);
@@ -1517,7 +1516,7 @@ export class DocsService {
               } finally {
                 // A checkout that cannot take it yet gets it from the
                 // shared repository at the next sync.
-                if (committed)
+                if (stage.shared())
                   await stage
                     .install()
                     .catch((error) =>

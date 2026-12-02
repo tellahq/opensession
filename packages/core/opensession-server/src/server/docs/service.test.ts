@@ -504,6 +504,51 @@ describe("docs service", () => {
     expect(status.stdout).toBe("");
   }, 30_000);
 
+  test("edits whose push fails after the copy landed keep the source", async () => {
+    const { service, collab, clients, base } = await setup();
+    await service.tree("team");
+    await service.createPage("user-ada", { title: "Plan", markdown: "One\n" });
+    const a = new FakeClient("a", collab);
+    clients.set("a", a);
+    await collab.open("a", "user-ada", "Plan.md", { name: "Ada" });
+    a.hello();
+    const paragraph = a.doc.getXmlFragment("default").get(0) as Y.XmlElement;
+    const refLock = join(
+      base,
+      "repos",
+      "team.git",
+      "refs",
+      "heads",
+      "main.lock",
+    );
+    const indexLock = join(base, "work", "team", ".git", "index.lock");
+    const handOff = service.hooks.handOff!;
+    let commits = 0;
+    service.hooks.handOff = (space, paths, write, commit) =>
+      handOff(space, paths, write, async () => {
+        // Ada types while the copy is pushed; then Team's ref and its
+        // checkout's index are both held by another git process.
+        if (!commits++) (paragraph.get(0) as Y.XmlText).insert(3, " two");
+        else {
+          await writeFile(refLock, "");
+          await writeFile(indexLock, "");
+        }
+        await commit();
+      });
+    await expect(
+      service.moveToSpace("user-ada", "Plan.md", "team", null),
+    ).rejects.toThrow();
+    expect(commits).toBe(2);
+    await rm(refLock);
+    await rm(indexLock);
+    // Ada's page and her last edit stay where they are.
+    expect(a.controls).not.toContainEqual({ t: "removed" });
+    await collab.flush("user-ada", []);
+    expect(
+      await readFile(join(base, "work", "user-ada", "Plan.md"), "utf8"),
+    ).toBe("One two\n");
+  }, 30_000);
+
   test("a failed commit of the copy leaves the page and its edits where they were", async () => {
     const { service, collab, clients, base } = await setup();
     await service.createPage("user-ada", { title: "Plan", markdown: "One\n" });
