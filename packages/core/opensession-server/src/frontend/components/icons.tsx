@@ -2331,6 +2331,25 @@ export function IconDesk(p: IconProps) {
   );
 }
 
+// The Hub: one node with four spokes, the session that coordinates the
+// others. The centre is drawn larger than the nodes so it reads as the one
+// in charge at 20px; the spokes stop short of both so the joints stay open.
+export function IconHub(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle {...stroke} cx="12" cy="12" r="2.75" fill="none" />
+      <circle {...stroke} cx="5.25" cy="5.25" r="1.75" fill="none" />
+      <circle {...stroke} cx="18.75" cy="5.25" r="1.75" fill="none" />
+      <circle {...stroke} cx="5.25" cy="18.75" r="1.75" fill="none" />
+      <circle {...stroke} cx="18.75" cy="18.75" r="1.75" fill="none" />
+      <path {...stroke} d="M10.05 10.05L6.5 6.5" />
+      <path {...stroke} d="M13.95 10.05L17.5 6.5" />
+      <path {...stroke} d="M10.05 13.95L6.5 17.5" />
+      <path {...stroke} d="M13.95 13.95L17.5 17.5" />
+    </Svg>
+  );
+}
+
 // The two sidebar densities, drawn as the thing they change: rows in a list.
 // Both fill the same 6.75–17.25 band, so the pair differs in how many lines
 // fit it and how much air each one gets — which is exactly what the setting

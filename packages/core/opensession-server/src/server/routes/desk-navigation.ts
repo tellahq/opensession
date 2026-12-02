@@ -23,13 +23,13 @@ export async function handleDeskNavigationRoutes(
     !identity?.login ||
     ("automation" in identity && identity.automation === true)
   )
-    return reply({ error: "Sign in to navigate from Desk." }, 401);
+    return reply({ error: "Sign in to navigate from the Hub." }, 401);
   const body = await ctx.req.json().catch(() => null);
   const login = identity.login;
   switch (ctx.path) {
     case "/api/desk/navigation/connect": {
       const parsed = deskNavigationConnectSchema.safeParse(body);
-      if (!parsed.success) return reply({ error: "Invalid Desk session" }, 400);
+      if (!parsed.success) return reply({ error: "Invalid Hub session" }, 400);
       const session = await findSessionAsync(parsed.data.sessionId);
       // A Desk is a shared team-readable session, but only this verified sender's
       // browser receives the capability. No capability for ordinary/automated work.
@@ -38,7 +38,7 @@ export async function handleDeskNavigationRoutes(
         session.automation ||
         session.automationDescendantPolicy
       )
-        return reply({ error: "Not an interactive Desk session" }, 403);
+        return reply({ error: "Not an interactive Hub session" }, 403);
       const connection = deskTextNavigation.connect(session.id, login);
       return connection
         ? reply(connection, 201)

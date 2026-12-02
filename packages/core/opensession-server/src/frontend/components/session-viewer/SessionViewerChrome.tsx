@@ -78,7 +78,7 @@ import { CoordinatorOverflowItems } from "../threads/CoordinatorMenuItems";
 import {
   IconArchive,
   IconCopy,
-  IconDesk,
+  IconHub,
   IconDotsHorizontal,
   IconFile,
   IconGlobe,
@@ -1467,7 +1467,7 @@ export function SessionViewerChrome({
                       <>
                         <div {...stylex.props(styles.infoHero)}>
                           {session.desk ? (
-                            <IconDesk size={40} {...stylex.props(styles.dim)} />
+                            <IconHub size={40} {...stylex.props(styles.dim)} />
                           ) : (
                             <RepoTile
                               name={session.repo || "repository"}
@@ -1645,11 +1645,11 @@ export function SessionViewerChrome({
         })()}
       {/* Repo tile leads the mobile title pill (Slack-header style), except
 			    when an archive mark replaces it for an archived session. A Desk
-			    has no repo, and every Desk is titled just "Desk": opening a
+			    has no repo, and every Hub is titled just "Hub": opening a
 			    teammate's from the People band gave a pill with nothing in front
 			    of the name — no way to tell whose it is, and the name sitting
 			    against the pill's edge where the tile's spacing should be. Their
-			    face answers both; your own Desk gets the lamp instead of a
+			    face answers both; your own Hub gets its mark instead of a
 			    picture of yourself. */}
       {isPhone &&
         headerRepoEl &&
@@ -1664,13 +1664,13 @@ export function SessionViewerChrome({
               <UserAvatar
                 name={deskOwner}
                 size={18}
-                title={`${deskOwner}'s Desk`}
+                title={`${deskOwner}'s Hub`}
               />
             ) : (
               // 20, not the tile's 18: these 24-grid glyphs are clamped
               // at 20 (MIN_SIZE in icons.tsx) and only ink ~60% of
-              // their box, so the lamp still reads smaller than a face.
-              <IconDesk size={20} {...stylex.props(styles.dim)} />
+              // their box, so the mark still reads smaller than a face.
+              <IconHub size={20} {...stylex.props(styles.dim)} />
             )
           ) : (
             <RepoTile name={session.repo || "repository"} size={18} round />
