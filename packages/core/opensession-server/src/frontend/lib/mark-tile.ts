@@ -16,8 +16,8 @@ import { corner, radius, weight } from "../ui/tokens.stylex";
  *
  * **The colours are the tiles' own.** They used to be derived from the accent
  * palette, whose hues are capped for chrome behind text, and on a plate they
- * read muddy. A mark is an identity for a row, so it has its own table: bright
- * two-stop ramps in the spirit of macOS settings icons, the same in both
+ * read muddy. A mark is an identity for a row, so it has its own table: Apple's
+ * system colours at the deep end, a gentle fade from the top, the same in both
  * themes, with white ink on every one.
  */
 
@@ -65,17 +65,11 @@ export function markTileClass(size: number): string {
 }
 
 /**
- * A tile's lift: a hairline contact shadow plus a wider glow in the tile's own
- * colour. The tinted half is what makes a mark read as lit rather than as a
- * sticker. A neutral drop shadow under a saturated plate greys the air around
- * it. Kept under 30% so a grid of marks does not haze.
+ * A tile's lift: a hairline contact shadow and nothing wider. A coloured glow
+ * hung under the tile pulled its weight below the box, so a label centred on
+ * the tile read high beside it.
  */
-export function markTileShadow(color: string): string {
-  return [
-    "0 1px 2px rgba(0, 0, 0, 0.08)",
-    `0 5px 14px -6px color-mix(in srgb, ${color} 50%, transparent)`,
-  ].join(", ");
-}
+export const MARK_TILE_LIFT = "0 0.5px 1px rgb(0 0 0 / 0.1)";
 
 /**
  * Light end first, deep end second. Each deep end holds at least 2.2:1
@@ -84,15 +78,15 @@ export function markTileShadow(color: string): string {
  * sits. oklch.test.ts holds both.
  */
 const MARK_RAMPS = {
-  sky: ["#38bdf8", "#1a7cf0"],
-  indigo: ["#7f86ff", "#4f4ee6"],
-  violet: ["#b66dfa", "#8a3fe8"],
-  pink: ["#f45bd4", "#d02db4"],
-  coral: ["#ff6b62", "#e8343f"],
-  orange: ["#ffa53a", "#f5731c"],
-  green: ["#4cd668", "#22b04a"],
-  teal: ["#3fd0d0", "#0fa3b8"],
-  gray: ["#a3a6ae", "#73767e"],
+  sky: ["#3d9bff", "#007aff"],
+  indigo: ["#7a78ea", "#5856d6"],
+  violet: ["#c47cf0", "#a550d8"],
+  pink: ["#f468c6", "#db3aa8"],
+  coral: ["#ff6a5f", "#ff3b30"],
+  orange: ["#ffac30", "#ff9300"],
+  green: ["#5ad673", "#30c04f"],
+  teal: ["#5fcbe0", "#2fadc5"],
+  gray: ["#a5a5aa", "#8e8e93"],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type MarkTone = keyof typeof MARK_RAMPS;
@@ -100,23 +94,18 @@ export type MarkTone = keyof typeof MARK_RAMPS;
 // SAFETY: Object.keys of a literal object returns exactly its own keys.
 export const MARK_TONES = Object.keys(MARK_RAMPS) as MarkTone[];
 
-/** Lit from the top, a few degrees off vertical. */
+/** Lit from straight above, as a macOS settings icon is. */
 export function markTileGradient(tone: MarkTone): string {
   const [top, bottom] = MARK_RAMPS[tone];
-  return `linear-gradient(165deg, ${top}, ${bottom})`;
+  return `linear-gradient(180deg, ${top}, ${bottom})`;
 }
 
-/** The deep end of the ramp. It is what `markTileShadow` wants: the glow
- *  belongs under the weight of the plate, not under the light on it. */
-export function markTileInk(tone: MarkTone): string {
-  return MARK_RAMPS[tone][1];
-}
-
-/** The gloss over a glyph plate: a soft pool of light on its upper half, so
- *  the tile reads as a lit, rounded object rather than a flat swatch. */
+/** The gloss over a glyph plate: a faint wash of light on its upper half, so
+ *  the tile reads as a rounded object without a bright pool on top. */
 export const MARK_TILE_GLOSS =
-  "radial-gradient(130% 90% at 50% 0%, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0) 62%)";
+  "linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 55%)";
 
-/** A lit rim: a bright hairline along the top edge and a faint one all round. */
+/** A lit rim: a bright hairline along the top edge and a faint shade all
+ *  round, so a plate keeps its edge on a page of nearly its own colour. */
 export const MARK_TILE_RIM =
-  "inset 0 1px 0 rgb(255 255 255 / 0.42), inset 0 0 0 0.5px rgb(255 255 255 / 0.2)";
+  "inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 0 0 0.5px rgb(0 0 0 / 0.06)";

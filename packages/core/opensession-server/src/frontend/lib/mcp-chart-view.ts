@@ -1,4 +1,4 @@
-// Drawing a chart from a HogQL result on the MCP analytics page
+// Drawing a chart from a HogQL result on the PostHog page
 // (components/viz/mcp-chart-card.tsx): which columns are the time, the
 // series and the labels, and how a value reads. Pure, so it is tested
 // without a browser.

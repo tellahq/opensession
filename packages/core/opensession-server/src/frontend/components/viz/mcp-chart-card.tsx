@@ -235,7 +235,7 @@ function ChartBody({
 }
 
 /**
- * One chart on the MCP analytics dashboard: a standard one or one a
+ * One chart on the PostHog page's dashboard: a standard one or one a
  * session saved. It reads its own rows for the page's range, so a slow
  * query holds up only its card.
  */

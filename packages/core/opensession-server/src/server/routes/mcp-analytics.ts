@@ -1,5 +1,5 @@
 /**
- * MCP analytics routes: the MCP analytics page in Library
+ * MCP analytics routes: the PostHog page in Library
  * (src/server/mcp-analytics.ts).
  *
  *   GET  /api/mcp-analytics/status      connected, and the PostHog project
@@ -50,10 +50,7 @@ function errorResponse(error: unknown): Response {
     return Response.json({ error: error.message }, { status: error.status });
   }
   console.error(`[mcp-analytics] ${String(error)}`);
-  return Response.json(
-    { error: "Could not load MCP analytics." },
-    { status: 500 },
-  );
+  return Response.json({ error: "Could not load PostHog." }, { status: 500 });
 }
 
 async function writeConfig(

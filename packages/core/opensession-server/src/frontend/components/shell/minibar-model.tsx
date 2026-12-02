@@ -160,7 +160,7 @@ export const MINIBAR_ITEMS: readonly MinibarItem[] = [
   },
   {
     id: "mcpanalytics",
-    label: "MCP analytics",
+    label: "PostHog",
     icon: <IconHub size={24} />,
     open: (navigation) => navigation.openMcpAnalytics(),
     onPage: onView("mcpanalytics"),

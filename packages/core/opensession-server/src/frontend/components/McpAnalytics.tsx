@@ -77,7 +77,7 @@ import { McpChartCard } from "./viz/mcp-chart-card";
 import { LineChart } from "./viz/trend-charts";
 
 /**
- * MCP analytics (Library → MCP analytics): how agents use an MCP server, from
+ * PostHog (Library → PostHog): how agents use an MCP server, from
  * the `$mcp_tool_call` events PostHog's MCP analytics SDK records. Tool
  * calls and errors, the tools agents reach for, and session journeys: the
  * order agents call tools in and where sessions end or fail. An Ask bar
@@ -206,20 +206,6 @@ const styles = stylex.create({
     color: color.dim,
   },
   more: { alignSelf: "flex-start", marginTop: space.s6 },
-  sectionHead: {
-    marginTop: space.s32,
-    marginBottom: space.s4,
-    fontSize: text.sectionTitle,
-    fontWeight: weight.title,
-    color: color.fg,
-  },
-  sectionNote: {
-    margin: 0,
-    marginBottom: space.s12,
-    fontSize: text.label,
-    fontWeight: weight.regular,
-    color: color.dim,
-  },
   galleryRow: {
     display: "flex",
     minHeight: controlHeight.touch,
@@ -230,7 +216,6 @@ const styles = stylex.create({
     borderBottomWidth: { default: stroke.hairline, ":last-child": 0 },
     borderBottomColor: color.line,
   },
-  galleryCard: { paddingInline: space.s20, paddingBlock: space.s8 },
   source: {
     margin: 0,
     marginTop: space.s12,
@@ -536,7 +521,7 @@ function ConnectForm({
 
 function DashboardSkeleton() {
   return (
-    <Skeleton label="Loading MCP analytics">
+    <Skeleton label="Loading PostHog">
       <div {...stylex.props(styles.tiles)}>
         {["42%", "38%", "58%", "36%"].map((width) => (
           <VizCard key={width} xstyle={styles.tilePad}>
@@ -809,44 +794,56 @@ function ChartsSection({
           ))}
         </div>
       )}
-      <h2 {...stylex.props(styles.sectionHead)}>Charts</h2>
-      <p {...stylex.props(styles.sectionNote)}>
-        Ask below for a chart, like "Chart sessions per client each day". The
-        ones sessions save land here, and anyone can add a good one to the
-        dashboard.
-      </p>
-      {rest.length > 0 && (
-        <VizCard xstyle={styles.galleryCard}>
-          <div {...stylex.props(styles.list)}>
-            {rest.map((chart) => (
-              <div key={chart.id} {...stylex.props(styles.galleryRow)}>
-                <div {...stylex.props(styles.grow)}>
-                  <div {...stylex.props(styles.toolName)}>{chart.title}</div>
-                  <div {...stylex.props(styles.toolMeta)}>
-                    {[
-                      chart.description,
-                      chart.standard
-                        ? "Standard"
-                        : chart.createdBy
-                          ? `by ${chart.createdBy}`
-                          : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
+      <div {...stylex.props(styles.charts)}>
+        <div {...stylex.props(styles.wide)}>
+          <ChartCard
+            title="More charts"
+            subtitle={
+              rest.length
+                ? "Charts sessions saved, and standard ones off the dashboard"
+                : undefined
+            }
+          >
+            {rest.length === 0 ? (
+              <p {...stylex.props(styles.empty)}>
+                Ask below for a chart, like "Chart sessions per client each
+                day". Charts sessions save land here.
+              </p>
+            ) : (
+              <div {...stylex.props(styles.list)}>
+                {rest.map((chart) => (
+                  <div key={chart.id} {...stylex.props(styles.galleryRow)}>
+                    <div {...stylex.props(styles.grow)}>
+                      <div {...stylex.props(styles.toolName)}>
+                        {chart.title}
+                      </div>
+                      <div {...stylex.props(styles.toolMeta)}>
+                        {[
+                          chart.description,
+                          chart.standard
+                            ? "Standard"
+                            : chart.createdBy
+                              ? `by ${chart.createdBy}`
+                              : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </div>
+                    </div>
+                    <Button
+                      variant="default"
+                      size="sm"
+                      onClick={() => pin(chart.id, true)}
+                    >
+                      Add to dashboard
+                    </Button>
                   </div>
-                </div>
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => pin(chart.id, true)}
-                >
-                  Add to dashboard
-                </Button>
+                ))}
               </div>
-            ))}
-          </div>
-        </VizCard>
-      )}
+            )}
+          </ChartCard>
+        </div>
+      </div>
     </>
   );
 }
@@ -974,7 +971,7 @@ export function McpAnalytics({
   const [askHeight, setAskHeight] = useState(0);
 
   useEffect(() => {
-    document.title = docTitle("MCP analytics");
+    document.title = docTitle("PostHog");
   }, []);
 
   useEffect(() => {
@@ -1032,7 +1029,7 @@ export function McpAnalytics({
 
   return (
     <Page
-      title="MCP analytics"
+      title="PostHog"
       count={project && live ? project.name : null}
       width="full"
       scroll={false}
@@ -1046,7 +1043,7 @@ export function McpAnalytics({
       }
       action={
         <>
-          <PinToSidebarButton page="mcpanalytics" name="MCP analytics" />
+          <PinToSidebarButton page="mcpanalytics" name="PostHog" />
           {status?.connected && project && (
             <Menu.Root>
               <Menu.Trigger
@@ -1055,7 +1052,7 @@ export function McpAnalytics({
                     variant="ghost"
                     size="md"
                     icon={<IconDotsHorizontal size={20} />}
-                    aria-label="MCP analytics options"
+                    aria-label="PostHog options"
                   />
                 }
               />

@@ -73,7 +73,7 @@ touches an in-process tool:
 | [`opensession-report`](#opensession-report) | 1 | automation | – |
 | [`opensession-databases`](#opensession-databases) | 8 | interactive, automation | Needs a session id. |
 | [`opensession-chartmogul`](#opensession-chartmogul) | 5 | interactive | Only once the instance has a ChartMogul API key (the ChartMogul page in Library connects one). |
-| [`opensession-mcp-analytics`](#opensession-mcp-analytics) | 3 | interactive | Only once the instance has a PostHog connection (the MCP analytics page in Library connects one). |
+| [`opensession-mcp-analytics`](#opensession-mcp-analytics) | 3 | interactive | Only once the instance has a PostHog connection (the PostHog page in Library connects one). |
 | [`opensession-roadmap`](#opensession-roadmap) | 13 | interactive, automation | Automations get it only when their MCP allowlist names it, and then the automation build below. |
 | [`opensession-turn`](#opensession-turn) | 2 | automation | – |
 | [`opensession-health`](#opensession-health) | 1 | automation | – |
@@ -1473,13 +1473,13 @@ The plans ChartMogul knows, with their billing interval.
 
 ## opensession-mcp-analytics
 
-Query the instance's PostHog project with HogQL and save charts to the MCP analytics page for the team.
+Query the instance's PostHog project with HogQL and save charts to the PostHog page for the team.
 
 - **Source** `packages/core/opensession-server/src/server/mcp-analytics-mcp.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
 - **Runs** interactive
-- **Condition** Only once the instance has a PostHog connection (the MCP analytics page in Library connects one).
-- **Note** Queries are read-only HogQL with the instance key, which the agent never sees. Saved charts land on the MCP analytics page; people add them to its dashboard. Interactive-only because product analytics are company data.
+- **Condition** Only once the instance has a PostHog connection (the PostHog page in Library connects one).
+- **Note** Queries are read-only HogQL with the instance key, which the agent never sees. Saved charts land on the PostHog page; people add them to its dashboard. Interactive-only because product analytics are company data.
 
 ### `mcp_analytics_query`
 
@@ -1491,13 +1491,13 @@ Run one read-only HogQL query against the instance's PostHog project and get col
 
 `mcp__opensession-mcp-analytics__mcp_analytics_list_charts` · input: none
 
-The charts on the MCP analytics page: the standard ones and those teammates' sessions saved, with their queries. Read it before saving a chart, so you build on one instead of adding a copy.
+The charts on the PostHog page (Library → PostHog): the standard ones and those teammates' sessions saved, with their queries. Read it before saving a chart, so you build on one instead of adding a copy.
 
 ### `mcp_analytics_save_chart`
 
 `mcp__opensession-mcp-analytics__mcp_analytics_save_chart` · input: `title` (string, required), `description` (string), `kind` ("line" | "bar" | "table", required), `format` ("number" | "percent" | "duration_ms"), `query` (string, required)
 
-Save a chart to the MCP analytics page (Library → MCP analytics → Charts) for the whole team. Its query runs live over whatever range the page shows. kind line: first column the time bucket, every other column a numeric series. kind bar: first column a name, second the value that sizes the bar, more columns shown beside it; order and limit the rows yourself. kind table: rows as they come. Run the query with mcp_analytics_query first. The chart is checked by running it once. People add a chart to the dashboard from the page, so tell them it is there. HogQL (PostHog's SQL). MCP tool calls are the {event} events ($mcp_tool_call); useful properties: $mcp_tool_name, $mcp_is_error ('true'/'false', compare with toString), $mcp_error_type, $mcp_duration_ms, $mcp_client_name, $session_id. Bind {since} for the start of the page's range (timestamp >= toDateTime({since}, 'UTC')) and {bucket} for its bucket in seconds (toStartOfInterval(timestamp, toIntervalSecond({bucket}))), so the chart follows the range picker.
+Save a chart to the PostHog page (Library → PostHog → Charts) for the whole team. Its query runs live over whatever range the page shows. kind line: first column the time bucket, every other column a numeric series. kind bar: first column a name, second the value that sizes the bar, more columns shown beside it; order and limit the rows yourself. kind table: rows as they come. Run the query with mcp_analytics_query first. The chart is checked by running it once. People add a chart to the dashboard from the page, so tell them it is there. HogQL (PostHog's SQL). MCP tool calls are the {event} events ($mcp_tool_call); useful properties: $mcp_tool_name, $mcp_is_error ('true'/'false', compare with toString), $mcp_error_type, $mcp_duration_ms, $mcp_client_name, $session_id. Bind {since} for the start of the page's range (timestamp >= toDateTime({since}, 'UTC')) and {bucket} for its bucket in seconds (toStartOfInterval(timestamp, toIntervalSecond({bucket}))), so the chart follows the range picker.
 
 ## opensession-roadmap
 

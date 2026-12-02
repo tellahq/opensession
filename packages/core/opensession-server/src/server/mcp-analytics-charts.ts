@@ -1,5 +1,5 @@
 /**
- * Charts on the MCP analytics page (Library → MCP analytics): the standard
+ * Charts on the PostHog page (Library → PostHog): the standard
  * ones every instance gets, and the ones teammates' sessions make with
  * `opensession-mcp-analytics` (mcp-analytics-mcp.ts). Every chart is a HogQL
  * query and how to draw its result; anyone can add one to the page's

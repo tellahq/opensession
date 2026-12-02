@@ -1,6 +1,6 @@
 /**
- * `opensession-mcp-analytics`: a session's way into the MCP analytics page
- * (Library → MCP analytics). It reads the instance's PostHog project with
+ * `opensession-mcp-analytics`: a session's way into the PostHog page
+ * (Library → PostHog). It reads the instance's PostHog project with
  * HogQL, and saves a chart that works out to the page, where anyone can add
  * it to the dashboard everyone sees.
  *
@@ -90,7 +90,7 @@ export function createMcpAnalyticsMcpServer(options: {
       ),
       tool(
         "mcp_analytics_list_charts",
-        "The charts on the MCP analytics page: the standard ones and those teammates' sessions saved, with their queries. Read it before saving a chart, so you build on one instead of adding a copy.",
+        "The charts on the PostHog page (Library → PostHog): the standard ones and those teammates' sessions saved, with their queries. Read it before saving a chart, so you build on one instead of adding a copy.",
         {},
         () =>
           run(async () =>
@@ -108,7 +108,7 @@ export function createMcpAnalyticsMcpServer(options: {
       ),
       tool(
         "mcp_analytics_save_chart",
-        `Save a chart to the MCP analytics page (Library → MCP analytics → Charts) for the whole team. Its query runs live over whatever range the page shows. kind line: first column the time bucket, every other column a numeric series. kind bar: first column a name, second the value that sizes the bar, more columns shown beside it; order and limit the rows yourself. kind table: rows as they come. Run the query with mcp_analytics_query first. The chart is checked by running it once. People add a chart to the dashboard from the page, so tell them it is there. ${QUERY_HELP}`,
+        `Save a chart to the PostHog page (Library → PostHog → Charts) for the whole team. Its query runs live over whatever range the page shows. kind line: first column the time bucket, every other column a numeric series. kind bar: first column a name, second the value that sizes the bar, more columns shown beside it; order and limit the rows yourself. kind table: rows as they come. Run the query with mcp_analytics_query first. The chart is checked by running it once. People add a chart to the dashboard from the page, so tell them it is there. ${QUERY_HELP}`,
         {
           title: z.string().min(1).max(80).describe("Short, sentence case"),
           description: z
@@ -135,8 +135,8 @@ export function createMcpAnalyticsMcpServer(options: {
             return {
               saved: chart.id,
               title: chart.title,
-              page: "/mcp-analytics",
-              note: "Saved under Charts on the MCP analytics page. Anyone can add it to the dashboard there.",
+              page: "/posthog",
+              note: "Saved under Charts on the PostHog page. Anyone can add it to the dashboard there.",
               preview: { columns: data.columns, rows: data.rows.slice(0, 10) },
             };
           }),

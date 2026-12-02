@@ -57,7 +57,7 @@ export interface McpAnalyticsStatus {
 
 export async function fetchMcpAnalyticsStatus(): Promise<McpAnalyticsStatus> {
   return request<McpAnalyticsStatus>("/mcp-analytics/status", {
-    label: "Failed to load MCP analytics",
+    label: "Failed to load PostHog",
   });
 }
 
@@ -70,7 +70,7 @@ export async function fetchMcpAnalyticsSummary(
   if (tool) params.set("tool", tool);
   if (options.refresh) params.set("refresh", "1");
   return request<McpAnalyticsSummary>(`/mcp-analytics/summary?${params}`, {
-    label: "Failed to load MCP analytics",
+    label: "Failed to load PostHog",
   });
 }
 

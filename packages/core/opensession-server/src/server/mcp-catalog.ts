@@ -621,8 +621,8 @@ export const MCP_SERVER_CATALOG: McpServerCatalogEntry[] = [
     wiring: ["packages/core/opensession-server/src/server/interactive-mcp.ts"],
     runClasses: ["interactive"],
     condition:
-      "Only once the instance has a PostHog connection (the MCP analytics page in Library connects one).",
-    note: "Queries are read-only HogQL with the instance key, which the agent never sees. Saved charts land on the MCP analytics page; people add them to its dashboard. Interactive-only because product analytics are company data.",
+      "Only once the instance has a PostHog connection (the PostHog page in Library connects one).",
+    note: "Queries are read-only HogQL with the instance key, which the agent never sees. Saved charts land on the PostHog page; people add them to its dashboard. Interactive-only because product analytics are company data.",
     build: () =>
       createMcpAnalyticsMcpServer({ sessionId: SESSION_ID, user: USER }),
   },
