@@ -852,32 +852,26 @@ const styles = stylex.create({
     transitionTimingFunction: motion.ease,
     transitionDuration: motion.standard,
   },
-  /** The play plate: a dark frosted squircle, wider than tall, that takes
-   *  the accent under the pointer, as a video in a feed has it. */
+  /** The play button: a round disc of dark glass with a lit rim, growing
+   *  a little and clearing under the pointer. */
   startPlate: {
     position: "relative",
     display: "grid",
     placeItems: "center",
-    width: {
-      default: video.plateWidth,
-      [video.narrow]: video.plateWidthNarrow,
-    },
-    height: {
-      default: video.plateHeight,
-      [video.narrow]: video.plateHeightNarrow,
-    },
-    borderRadius: { default: radius.lg, [video.narrow]: radius.control },
-    ["cornerShape"]: corner.squircle,
+    width: { default: video.startDisc, [video.narrow]: space.s48 },
+    height: { default: video.startDisc, [video.narrow]: space.s48 },
+    borderRadius: radius.pill,
+    ["cornerShape"]: "round",
     backgroundColor: {
-      default: tint.black55,
+      default: tint.black30,
       [stylex.when.ancestor(":hover", startMarker)]: {
         default: null,
-        [media.hover]: color.accent,
+        [media.hover]: tint.black45,
       },
     },
-    WebkitBackdropFilter: blur.dropWash,
-    backdropFilter: blur.dropWash,
-    boxShadow: shadow.md,
+    WebkitBackdropFilter: blur.glassControl,
+    backdropFilter: blur.glassControl,
+    boxShadow: video.glassRim,
     transitionProperty: {
       default: "background-color, scale",
       [media.reducedMotion]: "background-color",
@@ -949,7 +943,8 @@ const styles = stylex.create({
     placeItems: "center",
     color: color.onScrim,
   },
-  /** A round dark disc in the middle of the picture (play, replay, skip). */
+  /** A round disc of dark glass in the middle of the picture (play,
+   *  replay, skip), the start's play button again. */
   disc: {
     pointerEvents: "auto",
     display: "grid",
@@ -964,12 +959,13 @@ const styles = stylex.create({
     paddingInline: 0,
     paddingBlock: 0,
     backgroundColor: {
-      default: tint.black45,
-      ":hover": { default: tint.black45, [media.hover]: tint.black55 },
+      default: tint.black30,
+      ":hover": { default: tint.black30, [media.hover]: tint.black45 },
     },
     color: color.onScrim,
-    WebkitBackdropFilter: blur.dropWash,
-    backdropFilter: blur.dropWash,
+    WebkitBackdropFilter: blur.glassControl,
+    backdropFilter: blur.glassControl,
+    boxShadow: video.glassRim,
     transitionProperty: {
       default: "transform, translate, scale, rotate, background-color",
       [media.reducedMotion]: "background-color",
