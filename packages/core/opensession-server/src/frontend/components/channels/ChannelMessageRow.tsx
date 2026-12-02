@@ -645,12 +645,18 @@ export function ChannelMessageRow({
               )}
             </>
           )}
-          {!!message.blocks?.length && <RichBlocks blocks={message.blocks} />}
+          {!!message.blocks?.length && (
+            <LongText>
+              <RichBlocks blocks={message.blocks} />
+            </LongText>
+          )}
           {!!message.files?.length && (
             <Files files={message.files} onOpenImage={onOpenImage} />
           )}
           {!!message.attachments?.length && (
-            <RichAttachments attachments={message.attachments} />
+            <LongText>
+              <RichAttachments attachments={message.attachments} />
+            </LongText>
           )}
           {!!message.reactions?.length && (
             <Reactions
@@ -808,7 +814,8 @@ export function ChannelMessageRow({
 // reaction pill and the action bar (a touch screen shows the pill and uses a
 // long press for the rest), through `channelMessageMarker`.
 /**
- * Slack folds a very long message to its first screenful with "Show more".
+ * Slack folds a very long message, or an app's long card, to its first
+ * screenful with "Show more".
  * The text keeps its height cap until opened; the toggle shows only when
  * the text runs past it.
  */

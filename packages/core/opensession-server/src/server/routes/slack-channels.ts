@@ -2708,6 +2708,24 @@ function demoAppMessages(now: number) {
     reactions: [],
   });
   return [
+    // A deploy bot's long report, which folds behind Show more.
+    {
+      ...app("Deploys"),
+      ts: `${now - 3600}.000100`,
+      text: "",
+      attachments: [
+        {
+          color: "2eb67d",
+          title: "Deployed web to production",
+          text: Array.from(
+            { length: 30 },
+            (_, index) =>
+              `• Step ${index + 1}: ${["build", "test", "upload", "verify", "promote"][index % 5]} passed`,
+          ).join("\n"),
+          footer: "acme/web",
+        },
+      ],
+    },
     {
       ...app("GitHub"),
       ts: `${now - 3000}.000100`,
