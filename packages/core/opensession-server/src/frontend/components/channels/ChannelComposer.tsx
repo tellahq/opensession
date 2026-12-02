@@ -223,7 +223,7 @@ export function ChannelComposer({
   autoFocus,
   draftOf,
   compact = false,
-  commands = false,
+  commands,
   initial,
   onCancel,
   onEditLast,
@@ -244,8 +244,8 @@ export function ChannelComposer({
   draftOf?: { channelId: string; thread?: string };
   /** Start with the formatting row hidden, for a box among other content. */
   compact?: boolean;
-  /** Offer the slash commands Channels runs itself as "/" is typed. */
-  commands?: boolean;
+  /** The slash commands to offer as "/" is typed at the start. */
+  commands?: readonly CommandInfo[];
   /** Text to start from instead of a saved draft: the message being edited. */
   initial?: { text: string; mentions: Map<string, string> };
   /** Editing a message: Cancel and Save replace the send button, Esc
@@ -325,7 +325,7 @@ export function ChannelComposer({
     !context || context.start === dismissedAt
       ? []
       : command
-        ? commandMatches(command.query).map((info) => ({
+        ? commandMatches(command.query, commands).map((info) => ({
             kind: "command" as const,
             command: info,
           }))

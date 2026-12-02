@@ -58,7 +58,11 @@ import {
   reactionLook,
 } from "../../lib/channel-messages";
 import { useCustomEmoji } from "../../lib/custom-emoji";
-import { parseCommand, type ChannelCommand } from "../../lib/channel-commands";
+import {
+  commandsFor,
+  parseCommand,
+  type ChannelCommand,
+} from "../../lib/channel-commands";
 import { emojiByName, type EmojiEntry } from "../../lib/emoji";
 import { docTitle } from "../../lib/brand";
 import { changeMembership } from "../../lib/channel-membership";
@@ -1410,7 +1414,10 @@ function ConversationView({
                 acceptFiles
                 ref={composer}
                 autoFocus={!phone && !thread}
-                commands
+                commands={commandsFor({
+                  channel: isChannel,
+                  member: !!info?.isMember,
+                })}
               />
             )}
           </div>

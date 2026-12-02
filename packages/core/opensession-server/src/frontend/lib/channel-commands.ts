@@ -57,6 +57,22 @@ export function commandContextAt(
   return { start: 0, query: typed.slice(1).toLowerCase() };
 }
 
-export function commandMatches(query: string): CommandInfo[] {
-  return COMMANDS.filter((command) => command.name.startsWith(query));
+/** The commands that can run here: /topic in a channel, /leave in a
+ *  channel you are in. */
+export function commandsFor(where: {
+  channel: boolean;
+  member: boolean;
+}): CommandInfo[] {
+  return COMMANDS.filter(
+    (command) =>
+      (command.name !== "topic" || where.channel) &&
+      (command.name !== "leave" || (where.channel && where.member)),
+  );
+}
+
+export function commandMatches(
+  query: string,
+  offered: readonly CommandInfo[] = COMMANDS,
+): CommandInfo[] {
+  return offered.filter((command) => command.name.startsWith(query));
 }

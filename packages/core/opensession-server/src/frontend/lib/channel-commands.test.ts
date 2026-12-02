@@ -35,4 +35,9 @@ test("the / list opens only at the start of a message", async () => {
   expect(commandMatches("mu").map((c) => c.name)).toEqual(["mute"]);
   expect(commandMatches("").length).toBe(5);
   expect(commandMatches("zz")).toEqual([]);
+  const { commandsFor } = await import("./channel-commands");
+  const dm = commandsFor({ channel: false, member: true });
+  expect(dm.map((c) => c.name)).toEqual(["shrug", "mute", "unmute"]);
+  expect(commandsFor({ channel: true, member: false }).length).toBe(4);
+  expect(commandMatches("le", dm)).toEqual([]);
 });
