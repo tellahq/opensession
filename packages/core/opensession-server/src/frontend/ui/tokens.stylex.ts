@@ -126,6 +126,8 @@ export const color = stylex.defineConsts({
   settingsPlateEdge: "var(--settings-plate-edge)",
   settingsCanvas: "var(--settings-canvas)",
   settingsNav: "var(--settings-nav)",
+  /** A card on the settings canvas, and the nav's search field. */
+  settingsCard: "var(--settings-card)",
   /** `line` at a third: closes a block's shape without reading as a rule. */
   dividerSoft: "var(--divider-soft)",
   /** A control over an image: white in both themes, so its glyph and edge
