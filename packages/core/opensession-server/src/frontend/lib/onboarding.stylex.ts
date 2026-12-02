@@ -102,27 +102,41 @@ export const annotationMarker = stylex.defineMarker();
 
 /** The inline video player (components/media/VideoPlayer). */
 export const video = stylex.defineConsts({
-  /** Its focus ring, drawn inside the clip; the seek bar's, in white. */
+  /** Its focus ring, drawn inside the clip, and the seek bar's. */
   focusRing: "inset 0 0 0 2px var(--accent)",
-  seekFocusRing: "0 0 0 2px color-mix(in oklab, #fff 70%, transparent)",
+  seekFocusRing: "0 0 0 2px var(--accent)",
   /** The box's corner as a clip: the radius the squircle draws. */
   inlineClip: "inset(0 round calc(calc(14px * var(--rf)) / var(--rf)))",
-  /** Before play, as Tella's player has it: a dark wash over the poster
-   *  that lifts a little under the pointer, and a bare play glyph (a 24-unit
-   *  icon drawn at 120px, 64px in a narrow player, its triangle about a
-   *  third of that) with a soft shadow, growing under the pointer. The
-   *  glyph's box carries air the length under it should not sit below. */
+  /** Before play: a soft shade over the poster that lifts under the
+   *  pointer, and the play button, a 64px disc of dark glass (48px in a
+   *  narrow player) with its glyph drawn at 30px, growing a little under
+   *  the pointer. The glass's rim: a lit top edge, a faint white ring and
+   *  the soft shadow it floats on. */
   startWash:
-    "radial-gradient(113% 113% at 50% -13%, transparent 0%, rgb(0 0 0 / 0.69) 100%)",
-  washLifted: "0.8",
-  startGlyph: "120px",
-  startGlyphNarrow: "64px",
-  startGlyphAir: "-28px",
-  startGlyphAirNarrow: "-14px",
-  glyphShadow: "drop-shadow(0 2px 6px rgb(0 0 0 / 0.45))",
-  lengthShadow: "drop-shadow(0 1px 8px rgb(0 0 0 / 0.6))",
-  grow: "1.15",
-  glyphNudge: "2px 0",
+    "radial-gradient(120% 120% at 50% 0%, transparent 0%, rgb(0 0 0 / 0.32) 100%)",
+  washLifted: "0.55",
+  startDisc: "64px",
+  startGlyph: "30px",
+  glassRim:
+    "inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 8px 24px rgb(0 0 0 / 0.22)",
+  grow: "1.06",
+  /** The controls' eased scrim (styles/scrim.css `scrim-to-b`), in black,
+   *  and the shorter one under the top edge's expand control. */
+  scrimHeight: "120px",
+  scrimInk: "rgb(0 0 0 / 0.7)",
+  scrim:
+    "linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--bg) 0.2%, transparent) 1.8%, color-mix(in srgb, var(--bg) 0.8%, transparent) 4.8%, color-mix(in srgb, var(--bg) 2.1%, transparent) 9%, color-mix(in srgb, var(--bg) 4.2%, transparent) 13.9%, color-mix(in srgb, var(--bg) 7.5%, transparent) 19.8%, color-mix(in srgb, var(--bg) 12.6%, transparent) 27%, color-mix(in srgb, var(--bg) 19.4%, transparent) 35%, color-mix(in srgb, var(--bg) 27.8%, transparent) 43.5%, color-mix(in srgb, var(--bg) 38.2%, transparent) 53%, color-mix(in srgb, var(--bg) 54.1%, transparent) 66%, color-mix(in srgb, var(--bg) 73.8%, transparent) 81%, var(--bg) 100%)",
+  topScrimHeight: "72px",
+  topScrim: "linear-gradient(to bottom, rgb(0 0 0 / 0.42), transparent)",
+  /** The progress line: 3px, 5px under the pointer. */
+  track: "3px",
+  trackThick: "5px",
+  /** The seek bar's hit height on a phone. */
+  seekPhone: "28px",
+  /** White text over a picture: a soft shadow keeps it on light frames. */
+  inkShadow: "0 1px 2px rgb(0 0 0 / 0.5)",
+  /** The preview frame's white edge and the shadow it floats on. */
+  previewEdge: "0 0 0 2px #fff, 0 8px 24px rgb(0 0 0 / 0.35)",
   /** The frame preview over the seek bar. The player halves it in code to
    *  keep the preview inside the bar's ends. */
   previewWidth: "168px",
@@ -138,17 +152,11 @@ export const video = stylex.defineConsts({
   viewerWidth: "min(100cqw, calc(100cqh * var(--video-ratio)))",
   /** The large centre disc (play, replay); the skips take 48px. */
   discLarge: "64px",
-  /** The controls' eased scrim (styles/scrim.css `scrim-to-b`), in black. */
-  scrimHeight: "112px",
-  scrimInk: "rgb(0 0 0 / 0.72)",
-  scrim:
-    "linear-gradient(to bottom, transparent 0%, color-mix(in srgb, var(--bg) 0.2%, transparent) 1.8%, color-mix(in srgb, var(--bg) 0.8%, transparent) 4.8%, color-mix(in srgb, var(--bg) 2.1%, transparent) 9%, color-mix(in srgb, var(--bg) 4.2%, transparent) 13.9%, color-mix(in srgb, var(--bg) 7.5%, transparent) 19.8%, color-mix(in srgb, var(--bg) 12.6%, transparent) 27%, color-mix(in srgb, var(--bg) 19.4%, transparent) 35%, color-mix(in srgb, var(--bg) 27.8%, transparent) 43.5%, color-mix(in srgb, var(--bg) 38.2%, transparent) 53%, color-mix(in srgb, var(--bg) 54.1%, transparent) 66%, color-mix(in srgb, var(--bg) 73.8%, transparent) 81%, var(--bg) 100%)",
-  /** The seek bar's hit height on a phone. */
-  seekPhone: "28px",
-  /** Player widths that drop parts of the bar: under 300px picture in
-   *  picture, under 260px the large discs shrink, under 200px the total
-   *  time. */
-  compact: "@container (width < 300px)",
+  /** Player widths that drop parts of the controls: under 400px picture
+   *  in picture, under 340px the speed, under 260px the large discs shrink,
+   *  under 200px the length. */
+  compact: "@container (width < 400px)",
+  slim: "@container (width < 340px)",
   narrow: "@container (width < 260px)",
   tiny: "@container (width < 200px)",
 });

@@ -70,6 +70,7 @@ describe("routePath", () => {
     { view: "channels", id: "C0123ABCD", meetings: true },
     { view: "meetings" },
     { view: "meetings", id: "a1-b2" },
+    { view: "library" },
     { view: "roadmap" },
     { view: "roadmap", tab: "ideas" },
     { view: "roadmap", id: "ini-0193" },
@@ -147,4 +148,9 @@ describe("issues route", () => {
 test("Needs you has its own page", () => {
   expect(parseRoute("/needs-you")).toEqual({ view: "needsyou" });
   expect(routePath({ view: "needsyou" })).toBe(`${BASE_PATH}/needs-you`);
+});
+
+test("the Board has its own page", () => {
+  expect(parseRoute("/board")).toEqual({ view: "board" });
+  expect(routePath({ view: "board" })).toBe(`${BASE_PATH}/board`);
 });

@@ -173,6 +173,13 @@ const CORE_TOOLS: {
       "MRR, churn and customers from ChartMogul, with answers to any question about them.",
     category: "Insight",
   },
+  {
+    slug: "mcpanalytics",
+    name: "PostHog",
+    description:
+      "MCP tool usage, errors and session journeys from PostHog, and charts the team saves.",
+    category: "Insight",
+  },
 ];
 
 /** Automations already present in the store, by name (what a seed creates). */

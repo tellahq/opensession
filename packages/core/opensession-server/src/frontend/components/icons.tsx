@@ -1833,6 +1833,22 @@ export function IconPictureInPicture(p: IconProps) {
   );
 }
 
+/** A video's play: a solid triangle with rounded corners, as tall as
+ *  IconPauseFill's bars. Its outline sits 0.75 right of the grid's centre:
+ *  a triangle centred by its outline reads left, and one nudged further
+ *  reads right. */
+export function IconPlayFill(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path
+        {...stroke}
+        fill="currentColor"
+        d="M7.6 6.8V17.2A1 1 0 0 0 9.12 18.05L17.42 12.85A1 1 0 0 0 17.42 11.15L9.12 5.95A1 1 0 0 0 7.6 6.8Z"
+      />
+    </Svg>
+  );
+}
+
 /** IconPause as two solid bars, for a video's transport beside IconPlay. */
 export function IconPauseFill(p: IconProps) {
   return (

@@ -4,6 +4,7 @@ import { BASE_PATH } from "../lib/base";
 import { useLocalFoldersFlap } from "./LocalFoldersFlap";
 import { useBuildsFlap } from "./BuildsFlap";
 import { useScriptRunsFlap } from "./ScriptRunsFlap";
+import { LoopFlap } from "./LoopFlap";
 import React, {
   useCallback,
   useEffect,
@@ -706,7 +707,7 @@ export function SessionViewer({
   const { reviewResult } = viewState.presentation;
   const { panelOpen, setPanelOpen } = viewState.panel;
   const { desktopPanelPage, setDesktopPanelPage } = viewState.panel;
-  const { panelStyle, panelResizeHandle } = viewState.panel;
+  const { panelStyle, panelResizeStart } = viewState.panel;
   const { activePanelOpen, setActivePanelOpen } = viewState.panel;
   const { openActivePanel } = viewState.panel;
   const { panelPage, setPanelPage } = viewState.panel;
@@ -1351,12 +1352,22 @@ export function SessionViewer({
   ]);
   const workersFlap =
     liveWorkers.length > 0 ? <WorkersFlap workers={liveWorkers} /> : null;
+  // A running loop is something still going: it rides the flap too.
+  const loopFlap = session.loop ? (
+    <LoopFlap
+      loop={session.loop}
+      sessionId={session.id}
+      send={send}
+      connected={connected}
+    />
+  ) : null;
   // The composer takes one `attached` node: stack the live flaps above the queue.
   const attachedComposer =
     buildsFlap ||
     scriptsFlap ||
     foldersFlap ||
     workersFlap ||
+    loopFlap ||
     agentBubble ||
     attachedQueue ? (
       <>
@@ -1364,6 +1375,7 @@ export function SessionViewer({
         {scriptsFlap}
         {foldersFlap}
         {workersFlap}
+        {loopFlap}
         {agentBubble}
         {attachedQueue}
       </>
@@ -1879,7 +1891,7 @@ export function SessionViewer({
             onOpenChange: setActivePanelOpen,
             portalTarget: rightPanelEl,
             style: panelStyle,
-            resizeHandle: panelResizeHandle,
+            onResizeStart: panelResizeStart,
             hasWorkspace,
             page: desktopPanelPage,
             onPageChange: setDesktopPanelPage,

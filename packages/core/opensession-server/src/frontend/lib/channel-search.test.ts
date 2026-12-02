@@ -4,6 +4,15 @@ import {
   groupSearchResults,
   hasSearchToken,
   searchDateOf,
+  searchFromOf,
+  searchInOf,
+  splitSearchQuery,
+  searchLabel,
+  hasSearchFilters,
+  withoutSearchFilters,
+  joinSearchQuery,
+  withSearchIn,
+  withSearchFrom,
   toggleSearchToken,
   withSearchDate,
 } from "./channel-search";
@@ -57,4 +66,59 @@ test("toggles a modifier in and out, whatever its case", () => {
   expect(toggleSearchToken("From:Me  launch", "from:me")).toBe("launch");
   expect(hasSearchToken("launch HAS:LINK", "has:link")).toBe(true);
   expect(hasSearchToken("launch", "has:link")).toBe(false);
+});
+
+test("a From filter keeps to one person", () => {
+  expect(withSearchFrom("launch", "U123")).toBe("launch from:<@U123>");
+  expect(withSearchFrom("from:<@U123> launch", "U456")).toBe(
+    "launch from:<@U456>",
+  );
+  expect(withSearchFrom("launch from:<@U123>", null)).toBe("launch");
+  expect(searchFromOf("launch from:<@u123>")).toBe("U123");
+  expect(searchFromOf("launch from:me")).toBeUndefined();
+});
+
+test("an In filter keeps to one channel", () => {
+  expect(withSearchIn("launch", "C123")).toBe("launch in:<#C123>");
+  expect(withSearchIn("in:#design launch", "C456")).toBe("launch in:<#C456>");
+  expect(withSearchIn("launch in:<#C123>", null)).toBe("launch");
+  expect(searchInOf("launch in:<#c123|design>")).toEqual({ id: "C123" });
+  expect(searchInOf("in:#Design launch")).toEqual({ name: "design" });
+  expect(searchInOf("launch")).toBeUndefined();
+});
+
+test("the field shows the words, the chips keep the ids", () => {
+  const parts = splitSearchQuery("launch from:<@U1> in:<#C2> has:link");
+  expect(parts).toEqual({
+    text: "launch has:link",
+    filters: ["from:<@U1>", "in:<#C2>"],
+  });
+  expect(joinSearchQuery(" deploy  ", parts.filters)).toBe(
+    "deploy from:<@U1> in:<#C2>",
+  );
+  expect(joinSearchQuery("", [])).toBe("");
+});
+
+test("a past search reads with names, not ids", () => {
+  const channels = new Map([["C2", "design"]]);
+  const people = new Map([["U1", "Ada Lovelace"]]);
+  const label = (q: string) =>
+    searchLabel(
+      q,
+      (id) => channels.get(id),
+      (id) => people.get(id),
+    );
+  expect(label("launch from:<@U1> in:<#C2>")).toBe(
+    "launch from Ada Lovelace in #design",
+  );
+  expect(label("in:<#C9> from:<@U9>")).toBe("in a channel from someone");
+  expect(label("launch has:link")).toBe("launch has:link");
+});
+
+test("clearing filters keeps the words", () => {
+  const q = "launch from:<@U1> in:#design after:2026-11-24 HAS:LINK is:thread";
+  expect(hasSearchFilters(q)).toBe(true);
+  expect(withoutSearchFilters(q)).toBe("launch");
+  expect(hasSearchFilters("launch plan")).toBe(false);
+  expect(withoutSearchFilters("from:me")).toBe("");
 });

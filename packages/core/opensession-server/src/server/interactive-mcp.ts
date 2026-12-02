@@ -57,6 +57,10 @@ import {
   chartmogulToolsAvailable,
   createChartMogulMcpServer,
 } from "./chartmogul-mcp";
+import {
+  createMcpAnalyticsMcpServer,
+  mcpAnalyticsToolsAvailable,
+} from "./mcp-analytics-mcp";
 import { createHtmlMcpServer } from "./html-mcp";
 import { createCommentsMcpServer } from "./comments-mcp";
 import { createDatabasesMcpServer } from "../agents/slack/databases-tools";
@@ -158,6 +162,20 @@ function chartmogulServerFor(): Record<string, () => unknown> {
   return { "opensession-chartmogul": () => createChartMogulMcpServer() };
 }
 
+/** PostHog's MCP analytics, once the instance is connected (the PostHog
+ *  page in Library connects it): query it and save charts to the
+ *  page. Absent otherwise, as ChartMogul's are. */
+function mcpAnalyticsServerFor(
+  sessionId: string,
+  user: string,
+): Record<string, () => unknown> {
+  if (!mcpAnalyticsToolsAvailable()) return {};
+  return {
+    "opensession-mcp-analytics": () =>
+      createMcpAnalyticsMcpServer({ sessionId, user }),
+  };
+}
+
 function desktopServerFor(sessionId: string): Record<string, unknown> {
   if (!findSession(sessionId)?.sandbox?.provider) return {};
   return {
@@ -213,15 +231,52 @@ function turnManages(user?: string, sessionId?: string): boolean {
   return canManage(personRole(person));
 }
 
+/**
+ * Servers an Ask session does not get. Ask mode is read-only: the runner
+ * fences its file and shell tools, but these three would still run commands
+ * in its checkout (a script run, a Portal's setup and app) or land write
+ * agents' branches on it (a workflow's merge()). An Ask child shares its
+ * parent's checkout, so without this a reviewer could change the work it is
+ * reviewing.
+ */
+export const ASK_WITHHELD_SERVERS = [
+  "opensession-scripts",
+  "opensession-portals",
+  "opensession-workflows",
+] as const;
+
 export function interactiveMcpServers(
   user?: string,
   sessionId?: string,
   promptEntryId?: string,
+  /** The session's mode, for a create whose session is not cached yet. */
+  mode?: string,
 ): Record<string, unknown> {
   const createdBy = user || productName();
   // A Member's turn gets no Runner or self-deploy tools, and the admin
   // server's MCP connection tools stay locked.
   const manages = turnManages(user, sessionId);
+  const servers = interactiveServerRecord(
+    user,
+    sessionId,
+    promptEntryId,
+    createdBy,
+    manages,
+  );
+  const sessionMode =
+    mode ?? (sessionId ? findSession(sessionId)?.mode : undefined);
+  if (sessionMode === "ask")
+    for (const name of ASK_WITHHELD_SERVERS) delete servers[name];
+  return servers;
+}
+
+function interactiveServerRecord(
+  user: string | undefined,
+  sessionId: string | undefined,
+  promptEntryId: string | undefined,
+  createdBy: string,
+  manages: boolean,
+): Record<string, unknown> {
   return lazyServerRecord({
     "opensession-sessions": () =>
       createSessionsMcpServer({
@@ -650,6 +705,7 @@ export function interactiveMcpServers(
           // revenue and customer names are company data, and automation
           // input does not get to steer what is read out of them.
           ...chartmogulServerFor(),
+          ...mcpAnalyticsServerFor(sessionId, createdBy),
           // The Sandbox desktop for the agent: screenshot, mouse, keyboard.
           // Only a sandboxed session has one; the person watches the same
           // screen in the session's Desktop tab.

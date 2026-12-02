@@ -23,8 +23,16 @@ test("Electron titlebar drag regions do not depend on WCO visibility", async () 
   expect(css).toMatch(
     /html:is\(\.wco, \.desktop-shell\) \.wco-chrome \{\s*-webkit-app-region: drag;/,
   );
+  // The tab strip stretches over the window row past its last tab; that
+  // stretch drags the window while each tab's slot stays clickable.
+  expect(css).toMatch(
+    /html:is\(\.wco, \.desktop-shell\) \[data-pane-top-row-tabs\] \{\s*-webkit-app-region: drag;/,
+  );
+  expect(css).toMatch(
+    /\[data-pane-top-row-tabs\]\s+:is\([^)]*\[data-tab-key\]\s*\) \{\s*-webkit-app-region: no-drag;/,
+  );
   expect(css).toContain(
-    "html:is(.wco, .desktop-shell):has(.app-menu-popup:not([hidden])) .wco-chrome",
+    "html:is(.wco, .desktop-shell):has(.app-menu-popup:not([hidden]))\n  :is(.wco-chrome, [data-pane-top-row-tabs])",
   );
   expect(css).not.toContain("html.wco:has(.app-menu-popup) .wco-chrome");
   expect(css).toMatch(

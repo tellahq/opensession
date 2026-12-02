@@ -187,6 +187,26 @@ body.pointer-dragging :is(iframe, webview, embed, object) {
 		   row titles sharp through every menu. */
     --popup-glass: var(--popup-surface);
   }
+
+  /* The same goes for a palette's scrim: its backdrop-filter paints the
+     blurred page over the page rather than in its place, so the sidebar's
+     titles, which sit on the see-through chrome, stayed sharp under the blur.
+     Here the page itself is blurred instead, which leaves no sharp copy
+     behind. The palette is portaled to <body>, outside .app, so it stays
+     crisp. */
+  html.material-backdrop .palette-backdrop {
+    backdrop-filter: none;
+  }
+
+  html.material-backdrop .app {
+    transition: filter var(--dur-micro) cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  html.material-backdrop
+    body:has(.palette-backdrop:not([hidden], [data-ending-style]))
+    .app {
+    filter: blur(6px);
+  }
 }
 /* A pinned sidebar heading has no fill, so what scrolls up under it is cut
    off at its bottom edge instead of being covered. useSidebarStickyHeadings
@@ -327,6 +347,31 @@ html:is(.wco, .desktop-shell)
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
+/* The new layout's tab strip leads the window row and stretches to the
+   header's trailing controls, so the stretch past the last tab is the
+   strip's, not the header's. It drags the window too. Not `wco-chrome`:
+   that hook also takes the row's `--row-drop` padding, and the strip sets
+   its own top inset. Each tab's slot (`data-tab-key`, its flares included)
+   stays the page's, so a tab still clicks and reorders. */
+html:is(.wco, .desktop-shell) [data-pane-top-row-tabs] {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+html:is(.wco, .desktop-shell)
+  [data-pane-top-row-tabs]
+  :is(
+    button,
+    a,
+    input,
+    select,
+    textarea,
+    [role="button"],
+    [tabindex],
+    [data-tab-key]
+  ) {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
 /* The Settings modal keeps clear of the titlebar row, where the traffic
    lights and the window's drag region stay usable while it is open. */
 html:is(.wco, .desktop-shell) .settings-modal {
@@ -344,14 +389,16 @@ html:is(.wco, .desktop-shell):has(.settings-modal) [data-minibar].wco-chrome {
    menu is mounted, temporarily return the chrome to the page so its outside
    press can dismiss the menu. A hidden keep-mounted popup must not disable
    window dragging indefinitely. */
-html:is(.wco, .desktop-shell):has(.app-menu-popup:not([hidden])) .wco-chrome {
+html:is(.wco, .desktop-shell):has(.app-menu-popup:not([hidden]))
+  :is(.wco-chrome, [data-pane-top-row-tabs]) {
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }
 /* The media lightbox floats over the draggable first row. Electron does not
    reliably let an overlapping sibling carve clickable links out of that row,
    so suspend the underlying drag region while the lightbox is mounted. */
-html:is(.wco, .desktop-shell):has([data-media-lightbox]) .wco-chrome {
+html:is(.wco, .desktop-shell):has([data-media-lightbox])
+  :is(.wco-chrome, [data-pane-top-row-tabs]) {
   -webkit-app-region: no-drag;
   app-region: no-drag;
 }

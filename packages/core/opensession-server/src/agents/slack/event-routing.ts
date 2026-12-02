@@ -18,6 +18,37 @@ export function shouldHandleDirectMessage(event: SlackEvent): boolean {
   );
 }
 
+type ConversationInfo = (
+  channel: string,
+) => Promise<{ ok?: boolean; error?: string }>;
+
+/** Slack's answers when the bot token cannot see a conversation. */
+const NOT_THE_BOTS = new Set(["channel_not_found", "not_in_channel"]);
+
+/**
+ * Whether a DM is a conversation with the bot. Since Channels subscribes to
+ * events on behalf of signed-in people, Slack also sends `message.im` for their
+ * DMs with each other; only a DM the bot token can read is a message to the
+ * bot. Any other Slack error throws, so the event is retried, not dropped.
+ */
+export function botDirectMessageCheck(
+  conversationInfo: ConversationInfo,
+): (channel: string) => Promise<boolean> {
+  const known = new Map<string, boolean>();
+
+  return async (channel) => {
+    const cached = known.get(channel);
+    if (cached !== undefined) return cached;
+
+    const info = await conversationInfo(channel);
+    if (!info.ok && !NOT_THE_BOTS.has(info.error || "")) {
+      throw new Error(`conversations.info ${channel}: ${info.error}`);
+    }
+    known.set(channel, info.ok === true);
+    return info.ok === true;
+  };
+}
+
 /**
  * Who sent a Slack event or interaction, as far as the workspace boundary is
  * concerned. `homeTeamId` is our own workspace (auth.test); `rosterSlackIds`

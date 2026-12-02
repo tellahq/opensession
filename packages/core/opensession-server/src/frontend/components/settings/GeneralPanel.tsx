@@ -12,11 +12,7 @@ import { PRODUCT_NAME } from "../../lib/brand";
 import { pngFromImageFile, pngFromImageUrl } from "../../lib/icon-image";
 import { REPO_TILE_INK, repoColor, repoIconFill } from "../../lib/repo-colors";
 import { errorMessage } from "../../lib/error-message";
-import { OverlayAction } from "../../ui/overlay-action";
-import { overlayActionMarker } from "../../ui/markers.stylex";
 import { Field, Input } from "../../ui/input";
-import { ListRow } from "../../ui/list-row";
-import { pickFiles } from "../../lib/file-picker";
 import {
   SettingCard,
   SettingRow,
@@ -31,8 +27,8 @@ import {
 } from "../../ui/settings";
 import { toast } from "../../ui/toast";
 import { InlineAlert } from "../../ui/state";
-import { IconArrowUpToLine, IconTrash } from "../icons";
 import { IdentityRows } from "../SetupIdentity";
+import { PictureEditor } from "./PictureEditor";
 import { useSetupStatus } from "../../hooks/useSetupStatus";
 import { shouldReloadAfterGithubAuthEnabled } from "../../lib/github-app-setup";
 import { Segmented, SegmentedOption } from "../../ui/segmented";
@@ -43,24 +39,14 @@ import * as stylex from "@stylexjs/stylex";
 import {
   color,
   controlHeight,
-  corner,
   geometry,
   leading,
   media,
-  motion,
-  radius,
   space,
-  stroke,
   text,
   tint,
-  weight,
 } from "../../ui/tokens.stylex";
-import {
-  settingsMedia,
-  settingsSize,
-  uploadMarker,
-} from "../../lib/settings.stylex";
-import { focusStyles } from "../../ui/focus-styles";
+import { settingsMedia, settingsSize } from "../../lib/settings.stylex";
 
 /**
  * The organization's name and mark.
@@ -212,59 +198,21 @@ export function OrganizationProfileSection({
   // by a third of the screen when the card landed.
   const locked = busy || !settings;
   const iconEditor = (
-    <div {...stylex.props(overlayActionMarker, styles.iconEditor)}>
-      <ListRow
-        variant="bare"
-        disabled={locked}
-        onClick={() =>
-          void pickFiles({ multiple: false, accept: "image/*" }).then(
-            ([file]) => {
-              if (file) void upload(file);
-            },
-          )
-        }
-        aria-label={
-          showIcon ? "Change organization icon" : "Upload organization icon"
-        }
-        xstyle={[
-          focusStyles.ring,
-          uploadMarker,
-          styles.iconButton,
-          onboarding ? styles.iconButtonLarge : styles.iconButtonSize,
-        ]}
-        style={
-          showIcon
-            ? undefined
-            : {
-                backgroundImage: repoIconFill(fallbackColor),
-                color: REPO_TILE_INK,
-              }
-        }
-      >
-        {showIcon ? (
-          <img
-            src={settings?.organizationIconUrl || undefined}
-            alt=""
-            {...stylex.props(styles.iconImage)}
-            onError={() => setIconFailed(true)}
-          />
-        ) : (
-          initials
-        )}
-        <span {...stylex.props(styles.uploadHint)}>
-          <IconArrowUpToLine size={20} />
-        </span>
-      </ListRow>
-      {settings?.organizationIconUrl && (
-        <OverlayAction
-          icon={<IconTrash {...stylex.props(styles.removeGlyph)} size={20} />}
-          disabled={busy}
-          onClick={removeIcon}
-          aria-label="Remove organization icon"
-          title="Remove icon"
-        />
-      )}
-    </div>
+    <PictureEditor
+      src={showIcon ? settings?.organizationIconUrl || null : null}
+      fallback={initials}
+      fallbackStyle={{
+        backgroundImage: repoIconFill(fallbackColor),
+        color: REPO_TILE_INK,
+      }}
+      noun="organization icon"
+      removable={!!settings?.organizationIconUrl}
+      busy={locked}
+      large={onboarding}
+      onPick={(file) => void upload(file)}
+      onRemove={removeIcon}
+      onImageError={() => setIconFailed(true)}
+    />
   );
   const organizationNameInput = (
     <Input
@@ -437,14 +385,6 @@ export function GeneralPanel() {
 }
 
 const styles = stylex.create({
-  iconEditor: {
-    position: "relative",
-    display: "flex",
-    flexShrink: 0,
-    flexDirection: "column",
-    alignItems: "center",
-    gap: space.s6,
-  },
   nameInput: {
     width: settingsSize.input,
     maxWidth: "100%",
@@ -458,65 +398,6 @@ const styles = stylex.create({
     paddingInline: space.s14,
     fontSize: text.body,
     lineHeight: leading.body,
-  },
-  iconButton: {
-    lineHeight: leading.title,
-    position: "relative",
-    display: "flex",
-    flexShrink: 0,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    borderRadius: radius.lg,
-    fontSize: text.sectionTitle,
-    fontWeight: weight.strong,
-    outlineStyle: "solid",
-    outlineWidth: stroke.hairline,
-    outlineColor: color.divider,
-    pointerEvents: {
-      default: null,
-      ":disabled": "none",
-    },
-    ["cornerShape"]: corner.squircle,
-  },
-  iconButtonLarge: {
-    width: settingsSize.orgIconOnboarding,
-    height: settingsSize.orgIconOnboarding,
-  },
-  iconButtonSize: {
-    width: settingsSize.orgIcon,
-    height: settingsSize.orgIcon,
-  },
-  iconImage: {
-    width: "100%",
-    height: "100%",
-    objectFit: "cover",
-  },
-  uploadHint: {
-    pointerEvents: "none",
-    position: "absolute",
-    inset: 0,
-    display: "grid",
-    placeItems: "center",
-    borderRadius: "inherit",
-    backgroundColor: tint.black50,
-    color: color.onScrim,
-    // ui-audit-keep: the upload hint over an avatar that is itself the button.
-    opacity: {
-      default: 0,
-      [stylex.when.ancestor(":hover", uploadMarker)]: {
-        default: null,
-        [media.hover]: 1,
-      },
-      [stylex.when.ancestor(":focus-visible", uploadMarker)]: 1,
-    },
-    transitionProperty: "opacity",
-    transitionTimingFunction: motion.ease,
-    transitionDuration: motion.micro,
-    ["cornerShape"]: corner.squircle,
-  },
-  removeGlyph: {
-    color: color.red,
   },
   onboardingCard: {
     marginInline: "auto",

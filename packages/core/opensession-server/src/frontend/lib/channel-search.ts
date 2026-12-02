@@ -110,3 +110,112 @@ export function toggleSearchToken(query: string, token: string): string {
   const rest = all.filter((t) => t.toLowerCase() !== key);
   return (rest.length === all.length ? [...rest, token] : rest).join(" ");
 }
+
+const FROM_PERSON = /^from:<@([UW][A-Z0-9]+)>$/i;
+
+/** The person a query keeps to with Slack's `from:<@id>`, if any. */
+export function searchFromOf(query: string): string | undefined {
+  for (const t of tokens(query)) {
+    const id = FROM_PERSON.exec(t)?.[1];
+    if (id) return id.toUpperCase();
+  }
+  return undefined;
+}
+
+/** The query kept to this person's messages, or to anyone's (null). */
+export function withSearchFrom(query: string, userId: string | null): string {
+  const rest = tokens(query).filter((t) => !FROM_PERSON.test(t));
+  return (userId ? [...rest, `from:<@${userId}>`] : rest).join(" ");
+}
+
+const IN_TOKEN = /^in:/i;
+const IN_CHANNEL = /^in:<#([CG][A-Z0-9]+)(?:\|[^>]*)?>$/i;
+const IN_NAME = /^in:#(\S+)$/i;
+
+/** The channel a query keeps to, by Slack's `in:<#id>` or `in:#name`. */
+export function searchInOf(
+  query: string,
+): { id: string } | { name: string } | undefined {
+  for (const t of tokens(query)) {
+    const id = IN_CHANNEL.exec(t)?.[1];
+    if (id) return { id: id.toUpperCase() };
+    const name = IN_NAME.exec(t)?.[1];
+    if (name) return { name: name.toLowerCase() };
+  }
+  return undefined;
+}
+
+/** The query kept to this channel, or to every conversation (null). */
+export function withSearchIn(query: string, channelId: string | null): string {
+  const rest = tokens(query).filter((t) => !IN_TOKEN.test(t));
+  return (channelId ? [...rest, `in:<#${channelId}>`] : rest).join(" ");
+}
+
+/** A query as the Search field shows it: the words, with the person and
+ *  channel filters (Slack ids no one reads) left to their chips. */
+export interface SearchFieldParts {
+  text: string;
+  filters: string[];
+}
+
+export function splitSearchQuery(query: string): SearchFieldParts {
+  const text: string[] = [];
+  const filters: string[] = [];
+  for (const t of tokens(query))
+    (FROM_PERSON.test(t) || IN_CHANNEL.test(t) ? filters : text).push(t);
+  return { text: text.join(" "), filters };
+}
+
+/** What the field holds, joined back to the chips' filters. */
+export function joinSearchQuery(text: string, filters: readonly string[]) {
+  return [...tokens(text), ...filters].join(" ");
+}
+
+/** A past search as the Recent list reads it: its words, then the person
+ *  and channel filters by name ("launch in #design from Ada"). An id with
+ *  no name yet reads as "someone" or "a channel". */
+export function searchLabel(
+  query: string,
+  channelName: (id: string) => string | undefined,
+  personName: (id: string) => string | undefined,
+): string {
+  const parts = splitSearchQuery(query);
+  const words = parts.text ? [parts.text] : [];
+  for (const filter of parts.filters) {
+    const person = FROM_PERSON.exec(filter)?.[1];
+    if (person) {
+      words.push(`from ${personName(person.toUpperCase()) ?? "someone"}`);
+      continue;
+    }
+    const channel = IN_CHANNEL.exec(filter)?.[1];
+    if (channel) {
+      const name = channelName(channel.toUpperCase());
+      words.push(name ? `in #${name}` : "in a channel");
+    }
+  }
+  return words.join(" ");
+}
+
+/** The one-tap filters' modifiers, as the Search page toggles them. */
+const TOGGLE_TOKENS = new Set(["from:me", "has:link", "is:thread"]);
+
+function isFilterToken(t: string): boolean {
+  return (
+    DATE_TOKEN.test(t) ||
+    FROM_PERSON.test(t) ||
+    IN_TOKEN.test(t) ||
+    TOGGLE_TOKENS.has(t.toLowerCase())
+  );
+}
+
+/** Whether any of the Search page's filters is on. */
+export function hasSearchFilters(query: string): boolean {
+  return tokens(query).some(isFilterToken);
+}
+
+/** The query with every filter taken off, the words kept. */
+export function withoutSearchFilters(query: string): string {
+  return tokens(query)
+    .filter((t) => !isFilterToken(t))
+    .join(" ");
+}

@@ -56,6 +56,7 @@ import {
   isAdminOnlySection,
   pageOf,
   pageParts,
+  shownPage,
   scopeLabel,
   type SettingsSectionKey,
   type ToolSectionKey,
@@ -318,7 +319,8 @@ function SectionPanel({
       {section === "providers" && <ProvidersPanel />}
       {section === "sandboxes" && <SandboxesPanel />}
       {section === "runners" && <RunnersPanel />}
-      {section === "connections" && <Connections yours={<YourAccounts />} />}
+      {section === "accounts" && <YourAccounts />}
+      {section === "workspaceConnections" && <Connections />}
       {section === "myAccounts" && <MyAccountsPanel />}
       {section === "keychain" && <KeychainPanel />}
       {section === "memory" && <MemoryPanel />}
@@ -350,7 +352,7 @@ function SettingsPage({
   onOpenRepo: (id?: string) => void;
   children?: React.ReactNode;
 }) {
-  const page = pageOf(section);
+  const page = shownPage(section);
   const parts = pageParts(page);
   useEffect(() => {
     if (section === page) return;
@@ -442,7 +444,9 @@ export function Settings({
       (manages || !entry.adminOnly),
   ).map((entry) => ({
     ...entry,
-    parts: SECTIONS.filter((part) => part.page === entry.key),
+    parts: SECTIONS.filter(
+      (part) => part.page === entry.key && (manages || !part.adminOnly),
+    ),
   }));
 
   const [query, setQuery] = useState("");
@@ -521,9 +525,9 @@ export function Settings({
       />
     );
 
-  // A bare /settings lands on Account, the first personal section, on desktop.
+  // A bare /settings lands on Preferences, the first personal section, on desktop.
   // Keep the section out of the URL so phones can stay at the nav root.
-  const active = section ?? "myAccounts";
+  const active = section ?? "preferences";
   const activePage = pageOf(active);
   // One sidebar: Personal, Organization, Server. Repositories is one row; each
   // repository's own page opens from its list.
@@ -599,7 +603,10 @@ export function Settings({
           {/* Tool sections fill the whole content area edge-to-edge (they
               carry their own layout and scrolling); settings panels keep the
               centered reading column, a card per group. */}
+          {/* Keyed by the page, so a new page opens at its top rather than
+              at the scroll the last one was left at. */}
           <div
+            key={shownPage(active)}
             data-settings-scroll
             className={cn(
               settingsContent(TOOL_SECTIONS.has(active)),
@@ -663,7 +670,7 @@ function MobileSettings({
   const shownSection = detail ?? lastSection;
   // The bar names the page; a part of it is a section title on the page.
   const shownLabel = SECTIONS.find(
-    (s) => shownSection && s.key === pageOf(shownSection),
+    (s) => shownSection && s.key === shownPage(shownSection),
   )?.label;
 
   return (
@@ -861,7 +868,15 @@ const styles = stylex.create({
   clear: { position: "absolute", top: "50%", translate: "0 -50%" },
   clearSheet: { right: space.s0 },
   clearGlass: { right: space.s4 },
-  navLabel: { minWidth: 0, flex: "1 1 0%", lineHeight: leading.body },
+  // Caps centred on the tile whatever the font's own ascent (it differs
+  // between Mac and other systems). No optical lift: half a pixel up already
+  // read high beside the tile on a Mac.
+  navLabel: {
+    minWidth: 0,
+    flex: "1 1 0%",
+    lineHeight: leading.body,
+    textBox: "trim-both cap alphabetic",
+  },
   navHint: {
     display: "block",
     overflow: "hidden",

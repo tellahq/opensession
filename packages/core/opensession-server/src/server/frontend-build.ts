@@ -30,6 +30,7 @@ import {
   publishStableFrontendSnapshot,
 } from "./stable-frontend";
 import { stateDir } from "./paths";
+import { agentIconRevision } from "./organization-settings";
 import { gitIdentityFor } from "./shared/user-mappings";
 import { broadcastToAll } from "./ws-hub";
 import {
@@ -467,7 +468,7 @@ export function bundleVersion(meta: BundleMeta): string {
 /** The per-instance blob stitched into index.html: identity, URLs, and the ids
  *  the SPA needs before its first fetch. Kept as one helper so the boot render
  *  and any inputs it feeds never drift on which fields the instance carries. */
-function frontendInstance() {
+async function frontendInstance() {
   return {
     productName: productName(),
     productMark: productMark(),
@@ -475,6 +476,7 @@ function frontendInstance() {
     publicBaseUrl: configuredServer().publicBaseUrl,
     webhookBaseUrl: configuredServer().webhookBaseUrl,
     githubBotLogins: githubBotLogins(),
+    agentIconRevision: (await agentIconRevision()) ?? undefined,
     defaultRepoId: defaultRepo().id,
     plainWorkspaceId: plainWorkspaceId() || undefined,
     devMode: IS_DEV || process.env.OPENSESSION_DEMO === "1" ? true : undefined,
@@ -492,7 +494,10 @@ export async function renderIndexHtml(
   const embeddedShell = g.__opensessionFrontendShell as string | undefined;
   let indexHtml =
     embeddedShell ?? (await readFile(join(sourceRoot, "index.html"), "utf8"));
-  const instance = JSON.stringify(frontendInstance()).replace(/</g, "\\u003c");
+  const instance = JSON.stringify(await frontendInstance()).replace(
+    /</g,
+    "\\u003c",
+  );
   const htmlProductName = productName()
     .replaceAll("&", "&amp;")
     .replaceAll('"', "&quot;")

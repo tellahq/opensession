@@ -4,7 +4,7 @@ import { repoTileScale } from "../lib/sidebar.stylex";
 import { cn } from "../ui/cn";
 import { sx } from "../ui/sx";
 import { corner, leading, radius, text, weight } from "../ui/tokens.stylex";
-import { markTileShadow } from "../lib/mark-tile";
+import { MARK_TILE_LIFT } from "../lib/mark-tile";
 import { repoLetter } from "../lib/repo-label";
 import {
   hasRepoIcon,
@@ -117,7 +117,7 @@ export function RepoTile({
   // on both, from the same module as the fill (the two are chosen together,
   // see REPO_TILE_INK) rather than as a raw colour in a utility.
   style.color = REPO_TILE_INK;
-  if (glow) style.boxShadow = markTileShadow(repoColor(name));
+  if (glow) style.boxShadow = MARK_TILE_LIFT;
   if (usingIcon) {
     return (
       <span

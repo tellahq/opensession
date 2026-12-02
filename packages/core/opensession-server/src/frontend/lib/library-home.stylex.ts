@@ -1,0 +1,11 @@
+import * as stylex from "@stylexjs/stylex";
+
+/** Geometry only Library's home measures (components/LibraryHome.tsx). */
+export const libraryHomeScale = stylex.defineConsts({
+  /** Two sections side by side on desktop, one column on a phone. */
+  columns: "repeat(2, minmax(0, 1fr))",
+  column: "minmax(0, 1fr)",
+  /** The four figures across the top; two by two on a phone. */
+  figures: "repeat(4, minmax(0, 1fr))",
+  figuresPhone: "repeat(2, minmax(0, 1fr))",
+});

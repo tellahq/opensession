@@ -16,7 +16,11 @@ import {
   setDiffPalette,
   type DiffPalette,
 } from "../../lib/diff-palette";
-import { setGlassPref, useGlassPref } from "../../lib/glass-pref";
+import {
+  setMaterialPref,
+  useMaterialPref,
+  type MaterialPref,
+} from "../../lib/glass-pref";
 import {
   setMinibarIconsPref,
   useMinibarIconsPref,
@@ -66,6 +70,18 @@ import {
 } from "../../lib/settings.stylex";
 
 // The look of the app, at the top of Settings → Preferences.
+
+const STYLE_OPTIONS: { value: MaterialPref; label: string }[] = [
+  { value: "glass", label: "Glass" },
+  { value: "calm", label: "Calm" },
+  { value: "plain", label: "Plain" },
+];
+
+const STYLE_DESC: Record<MaterialPref, string> = {
+  glass: "Glossy controls and a tinted window.",
+  calm: "A tinted window with flat controls.",
+  plain: "Neutral greys, no tint.",
+};
 
 const MINIBAR_ICON_OPTIONS: { value: MinibarIconsPref; label: string }[] = [
   { value: "flat", label: "Flat" },
@@ -221,7 +237,7 @@ export function AppearanceSection() {
   );
   const [accent, setAccent] = useState<AccentTheme>(getAccentTheme);
   useEffect(() => onAccentThemeChanged(() => setAccent(getAccentTheme())), []);
-  const glass = useGlassPref();
+  const material = useMaterialPref();
   const minibarIcons = useMinibarIconsPref();
   const timeFormat = useTimeFormatPref();
   const isPhone = useIsPhone();
@@ -283,13 +299,14 @@ export function AppearanceSection() {
       <div {...stylex.props(styles.switches)}>
         <SettingCard>
           <SettingRow
-            title="Glass"
-            desc="Glossy controls and a tinted window."
+            title="Style"
+            desc={STYLE_DESC[material]}
             control={
-              <Switch
-                aria-label="Glass"
-                checked={glass}
-                onCheckedChange={setGlassPref}
+              <Select
+                label="Style"
+                value={material}
+                options={STYLE_OPTIONS}
+                onChange={setMaterialPref}
               />
             }
           />
@@ -320,7 +337,9 @@ export function AppearanceSection() {
               />
             }
           />
-          {!isPhone && (
+          {/* Calm keeps the minibar flat, so the choice only stands
+              beside the other styles. */}
+          {!isPhone && material !== "calm" && (
             <SettingRow
               title="Minibar icons"
               desc="Bubbly draws each place as a glossy bubble."

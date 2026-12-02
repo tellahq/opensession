@@ -2027,7 +2027,7 @@ export async function openCreatedSession(
         ? {}
         : spec.plainDiscussionId
           ? plainDiscussionSessionMcp(bksId, spec.plainDiscussionId)
-          : interactiveMcpServers(spec.user, bksId);
+          : interactiveMcpServers(spec.user, bksId, undefined, spec.mode);
       const openingDeniedTools = automationChild
         ? (await import("./automations")).automationDeniedTools()
         : spec.plainDiscussionId

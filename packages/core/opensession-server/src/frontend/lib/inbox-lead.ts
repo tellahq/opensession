@@ -1,10 +1,16 @@
 import type { NotificationThread } from "./api/notifications";
+import { isAgentLogin, isBotAuthor } from "./pr-comments";
 
 /** Whose picture leads an inbox row, if anyone's. */
 export interface InboxLeadPerson {
   name: string;
   /** A GitHub login, when that is what `name` is. */
   login?: string;
+  /** This instance's own agent: drawn with the agent's picture
+   *  (Settings → General), not the GitHub App's logo. */
+  agent?: boolean;
+  /** Someone else's bot: drawn as a robot. */
+  bot?: boolean;
 }
 
 const OPENED_BY = /^Opened by (\S+)$/;
@@ -20,9 +26,15 @@ export function inboxLeadPerson(
 ): InboxLeadPerson | null {
   const pr = thread.subject.type === "pr";
   const actor = thread.actor?.trim();
-  if (actor) return pr ? { name: actor, login: actor } : { name: actor };
+  if (actor) return pr ? githubPerson(actor) : { name: actor };
   const author = pr ? OPENED_BY.exec(thread.body.trim())?.[1] : undefined;
-  if (author) return { name: author, login: author };
+  if (author) return githubPerson(author);
   if (thread.kind === "reminder" && me.trim()) return { name: me.trim() };
   return null;
+}
+
+function githubPerson(login: string): InboxLeadPerson {
+  if (isAgentLogin(login)) return { name: login, agent: true };
+  if (isBotAuthor(login)) return { name: login, bot: true };
+  return { name: login, login };
 }

@@ -25,6 +25,7 @@ import {
 } from "../lib/api";
 import { stackLayersTopFirst, stackMergePlan } from "../lib/pr-stack";
 import { PR_WEBHOOK_FALLBACK_POLL_MS } from "../lib/poll";
+import { useAncestorFlag } from "../hooks/useAncestorFlag";
 import {
   useSessionGitResource,
   useSessionPrResource,
@@ -933,6 +934,17 @@ export function PrStatusBar({
     (headline.key === "clean" ||
       (!!git?.sharedCheckout && headline.key === "no-pr"));
 
+  // The summary card spaces the groups under its PR group off whether that
+  // group holds a band, and whether the band stands alone in it.
+  const [bandEl, setBandEl] = useState<HTMLDivElement | null>(null);
+  useAncestorFlag(bandEl, ".ws-summary-pr-group", "data-band");
+  useAncestorFlag(
+    bandEl,
+    ".ws-summary-pr-group",
+    "data-band-alone",
+    !loaded || statusRows.length === 0,
+  );
+
   // The strip still holds its place while the PR fetch runs (Kent: a topbar
   // that blinks in and out of existence shouldn't exist), so a session that
   // has a PR doesn't pop the bar in a GitHub round-trip late. Only when the
@@ -944,7 +956,10 @@ export function PrStatusBar({
       // No tone to paint yet, so the band holds its shape without a fill
       // rather than guessing a colour it may have to take back.
       return (
-        <div {...sx([wsSummary.band, wsBandMarker], WS_SUMMARY_BAND_HOOK)}>
+        <div
+          ref={setBandEl}
+          {...sx([wsSummary.band, wsBandMarker], WS_SUMMARY_BAND_HOOK)}
+        >
           <Skeleton label="Loading PR status">
             <div {...stylex.props(styles.summaryRow, styles.summaryRowLoading)}>
               {/* A round ghost mark in the status icon's place, drawn like a
@@ -1522,6 +1537,7 @@ export function PrStatusBar({
     );
     const primarySummary = (
       <div
+        ref={setBandEl}
         {...sx(
           [
             wsSummary.band,
@@ -1625,19 +1641,26 @@ export function PrStatusBar({
             onOpenPrTab={() => onOpenPrTab?.()}
           />
         )}
-        <PrRefChips
-          refs={siblings}
-          maxInline={0}
-          primaryRepo={primaryRepoId}
-          onOpen={onOpenPrTab}
-        />
+        {/* As the side panel button, the other PRs ride in its pill as
+            `+N` (the panel lists them all) instead of a chip of their own. */}
+        {!surfaceToggle && (
+          <PrRefChips
+            refs={siblings}
+            maxInline={0}
+            primaryRepo={primaryRepoId}
+            onOpen={onOpenPrTab}
+          />
+        )}
         {actionLive && renderActionButton()}
         {forceConfirmation}
         {/* As the side panel button it goes last, in the corner the panel
             opens from. */}
         {surfaceToggle && (
           <PrSurfaceButton
-            pr={pr}
+            number={pr.number}
+            state={pr.state}
+            isDraft={pr.isDraft}
+            more={statusRows.length}
             tone={headline.tone}
             label={headlineLabel}
             pressed={surfaceToggle.pressed}
@@ -1659,18 +1682,11 @@ export function PrStatusBar({
   if (variant === "header" && surfaceToggle && pendingRef?.number) {
     return (
       <div {...stylex.props(prBarStyles.head)}>
-        <PrRefChips
-          refs={siblings}
-          maxInline={0}
-          primaryRepo={primaryRepoId}
-          onOpen={onOpenPrTab}
-        />
         <PrSurfaceButton
-          pr={{
-            number: pendingRef.number,
-            state: pendingRef.state ?? "OPEN",
-            isDraft: !!pendingRef.isDraft,
-          }}
+          number={pendingRef.number}
+          state={pendingRef.state ?? "OPEN"}
+          isDraft={pendingRef.isDraft}
+          more={statusRows.length}
           tone={refTone(pendingRef)}
           label={refState(pendingRef)}
           pressed={surfaceToggle.pressed}
@@ -1686,20 +1702,32 @@ export function PrStatusBar({
       <div {...stylex.props(prBarStyles.head)}>
         {/* No room for a row of chips in the session header — the siblings
 				    collapse into one `+N` menu in their worst tone. */}
-        <PrRefChips
-          refs={siblings}
-          maxInline={0}
-          primaryRepo={primaryRepoId}
-          onOpen={onOpenPrTab}
-        />
+        {!surfaceToggle && (
+          <PrRefChips
+            refs={siblings}
+            maxInline={0}
+            primaryRepo={primaryRepoId}
+            onOpen={onOpenPrTab}
+          />
+        )}
         {error && (
           <span {...stylex.props(prBarStyles.headError)} title={error}>
             {error}
           </span>
         )}
         {renderAction()}
-        {/* No PR of its own to carry the panel button: keep the plain one. */}
-        {surfaceToggle && fallback}
+        {/* No PR of its own: the panel button counts the others, in their
+            worst tone, merged glyph once they have all landed. */}
+        {surfaceToggle && (
+          <PrSurfaceButton
+            state={seriesAllMerged ? "MERGED" : "OPEN"}
+            more={statusRows.length}
+            tone={headlineTone}
+            label={headlineLabel}
+            pressed={surfaceToggle.pressed}
+            onToggle={surfaceToggle.onToggle}
+          />
+        )}
       </div>
     );
   }

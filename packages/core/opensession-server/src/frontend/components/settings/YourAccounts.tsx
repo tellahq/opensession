@@ -17,7 +17,8 @@ import {
   SettingRowDescription,
   SettingRowText,
   SettingRowTitle,
-  SettingsGroupLabel,
+  SettingsHeader,
+  SettingsPanel,
   StatusChip,
   RowMenuButton,
 } from "../../ui/settings";
@@ -31,11 +32,12 @@ import { errorMessage } from "../../lib/error-message";
 import { color, space } from "../../ui/tokens.stylex";
 
 /**
- * The top of Settings → Connections: the accounts sessions use when they act
- * as you. Your GitHub (pull requests as yourself), then every tool you can
+ * Settings → Connections, first part: the accounts sessions use when they
+ * act as you. Your GitHub (pull requests as yourself), then every tool you can
  * sign in to personally (an OAuth-capable MCP server: your sessions use YOUR
  * account, falling back to the workspace grant, src/server/mcp-oauth.ts).
- * The workspace's own apps and servers follow it on the same page.
+ * Your keychain and the workspace's own apps and servers follow it on the
+ * same page.
  *
  * These used to sit on Account while Connections offered the same sign-in
  * from each server's menu, so there were two places to connect one tool.
@@ -113,8 +115,8 @@ export function YourAccounts() {
   const oauthServers = (tools || []).filter((s) => s.capable);
 
   return (
-    <>
-      <SettingsGroupLabel>Your accounts</SettingsGroupLabel>
+    <SettingsPanel>
+      <SettingsHeader title="Your accounts" />
       {error && (
         <InlineAlert onDismiss={() => setError(null)}>{error}</InlineAlert>
       )}
@@ -133,7 +135,7 @@ export function YourAccounts() {
                   <SettingRowTitle>{displayName(s.name)}</SettingRowTitle>
                   <SettingRowDescription>
                     {slack
-                      ? "Post as you after a pull request merges"
+                      ? "Channels and sessions act as you"
                       : mine
                         ? // Not "Connected as you": the chip beside it already
                           // says connected, so the description says what that
@@ -189,7 +191,7 @@ export function YourAccounts() {
           })}
         </SettingCard>
       )}
-    </>
+    </SettingsPanel>
   );
 }
 

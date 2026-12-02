@@ -24,6 +24,9 @@ export type Route =
   | { view: "databases"; databaseId?: string; table?: string }
   | { view: "analytics" }
   | { view: "chartmogul" }
+  /** Library's home: a dashboard of what is in it, and the way to all of it. */
+  | { view: "library" }
+  | { view: "mcpanalytics" }
   | { view: "meetings"; id?: string }
   /** The company roadmap: the plan, or the ideas behind it, with one
    *  initiative or idea open beside the list. */
@@ -44,6 +47,7 @@ export type Route =
   | { view: "inbox" }
   | { view: "catchup" }
   | { view: "needsyou" }
+  | { view: "board" }
   | {
       view: "channels";
       id?: string;
@@ -82,7 +86,9 @@ export function isChannelsPage(value: string): value is ChannelsPageName {
 const TOOL_VIEWS = new Set(["automations", "security", "goals"]);
 const SETTINGS_SECTIONS: ReadonlySet<string> = new Set<SettingsSectionKey>([
   "myAccounts",
+  "accounts",
   "keychain",
+  "workspaceConnections",
   "preferences",
   "appearance",
   "notifications",
@@ -241,6 +247,10 @@ export function parseRoute(pathname: string): Route {
 
   if (path === "/analytics") return { view: "analytics" };
   if (path === "/chartmogul") return { view: "chartmogul" };
+  if (path === "/library") return { view: "library" };
+  // /mcp-analytics was the page's first name; old links still land.
+  if (path === "/posthog" || path === "/mcp-analytics")
+    return { view: "mcpanalytics" };
   const meetingsPage = path.match(/^\/meetings(?:\/([^/]+))?$/);
   if (meetingsPage)
     return meetingsPage[1]
@@ -301,6 +311,7 @@ export function parseRoute(pathname: string): Route {
   if (path === "/inbox") return { view: "inbox" };
   if (path === "/catchup") return { view: "catchup" };
   if (path === "/needs-you") return { view: "needsyou" };
+  if (path === "/board") return { view: "board" };
   if (path === "/support-tinder") return { view: "supporttinder" };
   const reviews = path.match(/^\/reviews(?:\/(.+))?$/);
   if (reviews) {
@@ -341,6 +352,10 @@ export function routePath(route: Route): string {
       return `${BASE_PATH}/analytics`;
     case "chartmogul":
       return `${BASE_PATH}/chartmogul`;
+    case "library":
+      return `${BASE_PATH}/library`;
+    case "mcpanalytics":
+      return `${BASE_PATH}/posthog`;
     case "meetings":
       return route.id
         ? `${BASE_PATH}/meetings/${encodeURIComponent(route.id)}`
@@ -383,6 +398,8 @@ export function routePath(route: Route): string {
       return `${BASE_PATH}/catchup`;
     case "needsyou":
       return `${BASE_PATH}/needs-you`;
+    case "board":
+      return `${BASE_PATH}/board`;
     case "channels":
       if (route.page === "search" && route.query)
         return `${BASE_PATH}/channels/search/${encodeURIComponent(route.query)}`;
@@ -416,6 +433,17 @@ export function settingsSectionOf(
  * rather than in the Settings window: the tool views, and the Settings
  * sections in `LIBRARY_PAGE_SECTIONS`. Phones keep all of them in the sheet.
  */
+/** A session or a workspace's conversation always draws a tab strip on
+ *  desktop, from its first tab. While the session list that names the tabs
+ *  loads, the window row keeps the strip's room (PaneTopRow `stripPending`).
+ *  A review may have no tab (a PR review's own workspace), so it does not. */
+export function routeDrawsTabStrip(route: Route): boolean {
+  return (
+    route.view === "session" ||
+    (route.view === "workspace" && route.tab !== "review")
+  );
+}
+
 export function isLibraryPageRoute(route: Route): boolean {
   const section = settingsSectionOf(route);
   return !!section && LIBRARY_PAGE_SECTIONS.has(section);

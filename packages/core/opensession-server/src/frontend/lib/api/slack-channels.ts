@@ -415,6 +415,33 @@ export function searchMessages(
   return request(`/slack/search?${params}`, { label: "Couldn't search Slack" });
 }
 
+/** A file Search's Files tab found: who shared it and when (Unix
+ *  seconds). */
+export interface FoundFile {
+  file: MessageFile;
+  userName?: string;
+  at: number;
+}
+
+export interface FileResultsPage {
+  files: FoundFile[];
+  total: number;
+  page: number;
+  pages: number;
+}
+
+export function searchFiles(
+  query: string,
+  opts: { page?: number; sort?: "score" | "timestamp" } = {},
+): Promise<FileResultsPage> {
+  const params = new URLSearchParams({ q: query });
+  if (opts.page && opts.page > 1) params.set("page", String(opts.page));
+  if (opts.sort === "timestamp") params.set("sort", "timestamp");
+  return request(`/slack/search/files?${params}`, {
+    label: "Couldn't search files",
+  });
+}
+
 /** Messages that mention you, newest first (Activity). */
 export function fetchActivity(): Promise<{ items: SearchResult[] }> {
   return request("/slack/activity", { label: "Couldn't load your mentions" });

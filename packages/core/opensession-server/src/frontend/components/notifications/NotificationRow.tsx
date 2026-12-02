@@ -20,6 +20,7 @@ import {
   INBOX_SWIPE_READ,
   INBOX_SWIPE_ROW,
 } from "../../lib/inbox-classes";
+import { AGENT_ICON_URL, AGENT_NAME } from "../../lib/brand";
 import { inboxLeadPerson } from "../../lib/inbox-lead";
 import { inboxTime } from "../../lib/inbox-time";
 import {
@@ -41,6 +42,7 @@ import {
   IconMessage,
   IconHeadphones,
   IconPeople,
+  IconRobot,
   IconUndo,
 } from "../icons";
 import { ListRow } from "../../ui/list-row";
@@ -93,6 +95,12 @@ const lead = stylex.create({
     borderRadius: radius.avatar,
     ["cornerShape"]: corner.squircle,
   },
+  // Someone else's bot wears a robot in a neutral tile in a face's place.
+  // The instance's own agent wears its picture instead (AGENT_ICON_URL).
+  bot: {
+    backgroundColor: color.rowChip,
+    color: color.dim,
+  },
 });
 
 const badgeTone = stylex.create({
@@ -120,13 +128,27 @@ function RowLead({ thread }: { thread: NotificationThread }) {
     <span className={INBOX_LEAD} aria-hidden="true">
       {person ? (
         <>
-          <UserAvatar
-            name={person.name}
-            login={person.login}
-            size={32}
-            edge={false}
-            xstyle={inboxAvatarCut}
-          />
+          {person.agent ? (
+            <UserAvatar
+              name={AGENT_NAME}
+              image={AGENT_ICON_URL}
+              size={32}
+              // The app icon's white half would melt into a light row.
+              xstyle={inboxAvatarCut}
+            />
+          ) : person.bot ? (
+            <span {...stylex.props(lead.tile, lead.bot, inboxAvatarCut)}>
+              <IconRobot size={20} />
+            </span>
+          ) : (
+            <UserAvatar
+              name={person.name}
+              login={person.login}
+              size={32}
+              edge={false}
+              xstyle={inboxAvatarCut}
+            />
+          )}
           <span {...stylex.props(lead.badge, badgeTone[tone])}>
             <Icon size={12} dense />
           </span>

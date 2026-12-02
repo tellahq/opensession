@@ -52,17 +52,17 @@ touches an in-process tool:
 | [`opensession-repos`](#opensession-repos) | 7 | interactive | Needs a session id. |
 | [`opensession-memory`](#opensession-memory) | 6 | interactive, automation | Needs a session id. |
 | [`opensession-web`](#opensession-web) | 4 | interactive, goal wake, automation | Needs a session id. Automations get it only when their MCP allowlist names it. |
-| [`opensession-portals`](#opensession-portals) | 9 | interactive | Needs a session id. |
+| [`opensession-portals`](#opensession-portals) | 9 | interactive | Needs a session id. Not in an Ask session: it runs commands in the checkout. |
 | [`opensession-desktop`](#opensession-desktop) | 8 | interactive | Needs a sandboxed session. |
 | [`opensession-walkthrough`](#opensession-walkthrough) | 2 | interactive | Needs a session id. |
 | [`opensession-slack`](#opensession-slack) | 1 | interactive | Needs a session id. |
-| [`opensession-scripts`](#opensession-scripts) | 3 | interactive | Needs a session id. |
+| [`opensession-scripts`](#opensession-scripts) | 3 | interactive | Needs a session id. Not in an Ask session: it runs commands in the checkout. |
 | [`opensession-gpu`](#opensession-gpu) | 4 | interactive | Needs a session id. |
 | [`opensession-local-files`](#opensession-local-files) | 1 | interactive | Needs a session id. |
 | [`opensession-local-folders`](#opensession-local-folders) | 10 | interactive | Needs a session id. |
 | [`opensession-plain-discussion`](#opensession-plain-discussion) | 3 | interactive | Only a session that answers a Plain discussion (plainDiscussionId): an Ask Sidekick session carries this server alone instead of the interactive set; an auto-triage session that reports into a discussion carries it beside the automation-bar set on its later turns. |
 | [`opensession-ask`](#opensession-ask) | 1 | interactive, Slack loop | Needs a session id. |
-| [`opensession-workflows`](#opensession-workflows) | 8 | interactive, automation | Automation runs get it ONLY with the human-set `workflows` flag. |
+| [`opensession-workflows`](#opensession-workflows) | 8 | interactive, automation | Automation runs get it ONLY with the human-set `workflows` flag. Not in an interactive Ask session: merge() lands write agents on its checkout. |
 | [`opensession-assets`](#opensession-assets) | 4 | interactive | Needs a session id. Works in read-only Ask mode — assets land outside the checkout. |
 | [`opensession-charts`](#opensession-charts) | 1 | interactive, automation | Needs a session id. Held to the automation bar: its only write is offloaded chart data into the calling session's own assets. |
 | [`opensession-html`](#opensession-html) | 2 | interactive | Needs a session id and Chrome on the host for previews and measuring. Interactive-only: its browser loads remote resources, through a proxy that reaches only public addresses. |
@@ -73,7 +73,8 @@ touches an in-process tool:
 | [`opensession-report`](#opensession-report) | 1 | automation | – |
 | [`opensession-databases`](#opensession-databases) | 8 | interactive, automation | Needs a session id. |
 | [`opensession-chartmogul`](#opensession-chartmogul) | 5 | interactive | Only once the instance has a ChartMogul API key (the ChartMogul page in Library connects one). |
-| [`opensession-roadmap`](#opensession-roadmap) | 11 | interactive | – |
+| [`opensession-mcp-analytics`](#opensession-mcp-analytics) | 3 | interactive | Only once the instance has a PostHog connection (the PostHog page in Library connects one). |
+| [`opensession-roadmap`](#opensession-roadmap) | 13 | interactive, automation | Automations get it only when their MCP allowlist names it, and then the automation build below. |
 | [`opensession-turn`](#opensession-turn) | 2 | automation | – |
 | [`opensession-health`](#opensession-health) | 1 | automation | – |
 | [`opensession-usage`](#opensession-usage) | 1 | interactive, automation | – |
@@ -82,7 +83,7 @@ touches an in-process tool:
 | [`opensession-github`](#opensession-github) | 4 | Slack loop | – |
 | [`opensession-goal-self`](#opensession-goal-self) | 6 | goal wake | Only on a session that carries a goalId. |
 
-41 servers, 207 tools.
+42 servers, 212 tools.
 
 ## opensession-sessions
 
@@ -785,7 +786,7 @@ Supervised HTTP/WebSocket services for this session's workspace.
 - **Source** `packages/core/opensession-server/src/server/portals-mcp.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
 - **Runs** interactive
-- **Condition** Needs a session id.
+- **Condition** Needs a session id. Not in an Ask session: it runs commands in the checkout.
 
 ### `start_simulator_portal`
 
@@ -941,7 +942,7 @@ Supervised script runs (migrations, backfills, long jobs) that survive restarts 
 - **Source** `packages/core/opensession-server/src/server/scripts-mcp.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
 - **Runs** interactive
-- **Condition** Needs a session id.
+- **Condition** Needs a session id. Not in an Ask session: it runs commands in the checkout.
 
 ### `start_script`
 
@@ -1127,7 +1128,7 @@ Deterministic agent fan-out from a model-authored script.
 - **Source** `packages/core/opensession-server/src/agents/slack/workflow-tools.ts`
 - **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`, `packages/core/opensession-server/src/server/automations.ts`
 - **Runs** interactive, automation
-- **Condition** Automation runs get it ONLY with the human-set `workflows` flag.
+- **Condition** Automation runs get it ONLY with the human-set `workflows` flag. Not in an interactive Ask session: merge() lands write agents on its checkout.
 - **Note** An automation's build passes its own mcpAllowlist + AUTOMATION_DENIED_TOOLS, so a script's mcp.* calls cannot widen the run's least-privilege surface. Same tools either way.
 
 ### `workflow_capabilities`
@@ -1470,14 +1471,43 @@ One ChartMogul customer in full: profile, MRR, ARR, status and their own MRR mov
 
 The plans ChartMogul knows, with their billing interval.
 
+## opensession-mcp-analytics
+
+Query the instance's PostHog project with HogQL and save charts to the PostHog page for the team.
+
+- **Source** `packages/core/opensession-server/src/server/mcp-analytics-mcp.ts`
+- **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
+- **Runs** interactive
+- **Condition** Only once the instance has a PostHog connection (the PostHog page in Library connects one).
+- **Note** Queries are read-only HogQL with the instance key, which the agent never sees. Saved charts land on the PostHog page; people add them to its dashboard. Interactive-only because product analytics are company data.
+
+### `mcp_analytics_query`
+
+`mcp__opensession-mcp-analytics__mcp_analytics_query` · input: `query` (string, required), `range` ("24h" | "7d" | "30d")
+
+Run one read-only HogQL query against the instance's PostHog project and get columns and rows back (at most 500). HogQL (PostHog's SQL). MCP tool calls are the {event} events ($mcp_tool_call); useful properties: $mcp_tool_name, $mcp_is_error ('true'/'false', compare with toString), $mcp_error_type, $mcp_duration_ms, $mcp_client_name, $session_id. Bind {since} for the start of the page's range (timestamp >= toDateTime({since}, 'UTC')) and {bucket} for its bucket in seconds (toStartOfInterval(timestamp, toIntervalSecond({bucket}))), so the chart follows the range picker.
+
+### `mcp_analytics_list_charts`
+
+`mcp__opensession-mcp-analytics__mcp_analytics_list_charts` · input: none
+
+The charts on the PostHog page (Library → PostHog): the standard ones and those teammates' sessions saved, with their queries. Read it before saving a chart, so you build on one instead of adding a copy.
+
+### `mcp_analytics_save_chart`
+
+`mcp__opensession-mcp-analytics__mcp_analytics_save_chart` · input: `title` (string, required), `description` (string), `kind` ("line" | "bar" | "table", required), `format` ("number" | "percent" | "duration_ms"), `query` (string, required)
+
+Save a chart to the PostHog page (Library → PostHog → Charts) for the whole team. Its query runs live over whatever range the page shows. kind line: first column the time bucket, every other column a numeric series. kind bar: first column a name, second the value that sizes the bar, more columns shown beside it; order and limit the rows yourself. kind table: rows as they come. Run the query with mcp_analytics_query first. The chart is checked by running it once. People add a chart to the dashboard from the page, so tell them it is there. HogQL (PostHog's SQL). MCP tool calls are the {event} events ($mcp_tool_call); useful properties: $mcp_tool_name, $mcp_is_error ('true'/'false', compare with toString), $mcp_error_type, $mcp_duration_ms, $mcp_client_name, $session_id. Bind {since} for the start of the page's range (timestamp >= toDateTime({since}, 'UTC')) and {bucket} for its bucket in seconds (toStartOfInterval(timestamp, toIntervalSecond({bucket}))), so the chart follows the range picker.
+
 ## opensession-roadmap
 
 The company roadmap: direction, initiatives on Now, Next and Later, and ideas with the customer and team evidence behind them.
 
 - **Source** `packages/core/opensession-server/src/agents/slack/roadmap-tools.ts`
-- **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`
-- **Runs** interactive
-- **Note** Interactive-only: it writes the shared company plan, so untrusted automation input does not get to change it. Workflow scripts may read it and file ideas, nothing else.
+- **Wired in** `packages/core/opensession-server/src/server/interactive-mcp.ts`, `packages/core/opensession-server/src/server/automations.ts`
+- **Runs** interactive, automation
+- **Condition** Automations get it only when their MCP allowlist names it, and then the automation build below.
+- **Note** It writes the shared company plan, so an automation's build cannot change a direction, an initiative's shape or a product: it reads the plan and meeting notes, files ideas, links work and posts progress. Workflow scripts may read it and file ideas, nothing else.
 
 ### `get_roadmap`
 
@@ -1508,6 +1538,18 @@ File a customer wish or product idea on the roadmap, with the evidence behind it
 `mcp__opensession-roadmap__update_idea` · input: `idea_id` (string, required), `title` (string), `problem` (string), `status` ("new" | "planned" | "dismissed"), `product` (string), `initiative_id` (string)
 
 Change an idea: plan it into an initiative, dismiss it, reopen it, move it to another product, or fix its title or problem. Only when the person asks.
+
+### `recent_meetings`
+
+`mcp__opensession-roadmap__recent_meetings` · input: `days` (number), `limit` (number)
+
+List the team's recent meeting and huddle notes, newest first: date, title, where it ran, who was there, and the gist. Read one with get_meeting_notes. Decisions and plans made in meetings are what keeps the roadmap current.
+
+### `get_meeting_notes`
+
+`mcp__opensession-roadmap__get_meeting_notes` · input: `meeting_id` (string, required)
+
+One meeting's notes: the summary with its decisions and action items. Not the transcript.
 
 ### `link_work`
 
@@ -1544,6 +1586,10 @@ Replace a direction: the company's, or one product's. A few short paragraphs (Ma
 `mcp__opensession-roadmap__save_product` · input: `product` (string), `name` (string), `repos` (string[])
 
 Add a product to the roadmap, or change one: its name and the registered repositories that belong to it (sessions in those repositories read its plan). Only when the person asks.
+
+### Variant · automation opted in by its allowlist (reads, meetings, suggest_idea, link_work, post_initiative_update)
+
+Built for: automation. 8 tools, without `update_idea`, `create_initiative`, `update_initiative`, `set_direction`, `save_product`.
 
 ## opensession-turn
 

@@ -30,8 +30,7 @@ import { TranscriptVideo } from "./media/TranscriptVideo";
 import { CopyCheck, useCopy } from "../ui/copy";
 import { BASE_PATH } from "../lib/base";
 import { resolveEntryImageSrc } from "../lib/osBlob";
-import { attachmentKind } from "../lib/images";
-import { FileBadge } from "./FileChips";
+import { extBadge, isPlayableVideo } from "../lib/images";
 import { useOpenAsset, useOpenAssetPaths } from "../lib/open-asset";
 import { assetPathForMediaSrc } from "../lib/asset-preview";
 import { fullTime, shortTime } from "../lib/time";
@@ -83,6 +82,7 @@ import {
   transcriptRail,
 } from "../lib/transcript.stylex";
 import { focusStyles } from "../ui/focus-styles";
+import { answerMarker, messageMarker } from "../ui/markers.stylex";
 import {
   color,
   controlHeight,
@@ -237,6 +237,43 @@ const styles = stylex.create({
     alignItems: "center",
     gap: space.s4,
   },
+  /** A settled message's row waits for the message's hover, as ChatGPT's
+   *  does: the transcript reads as the conversation, not a toolbar under
+   *  every turn. Keyboard focus and an open menu keep it up; touch screens,
+   *  which cannot hover, always show it. */
+  metaReveal: {
+    transitionProperty: "opacity",
+    transitionTimingFunction: motion.ease,
+    // Shown on a resting pointer only, so a sweep across the transcript
+    // does not flash every row it crosses; it leaves a step slower.
+    transitionDuration: {
+      default: motion.standard,
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: motion.standard,
+        [media.hover]: motion.micro,
+      },
+    },
+    transitionDelay: {
+      default: "0s",
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: "0s",
+        [media.hover]: motion.hoverIntent,
+      },
+    },
+    // ui-audit-keep: a message's actions show with the message's hover, as in ChatGPT; touch always shows them.
+    opacity: {
+      default: 0,
+      [media.touch]: 1,
+      // On the row itself: a `:has()` in an ancestor's condition restyles
+      // the whole page on every DOM change (styles/has-selectors.test.ts).
+      ":has(:focus-visible)": 1,
+      ":has([data-popup-open])": 1,
+      [stylex.when.ancestor(":hover", messageMarker)]: {
+        default: 0,
+        [media.hover]: 1,
+      },
+    },
+  },
   /** The real time, on hover-capable pointers only. */
   metaTime: {
     marginRight: space.s4,
@@ -245,7 +282,7 @@ const styles = stylex.create({
     fontWeight: weight.medium,
     lineHeight: leading.none,
     whiteSpace: "nowrap",
-    color: color.faint,
+    color: tint.faint75,
     userSelect: "none",
     "::selection": { backgroundColor: transcriptColor.selectionMask },
   },
@@ -1109,9 +1146,10 @@ function BubbleMoreMenu({
  * An unsent message shows only its edit and delete: there is nothing yet to
  * react to, comment on, copy a link to, or send again.
  *
- * The row is always shown, the same as the one under an assistant reply: an
- * action you have to hover to find is one you do not know is there. The time
- * is shown on hover-capable pointers only. The row is absolutely positioned:
+ * The row shows with the message's hover, the same as the one under an
+ * assistant reply; touch screens always show it. An unsent message's edit and
+ * delete stay up: they are its state, not quiet actions. The row is
+ * absolutely positioned:
  * nothing here may change a block's height, or the virtual transcript's
  * measured rows would resize and jump the scroll. The ::selection
  * mask is the same WebKit fix as the label's: a drag-select sweeping past
@@ -1148,7 +1186,7 @@ function BubbleMeta({
   const label = ts ? fullTime(ts) : "";
   if (!onEdit && !copy && !linkEntryId && !label && !message) return null;
   return (
-    <div {...stylex.props(styles.metaRow)}>
+    <div {...stylex.props(styles.metaRow, styles.metaReveal)}>
       {/* First, so the icons stay one unbroken group after it. */}
       {label && (
         <span {...stylex.props(msgStyles.time, styles.metaTime)}>{label}</span>
@@ -1312,7 +1350,8 @@ export function EntryVideos({
   );
 }
 
-/** Non-media attachments on a user turn — download chips (served via <base>/media). */
+/** Files on a user turn: videos as players, the rest as download chips
+ *  (served via <base>/media). */
 function EntryFiles({
   files,
   right,
@@ -1321,26 +1360,36 @@ function EntryFiles({
   right?: boolean;
 }) {
   if (!files || files.length === 0) return null;
+  // A video plays in the chat's own player, like one the agent shows; every
+  // other file is a download chip.
+  const videos = files.filter((f) => isPlayableVideo(f.name));
+  const rest = files.filter((f) => !isPlayableVideo(f.name));
   return (
-    <div {...stylex.props(msgStyles.media, right && styles.mediaEnd)}>
-      {files.map((f, i) => (
-        <a
-          key={i}
-          {...stylex.props(fileChip.card, fileChip.link)}
-          href={`/media?path=${encodeURIComponent(f.path)}`}
-          download={f.name}
-          title={f.name}
-        >
-          <FileBadge name={f.name} path={f.path} />
-          <span {...stylex.props(fileChip.meta)}>
-            <span {...stylex.props(fileChip.name)}>{f.name}</span>
-            <span {...stylex.props(fileChip.sub)}>
-              {attachmentKind(f.name)}
-            </span>
-          </span>
-        </a>
-      ))}
-    </div>
+    <>
+      <EntryVideos
+        videos={videos.map((f) => `/media?path=${encodeURIComponent(f.path)}`)}
+        right={right}
+      />
+      {rest.length > 0 && (
+        <div {...stylex.props(msgStyles.media, right && styles.mediaEnd)}>
+          {rest.map((f, i) => (
+            <a
+              key={i}
+              {...stylex.props(fileChip.card, fileChip.link)}
+              href={`/media?path=${encodeURIComponent(f.path)}`}
+              download={f.name}
+              title={f.name}
+            >
+              <span {...stylex.props(fileChip.badge)}>{extBadge(f.name)}</span>
+              <span {...stylex.props(fileChip.meta)}>
+                <span {...stylex.props(fileChip.name)}>{f.name}</span>
+                <span {...stylex.props(fileChip.sub)}>Attachment</span>
+              </span>
+            </a>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -1650,6 +1699,7 @@ export const MessageBubble = function MessageBubble({
             // the durable row, the phone timeline must not grow underneath it.
             styles.personTurn,
             pendingDelivery && styles.pending,
+            messageMarker,
           ],
           cn("msg msg-user", enterClass),
         )}
@@ -1764,7 +1814,13 @@ export const MessageBubble = function MessageBubble({
   return (
     <div
       {...sx(
-        [msgStyles.row, step ? msgStyles.rowStep : msgStyles.rowTurn],
+        // answerMarker: inside a fold the answer's TurnFooter is the next
+        // sibling and shows with this hover.
+        [
+          msgStyles.row,
+          step ? msgStyles.rowStep : msgStyles.rowTurn,
+          answerMarker,
+        ],
         cn("msg", enterClass),
       )}
       data-eid={e.id}

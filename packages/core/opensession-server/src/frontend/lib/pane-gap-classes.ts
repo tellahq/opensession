@@ -12,10 +12,20 @@
  */
 import * as stylex from "@stylexjs/stylex";
 import { appBodyMarker } from "../ui/markers.stylex";
-import { color, layer, space } from "../ui/tokens.stylex";
+import { color, layer, media, motion, space } from "../ui/tokens.stylex";
 import { workspaceMedia } from "./workspace.stylex";
 import { paneScale, splitScale } from "./shell.stylex";
 import { panelGapScale } from "./pane-gap.stylex";
+
+/** The side panel's edge is being dragged (useSidePanel sets the class on
+ *  <body>, which React never renders). */
+const RESIZING = ":is(body.resizing-panel *)";
+/** `value` under the pointer and for the whole drag, `rest` otherwise. */
+const lit = <T>(rest: T, value: T) => ({
+  default: rest,
+  ":hover": { default: null, [media.hover]: value },
+  [RESIZING]: value,
+});
 
 export const paneGapStyles = stylex.create({
   /**
@@ -105,5 +115,35 @@ export const paneGapStyles = stylex.create({
     bottom: 0,
     "--split-tl": panelGapScale.sideTopLeft,
     boxShadow: splitScale.edges,
+  },
+  /**
+   * The side panel's drag handle in the new layout: the gap itself, as a
+   * split is dragged by its divider. The grab strip spills 4px over both
+   * pages, so the middle of the gap is the middle of what takes the press,
+   * and it runs the whole height of the workspace. From the row's bottom
+   * line down a line lights in the accent down the gap's middle under the
+   * pointer, and stays lit for the whole drag wherever the pointer goes.
+   * Where the gap is cut out of the panel (see-through chrome) the cut
+   * leaves that line standing (`--panel-hole-line`, WORKSPACE_SHELL).
+   */
+  panelGapHandle: {
+    pointerEvents: "auto",
+    position: "absolute",
+    insetBlock: 0,
+    insetInline: `calc(-1 * ${space.s4})`,
+    cursor: "col-resize",
+    touchAction: "none",
+    "::after": {
+      content: '""',
+      position: "absolute",
+      top: paneScale.rowLine,
+      bottom: 0,
+      left: panelGapScale.handleLineCenter,
+      width: panelGapScale.handleLine,
+      backgroundColor: lit(color.transparent, color.accent),
+      transitionProperty: "background-color",
+      transitionDuration: motion.micro,
+      transitionTimingFunction: motion.ease,
+    },
   },
 });

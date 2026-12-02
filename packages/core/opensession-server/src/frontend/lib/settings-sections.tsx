@@ -41,7 +41,9 @@ export type ToolSectionKey = "automations" | "goals" | "security";
 /** Listed in nav order (SECTIONS below). */
 export type SettingsSectionKey =
   | "myAccounts"
+  | "accounts"
   | "keychain"
+  | "workspaceConnections"
   | "preferences"
   | "appearance"
   | "notifications"
@@ -112,9 +114,19 @@ interface SettingsSection {
   /** The organization's to change, so only an Owner or Admin sees it
    *  (server/roles.ts; routes/admin-gate.ts refuses a Member's writes). */
   adminOnly?: true;
+  /** With `page`: a page of its own, opened from a row on `page` rather
+   *  than shown on it. The nav still lights `page` while it is open. */
+  subpage?: true;
 }
 
 export const SECTIONS: SettingsSection[] = [
+  {
+    key: "preferences",
+    label: "Preferences",
+    scope: "personal",
+    icon: <IconSliders />,
+    tone: "indigo",
+  },
   {
     key: "myAccounts",
     label: "Account",
@@ -122,16 +134,9 @@ export const SECTIONS: SettingsSection[] = [
     icon: <IconUser />,
     tone: "sky",
   },
-  {
-    key: "keychain",
-    label: "Keychain",
-    scope: "personal",
-    page: "myAccounts",
-    icon: <IconKey />,
-    tone: "orange",
-  },
-  // Yours first (the accounts sessions use as you), then the workspace's
-  // apps and servers: one page for every sign-in (YourAccounts.tsx).
+  // Connections: every way a session reaches something outside, in three
+  // parts. Yours first (the accounts sessions use as you, then the logins
+  // and keys they may borrow from you), then what the whole workspace shares.
   {
     key: "connections",
     label: "Connections",
@@ -140,11 +145,29 @@ export const SECTIONS: SettingsSection[] = [
     tone: "teal",
   },
   {
-    key: "preferences",
-    label: "Preferences",
+    key: "accounts",
+    label: "Your accounts",
     scope: "personal",
-    icon: <IconSliders />,
-    tone: "indigo",
+    page: "connections",
+    icon: <IconUser />,
+    tone: "sky",
+  },
+  {
+    key: "keychain",
+    label: "Keychain",
+    scope: "personal",
+    page: "connections",
+    icon: <IconKey />,
+    tone: "orange",
+  },
+  {
+    key: "workspaceConnections",
+    label: "Workspace apps and servers",
+    scope: "personal",
+    page: "connections",
+    adminOnly: true,
+    icon: <IconHome />,
+    tone: "gray",
   },
   {
     key: "appearance",
@@ -165,6 +188,7 @@ export const SECTIONS: SettingsSection[] = [
     label: "Shortcuts",
     scope: "personal",
     page: "preferences",
+    subpage: true,
     icon: <IconKeyboard />,
     tone: "gray",
   },
@@ -196,7 +220,6 @@ export const SECTIONS: SettingsSection[] = [
     scope: "organization",
     icon: <IconProviders />,
     tone: "pink",
-    adminOnly: true,
   },
   {
     key: "library",
@@ -318,7 +341,11 @@ export const SECTIONS: SettingsSection[] = [
 ];
 
 /** Pages that only hold parts, with no panel of their own. */
-const PART_ONLY_PAGES = new Set<SettingsSectionKey>(["machines", "server"]);
+const PART_ONLY_PAGES = new Set<SettingsSectionKey>([
+  "machines",
+  "server",
+  "connections",
+]);
 
 /** The page a section shows on: its own, or the one it is a part of. */
 export function pageOf(key: SettingsSectionKey): SettingsSectionKey {
@@ -338,10 +365,18 @@ export function isAdminOnlySection(key: SettingsSectionKey): boolean {
 export function pageParts(page: SettingsSectionKey): SettingsSectionKey[] {
   return [
     ...(PART_ONLY_PAGES.has(page) ? [] : [page]),
-    ...SECTIONS.filter((entry) => entry.page === page).map(
+    ...SECTIONS.filter((entry) => entry.page === page && !entry.subpage).map(
       (entry) => entry.key,
     ),
   ];
+}
+
+/** The page that renders for a section: a sub-page is its own, a part
+ *  renders as its page. */
+export function shownPage(key: SettingsSectionKey): SettingsSectionKey {
+  return SECTIONS.find((entry) => entry.key === key)?.subpage
+    ? key
+    : pageOf(key);
 }
 
 /** Palette icons are drawn a size up from the nav's, so the element stored in

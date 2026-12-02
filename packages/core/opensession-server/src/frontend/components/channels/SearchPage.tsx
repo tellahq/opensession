@@ -24,10 +24,22 @@ import {
   hasSearchToken,
   SEARCH_DATES,
   searchDateOf,
+  searchFromOf,
+  searchInOf,
+  splitSearchQuery,
+  searchLabel,
+  hasSearchFilters,
+  withoutSearchFilters,
+  joinSearchQuery,
+  withSearchIn,
+  withSearchFrom,
   toggleSearchToken,
   withSearchDate,
 } from "../../lib/channel-search";
 import { Menu } from "../../ui/menu";
+import { Combobox } from "../../ui/combobox";
+import { fetchSlackUsers } from "../../lib/api/shipped-changes";
+import type { SlackMentionUser } from "../../../shared/slack-mentions";
 import { jumpKey, requestJump } from "../../lib/channel-jump";
 import { errorMessage } from "../../lib/error-message";
 import {
@@ -47,6 +59,8 @@ import {
   useRecentSearches,
 } from "../../lib/channel-recent-searches";
 import { ChannelMessageRow } from "./ChannelMessageRow";
+import { FileSearchResults } from "./FileSearchResults";
+import { UnderlineTabs } from "../../ui/tabs";
 import { ConversationGlyph } from "./ConversationList";
 
 type Navigate = (route: Route, opts?: { replace?: boolean }) => void;
@@ -77,17 +91,37 @@ export function SearchPage({
   query?: string;
   navigate: Navigate;
 }) {
-  const [draft, setDraft] = useState(query ?? "");
+  // The field holds the words; a person or channel picked from a chip
+  // stays on the chip, and joins the words again on search.
+  const parts = splitSearchQuery(query ?? "");
+  const [draft, setDraft] = useState(parts.text);
   const [sort, setSort] = useState<Sort>("score");
+  // Slack's Messages and Files tabs over the same words and filters.
+  const [kind, setKind] = useState<"messages" | "files">("messages");
   const [pages, setPages] = useState<SearchResultsPage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const { payload } = useSlackConversations();
   const recent = useRecentSearches();
+  // Names for the people a past search kept to, loaded only when one did.
+  const [people, setPeople] = useState<SlackMentionUser[]>([]);
+  const recentFrom = recent.some((past) => past.includes("from:<@"));
+  useEffect(() => {
+    if (recentFrom) void fetchSlackUsers().then(setPeople);
+  }, [recentFrom]);
+  const pastLabel = (past: string) =>
+    searchLabel(
+      past,
+      (id) => payload?.conversations.find((c) => c.id === id)?.name,
+      (id) => {
+        const person = people.find((p) => p.id === id);
+        return person?.realName || person?.name;
+      },
+    );
 
   useEffect(() => {
-    setDraft(query ?? "");
+    setDraft(splitSearchQuery(query ?? "").text);
   }, [query]);
 
   useEffect(() => {
@@ -95,6 +129,7 @@ export function SearchPage({
     setError(null);
     if (!query) return;
     rememberSearch(query);
+    if (kind === "files") return;
     let alive = true;
     setLoading(true);
     void searchMessages(query, { sort })
@@ -104,7 +139,7 @@ export function SearchPage({
     return () => {
       alive = false;
     };
-  }, [query, sort, reloadKey]);
+  }, [query, sort, kind, reloadKey]);
 
   const last = pages.at(-1);
   const results = pages.flatMap((page) => page.results);
@@ -134,7 +169,7 @@ export function SearchPage({
       {...stylex.props(styles.filters)}
       onSubmit={(event) => {
         event.preventDefault();
-        const next = draft.trim();
+        const next = joinSearchQuery(draft, parts.filters);
         if (next)
           navigate(
             { view: "channels", page: "search", query: next },
@@ -198,7 +233,9 @@ export function SearchPage({
               }
             >
               {CLOCK_GLYPH}
-              <span {...stylex.props(styles.recentText)}>{past}</span>
+              <span {...stylex.props(styles.recentText)}>
+                {pastLabel(past)}
+              </span>
             </ListRow>
           ))}
         </section>
@@ -220,7 +257,21 @@ export function SearchPage({
           }
         />
       )}
-      {!query ? null : loading && !results.length ? (
+      {query && (
+        <UnderlineTabs.Root
+          label="Search results"
+          value={kind}
+          onValueChange={(value) =>
+            setKind(value === "files" ? "files" : "messages")
+          }
+        >
+          <UnderlineTabs.Tab value="messages">Messages</UnderlineTabs.Tab>
+          <UnderlineTabs.Tab value="files">Files</UnderlineTabs.Tab>
+        </UnderlineTabs.Root>
+      )}
+      {!query ? null : kind === "files" ? (
+        <FileSearchResults query={query} sort={sort} />
+      ) : loading && !results.length ? (
         <LoadingState xstyle={channelState.pad48} />
       ) : error && !results.length ? (
         <InlineAlert
@@ -345,6 +396,8 @@ function SearchFilters({
           </Menu.RadioGroup>
         </Menu.Popup>
       </Menu.Root>
+      <InFilter query={query} onChange={onChange} />
+      <FromFilter query={query} onChange={onChange} />
       {TOGGLES.map(({ token, label }) => {
         const on = hasSearchToken(query, token);
         return (
@@ -361,7 +414,151 @@ function SearchFilters({
           </Button>
         );
       })}
+      {hasSearchFilters(query) && !!withoutSearchFilters(query) && (
+        <Button
+          variant="ghost"
+          size="md"
+          xstyle={styles.chip}
+          onClick={() => onChange(withoutSearchFilters(query))}
+        >
+          Clear filters
+        </Button>
+      )}
     </div>
+  );
+}
+
+/** Every conversation, as the In list's first row. */
+const EVERYWHERE = { id: "", name: "Anywhere" };
+
+/** Slack's In filter: one channel's messages, picked from the channels you
+ *  are in. Slack's search takes `in:` for channels, not DMs. */
+function InFilter({
+  query,
+  onChange,
+}: {
+  query: string;
+  onChange: (query: string) => void;
+}) {
+  const { payload } = useSlackConversations();
+  const channels = (payload?.conversations ?? [])
+    .filter((c) => c.kind === "channel" || c.kind === "private")
+    .map((c) => ({ id: c.id, name: c.name }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const scope = searchInOf(query);
+  const picked = scope
+    ? channels.find((c) =>
+        "id" in scope ? c.id === scope.id : c.name.toLowerCase() === scope.name,
+      )
+    : undefined;
+  const label = picked
+    ? `#${picked.name}`
+    : scope && "name" in scope
+      ? `#${scope.name}`
+      : "a channel";
+  return (
+    <Combobox.Root
+      items={[EVERYWHERE, ...channels]}
+      value={picked ?? EVERYWHERE}
+      autoHighlight
+      itemToStringLabel={(channel: { id: string; name: string }) =>
+        channel.name
+      }
+      isItemEqualToValue={(item, current) => item.id === current.id}
+      onValueChange={(next) => {
+        if (next) onChange(withSearchIn(query, next.id || null));
+      }}
+    >
+      <Combobox.ButtonTrigger
+        render={
+          <Button
+            variant="soft"
+            size="md"
+            icon={scope ? ON_GLYPH : undefined}
+            caret
+            data-on={scope ? "" : undefined}
+            aria-label={scope ? `In, ${label}` : "In"}
+            xstyle={styles.chip}
+          />
+        }
+      >
+        {scope ? `In ${label}` : "In"}
+      </Combobox.ButtonTrigger>
+      <Combobox.Popup
+        searchPlaceholder="Find a channel"
+        searchLabel="Find a channel"
+        emptyText="No channel matches"
+      >
+        {(channel: { id: string; name: string }) => (
+          <Combobox.Item key={channel.id || "anywhere"} value={channel}>
+            {channel.id ? `#${channel.name}` : channel.name}
+          </Combobox.Item>
+        )}
+      </Combobox.Popup>
+    </Combobox.Root>
+  );
+}
+
+/** Anyone, as the From list's first row. */
+const ANYONE: SlackMentionUser = { id: "", name: "Anyone" };
+
+/** Slack's From filter: one person's messages, picked from a list that
+ *  narrows as you type. */
+function FromFilter({
+  query,
+  onChange,
+}: {
+  query: string;
+  onChange: (query: string) => void;
+}) {
+  const [people, setPeople] = useState<SlackMentionUser[]>([]);
+  useEffect(() => {
+    void fetchSlackUsers().then(setPeople);
+  }, []);
+  const fromId = searchFromOf(query);
+  const from = fromId ? people.find((p) => p.id === fromId) : undefined;
+  const fromLabel = fromId ? (from?.realName ?? from?.name ?? "Someone") : "";
+  const items = [ANYONE, ...people];
+  return (
+    <Combobox.Root
+      items={items}
+      value={from ?? ANYONE}
+      autoHighlight
+      itemToStringLabel={(person: SlackMentionUser) =>
+        person.realName ? `${person.realName} ${person.name}` : person.name
+      }
+      isItemEqualToValue={(item, current) => item.id === current.id}
+      onValueChange={(next) => {
+        if (next) onChange(withSearchFrom(query, next.id || null));
+      }}
+    >
+      <Combobox.ButtonTrigger
+        render={
+          <Button
+            variant="soft"
+            size="md"
+            icon={fromId ? ON_GLYPH : undefined}
+            caret
+            data-on={fromId ? "" : undefined}
+            aria-label={fromId ? `From, ${fromLabel}` : "From"}
+            xstyle={styles.chip}
+          />
+        }
+      >
+        {fromId ? `From ${fromLabel}` : "From"}
+      </Combobox.ButtonTrigger>
+      <Combobox.Popup
+        searchPlaceholder="Find a person"
+        searchLabel="Find a person"
+        emptyText="No one matches"
+      >
+        {(person: SlackMentionUser) => (
+          <Combobox.Item key={person.id || "anyone"} value={person}>
+            {person.realName || person.name}
+          </Combobox.Item>
+        )}
+      </Combobox.Popup>
+    </Combobox.Root>
   );
 }
 

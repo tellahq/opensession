@@ -206,6 +206,12 @@ export const INTERNAL_MCP_CAPABILITIES = {
     guidance:
       "Answer revenue, churn and customer questions from ChartMogul: chartmogul_metrics for trends, chartmogul_activities for who moved, chartmogul_customer for one account.",
   },
+  "opensession-mcp-analytics": {
+    summary:
+      "Query the instance's PostHog project with HogQL and save charts to the PostHog page for the team.",
+    guidance:
+      "Query MCP tool calls in PostHog with mcp_analytics_query; save a chart worth keeping with mcp_analytics_save_chart.",
+  },
   "opensession-roadmap": {
     summary:
       "The company roadmap: direction, initiatives on Now, Next and Later, and ideas with the customer and team evidence behind them.",

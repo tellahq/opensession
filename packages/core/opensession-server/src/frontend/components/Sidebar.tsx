@@ -271,6 +271,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     databasesActive,
     analyticsActive,
     chartmogulActive,
+    mcpAnalyticsActive,
     meetingsActive,
     roadmapActive,
     showDraftRow,
@@ -282,6 +283,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     needsYouActive,
     place,
     toolPage,
+    libraryHomeActive = false,
     channelId,
     supportThreadId,
     onUnreadChatsChange,
@@ -1071,6 +1073,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
     databasesActive,
     analyticsActive,
     chartmogulActive,
+    mcpAnalyticsActive,
     meetingsActive,
     roadmapActive,
     isPhone,
@@ -1511,7 +1514,7 @@ export const Sidebar = React.forwardRef<SidebarHandle, Props>(function Sidebar(
   // and Support list their own conversations (below). Team adds the teammates who used to
   // trail your sessions, and Library the automation runs.
   const placeGroups = place
-    ? placeNavGroups(place, allTools, navigation, toolPage)
+    ? placeNavGroups(place, allTools, navigation, toolPage, libraryHomeActive)
     : null;
   const listsSessions = !placeGroups;
   const listsTeam = !place || place === "team";

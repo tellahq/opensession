@@ -348,6 +348,39 @@ describe("instance general settings", () => {
     ).toBe(404);
   });
 
+  test("the agent picture defaults to the app icon until one is uploaded", async () => {
+    await seed();
+    const before = await handleInstanceSettingsRoutes(
+      context("/api/settings/identity", "GET", { login: "ada" }),
+    );
+    expect((await before?.json()).agentIconUrl).toBeNull();
+    const bundled = await handleStaticAssetsRoutes(context("/agent-icon.png"));
+    expect(bundled?.status).toBe(200);
+    expect(bundled?.headers.get("Content-Type")).toBe("image/png");
+
+    const bytes = squarePngHeader();
+    const upload = await handleInstanceSettingsRoutes(
+      context("/api/settings/identity/icon", "POST", { login: "ada", bytes }),
+    );
+    expect(upload?.status).toBe(200);
+    expect((await upload?.json()).agentIconUrl).toMatch(
+      /^\/agent-icon\.png\?v=[a-f0-9]{12}$/,
+    );
+    const asset = await handleStaticAssetsRoutes(context("/agent-icon.png"));
+    expect(Array.from(new Uint8Array(await asset!.arrayBuffer()))).toEqual(
+      Array.from(bytes),
+    );
+
+    const removed = await handleInstanceSettingsRoutes(
+      context("/api/settings/identity/icon", "DELETE", { login: "ada" }),
+    );
+    expect((await removed?.json()).agentIconUrl).toBeNull();
+    const after = await handleStaticAssetsRoutes(context("/agent-icon.png"));
+    expect(Array.from(new Uint8Array(await after!.arrayBuffer()))).not.toEqual(
+      Array.from(bytes),
+    );
+  });
+
   test("rejects non-square or oversized icon dimensions", async () => {
     await seed();
     const bytes = squarePngHeader(4096);

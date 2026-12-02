@@ -25,6 +25,7 @@ import {
 import { trimIconMargin } from "../png-trim";
 import { resolveRepoIcon } from "../repo-appearance";
 import {
+  agentIconBytes,
   organizationIconBytes,
   organizationIconRevision,
 } from "../organization-settings";
@@ -214,6 +215,25 @@ export async function handleStaticAssetsRoutes(
         "Cache-Control": pwaSize
           ? "no-cache"
           : "public, max-age=3600, must-revalidate",
+      },
+    });
+  }
+
+  // How the agent's own GitHub bot is drawn: the picture set in Settings, else
+  // the bundled app icon trimmed to its tile. Clients address it with the
+  // revision from the instance blob, so either answer may be cached.
+  if (path === "/agent-icon.png" && req.method === "GET") {
+    const bytes = await agentIconBytes();
+    if (!bytes) {
+      return (
+        (await localIcon(macAppIcon.sourcePath, macAppIcon.name)) ??
+        new Response("Not found", { status: 404 })
+      );
+    }
+    return new Response(bytes.slice().buffer as ArrayBuffer, {
+      headers: {
+        "Content-Type": "image/png",
+        "Cache-Control": "public, max-age=3600, must-revalidate",
       },
     });
   }

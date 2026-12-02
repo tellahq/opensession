@@ -822,7 +822,7 @@ describe("TranscriptBlocks compact tool runs", () => {
     setTurnPrefs(null);
     // The duration leads the row, right before the copy button.
     const footerDuration =
-      /TurnFooter__styles.duration"[^>]*>3s<\/span><div[^>]*><button[^>]*aria-label="Copy message"/;
+      /TurnFooter__styles.duration[^"]*"[^>]*>3s<\/span><div[^>]*><button[^>]*aria-label="Copy message"/;
     const answer: TranscriptEntry = {
       id: "answer",
       type: "assistant",

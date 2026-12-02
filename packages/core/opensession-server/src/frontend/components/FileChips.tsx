@@ -12,6 +12,7 @@ import { media } from "../ui/tokens.stylex";
 import { fileChip, FileChipRemove } from "../ui/file-chip";
 import { SkeletonBar } from "../ui/state";
 import { IconPlay } from "./icons";
+import { VideoThumb } from "./ImageThumbs";
 import {
   color,
   motion,
@@ -33,6 +34,8 @@ const styles = stylex.create({
     animationIterationCount: "infinite",
   },
   clip: { overflow: "hidden" },
+  /** Video tiles stand taller than chips; keep the chips on their middle. */
+  rowCentered: { alignItems: "center" },
   badgeLoading: { backgroundColor: color.hover },
   badgeUploading: { opacity: opacity.glyphMuted },
   numeric: { fontVariantNumeric: "tabular-nums" },
@@ -163,27 +166,37 @@ export function FileChips({
     );
   };
   return (
-    <div {...stylex.props(fileChip.row)}>
-      {files.map((f, i) => (
-        <div
-          key={i}
-          {...stylex.props(fileChip.card, fileChip.removable)}
-          title={f.name}
-        >
-          <FileBadge name={f.name} path={f.path} type={f.type} />
-          <span {...stylex.props(fileChip.meta)}>
-            <span {...stylex.props(fileChip.name)}>{f.name}</span>
-            <span {...stylex.props(fileChip.sub)}>
-              {attachmentKind(f.name, f.type)}
-            </span>
-          </span>
-          <FileChipRemove
-            label="Remove file"
-            onClick={() => onRemove(i)}
+    <div {...stylex.props(fileChip.row, styles.rowCentered)}>
+      {files.map((f, i) =>
+        // A video that has landed shows like an image: a frame of it.
+        f.path && isPlayableVideo(f.name, f.type) ? (
+          <VideoThumb
+            key={i}
+            src={`/media?path=${encodeURIComponent(f.path)}`}
+            onRemove={() => onRemove(i)}
             disabled={disabled}
           />
-        </div>
-      ))}
+        ) : (
+          <div
+            key={i}
+            {...stylex.props(fileChip.card, fileChip.removable)}
+            title={f.name}
+          >
+            <FileBadge name={f.name} path={f.path} type={f.type} />
+            <span {...stylex.props(fileChip.meta)}>
+              <span {...stylex.props(fileChip.name)}>{f.name}</span>
+              <span {...stylex.props(fileChip.sub)}>
+                {attachmentKind(f.name, f.type)}
+              </span>
+            </span>
+            <FileChipRemove
+              label="Remove file"
+              onClick={() => onRemove(i)}
+              disabled={disabled}
+            />
+          </div>
+        ),
+      )}
       {/* The card it will become, named from the start: the badge and name
           are known the moment you pick the file, and a multi-gigabyte upload
           is minutes of waiting that should say how far along it is. The bar

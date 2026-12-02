@@ -39,13 +39,13 @@ import {
  *    a fill over the plain tab's fill; `tabClass` returns exactly one background
  *    per state, from one `stylex.props` call.
  *
- * A few class names survive on the markup as bare hooks with no styling of
- * their own, because things OUTSIDE this file name them:
+ * A few hooks survive on the markup with no styling of their own, because
+ * things OUTSIDE this file name them:
  *
- *   · `session-tabs`: the top bar's scroll divider stands down while the strip
- *     overlaps that edge (DETAIL_TOPBAR), the phone header's scroll edge stops
- *     at the strip (app-header-classes), and SessionSplit keeps the bar from
- *     shrinking;
+ *   · `data-session-tabs`, which the docked strip sets on `.app` and
+ *     `.detail-pane` (useAncestorFlag): the top bar's scroll divider stands
+ *     down while the strip overlaps that edge (DETAIL_TOPBAR), and the phone
+ *     header's scroll edge stops at the strip (app-header-classes);
  *   · `session-tab-view` / `session-tab-reorder`: the phone strip hides itself
  *     with neither a view tab nor two session tabs (`strip` below), and
  *     DETAIL_PANE sets `--strip-clearance` off the same pair.
@@ -220,8 +220,8 @@ export const tabStyles = stylex.create({
    * band of its own, so it paints no fill and no closing rule. Tabs start
    * `--tab-top` under the window's top edge and their labels sit on the row's
    * line; the active tab carries on to the row's bottom edge, where it meets
-   * the sheet. No `session-tabs` hook: that name says a strip overlaps the
-   * top bar's lower edge, and this one is beside the bar.
+   * the sheet. It sets no `data-session-tabs`: that flag says a strip
+   * overlaps the top bar's lower edge, and this one is beside the bar.
    */
   stripAttached: {
     position: "relative",

@@ -64,7 +64,7 @@ import { Dot } from "../ui/status";
 import { Checkbox } from "../ui/checkbox";
 import { useResolvedTheme } from "./CodeHighlight";
 import { Spinner } from "../ui/spinner";
-import { EmptyState, InlineAlert, LoadingState } from "../ui/state";
+import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import { Menu, MENU_ICON } from "../ui/menu";
 import { useConfirm } from "../ui/confirm";
 import { toast } from "../ui/toast";
@@ -632,7 +632,13 @@ export function CommentableDiff({ patch, options }: Props) {
   // list back until then so it arrives once, at its final size
   // (lib/diff-highlighter.ts). A list of closed headers has nothing to wait for.
   if (!highlighterReady && mountRank.size > 0) {
-    return <LoadingState>Loading changes…</LoadingState>;
+    return (
+      <ListSkeleton
+        variant="rows"
+        rows={Math.min(files.length, 8)}
+        label="Loading changes"
+      />
+    );
   }
 
   const renderFile = (file: FileDiffMetadata, i: number) => {
