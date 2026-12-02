@@ -13,6 +13,7 @@ import { cn } from "./cn";
 import { sx, type Styles } from "./sx";
 import {
   color,
+  leading,
   controlHeight,
   media,
   motion,
@@ -46,6 +47,7 @@ const styles = stylex.create({
   },
   phoneTitle: {
     fontSize: text.body,
+    lineHeight: leading.heading,
     fontWeight: weight.title,
     color: color.fg,
   },

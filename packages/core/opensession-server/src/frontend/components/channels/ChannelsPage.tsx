@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import { useIsPhone } from "../../hooks/useIsPhone";
-import { useEdgeSwipeBack } from "../../hooks/useEdgeSwipeBack";
+import { useBackSwipe } from "../../hooks/useBackSwipe";
 import { usePullToRefresh } from "../../hooks/usePullToRefresh";
 import { PULL_TRIGGER } from "../../lib/edge-swipe";
 import { Spinner } from "../../ui/spinner";
@@ -647,12 +647,19 @@ function ThreadPanel({
   const phone = useIsPhone();
   const composer = useRef<ComposerHandle>(null);
   // On a phone the thread covers the channel: swipe in from the edge to go
-  // back to it.
-  const swipe = useEdgeSwipeBack(phone && !docked ? onClose : undefined);
+  // back to it. A layer above the page's own, so one swipe closes only the
+  // thread and leaves the channel open.
+  const pane = useRef<HTMLElement | null>(null);
+  useBackSwipe({
+    active: phone && !docked && !!onClose,
+    onBack: () => onClose?.(),
+    paneRef: pane,
+    priority: 1,
+  });
   return (
     <aside
+      ref={pane}
       aria-label="Thread"
-      {...swipe}
       {...stylex.props(
         styles.thread,
         docked

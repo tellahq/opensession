@@ -249,9 +249,19 @@ export const text = stylex.defineConsts({
 /**
  * Line heights, as unitless ratios. `label` is every single-line control
  * label (buttons, chips, tabs): 18.6px on a 13px label, 21.4px on a 15px one.
+ *
+ * Unlike the other scales these are `defineVars`, so a surface can retune
+ * the whole rhythm under it with `stylex.createTheme`: Settings sets every
+ * step to body leading and its titles to `title` (`settingsLeading` in
+ * lib/settings.stylex.ts). The defaults are the values everywhere else.
  */
-export const leading = stylex.defineConsts({
+export const leading = stylex.defineVars({
   label: "calc(1.25 / 0.875)",
+  /** The browser's own line, which a `<button>` row keeps from its UA font. */
+  normal: "normal",
+  /** A title's line: its surface's by default, `title` where a surface sets
+   *  a compact title rhythm (Settings). */
+  heading: "inherit",
   /** One line exactly the size of the type: a single-line input centred in
    *  its box. */
   none: "1",
