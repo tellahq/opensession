@@ -178,7 +178,10 @@ html[data-material="glass"][data-theme="light"] {
   );
   --glass-panel: oklch(from var(--glass-tint) 0.975 calc(c * 0.05) h);
   --glass-panel-plate: rgb(255 255 255 / 0.55);
-  --glass-composer-alpha: 72%;
+  /* Opaque in light: at 72% the tinted page came through and the box read
+     a muted grey step below the summary card, though both are the same
+     paper. */
+  --glass-composer-alpha: 100%;
   --glass-pane-shadow:
     0 2px 3px -2px rgb(0 0 0 / 0.1), 0 14px 36px -12px rgb(0 0 0 / 0.2);
   --glass-composer-sheen: linear-gradient(
@@ -325,6 +328,10 @@ html[data-material="glass"]
       --bg-active: oklch(from var(--glass-tint) 0.89 calc(c * 0.09) h);
       --settings-plate: oklch(from var(--glass-tint) 0.985 calc(c * 0.04) h);
       --bubble-user: color-mix(in srgb, var(--accent) 22%, var(--bg-panel));
+      /* The summary card is the paper at 58% over a brightened blur of the
+         page, so in light it lands near white; the box mixes the paper
+         with white in the same share so the two read as one sheet. */
+      --composer-surface: color-mix(in srgb, var(--popup-surface) 58%, white);
       /* Light sets the flap a small step below the tinted page, as the
          flat look's #fafafa sits below its white page. Mixed from the
          box's paper it came out the page's own colour, so the bar over
@@ -418,8 +425,8 @@ html[data-material="glass"]
    it would lose their own blur and show the transcript through. The box's
    hairline steps aside for the edge in the shadow stack. */
 html[data-material="glass"] .composer {
-  /* A little of the panel's tint comes through, so the box sits in the
-     card rather than on it. Translucent fill only: no backdrop-filter. */
+  /* In dark a little of the panel's tint comes through, so the box sits in
+     the card rather than on it; light is opaque. No backdrop-filter. */
   background-color: color-mix(
     in srgb,
     var(--composer-surface) var(--glass-composer-alpha),

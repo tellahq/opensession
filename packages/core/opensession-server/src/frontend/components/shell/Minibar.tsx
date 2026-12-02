@@ -67,6 +67,7 @@ import {
   useSlackConversations,
 } from "../../lib/slack-conversations";
 import { OrganizationSwitcher } from "../OrganizationSwitcher";
+import { UsageLimitsTile } from "./UsageLimits";
 
 /** Inside the desktop shell, whose traffic lights reach past the rail. */
 const SHELL = ":is(html.wco *)";
@@ -320,8 +321,8 @@ function MinibarItemToggles({
 }
 
 /**
- * The new layout's left edge: the places at the top, then Settings and the
- * organization at the bottom. It is the only part of the window left on the
+ * The new layout's left edge: the places at the top, then usage limits,
+ * Settings and the organization at the bottom. It is the only part of the window left on the
  * chrome material; the sidebar and the workspace sit on the page beside it.
  *
  * What it carries besides Sessions is yours to choose: right-click it, or
@@ -503,6 +504,7 @@ export function Minibar({
         <div {...stylex.props(styles.spacer)} />
         <ConnectionStatusTile />
         {accessory}
+        <UsageLimitsTile />
         {/* Opens on the Personal tab; the organization's own settings
             are in its menu just below. */}
         <Tooltip label="Settings" side="right">
