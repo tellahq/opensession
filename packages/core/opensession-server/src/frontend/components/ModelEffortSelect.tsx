@@ -1420,8 +1420,9 @@ export function ModelEffortSelect({
       </Menu.Item>
     </>
   );
-  /** The pinned account's (or Auto's) weekly share left, for the row. */
-  const accountReadout = weeklyReadout && (
+  /** The pinned account's (or Auto's) weekly share left, for the row. Only
+   *  in a conversation: before one, the minibar's usage tile has the limits. */
+  const accountReadout = showUsage && weeklyReadout && (
     <span {...stylex.props(styles.numeric, REMAINING_TONE[weeklyReadout.tone])}>
       {weeklyReadout.remaining}%
     </span>

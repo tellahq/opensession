@@ -37,6 +37,9 @@ export const color = stylex.defineConsts({
   floatingRing: "var(--floating-ring)",
   // Interaction washes: translucent ink, so one value reads on any surface.
   hover: "var(--hover)",
+  /** A whole row of a settings card lit on hover: half the wash, since the
+   *  row spans the card and the full one reads as a grey band. */
+  rowHover: "color-mix(in oklab, var(--hover) 50%, transparent)",
   /** The solid grey a hover wash lands on (a chip resting on a field). */
   hoverSolid: "var(--bg-hover)",
   /** The person's own message bubble (and the pill that quotes it). */

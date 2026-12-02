@@ -25,6 +25,7 @@ import {
   SettingRowDescription,
   SettingRowTitle,
   SettingsAsPage,
+  SettingsBackSlot,
   SettingsHeader,
   SettingsPanel,
 } from "../../ui/settings";
@@ -1011,6 +1012,9 @@ function CategoryPage({
   // Merge and Add memory: in the Back bar in Settings, at the end of the
   // header row as a Library page.
   const asPage = useContext(SettingsAsPage);
+  // The Settings window's corner bar is the way back there; the phone
+  // sheet's own back would leave Memory, so the sheet keeps this one.
+  const windowBack = useContext(SettingsBackSlot) !== null;
   const barActions = (
     <div {...stylex.props(styles.barActions)}>
       {selectedIds.size >= 2 && (
@@ -1069,19 +1073,30 @@ function CategoryPage({
       <SettingsHeader
         title={category.pageTitle}
         description={`${category.description} ${count} ${count === 1 ? "memory" : "memories"}.`}
-        pageBack={{ label: "Memory", onClick: onBack }}
+        pageBack={{
+          label: "Memory",
+          onClick: onBack,
+          current: category.pageTitle,
+        }}
         actions={asPage ? barActions : undefined}
         {...stylex.props(styles.header)}
       />
       {!asPage && (
-        <div {...stylex.props(styles.stickyBar)}>
-          <Button
-            variant="ghost"
-            icon={<IconChevronLeft size={20} />}
-            onClick={onBack}
-          >
-            Back
-          </Button>
+        <div
+          {...stylex.props(
+            styles.stickyBar,
+            windowBack && styles.stickyUnderBack,
+          )}
+        >
+          {!windowBack && (
+            <Button
+              variant="ghost"
+              icon={<IconChevronLeft size={20} />}
+              onClick={onBack}
+            >
+              Back
+            </Button>
+          )}
           {barActions}
         </div>
       )}
@@ -1788,6 +1803,12 @@ const styles = stylex.create({
       height: space.s24,
       backgroundImage: `linear-gradient(to bottom, ${color.page}, transparent)`,
     },
+  },
+  // In the Settings window the corner back bar holds the top; the actions
+  // stick under it, at the right where Back no longer leads them.
+  stickyUnderBack: {
+    top: `calc(${space.s48} + ${space.s16})`,
+    justifyContent: "flex-end",
   },
   barActions: {
     display: "flex",

@@ -51,12 +51,7 @@ import {
 import { Dot } from "../../ui/status";
 import { a11y } from "../../ui/visually-hidden";
 import { Tooltip } from "../../ui/tooltip";
-import {
-  IconDotsHorizontal,
-  IconGear,
-  IconMessages,
-  IconSliders,
-} from "../icons";
+import { IconDotsHorizontal, IconMessages, IconSliders } from "../icons";
 import { MINIBAR_ITEMS, type MinibarItem } from "./minibar-model";
 import { BubbleGlyph, type BubbleGlyphId } from "./BubbleGlyph";
 import { useMinibarIconsPref } from "../../lib/minibar-icons-pref";
@@ -67,6 +62,7 @@ import {
   useSlackConversations,
 } from "../../lib/slack-conversations";
 import { OrganizationSwitcher } from "../OrganizationSwitcher";
+import { UsageLimitsTile } from "./UsageLimits";
 
 /** Inside the desktop shell, whose traffic lights reach past the rail. */
 const SHELL = ":is(html.wco *)";
@@ -320,9 +316,10 @@ function MinibarItemToggles({
 }
 
 /**
- * The new layout's left edge: the places at the top, then Settings and the
- * organization at the bottom. It is the only part of the window left on the
- * chrome material; the sidebar and the workspace sit on the page beside it.
+ * The new layout's left edge: the places at the top, then usage limits and
+ * the organization (whose menu holds Settings) at the bottom. It is the only
+ * part of the window left on the chrome material; the sidebar and the
+ * workspace sit on the page beside it.
  *
  * What it carries besides Sessions is yours to choose: right-click it, or
  * use ⋯ → Show in minibar, to drop a place or pin a single page beside them
@@ -503,17 +500,8 @@ export function Minibar({
         <div {...stylex.props(styles.spacer)} />
         <ConnectionStatusTile />
         {accessory}
-        {/* Opens on the Personal tab; the organization's own settings
-            are in its menu just below. */}
-        <Tooltip label="Settings" side="right">
-          <Button
-            variant="ghost"
-            size="xl"
-            icon={<IconGear size={24} />}
-            aria-label="Settings"
-            onClick={() => navigation.openSettings("myAccounts")}
-          />
-        </Tooltip>
+        <UsageLimitsTile />
+        {/* Settings lives in the organization's menu. */}
         <OrganizationSwitcher
           connected={connected}
           onOpenSettings={navigation.openSettings}
@@ -528,9 +516,9 @@ export function Minibar({
 }
 
 /**
- * A restart or a lost connection, while it lasts: an accent ring above
- * Settings, where the Update nudge lands once a restart shipped new code. It
- * replaces the status toast, which sat on the composer.
+ * A restart or a lost connection, while it lasts: an accent ring above the
+ * usage ring, where the Update nudge lands once a restart shipped new code.
+ * It replaces the status toast, which sat on the composer.
  */
 function ConnectionStatusTile() {
   const status = useConnectionStatus();

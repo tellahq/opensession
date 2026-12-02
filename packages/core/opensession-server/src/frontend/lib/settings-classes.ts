@@ -132,6 +132,9 @@ const styles = stylex.create({
     // tone. The canvas carries a little of the theme's accent, evenly, so
     // the window takes the theme without a wash pooling anywhere.
     backgroundColor: `color-mix(in srgb, ${themed(color.settingsCanvas, "9%")} 88%, transparent)`,
+    // The window's own tone, for what floats over its page (the back bar in
+    // ui/settings), so it matches the glass instead of the plain page.
+    "--settings-window-tone": themed(color.settingsCanvas, "9%"),
     backdropFilter: WINDOW_GLASS,
     WebkitBackdropFilter: WINDOW_GLASS,
     boxShadow: shadow.ringLg,
@@ -229,6 +232,21 @@ const styles = stylex.create({
   navSearch: {
     paddingBottom: space.s8,
     "::after": { insetInline: `calc(-1 * ${space.s16})` },
+  },
+  contentHost: {
+    position: "relative",
+    display: "flex",
+    minWidth: 0,
+    minHeight: 0,
+    flex: "1 1 0%",
+  },
+  // Under the close button (layer.float), over the page it floats on.
+  backSlot: {
+    position: "absolute",
+    top: space.s0,
+    insetInline: space.s0,
+    zIndex: layer.sticky,
+    pointerEvents: "none",
   },
   content: {
     display: "flex",
@@ -403,9 +421,20 @@ const styles = stylex.create({
     borderStyle: "none",
     backgroundColor: {
       default: color.transparent,
-      ":is([data-popup-open])": color.selected,
+      ":is([data-popup-open])": `color-mix(in oklab, ${color.accent} 15%, transparent)`,
     },
     textAlign: "left",
+  },
+  // Hover in the window's accent, a lighter step of the selected row's
+  // shade, rather than the sidebar's grey.
+  navHover: {
+    backgroundImage: {
+      default: null,
+      ":hover": {
+        default: null,
+        [media.hover]: `linear-gradient(color-mix(in oklab, ${color.accent} 8%, transparent), color-mix(in oklab, ${color.accent} 8%, transparent))`,
+      },
+    },
   },
 });
 
@@ -429,6 +458,10 @@ export const SETTINGS_PANEL = sx(styles.panel);
 export const SETTINGS_PANEL_CLOSING = sx(styles.panel, styles.panelClosing);
 /** Where the close button sits: the panel's top-right corner. */
 export const SETTINGS_CLOSE = sx(styles.close);
+/** The page column with its back bar: the scroller, and the slot over its
+ *  top a sub-page fills (ui/settings SettingsPageBack). */
+export const SETTINGS_CONTENT_HOST = sx(styles.contentHost);
+export const SETTINGS_BACK_SLOT = sx(styles.backSlot);
 
 /** Each group as a card on the desktop window's sunken page, as Granola does
  *  it. The phone sheet keeps its own plates. */
@@ -573,7 +606,7 @@ export const SETTINGS_SHEET_SEARCH_BAR = sx(styles.sheetSearchBar);
 export const SETTINGS_NAV_ROW = [
   styles.navRow,
   sidebarStyles.railGap,
-  sidebarStyles.hoverLayer,
+  styles.navHover,
   styles.section,
 ];
 
@@ -618,5 +651,5 @@ export const SETTINGS_ACCOUNT_SWITCH = [
   styles.accountRow,
   sidebarStyles.railGap,
   styles.accountSwitch,
-  sidebarStyles.hoverLayer,
+  styles.navHover,
 ];

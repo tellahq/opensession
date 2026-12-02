@@ -133,6 +133,7 @@ import { ConversationGlyph, ConversationList } from "./ConversationList";
 import { ActivityPage } from "./ActivityPage";
 import { BrowseChannelsPage } from "./BrowseChannelsPage";
 import { DraftsPage } from "./DraftsPage";
+import { PersonPopover } from "./PersonCard";
 import { SearchPage } from "./SearchPage";
 import { FileDropZone } from "./FileDropZone";
 import { MeetingList, MeetingNotePanel } from "./MeetingsTab";
@@ -1050,7 +1051,13 @@ function ChannelsPlace({
   if (route.page === "threads") return <ThreadsPage navigate={navigate} />;
   if (route.page === "drafts") return <DraftsPage navigate={navigate} />;
   if (route.page === "search")
-    return <SearchPage query={route.query} navigate={navigate} />;
+    return (
+      <SearchPage
+        query={route.query}
+        tab={route.searchTab}
+        navigate={navigate}
+      />
+    );
 
   if (!route.id) {
     if (phone)
@@ -1343,6 +1350,26 @@ function ConversationView({
                 <ConversationGlyph conversation={head} size={20} />
                 <h1 {...stylex.props(styles.title)}>{head.name}</h1>
               </ListRow>
+            ) : head?.kind === "dm" && listed?.userId ? (
+              // Slack opens the person's profile from a DM's name.
+              <PersonPopover
+                userId={listed.userId}
+                name={head.name}
+                avatarUrl={head.avatarUrl}
+                trigger={
+                  <ListRow
+                    variant="bare"
+                    xstyle={[
+                      styles.headerRow,
+                      styles.nameRow,
+                      focusStyles.ringInset,
+                    ]}
+                  />
+                }
+              >
+                <ConversationGlyph conversation={head} size={20} />
+                <h1 {...stylex.props(styles.title)}>{head.name}</h1>
+              </PersonPopover>
             ) : (
               <>
                 {head && <ConversationGlyph conversation={head} size={20} />}

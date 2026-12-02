@@ -1,5 +1,7 @@
 import * as React from "react";
 import * as stylex from "@stylexjs/stylex";
+import { createPortal } from "react-dom";
+import { ModalBackButton } from "./modal";
 import { cn } from "./cn";
 import { SELECTABLE } from "./dialog-styles";
 import { markTileClass } from "../lib/mark-tile";
@@ -21,6 +23,7 @@ import { Tooltip } from "./tooltip";
 import { Button, type ButtonProps } from "./button";
 import { PageHeaderRow } from "./page";
 import {
+  blur,
   color,
   controlHeight,
   corner,
@@ -48,6 +51,68 @@ export const SettingsInSheet = React.createContext(false);
  * too, whose bar names only the page.
  */
 export const SettingsPart = React.createContext(false);
+
+/**
+ * The Settings window's back bar, top left of the page column and out of its
+ * scroll, mirroring the close button in the right corner. Null anywhere
+ * else: a page has its header chevron and the phone sheet its own bar.
+ */
+export const SettingsBackSlot = React.createContext<HTMLElement | null>(null);
+
+export interface SettingsPageBackTarget {
+  /** The page it goes back to ("Preferences"). */
+  label: string;
+  onClick: () => void;
+  /** This page's own name, the breadcrumb's last step. */
+  current?: string;
+}
+
+/**
+ * A sub-page's way back in the Settings window: a round back button in the
+ * corner and a breadcrumb beside it, both staying put while the page
+ * scrolls. SettingsHeader draws it from `pageBack`; a sub-page still
+ * loading, with no header yet, can draw it alone.
+ */
+export function SettingsPageBack({
+  label,
+  onClick,
+  current,
+}: SettingsPageBackTarget) {
+  const slot = React.useContext(SettingsBackSlot);
+  if (!slot) return null;
+  return (
+    <>
+      {/* The bar floats over the column's top; this keeps the page's title
+          clear of it. */}
+      <div aria-hidden {...stylex.props(styles.backClearance)} />
+      {createPortal(
+        <nav aria-label="Breadcrumb" {...stylex.props(styles.backBar)}>
+          <span {...stylex.props(styles.backHit)}>
+            <ModalBackButton label={label} onClick={onClick} />
+          </span>
+          <ol {...stylex.props(styles.crumbs)}>
+            <li {...stylex.props(styles.backHit)}>
+              <Button variant="quiet" size="sm" onClick={onClick}>
+                {label}
+              </Button>
+            </li>
+            {current && (
+              <>
+                <li aria-hidden {...stylex.props(styles.crumbSeparator)}>
+                  <IconChevronRight size={20} />
+                </li>
+                <li aria-current="page" {...stylex.props(styles.crumbCurrent)}>
+                  {current}
+                </li>
+              </>
+            )}
+          </ol>
+        </nav>,
+        slot,
+      )}
+    </>
+  );
+}
 
 export { SettingsAsPage } from "./settings-as-page";
 import { SettingsAsPage } from "./settings-as-page";
@@ -92,9 +157,9 @@ export function SettingsHeader({
   description?: React.ReactNode;
   actions?: React.ReactNode;
   /** A sub-page's way back (one repository, one kind of memory). As a page
-   *  (`SettingsAsPage`) it leads the header row as a chevron, where the
-   *  Settings window draws a Back row of its own instead. */
-  pageBack?: { label: string; onClick: () => void };
+   *  (`SettingsAsPage`) it leads the header row as a chevron; in the
+   *  Settings window it is the corner back bar (SettingsPageBack). */
+  pageBack?: SettingsPageBackTarget;
   /** As a page, the faint count after the title ("Repositories 3"). */
   count?: number | null;
   /** As a page, the controls after the title (a search field). */
@@ -126,32 +191,38 @@ export function SettingsHeader({
         sticky
       />
     );
+  const back = pageBack && !inSheet && <SettingsPageBack {...pageBack} />;
   // In the sheet a page header with only its title would be an empty gap.
   if (inSheet && !part && !description && !actions) return null;
   return (
-    <header {...props} {...sx(styles.header, className, style)}>
-      <div {...stylex.props(styles.shrinkable)}>
-        {part ? (
-          <h2 {...stylex.props(styles.pageTitle, styles.partTitle)}>{title}</h2>
-        ) : (
-          !inSheet && <h1 {...stylex.props(styles.pageTitle)}>{title}</h1>
-        )}
-        {description && (
-          <p
-            {...sx(
-              [
-                styles.headerDescription,
-                (part || !inSheet) && styles.belowTitle,
-              ],
-              SELECTABLE,
-            )}
-          >
-            {description}
-          </p>
-        )}
-      </div>
-      {actions && <div {...stylex.props(styles.actions)}>{actions}</div>}
-    </header>
+    <>
+      {back}
+      <header {...props} {...sx(styles.header, className, style)}>
+        <div {...stylex.props(styles.shrinkable)}>
+          {part ? (
+            <h2 {...stylex.props(styles.pageTitle, styles.partTitle)}>
+              {title}
+            </h2>
+          ) : (
+            !inSheet && <h1 {...stylex.props(styles.pageTitle)}>{title}</h1>
+          )}
+          {description && (
+            <p
+              {...sx(
+                [
+                  styles.headerDescription,
+                  (part || !inSheet) && styles.belowTitle,
+                ],
+                SELECTABLE,
+              )}
+            >
+              {description}
+            </p>
+          )}
+        </div>
+        {actions && <div {...stylex.props(styles.actions)}>{actions}</div>}
+      </header>
+    </>
   );
 }
 
@@ -268,7 +339,7 @@ export function SettingCard({
   xstyle,
   style,
   ...props
-}: React.ComponentPropsWithoutRef<"div"> & XstyleProp) {
+}: React.ComponentProps<"div"> & XstyleProp) {
   const asPage = React.useContext(SettingsAsPage);
   return (
     <div
@@ -633,9 +704,64 @@ export function SettingsFormActions({
   );
 }
 
+/** The Settings window's tinted glass tone (lib/settings-classes panel),
+ *  so the back bar takes the window's colour, not the plain page's. */
+const WINDOW_TONE = `var(--settings-window-tone, ${color.page})`;
+
 const styles = stylex.create({
   panel: { width: "100%", maxWidth: geometry.settingsColumn },
   panelPage: { maxWidth: "none" },
+  // The back bar: the close button's row, mirrored. It sits over the top of
+  // the scrolling column on glass of the window's page colour, so rows
+  // passing under it soften rather than collide with the crumbs.
+  backBar: {
+    position: "relative",
+    display: "flex",
+    alignItems: "center",
+    gap: space.s8,
+    // The close button's own spot, mirrored: 16px in, less the 4px and 6px
+    // it is pulled toward the corner (ui/modal close).
+    paddingTop: space.s12,
+    paddingBottom: space.s16,
+    paddingLeft: space.s10,
+    // Clear of the close button in the other corner.
+    paddingRight: space.s48,
+    pointerEvents: "none",
+    "::before": {
+      content: "''",
+      position: "absolute",
+      inset: space.s0,
+      zIndex: -1,
+      backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${WINDOW_TONE} 88%, transparent) 0%, color-mix(in srgb, ${WINDOW_TONE} 70%, transparent) 60%, transparent 100%)`,
+      backdropFilter: blur.sheetSearch,
+      WebkitBackdropFilter: blur.sheetSearch,
+      WebkitMaskImage: `linear-gradient(to bottom, ${color.mask} 0%, ${color.mask} 60%, transparent 100%)`,
+      maskImage: `linear-gradient(to bottom, ${color.mask} 0%, ${color.mask} 60%, transparent 100%)`,
+    },
+  },
+  // The bar lets clicks through to the page; its controls take them.
+  backHit: { pointerEvents: "auto", display: "flex" },
+  crumbs: {
+    display: "flex",
+    minWidth: 0,
+    alignItems: "center",
+    gap: space.s2,
+    margin: space.s0,
+    padding: space.s0,
+    listStyle: "none",
+  },
+  crumbSeparator: { display: "flex", color: color.faint },
+  crumbCurrent: {
+    minWidth: 0,
+    overflow: "hidden",
+    paddingInline: space.s6,
+    fontSize: text.label,
+    fontWeight: weight.strong,
+    color: color.fg,
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+  backClearance: { height: space.s32 },
   header: {
     marginBottom: space.s20,
     display: "flex",
@@ -769,7 +895,7 @@ const styles = stylex.create({
     borderWidth: 0,
     backgroundColor: {
       default: color.transparent,
-      ":hover": { default: null, [media.hover]: color.hover },
+      ":hover": { default: null, [media.hover]: color.rowHover },
     },
     color: color.fg,
     textAlign: "left",

@@ -161,7 +161,15 @@ export function AudioClip({
  * Any other file: Slack's first page of a PDF or document when it has one,
  * then the name, kind and size, opening in Slack, with Download beside it.
  */
-export function FileCard({ file }: { file: MessageFile }) {
+export function FileCard({
+  file,
+  onOpen,
+}: {
+  file: MessageFile;
+  /** Opening the file here instead of in Slack (a picture in a file
+   *  list opens the image viewer). */
+  onOpen?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
+}) {
   const meta = [file.kind, file.size ? formatBytes(file.size) : ""]
     .filter(Boolean)
     .join(", ");
@@ -188,11 +196,23 @@ export function FileCard({ file }: { file: MessageFile }) {
         </a>
       )}
       <div {...stylex.props(styles.docRow)}>
-        {FILE_GLYPH}
+        {/* A picture listed as a file (search, a channel's Files) shows a
+            small copy of itself where the file glyph goes. */}
+        {file.thumb && !file.preview ? (
+          <img
+            src={fileSrc(file.thumb)}
+            alt=""
+            loading="lazy"
+            {...stylex.props(styles.thumb)}
+          />
+        ) : (
+          FILE_GLYPH
+        )}
         <a
           href={file.permalink}
           target="_blank"
           rel="noreferrer"
+          onClick={onOpen}
           {...stylex.props(styles.docLink)}
         >
           <span {...stylex.props(styles.truncate, styles.docName)}>
@@ -287,6 +307,15 @@ const styles = stylex.create({
     paddingLeft: space.s12,
   },
   fileGlyph: { flexShrink: 0, color: color.dim },
+  thumb: {
+    width: space.s32,
+    height: space.s32,
+    flexShrink: 0,
+    objectFit: "cover",
+    borderRadius: radius.sm,
+    ["cornerShape"]: corner.squircle,
+    backgroundColor: color.page,
+  },
   docLink: {
     display: "flex",
     minWidth: 0,

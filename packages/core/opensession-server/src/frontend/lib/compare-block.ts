@@ -33,6 +33,7 @@ import {
   expandIconMarkup,
 } from "../components/icons";
 import type { FenceUpgrader } from "./fence-upgraders";
+import { applyMediaSize, mediaSizeFromSrc } from "./media-size";
 import { isTouchPrimary } from "./platform";
 import * as UserPrefs from "./user-pref";
 
@@ -279,6 +280,16 @@ function buildCompare(spec: CompareSpec): HTMLElement {
   expand.title = "Expand";
   expand.setAttribute("aria-label", "Expand");
   expand.innerHTML = expandIconMarkup();
+
+  // Stills the server measured hold their boxes before they load
+  // (lib/media-size.ts); the before still also sizes the swipe box.
+  const beforeSize = mediaSizeFromSrc(spec.before);
+  const afterSize = mediaSizeFromSrc(spec.after);
+  if (beforeSize) {
+    applyMediaSize(before, beforeSize);
+    applyMediaSize(box, beforeSize);
+  }
+  if (afterSize) applyMediaSize(after, afterSize);
 
   box.append(before, after, labelBefore, labelAfter, divider, range, expand);
   figure.append(box);

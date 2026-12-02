@@ -30,7 +30,9 @@ import {
   SETTINGS_NAV_ROW,
   SETTINGS_NAV_SEARCH,
   SETTINGS_PAGE,
+  SETTINGS_BACK_SLOT,
   SETTINGS_CLOSE,
+  SETTINGS_CONTENT_HOST,
   SETTINGS_PANEL,
   SETTINGS_PANEL_CLOSING,
   SETTINGS_PANEL_FRAME,
@@ -71,6 +73,7 @@ import {
   SettingsInSheet,
   SettingsPanel,
   SettingsPart,
+  SettingsBackSlot,
 } from "../ui/settings";
 import { PhonePage, SheetIconButton } from "../ui/sheet";
 import { GlyphTile } from "./GlyphTile";
@@ -454,6 +457,7 @@ export function Settings({
   // it cannot know on its own when rows have started travelling under it. The
   // app's own chrome rows ask the same question the same way.
   const [searchBar, setSearchBar] = useState<HTMLDivElement | null>(null);
+  const [backSlot, setBackSlot] = useState<HTMLDivElement | null>(null);
   useScrollEdge(searchBar, "[data-settings-nav-scroll]");
 
   // Closing plays the modal's exit, then leaves. The timer covers a browser
@@ -603,29 +607,34 @@ export function Settings({
           {/* Tool sections fill the whole content area edge-to-edge (they
               carry their own layout and scrolling); settings panels keep the
               centered reading column, a card per group. */}
-          {/* Keyed by the page, so a new page opens at its top rather than
+          <div className={SETTINGS_CONTENT_HOST}>
+            <div ref={setBackSlot} className={SETTINGS_BACK_SLOT} />
+            {/* Keyed by the page, so a new page opens at its top rather than
               at the scroll the last one was left at. */}
-          <div
-            key={shownPage(active)}
-            data-settings-scroll
-            className={cn(
-              settingsContent(TOOL_SECTIONS.has(active)),
-              SETTINGS_CARDS,
-            )}
-          >
-            {TOOL_SECTIONS.has(active) ? (
-              panel(active)
-            ) : (
+            <SettingsBackSlot.Provider value={backSlot}>
               <div
-                className={
-                  GALLERY_SECTIONS.has(activePage)
-                    ? SETTINGS_PANEL_FRAME_GALLERY
-                    : SETTINGS_PANEL_FRAME
-                }
+                key={shownPage(active)}
+                data-settings-scroll
+                className={cn(
+                  settingsContent(TOOL_SECTIONS.has(active)),
+                  SETTINGS_CARDS,
+                )}
               >
-                {panel(active)}
+                {TOOL_SECTIONS.has(active) ? (
+                  panel(active)
+                ) : (
+                  <div
+                    className={
+                      GALLERY_SECTIONS.has(activePage)
+                        ? SETTINGS_PANEL_FRAME_GALLERY
+                        : SETTINGS_PANEL_FRAME
+                    }
+                  >
+                    {panel(active)}
+                  </div>
+                )}
               </div>
-            )}
+            </SettingsBackSlot.Provider>
           </div>
         </div>
       </div>

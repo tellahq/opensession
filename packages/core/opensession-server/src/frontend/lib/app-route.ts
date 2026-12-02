@@ -5,6 +5,13 @@ import {
 } from "./settings-sections";
 import { assetSuffix, splitSessionRef, subagentSuffix } from "./share-link";
 
+/** Search's tabs past Messages, kept in the path. */
+export type SearchTab = "files" | "channels" | "people";
+
+export function isSearchTab(value: string): value is SearchTab {
+  return value === "files" || value === "channels" || value === "people";
+}
+
 export type Route =
   | { view: "prs" }
   | { view: "issues" }
@@ -57,6 +64,8 @@ export type Route =
       page?: ChannelsPageName;
       /** What Search looks for. */
       query?: string;
+      /** Search's tab, when not Messages. */
+      searchTab?: SearchTab;
       /** The conversation's Meetings tab instead of its messages. */
       meetings?: boolean;
       /** On the Meetings tab, the note that is open. */
@@ -228,6 +237,19 @@ export function parseRoute(pathname: string): Route {
       meetings: true,
     };
     if (meetings[2]) route.note = decodeURIComponent(meetings[2]);
+    return route;
+  }
+  const search = path.match(
+    /^\/channels\/search(?:\/([^/]+)(?:\/(files|channels|people))?)?$/,
+  );
+  if (search) {
+    const route: Extract<Route, { view: "channels" }> = {
+      view: "channels",
+      page: "search",
+    };
+    if (search[1]) route.query = decodeURIComponent(search[1]);
+    if (search[1] && search[2] && isSearchTab(search[2]))
+      route.searchTab = search[2];
     return route;
   }
   const channels = path.match(/^\/channels(?:\/([^/]+)(?:\/([^/]+))?)?$/);
@@ -402,7 +424,7 @@ export function routePath(route: Route): string {
       return `${BASE_PATH}/board`;
     case "channels":
       if (route.page === "search" && route.query)
-        return `${BASE_PATH}/channels/search/${encodeURIComponent(route.query)}`;
+        return `${BASE_PATH}/channels/search/${encodeURIComponent(route.query)}${route.searchTab ? `/${route.searchTab}` : ""}`;
       if (route.page) return `${BASE_PATH}/channels/${route.page}`;
       if (route.id && route.meetings)
         return `${BASE_PATH}/channels/${encodeURIComponent(route.id)}/meetings${route.note ? `/${encodeURIComponent(route.note)}` : ""}`;
@@ -433,6 +455,17 @@ export function settingsSectionOf(
  * rather than in the Settings window: the tool views, and the Settings
  * sections in `LIBRARY_PAGE_SECTIONS`. Phones keep all of them in the sheet.
  */
+/** A session or a workspace's conversation always draws a tab strip on
+ *  desktop, from its first tab. While the session list that names the tabs
+ *  loads, the window row keeps the strip's room (PaneTopRow `stripPending`).
+ *  A review may have no tab (a PR review's own workspace), so it does not. */
+export function routeDrawsTabStrip(route: Route): boolean {
+  return (
+    route.view === "session" ||
+    (route.view === "workspace" && route.tab !== "review")
+  );
+}
+
 export function isLibraryPageRoute(route: Route): boolean {
   const section = settingsSectionOf(route);
   return !!section && LIBRARY_PAGE_SECTIONS.has(section);

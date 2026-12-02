@@ -14,6 +14,7 @@ import { PanelTabDropPreview } from "./components/session/PanelTabDropPreview";
 import { AppShell } from "./components/AppShell";
 import { AppSidebar } from "./components/AppSidebar";
 import { PaneTopRow } from "./components/shell/PaneTopRow";
+import { SidebarReopen } from "./components/shell/SidebarReopen";
 import { ChipHoverCards } from "./components/ChipHoverCard";
 import { CommandMenuHost } from "./components/CommandMenuHost";
 import { DeferredSettings as Settings } from "./components/DeferredSettings";
@@ -98,6 +99,7 @@ import {
   parseRoute,
   routePath,
   isLibraryPageRoute,
+  routeDrawsTabStrip,
   settingsRoute,
   settingsSectionOf,
   type Route,
@@ -149,14 +151,12 @@ import type { UnifiedSession } from "./lib/types";
 import { getWorkspaceLastSession } from "./lib/workspace-last-session";
 import { sessionlessWorkspacePanes } from "./lib/workspace-pane-tabs";
 import { Button } from "./ui/button";
-import { cn } from "./ui/cn";
 import { appBodyProps } from "./lib/app-body";
 import { sidebarStaysOpen } from "./lib/sidebar-stays-open";
 import { EmptyState, LoadingState } from "./ui/state";
 import { PageLoader } from "./ui/page-loader";
 import { ToastHost, toast } from "./ui/toast";
 import { PulseDot } from "./ui/status";
-import { Tooltip } from "./ui/tooltip";
 import { TopBar, TopBarTitle } from "./ui/top-bar";
 import { ChannelsPage } from "./components/channels/ChannelsPage";
 import { channelsRoute } from "./lib/slack-conversations";
@@ -1413,47 +1413,15 @@ export function AppContent({
                   paneRef={captureDetailPane}
                   rightPanelRef={setRightPanelEl}
                   collapsedControls={
-                    // Floating re-open control, shown only while the desktop
-                    // sidebar is collapsed (CSS-gated). Mirrors the brand-row
-                    // toggle so the sidebar can always be brought back.
-                    <Tooltip
-                      label="Show sidebar"
-                      side="right"
-                      shortcut={["⌘", "B"]}
-                    >
-                      {/* `sidebar-reopen` stays as a hook: base.css exempts it from the
-    							    desktop shell's drag region and re-anchors it past the
-    							    traffic lights. `top` matches the open row's center,
-    							    accounting for its 1px bottom divider; `left` is the same 8px
-    							    anchor the open sidebar's brand row uses. */}
-                      <span
-                        className={cn(
-                          "sidebar-reopen",
-                          stylex.props(
-                            shell.reopen,
-                            sidebarCollapsed && shell.reopenShown,
-                          ).className,
-                        )}
-                      >
-                        <Button
-                          variant="ghost"
-                          size="md"
-                          className={stylex.props(shell.reopenButton).className}
-                          icon={
-                            <IconSidebarLeft
-                              size={24}
-                              {...stylex.props(shell.reopenGlyph)}
-                            />
-                          }
-                          onClick={toggleSidebarCollapsed}
-                          aria-label="Show sidebar"
-                        />
-                      </span>
-                    </Tooltip>
+                    <SidebarReopen
+                      shown={sidebarCollapsed}
+                      onToggle={toggleSidebarCollapsed}
+                    />
                   }
                 >
                   <PaneTopRow
                     strip={tabStripShown && renderTabBar(null)}
+                    stripPending={loading && routeDrawsTabStrip(route)}
                     pageRow={plainTitleRow}
                     sidebarCollapsed={sidebarCollapsed}
                   >

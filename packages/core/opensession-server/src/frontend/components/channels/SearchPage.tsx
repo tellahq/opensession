@@ -13,7 +13,7 @@ import {
 } from "../../ui/tokens.stylex";
 import { channelScale } from "../../lib/channels.stylex";
 import { useEffect, useState } from "react";
-import type { Route } from "../../lib/app-route";
+import { isSearchTab, type Route, type SearchTab } from "../../lib/app-route";
 import {
   searchMessages,
   type SearchResult,
@@ -60,6 +60,8 @@ import {
 } from "../../lib/channel-recent-searches";
 import { ChannelMessageRow } from "./ChannelMessageRow";
 import { FileSearchResults } from "./FileSearchResults";
+import { PeopleSearchResults } from "./PeopleSearchResults";
+import { ChannelSearchResults } from "./ChannelSearchResults";
 import { UnderlineTabs } from "../../ui/tabs";
 import { ConversationGlyph } from "./ConversationList";
 
@@ -78,17 +80,25 @@ const CLOCK_GLYPH = <IconClock size={20} />;
 const ON_GLYPH = <IconCheck size={20} />;
 
 /** Slack's one-tap filters, each a modifier in the query. */
-const TOGGLES: readonly { token: string; label: string }[] = [
+const TOGGLES: readonly {
+  token: string;
+  label: string;
+  /** Narrows messages only, so the Files tab leaves it out. */
+  messagesOnly?: boolean;
+}[] = [
   { token: "from:me", label: "From me" },
-  { token: "has:link", label: "Has link" },
-  { token: "is:thread", label: "In threads" },
+  { token: "has:link", label: "Has link", messagesOnly: true },
+  { token: "is:thread", label: "In threads", messagesOnly: true },
 ];
 
 export function SearchPage({
   query,
+  tab,
   navigate,
 }: {
   query?: string;
+  /** Files, Channels or People; Messages when absent. */
+  tab?: SearchTab;
   navigate: Navigate;
 }) {
   // The field holds the words; a person or channel picked from a chip
@@ -96,8 +106,20 @@ export function SearchPage({
   const parts = splitSearchQuery(query ?? "");
   const [draft, setDraft] = useState(parts.text);
   const [sort, setSort] = useState<Sort>("score");
-  // Slack's Messages and Files tabs over the same words and filters.
-  const [kind, setKind] = useState<"messages" | "files">("messages");
+  // Slack's tabs over the same words, kept in the path so Back returns to
+  // the tab a result was opened from.
+  const kind = tab ?? "messages";
+  const setKind = (next: SearchTab | "messages") =>
+    query &&
+    navigate(
+      {
+        view: "channels",
+        page: "search",
+        query,
+        searchTab: next === "messages" ? undefined : next,
+      },
+      { replace: true },
+    );
   const [pages, setPages] = useState<SearchResultsPage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -129,7 +151,7 @@ export function SearchPage({
     setError(null);
     if (!query) return;
     rememberSearch(query);
-    if (kind === "files") return;
+    if (kind !== "messages") return;
     let alive = true;
     setLoading(true);
     void searchMessages(query, { sort })
@@ -172,7 +194,7 @@ export function SearchPage({
         const next = joinSearchQuery(draft, parts.filters);
         if (next)
           navigate(
-            { view: "channels", page: "search", query: next },
+            { view: "channels", page: "search", query: next, searchTab: tab },
             { replace: !!query },
           );
       }}
@@ -199,16 +221,18 @@ export function SearchPage({
         }}
         xstyle={styles.query}
       />
-      <Segmented
-        label="Sort"
-        value={sort}
-        onValueChange={(value) =>
-          setSort(value === "timestamp" ? "timestamp" : "score")
-        }
-      >
-        <SegmentedOption value="score">Most relevant</SegmentedOption>
-        <SegmentedOption value="timestamp">Newest</SegmentedOption>
-      </Segmented>
+      {kind !== "people" && kind !== "channels" && (
+        <Segmented
+          label="Sort"
+          value={sort}
+          onValueChange={(value) =>
+            setSort(value === "timestamp" ? "timestamp" : "score")
+          }
+        >
+          <SegmentedOption value="score">Most relevant</SegmentedOption>
+          <SegmentedOption value="timestamp">Newest</SegmentedOption>
+        </Segmented>
+      )}
     </form>
   );
 
@@ -245,13 +269,15 @@ export function SearchPage({
           work too, like in:#design or from:@name.
         </EmptyState>
       ) : null}
-      {query && (
+      {/* People and channels are found by name: no filters there. */}
+      {query && kind !== "people" && kind !== "channels" && (
         <SearchFilters
           query={query}
+          files={kind === "files"}
           onChange={(next) =>
             next.trim() &&
             navigate(
-              { view: "channels", page: "search", query: next },
+              { view: "channels", page: "search", query: next, searchTab: tab },
               { replace: true },
             )
           }
@@ -262,14 +288,26 @@ export function SearchPage({
           label="Search results"
           value={kind}
           onValueChange={(value) =>
-            setKind(value === "files" ? "files" : "messages")
+            setKind(isSearchTab(value) ? value : "messages")
           }
         >
           <UnderlineTabs.Tab value="messages">Messages</UnderlineTabs.Tab>
           <UnderlineTabs.Tab value="files">Files</UnderlineTabs.Tab>
+          <UnderlineTabs.Tab value="channels">Channels</UnderlineTabs.Tab>
+          <UnderlineTabs.Tab value="people">People</UnderlineTabs.Tab>
         </UnderlineTabs.Root>
       )}
-      {!query ? null : kind === "files" ? (
+      {!query ? null : kind === "channels" ? (
+        <ChannelSearchResults
+          words={parts.text}
+          onOpen={(id) => navigate({ view: "channels", id })}
+        />
+      ) : kind === "people" ? (
+        <PeopleSearchResults
+          words={parts.text}
+          onOpen={(id) => navigate({ view: "channels", id })}
+        />
+      ) : kind === "files" ? (
         <FileSearchResults query={query} sort={sort} />
       ) : loading && !results.length ? (
         <LoadingState xstyle={channelState.pad48} />
@@ -351,9 +389,12 @@ export function SearchPage({
  *  what is being searched. */
 function SearchFilters({
   query,
+  files,
   onChange,
 }: {
   query: string;
+  /** On the Files tab: the message-only toggles step aside, unless on. */
+  files: boolean;
   onChange: (query: string) => void;
 }) {
   const date = searchDateOf(query);
@@ -398,8 +439,9 @@ function SearchFilters({
       </Menu.Root>
       <InFilter query={query} onChange={onChange} />
       <FromFilter query={query} onChange={onChange} />
-      {TOGGLES.map(({ token, label }) => {
+      {TOGGLES.map(({ token, label, messagesOnly }) => {
         const on = hasSearchToken(query, token);
+        if (files && messagesOnly && !on) return null;
         return (
           <Button
             key={token}

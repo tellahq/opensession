@@ -276,12 +276,14 @@ and keep the newest wording when a later ruling replaces an older one.
   More menu, a destructive one last and in red), what it is under that,
   then its views as `UnderlineTabs` on a hairline running the pane's full
   width, with the open view's controls at the line's far end. (2026-12-02)
-- A home that gathers other pages (Library's home, `LibraryHome.tsx`) sits
-  in the page column like any list, never stretched across the panel. Its
+- A home that gathers other pages (Library's home, `LibraryHome.tsx`) spans
+  the panel like a dashboard (`width="full"`, capped so it never runs four
+  cards across): its charts side by side, then its cards flowing three
+  across on a wide window, two on a narrower one, one on a phone. Its
   figures are the dashboards' `StatTile`s; each source is a `VizCard`
   whose name with a chevron opens its page, over rows that open the thing:
-  the title at `text.itemTitle` (the sidebar row size) over where it is
-  from in faint `text.label` (a pull request's repo and number, a
+  the title at `text.body` over where it is from a step down in faint
+  `text.itemTitle` (a pull request's repo and number, a
   meeting's channel), then who was there (`MeetingFaces`, shared with
   Meetings) and when. No tiles repeating the sidebar. (2026-12-02)
 - On a phone the app bar's Back steps from an open item to its list
@@ -353,6 +355,9 @@ and keep the newest wording when a later ruling replaces an older one.
   flickers or clips the content next to it.
 - A row's own action is always shown; hover does not reveal it
   (`hover-reveal`).
+- A full-width row inside a settings card hovers with `color.rowHover`,
+  half the standard wash; the full `color.hover` across a card reads as a
+  grey band.
 - Something still going in a session (builds, scripts, workers, a
   repeating loop) is one line on the flap behind the composer
   (`composerFlap`), not a banner under the header: glyph, title, short

@@ -2,6 +2,7 @@ import { Marked, type Token, type TokenizerThis, type Tokens } from "marked";
 import { type CalloutIconKind, calloutIconMarkup } from "../components/icons";
 import { BASE_PATH } from "./base";
 import { sanitizeHtmlFragment } from "./html-sanitize";
+import { mediaSizeFromSrc, mediaSizeStyle } from "./media-size";
 import { hexSwatchColor } from "./palette-block";
 import {
   displayMathBlockStart,
@@ -42,6 +43,18 @@ const VIDEO_HREF_RE = /\.(mp4|webm|mov|m4v)([?#]|$)/i;
  *  writes an OPENSESSION_IMAGE/_VIDEO line into (transcript-media.ts). */
 const SESSION_MEDIA_HREF_RE = /^\/media\?path=/;
 
+/**
+ * The image link's class, plus the box the picture will fill when the
+ * server wrote its size into the URL (lib/media-size.ts), so the row holds
+ * its height before the file arrives instead of growing under the reader.
+ */
+function imageLinkAttrs(href: string): string {
+  const size = mediaSizeFromSrc(href);
+  return size
+    ? ` class="md-image-link md-sized" style="${mediaSizeStyle(size)}"`
+    : ` class="md-image-link"`;
+}
+
 function videoMarkup(href: string, title = ""): string {
   return `<video class="md-video" src="${attr(href)}"${title} controls playsinline preload="metadata"></video>`;
 }
@@ -69,7 +82,7 @@ function sessionMediaFigure(token: Tokens.Paragraph): string | null {
         expandIconMarkup(),
       ) +
       `</div>`
-    : `<a href="${attr(image.href)}" target="_blank" rel="noopener noreferrer" class="md-image-link">` +
+    : `<a href="${attr(image.href)}" target="_blank" rel="noopener noreferrer"${imageLinkAttrs(image.href)}>` +
       `<img class="md-image" src="${attr(image.href)}" alt="${attr(caption)}" loading="lazy" />` +
       `</a>`;
   const figcaption = caption
@@ -1800,7 +1813,7 @@ md.use({
       // href so it loads.
       const href = ghAttachmentProxyHref(token.href) ?? token.href;
       return (
-        `<a href="${attr(href)}" target="_blank" rel="noopener noreferrer" class="md-image-link">` +
+        `<a href="${attr(href)}" target="_blank" rel="noopener noreferrer"${imageLinkAttrs(href)}>` +
         `<img class="md-image" src="${attr(href)}" alt="${attr(token.text)}"${title} loading="lazy" />` +
         `</a>`
       );

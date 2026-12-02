@@ -2,6 +2,7 @@
 // components/roadmap/), kept apart so the component files stay
 // component-only.
 
+import { z } from "zod";
 import {
   COMPANY_LABEL,
   ideaDemand,
@@ -109,6 +110,57 @@ export function readRoadmapScope(): ProductScope {
     return localStorage.getItem(SCOPE_KEY) || "all";
   } catch {
     return "all";
+  }
+}
+
+const HEADER_KEY = "opensession-roadmap-header";
+
+/**
+ * What the page header showed last time it had the roadmap: the product
+ * menu's label and the count of new ideas on the Ideas tab. While the
+ * roadmap loads the header draws the same words, so the menu does not pop in
+ * and push the Plan/Ideas switch along, and the switch does not widen when
+ * the count arrives.
+ */
+export interface RoadmapHeaderMemo {
+  scopeLabel: string;
+  newIdeas: number;
+}
+
+const storedHeaderMemo = z.object({
+  scope: z.string(),
+  scopeLabel: z.string(),
+  newIdeas: z.number().int().nonnegative(),
+});
+
+export function readRoadmapHeaderMemo(scope: ProductScope): RoadmapHeaderMemo {
+  const fallback = {
+    scopeLabel: scope === "company" ? COMPANY_LABEL : "All products",
+    newIdeas: 0,
+  };
+  try {
+    const parsed = storedHeaderMemo.safeParse(
+      JSON.parse(localStorage.getItem(HEADER_KEY) || "null"),
+    );
+    if (parsed.success && parsed.data.scope === scope)
+      return {
+        scopeLabel: parsed.data.scopeLabel,
+        newIdeas: parsed.data.newIdeas,
+      };
+  } catch {
+    // Unreadable: the scope's own name stands in.
+  }
+  return fallback;
+}
+
+export function saveRoadmapHeaderMemo(
+  scope: ProductScope,
+  memo: RoadmapHeaderMemo,
+): void {
+  try {
+    localStorage.setItem(HEADER_KEY, JSON.stringify({ scope, ...memo }));
+  } catch {
+    // Private mode: the next load falls back to the scope's own name.
   }
 }
 
