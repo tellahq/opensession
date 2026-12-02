@@ -181,12 +181,22 @@ class FenceGrew extends Error {}
 const SYNC_INTERVAL_MS = 3_000;
 const TEXT_LIMIT = 50_000;
 
+/** Who commits what Docs itself writes. A commit by anyone else (a
+ *  session pushing to the shared repository) is a change from outside, and
+ *  `locate` does not take its renames on trust. */
+const DOCS_COMMITTER = {
+  name: "Open Session Docs",
+  email: "docs-service@opensession.local",
+};
+
 function authorEnv(author?: DocsAuthor): Record<string, string> {
   const name = author?.name || "Open Session";
   const email = author?.email || "docs@opensession.local";
   return isolatedGitEnv({
     GIT_AUTHOR_NAME: name,
     GIT_AUTHOR_EMAIL: email,
+    GIT_COMMITTER_NAME: DOCS_COMMITTER.name,
+    GIT_COMMITTER_EMAIL: DOCS_COMMITTER.email,
   });
 }
 
@@ -1187,18 +1197,25 @@ export class DocsService {
         "-C",
         "--name-status",
         "-z",
-        "--format=%x01%H",
+        "--format=%x01%H%x02%P%x02%ce",
         `${version}..HEAD`,
       ],
       { cwd },
     );
-    const commits: { sha: string; fields: string[] }[] = [];
+    const commits: { ours: boolean; fields: string[] }[] = [];
     for (const field of stdout.split("\0")) {
-      if (field.startsWith("\x01"))
-        commits.push({ sha: field.slice(1).trim(), fields: [] });
-      else if (field) commits.at(-1)?.fields.push(field);
+      if (field.startsWith("\x01")) {
+        const [, parents = "", committer = ""] = field
+          .slice(1)
+          .trim()
+          .split("\x02");
+        // A merge brings in what others pushed, whoever committed it.
+        const ours =
+          committer === DOCS_COMMITTER.email && !parents.trim().includes(" ");
+        commits.push({ ours, fields: [] });
+      } else if (field) commits.at(-1)?.fields.push(field);
     }
-    for (const { sha, fields } of commits) {
+    for (const { ours, fields } of commits) {
       let renamed: string | null = null;
       let deleted = false;
       let changed = false;
@@ -1222,23 +1239,14 @@ export class DocsService {
       }
       if (renamed) current = renamed;
       else if (deleted) return null;
-      else if (changed && (copied || added.length)) {
-        // The page's path changed while another page appeared beside it.
-        // Moving a page and putting a new one at its old path looks just
-        // like this to git when the page is too small to read as moved,
-        // so the page stays only when the file at its path still reads as
-        // it did and no new page reads as close. Otherwise either file may
-        // be the page, and it is neither.
-        if (copied) return null;
-        const show = async (rev: string) =>
-          (await git(["show", rev], { cwd, check: false })).stdout;
-        const before = await show(`${sha}^1:${current}`);
-        const kept = lineSimilarity(before, await show(`${sha}:${current}`));
-        if (kept < SAME_PAGE_SIMILARITY) return null;
-        for (const file of added)
-          if (lineSimilarity(before, await show(`${sha}:${file}`)) >= kept)
-            return null;
-      }
+      // The page's path changed while another page appeared beside it.
+      // A move with a new page put at the old path looks just like this
+      // to git when the page is small or was rewritten, and no text check
+      // tells the two apart. Docs itself makes a move a commit of its own,
+      // so in its own commits this is an edit beside a new page; from
+      // outside, either file may be the page, and it is neither.
+      else if (changed && copied) return null;
+      else if (changed && added.length && !ours) return null;
     }
     if (current === TRASH_DIR || current.startsWith(`${TRASH_DIR}/`))
       return null;
@@ -2044,32 +2052,6 @@ export class DocsService {
       state.commitTimer = null;
     }
   }
-}
-
-/** How much of a page's text must stay for an edit to read as the same
- *  page (DocsService.locate). */
-const SAME_PAGE_SIMILARITY = 0.5;
-
-/** The share of two texts' non-empty lines they have in common, 0 to 1. */
-export function lineSimilarity(a: string, b: string): number {
-  const lines = (text: string) =>
-    text
-      .split("\n")
-      .map((line) => line.trim())
-      .filter(Boolean);
-  const left = lines(a);
-  const right = lines(b);
-  if (!left.length && !right.length) return 1;
-  const counts = new Map<string, number>();
-  for (const line of left) counts.set(line, (counts.get(line) ?? 0) + 1);
-  let common = 0;
-  for (const line of right) {
-    const n = counts.get(line) ?? 0;
-    if (!n) continue;
-    counts.set(line, n - 1);
-    common++;
-  }
-  return common / Math.max(left.length, right.length);
 }
 
 /**

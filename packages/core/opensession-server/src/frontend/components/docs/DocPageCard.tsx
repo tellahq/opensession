@@ -6,7 +6,7 @@ import { pageTitle, TEAM_SPACE } from "../../../shared/docs/paths";
 import type { DocsPagePin } from "../../../shared/docs/types";
 import { locateDocsPage, useDocsTree } from "../../lib/api/docs";
 import { caretColor, type CollabStatus } from "../../lib/docs-collab";
-import { docsPageSession, handOffPin } from "../../lib/docs-page-session";
+import { useDocsPageSession } from "../../lib/docs-page-session";
 import { docsScale } from "../../lib/docs.stylex";
 import { useNavigation } from "../../hooks/useNavigation";
 import { Button } from "../../ui/button";
@@ -121,7 +121,7 @@ function LivePageCard({
   const [current, setCurrent] = useState(path);
   // The same live connection the page in Docs uses, so the two never
   // disagree.
-  const session = docsPageSession(space, current, pin);
+  const session = useDocsPageSession(space, current, pin);
   const { provider, generation, status, unsaved, synced, frontmatter, gone } =
     useSyncExternalStore(
       (changed) => session.subscribe(changed, setCurrent),
@@ -149,8 +149,7 @@ function LivePageCard({
           : () => {
               // Docs opens this page by its pin too, so a page that took
               // its path since is never the one it opens.
-              if (pin) handOffPin(space, current, pin);
-              open(current);
+              navigation.openDocs({ space, path: current, pin });
             }
       }
     >

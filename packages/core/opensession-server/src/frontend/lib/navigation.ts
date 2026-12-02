@@ -1,3 +1,4 @@
+import type { DocsPagePin } from "../../shared/docs/types";
 import type { UnreadChat } from "./unread-chats";
 import type { NewSessionPrefill } from "./new-session-link";
 import type { PortalTarget } from "./portals";
@@ -45,7 +46,9 @@ export interface NavigationActions {
   openReports(target?: NavigationReportTarget): void;
   openDatabases(databaseId?: string): void;
   /** Docs: its home page, or a page in a space. */
-  openDocs(target?: { space: string; path?: string }): void;
+  /** A Docs page; `pin` opens the page as it was written (a card's Open),
+   *  for this navigation only. */
+  openDocs(target?: { space: string; path?: string; pin?: DocsPagePin }): void;
   openAnalytics(): void;
   /** The company's subscription revenue (Library → ChartMogul). */
   openChartMogul(): void;

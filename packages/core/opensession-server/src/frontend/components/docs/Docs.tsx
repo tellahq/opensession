@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { useCallback } from "react";
+import type { DocsPagePin } from "../../../shared/docs/types";
 import { useDocsSpaces, useDocsTree } from "../../lib/api/docs";
 import { Page } from "../../ui/page";
 import { ListSkeleton, Skeleton, SkeletonBar } from "../../ui/state";
@@ -19,6 +20,7 @@ export function Docs({
   onOpenHome,
   phoneActionsEl,
   onAskAgent,
+  pin,
 }: {
   space?: string;
   path?: string;
@@ -30,6 +32,7 @@ export function Docs({
   onOpenHome: () => void;
   phoneActionsEl?: HTMLElement | null;
   onAskAgent: (prompt: string) => void;
+  pin?: DocsPagePin;
 }) {
   const userName = useCurrentUser();
   const spaces = useDocsSpaces();
@@ -73,6 +76,7 @@ export function Docs({
       onReplacePath={replace}
       phoneActionsEl={phoneActionsEl}
       onAskAgent={onAskAgent}
+      pin={pin}
     />
   );
 }

@@ -1,3 +1,4 @@
+import type { DocsPagePin } from "../../shared/docs/types";
 import { BASE_PATH, stripBasePath } from "./base";
 import {
   LIBRARY_PAGE_SECTIONS,
@@ -23,7 +24,15 @@ export type Route =
   | { view: "reports"; automationId?: string; reportId?: string }
   | { view: "databases"; databaseId?: string; table?: string }
   /** Docs: the home page, or one page (`path` is its file, with `.md`). */
-  | { view: "docs"; space?: string; path?: string }
+  | {
+      view: "docs";
+      space?: string;
+      path?: string;
+      /** The page as it was written, when opened from a card: Docs opens
+       *  that page even if another took its path. Not in the URL, so it
+       *  belongs to this navigation alone and never to a visit by path. */
+      pin?: DocsPagePin;
+    }
   | { view: "analytics" }
   | { view: "chartmogul" }
   | { view: "meetings"; id?: string }

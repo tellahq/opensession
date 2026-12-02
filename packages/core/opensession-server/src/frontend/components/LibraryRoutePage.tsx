@@ -41,6 +41,7 @@ export function LibraryRoutePage({
       <Docs
         space={route.space}
         path={route.path}
+        pin={route.pin}
         onOpen={(space, path, options) =>
           navigate({ view: "docs", space, path }, options)
         }

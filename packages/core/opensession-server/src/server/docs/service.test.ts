@@ -7,7 +7,7 @@ import * as encoding from "lib0/encoding";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
 import { DocsCollab } from "./collab";
-import { DocsService, lineSimilarity } from "./service";
+import { DocsService } from "./service";
 import { applyDocToYDoc, loadMarkdown } from "./model";
 import { normalizeDocPath } from "../../shared/docs/paths";
 import { COLLAB_CONTROL, COLLAB_SYNC } from "../../shared/docs/types";
@@ -1016,7 +1016,8 @@ describe("docs service", () => {
     // of Plan.md and a new Q1 Plan.md, not a move or a copy.
     await git(["mv", "Plan.md", "Q1 Plan.md"], { cwd: clone });
     await writeFile(join(clone, "Q1 Plan.md"), "Rewritten from scratch.\n");
-    await writeFile(join(clone, "Plan.md"), "A different page.\n");
+    // The new page keeps the old heading.
+    await writeFile(join(clone, "Plan.md"), "# Plan\n\nRun an April pilot.\n");
     await git(["add", "-A"], { cwd: clone });
     await git(["commit", "-qm", "Move, rewrite and replace"], {
       cwd: clone,
@@ -1032,14 +1033,7 @@ describe("docs service", () => {
     expect(await service.locate("team", "Plan.md", version!)).toBeNull();
   }, 30_000);
 
-  test("lineSimilarity counts the lines two texts share", () => {
-    expect(lineSimilarity("a\nb\n", "a\nb\n")).toBe(1);
-    expect(lineSimilarity("a\nb\n", "a\nc\n")).toBe(0.5);
-    expect(lineSimilarity("a\n\nb\n", "x\n")).toBe(0);
-    expect(lineSimilarity("", "")).toBe(1);
-  });
-
-  test("a push that edits a page and adds another still finds it", async () => {
+  test("a push that edits a page and adds another opens neither", async () => {
     const { service, base } = await setup();
     const { version } = await service.createPage("team", {
       title: "Plan",
@@ -1064,6 +1058,23 @@ describe("docs service", () => {
     });
     await git(["push", "-q", "origin", "main"], { cwd: clone });
     await service.syncFromBare("team");
+    // From outside, an edit beside a new page reads the same as a move with
+    // the old path reused, so it is neither.
+    expect(await service.locate("team", "Plan.md", version!)).toBeNull();
+  }, 30_000);
+
+  test("an edit saved beside a page Docs creates keeps the page", async () => {
+    const { service } = await setup();
+    const { version } = await service.createPage("team", {
+      title: "Plan",
+      markdown: "# Plan\n\nShip it.\n",
+    });
+    // Someone's edit is waiting for its batch commit when a page is
+    // created beside it.
+    await service.savePage("team", "Plan.md", "Rewritten.\n", [
+      { name: "Ada" },
+    ]);
+    await service.createPage("team", { title: "Notes", markdown: "Hi\n" });
     expect(await service.locate("team", "Plan.md", version!)).toBe("Plan.md");
   }, 30_000);
 

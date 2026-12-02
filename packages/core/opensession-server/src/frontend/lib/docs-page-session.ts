@@ -1,5 +1,6 @@
 import { stringAttr, awarenessUser } from "./docs-editor/attrs";
 import { caretInk, DocsCollabProvider, type CollabStatus } from "./docs-collab";
+import { useState } from "react";
 import type { DocsPagePin } from "../../shared/docs/types";
 
 /** Someone else on the page, for the faces in its header. */
@@ -124,10 +125,6 @@ export class DocsPageSession {
   }
 
   private connect(generation: number) {
-    // A pin handed over by Open is used once, by the session it opened.
-    const handed = handedPins.get(pinKey(this.space, this.initialPath));
-    if (handed && this.pin && samePin(handed, this.pin))
-      handedPins.delete(pinKey(this.space, this.initialPath));
     const provider = new DocsCollabProvider(this.space, this.path, this.pin);
     const meta = provider.doc.getMap("meta");
     const readMeta = () =>
@@ -201,26 +198,8 @@ function viewersKey(viewers: DocsViewer[]): string {
   return viewers.map((v) => `${v.clientId}:${v.name}:${v.color}`).join("|");
 }
 
-/** Pins Open hands to the Docs page it opens (handOffPin), by space and
- *  path, until that page's session connects with it. */
-const handedPins = new Map<string, DocsPagePin>();
-
-function pinKey(space: string, path: string): string {
-  return `${space}\u0000${path}`;
-}
-
 function samePin(a: DocsPagePin, b: DocsPagePin): boolean {
   return a.path === b.path && a.version === b.version;
-}
-
-/**
- * Open the page at `path` in Docs as the pinned page: the session the Docs
- * page makes there connects with the pin, so it opens the page this pin
- * names even if another page took the path since, and follows it if it
- * moved.
- */
-export function handOffPin(space: string, path: string, pin: DocsPagePin) {
-  handedPins.set(pinKey(space, path), pin);
 }
 
 /**
@@ -232,8 +211,6 @@ export function docsPageSession(
   path: string,
   pin?: DocsPagePin,
 ): DocsPageSession {
-  const handed = pin ? undefined : handedPins.get(pinKey(space, path));
-  pin ??= handed;
   for (const session of sessions) {
     if (
       !session.closed &&
@@ -247,8 +224,6 @@ export function docsPageSession(
       !(pin && session.pinned && !samePin(pin, session.pinned))
     ) {
       if (pin) session.pinTo(pin);
-      if (handed && session.pinned && samePin(handed, session.pinned))
-        handedPins.delete(pinKey(space, path));
       return session;
     }
     // One a render made but never showed holds nothing; let it go.
@@ -256,5 +231,28 @@ export function docsPageSession(
   }
   const session = new DocsPageSession(space, path, pin);
   sessions.add(session);
+  return session;
+}
+
+/**
+ * The session a mounted page shows. It is looked up once per page (space
+ * and path) and then kept, also once it is gone: a page that was deleted
+ * goes on showing that, instead of a lookup that skips dead sessions
+ * opening it again. A rename moves the path to the same session, so the
+ * lookup for the new path finds it.
+ */
+export function useDocsPageSession(
+  space: string,
+  path: string,
+  pin?: DocsPagePin,
+): DocsPageSession {
+  const key = `${space}\u0000${path}`;
+  const [held, setHeld] = useState(() => ({
+    key,
+    session: docsPageSession(space, path, pin),
+  }));
+  if (held.key === key && !held.session.closed) return held.session;
+  const session = docsPageSession(space, path, pin);
+  setHeld({ key, session });
   return session;
 }
