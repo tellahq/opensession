@@ -105,7 +105,10 @@ test("a past search reads with names, not ids", () => {
   const label = (q: string) =>
     searchLabel(
       q,
-      (id) => channels.get(id),
+      (id) => {
+        const channel = channels.get(id);
+        return channel === undefined ? undefined : { channel };
+      },
       (id) => people.get(id),
     );
   expect(label("launch from:<@U1> in:<#C2>")).toBe(

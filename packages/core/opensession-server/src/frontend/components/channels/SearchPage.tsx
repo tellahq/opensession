@@ -138,7 +138,9 @@ export function SearchPage({
       (id) => {
         const place = payload?.conversations.find((c) => c.id === id);
         if (!place) return undefined;
-        return place.kind === "group" ? { people: place.name } : place.name;
+        return place.kind === "group"
+          ? { people: place.name }
+          : { channel: place.name };
       },
       (id) => {
         const person = people.find((p) => p.id === id);

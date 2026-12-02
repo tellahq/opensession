@@ -184,7 +184,7 @@ export function joinSearchQuery(text: string, filters: readonly string[]) {
 
 /** A conversation the In filter names: a channel by its name, or a group
  *  message by its people. */
-export type SearchPlaceName = string | { people: string };
+export type SearchPlaceName = { channel: string } | { people: string };
 
 /** A past search as the Recent list reads it: its words, then the person
  *  and conversation filters by name ("launch in #design from Ada", "plan
@@ -214,8 +214,8 @@ export function searchLabel(
       words.push(
         name === undefined
           ? "in a channel"
-          : typeof name === "string"
-            ? `in #${name}`
+          : "channel" in name
+            ? `in #${name.channel}`
             : `with ${name.people}`,
       );
     }
