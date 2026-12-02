@@ -47,7 +47,14 @@ import { presenceState, StatusDot, useTeamPresence } from "./TeamPresence";
 import { EmptyState, InlineAlert, ListSkeleton } from "../ui/state";
 import { Button } from "../ui/button";
 import { Menu } from "../ui/menu";
-import { IconFeed, IconRepo, IconRobot } from "./icons";
+import {
+  IconFeed,
+  IconGitCommit,
+  IconGitMerge,
+  IconMessage,
+  IconRepo,
+  IconRobot,
+} from "./icons";
 import { errorMessage } from "../lib/error-message";
 import { ListRow } from "../ui/list-row";
 
@@ -573,6 +580,21 @@ export function Feed({ sessions, teamViewing, onSelect }: Props) {
                                   window.open(row.url, "_blank", "noopener")
                             }
                           >
+                            {/* What the entry opens, as the session and PR
+                                chips say it: the session's conversation when
+                                there is one, else the merge or commit. */}
+                            <span
+                              {...stylex.props(styles.itemGlyph)}
+                              aria-hidden
+                            >
+                              {row.sessionId ? (
+                                <IconMessage size={20} />
+                              ) : row.kind === "pr" ? (
+                                <IconGitMerge size={20} />
+                              ) : (
+                                <IconGitCommit size={20} />
+                              )}
+                            </span>
                             <span {...stylex.props(styles.itemTitle)}>
                               {row.title}
                             </span>
@@ -831,7 +853,7 @@ const styles = stylex.create({
     minHeight: { default: null, [media.phone]: controlHeight.touch },
     marginInline: `calc(-1 * ${space.s8})`,
     alignItems: "center",
-    gap: space.s12,
+    gap: space.s8,
     borderRadius: radius.control,
     ["cornerShape"]: corner.squircle,
     borderWidth: 0,
@@ -846,6 +868,11 @@ const styles = stylex.create({
     transitionProperty: "background-color",
     transitionDuration: motion.micro,
     transitionTimingFunction: motion.ease,
+  },
+  itemGlyph: {
+    display: "flex",
+    flexShrink: 0,
+    color: color.dim,
   },
   itemTitle: {
     display: { default: "block", [media.phone]: "-webkit-box" },
