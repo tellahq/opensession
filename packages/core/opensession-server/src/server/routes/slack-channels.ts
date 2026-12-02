@@ -2591,12 +2591,14 @@ function demoHistory(channelId: string): any[] {
               people: [{ name: "Grace Hopper" }, { name: "Alan Turing" }],
             },
     });
-  // Two people joined #general today, shown as Slack's dim lines.
+  // Four people joined #general today, folded into one dim line.
   if (channelId === "CDEMO0003")
     history.push(
       ...[
         { name: "Sam Patel", id: "UDEMO0004" },
         { name: "Morgan Lee", id: "UDEMO0003" },
+        { name: "Jamie Rivera", id: "UDEMO0002" },
+        { name: "Alex Kim", id: "UDEMO0001" },
       ].map((person, index) => ({
         ts: `${now - 1500 + index * 60}.000100`,
         text: "",

@@ -9,6 +9,7 @@ import { fetchSlackUsers } from "../../lib/api/shipped-changes";
 import { fetchPermalink, fileSrc } from "../../lib/api/slack-channels";
 import { openLightbox } from "../../lib/media-lightbox";
 import {
+  alsoJoined,
   fullDate,
   messageTime,
   reactionLook,
@@ -636,6 +637,9 @@ export function ChannelMessageRow({
                 {message.userName}
               </span>{" "}
               joined the channel.
+              {message.joinedOthers?.length
+                ? ` ${alsoJoined(message.joinedOthers)}`
+                : ""}
             </span>
           ) : editing && onSaveEdit && onCancelEdit ? (
             <MessageEditor

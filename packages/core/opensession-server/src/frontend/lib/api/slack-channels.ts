@@ -122,6 +122,8 @@ export interface ChannelMessage {
   broadcast?: boolean;
   /** Slack's "joined the channel" line, shown dim. */
   joined?: boolean;
+  /** Who else joined right after, folded into this one line. */
+  joinedOthers?: string[];
   /** A Slack huddle: when it ran and who joined (the first few by name). */
   huddle?: {
     startedAt: number;

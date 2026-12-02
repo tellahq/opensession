@@ -136,6 +136,21 @@ export function layoutMessages(
     }
     // A join is one line with its own name, never a group's head; the
     // message after it starts a new group.
+    // A run of joins folds into its first line, as Slack's "Also, …".
+    const last = out.at(-1);
+    if (
+      message.joined &&
+      last?.kind === "message" &&
+      last.message.joined &&
+      message.ts !== unreadFrom
+    ) {
+      last.message = {
+        ...last.message,
+        joinedOthers: [...(last.message.joinedOthers ?? []), message.userName],
+      };
+      previous = message;
+      continue;
+    }
     const head =
       !message.joined &&
       (!previous ||
@@ -147,6 +162,17 @@ export function layoutMessages(
     previous = message;
   }
   return out;
+}
+
+/** The tail of a folded run of joins: "Also, Grace joined.", "Also, Grace
+ *  and Sam joined.", "Also, Grace, Sam and 3 others joined." */
+export function alsoJoined(others: readonly string[]): string {
+  if (!others.length) return "";
+  if (others.length === 1) return `Also, ${others[0]} joined.`;
+  if (others.length <= 3)
+    return `Also, ${others.slice(0, -1).join(", ")} and ${others.at(-1)} joined.`;
+  const rest = others.length - 2;
+  return `Also, ${others.slice(0, 2).join(", ")} and ${rest} others joined.`;
 }
 
 /** "1 reply", "2 replies". */
