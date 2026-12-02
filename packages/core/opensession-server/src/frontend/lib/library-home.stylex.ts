@@ -11,7 +11,4 @@ export const libraryHomeScale = stylex.defineConsts({
   /** One line of a row: what a row's text is clipped to, so a quiet word
    *  that does not fit whole wraps out of sight instead of showing cut. */
   line: "1lh",
-  /** The widest the home grows, so a big window does not stretch a
-   *  section's rows into lines too long to read across. */
-  maxWidth: "1120px",
 });
