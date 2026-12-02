@@ -77,6 +77,7 @@ import { createIncidentMcpServer } from "./incident-mcp";
 import { createPapercutsMcpServer } from "../agents/slack/papercuts-tools";
 import { createReportMcpServer } from "../agents/slack/report-tools";
 import { createDatabasesMcpServer } from "../agents/slack/databases-tools";
+import { createRoadmapMcpServer } from "../agents/slack/roadmap-tools";
 import { createWorkflowsMcpServer } from "../agents/slack/workflow-tools";
 import type { WorkflowAutomationSessionPolicy } from "../shared/workflow-types";
 import { createTurnMcpServer } from "../agents/slack/turn-tools";
@@ -106,7 +107,7 @@ import { disposeAutomationSandbox } from "./sandbox/automation-disposal";
 import { remoteGuestOsForProvider } from "./sandbox/adapters/bootstrap";
 import { primeWorkspaceSandbox } from "./sandbox/workspace-rpc";
 import { sandboxSessionScratchDir } from "./session-scratch";
-import { configuredIntegration, personaName } from "./config";
+import { configuredIntegration, defaultRepo, personaName } from "./config";
 import { shouldPersistModelSwitch, type StreamEvent } from "./run-events";
 import {
   deleteAutomationInputState,
@@ -1400,7 +1401,7 @@ export async function selfImproveMcpForSession(
  * recovery after the owning server process has unwound. Keep this list at the
  * automation-safe bar: no customer data, identity mutation, or run control. */
 export function automationBaselineMcpServers(
-  a: Pick<Automation, "id" | "name" | "mcpServers">,
+  a: Pick<Automation, "id" | "name" | "mcpServers" | "repo">,
   sessionId: string,
 ): Record<string, unknown> {
   return {
@@ -1409,6 +1410,20 @@ export function automationBaselineMcpServers(
     // redirect hop (web-fetch.ts).
     ...(a.mcpServers?.includes("opensession-web")
       ? { "opensession-web": createWebMcpServer({ sessionId }) }
+      : {}),
+    // Opt-in by naming it in the MCP allowlist. The automation build: read
+    // the roadmap and meeting notes, file ideas, link work and post
+    // progress; never change a direction, an initiative or a product
+    // (AUTOMATION_ROADMAP_TOOLS). Its default product is the automation's
+    // repository's.
+    ...(a.mcpServers?.includes("opensession-roadmap")
+      ? {
+          "opensession-roadmap": createRoadmapMcpServer({
+            sessionId,
+            automation: a.name,
+            repos: () => [a.repo || defaultRepo().id],
+          }),
+        }
       : {}),
     "opensession-report": createReportMcpServer({
       automationId: a.id,

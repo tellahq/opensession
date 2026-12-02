@@ -14,16 +14,24 @@ import SwiftUI
 /// different model.
 struct ProvidersSettingsView: View {
     @State private var reload = 0
+    /// A Member sees the accounts and their usage; the defaults and keys
+    /// are an admin's.
+    @State private var managesOrganization = true
 
     var body: some View {
         ScrollViewReader { proxy in
             List {
-                ModelDefaultsSections(reload: reload)
+                if managesOrganization {
+                    ModelDefaultsSections(reload: reload)
+                }
                 ProviderAccountSections(reload: reload)
-                ModelProvidersSections(reload: reload)
+                if managesOrganization {
+                    ModelProvidersSections(reload: reload)
+                }
             }
             .insetGroupedListCompat()
             .navigationTitle("Providers")
+            .task { managesOrganization = await OS1API.viewerManagesOrganization() }
             .refreshable { reload += 1 }
             #if DEBUG
             // Screenshot hook: `OS1_PROVIDERS_SCROLL=gemini` brings the Gemini

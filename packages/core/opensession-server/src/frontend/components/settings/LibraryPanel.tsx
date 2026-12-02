@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Button } from "../../ui/button";
 import {
   fetchLibrary,
@@ -29,24 +29,24 @@ import {
 } from "../icons";
 import type { MarkTone } from "../../lib/mark-tile";
 import { GlyphTile } from "../GlyphTile";
-import { SettingsHeader, SettingsHint, SettingsPanel } from "../../ui/settings";
+import {
+  SettingCard,
+  SettingCardSkeleton,
+  SettingRow,
+  SettingRowDescription,
+  SettingRowText,
+  SettingRowTitle,
+  SettingsAsPage,
+  SettingsGroupLabel,
+  SettingsHeader,
+  SettingsHint,
+  SettingsPanel,
+} from "../../ui/settings";
 import { Input } from "../../ui/input";
 import { Badge } from "../../ui/badge";
-import { EmptyState, InlineAlert, Skeleton, SkeletonBar } from "../../ui/state";
+import { EmptyState, InlineAlert } from "../../ui/state";
 import * as stylex from "@stylexjs/stylex";
-import {
-  color,
-  controlHeight,
-  corner,
-  radius,
-  space,
-  stroke,
-  text,
-  tracking,
-  weight,
-  leading,
-} from "../../ui/tokens.stylex";
-import { settingsMedia } from "../../lib/settings.stylex";
+import { geometry, space } from "../../ui/tokens.stylex";
 
 // ── The library: one browsable catalog over the things this instance can be
 // extended with. The server derives it (src/server/library.ts) from the
@@ -241,85 +241,28 @@ function EntryControl({ entry }: { entry: LibraryEntry }) {
  * a control is not content, and a grey box where a field goes reads as a
  * field you have been shut out of.
  */
-function CatalogSkeleton() {
+/** One catalog entry: its mark, name and what it does, and how to add it.
+ *  A settings row, so the catalog lists the way every other Library list
+ *  does (Memory, Repositories): rows divided by inset rules, flat on a
+ *  Library page and on a plate in Settings. */
+function EntryRow({ entry }: { entry: LibraryEntry }) {
   return (
-    <Skeleton label="Loading the library" {...stylex.props(styles.ghost)}>
-      <SkeletonBar width="22%" {...stylex.props(styles.ghostHeading)} />
-      <div {...stylex.props(styles.catalog)}>
-        <div {...stylex.props(styles.catalogGrid)}>
-          {CATALOG_GHOST_ROWS.map((row) => (
-            <div key={row.name} {...stylex.props(styles.entry)}>
-              <SkeletonBar {...stylex.props(styles.ghostTile)} />
-              <div {...stylex.props(styles.entryText)}>
-                <SkeletonBar width={row.name} />
-                <SkeletonBar line="supporting" width={row.description} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Skeleton>
-  );
-}
-
-/** Ragged, and a name always shorter than the line under it — see ui/state. */
-const CATALOG_GHOST_ROWS = [
-  { name: "38%", description: "76%" },
-  { name: "26%", description: "58%" },
-  { name: "44%", description: "69%" },
-  { name: "31%", description: "83%" },
-  { name: "35%", description: "62%" },
-  { name: "23%", description: "74%" },
-];
-
-/**
- * A section's heading, over a rule that runs the width of what it names.
- *
- * This panel does not use `SettingsGroupLabel`. That label is a caption over a
- * filled card, and it is the card's own edge that says where the group starts
- * and ends. These rows carry no fill, so nothing else here divides the page,
- * and a 13px faint caption over 17 unfenced rows is not a division. It takes
- * the in-page heading the PR list and Setup already use.
- */
-function SectionHeading({
-  children,
-  count,
-}: {
-  children: ReactNode;
-  count?: number;
-}) {
-  return (
-    <div {...stylex.props(styles.groupHead)}>
-      <h2 {...stylex.props(styles.groupTitle)}>{children}</h2>
-      {count != null && (
-        <span {...stylex.props(styles.groupCount)}>{count}</span>
-      )}
-    </div>
-  );
-}
-
-function EntryCard({ entry }: { entry: LibraryEntry }) {
-  return (
-    // No fill. A card per entry stacks a plate on a plate on the page, and at
-    // two dozen entries the page reads as boxes rather than as things you can
-    // add. The mark carries the row, and the gutter between the columns is
-    // what separates one from the next.
-    <div {...stylex.props(styles.entry)}>
-      <EntryIcon entry={entry} size={36} />
-      <div {...stylex.props(styles.entryText)}>
+    <SettingRow xstyle={styles.entry}>
+      <EntryIcon entry={entry} size={32} />
+      <SettingRowText>
         {/* No "Template" chip: a template's "Use" button already says it
             opens a form to edit rather than installing, and on a phone the
             chip cut the name to a few words. */}
-        <div {...stylex.props(styles.entryName)}>{entry.name}</div>
-        <div {...stylex.props(styles.entryDescription)}>
+        <SettingRowTitle>{entry.name}</SettingRowTitle>
+        <SettingRowDescription>
           {entry.description}
           {entry.requires?.length
             ? ` Needs ${entry.requires.map(displayName).join(" and ")}.`
             : ""}
-        </div>
-      </div>
+        </SettingRowDescription>
+      </SettingRowText>
       <EntryControl entry={entry} />
-    </div>
+    </SettingRow>
   );
 }
 
@@ -358,11 +301,29 @@ export function LibraryPanel({
     })).filter((group) => group.entries.length > 0);
   })();
 
-  const header = <SettingsHeader title={title} />;
+  const asPage = useContext(SettingsAsPage);
+  const search = (
+    <Input
+      placeholder="Search the library"
+      aria-label="Search the library"
+      value={query}
+      onChange={(e) => setQuery(e.target.value)}
+      xstyle={asPage && styles.searchInHeader}
+    />
+  );
+  // As a page the search sits in the header row, as every page's controls
+  // do; in Settings it leads the list.
+  const header = (
+    <SettingsHeader
+      title={title}
+      count={entries?.length ?? null}
+      controls={entries && search}
+    />
+  );
 
   if (error)
     return (
-      <SettingsPanel xstyle={styles.widePanel}>
+      <SettingsPanel>
         {header}
         <InlineAlert>{error}</InlineAlert>
       </SettingsPanel>
@@ -370,47 +331,34 @@ export function LibraryPanel({
 
   if (!entries)
     return (
-      <SettingsPanel xstyle={styles.widePanel}>
+      <SettingsPanel>
         {header}
-        <CatalogSkeleton />
+        <SettingCardSkeleton rows={6} icon={32} label="Loading the library" />
       </SettingsPanel>
     );
 
   return (
-    <SettingsPanel xstyle={styles.widePanel}>
+    <SettingsPanel>
       {header}
-      <div {...stylex.props(styles.search)}>
-        <Input
-          placeholder="Search the library"
-          aria-label="Search the library"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </div>
+      {!asPage && <div {...stylex.props(styles.search)}>{search}</div>}
 
       {groups.length === 0 && (
-        <EmptyState>Nothing in the library matches that.</EmptyState>
+        <EmptyState placement="page" title="Nothing matches that">
+          Try another word, or clear the search.
+        </EmptyState>
       )}
 
       {groups.map((group) => (
-        <section key={group.type} {...stylex.props(styles.group)}>
-          <SectionHeading count={group.entries.length}>
+        <section key={group.type}>
+          <SettingsGroupLabel count={group.entries.length}>
             {TYPE_LABELS[group.type]}
-          </SectionHeading>
-          {/* Two up where the column is wide enough for a row to hold a
-					    readable description, one up otherwise. The measure is the
-					    CONTAINER's, not the window's: this panel sits beside the
-					    settings nav. */}
-          <div {...stylex.props(styles.catalog)}>
-            <div {...stylex.props(styles.catalogGrid)}>
-              {group.entries.map((entry) => (
-                <EntryCard key={entry.id} entry={entry} />
-              ))}
-            </div>
-          </div>
-          <SettingsHint xstyle={styles.hint}>
-            {TYPE_BLURB[group.type]}
-          </SettingsHint>
+          </SettingsGroupLabel>
+          <SettingCard>
+            {group.entries.map((entry) => (
+              <EntryRow key={entry.id} entry={entry} />
+            ))}
+          </SettingCard>
+          <SettingsHint>{TYPE_BLURB[group.type]}</SettingsHint>
         </section>
       ))}
     </SettingsPanel>
@@ -418,108 +366,15 @@ export function LibraryPanel({
 }
 
 const styles = stylex.create({
-  group: { marginTop: space.s40, paddingInline: space.s20 },
   addButton: {
     flexShrink: 0,
   },
-  ghost: {
-    marginTop: space.s40,
-    paddingInline: space.s20,
-  },
-  ghostHeading: {
-    marginBottom: space.s16,
-    borderBottomStyle: "solid",
-    borderBottomWidth: stroke.hairline,
-    borderColor: color.divider,
-    paddingBottom: space.s12,
-    // Over SkeletonBar's own value (settingsMedia.over).
-    height: { default: null, [settingsMedia.over]: space.s16 },
-  },
-  catalog: {
-    containerType: "inline-size",
-  },
-  catalogGrid: {
-    display: "grid",
-    gridTemplateColumns: {
-      default: "repeat(1, minmax(0, 1fr))",
-      [settingsMedia.libraryWide]: "repeat(2, minmax(0, 1fr))",
-    },
-    columnGap: space.s48,
-  },
-  entry: {
-    display: "flex",
-    alignItems: "center",
-    gap: space.s14,
-    paddingBlock: space.s14,
-  },
-  ghostTile: {
-    width: controlHeight.lg,
-    flexShrink: 0,
-    ["cornerShape"]: corner.squircle,
-    // Over SkeletonBar's own value (settingsMedia.over).
-    height: { default: null, [settingsMedia.over]: controlHeight.lg },
-    borderRadius: { default: null, [settingsMedia.over]: radius.control },
-  },
-  entryText: {
-    minWidth: 0,
-    flex: 1,
-  },
-  groupHead: {
-    marginBottom: space.s4,
-    display: "flex",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    gap: space.s12,
-    borderBottomStyle: "solid",
-    borderBottomWidth: stroke.hairline,
-    borderColor: color.divider,
-    paddingBottom: space.s12,
-  },
-  groupTitle: {
-    lineHeight: leading.title,
-    margin: 0,
-    fontSize: text.sectionTitle,
-    fontWeight: weight.title,
-    letterSpacing: tracking.tight,
-    color: color.fg,
-  },
-  groupCount: {
-    // Supporting copy: selectable, as base.css makes .text-supporting.
-    WebkitUserSelect: "text",
-    userSelect: "text",
-    fontSize: text.label,
-    fontWeight: weight.regular,
-    color: color.faint,
-    fontVariantNumeric: "tabular-nums",
-  },
-  entryName: {
-    lineHeight: leading.title,
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.itemTitle,
-    fontWeight: weight.medium,
-    color: color.fg,
-  },
-  entryDescription: {
-    // Supporting copy: selectable, as base.css makes .text-supporting.
-    WebkitUserSelect: "text",
-    userSelect: "text",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
-    fontSize: text.label,
-    fontWeight: weight.regular,
-    color: color.dim,
-  },
-  widePanel: {
-    maxWidth: "none",
-  },
+  // The mark and the text, and the control, each centred on the row.
+  entry: { flexWrap: "nowrap", columnGap: space.s12 },
   search: {
+    marginBottom: space.s8,
     paddingInline: space.s20,
   },
-  hint: {
-    marginTop: space.s16,
-    paddingInline: 0,
-  },
+  // In the header row the field takes the free width up to a measure.
+  searchInHeader: { maxWidth: geometry.pageSearch },
 });

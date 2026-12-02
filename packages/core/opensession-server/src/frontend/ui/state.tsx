@@ -10,6 +10,7 @@ import { cn } from "./cn";
 import { SELECTABLE } from "./dialog-styles";
 import { focusStyles } from "./focus-styles";
 import { emptyArtMarker } from "./markers.stylex";
+import { SettingsAsPage } from "./settings-as-page";
 import { PageLoader } from "./page-loader";
 import { Spinner } from "./spinner";
 import { sx, type LayoutStyles, type Styles } from "./sx";
@@ -703,6 +704,10 @@ export function EmptyState({
    *  by argument order. Never pass StyleX through `className`. */
   xstyle?: Styles;
 }) {
+  // A Library page's list has one empty state, the page's: an empty row in
+  // a Settings panel shown as a page takes it.
+  if (React.useContext(SettingsAsPage) && placement === "row")
+    placement = "page";
   if (placement === "page" || placement === "popup")
     return (
       <div

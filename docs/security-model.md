@@ -453,6 +453,22 @@ files are written `0600` in a `0700` directory under the state dir. Anyone who
 can view the session can read the run's output tail and stop it; automation
 identities cannot stop runs over HTTP.
 
+## Ask sessions
+
+Ask mode is read-only. The runner gives an Ask session the read tools and a
+bash screened through the read-only allowlist (`ASK_BASH_PERMISSIONS`), with
+no edit or write tool. In-process MCP servers do not pass through the
+session's `mcpServers` allowlist, so `interactiveMcpServers` also leaves out
+the three that would change the checkout anyway (`ASK_WITHHELD_SERVERS`):
+`opensession-scripts` and `opensession-portals`, which run commands in it, and
+`opensession-workflows`, whose `merge()` lands write agents' branches on it.
+This matters most for an Ask child of a Code session, which shares the
+parent's checkout so it can review uncommitted work (`request_review`).
+An Ask session can still delegate: a Code session it starts with
+`create_session` in a workspace that has a checkout works in that checkout,
+like any session in the workspace (`spawn_task` gives it a checkout of its
+own). That is a visible new session, not a write by the Ask session itself.
+
 ## Local file requests
 
 The interactive-only `opensession-local-files` server lets an agent ask the
@@ -507,12 +523,17 @@ use "This Mac" on a computer shared with people you do not trust.
 
 ## Roadmap
 
-The interactive-only `opensession-roadmap` server reads and edits the
+The `opensession-roadmap` server reads and edits the
 instance's one company roadmap (Library → Roadmap): the company direction,
 its products (each with its own direction and repositories), initiatives,
-and ideas with the evidence behind them. Its writes change a plan
-every teammate sees and every interactive session reads, so automation runs do
-not mount it: untrusted ticket text must not rewrite the plan. A workflow
+and ideas with the evidence behind them, plus read-only meeting notes
+(summaries, never transcripts). Its writes change a plan every teammate sees
+and every interactive session reads, so an automation mounts it only when a
+person names `opensession-roadmap` in its MCP allowlist, and then a narrower
+build (`AUTOMATION_ROADMAP_TOOLS` in `roadmap-tools.ts`): it reads the plan
+and meeting notes, files ideas, links work and posts progress, but cannot
+change a direction, create, edit or delete an initiative, or edit a product.
+Its writes are attributed to the automation. A workflow
 script started from an interactive session may call the reads and
 `suggest_idea` only (`WORKFLOW_ROADMAP_TOOLS` in `workflow-mcp.ts`); every
 other roadmap tool is refused there. Signal links are stored only when they

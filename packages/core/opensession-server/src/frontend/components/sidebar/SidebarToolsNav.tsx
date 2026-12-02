@@ -5,6 +5,7 @@ import { TeamLensMenu } from "../TeamPresence";
 import { IconEyeOff } from "../icons";
 import { OrganizationSwitcher } from "../OrganizationSwitcher";
 import { sidebarToolRow } from "../../lib/sidebar-classes";
+import { CAP_LABEL } from "../../lib/cap-label";
 import { SidebarToolRow } from "./SidebarRowButton";
 import type { SidebarToolId } from "../../lib/sidebar-tools";
 import type { SupportSurface } from "../../lib/support-surface";
@@ -120,7 +121,9 @@ export function SidebarToolRowBody({
       <span {...stylex.props(styles.glyph, active && styles.glyphActive)}>
         {toolGlyph(icon, 22)}
       </span>
-      {label}
+      {/* Cap band, so the word centres on the glyph beside it rather than
+          its line box, whose descender space put the letters high. */}
+      <span className={CAP_LABEL}>{label}</span>
       {!!count && <span {...stylex.props(styles.count)}>{count}</span>}
     </>
   );

@@ -112,8 +112,8 @@ struct MacSettingsView: View {
                     paneRow(.appearance)
                 }
                 Section("Workspace") {
+                    paneRow(.providers)
                     if managesOrganization {
-                        paneRow(.providers)
                         paneRow(.connections)
                     }
                     paneRow(.memory)
@@ -177,7 +177,7 @@ struct MacSettingsView: View {
 
     /// The organization's panes: listed for Owners and Admins only.
     private static let adminOnlyPanes: Set<Pane> = [
-        .providers, .connections, .runners, .prewarming, .papercuts, .auditLog,
+        .connections, .runners, .prewarming, .papercuts, .auditLog,
     ]
 
     private func paneRow(_ pane: Pane) -> some View {
