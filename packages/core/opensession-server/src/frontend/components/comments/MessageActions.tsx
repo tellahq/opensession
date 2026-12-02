@@ -90,7 +90,7 @@ function ReactionItems({
 }
 
 /** The pair in a message's action row: add a reaction, comment. Like every
- *  action in that row they are quiet icon Buttons, always shown. */
+ *  action in that row they are quiet icon Buttons. */
 export function MessageActionButtons({ message }: { message: MessageRef }) {
   const sessionId = useMessageCommentsSession();
   if (!sessionId) return null;

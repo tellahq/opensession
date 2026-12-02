@@ -13,8 +13,12 @@ import { IconTile } from "./BrandTile";
 import { setupRequest } from "./setup-shared";
 import { GithubMemberDialog } from "./SetupTeam";
 import { DownloadAppsDialog } from "./DownloadAppsDialog";
+import { isTouchPrimary } from "../lib/platform";
+import { shortcutLabel } from "../lib/shortcuts";
+import { openShortcutSheet } from "../lib/shortcut-sheet";
 import {
   IconArrowDown,
+  IconKeyboard,
   IconChevronsUpDown,
   IconCopy,
   IconGear,
@@ -288,6 +292,9 @@ export function OrganizationSwitcher({
   const [manageOpen, setManageOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
+  // The ⌘/ sheet is for a keyboard; a touch screen has nothing to list.
+  const touch = isTouchPrimary;
+  const sheetChord = shortcutLabel("shortcuts-help");
   const [invitedLogin, setInvitedLogin] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const status = connected ? "Connected" : "Reconnecting…";
@@ -491,6 +498,13 @@ export function OrganizationSwitcher({
             <IconArrowDown size={20} className={MENU_ICON} />
             <Menu.Label>Download apps</Menu.Label>
           </Menu.Item>
+          {!touch && (
+            <Menu.Item onClick={openShortcutSheet}>
+              <IconKeyboard size={20} className={MENU_ICON} />
+              <Menu.Label>Keyboard shortcuts</Menu.Label>
+              {sheetChord && <Menu.Shortcut>{sheetChord}</Menu.Shortcut>}
+            </Menu.Item>
+          )}
           <Menu.Item onClick={() => onOpenSettings()}>
             <IconGear size={20} className={MENU_ICON} />
             <Menu.Label>Settings</Menu.Label>
