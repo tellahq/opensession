@@ -4,6 +4,8 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
+import { personRole } from "../roles";
+import { adminGate } from "./admin-gate";
 import { handleSetupTeamRoutes } from "./setup-team";
 import type { RouteContext } from "./context";
 
@@ -343,5 +345,55 @@ describe("member roles", () => {
       },
     );
     expect(promote?.status).toBe(200);
+  });
+
+  test("a member edits their own entry and nobody else's", async () => {
+    await roster([ada, grace]);
+    const own = await call(asGrace, "PUT", "/api/setup/team/Grace%20Hopper", {
+      email: "grace@example.test",
+    });
+    expect(own?.status).toBe(200);
+    const other = await call(asGrace, "PUT", "/api/setup/team/Ada%20Lovelace", {
+      email: "ada@example.test",
+    });
+    expect(other?.status).toBe(403);
+  });
+
+  test("the admin gate refuses a member's organization changes", async () => {
+    await roster([ada, grace]);
+    const gate = (
+      as: { login: string; name: string },
+      method: string,
+      path: string,
+    ) => {
+      const url = new URL(`http://localhost${path}`);
+      return adminGate({
+        req: new Request(url, { method }),
+        url,
+        path,
+        publicPrefix: "",
+        authUser: as,
+      });
+    };
+    expect(gate(asGrace, "PUT", "/api/models/default")?.status).toBe(403);
+    expect(gate(asGrace, "POST", "/api/setup/repos")?.status).toBe(403);
+    expect(gate(asGrace, "DELETE", "/api/runners/r1")?.status).toBe(403);
+    expect(gate(asGrace, "GET", "/api/audit")?.status).toBe(403);
+    // Reads, personal accounts and machine-authenticated routes stay open.
+    expect(gate(asGrace, "GET", "/api/connections")).toBeNull();
+    expect(gate(asGrace, "POST", "/api/claude-accounts")).toBeNull();
+    expect(gate(asGrace, "POST", "/api/connections/github/device")).toBeNull();
+    expect(gate(asGrace, "POST", "/api/runners/heartbeat")).toBeNull();
+    // An admin passes, and so does the local automation principal.
+    expect(gate(asAda, "PUT", "/api/models/default")).toBeNull();
+    expect(
+      gate(
+        { login: "automation", name: "automation", automation: true } as never,
+        "PUT",
+        "/api/models/default",
+      ),
+    ).toBeNull();
+    expect(personRole("grace")).toBe("member");
+    expect(personRole("Ada Lovelace")).toBe("admin");
   });
 });
