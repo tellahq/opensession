@@ -105,6 +105,8 @@ export const channelScale = stylex.defineConsts({
   presenceRing: "0 0 0 2px var(--sidebar-bg)",
   /** The same cut, out of the page (your own picture, on the phone list). */
   presenceRingPage: "0 0 0 2px var(--bg)",
+  /** The same cut, out of a desktop dialog's raised panel. */
+  presenceRingRaised: "0 0 0 2px var(--bg-raised)",
   /** A sidebar section's caption: the lane caption's height. */
   captionHeight: "var(--sidebar-cap-h, 28px)",
   /** The pad that puts a caption or a note back on the rows' rail. */
