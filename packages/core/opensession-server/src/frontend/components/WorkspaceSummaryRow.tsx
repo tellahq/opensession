@@ -42,7 +42,7 @@ const styles = stylex.create({
     marginTop: {
       default: null,
       [stylex.when.ancestor(
-        ":is(.ws-summary-pr-group:has(> .ws-summary-band) + div, .ws-summary-pr-group:has(> .ws-summary-band) + .ws-summary-review-off + div)",
+        ":is(.ws-summary-pr-group[data-band] + div, .ws-summary-pr-group[data-band] + .ws-summary-review-off + div)",
         wsGroupMarker,
       )]: space.s8,
     },

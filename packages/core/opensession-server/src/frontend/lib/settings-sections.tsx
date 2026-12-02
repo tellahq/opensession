@@ -41,7 +41,9 @@ export type ToolSectionKey = "automations" | "goals" | "security";
 /** Listed in nav order (SECTIONS below). */
 export type SettingsSectionKey =
   | "myAccounts"
+  | "accounts"
   | "keychain"
+  | "workspaceConnections"
   | "preferences"
   | "appearance"
   | "notifications"
@@ -122,22 +124,40 @@ export const SECTIONS: SettingsSection[] = [
     icon: <IconUser />,
     tone: "sky",
   },
-  {
-    key: "keychain",
-    label: "Keychain",
-    scope: "personal",
-    page: "myAccounts",
-    icon: <IconKey />,
-    tone: "orange",
-  },
-  // Yours first (the accounts sessions use as you), then the workspace's
-  // apps and servers: one page for every sign-in (YourAccounts.tsx).
+  // Connections: every way a session reaches something outside, in three
+  // parts. Yours first (the accounts sessions use as you, then the logins
+  // and keys they may borrow from you), then what the whole workspace shares.
   {
     key: "connections",
     label: "Connections",
     scope: "personal",
     icon: <IconConnections />,
     tone: "teal",
+  },
+  {
+    key: "accounts",
+    label: "Your accounts",
+    scope: "personal",
+    page: "connections",
+    icon: <IconUser />,
+    tone: "sky",
+  },
+  {
+    key: "keychain",
+    label: "Keychain",
+    scope: "personal",
+    page: "connections",
+    icon: <IconKey />,
+    tone: "orange",
+  },
+  {
+    key: "workspaceConnections",
+    label: "Workspace apps and servers",
+    scope: "personal",
+    page: "connections",
+    adminOnly: true,
+    icon: <IconHome />,
+    tone: "gray",
   },
   {
     key: "preferences",
@@ -318,7 +338,11 @@ export const SECTIONS: SettingsSection[] = [
 ];
 
 /** Pages that only hold parts, with no panel of their own. */
-const PART_ONLY_PAGES = new Set<SettingsSectionKey>(["machines", "server"]);
+const PART_ONLY_PAGES = new Set<SettingsSectionKey>([
+  "machines",
+  "server",
+  "connections",
+]);
 
 /** The page a section shows on: its own, or the one it is a part of. */
 export function pageOf(key: SettingsSectionKey): SettingsSectionKey {

@@ -152,7 +152,7 @@ test("popup review heading keeps a small gap after a lone PR band", () => {
     /\[stylex\.when\.ancestor\(":is\(\[data-flush\]\)", wsGroupMarker\)\]: \{\s*default: space\.s4,\s*":last-child": space\.s0,/,
   );
   expect(summarySource).toContain(
-    '":is(.ws-summary-pr-group:has(> .ws-summary-band:last-child) + .ws-summary-review-group)"',
+    '":is(.ws-summary-pr-group[data-band-alone] + .ws-summary-review-group)"',
   );
 });
 
@@ -161,7 +161,7 @@ test("an empty section's add row keeps a gap only right under the PR band", () =
   expect(addSource).toContain('render={<WorkspaceSummaryRow kind="add" />}');
   expect(rowSource).toContain('kind === "add" && styles.add');
   expect(rowSource).toContain(
-    '":is(.ws-summary-pr-group:has(> .ws-summary-band) + div, .ws-summary-pr-group:has(> .ws-summary-band) + .ws-summary-review-off + div)"',
+    '":is(.ws-summary-pr-group[data-band] + div, .ws-summary-pr-group[data-band] + .ws-summary-review-off + div)"',
   );
   // After Review's rows it is one more row of the list, not a new gap.
   expect(rowSource).not.toContain("~ div");

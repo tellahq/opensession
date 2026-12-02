@@ -29,8 +29,7 @@ import { TranscriptVideo } from "./media/TranscriptVideo";
 import { CopyCheck, useCopy } from "../ui/copy";
 import { BASE_PATH } from "../lib/base";
 import { resolveEntryImageSrc } from "../lib/osBlob";
-import { attachmentKind } from "../lib/images";
-import { FileBadge } from "./FileChips";
+import { extBadge, isPlayableVideo } from "../lib/images";
 import { useOpenAsset, useOpenAssetPaths } from "../lib/open-asset";
 import { assetPathForMediaSrc } from "../lib/asset-preview";
 import { fullTime, shortTime } from "../lib/time";
@@ -1304,7 +1303,8 @@ export function EntryVideos({
   );
 }
 
-/** Non-media attachments on a user turn — download chips (served via <base>/media). */
+/** Files on a user turn: videos as players, the rest as download chips
+ *  (served via <base>/media). */
 function EntryFiles({
   files,
   right,
@@ -1313,26 +1313,36 @@ function EntryFiles({
   right?: boolean;
 }) {
   if (!files || files.length === 0) return null;
+  // A video plays in the chat's own player, like one the agent shows; every
+  // other file is a download chip.
+  const videos = files.filter((f) => isPlayableVideo(f.name));
+  const rest = files.filter((f) => !isPlayableVideo(f.name));
   return (
-    <div {...stylex.props(msgStyles.media, right && styles.mediaEnd)}>
-      {files.map((f, i) => (
-        <a
-          key={i}
-          {...stylex.props(fileChip.card, fileChip.link)}
-          href={`/media?path=${encodeURIComponent(f.path)}`}
-          download={f.name}
-          title={f.name}
-        >
-          <FileBadge name={f.name} path={f.path} />
-          <span {...stylex.props(fileChip.meta)}>
-            <span {...stylex.props(fileChip.name)}>{f.name}</span>
-            <span {...stylex.props(fileChip.sub)}>
-              {attachmentKind(f.name)}
-            </span>
-          </span>
-        </a>
-      ))}
-    </div>
+    <>
+      <EntryVideos
+        videos={videos.map((f) => `/media?path=${encodeURIComponent(f.path)}`)}
+        right={right}
+      />
+      {rest.length > 0 && (
+        <div {...stylex.props(msgStyles.media, right && styles.mediaEnd)}>
+          {rest.map((f, i) => (
+            <a
+              key={i}
+              {...stylex.props(fileChip.card, fileChip.link)}
+              href={`/media?path=${encodeURIComponent(f.path)}`}
+              download={f.name}
+              title={f.name}
+            >
+              <span {...stylex.props(fileChip.badge)}>{extBadge(f.name)}</span>
+              <span {...stylex.props(fileChip.meta)}>
+                <span {...stylex.props(fileChip.name)}>{f.name}</span>
+                <span {...stylex.props(fileChip.sub)}>Attachment</span>
+              </span>
+            </a>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 

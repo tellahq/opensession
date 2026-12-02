@@ -21,13 +21,12 @@ const phone = <T>(value: T) => ({ default: null, [media.phone]: value });
  *
  * Two class names survive as bare hooks, carrying no styling of their own:
  *
- * - `app-header-overlay` — the only marker of "the bar is floating over this
- *   route". Two other modules read it from outside this tree:
- *   `lib/app-shell-classes.ts` zeroes `--pane-header-h` with
- *   `.app:not(:has(.app-header-overlay))`, and `lib/session-tab-classes.ts`
- *   offsets the docked tab strip with `.app:has(.app-header-overlay)`. Drop
- *   the name and the transcript's top inset and the tab strip both break, in
- *   opposite directions.
+ * - `app-header-overlay` — the marker of "the bar is floating over this
+ *   route" on the bar itself. The pane reads the same fact off the app root,
+ *   `.app[data-header-overlay]`, which AppMobileHeader sets beside it
+ *   (`lib/app-shell-classes.ts` zeroes `--pane-header-h` without it). Never
+ *   read it with `.app:has(.app-header-overlay)`: a non-subject `:has()`
+ *   restyles the whole page on every DOM change, keystrokes included.
  * - `app-header-actions` — `lib/session-viewer-classes.ts` flattens the
  *   session header into the bar through `[.app-header-actions_&]` when
  *   SessionViewer portals it in here.
@@ -100,7 +99,7 @@ const styles = stylex.create({
       // it cannot wash over the tab labels, which carry their own glass.
       height: {
         default: headerScale.scrollEdgeReach,
-        ":is(.app:has(.session-tabs) *)": "100%",
+        ":is(.app[data-session-tabs] *)": "100%",
       },
       pointerEvents: "none",
       // The fade is thinned deliberately. It used to be SOLID `--bg` for its
