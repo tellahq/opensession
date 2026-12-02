@@ -1,4 +1,10 @@
-import { useRef, useState, type ReactElement, type ReactNode } from "react";
+import {
+  useRef,
+  useState,
+  type ReactElement,
+  type RefObject,
+  type ReactNode,
+} from "react";
 import * as stylex from "@stylexjs/stylex";
 import { focusStyles } from "../../ui/focus-styles";
 import {
@@ -97,15 +103,25 @@ export function EmojiPicker({
   side = "top",
   align = "end",
   tooltip,
+  open: openProp,
+  onClose,
+  anchor,
 }: {
-  trigger: ReactElement;
+  /** The button that opens it; none for a picker only `open` shows. */
+  trigger?: ReactElement;
+  /** Opened from elsewhere, such as a keyboard shortcut. */
+  open?: boolean;
+  onClose?: () => void;
+  /** Where it sits when it has no trigger. */
+  anchor?: RefObject<HTMLElement | null>;
   /** Shown on hover over the trigger. */
   tooltip?: string;
   onPick: (entry: EmojiEntry) => void;
   side?: "top" | "bottom";
   align?: "start" | "end";
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOpen] = useState(false);
+  const open = openProp ?? ownOpen;
   const [query, setQuery] = useState("");
   const [active, setActive] = useState("frequent");
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -131,6 +147,7 @@ export function EmojiPicker({
 
   function close() {
     setOpen(false);
+    onClose?.();
     setQuery("");
     setActive("frequent");
   }
@@ -172,7 +189,7 @@ export function EmojiPicker({
       open={open}
       onOpenChange={(next) => (next ? setOpen(true) : close())}
     >
-      {tooltip ? (
+      {!trigger ? null : tooltip ? (
         <Tooltip label={tooltip}>
           <Popover.Trigger render={trigger} />
         </Tooltip>
@@ -183,6 +200,7 @@ export function EmojiPicker({
         side={side}
         align={align}
         xstyle={styles.popup}
+        anchor={anchor}
         aria-label="Emoji"
         initialFocus
       >

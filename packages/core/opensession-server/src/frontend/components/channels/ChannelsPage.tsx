@@ -122,6 +122,7 @@ import {
 import { ChannelCallButton } from "./ChannelCallButton";
 import { ChannelDetailsDialog, type DetailsTab } from "./ChannelDetailsDialog";
 import { ChannelComposer, type ComposerHandle } from "./ChannelComposer";
+import { EmojiPicker } from "./EmojiPicker";
 import { ChannelMessageRow } from "./ChannelMessageRow";
 import { ConversationGlyph, ConversationList } from "./ConversationList";
 import { ActivityPage } from "./ActivityPage";
@@ -1091,6 +1092,22 @@ function ConversationView({
   const customEmoji = useCustomEmoji();
   const composer = useRef<ComposerHandle>(null);
 
+  // Slack's Cmd+Shift+\: react to the latest message, from a picker over
+  // the composer.
+  const composerBox = useRef<HTMLDivElement>(null);
+  const [reactingLatest, setReactingLatest] = useState(false);
+  const onReactKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.code !== "Backslash" || !event.shiftKey || event.altKey) return;
+    if (!(event.metaKey || event.ctrlKey) || event.defaultPrevented) return;
+    if (!main.asUser || !main.messages.length) return;
+    event.preventDefault();
+    setReactingLatest(true);
+  });
+  useEffect(() => {
+    window.addEventListener("keydown", onReactKey);
+    return () => window.removeEventListener("keydown", onReactKey);
+  }, []);
+
   useEffect(() => {
     rememberChannel(channelId);
     let alive = true;
@@ -1379,7 +1396,27 @@ function ConversationView({
               onOpenImage={viewImage}
             />
           )}
-          <div hidden={meetings} {...stylex.props(styles.composer)}>
+          <div
+            hidden={meetings}
+            ref={composerBox}
+            {...stylex.props(styles.composer)}
+          >
+            {reactingLatest && (
+              <EmojiPicker
+                open
+                anchor={composerBox}
+                align="start"
+                onClose={() => setReactingLatest(false)}
+                onPick={(entry) => {
+                  const latest = main.messages.at(-1);
+                  const mine = latest?.reactions?.some(
+                    (r) => r.name === entry.name && r.mine,
+                  );
+                  if (latest && !mine)
+                    main.react(latest, entry.name, reactionLook(entry));
+                }}
+              />
+            )}
             {isChannel && info?.isMember === false ? (
               // Slack's preview of a channel you are not in: read it, then join.
               <div {...stylex.props(styles.join)}>
