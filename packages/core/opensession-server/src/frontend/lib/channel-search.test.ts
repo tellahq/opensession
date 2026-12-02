@@ -8,6 +8,8 @@ import {
   searchInOf,
   splitSearchQuery,
   searchLabel,
+  hasSearchFilters,
+  withoutSearchFilters,
   joinSearchQuery,
   withSearchIn,
   withSearchFrom,
@@ -111,4 +113,12 @@ test("a past search reads with names, not ids", () => {
   );
   expect(label("in:<#C9> from:<@U9>")).toBe("in a channel from someone");
   expect(label("launch has:link")).toBe("launch has:link");
+});
+
+test("clearing filters keeps the words", () => {
+  const q = "launch from:<@U1> in:#design after:2026-11-24 HAS:LINK is:thread";
+  expect(hasSearchFilters(q)).toBe(true);
+  expect(withoutSearchFilters(q)).toBe("launch");
+  expect(hasSearchFilters("launch plan")).toBe(false);
+  expect(withoutSearchFilters("from:me")).toBe("");
 });

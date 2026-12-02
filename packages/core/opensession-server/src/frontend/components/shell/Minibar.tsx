@@ -60,6 +60,7 @@ import {
 import { MINIBAR_ITEMS, type MinibarItem } from "./minibar-model";
 import { BubbleGlyph, type BubbleGlyphId } from "./BubbleGlyph";
 import { useMinibarIconsPref } from "../../lib/minibar-icons-pref";
+import { useMaterialPref } from "../../lib/glass-pref";
 import { useHiddenChannels } from "../../lib/channel-sections";
 import {
   hasUnreadConversation,
@@ -360,7 +361,9 @@ export function Minibar({
 }) {
   const navigation = useNavigation();
   const supportIsPage = useSupportIsPage();
-  const iconStyle = useMinibarIconsPref();
+  const minibarIcons = useMinibarIconsPref();
+  // Calm style keeps the minibar flat whatever the icons setting says.
+  const iconStyle = useMaterialPref() === "calm" ? "flat" : minibarIcons;
   // A place's glyph, or its bubble under the Bubbly minibar icons setting.
   // A bubble carries its own glossy badge; a flat glyph gets the plain red
   // dot, like the bell.

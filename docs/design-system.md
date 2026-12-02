@@ -276,6 +276,12 @@ and keep the newest wording when a later ruling replaces an older one.
   More menu, a destructive one last and in red), what it is under that,
   then its views as `UnderlineTabs` on a hairline running the pane's full
   width, with the open view's controls at the line's far end. (2026-12-02)
+- A home that gathers other pages (Library's home, `LibraryHome.tsx`) is
+  calm: no cards, no tiles repeating the sidebar, and two sizes. Every line
+  is `text.label` (fg titles, faint qualifiers and times, one line a row);
+  figures are the one larger size. A section's name with a chevron opens its
+  page; its rows open the thing. A chart sits on the page under its section
+  name, not in a card. (2026-12-02)
 - On a phone the app bar's Back steps from an open item to its list
   (`useAppRoute` goBack); the page draws no back button of its own.
   (2026-12-02)
@@ -352,6 +358,14 @@ and keep the newest wording when a later ruling replaces an older one.
   a pinned `/goal`. (2026-12-02)
 - Guard: none in source; check a session with a running loop in the
   visual check.
+- Settings, Appearance, Style picks how much shine the app wears: Glass
+  (glossy plates, gradient chrome with grain, bubbly minibar), Calm (the
+  same tint and cards, flat controls, one even tint on the chrome, flat
+  minibar glyphs) or Plain (neutral greys). Calm is `data-calm` over
+  Glass in `styles/base-material.css`: it unsets the shine variables so
+  `material.*` falls back to the flat look. A new glossy effect reads a
+  `--glass-*` variable that Calm can unset, never `data-material` alone.
+  (2026-12-02)
 
 ### Transcript messages
 
@@ -359,8 +373,11 @@ and keep the newest wording when a later ruling replaces an older one.
   `messageMarker` / `answerMarker` (`ui/markers.stylex.ts`).
 - A settled message's action row (a person's time, copy, edit and ⋯; an
   answer's duration, copy, react, comment and ⋯) shows with the message's
-  hover, as in ChatGPT. Keyboard focus and an open menu keep it up; touch
-  screens always show it. An unsent message's edit and delete, an answer's
+  hover, as in ChatGPT. It fades in after the pointer rests for
+  `motion.hoverIntent` (120ms), so a sweep down the transcript lights
+  nothing, and fades out a step slower; its time or duration is
+  `tint.faint75`, a shade under the icons. Keyboard focus and an open menu
+  keep it up; touch screens always show it. An unsent message's edit and delete, an answer's
   file and asset chips, and reactions stay on the page. (2026-12-02)
 
 ### Popups and overlays

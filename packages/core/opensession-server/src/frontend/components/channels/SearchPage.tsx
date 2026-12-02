@@ -28,6 +28,8 @@ import {
   searchInOf,
   splitSearchQuery,
   searchLabel,
+  hasSearchFilters,
+  withoutSearchFilters,
   joinSearchQuery,
   withSearchIn,
   withSearchFrom,
@@ -393,6 +395,16 @@ function SearchFilters({
           </Button>
         );
       })}
+      {hasSearchFilters(query) && !!withoutSearchFilters(query) && (
+        <Button
+          variant="ghost"
+          size="md"
+          xstyle={styles.chip}
+          onClick={() => onChange(withoutSearchFilters(query))}
+        >
+          Clear filters
+        </Button>
+      )}
     </div>
   );
 }
