@@ -47,6 +47,7 @@ import {
   weight,
 } from "../ui/tokens.stylex";
 import { compareMarker, richBlock } from "./blocks.stylex";
+import { mediaStyles } from "./markdown-classes";
 import type { FenceUpgrader } from "./fence-upgraders";
 import { applyMediaSize, mediaSizeFromSrc } from "./media-size";
 import { isTouchPrimary } from "./platform";
@@ -59,6 +60,10 @@ import * as UserPrefs from "./user-pref";
  * prose rule moves onto marked's own images.
  */
 const PROSE = ":is(.markdown *)";
+/** Inside an opened `.md` document. Its prose list, item and picture values
+ *  outranked the block's own here, so they still do. A selector string, not
+ *  a const: StyleX takes a `:is()` condition only as a literal key. */
+const DOC = ":is(.markdown-doc *)";
 /** The same for a still in 2-up, at (0,3,0) so it outranks `PROSE`. */
 const PROSE_TWO_UP = ':is(.markdown [data-mode="two-up"] *)';
 
@@ -236,7 +241,8 @@ const styles = stylex.create({
         "start",
     },
     maxWidth: "100%",
-    maxHeight: richBlock.stillCap,
+    // A document lets a picture run its natural height.
+    maxHeight: { default: richBlock.stillCap, [DOC]: "none" },
     height: "auto",
     // Outranks `.markdown img`'s 6px, as the block's own rule did.
     margin: { default: 0, [PROSE]: 0 },
@@ -794,7 +800,11 @@ function buildCompare(spec: CompareSpec): HTMLElement {
   // the hit test. 2-up hides it: there the stills take the click themselves.
   const expand = document.createElement("button");
   expand.type = "button";
-  expand.className = `md-diagram-expand ${classString(styles.expand)}`;
+  expand.className = `md-diagram-expand ${classString(
+    mediaStyles.expand,
+    mediaStyles.expandDiagram,
+    styles.expand,
+  )}`;
   expand.dataset.mdExpand = "compare";
   expand.title = "Expand";
   expand.setAttribute("aria-label", "Expand");
@@ -811,7 +821,10 @@ function buildCompare(spec: CompareSpec): HTMLElement {
   if (!isTouchPrimary) figure.append(buildBlend(box), buildModes());
   if (spec.caption) {
     const caption = document.createElement("figcaption");
-    caption.className = `md-figcaption ${classString(styles.caption)}`;
+    caption.className = `md-figcaption ${classString(
+      mediaStyles.figcaption,
+      styles.caption,
+    )}`;
     caption.textContent = spec.caption;
     figure.append(caption);
   }

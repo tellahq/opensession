@@ -17,6 +17,7 @@ import * as stylex from "@stylexjs/stylex";
 import { classString } from "../ui/sx";
 import { color, weight } from "../ui/tokens.stylex";
 import { ansi } from "./blocks.stylex";
+import { MD } from "./markdown-classes";
 import type { FenceUpgrader } from "./fence-upgraders";
 
 /** Info-string languages that always render as terminal output. */
@@ -413,8 +414,11 @@ export const ansiUpgrader: FenceUpgrader = {
     // that wrapper, so the controls read the escape-free text from it.
     await Promise.resolve();
     if (!alive() || !root.contains(pre)) return false;
+    // The fence's well and its code's ink (markdown-classes.ts).
     const block = document.createElement("pre");
+    block.className = MD.pre;
     const code = document.createElement("code");
+    code.className = MD.blockCode;
     code.innerHTML = html;
     block.append(code);
     pre.replaceWith(block);

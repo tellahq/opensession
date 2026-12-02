@@ -35,6 +35,7 @@ import {
   weight,
 } from "../ui/tokens.stylex";
 import { jsonInk, richBlock } from "./blocks.stylex";
+import { codeStyles, MD } from "./markdown-classes";
 import type { FenceUpgrader } from "./fence-upgraders";
 
 /**
@@ -293,7 +294,7 @@ const styles = stylex.create({
  * the ones the block's own click handler and `setView` find nodes by.
  */
 export const jsonTreeClass = {
-  block: classString(styles.block),
+  block: classString(codeStyles.well, styles.block),
   raw: classString(styles.raw),
   head: `md-json-head ${classString(styles.head)}`,
   views: classString(styles.views),
@@ -599,7 +600,10 @@ async function highlightRaw(
   const shikiPre = tpl.content.firstElementChild;
   const plain = block.querySelector(":scope > pre");
   if (!(shikiPre instanceof HTMLElement) || !plain) return;
-  shikiPre.classList.add("md-code", ...c.raw.split(" "));
+  shikiPre.classList.add("md-code", ...MD.pre.split(" "), ...c.raw.split(" "));
+  shikiPre
+    .querySelector(":scope > code")
+    ?.classList.add(...MD.blockCode.split(" "));
   // The well is the block's; keep only shiki's ink (see MarkdownBody).
   shikiPre.style.backgroundColor = "";
   plain.replaceWith(shikiPre);

@@ -32,7 +32,7 @@ import {
 import { openBlockExpand } from "./block-expand";
 import { richBlock, slidesMarker } from "./blocks.stylex";
 import { type MarkdownContext, renderMarkdown } from "./markdown";
-import { MARKDOWN } from "./markdown-classes";
+import { MARKDOWN, mediaStyles } from "./markdown-classes";
 
 /** A short settle rather than a slide: the global reduced-motion rule
  *  (base-theme.css) takes it to nothing. */
@@ -324,8 +324,9 @@ export function buildSlidesDeck(
   );
 
   if (options.expandable) {
+    // The picture's expand puck (markdown-classes.ts), at a diagram's inset.
     const expand = button(
-      "md-diagram-expand",
+      `md-diagram-expand ${classString(mediaStyles.expand, mediaStyles.expandDiagram)}`,
       "Expand slides",
       expandIconMarkup(),
     );

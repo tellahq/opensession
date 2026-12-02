@@ -32,16 +32,13 @@ import {
   weight,
 } from "../ui/tokens.stylex";
 import { richBlock, treeRowMarker } from "./blocks.stylex";
+import { proseStyles } from "./markdown-classes";
 import type { FenceUpgrader } from "./fence-upgraders";
 
-/**
- * A condition that holds wherever the block renders (inside a message), at
- * (0,2,0): it outranks base-markdown.css's `.markdown <el>` rules and ties
- * `.markdown .md-code-well` for the block's own elements, as the old
- * `.markdown .md-…` selectors did. Each use repeats a default value; it falls
- * away once those prose rules move onto marked's own elements.
- */
-const PROSE = ":is(.markdown *)";
+/** Inside an opened `.md` document, whose item rhythm outranked the tree's
+ *  own. A selector string: StyleX takes a `:is()` condition only as a
+ *  literal key. */
+const DOC = ":is(.markdown-doc *)";
 
 /** The block's hook: `setOpenableTreePaths` finds every mounted tree by it. */
 export const TREE_BLOCK_CLASS = "md-tree";
@@ -72,35 +69,21 @@ const styles = stylex.create({
     ["cornerShape"]: corner.squircle,
     overflowX: "auto",
   },
-  // Inside a message, `.markdown ul` (base-markdown.css) outranks this list
-  // and gives it the prose list's bottom margin and 20px indent, which every
-  // nested level adds to the row's own depth padding. Those are the values
-  // stated here, so the tree keeps its look wherever it renders.
+  // The list's margins and indent are the prose list's (proseStyles.list,
+  // merged under this): the 20px indent adds up with the row's own depth
+  // padding, and a nested level hangs under its folder as a sub-list does.
   list: {
-    marginTop: 0,
-    marginInline: 0,
-    marginBottom: { default: space.s8, [PROSE]: space.s8 },
     paddingBlock: 0,
     paddingRight: 0,
-    paddingLeft: {
-      default: richBlock.proseListIndent,
-      [PROSE]: richBlock.proseListIndent,
-    },
     listStyle: "none",
   },
-  // A nested list sits under its folder as a prose sub-list does
-  // (`.markdown li > ul`).
-  nested: {
-    marginTop: {
-      default: richBlock.proseItemGap,
-      [PROSE]: richBlock.proseItemGap,
-    },
-    marginBottom: { default: 0, [PROSE]: 0 },
-  },
+  // Items sit flush in a message; a document keeps its own item rhythm.
   item: {
-    marginBlock: { default: 0, [PROSE]: 0 },
-    marginInline: { default: 0, [PROSE]: 0 },
-    padding: 0,
+    marginBlock: { default: 0, [DOC]: space.s4 },
+    marginInline: 0,
+    paddingBlock: 0,
+    paddingRight: 0,
+    paddingLeft: { default: 0, [DOC]: space.s4 },
   },
   row: {
     display: "flex",
@@ -407,12 +390,12 @@ function buildList(
   root: TreeNode | undefined,
 ): HTMLUListElement {
   const list = document.createElement("ul");
-  list.className = classString(styles.list, depth > 0 && styles.nested);
+  list.className = classString(proseStyles.list, styles.list);
   for (const node of nodes) {
     const path =
       node === root ? "" : prefix ? `${prefix}/${node.name}` : node.name;
     const item = document.createElement("li");
-    item.className = classString(styles.item);
+    item.className = classString(proseStyles.li, styles.item);
     item.append(buildRow(node, depth, path));
     if (node.dir && node.children.length > 0) {
       const children = buildList(node.children, depth + 1, path, undefined);

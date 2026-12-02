@@ -42,6 +42,7 @@ import {
   layer,
 } from "../ui/tokens.stylex";
 import { richBlock, tableCopyMarker } from "./blocks.stylex";
+import { proseStyles } from "./markdown-classes";
 import type { FenceUpgrader } from "./fence-upgraders";
 import { copyToClipboard } from "./share-link";
 
@@ -55,6 +56,9 @@ import { copyToClipboard } from "./share-link";
 const PROSE = ":is(.markdown *)";
 /** The same at (0,2,1), which ties `.markdown :is(th, td):last-child`. */
 const PROSE_CELL = ":is(.markdown td)";
+/** Inside an opened `.md` document, where the prose table's width cap and
+ *  header type outranked the grid's own. */
+const DOC = ":is(.markdown-doc *)";
 
 /** The column header of the sorted column, as seen from inside it. */
 const SORTED = ':is(th:not([aria-sort="none"]) > *)';
@@ -188,7 +192,7 @@ const styles = stylex.create({
     display: { default: "table", [PROSE]: "table" },
     width: "max-content",
     minWidth: "100%",
-    maxWidth: { default: "none", [PROSE]: "none" },
+    maxWidth: { default: "none", [DOC]: "100%" },
     margin: { default: 0, [PROSE]: 0 },
     overflowX: "auto",
     borderCollapse: { default: "separate", [PROSE]: "separate" },
@@ -199,12 +203,17 @@ const styles = stylex.create({
     position: "sticky",
     top: 0,
     zIndex: layer.tableHead,
-    padding: { default: 0, [PROSE]: 0 },
+    // Longhands, so they replace the prose cell's (merged under this).
+    paddingTop: 0,
+    paddingRight: 0,
+    paddingBottom: 0,
+    paddingLeft: 0,
     textAlign: "left",
-    fontSize: text.meta,
+    // A document's header reads a step larger and stronger.
+    fontSize: { default: text.meta, [DOC]: text.label },
     fontWeight: weight.strong,
     letterSpacing: tracking.tight,
-    color: color.faint,
+    color: { default: color.faint, [DOC]: color.dim },
     backgroundColor: color.panel,
     borderBottomWidth: stroke.hairline,
     borderBottomStyle: "solid",
@@ -274,7 +283,9 @@ const styles = stylex.create({
       default: richBlock.cellPadBlock,
       [PROSE_CELL]: richBlock.cellPadBlock,
     },
-    paddingInline: { default: space.s12, [PROSE_CELL]: space.s12 },
+    // Longhands, so they replace the prose cell's (merged under this).
+    paddingLeft: space.s12,
+    paddingRight: space.s12,
     borderBottomWidth: {
       default: stroke.hairline,
       ":is(tr:last-child > *)": 0,
@@ -283,7 +294,10 @@ const styles = stylex.create({
       default: "solid",
       ":is(tr:last-child > *)": "none",
     },
-    borderBottomColor: color.line,
+    borderBottomColor: {
+      default: color.line,
+      ":is(tr:last-child > *)": "currentColor",
+    },
     verticalAlign: "top",
     whiteSpace: "pre-line",
     // A phone's prose cells break at words (`.markdown :is(td, th)`); a
@@ -591,8 +605,8 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-const tdClass = classString(styles.td);
-const tdNumClass = classString(styles.td, styles.tdNum);
+const tdClass = classString(proseStyles.td, styles.td);
+const tdNumClass = classString(proseStyles.td, styles.td, styles.tdNum);
 
 function buildTableBlock(data: TableData): HTMLElement {
   const { header, rows, numeric } = data;
@@ -648,13 +662,20 @@ function buildTableBlock(data: TableData): HTMLElement {
   bar.append(copy);
 
   const scroll = element("div", classString(styles.scroll));
-  const table = element("table", `md-table ${classString(styles.table)}`);
+  const table = element(
+    "table",
+    `md-table ${classString(proseStyles.table, styles.table)}`,
+  );
   const thead = document.createElement("thead");
   const headRow = document.createElement("tr");
   const heads = header.map((name, col) => {
     const th = document.createElement("th");
     th.scope = "col";
-    th.className = classString(styles.th, numeric[col] && styles.thNum);
+    th.className = classString(
+      proseStyles.th,
+      styles.th,
+      numeric[col] && styles.thNum,
+    );
     const button = element(
       "button",
       classString(styles.sort, numeric[col] && styles.sortNum),
