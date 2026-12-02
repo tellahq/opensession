@@ -1561,9 +1561,9 @@ export const MessageBubble = function MessageBubble({
         data-eid={e.id}
       >
         <div {...sx(msgStyles.label, "msg-label")}>
-          <TeammateAvatar name={e.sender} />
           {e.sender} · via Slack
           <MsgTime ts={e.timestamp} />
+          <TeammateAvatar name={e.sender} />
         </div>
         <EntryImages images={e.images} sessionId={sessionId} right above />
         <ClampedBody
@@ -1660,8 +1660,8 @@ export const MessageBubble = function MessageBubble({
       >
         {fromOther && (
           <div {...sx(msgStyles.label, "msg-label")}>
-            <TeammateAvatar name={fromOther} />
             {fromOther}
+            <TeammateAvatar name={fromOther} />
           </div>
         )}
         {/* One stack anchors the quiet actions below both the bubble and attachments. */}
