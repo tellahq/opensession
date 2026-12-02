@@ -35,6 +35,7 @@ import { ListRow } from "../../ui/list-row";
 import { ResponsiveDialog } from "../../ui/sheet";
 import { EmptyState, InlineAlert, LoadingState } from "../../ui/state";
 import { UnderlineTabs } from "../../ui/tabs";
+import { FileSearchResults } from "./FileSearchResults";
 import { toast } from "../../ui/toast";
 import { jumpKey, requestJump } from "../../lib/channel-jump";
 import { IconLink, IconPin, IconX } from "../icons";
@@ -43,7 +44,7 @@ import { UserAvatar } from "../UserAvatar";
 import { ConversationGlyph } from "./ConversationList";
 import { PersonPopover } from "./PersonCard";
 
-export type DetailsTab = "about" | "pins" | "members";
+export type DetailsTab = "about" | "pins" | "members" | "files";
 
 const CLOSE_GLYPH = <IconX size={20} />;
 const PIN_GLYPH = <IconPin size={40} />;
@@ -153,7 +154,9 @@ export function ChannelDetailsDialog({
               ? "members"
               : value === "pins"
                 ? "pins"
-                : "about",
+                : value === "files"
+                  ? "files"
+                  : "about",
           )
         }
       >
@@ -164,8 +167,16 @@ export function ChannelDetailsDialog({
         <UnderlineTabs.Tab value="members" count={details?.memberCount}>
           Members
         </UnderlineTabs.Tab>
+        <UnderlineTabs.Tab value="files">Files</UnderlineTabs.Tab>
       </UnderlineTabs.Root>
-      {tab === "pins" ? (
+      {tab === "files" ? (
+        // Slack's channel Files tab: what was shared here, newest first.
+        <FileSearchResults
+          query={`in:<#${channelId}>`}
+          sort="timestamp"
+          emptyText="Files shared in this channel show here."
+        />
+      ) : tab === "pins" ? (
         pinsError ? (
           <InlineAlert
             appearance="plain"

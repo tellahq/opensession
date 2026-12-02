@@ -37,9 +37,12 @@ function sharedLine(found: FoundFile): string {
 export function FileSearchResults({
   query,
   sort,
+  emptyText = "Try other words, or fewer of them.",
 }: {
   query: string;
   sort: "score" | "timestamp";
+  /** What an empty list says. */
+  emptyText?: string;
 }) {
   const [pages, setPages] = useState<FileResultsPage[]>([]);
   const [loading, setLoading] = useState(false);
@@ -86,7 +89,7 @@ export function FileSearchResults({
   if (!files.length)
     return (
       <EmptyState icon={FILE_GLYPH} title="No files">
-        Try other words, or fewer of them.
+        {emptyText}
       </EmptyState>
     );
   return (
