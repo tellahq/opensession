@@ -24,6 +24,7 @@ export type Route =
   | { view: "databases"; databaseId?: string; table?: string }
   | { view: "analytics" }
   | { view: "chartmogul" }
+  | { view: "mcpanalytics" }
   | { view: "meetings"; id?: string }
   /** The company roadmap: the plan, or the ideas behind it, with one
    *  initiative or idea open beside the list. */
@@ -44,6 +45,7 @@ export type Route =
   | { view: "inbox" }
   | { view: "catchup" }
   | { view: "needsyou" }
+  | { view: "board" }
   | {
       view: "channels";
       id?: string;
@@ -243,6 +245,7 @@ export function parseRoute(pathname: string): Route {
 
   if (path === "/analytics") return { view: "analytics" };
   if (path === "/chartmogul") return { view: "chartmogul" };
+  if (path === "/mcp-analytics") return { view: "mcpanalytics" };
   const meetingsPage = path.match(/^\/meetings(?:\/([^/]+))?$/);
   if (meetingsPage)
     return meetingsPage[1]
@@ -303,6 +306,7 @@ export function parseRoute(pathname: string): Route {
   if (path === "/inbox") return { view: "inbox" };
   if (path === "/catchup") return { view: "catchup" };
   if (path === "/needs-you") return { view: "needsyou" };
+  if (path === "/board") return { view: "board" };
   if (path === "/support-tinder") return { view: "supporttinder" };
   const reviews = path.match(/^\/reviews(?:\/(.+))?$/);
   if (reviews) {
@@ -343,6 +347,8 @@ export function routePath(route: Route): string {
       return `${BASE_PATH}/analytics`;
     case "chartmogul":
       return `${BASE_PATH}/chartmogul`;
+    case "mcpanalytics":
+      return `${BASE_PATH}/mcp-analytics`;
     case "meetings":
       return route.id
         ? `${BASE_PATH}/meetings/${encodeURIComponent(route.id)}`
@@ -385,6 +391,8 @@ export function routePath(route: Route): string {
       return `${BASE_PATH}/catchup`;
     case "needsyou":
       return `${BASE_PATH}/needs-you`;
+    case "board":
+      return `${BASE_PATH}/board`;
     case "channels":
       if (route.page === "search" && route.query)
         return `${BASE_PATH}/channels/search/${encodeURIComponent(route.query)}`;

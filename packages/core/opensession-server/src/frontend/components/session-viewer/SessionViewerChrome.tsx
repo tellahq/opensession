@@ -118,7 +118,6 @@ import { copySessionTranscript } from "../../lib/transcript-copy";
 import { personKey } from "../../lib/review-queue";
 import { metadataModelLabel } from "./model-labels";
 import { SessionBanners } from "../SessionBanners";
-import { getCurrentUser } from "../UserPicker";
 import { ShareButton, ShareDialog } from "../ShareWorkspace";
 import {
   infoTopbarClass,
@@ -1684,21 +1683,7 @@ export function SessionViewerChrome({
         headerStatusEl &&
         isRunningLive &&
         createPortal(<PulseDot size={7} />, headerStatusEl)}{" "}
-      <SessionBanners
-        session={session}
-        onHeightChange={setBannerHeight}
-        onStopLoop={
-          connected
-            ? () =>
-                send({
-                  type: "prompt",
-                  sessionId: session.id,
-                  user: getCurrentUser(),
-                  content: "/loop stop",
-                })
-            : undefined
-        }
-      />
+      <SessionBanners session={session} onHeightChange={setBannerHeight} />
     </>
   );
 }

@@ -8,6 +8,7 @@ import {
   IconFeed,
   IconDatabase,
   IconDollarCircle,
+  IconHub,
   IconFile,
   IconFlag,
   IconInbox,
@@ -48,6 +49,7 @@ interface SidebarToolsModelOptions {
   databasesActive: boolean;
   analyticsActive: boolean;
   chartmogulActive: boolean;
+  mcpAnalyticsActive: boolean;
   meetingsActive: boolean;
   roadmapActive: boolean;
   isPhone: boolean;
@@ -92,6 +94,7 @@ export function createSidebarToolsModel({
   databasesActive,
   analyticsActive,
   chartmogulActive,
+  mcpAnalyticsActive,
   meetingsActive,
   roadmapActive,
   isPhone,
@@ -201,6 +204,14 @@ export function createSidebarToolsModel({
       active: chartmogulActive,
       onClick: navigation.openChartMogul,
       title: "Revenue, customers and churn from ChartMogul",
+    },
+    {
+      id: "mcpanalytics",
+      label: SIDEBAR_TOOL_LABELS.mcpanalytics,
+      icon: <IconHub />,
+      active: mcpAnalyticsActive,
+      onClick: navigation.openMcpAnalytics,
+      title: "Tool usage, errors and session journeys of your MCP server",
     },
     {
       id: "meetings",
