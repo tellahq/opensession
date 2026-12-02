@@ -1,0 +1,85 @@
+/**
+ * Docs pages an agent made or changed in a session, with the
+ * `opensession-docs` server's `create_page` and `write_page` tools. A client
+ * shows each one under the turn that wrote it as the live page, so a person
+ * can edit what the agent wrote without leaving the conversation.
+ *
+ * The tool result is the agent's text, so the reference rides in its first
+ * sentence rather than in a separate payload: the server writes it with
+ * `docsPageResultLine`, and clients read it back with `docsPagesFromResult`.
+ */
+
+import {
+  canonicalToolName,
+  parseMcpTool,
+  unwrapMcpDispatcher,
+} from "./tool-presentation";
+
+export const DOCS_SERVER = "opensession-docs";
+const DOCS_PAGE_TOOLS = new Set(["create_page", "write_page"]);
+
+/** A page in a Docs space: `space` is `team` or `user-<login>`, `path` the
+ *  page's file in it, e.g. `Roadmap/Q1 plan.md`. */
+export interface DocsPageReference {
+  space: string;
+  path: string;
+}
+
+/** Root-relative link a person opens the page at, as the app writes them. */
+export function docsPageLink(space: string, path: string): string {
+  const parts = path.replace(/\.md$/i, "").split("/").map(encodeURIComponent);
+  return `/docs/${encodeURIComponent(space)}/${parts.join("/")}`;
+}
+
+/** The sentence a page tool's result starts with. */
+export function docsPageResultLine(
+  verb: "Created" | "Saved",
+  space: string,
+  path: string,
+): string {
+  return `${verb} ${space}:${path}. People open it at ${docsPageLink(space, path)}.`;
+}
+
+/**
+ * Whether a tool call can carry a page reference: a page tool itself, or a
+ * dispatcher (`mcp_call`, codemode) that may have called one.
+ */
+export function mayBeDocsPageTool(
+  rawName: string,
+  rawInput?: unknown,
+): boolean {
+  const { toolName } = unwrapMcpDispatcher(rawName, rawInput);
+  const mcp = parseMcpTool(toolName);
+  if (mcp?.server === DOCS_SERVER && DOCS_PAGE_TOOLS.has(mcp.tool)) return true;
+  if (canonicalToolName(toolName) === "Codemode" || mcp?.tool === "codemode")
+    return true;
+  return toolName.toLowerCase() === "mcp_call" || mcp?.tool === "mcp_call";
+}
+
+// A line that starts with the sentence docsPageResultLine writes. The space
+// is a bare id; the path runs to the `.md.` before " People open it at".
+const RESULT_LINE_RE =
+  /(?:^|\n)(?:Created|Saved) ([A-Za-z0-9_-]+):([^\n]+?\.md)\. People open it at \/docs\//g;
+
+/** Most pages one result can name: a script may write several. */
+const MAX_PAGES_PER_RESULT = 12;
+
+/** The pages a tool result says were created or saved, in order, once each. */
+export function docsPagesFromResult(
+  content: string | undefined,
+): DocsPageReference[] {
+  const out: DocsPageReference[] = [];
+  if (!content) return out;
+  const seen = new Set<string>();
+  for (const match of content.matchAll(RESULT_LINE_RE)) {
+    const [, space, path] = match;
+    if (!space || !path || path.split("/").some((part) => part === ".."))
+      continue;
+    const key = `${space}:${path}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ space, path });
+    if (out.length >= MAX_PAGES_PER_RESULT) break;
+  }
+  return out;
+}

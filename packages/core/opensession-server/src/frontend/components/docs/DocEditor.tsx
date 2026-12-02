@@ -76,6 +76,7 @@ export function DocEditor({
   user,
   onOpenPage,
   onEditorReady,
+  blockHandles = true,
 }: {
   provider: DocsCollabProvider;
   space: string;
@@ -83,6 +84,9 @@ export function DocEditor({
   user: { name: string; color: string };
   onOpenPage: (space: string, path: string) => void;
   onEditorReady?: (editor: Editor | null) => void;
+  /** The + and grip left of each block. A page has the gutter for them; a
+   *  card in a conversation does not, and keeps `/` for adding blocks. */
+  blockHandles?: boolean;
 }) {
   const [slash] = useState(() => createSuggestionStore<DocBlock>());
   const [pageLinks] = useState(() => createSuggestionStore<PageLinkItem>());
@@ -351,7 +355,7 @@ export function DocEditor({
             onOpenLink={openLink}
           />
           <TableBubble editor={editor} />
-          <BlockHandle editor={editor} actions={actions} />
+          {blockHandles && <BlockHandle editor={editor} actions={actions} />}
         </>
       )}
       <SuggestPopup

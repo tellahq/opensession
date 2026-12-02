@@ -14,6 +14,8 @@ export const docsScale = stylex.defineConsts({
   outlineWidth: "240px",
   /** A page's leading glyph box, on the sidebar's 22px rail. */
   glyph: "22px",
+  /** A page shown in a conversation (DocPageCard) scrolls past this. */
+  cardBodyMax: "min(480px, 60vh)",
   /** The home page's search field. */
   searchMax: "24rem",
   /** The version history: the list beside the preview, how tall the pair
