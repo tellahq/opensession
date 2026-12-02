@@ -1038,6 +1038,7 @@ export function SessionViewerMainRegion({
               repos={panelReviewRepos}
               linkedPrs={session.linkedPrs}
               discoveredPrs={discoveredPrs}
+              prRefs={session.prs}
               focusTarget={reviewFocus}
               linkable
               walkthrough={session.walkthrough}
