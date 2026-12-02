@@ -2,6 +2,8 @@
 // palette, number and date formats, tick scales and bar geometry. Kept apart
 // from the components so those files export components only.
 
+import type React from "react";
+
 // Categorical palette (8 slots). Hues sit at one even lightness per theme,
 // so no series shouts over another, and they alternate warm and cool so
 // neighbours stay apart under colour-vision deficiency. Dark values are the
@@ -36,6 +38,10 @@ export function shortDate(iso: string): string {
   }).format(new Date(`${iso.slice(0, 10)}T00:00:00Z`));
 }
 
+/** A tick without the float dust its arithmetic leaves (0.6000000000000001
+ *  for 3 × 0.2), which would print in full on the axis. */
+const clean = (n: number) => Number(n.toPrecision(12));
+
 export function niceTicks(max: number, count = 3): number[] {
   if (max <= 0) return [];
   const raw = max / count;
@@ -43,7 +49,8 @@ export function niceTicks(max: number, count = 3): number[] {
   const norm = raw / mag;
   const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * mag;
   const ticks: number[] = [];
-  for (let t = step; t <= max + step * 0.001; t += step) ticks.push(t);
+  for (let k = 1; k * step <= max + step * 0.001; k++)
+    ticks.push(clean(k * step));
   return ticks;
 }
 
@@ -93,9 +100,9 @@ export function niceRange(min: number, max: number, count = 4): NiceRange {
   const lo = Math.floor(min / step) * step;
   const hi = Math.ceil(max / step) * step;
   const ticks: number[] = [];
-  for (let t = lo; t <= hi + step * 0.001; t += step)
-    ticks.push(Math.round(t / step) * step);
-  return { lo, hi, ticks };
+  for (let k = Math.round(lo / step); k * step <= hi + step * 0.001; k++)
+    ticks.push(clean(k * step));
+  return { lo: clean(lo), hi: clean(hi), ticks };
 }
 
 // ── Recharts dressing ──────────────────────────────────────────────────────
@@ -120,6 +127,13 @@ export const TOOLTIP_MOTION = {
   allowEscapeViewBox: { x: false, y: true },
   wrapperStyle: { zIndex: "var(--layer-sticky)", outline: "none" },
 } as const;
+
+/** A chart's box: the card's width, and at least `height` tall, growing
+ *  into whatever height its card has to give (ChartCard's body is a
+ *  column), so a card stretched by its row is filled by its chart. */
+export function chartBox(height: number): React.CSSProperties {
+  return { width: "100%", minHeight: height, flexGrow: 1 };
+}
 
 /** The gutter the widest tick label needs, at the ticks' 10px. */
 export function gutterFor(labels: string[]): number {

@@ -15,12 +15,6 @@ export const prScale = stylex.defineConsts({
   current16: "color-mix(in oklab, currentcolor 16%, transparent)",
   /** A preview mark's wash under the pointer. */
   current22: "color-mix(in oklab, currentcolor 22%, transparent)",
-  /** The list page's figures: a stat's own line and tracking (Tailwind's
-   *  `text-stat`), and the bar standing in for one while it loads. */
-  statLine: "var(--type-stat-line)",
-  statTracking: "-0.025em",
-  statSkeleton: "64px",
-  statSkeletonHeight: "28px",
   /** A scope filter's label, before it truncates. */
   scopeLabel: "160px",
   /** The blank a menu row keeps where its siblings show an 18px face. */
@@ -148,6 +142,3 @@ export const prListScale = stylex.defineConsts({
 
 /** A check row: its outbound arrow brightens with the row's hover. */
 export const checkRowMarker = stylex.defineMarker();
-
-/** The PR list's stats row: its tiles darken while the row is hovered. */
-export const statsMarker = stylex.defineMarker();
